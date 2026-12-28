@@ -52,7 +52,8 @@ impl Reader for WatersReader {
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         use mzlab_core::conv::{IDENTITY, NOT_DECODED, OUT_OF_MODEL};
         &[
-            ("mobility calibration (mob_cal.csv) and quadrupole positions of SONAR", NOT_DECODED),
+            ("CCS calibration (mob_cal.csv)", OUT_OF_MODEL),
+            ("quadrupole positions of SONAR", NOT_DECODED),
             ("lock mass correction of the m/z", OUT_OF_MODEL),
             ("FUNC rows beyond Set Mass and Collision Energy, _HISTORY.INF, ramp parameters beyond _extern.inf, MALDI functions", NOT_DECODED),
             ("User Name, Submitter, Laboratory Name and computer paths", IDENTITY),
@@ -165,6 +166,9 @@ impl Reader for WatersReader {
         if let Some(d) = &f.drift {
             let n = format!("{} bins of {:.4} ms", d.bins, d.step);
             out.push(field("ion mobility", n, None));
+            if let Some(c) = &d.cal {
+                out.push(field("CCS calibration", c.to_string(), None));
+            }
         }
         let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));

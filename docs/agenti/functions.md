@@ -1,6 +1,6 @@
 # Reading of a Waters function: lock mass or scans of the sample
 
-An mzML of a Waters file does not always say which function holds the reference scans. The rule is in `raw-ms2.md` (lock mass); this page is the correction of the user (LOCK-MASS-CORRECT, #6737).
+An mzML of a Waters file does not always say which function holds the reference scans. The rule is in `raw-ms2.md` (lock mass); this page is the correction of the user (LOCK-MASS-CORRECT, #6737). The lock mass correction of the m/z, on or off, is another choice: `waters-uep.md`.
 
 - **What it changes**: a function (`function=N` of the native id, every scan at one level) is read as `ms2` or `ms1` (scans of the sample, by its level) or `lock` (reference scans, kind `LOCK`). An MS1 function can be corrected when it is not the main survey, the one with the most scans (LOCK-MS1-CORRECT, #7266). The word of the other level, the survey and other kinds of scan are refused.
 - **One engine function**: `mzlab_core::functions` (`parse`, `text`, `for_file`, `list`, `list_json`, `apply`). `apply` rewrites only the scan rows and the meta of the `.mzidx`: the peaks stay where they are. Text: `[FILE:]N=lock|ms1|ms2`, comma separated; the entry with the name of the file wins.

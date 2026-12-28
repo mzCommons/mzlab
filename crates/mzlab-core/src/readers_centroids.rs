@@ -223,6 +223,10 @@ impl Reader for Centroidato {
     fn worker_cache_bytes(&self) -> usize {
         self.l.worker_cache_bytes()
     }
+    fn leave_lock_mass(&mut self, c: usize) -> Result<bool> {
+        self.last = None;
+        self.l.leave_lock_mass(c)
+    }
     fn leave_profiles(&mut self) -> usize {
         // the scans have other numbers from here on
         self.last = None;

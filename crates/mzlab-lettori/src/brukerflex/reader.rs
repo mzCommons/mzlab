@@ -1,8 +1,9 @@
 //! A Bruker flex sample as a `Reader`: one spectrum for each `fid` below its folder, or for each one of its containers, whatever the number of spots.
 
 use super::broken;
-use super::container::{self, Container, Names};
+use super::container::Container;
 use super::header::FlexHeader;
+use super::index::{self, Names};
 use super::listing::{self, Data, Row};
 use super::params::Params;
 use mzlab_core::error::{Error, Result};
@@ -29,8 +30,11 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
 
 /// Parameters that name the flex series. The same two names are an FT-ICR run in a `.d` folder, and an NMR experiment.
 fn recognize(fs: &mut FileSet) -> Fiducia {
-    if container::is_one(fs) {
-        return Fiducia::Si;
+    if index::is_one(fs) {
+        return match index::is_icr(fs, &Limits::desktop()) {
+            true => Fiducia::No,
+            false => Fiducia::Si,
+        };
     }
     // any of them: the parameters of the first spectrum may be the damaged ones
     let found = listing::pairs(&fs.members).iter().any(|(_, acqu)| {
@@ -72,7 +76,7 @@ struct FlexReader {
 
 impl FlexReader {
     fn open(mut fs: FileSet, limits: &Limits) -> Result<FlexReader> {
-        let found = match container::is_one(&fs) {
+        let found = match index::is_one(&fs) {
             true => Some(Container::open(&mut fs, limits)?),
             false => None,
         };

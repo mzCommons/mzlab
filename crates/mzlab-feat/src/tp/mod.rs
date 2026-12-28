@@ -16,6 +16,7 @@ mod meta;
 mod network;
 mod score;
 mod table;
+pub mod parent_evidence;
 mod table_groups;
 mod tmax;
 

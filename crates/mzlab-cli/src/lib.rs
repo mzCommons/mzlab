@@ -224,6 +224,7 @@ mod lib_find_cmd;
 mod lib_manifest_cmd;
 pub mod llm;
 mod llm_ctx;
+mod lock_mass_opt;
 mod manual_table_cmd;
 mod method_check_cmd;
 mod method_cmd;
@@ -512,12 +513,11 @@ fn executed(args: &[String]) -> (&'static str, Outcome) {
     }
     let mut o = functions_opt::finish(out_guard::run(e.name, e.run, rest));
     partial_read::finish(e.name, &mut o);
-    // `index reused` / `index built`: what the cache did, beside the answer (a failure keeps its message first and alone)
+    // `index reused` / `index built`: what the cache did, beside the answer; the message of a failure stays alone in the outcome (`error/1` reads it)
     let notes = idx_cache::take_notes();
     if o.code == 0 {
         o.stderr += &notes;
     } else {
-        // the message of a failure stays alone in the outcome (`error/1` reads it); the cache's lines still reach the terminal
         eprint!("{notes}");
     }
     (e.name, o)

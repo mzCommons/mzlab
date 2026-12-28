@@ -147,6 +147,7 @@ I18N.add("en", {
   "hov.guide": "{v} min",
   "hov.nm": "{v} nm",
   "hov.bpmz": "m/z {v}",
+  "tic.ion": "m/z {v}",
   "hov.mau": "{v} mAU",
   "map.hov": "<b>RT {rt} min · m/z {mz}</b><div>{what}: <b>{v}</b></div>",
   "map.hov.diff": "difference",

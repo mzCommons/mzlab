@@ -32,15 +32,21 @@ def _streams():
     return rows, data
 
 
-def package(names=("Later", "Earlier"), in_block=1):
-    """The injections in the order of `names`, each an hour before the one before it."""
+def _lock_table(rows):
+    """The channel of UNIFI's table of the lock mass, in the item `rows`."""
+    columns = "".join(f'<{n} dataType="double"/>' for n in ("rtVector", "referenceMassVector", "massVector"))
+    return f'<channel dataDescription="GENERIC" derived="true"><stream location="{rows}">{columns}</stream></channel>'
+
+
+def package(names=("Later", "Earlier"), in_block=1, lock=None):
+    """The injections in the order of `names`, each an hour before the one before it; `lock`: the measured over the true m/z of the lock mass, in a table."""
     out, index = b"WATERSPACKAGE".ljust(100), "<index>"
     for i, name in enumerate(names):
         ident = lambda k: f"{(i + 1) * 256 + k:032X}"
         result = f"<result id=\"{ident(0)}\"><sampleName>{name}</sampleName><acquisitionStartTime>2031/02/03 {20 - i}:00:00.0 UTC</acquisitionStartTime></result>"
         rows, data = _streams()
-        parts = [(f"{ident(0)}_InstanceData.xml", result.encode()), (f"{ident(1)}_SectionXml.xml", f"<channels xmlns=\"urn:x\">{_function(ident(2), ident(3), in_block)}</channels>".encode())]
-        for k, body in ((2, rows), (3, data)):
+        parts = [(f"{ident(0)}_InstanceData.xml", result.encode()), (f"{ident(1)}_SectionXml.xml", f"<channels xmlns=\"urn:x\">{_function(ident(2), ident(3), in_block)}{_lock_table(ident(4)) if lock else ''}</channels>".encode())]
+        for k, body in ((2, rows), (3, data), *([(4, struct.pack("<3d", 0.1, 500, 500 * lock))] if lock else [])):
             parts += [(f"{ident(0)}_{ident(k)}.", body), (f"{ident(0)}_{ident(k)}._StreamMetaData.xml", f'<exportStreamMetaData streamID="{ident(k)}"><size>{len(body)}</size></exportStreamMetaData>'.encode())]
         for part, body in parts:
             index += f'<file name="\\Data\\{part}" start="{len(out)}" size="{len(body)}"/>'

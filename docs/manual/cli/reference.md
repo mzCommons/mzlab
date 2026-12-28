@@ -7,9 +7,10 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Flag | Type | Meaning |
 |---|---|---|
 | `--json` | bool | JSON on stdout |
-| `--cache` | path | index cache dir or MZLAB_CACHE; not db normative |
+| `--cache` | path | index cache (MZLAB_CACHE); not db normative |
 | `--max-runtime` | string | time limit: 90s, 20m |
 | `--function` | string | Waters: 2=lock\|ms1\|ms2 |
+| `--lock-mass` | string | off: measured m/z |
 | `--help` | bool | usage, exit 0 |
 
 ## Exit codes
@@ -39,7 +40,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`file`](ref-file.md) | 20 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 13 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
-| [`trace`](ref-trace.md) | 6 | Chromatograms, extracted ion chromatograms and background traces. |
+| [`trace`](ref-trace.md) | 7 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
 | [`spectrum`](ref-spectrum.md) | 11 | Single spectra, their comparison and export. |
 | [`lib`](ref-lib.md) | 4 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |

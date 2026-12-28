@@ -258,10 +258,10 @@
       return cell;
     });
   }
-  /** The product proposed for a row: its name and formula, or nothing. A weak one is only a note. @param {any} r */
-  const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, r.proposal.formula].filter(Boolean).join(", ") : "";
+  /** The product proposed for a row: its name and formula, or nothing. A weak one is only a note, and a tentative formula waits in the page of the row. @param {any} r */
+  const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, !r.proposal.tentative && r.proposal.formula].filter(Boolean).join(", ") : "";
   /** The name of a row and, apart, the formula proposed for it. @param {any} r @param {string} [status] of the library search */
-  const nameOf = (r, status) => ({ name: (U.steps.named(r) && r.name) || proposed(r) && r.proposal.name || status || I18N.t("flow.start.signal") + " " + r.id, formula: r.proposal?.formula || "" });
+  const nameOf = (r, status) => ({ name: (U.steps.named(r) && r.name) || proposed(r) && r.proposal.name || status || I18N.t("flow.start.signal") + " " + r.id, formula: !r.proposal?.tentative && r.proposal?.formula || "" });
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
   function sideways() {
     const box = Object.assign(node("div"), { className: "flow-table", tabIndex: 0 });
@@ -328,9 +328,9 @@
           const name = tr.insertCell();
           previews?.(tr.insertCell(), r, known(r), show);
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
-          // a product without a formula says how far it is from the molecule
-          const far = isTp(r) && !proposed(r) && about.parent ? r.mz - about.parent.mz : 0;
-          if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
+          // a product without a formula, or with a tentative one, says how far it is from the molecule
+          const far = isTp(r) && (!proposed(r) || r.proposal.tentative) && about.parent ? r.mz - about.parent.mz : 0, note = [role(r), far && (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da"].filter(Boolean).join(", ");
+          if (note) name.append(node("small", note));
           const detected = isTp(r) && about.controls?.summaryOf(r);
           if (detected) name.append(node("small", detected));
           if (line) name.append(line);

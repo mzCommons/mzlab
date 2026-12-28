@@ -25,6 +25,7 @@ pub(super) struct Head {
     groups: Groups,
     /// The size of a pixel of an imaging run (`pixels::SIZE`).
     pixel: Option<[f64; 2]>,
+    lock_mass: Option<&'static str>,
 }
 
 impl Head {
@@ -80,6 +81,7 @@ impl Head {
             declared,
             groups,
             pixel,
+            lock_mass: None,
         }
     }
 
@@ -131,16 +133,18 @@ impl Head {
             }
         }
         ic.push(("run".to_string(), of(&h.components)));
+        let param = |n: &str| {
+            let mut all = h.run_params.iter();
+            all.find(|(k, _)| k == n).map(|(_, v)| v.as_str())
+        };
         Some(Head {
             nce: has_nce,
             ic,
             default_ic: Some("run".to_string()),
             declared: 0,
             groups: Groups::new(),
-            pixel: super::pixels::size_of(|n| {
-                let mut all = h.run_params.iter();
-                all.find(|(k, _)| k == n).map(|(_, v)| v.as_str())
-            }),
+            pixel: super::pixels::size_of(param),
+            lock_mass: crate::lock_mass::state(param(crate::lock_mass::PARAM)),
         })
     }
 
@@ -348,11 +352,7 @@ impl Rows {
                 continue;
             }
             if s.level == 2 {
-                let mut p = named(i);
-                if p.is_none() {
-                    p = last[sign(s.polarity)].or(last[1]);
-                }
-                parents[i] = p;
+                parents[i] = named(i).or(last[sign(s.polarity)]).or(last[1]);
             } else if let Some(pa) = s.d().path.as_ref().filter(|_| s.filter.contains('@')) {
                 // a path of the precursor list has its links there too
                 parents[i] = last_path
@@ -383,6 +383,7 @@ impl Rows {
             optical,
             no_times,
             pixels,
+            lock_mass: head.lock_mass,
         }
     }
 }

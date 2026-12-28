@@ -53,8 +53,6 @@ const IN_WORK: &str = "SHORT-COPY-REST, #8839";
 const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "IMSFrame.bin", "blank", OPEN),
     ("agilent", "MSD1.MS", "blank", OPEN),
-    ("agilent", "MSMassCal.bin", "blank", OPEN),
-    ("agilent", "MSMassCal.bin", "cut", OPEN),
     ("agilent", "MSPeak.bin", "blank", OPEN),
     ("agilent", "MSProfile.bin", "blank", OPEN),
     ("agilent", "MSScan.bin", "blank", OPEN),
@@ -106,7 +104,6 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("shimadzu", "lcd", "blank", OPEN),
     ("shimadzu", "lcd", "cut", IN_WORK),
     ("shimadzu", "qgd", "blank", OPEN),
-    ("thermo", "raw", "blank", OPEN),
     ("traces", "arw", "cut", NO_COUNT),
     ("traces", "ch", "blank", OPEN),
     ("traces", "gcd", "blank", OPEN),

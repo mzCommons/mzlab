@@ -7,19 +7,26 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
 - **Carryover and drift lists in Flow**: above the feature table, "Possible carryover" lists the peaks found in blanks with the injection before each blank, and "Areas not corrected" says why the drift correction left some areas as they were. Until now only the CLI showed them (#9152).
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
+- **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 - Advion expression CMS `.datx` runs open on the site, in the app and in the CLI: the profile of every scan, with polarity, source and tune settings. A copy cut short opens with the scans it has (#8727).
 - **Waters UNIFI packages (`.uep`)** open on the site, in the app and in the CLI: each injection is a run of its own, with its low and high energy spectra, the lock mass channel, the traces and the lock mass correction, which the header of a scan tells. A package that was cut opens with what it holds. A package with ion mobility is told: mzLab does not read its drift times yet (#8738).
+- **Lock mass correction on or off** for Waters UNIFI packages: a row in the «Scan functions» menu of the file, `--lock-mass off` in the CLI and in the MCP tools, `lock_mass` in a Flow plan. Off, the m/z are as the instrument measured them (#8738).
 - Runs of the first JEOL AccuTOF (`MsData.FFC` with `MsData.FFT`) open on the site, in the app and in the CLI. The run has no mass calibration: write two or more known peaks in `MsData.mzcal` to get the spectra, otherwise only the total and base peak traces open (#8729).
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 
 ### Fixed
+- **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).
+- **Formulas with subscript counts**: `C₁₂H₂₂O₁₁`, as copied from a page or a paper, reads as `C12H22O11` in the engine, so also in the CLI, in Flow and in library search. An adduct such as `[M+NH₄]+` reads too (#9013).
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
+- A copy of a Thermo `.raw` that stopped, but has the right length because its end is zeros, says that a part is missing. It opened with scans without points, MS2 shown as MS1 or detectors missing, and no notice (#9130).
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
+- An Agilent ion-mobility run whose mass calibration (`MSMassCal.bin`) lost a part, because the copy was cut or ends with zeros, now says how many frames have none. Before, the masses moved a little and nothing said so.
 - Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).

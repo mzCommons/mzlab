@@ -63,7 +63,7 @@ pub fn request(r: &Value) -> Result<Req<'_>> {
         .get("rt_range")
         .and_then(|v| Some((f64_at(v, 0)?, f64_at(v, 1)?)));
     Ok(Req {
-        text: text.to_string(),
+        text: crate::formula_any::typed_formula(text).into_owned(),
         hr_files: r.get("hr").and_then(Value::bool),
         pol: if s(r, "pol") == "-" { -1 } else { 1 },
         scans: r.get("scans").and_then(Value::bool).unwrap_or(false),

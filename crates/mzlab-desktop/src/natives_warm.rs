@@ -12,6 +12,7 @@ use mzlab_core::readers_mzml;
 
 use super::Open;
 use crate::mapped::Way;
+use crate::shape::Shape;
 
 /// How long the reader waits for the entry once the index is built (the page asks for it at once).
 const KEPT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -19,10 +20,10 @@ const KEPT: std::time::Duration = std::time::Duration::from_secs(10);
 /// The waiting reader reads by position: a file with an index and no entry yet can be written again, which Windows refuses under a map.
 const WAY: Option<Way> = Some(Way::Reads);
 
-/// What a warm thread made: the members and centroiding of the dataset, the sample, its `guscio` and the reader it was read with.
+/// What a warm thread made: the members of the dataset and how its scans are read, the sample, its `guscio` and the reader it was read with.
 struct Warm {
     members: Vec<(String, PathBuf)>,
-    centroid: bool,
+    shape: Shape,
     c: usize,
     g: Arc<Vec<u8>>,
     l: Option<Open>,
@@ -60,7 +61,7 @@ impl Shelf {
     pub(crate) fn start(
         &'static self,
         members: Vec<(String, PathBuf)>,
-        centroid: bool,
+        shape: Shape,
         c: usize,
     ) -> Build {
         self.forget(&members);
@@ -71,7 +72,7 @@ impl Shelf {
             s.build
         });
         std::thread::spawn(move || {
-            let made = Open::new(&members, centroid, WAY)
+            let made = Open::new(&members, shape, WAY)
                 .and_then(|mut l| Ok((readers_mzml::guscio(&mut *l.l.0, c)?, l)));
             let Ok((g, l)) = made else {
                 return;
@@ -80,7 +81,7 @@ impl Shelf {
                 if s.build == build {
                     s.warm = Some(Warm {
                         members,
-                        centroid,
+                        shape,
                         c,
                         g: Arc::new(g),
                         l: (!s.closed).then_some(l),
@@ -110,9 +111,9 @@ impl Shelf {
     pub(crate) fn take(
         &self,
         members: &[(String, PathBuf)],
-        centroid: bool,
+        shape: Shape,
     ) -> Option<(usize, Arc<Vec<u8>>, Option<Open>)> {
-        let ours = |w: &mut Warm| w.members == members && w.centroid == centroid;
+        let ours = |w: &mut Warm| w.members == members && w.shape == shape;
         let w = self.with(|s| s.warm.take_if(ours))?;
         Some((w.c, w.g, w.l))
     }

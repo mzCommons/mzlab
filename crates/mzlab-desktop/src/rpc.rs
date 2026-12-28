@@ -403,6 +403,7 @@ impl State {
             "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
             "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p), "mzpeak" => return self.write_mzpeak(p),
             "sirius" => return text(mzlab_cli::cmd::sirius::delivery::deliver(p["ms"].as_str().unwrap_or(""))?),   // a `.ms` text to the SIRIUS open on this computer
+            "sirius_results" => return text(mzlab_cli::cmd::sirius::results::read_back()?),  // what that SIRIUS found: the texts of its result tables
             "natregistro" => return self.nat_registry(p),                                   // one series of the instrument log of a .raw, read on request
             "natsrm" => return self.nat_srm(p),                                             // the traces of a sample for mzFinder (no mzML)
             "mzml2cen" => return self.mzml_to_cen(p),                                       // a centroid copy of a profile mzML: long, it does not hold the engine

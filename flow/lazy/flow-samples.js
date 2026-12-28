@@ -64,13 +64,22 @@
     for (const [name, v] of Object.entries(F.fromFiles(step))) if (!(inst.params && name in inst.params) && v !== plain[name]) { inst.params = inst.params || {}; inst.params[name] = v; }
   };
 
+  const READS = ["index.mzidx", "spectra.centroid", "convert.mzml"];
   /** The readings of Waters functions the user set in Data (`2=ms2`, docs/agenti/functions.md), written in the index step of a plan that names none, so the plan records them and the app and the
    * command line read the files the same way @param {any} plan @returns {any} the same plan */
   F.withReadings = plan => {
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.functions) : [];
     const list = [...new Set(open.flatMap((/** @type {any} */ f) => String(f.functions).split(",").map(r => `${F.fileOf(f)}:${r}`)))].join(",");
     if (list) for (const s of plan.steps) if (String(s.step).split("@")[0] === "index.mzidx" && !(s.params && s.params.functions)) { (s.params ||= {}).functions = list; F.byUser(s, "functions"); }
+    // the lock mass correction left out in Data (`lock_mass`): every step that reads the files of the makers says it, as `flow auto` writes it
+    const all = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre) : [], off = [...new Set(all.filter((/** @type {any} */ f) => f.lock_mass === "off").map(F.fileOf))];
+    if (off.length) for (const s of plan.steps) if (READS.includes(String(s.step).split("@")[0]) && !(s.params && s.params.lock_mass)) { (s.params ||= {}).lock_mass = off.map(n => n + ":off").join(","); F.byUser(s, "lock_mass"); }
     return plan;
+  };
+  /** what a step says of the lock mass correction of one file: "off", "on", or "" when it says nothing @param {string} text `[FILE:]off|on`, comma separated (`mzlab_core::lock_mass`) @param {string} name */
+  F.lockMassOf = (text, name) => {
+    const all = [...String(text || "").matchAll(/(?:^|,)\s*(?:(.+?):)?\s*(off|on)\s*(?=,|$)/g)];
+    return (all.find(m => m[1] === name) || all.find(m => !m[1]))?.[2] || "";
   };
   /** the readings a step gives for one file: the ones with its name first @param {string} text `[FILE:]N=lock|ms1|ms2`, comma separated @param {string} name */
   F.readingsOf = (text, name) => {

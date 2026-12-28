@@ -102,7 +102,19 @@ SetCompressorDictSize 64
   System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)"
 !macroend
 
+; The step that closes mzLab, ours in place of the template's. It comes first: when it gives up, the installed version keeps its file types too
+Var MzlabList
+Var MzlabOwnList
+Var MzlabHeld
+Var MzlabOwn
+Var MzlabLocked
+Var MzlabTicks
+Var MzlabAsked
+Var MzlabStop
+
 !macro NSIS_HOOK_PREINSTALL
+  !include "${TAURIDIR}\windows\close-app.nsh"
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro MZLAB_EACH MZLAB_BEFORE
 !macroend
 
@@ -117,6 +129,7 @@ SetCompressorDictSize 64
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro MZLAB_EACH MZLAB_BEFORE_REMOVE
 !macroend
 

@@ -73,6 +73,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 563,139 B: its toml.
 - `lettori-misc` 593,920 -> 806,912 B (IONTOF-ITM and the rare instruments, 26 Dec 2026): 765,709 B with ten more formats; its toml.
 - `lettori-misc` 884,736 -> 970,752 B (#8727, #8729, #8738, 28 Dec 2026): Advion `.datx`, JEOL AccuTOF FastFlight and Waters UNIFI packages, 1,016,669 B locally, inside the tolerance; its toml.
+- `lettori-misc` 970,752 -> 974,848 B (#8738, 28 Dec 2026): the lock mass correction on or off, 1,016,669 -> 1,018,839 B in a local build: its toml.
 - `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
 - Traces without a mass spectrometer (26 Dec 2026, local builds), each in its toml: `lettori-agilent` 651,264 -> 716,288 B (#8609, #8625), the new module `lettori-traces`, 476,720 B, cap 503,808 (#8611, #8612, #8630, #8631; in `lettori-misc` they made it 704,504 B, over its cap), `lettori-bruker` 991,232 -> 1,064,960 B (#8613), `lettori-shimadzu` 417,792 -> 458,752 B (#8610), `lettori-thermo` 921,600 -> 995,328 B (#8628; its `[exception]` of 23 Dec goes, the rise is under 10 %). `lettori-agilent` stays 4.7 % over its new cap, inside the tolerance.
 - The diode array of a Chromeleon backup (26 Dec 2026, #8763, local build): `lettori-traces` 476,720 -> 483,911 B, cap unchanged (503,808).
@@ -84,3 +85,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
 - `lettori-waters` 413,696 -> 438,272 B (WATERS-IMS-DRIFT, #9065, 28 Dec 2026): the drift times of the ion-mobility functions (`drift.rs`, LZRW3) and the frames of a scan (feature `mobility`, export `frame`); 432,839 B in a local build, 416,042 B before.
 - `lettori-thermo` 995,328 -> 1,093,632 B (#8785, 28 Dec 2026): the backups of Chromeleon, which hold a `.raw`, moved here from `lettori-traces` (533,344 -> 508,531 B, cap unchanged). A module with both readers of its own would carry all of `lettori-thermo` again.
+- `lettori-waters` 438,272 -> 442,368 B (WATERS-IMS-CCS, #9163, 28 Dec 2026): the CCS calibration a run carries (`mobcal.rs`), which goes with the drift times; 438,664 B in a local build, 432,839 B before.

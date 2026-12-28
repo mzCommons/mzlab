@@ -33,8 +33,8 @@ const FILEMEM = (() => {
   const map = tag => own(tag).m ||= new Map();
   /** `now` is the new entry of the file of `was` (the list grew): it keeps its memory. @param {any} was @param {any} now */
   const same = (was, now) => { bags.set(now, own(was)); return now; };
-  /** The places changed: every answer of the engine is asked again. CACHE and CHROM1 are keyed by place, the rest by `id`. */
-  function forget() { bags = new WeakMap(); CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }
+  /** The places changed: every answer of the engine is asked again. CACHE, CHROM1 and RT_LAST are keyed by place; CANALI and XICLENS hold per-file answers too. */
+  function forget() { bags = new WeakMap(); CACHE.clear(); CHROM1.clear(); if (typeof RT_LAST !== "undefined") RT_LAST.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } if (typeof CANALI !== "undefined") CANALI.clear?.(); if (typeof XICLENS !== "undefined") XICLENS.clear?.(); }
   return { own, id, map, same, forget };
 })();
 

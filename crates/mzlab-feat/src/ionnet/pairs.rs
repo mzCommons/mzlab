@@ -2,6 +2,7 @@
 //! doi:10.1021/ac202450g), from the table alone: same RT, apexes within a share of the peak width in the files that detect both, and heights that
 //! rise and fall together over the files (Pearson).
 
+use super::net::{Masses, Union};
 use super::Params;
 use crate::table::{Aligned, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 
@@ -34,13 +35,21 @@ pub(crate) fn pearson(x: &[f64], y: &[f64]) -> f64 {
     sxy / (sxx * syy).sqrt()
 }
 
-/// The evidence of rows `a` and `b`, or `None` when they are not one compound.
-pub fn corr(t: &Aligned, p: &Params, a: usize, b: usize) -> Option<Corr> {
+/// The evidence of rows `a` and `b`, or `None` when they are not one compound. `heights` = the two lists of heights it fills, kept from pair to pair:
+/// a dense table has hundreds of millions of pairs to test.
+fn corr(
+    t: &Aligned,
+    p: &Params,
+    (a, b): (usize, usize),
+    heights: &mut [Vec<f64>; 2],
+) -> Option<Corr> {
     if (t.rt[a] - t.rt[b]).abs() > p.rt_tol {
         return None;
     }
     let nf = t.n_files;
-    let (mut ha, mut hb) = (Vec::new(), Vec::new());
+    let [ha, hb] = heights;
+    ha.clear();
+    hb.clear();
     let (mut both, mut agree) = (0usize, 0usize);
     for f in 0..nf {
         let (ca, cb) = (a * nf + f, b * nf + f);
@@ -60,7 +69,7 @@ pub fn corr(t: &Aligned, p: &Params, a: usize, b: usize) -> Option<Corr> {
         return None;
     }
     let r = if ha.len() >= p.min_corr_samples {
-        pearson(&ha, &hb)
+        pearson(ha, hb)
     } else {
         f64::NAN
     };
@@ -70,13 +79,28 @@ pub fn corr(t: &Aligned, p: &Params, a: usize, b: usize) -> Option<Corr> {
     Some(Corr { a, b, r })
 }
 
-/// Every pair of rows that correlates, `a < b`, in row order (rows visited by RT, so the cost is the RT window and not all pairs). Past `cap` pairs
-/// none is kept and the rest is only counted: `Err(count)`, so a dense table is refused with its true size and never held.
-pub fn all(t: &Aligned, p: &Params, cap: usize) -> Result<Vec<Corr>, usize> {
+/// The correlating pairs of a table, in row order.
+pub(crate) enum Pairs {
+    /// Every pair.
+    All(Vec<Corr>),
+    /// More pairs than a report holds: those that can be an isotope or ion identity edge, the components of all of them and their number.
+    Many {
+        fits: Vec<Corr>,
+        corr_group: Vec<u32>,
+        count: usize,
+    },
+}
+
+/// Every pair of rows that correlates, `a < b`, in row order (rows visited by RT, so the cost is the RT window and not all pairs). Past `most` pairs
+/// only those with a mass relation are kept: the others can lead no isotope or ion, just `corr_group`, which is made as they are found. `cap` = the
+/// pairs that fit in memory: past it none is kept and the rest is counted, `Err(count)`, so a dense table is refused with its true size.
+pub(crate) fn all(t: &Aligned, p: &Params, cap: usize, most: usize) -> Result<Pairs, usize> {
     let order = crate::sortc::order(t.len(), &mut |i, j| {
         crate::sortc::asc_nan_last(t.rt[i], t.rt[j]).then(i.cmp(&j))
     });
-    let (mut out, mut count) = (Vec::new(), 0usize);
+    let (mut out, mut count, mut fits) = (Vec::new(), 0usize, 0usize);
+    let mut joined: Option<(Union, Masses)> = None;
+    let mut heights = [Vec::new(), Vec::new()];
     for (k, &i) in order.iter().enumerate() {
         let i = i as usize;
         for &j in &order[k + 1..] {
@@ -84,19 +108,47 @@ pub fn all(t: &Aligned, p: &Params, cap: usize) -> Result<Vec<Corr>, usize> {
             if t.rt[j] - t.rt[i] > p.rt_tol {
                 break;
             }
-            if let Some(c) = corr(t, p, i.min(j), i.max(j)) {
-                count += 1;
-                if count <= cap {
+            let Some(c) = corr(t, p, (i.min(j), i.max(j)), &mut heights) else {
+                continue;
+            };
+            count += 1;
+            if count <= cap.min(most) {
+                out.push(c);
+                continue;
+            }
+            let (up, masses) = joined.get_or_insert_with(|| {
+                let masses = Masses::new(t, p);
+                let mut up = Union::new(t.len());
+                out.iter().for_each(|c: &Corr| up.join(c.a, c.b));
+                out.retain(|c| super::iso::fits(t, p, c) || masses.join(t, p, c));
+                out.shrink_to_fit();
+                fits = out.len();
+                (up, masses)
+            });
+            up.join(c.a, c.b);
+            if super::iso::fits(t, p, &c) || masses.join(t, p, &c) {
+                fits += 1;
+                if fits <= cap {
                     out.push(c);
-                } else if count == cap + 1 {
+                } else {
                     out = Vec::new();
                 }
             }
         }
     }
-    if count > cap {
-        return Err(count);
+    let sort = |mut v: Vec<Corr>| {
+        crate::sortc::by(&mut v, |x, y| x.a.cmp(&y.a).then(x.b.cmp(&y.b)));
+        v
+    };
+    match joined {
+        None => Ok(Pairs::All(sort(out))),
+        // a report that could hold every edge is never cut for want of memory: the same plan gives the same text on every computer
+        Some(_) if count <= most => Err(count),
+        Some(_) if fits > cap => Err(fits),
+        Some((up, _)) => Ok(Pairs::Many {
+            fits: sort(out),
+            corr_group: up.ids(),
+            count,
+        }),
     }
-    crate::sortc::by(&mut out, |x, y| x.a.cmp(&y.a).then(x.b.cmp(&y.b)));
-    Ok(out)
 }

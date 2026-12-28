@@ -158,7 +158,7 @@ fn read_one(path: &Path, meta: &FileLr) -> Result<mrm::MrmFile, Error> {
         let size = f.metadata().map_or(0, |m| m.len());
         return mrm::file_from_mzml(meta, &mut Mzml::new(f, size), 0);
     }
-    let mut l = mzlab_lettori::open(crate::flow_set::file_set(path)?, &Limits::desktop())?;
+    let mut l = crate::lock_mass_opt::open(crate::flow_set::file_set(path)?, &Limits::desktop())?;
     let n = l.samples().len();
     if n > 1 {
         let why = format!("{} holds {n} samples: --standards cannot name one of them. Convert it first with file convert, one mzML per sample", meta.name);

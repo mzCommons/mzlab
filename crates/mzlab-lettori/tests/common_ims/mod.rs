@@ -52,6 +52,7 @@ pub const DX: f64 = 2.0;
 /// Milliseconds of a drift bin.
 pub const PERIOD: f64 = 0.125;
 /// (slope, start) of the two records of `MSMassCal.bin`; every frame takes their mean.
+/// `MassCalOffset` names the byte of one, in turn.
 pub const CAL: [(f64, f64); 2] = [(0.000_80, 10.0), (0.000_82, 14.0)];
 
 /// The m/z of point `i` by the mean calibration of the run.
@@ -239,6 +240,7 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
                 ("IsolationStartMz", a),
                 ("IsolationMz", t),
                 ("IsolationEndMz", z),
+                ("MassCalOffset", (72 + 84 * (k % CAL.len())) as f64),
             ],
         ));
     }
