@@ -6,14 +6,6 @@ on:
 permissions:
   contents: read
 jobs:
-  lights:
-    runs-on: macos-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: |
-          sw_vers; swiftc -O trial/lights.swift -o /tmp/lights
-          for m in none notes loop both; do echo "=== $m"; /tmp/lights $m & p=$!; ( sleep 40; kill $p 2>/dev/null ) & wait $p || true; done
   hang:
     strategy:
       fail-fast: false
@@ -32,11 +24,12 @@ jobs:
         shell: bash
         timeout-minutes: 20
         run: |
+          pip install --quiet numpy
           b=https://github.com/mzCommons/mzlab/releases/download/v1.4.0
           curl -sfLo setup.exe $b/mzLab-1.4.0-Windows.exe; curl -sfLo portable.zip $b/mzLab-1.4.0-Windows-portable.zip
           python tools/portable_zip_check.py portable.zip > first.log 2>&1 || tail -5 first.log
-          n=0; while [ $SECONDS -lt 780 ]; do
+          n=0; red=0; while [ $SECONDS -lt 780 ] && [ $red -lt 3 ]; do
             n=$((n+1)); echo "### round $n at $SECONDS s"
-            python crates/mzlab-desktop/tests/installer_check.py --installer setup.exe --old setup.exe --limit 200 > round.log 2>&1 && tail -1 round.log || { echo "### RED in round $n"; cut -c1-700 round.log; }
+            python crates/mzlab-desktop/tests/installer_check.py --installer setup.exe --old setup.exe --limit 200 > round.log 2>&1 && tail -1 round.log || { red=$((red+1)); echo "### RED in round $n"; cut -c1-700 round.log; }
           done
-          echo "### $n rounds"
+          echo "### $n rounds, $red red"; [ $red = 0 ]
