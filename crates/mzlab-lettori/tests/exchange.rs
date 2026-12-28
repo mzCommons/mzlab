@@ -79,6 +79,18 @@ fn an_spc_with_own_masses_is_a_run() {
     is_the_run(&mut *open("a.SPC", spc_run()).unwrap(), "grams-spc");
 }
 
+/// Zeros at the end take the masses of the last spectra too: more than one point at m/z 0 is damage. Counts of zero alone are values.
+#[test]
+fn an_spc_whose_end_is_blank_is_told_by_its_masses() {
+    let whole = spc_run();
+    let mut b = whole.clone();
+    b[whole.len() / 2..].fill(0);
+    assert!(open("run.spc", b).unwrap().losses(0).unwrap().lost() > 0);
+    let mut b = whole.clone();
+    b[whole.len() - 4..].fill(0);
+    assert!(!open("run.spc", b).unwrap().losses(0).unwrap().partial());
+}
+
 #[test]
 fn an_spc_over_wavelength_and_time_is_a_diode_array() {
     is_the_array(&mut *open("a.spc", spc_dad()).unwrap());

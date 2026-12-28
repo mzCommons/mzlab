@@ -120,6 +120,27 @@ fn a_cut_peg_keeps_the_masses_it_has_and_says_it_is_cut() {
     assert!(e.contains("err.file.lecoDamaged"), "{e}");
 }
 
+/// A copy with the right length whose end is zeros is a cut one: the date at the end of the run says it, alone and inside a `.smp`.
+#[test]
+fn a_peg_whose_end_is_blank_is_told_as_a_cut_one() {
+    let run = peg();
+    for (name, whole) in [("run.peg", run.bytes()), ("run.smp", run.smp())] {
+        let end = whole.iter().rposition(|v| *v != 0).unwrap();
+        for zeros in [40, 200, 500] {
+            let mut b = whole.clone();
+            b[end - zeros..].fill(0);
+            let mut l = open(name, b).unwrap();
+            let lost = l.losses(0).unwrap();
+            assert_eq!((lost.partial(), lost.cause), (true, TRUNCATED), "{name}");
+            let held = header(&mut *l, "masses in the file");
+            let held = held.map_or(run.masses, |n| n.parse().unwrap());
+            same_matrix(&mut *l, &run, held);
+        }
+        let mut l = open(name, whole).unwrap();
+        assert!(!l.losses(0).unwrap().partial(), "{name}");
+    }
+}
+
 /// Spectrum `k` of `l` against the points of the run, over the bins of `range`; the others are zero.
 fn same_points(l: &mut dyn Reader, want: &[f64], k: usize, range: std::ops::Range<usize>) {
     let s = l.scan_profile(0, k).unwrap().unwrap();

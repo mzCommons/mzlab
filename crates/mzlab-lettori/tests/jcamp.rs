@@ -165,6 +165,27 @@ fn a_cut_file_gives_what_comes_before_the_cut() {
     assert!(partial > 100, "{partial}");
 }
 
+/// A block ends with `##END=`. Cut, or filled with zeros, between two spectra, the last one read is counted; a program that never writes `##END=` is not a cut file.
+#[test]
+fn a_file_that_ends_inside_a_block_is_told() {
+    let lost = |t: Vec<u8>| open("lib.jdx", t).unwrap().losses(0).unwrap();
+    let whole = library();
+    assert!(!lost(whole.clone()).partial());
+    let last = whole.windows(6).rposition(|w| w == b"##END=").unwrap();
+    let mut blank = whole.clone();
+    blank[last..].fill(0);
+    for t in [whole[..last].to_vec(), blank] {
+        let told = lost(t);
+        assert_eq!((told.lost(), told.cause), (1, TRUNCATED));
+    }
+    let never = String::from_utf8(whole).unwrap().replace("##END=", "");
+    assert!(!lost(never.into_bytes()).partial());
+    let points = "##NPOINTS=2\n##PEAK TABLE=(XY..XY)\n50,1 60,2\n";
+    assert!(!lost(one(points).into_bytes()).partial());
+    let points = points.replace("##NPOINTS=2\n", "");
+    assert!(lost(one(&points).into_bytes()).partial());
+}
+
 #[test]
 fn a_word_among_the_points_ends_that_spectrum_only() {
     let t = String::from_utf8(library()).unwrap();
