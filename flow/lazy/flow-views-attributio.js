@@ -7,12 +7,14 @@
   const { rounded: fx, plain: txt } = F;
   const isJson = (/** @type {any} */ item) => /\.json$/i.test(item.label);
 
-  /** candidates/1 → table @param {any} j @returns {{head: string[], rows: string[][]}} */
+  /** candidates/1 → table @param {any} j @returns {{head: string[], rows: string[][], fragments?: {head: string[], rows: string[][]}}} */
   F.readCandidates = j => {
     const hits = j.hits || [], counted = hits.some((/** @type {any} */ h) => h.pubmed != null || h.patents != null);      // the counts of the candidate package, beside the score and never in it
+    const frag = { head: ["Query", "Name", "Peak m/z", "Fragment", "Theoretical m/z", "Error (ppm)", "Neutral loss"], rows: hits.flatMap((/** @type {any} */ h) => (h.fragments || []).map((/** @type {any} */ f) => [txt(h.query), txt(h.name), fx(f.mz, 4), txt(f.formula), fx(f.mz_th, 4), fx(f.ppm, 2), txt(f.loss)])) };
     return {
       head: ["Query", "Name", "Formula", "Score", "Shared peaks", "Mass error (ppm)", ...(counted ? ["PubMed articles", "Patents"] : []), "Source", "Algorithm"],
       rows: hits.map((/** @type {any} */ h) => [txt(h.query), txt(h.name), txt(h.formula), fx(h.score), txt(h.shared), fx(h.mass_ppm, 2), ...(counted ? [txt(h.pubmed), txt(h.patents)] : []), txt(h.source), txt(h.algorithm)]),
+      ...(frag.rows.length ? { fragments: frag } : {}),
     };
   };
 

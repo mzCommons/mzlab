@@ -62,9 +62,13 @@ pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
 }
 
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read, or a .zip); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read, or a .zip); `err.file.atomHits` for the raw words of an atom probe, which hold no mass (docs/agenti/rare.md); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
 pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
+    #[cfg(feature = "tutte")]
+    if fs.members.len() == 1 && fs.find(".hits").is_some() {
+        return Error::new("err.file.atomHits").with("name", short(&name));
+    }
     for i in 0..fs.members.len() {
         let kind = open_kind(&fs.testa(i, 4096));
         #[cfg(any(feature = "thermo", feature = "tutte"))]

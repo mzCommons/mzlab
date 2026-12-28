@@ -428,6 +428,8 @@ pub struct Data {
     /// The state of `calibration.sqlite` whose laws are in `cal` and `ramps`, as `(column, value)`; empty for the laws of the acquisition.
     pub recalibration: Vec<(String, String)>,
     pub pixels: super::per_frame::Pixels,
+    /// Width and height of a pixel in micrometres.
+    pub pixel_size: Option<[f64; 2]>,
     /// Side tables found damaged: the rows before the damage are kept.
     pub damaged: Vec<&'static str>,
 }

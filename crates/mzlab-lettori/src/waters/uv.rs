@@ -5,7 +5,8 @@
 use super::dat::{mz_a, power};
 use super::folder::{damage, u16_at};
 use super::idx;
-use super::reader::{Fun, WatersReader};
+use super::load::Fun;
+use super::reader::WatersReader;
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::wiff::dad::DadData;

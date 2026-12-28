@@ -191,6 +191,49 @@ impl GenericDataHeader {
         }
     }
 
+    /// The schema of a trailer with one short field per scan (a GC TSQ writes only `Scan Has Saturated Peaks:`), looked for in the next `window`
+    /// bytes. A count of 1 is common in the bytes before a schema, so the field must have a printable label and `count` records of its size must
+    /// fill the `tail` bytes of the trailer, but for the 4 bytes that may follow. The reader is left after the schema, or where it was.
+    pub(crate) fn find_one_field<R: Read + Seek>(
+        r: &mut BinaryReader<R>,
+        window: u64,
+        tail: u64,
+        count: u32,
+    ) -> Result<Option<Self>> {
+        let start = r.position();
+        let buf = r.read_bytes(window.min(64 * 1024) as usize)?;
+        r.seek_to(start)?;
+        for offset in (0..buf.len().saturating_sub(16)).step_by(2) {
+            if crate::bytes::read_u32_le(&buf, offset)? != 1 {
+                continue;
+            }
+            let code = crate::bytes::read_u32_le(&buf, offset + 4)?;
+            let length = crate::bytes::read_u32_le(&buf, offset + 8)?;
+            let mut at = BinaryReader::new(Cursor::new(&buf[offset + 12..]));
+            let (Some(field_type), Ok(label)) =
+                (GenericType::from_u32(code), at.read_pascal_string())
+            else {
+                continue;
+            };
+            let printable = label.chars().all(|c| c.is_ascii_graphic() || c == ' ');
+            let field = GenericDataDescriptor {
+                field_type,
+                length,
+                label,
+            };
+            let size = Self::field_size(&field) as u64;
+            let records = u64::from(count) * size;
+            let fills = (1..4).contains(&size) && (records..=records + 4).contains(&tail);
+            if fills && printable && (4..=200).contains(&field.label.len()) {
+                r.seek_to(start + offset as u64 + 12 + at.position())?;
+                return Ok(Some(Self {
+                    fields: vec![field],
+                }));
+            }
+        }
+        Ok(None)
+    }
+
     /// Scan forward from the current position for a plausible GenericDataHeader
     /// in a bounded window. The v64+ error-log region contains padding bytes
     /// before the scan-parameters schema whose size isn't easily computed, so
@@ -871,6 +914,34 @@ mod tests {
             .unwrap()
             .expect("the second pass should still find the real header");
         assert_eq!(hdr.fields.len(), 2);
+    }
+
+    #[test]
+    fn a_trailer_of_one_flag_per_scan_is_found_only_when_its_records_fill_the_tail() {
+        // a lone 1 that is no schema, then the flag, then the schema of the tune data
+        let mut bytes = vec![1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+        bytes.extend(gdh_bytes(&[(GenericType::Bool as u32, 0, "Scan Flag:")]));
+        let end = bytes.len() as u64;
+        bytes.extend(gdh_bytes(&[
+            (GenericType::Float64 as u32, 0, "Lens:"),
+            (GenericType::Int32 as u32, 0, "Gain:"),
+        ]));
+        let window = bytes.len() as u64;
+        let mut r = BinaryReader::new(Cursor::new(bytes));
+        for tail in [12, 16] {
+            r.seek_to(0).unwrap();
+            let hdr = GenericDataHeader::find_one_field(&mut r, window, tail, 12)
+                .unwrap()
+                .expect("the schema of the flag");
+            assert_eq!(hdr.fields[0].label, "Scan Flag:");
+            assert_eq!(r.position(), end, "left after the schema");
+        }
+        for tail in [0, 11, 17, 48] {
+            r.seek_to(0).unwrap();
+            let none = GenericDataHeader::find_one_field(&mut r, window, tail, 12).unwrap();
+            assert!(none.is_none(), "{tail}");
+            assert_eq!(r.position(), 0, "left where it was");
+        }
     }
 
     #[test]

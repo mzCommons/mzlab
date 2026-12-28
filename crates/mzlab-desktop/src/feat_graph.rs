@@ -13,7 +13,7 @@
 //! `kind: "reactivity"` (`smiles`, `opts` as a JSON object or text) gives the `reatt/1` of `mzlab_chem::reactivity_json` (the same function as the `.wasm` `chem`).
 //! `kind: "fukui_fixed"` (`el` atomic numbers, `xyz` three numbers in angstrom per atom, `water` bool) gives the `fukui-fixed/1` of `mzlab_chem::fixed::fukui_fixed_json` (the same function as the `.wasm` `chem`, `fukui_fixed`).
 //! `kind: "fukui_gate"` (`request` `{"molfile"}`, or `{"drawn"}` for a flat drawing) gives the `fukui-gate/1` or `fukui-drawn/1` of `mzlab_feat::chem::fukui_3d::gate_json` (the molkit `.wasm`, `fukui_gate`).
-//! `kind: "fukui_view"` (`request`: that answer with an optional `"water"`) gives the `fukui-view/1` of `mzlab_chem::view::fukui_view_json` (the `chem` `.wasm`, `fukui_view`).
+//! `kind: "fukui_view"` (`request`: that answer with an optional `"water"` and `"volume"`) gives the `fukui-view/1` of `mzlab_chem::view::fukui_view_json` (the `chem` `.wasm`, `fukui_view`).
 //! An error keeps its key (`error.grafo.ring`, `error.grafo.delta.neg`, ...) as the `.wasm` throws it.
 
 use mzlab_core::{Error, Result};

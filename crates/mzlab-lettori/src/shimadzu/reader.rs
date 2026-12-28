@@ -11,7 +11,7 @@ use mzlab_core::readers::{
 use super::load::Fam;
 use mzlab_core::wiff::dad::DadData;
 
-use super::{meta, mrm, rec, refusal, ShimadzuReader};
+use super::{meta, mrm, rec, refusal, with_streams, ShimadzuReader};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -31,9 +31,7 @@ impl Reader for ShimadzuReader {
         } else {
             SPECTRUM_DAMAGED
         };
-        let (lost, total) = self.streams;
         let l = match (bad, n) {
-            (0, _) if lost > 0 => Losses::of(total, total - lost, TRUNCATED).in_streams(),
             (0, _) => Losses::complete(n),
             // the records of a triple quadrupole are MRM cycles, some of them scans
             (_, n) if (n == 0 && self.d.profiles == 0) || self.fam == Fam::Tlm => {
@@ -41,7 +39,7 @@ impl Reader for ShimadzuReader {
             }
             _ => Losses::of(n + bad, n, cause),
         };
-        Ok(self.lss.told(l, self.cut))
+        Ok(self.lss.told(with_streams(l, self.streams), self.cut))
     }
 
     fn leave_profiles(&mut self) -> usize {
