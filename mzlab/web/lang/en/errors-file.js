@@ -10,7 +10,7 @@ I18N.add("en", {
   "err.file.notSld": "The file {name} is not a sequence (.sld): it does not start as an instrument file, or its table is not what mzLab knows. Open the .raw files of the run instead.",
   "err.file.sldVersion": "The sequence {name} was written in version {version} of the file format, which mzLab does not read yet (it reads versions 57 to 66). Nothing was guessed. Open the .raw files of the run instead.",
   "err.file.sldCut": "The sequence {name} is cut short before its first row, so no sample could be read. Copy the whole file again.",
-  "err.file.wiffTruncated": "The file {name} is cut short: it is {size} bytes long but its own table needs {needed}, so the samples and the method cannot be read whole and nothing was loaded. Copy the whole .wiff again (with its .wiff.scan).",
+  "err.file.wiffTruncated": "The file {name} is cut short: it holds {size} bytes of data but its own table needs {needed}, so the samples and the method cannot be read whole and nothing was loaded. Copy the whole .wiff again (with its .wiff.scan).",
   "err.file.gone": "The file {name} changed or its disk went away while mzLab was reading it, so this result was not computed. Check that the disk is connected and that nothing is still writing the file, then open it again.",
   "err.file.cutShort": "The file {name} is cut short: it is {size} bytes long but its own table needs {needed}, so its scans cannot be read whole and nothing was loaded. Copy the whole file again.",
   "err.file.functionsCut": "The folder {name} lists {listed} functions in _FUNCTNS.INF but holds the data of more: the list is cut short, so nothing was loaded. Copy the whole .raw folder again.",

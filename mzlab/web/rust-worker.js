@@ -315,7 +315,7 @@ async function lrIndexOpened(m, stats, t0, adopted) { const full = await nativo.
 }
 let flowCenOps;
 const flowCen = () => flowCenOps || (flowCenOps = createFlowCentroid({ ARCH, infoDi, nuovo, safe, version, lrPut, lrIndex, lrFile, release: n => ARCH.release(n), close: n => { engine.close(slotOf(n)); openGate.drop(slotOf(n)); } }));
-const functions = createFunctions({ ARCH, readerFor, tilesDrop, fail: jerr, closeOf: name => { engine.close(slotOf(name)); openGate.drop(slotOf(name)); for (const [slot, n] of tileName) if (n === name) engine.close(slot); forgetRaw(); } });
+const functions = createFunctions({ ARCH, readerFor, tilesDrop, fail: jerr, setMeasured: (/** @type {string} */ name, /** @type {boolean} */ off) => nativo.measured(name, off), closeOf: name => { engine.close(slotOf(name)); openGate.drop(slotOf(name)); for (const [slot, n] of tileName) if (n === name) engine.close(slot); forgetRaw(); } });
 async function lrOp(m) {
   switch (m.op) {
     case "lr_boot": {                                                     // every file in OPFS, with its size, whether it has an index, and the File itself for the bridge
@@ -344,6 +344,7 @@ async function lrOp(m) {
     } finally { ARCH.release(m.name); }
     case "lr_cen_have": return { info: JSON.stringify({ ...await flowCen().have(m), source: !!await ARCH.get("files", m.name) }) };      // the Flow's centroid copy of a profile mzML (rust-flow-centroid.js)
     case "lr_functions": return { info: await functions.list(m.name) }; case "lr_functions_set": return { info: await functions.set(m.name, m.set || "") };      // lock mass or MS2, and the correction of the user (rust-functions.js)
+    case "lr_lock_mass_set": await functions.measured(m.name, !!m.off); return { info: "{}" };      // the lock mass correction of a maker's file left out, or back: its index goes, the page asks for it again
     case "lr_cen_adopt": await flowCen().adopt(m); await functions.carry(m.name); return { info: "{}" };
     case "lr_entry": {
       const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name });

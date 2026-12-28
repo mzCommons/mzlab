@@ -6,7 +6,7 @@ pub(crate) mod calib;
 #[cfg(test)]
 #[path = "../../tests/common_baf/mod.rs"]
 mod common_baf;
-mod header;
+pub(crate) mod header;
 mod listing;
 mod offsets;
 pub mod reader;

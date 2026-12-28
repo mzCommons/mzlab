@@ -70,6 +70,12 @@
 .flow-one .tp-contrary{margin:0 0 .4rem;color:var(--flow-moved);font-size:.875rem}
 .flow-one .tp-grid{display:grid;grid-template:"figure side" auto "peaks side" 1fr/minmax(0,1.65fr) minmax(0,1fr);gap:.6rem 2rem;align-items:start}
 .flow-one .tp-grid>.flow-figure{grid-area:figure}
+.flow-one .tp-context{display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap;margin-block:.7rem}
+.flow-one .tp-context .flow-facts{flex:1 1 22rem;min-width:0;margin:0}
+.flow-one .tp-parent{margin:0;max-width:100%;color:var(--muted)}
+.flow-one .tp-parent svg{display:block;background:white;border-radius:.4rem;width:14rem;max-width:100%;height:7rem;margin-top:.25rem}
+.flow-one .tp-support select{display:block;width:100%;min-height:44px;margin-top:.3rem}
+.flow-one .tp-unassigned .tp-side .flow-keys{display:none}
 .flow-one .tp-side{grid-area:side;display:grid;gap:.5rem;min-width:0}
 .flow-one .tp-table{grid-area:peaks;min-width:0}
 .flow-one .tp-keys{display:flex;flex-wrap:wrap;gap:.2rem .4rem}
@@ -131,18 +137,21 @@
 #flow-running{position:fixed;bottom:1rem;right:1rem;width:min(22rem,calc(100% - 2rem));z-index:1100;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;box-sizing:border-box;padding:.5rem .75rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 48px #0003}
 #flow-running.over{grid-template-columns:minmax(0,1fr) auto}
 #flow-running :is(p,button){margin:0}
+/* The floating bar in Data no longer inherits wrapping from the Flow page. */
+#flow-running p{overflow-wrap:anywhere}
+@media(max-width:480px){.flow-wait #flow-running strong:has(+span:not(:empty)){display:block}}
 #flow-running output{min-width:4.4ch;font-size:calc(18px*var(--tz,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 #flow-running small{display:none}      /* over a plot the bar stays low */
 .flow-wait #flow-running small{display:block;min-height:1.4em;margin:0;color:var(--muted)}
-#flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--line)}
+#flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--line)}
 #flow-running progress::-webkit-progress-bar{background:transparent}
-#flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
-#flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
+#flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:4px}
+#flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:4px}
 .flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;padding:.75rem 1rem;box-shadow:none}
 .flow-wait #flow-running output{font-size:calc(30px*var(--tz,1));line-height:1}
 @media(pointer:coarse){#flow-running button{min-height:44px}}
 @media(max-width:700px){.flow-wait #flow-running small{min-height:4.2em}}      /* three lines: the cards stay still when the step changes */
-.flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;border-radius:0 0 7px 7px}
+.flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:4px;overflow:hidden;border-radius:0 0 7px 7px}
 .flow-wait .flow-steps i[hidden]{display:none}
 .flow-wait .flow-steps b{display:block;height:100%;background:var(--accent);transform-origin:0 0}
 /* no count from the step: only its strip moves */

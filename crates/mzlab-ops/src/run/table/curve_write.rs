@@ -13,6 +13,8 @@ pub(super) struct Log {
     pub(super) choice: &'static str,
     pub(super) reason: &'static str,
     pub(super) note: String,
+    /// the batch whose line the choice belongs to, when each batch has its own
+    pub(super) batch: Option<String>,
 }
 
 /// One standard of a curve with everything the output shows about it.
@@ -115,8 +117,11 @@ pub(super) fn write_log(o: &mut Out, log: &[Log]) {
         o.raw(",\"reason\":")
             .str(l.reason)
             .raw(",\"note\":")
-            .str(&l.note)
-            .raw("}");
+            .str(&l.note);
+        if let Some(b) = &l.batch {
+            o.raw(",\"batch\":").str(b);
+        }
+        o.raw("}");
     }
     o.raw("]");
 }

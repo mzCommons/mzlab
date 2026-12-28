@@ -96,6 +96,7 @@ impl Ole {
             long_heads: false,
             added: None,
             hole: 0,
+            unlisted: false,
             blank: 0,
         };
         let mut difat: Vec<u32> = (0..109)
@@ -127,6 +128,7 @@ impl Ole {
         }
         let held = usize::try_from(limits.byte).unwrap_or(usize::MAX);
         o.dir = o.parse_dir(dir0, limits, cut)?;
+        o.unlisted = o.hole > 0;
         let root = o.dir.first().cloned().ok_or_else(bad)?;
         o.load_mini(&root, mfat0, held)?;
         o.streams = o.paths(limits)?;
@@ -326,6 +328,16 @@ impl Ole {
         self.src.len() + self.blank
     }
 
+    /// Bytes of the container file before the end that was never written: all of them for every other file.
+    pub fn held_len(&self) -> u64 {
+        self.src.len()
+    }
+
+    /// True when a part of the FAT or of the directory is past the end of the copy: a stream that is not listed may have been there.
+    pub fn tables_lost(&self) -> bool {
+        self.unlisted
+    }
+
     /// The zeros at the end of a copy that was not written to its end, 0 for every other file.
     pub fn blank_end(&self) -> u64 {
         self.blank
@@ -452,6 +464,8 @@ pub struct Ole {
     added: Option<(String, Vec<u8>)>,
     /// The bytes the file needs to hold the farthest sector of its tables (DIFAT, FAT, directory) that is past its end; 0 when they are all there.
     hole: u64,
+    /// A part of the FAT or of the directory is not in the copy.
+    unlisted: bool,
     /// Bytes of zeros after the end of a copy that was not written to its end (`open_cut`).
     blank: u64,
 }

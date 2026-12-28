@@ -28,6 +28,13 @@ header #newrun:hover{background:var(--soft);color:var(--ink)}
 #stbar .tb:is(.on,[aria-pressed=true],[aria-expanded=true]),#stbar .tb-split.on .tb-car{
  box-shadow:inset 0 -2px var(--accent)
 }
+/* Forced colours suppress inset shadows. Keep selection separate from the focus outline. */
+@media (forced-colors:active){
+ #stbar .tb,#stbar .tb-car{position:relative}
+ #stbar .tb:is(.on,[aria-pressed=true],[aria-expanded=true])::after,#stbar .tb-split.on .tb-car::after{
+  content:"";position:absolute;inset-inline:3px;bottom:2px;border-block-end:2px solid ButtonText;pointer-events:none
+ }
+}
 #stbar .tb:is([aria-expanded=true],:focus-visible) .ti svg{color:var(--accent)}
 #stbar .tb:focus-visible{position:relative;z-index:1}
 #stbar .tb .tl{display:none}

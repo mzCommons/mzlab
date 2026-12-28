@@ -57,6 +57,7 @@
     "flow-roles",
     "flow-rows",
     "flow-suspects",
+    "flow-tps-why",
     "flow-traces",
     "flow-traits",
     "flow-why",

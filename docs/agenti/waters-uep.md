@@ -34,7 +34,12 @@ Numbers are little endian.
 - UNIFI keeps a table of the reference measured during the run. The correction is true mass over measured mass, on a straight line between two rows, constant before the first and after the last. It is applied to every function except the reference.
 - The correction is needed: without it the masses are wrong by far more than the instrument allows. The stored spectra do not have it.
 - Without the table (a run not processed) mzLab sums three scans of the reference, takes the centroid of the highest peak within 0.5 of the true mass and corrects in the same way. In the public package the two agree to 0.2 ppm.
-- The scan header and the mzML give the correction in ppm. `method/1` says where it comes from. There is no command to turn it off yet.
+- The scan header and the mzML give the correction in ppm. `method/1` says where it comes from.
+- It can be turned off: the masses are then as measured, in the spectra, the traces and the mzML (`Reader::leave_lock_mass`, `mzlab_core::lock_mass`). The run and the item say `lock_mass`: `applied` or `off`. A run without a correction has no such field.
+  - CLI and MCP: the global `--lock-mass on|off` (`lock_mass_opt.rs`). A file without a correction gives an error, so the choice is never lost in silence. The cache keeps the two indexes apart.
+  - Site and app: a row in the submenu «Scan functions» of the file, route `api/lock-mass`, op `lr_lock_mass_set`. The masses are inside the index, so the file is read again. The choice survives a reload.
+  - Flow: the param `lock_mass` of `index.mzidx`, `spectra.centroid` and `convert.mzml`. `flow auto` and the page write the choice of the file in the plan.
+  - Tests: `lock_mass_opt_tests.rs`, `parity_lock_mass.rs` (app), `tests/test_lettori_parita_uep.py` (module of the site), `tests_e2e/e2e_uep.py`.
 
 ## What is written
 - One sample for each injection, in the order of the start time. The site and the app open them all as separate runs. `--sample` chooses one in the CLI.

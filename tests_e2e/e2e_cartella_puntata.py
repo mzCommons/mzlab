@@ -61,6 +61,15 @@ try:
             pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length>=3", timeout=30000)
             assert "c.mzML" in rows(pg), rows(pg)
         step("a file added to the folder appears when the tab is shown again", added)
+        def kept():
+            # the scan every 20 s: nothing new leaves the page as it is, a new file (here one row above) gives the focus back to the same row
+            pg.focus('.cprow:has-text("c.mzML")'); pg.evaluate("window.__row = document.activeElement; 0"); pg.evaluate("CartPunt.rescan()")
+            assert pg.evaluate("document.activeElement === window.__row"), "a scan with nothing new redrew the list"
+            pg.evaluate(PUT, ["aa.mzML", A, None]); pg.evaluate("CartPunt.rescan()"); pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length>=4", timeout=30000)
+            assert pg.evaluate("document.activeElement.matches('.cprow') && document.activeElement.textContent.includes('c.mzML')"), pg.evaluate("document.activeElement.outerHTML.slice(0,200)")
+            pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.removeEntry('aa.mzML'))"); pg.evaluate("CartPunt.rescan()")
+            pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length===3", timeout=30000)
+        step("a scan of the folder keeps the keyboard focus on its row", kept)
         def removed():
             # one file, then a whole subfolder: gone from the list (also after a reload), never from the folder, and back on request
             pg.focus('.cprow:has-text("a.mzML")'); pg.keyboard.press("Delete")

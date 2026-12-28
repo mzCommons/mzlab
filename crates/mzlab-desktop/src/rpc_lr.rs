@@ -410,6 +410,7 @@ impl State {
             "pfas" => Some(self.op_pfas(p)),
             "lr_functions" => Some(self.op_functions(p)),                              // lock mass or MS2, function by function, and the user's correction (`rpc_functions.rs`)
             "lr_functions_set" => Some(self.op_functions_set(p)),
+            "lr_lock_mass_set" => Some(self.op_lock_mass_set(p)), // the lock mass correction of a maker's file left out, or back (`rpc_functions.rs`)
             "sequence" => Some(self.op_sequence(p)),                                   // the rows of a Thermo sequence file (`rpc_sequence.rs`)
             "lr_estimate_opt" => Some(self.estimate_opt(p)),                           // «Variants» of the map feature table: minutes of detection (`feat_estimate.rs`)
             "peaks" => Some(crate::rpc_peaks::run(p)),                                 // the peak measures of qualita.js, no engine .wasm in the app (`rpc_peaks.rs`)
@@ -463,7 +464,7 @@ impl State {
             ds: nat["key"].as_str().unwrap_or("").to_string(),
             c: nat["c"].as_u64().unwrap_or(0) as usize,
             id: nat["id"].as_u64().unwrap_or(0) as u32,
-            centroid: nat["centroid"].as_bool().unwrap_or(false),
+            shape: crate::shape::Shape::from_json(nat),
             members,
         };
         let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put_nat(name, n, turn)?;

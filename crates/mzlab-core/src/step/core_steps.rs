@@ -27,6 +27,14 @@ fn import_raw() -> Step {
     }
 }
 
+/// The choice of `lock_mass` for a step that reads the files of the makers. No default: a plan without it keeps its parameters.
+pub fn lock_mass() -> Param {
+    Param::text("lock_mass", "Lock mass correction")
+        .doc("off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected")
+        .tip("Example: off leaves the correction out of every file.")
+        .advanced()
+}
+
 fn convert_mzml() -> Step {
     let params = vec![
         Param::choice("peaks", "Peaks", &["file", "profile", "mzlab"])
@@ -60,6 +68,7 @@ fn convert_mzml() -> Step {
             .doc("Move the UV / PDA traces onto the MS clock: auto (the dad delay estimate, 0 with a warning when no UV peak matches the TIC) or signed minutes (MS time = UV time + delay); absent or off: the times as acquired. Written in the run of the mzML (mzLab dad delay)")
             .tip("Moves the UV traces onto the MS clock: auto or minutes; off keeps the times as acquired.")
             .advanced(),
+        lock_mass(),
     ];
     Step {
         cv: Some("MS:1000544"),
@@ -104,7 +113,8 @@ fn index_mzidx() -> Step {
             Param::text("functions", "Waters functions")
             .doc("Your reading of a Waters function, [FILE:]N=lock or [FILE:]N=ms2, comma-separated; empty: the automatic reading")
             .tip("Example: 2=ms2 keeps function 2 as MS2 spectra; 2=lock leaves it out.")
-            .advanced()],
+            .advanced(),
+            lock_mass()],
         runs_in: RunsIn {
             wasm: Some("engine"),
             wasm_ceiling_bytes: Some(1_708_032),

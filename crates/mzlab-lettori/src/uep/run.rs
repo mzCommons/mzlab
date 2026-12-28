@@ -30,6 +30,8 @@ pub(super) struct Run {
     rows: Vec<Vec<u8>>,
     curves: Vec<Option<Curve>>,
     pub(super) lock: Option<Lock>,
+    /// The user left the correction out: the m/z are the measured ones.
+    pub(super) uncorrected: bool,
     /// Scans that have a row and whose points are not in the file.
     pub(super) lost: usize,
 }
@@ -93,6 +95,7 @@ impl Run {
             rows: Vec::new(),
             curves: Vec::new(),
             lock: None,
+            uncorrected: false,
             lost: 0,
             channels,
         };
@@ -221,11 +224,17 @@ impl Run {
         move |at| curve.map_or(0.0, |c| c.mz(at as f64)) * ratio
     }
 
-    /// The lock mass correction of scan `k`, when it has one.
+    /// The lock mass correction of scan `k`, when it has one and it is applied.
     pub(super) fn ratio(&self, k: usize) -> Option<f64> {
-        let lock = self.lock.as_ref()?;
+        let lock = self.lock.as_ref().filter(|_| !self.uncorrected)?;
         let f = &self.channels.functions[self.scans[k].function];
         (!f.is_lock()).then(|| lock.ratio(self.index[k].rt))
+    }
+
+    /// Whether scan `k` has a correction that was left out.
+    pub(super) fn left_out(&self, k: usize) -> bool {
+        let f = &self.channels.functions[self.scans[k].function];
+        self.uncorrected && self.lock.is_some() && !f.is_lock()
     }
 
     pub(super) fn trace(

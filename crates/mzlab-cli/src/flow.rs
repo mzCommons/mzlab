@@ -434,11 +434,12 @@ fn dispatch(r: &FileRunner, job: &Job) -> Result<Made> {
     let views = crate::flow_export::view::resolve(r, job)?;
     let job = views.as_ref().unwrap_or(job);
     let exec = all_executors().find(|(k, _)| *k == job.step.id);
-    match exec.map(|e| &e.1) {
+    let off = crate::flow_base::lock_mass_off(r, job)?.then(Arc::default);
+    crate::lock_mass_opt::with(off, || match exec.map(|e| &e.1) {
         Some(Exec::File(port, f)) => Ok(Made::new(port, f(r, job)?)),
         Some(Exec::Made(f)) => f(r, job),
         None => Err(Error::new("err.flow.unknownStep").with("step", job.step.id)),
-    }
+    })
 }
 
 impl Runner for FileRunner {

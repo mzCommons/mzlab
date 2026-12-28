@@ -19,7 +19,7 @@ mzlab-cli layout check FILE [--data FILE...] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--data` | path | file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -40,7 +40,7 @@ mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--dry-run` | bool | check only |
 
 Output: Text.

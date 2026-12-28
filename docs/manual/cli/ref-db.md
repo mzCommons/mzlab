@@ -15,7 +15,7 @@ mzlab-cli db normative build --cache DIR --out DIR
 | Flag | Type | Meaning |
 |---|---|---|
 | `--cache` | path | sources folder |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--only` | string | build these lists only (the others keep their files) |
 | `--update-pins` | bool | write the SHA-256 of what was read into sources.json (without it a changed source stops the build) |
 | `--no-resolve` | bool | read the entries and count them, no structures (a check of the readers) |
@@ -109,7 +109,7 @@ mzlab-cli db ref-list FILE.csv [--name N] [--match X]
 | `--name` | string | name, or file/sample |
 | `--match` | string | list compatible |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `reflist/1`.
 

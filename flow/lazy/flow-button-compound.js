@@ -223,11 +223,16 @@
 
   /** The structures the product can have with its MS2, or the MS2 alone and where the molecule changed. What the two methods say of the place is shown once, unless they disagree. @param {any} at @param {any} r @param {any} d @param {any} doc */
   async function spectra(at, r, d, doc) {
-    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, found = await U.structures.answer(r, d, doc, parentDoc).catch(() => null);
-    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d));
-    if (found) at.structures.replaceWith(U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } }));
+    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, answer = await U.structures.answer(r, d, doc, parentDoc).catch((/** @type {any} */ error) => ({ why: "failed", error })), found = answer?.said ? answer : null;
+    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d)), held = at.structures.contains(document.activeElement);
+    const next = found ? U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } })
+      : answer && r.tp === "tp" ? U.reasons.part(answer, r, () => spectra(at, r, d, doc)) : node("div");
+    at.structures.replaceWith(next);
+    at.structures = next;
+    if (held) { const to = next.querySelector(".flow-part>button") || next.querySelector("h3"); to.tabIndex = to.tagName === "H3" ? -1 : 0; to.focus(); }      // Try again went away with its answer
     at.zone(!found || contrary);
     if (!found) await fragments(at.fragments, r, d, doc, parentDoc);
+    else for (const e of at.library.parentElement.querySelectorAll(".flow-ms2")) e.remove();      // drawn while there was no answer
   }
 
   /** The figures that need the raw files. @param {any} at the places @param {any} r @param {any} d @param {any} m */
@@ -284,7 +289,7 @@
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name, r.tp !== "parent" && r.proposal?.tentative ? [[t("tentative"), r.proposal.formula]] : []) }), t("copyAll")), !d.imported && at.data),
-      facts(r, d, m), at.structures,
+      r.tp === "tp" && d.sites?.parent ? el("div", "tp-context", U.structures.parentDrawing(d.sites.parent), facts(r, d, m)) : facts(r, d, m), at.structures,
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
     /** @type {HTMLElement} */ let place = where;
     at.zone = (shown = true) => { const next = (shown && zone(r, d)) || node("div"); place.replaceWith(next); place = next; };
@@ -295,7 +300,7 @@
 
   /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
   async function open(from, rows, at, known) {
-    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-evidence.js", "flow-button-traces.js");
+    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js");
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
     const back = () => {

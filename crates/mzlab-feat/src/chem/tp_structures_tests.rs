@@ -210,3 +210,30 @@ fn a_peak_no_piece_explains_has_no_atoms() {
     assert_eq!(own.len(), 1);
     assert_eq!(own[0].get("peak").and_then(Value::f64), Some(1.0));
 }
+
+#[test]
+fn an_ester_keeps_what_is_known_apart_from_what_has_no_rule() {
+    let of = |smiles: &str, change: &str| {
+        let t = structures_json(&format!(
+            "{{\"smiles\":\"{smiles}\",\"change\":\"{change}\"}}"
+        ));
+        json::parse(t.unwrap().as_bytes()).unwrap()
+    };
+    // the methyl ester gives its acid, and the stereocentre of the parent is not claimed for the product
+    let methyl = of("COC(=O)[C@H](F)c1ccccc1", "-CH2");
+    let all = methyl.get("structures").unwrap().arr();
+    assert!(!all.is_empty());
+    assert!(all.iter().all(|s| !text(s, "smiles").contains('@')));
+    // the propyl ester loses C3H6 as an isopropyl group would: a known change with no place here
+    let propyl = of("CCCOC(=O)c1ccccc1", "-C3H6");
+    assert_eq!(
+        (text(&propyl, "answer"), text(&propyl, "reason")),
+        ("none", "site")
+    );
+    // the loss of a benzyl group is not in the list
+    let benzyl = of("O=C(OCc1ccccc1)c1ccccc1", "-C7H6");
+    assert_eq!(
+        (text(&benzyl, "answer"), text(&benzyl, "reason")),
+        ("none", "change")
+    );
+}

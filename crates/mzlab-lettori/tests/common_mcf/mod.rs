@@ -1,6 +1,8 @@
 //! A flexImaging run made in the test, with invented numbers: `Storage.mcf_idx` and the `.mcf` containers with their indexes (docs/agenti/bruker-flex.md).
 #![allow(dead_code)]
 
+pub mod icr;
+
 use super::common_baf::golomb_as;
 use super::common_sqlite::{db_rows, V};
 
@@ -15,6 +17,8 @@ pub enum X {
     F(f64),
     T(String),
     Bytes(Vec<u8>),
+    /// Real numbers, their type written once.
+    Numbers(Vec<f64>),
     Object(Vec<(&'static str, X)>),
     /// Objects of one class.
     Array(Vec<X>),
@@ -78,6 +82,11 @@ impl Writer {
                 self.b.extend([3, 0x22]);
                 self.n(b.len() as u32);
                 self.b.extend(b);
+            }
+            X::Numbers(all) => {
+                self.b.extend([3, 0x1F]);
+                self.n(all.len() as u32);
+                self.b.extend(all.iter().flat_map(|v| v.to_le_bytes()));
             }
             X::Object(o) => {
                 self.b.push(1);
@@ -255,6 +264,8 @@ struct Store {
     places: Vec<Vec<V<'static>>>,
     members: Vec<Vec<V<'static>>>,
     relations: Vec<Vec<V<'static>>>,
+    /// `MetaDataInt`, `MetaDataDouble` and `MetaDataString`.
+    facts: [Vec<Vec<V<'static>>>; 3],
 }
 
 impl Store {
@@ -264,17 +275,21 @@ impl Store {
         let (at, size) = (self.data.len() as i64, b.len() as i64);
         self.places
             .push([g.0, g.1, kind, at, size].map(V::I).into());
-        if kind != 259 {
+        if !matches!(kind, 257 | 259 | 262) {
             self.members.push([1, 1, g.0, g.1, object].map(V::I).into());
         }
         self.data.extend(b);
     }
 
     fn files(self, sample: &str, n: u32) -> [(String, Vec<u8>); 2] {
+        let [ints, reals, texts] = self.facts;
         let index = db_rows(&[
             ("ContainerIndex", "CREATE TABLE ContainerIndex(GuidA bigint NOT NULL, GuidB bigint NOT NULL, BlobResType bigint NOT NULL,Offset bigint NOT NULL, BlobSize bigint NOT NULL)", self.places),
             ("SandboxMember", "CREATE TABLE SandboxMember(SandboxGuidA bigint NOT NULL, SandboxGuidB bigint NOT NULL, ObjectGuidA bigint NOT NULL, ObjectGuidB bigint NOT NULL, ObjectResType bigint NOT NULL)", self.members),
             ("Relations", "CREATE TABLE Relations(FromGuidA bigint NOT NULL, FromGuidB bigint NOT NULL, ToGuidA bigint NOT NULL, ToGuidB bigint NOT NULL, RelationType int NOT NULL )", self.relations),
+            ("MetaDataInt", "CREATE TABLE MetaDataInt(GuidA bigint NOT NULL, GuidB bigint NOT NULL, MetaDataId integer NOT NULL, Value bigint)", ints),
+            ("MetaDataDouble", "CREATE TABLE MetaDataDouble(GuidA bigint NOT NULL, GuidB bigint NOT NULL, MetaDataId integer NOT NULL, Value double)", reals),
+            ("MetaDataString", "CREATE TABLE MetaDataString(GuidA bigint NOT NULL, GuidB bigint NOT NULL, MetaDataId integer NOT NULL, Value text)", texts),
         ]);
         [
             (format!("{sample}/{RUN}_{n}.mcf"), self.data),

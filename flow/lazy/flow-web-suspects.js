@@ -38,15 +38,22 @@
     return { names: JSON.stringify(files.map(f => f.name)), packed };
   };
 
+  /** the samples/1 of the step: "" when none is wired, null when the browser does not hold it @param {any} x @param {any} inst @returns {string | null} */
+  const samplesOf = (x, inst) => {
+    const ref = String(F.refs(inst, "samples")[0] || "");
+    const text = ref && x.S.samplesJson && x.S.samplesJson[ref.replace(/^file:/, "")];
+    return ref ? (typeof text === "string" ? text : null) : "";
+  };
+
   /** screen.suspects @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
-    const W = F.webIdent, j = J().job(spec), p = await kit().getPool(), files = lists(x, inst), imp = imported(x, inst);
+    const W = F.webIdent, j = J().job(spec), p = await kit().getPool(), files = lists(x, inst), imp = imported(x, inst), samples = samplesOf(x, inst);
     const up0 = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]), isTable = !!up0 && ["features.align", "features.gapfill"].includes(base(up0));
     const alKey = isTable ? x.tableKey(up0) : null;
     const wired = (/** @type {string} */ port) => F.refs(inst, port).length > 0;
     const spectra = wired("spectra") ? await W.textOf(x, p, inst, "spectra") : null, formulas = wired("formulas") ? await W.textOf(x, p, inst, "formulas") : null;
-    if (!files || !imp || !alKey || (wired("spectra") && !spectra) || (wired("formulas") && !formulas) || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
-    const key = await J().sha(spec.key + "\n" + alKey + "\n" + (await Promise.all(files.map(f => J().sha(f.text)))).join(",") + "\n" + (await Promise.all(imp.map(f => J().sha(f.text)))).join(",") + "\n" + await J().sha(spectra ? spectra.text : "") + "\n" + await J().sha(formulas ? formulas.text : "")), hit = await J().recall(p, key, inst.id);
+    if (!files || !imp || samples == null || !alKey || (wired("spectra") && !spectra) || (wired("formulas") && !formulas) || !await J().has(p, J().DIR + alKey + ".mzfeat")) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    const key = await J().sha(spec.key + "\n" + alKey + "\n" + (await Promise.all(files.map(f => J().sha(f.text)))).join(",") + "\n" + (await Promise.all(imp.map(f => J().sha(f.text)))).join(",") + "\n" + await J().sha(spectra ? spectra.text : "") + "\n" + await J().sha(formulas ? formulas.text : "") + "\n" + await J().sha(samples)), hit = await J().recall(p, key, inst.id);
     if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
@@ -56,7 +63,7 @@
       let text;
       try {
         text = await p.ident("attributio_ms2", "flow_screen_suspects", { params, table: await p.fs.read(J().DIR + alKey + ".mzfeat"), names, lists: both.packed,
-          mgf: spectra ? enc(spectra.text) : null, formulas: formulas ? enc(formulas.text) : null });
+          mgf: spectra ? enc(spectra.text) : null, formulas: formulas ? enc(formulas.text) : null, samples: samples ? enc(samples) : null });
       } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text };
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);

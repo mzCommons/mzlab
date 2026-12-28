@@ -7,7 +7,7 @@ pub mod defaults;
 pub mod json;
 mod read;
 
-pub use core_steps::core_steps;
+pub use core_steps::{core_steps, lock_mass};
 pub use read::registry_from_value;
 
 use crate::json::Value;

@@ -90,6 +90,21 @@ fn readings(t: &Aligned, p: &Params, a: usize, b: usize) -> Vec<Read> {
     out
 }
 
+/// The pair in the order of its m/z: (light row, heavy row).
+fn by_mz(t: &Aligned, c: &Corr) -> (usize, usize) {
+    if t.mz[c.a] <= t.mz[c.b] {
+        (c.a, c.b)
+    } else {
+        (c.b, c.a)
+    }
+}
+
+/// True when the pair fits an isotope step at some charge: the others play no part in `isotopes`.
+pub(super) fn fits(t: &Aligned, p: &Params, c: &Corr) -> bool {
+    let (a, b) = by_mz(t, c);
+    !readings(t, p, a, b).is_empty()
+}
+
 /// The charge of each envelope (indexed by the component id of its rows): the highest charge a pair fits alone, else the lowest charge any pair fits.
 fn envelope_charges(cands: &[Cand], comp: &[u32], n: usize) -> Vec<i8> {
     let (mut sole, mut low) = (vec![0i8; n + 1], vec![i8::MAX; n + 1]);
@@ -141,11 +156,7 @@ pub fn isotopes(
     let cands: Vec<Cand> = corr
         .iter()
         .filter_map(|c| {
-            let (a, b) = if t.mz[c.a] <= t.mz[c.b] {
-                (c.a, c.b)
-            } else {
-                (c.b, c.a)
-            };
+            let (a, b) = by_mz(t, c);
             let reads = readings(t, p, a, b);
             (!reads.is_empty()).then_some(Cand {
                 a,

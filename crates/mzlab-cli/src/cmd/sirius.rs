@@ -3,13 +3,28 @@
 use super::Entry;
 #[cfg(target_family = "wasm")]
 use crate::Outcome;
+use mzlab_core::error::Result;
 
 #[cfg(not(target_family = "wasm"))]
 #[path = "../sirius_send.rs"]
 pub mod delivery;
 #[cfg(not(target_family = "wasm"))]
+#[path = "../sirius_read.rs"]
+pub mod results;
+#[cfg(not(target_family = "wasm"))]
 #[path = "../sirius_cmd.rs"]
 mod run;
+
+/// The result tables of the SIRIUS open on this computer, for `table attrib --from-sirius`.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn result_tables(name: Option<&str>, port: Option<u16>) -> Result<Vec<String>> {
+    let service = delivery::Service::find(port, delivery::port_file().as_deref())?;
+    Ok(service.results(name)?.files)
+}
+#[cfg(target_family = "wasm")]
+pub(crate) fn result_tables(_: Option<&str>, _: Option<u16>) -> Result<Vec<String>> {
+    Err(mzlab_core::error::Error::new("err.sirius.closed"))
+}
 
 #[cfg(not(target_family = "wasm"))]
 use run::{send, status};

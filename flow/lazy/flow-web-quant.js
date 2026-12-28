@@ -79,7 +79,7 @@
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
       let made;
-      try { made = JSON.parse(await p.ident("flowcal", "flow_kinetics", { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) })); } catch (e) { throw asError(e); }
+      try { made = JSON.parse(await p.ident("flowcal", "flow_kinetics", { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) }, false, (/** @type {number} */ d, /** @type {number} */ n) => { x.call("progress", { job: j, frac: d / n }).catch(() => {}); })); } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text: made.kinetics }, warnings = made.warnings || [];
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
       x.files.set(inst.id, { id: inst.id, ...r, warnings });

@@ -7,6 +7,7 @@ mod agilent_synth;
 mod common_baf;
 mod common_flex;
 mod common_ftms;
+mod common_mcf;
 mod common_peak_text;
 mod common_rare;
 mod common_sqlite;
@@ -94,6 +95,10 @@ fn runs() -> Vec<(&'static str, Files)> {
         (
             "bruker-flex",
             common_flex::sample("S1", &common_flex::plate()),
+        ),
+        (
+            "bruker-mcf",
+            common_mcf::icr::run("x.d", &common_mcf::icr::image()),
         ),
         (
             "nu-tof",

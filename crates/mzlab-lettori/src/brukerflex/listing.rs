@@ -2,7 +2,8 @@
 
 use super::broken;
 use super::calib::Calibration;
-use super::container::{Names, Spectrum};
+use super::container::Spectrum;
+use super::index::Names;
 use super::params::{epoch_ms, Params, MAX_SIZE};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
@@ -19,7 +20,8 @@ pub enum Data {
         points: usize,
         big_endian: bool,
     },
-    Blobs(Spectrum),
+    // boxed: a spectrum of a container is far larger than the two members
+    Blobs(Box<Spectrum>),
 }
 
 /// One spectrum.
@@ -165,7 +167,8 @@ impl Row {
         let calibration = Calibration::of_container(&p, s.law(members, limits)?)?;
         let part = |n: &str| p.text(n).unwrap_or("0");
         let place = format!("{}_{}/{}", part("CHIPNO"), part("SPOTNO"), part("EXPNO"));
-        Row::new(Data::Blobs(s.clone()), place, &p, calibration).with_totals(members, limits)
+        Row::new(Data::Blobs(Box::new(s.clone())), place, &p, calibration)
+            .with_totals(members, limits)
     }
 
     fn with_totals(mut self, members: &mut [Member], limits: &Limits) -> Result<Row> {

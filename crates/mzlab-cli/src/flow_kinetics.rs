@@ -5,7 +5,7 @@
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
-use mzlab_ops::run::table::kinetics::kinetics_text;
+use mzlab_ops::run::table::kinetics::kinetics_text_told;
 use mzlab_ops::run::table::kinetics_read::{DEFAULT_BOOT, DEFAULT_UV_RT_TOL, DEFAULT_UV_TOL};
 
 use crate::flow::{read_all, read_one, Exec, FileRunner, Made};
@@ -91,7 +91,14 @@ fn kinetics_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let (areas, samples) = (read_one(r, job, "areas")?, read_one(r, job, "samples")?);
     let uv = read_all(r, job, "uv")?;
     let uv = uv.first().map_or(&[][..], |u| &u.1[..]);
-    let (json, warnings) = kinetics_text(&job.resolved.params, &areas.1, &samples.1, uv)?;
+    let gate = r.gate(job);
+    let (json, warnings) = kinetics_text_told(
+        &job.resolved.params,
+        &areas.1,
+        &samples.1,
+        uv,
+        &mut gate.pace(),
+    )?;
     let path = r.work.join(format!("{}.json", job.instance.id));
     crate::flow_out::lock::put(&path, json)?;
     let mut made = Made::new("kinetics", r.keep(path, DataType::Report)?);
