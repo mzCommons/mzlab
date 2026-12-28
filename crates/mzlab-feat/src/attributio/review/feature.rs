@@ -19,7 +19,7 @@ use super::refs::{
 };
 use super::settings::ReviewSettings;
 use super::sources::{GnpsHit, SiriusHit};
-use super::structures::{structures_of, Structures};
+use super::structures::{block_of, structures_of, Structures};
 use crate::attributio::annotate::Feature;
 use crate::sortc::SortC;
 
@@ -446,11 +446,11 @@ pub fn review_feature<R: RawSource, S: Structures>(
     let mut cands = candidates(env, f, (&e_mz, &e_it));
     let prim = cands.remove(0);
     let ex = &prim.ex;
-    let my_ik = prim
-        .smiles
-        .as_deref()
-        .and_then(|x| env.st.ik1(x))
-        .or_else(|| opt_text(&f.inchikey_skeleton));
+    // the key of another source would call a reference the same structure when it is not
+    let my_ik = match prim.smiles.as_deref() {
+        Some(x) => env.st.ik1(x).or_else(|| block_of(f, x)),
+        None => opt_text(&f.inchikey_skeleton),
+    };
     let raw = inp
         .mgf
         .and_then(|b| raw_evidence(env, b, f, ex.ion.as_ref()));

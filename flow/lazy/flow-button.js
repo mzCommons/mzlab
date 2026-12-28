@@ -120,8 +120,9 @@
       body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
       body.before(again);
     }
-    // Moving the toolbar into the review can blur Open. Keep any focus chosen during loading.
-    if (d.open && guide.visible() && document.activeElement === document.body) title.focus();
+    // Moving the toolbar into the review can blur Open, and «Last results» hides itself: a hidden button still holds the focus for a moment. Keep any focus chosen during loading.
+    const at = document.activeElement;
+    if (d.open && guide.visible() && (!at || at === document.body || !at.getClientRects().length)) title.focus();
     if (d.open) await closed;
   };
 

@@ -393,3 +393,70 @@ fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
     wrong.ion.activation = Activation::CidTrap;
     assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
 }
+
+#[test]
+fn gas_path_checks_the_source_and_each_contributing_scan() {
+    use mzlab_core::idxread::Scan;
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::loss_report::{source_report, Acquired, Source};
+    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
+    let (graph, tree) = gas_path_fixture(a, b, c);
+    let sha = "a".repeat(64);
+    let scan = |level| Scan {
+        level,
+        polarity: 1,
+        ..Scan::default()
+    };
+    let mut scans = [scan(1), scan(2), scan(3)];
+    let run = |rows: &[Scan], actual: &str, assigned: &str| {
+        let source = Source {
+            graph: &graph,
+            tree: &tree,
+            scans: rows,
+            sha256_idx: actual,
+        };
+        let ion = |level, precursor, product, activation| Acquired {
+            edge: graph
+                .edges
+                .iter()
+                .position(|e| e.misure.iter().any(|m| m.level == level))
+                .unwrap(),
+            spectrum: usize::from(level - 2),
+            ion: DirectFragment {
+                precursor,
+                product,
+                adduct: "[M+H]+",
+                product_charge: 1,
+                activation,
+            },
+        };
+        source_report(
+            &source,
+            assigned,
+            ion(2, a, b, Activation::Beam),
+            Some(ion(3, b, c, Activation::CidTrap)),
+            None,
+        )
+    };
+    let linked = |rows: &[Scan]| {
+        let text = run(rows, &sha, &sha).unwrap();
+        let doc = parse(text.as_bytes()).unwrap();
+        assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
+        doc.get("linked").is_some()
+    };
+    assert!(linked(&scans));
+    assert!(run(&scans, &sha, &"b".repeat(64)).is_none());
+    assert!(run(&scans, "", "").is_none());
+    assert!(run(&scans[..1], &sha, &sha).is_none());
+    assert!(!linked(&scans[..2]));
+    scans[2].polarity = -1;
+    assert!(!linked(&scans));
+    scans[2] = scan(2);
+    assert!(!linked(&scans));
+    scans[1].charge = Some(2);
+    assert!(run(&scans, &sha, &sha).is_none());
+    scans[1] = scan(2);
+    scans[1].polarity = 0;
+    assert!(run(&scans, &sha, &sha).is_none());
+}

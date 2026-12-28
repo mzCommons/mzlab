@@ -16,6 +16,7 @@ const CSS = `#${ID}{width:min(384px,calc(100vw - 32px));box-sizing:border-box;ba
 #${ID} fieldset{border:0;padding:3px;margin:0 0 10px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:6px}
 #${ID} label{position:relative;display:grid;place-items:center;min-height:36px;border-radius:4px;cursor:pointer;font-size:.9375rem;font-weight:600;color:var(--muted);touch-action:manipulation}#${ID} label:hover{color:var(--ink)}
 #${ID} label:has(:checked){background:var(--panel);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}#${ID} label input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}#${ID} label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+@supports not selector(:has(*)){#${ID} label input:is(:checked,:focus-visible){appearance:none;opacity:1;box-sizing:border-box;width:100%;height:100%;border-radius:4px}#${ID} label input:checked{border:2px solid var(--accent)}}
 #${ID} summary{cursor:pointer;font-size:.875rem;line-height:1.4;padding:4px 0;color:var(--muted);touch-action:manipulation}#${ID} summary b{color:var(--ink)}#${ID} details a{display:inline-block;padding:6px 0;font-size:.875rem;color:var(--accent)}
 #${ID} pre{margin:4px 0;padding:8px 10px;max-height:150px;overflow:auto;background:var(--bg);border-radius:6px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 #${ID} .nf-st{margin:12px 0 0;font-size:.875rem}#${ID} .nf-st:empty{display:none}

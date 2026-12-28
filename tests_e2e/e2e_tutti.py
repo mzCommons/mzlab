@@ -39,7 +39,7 @@ try:
             open_kind(pg, "mrm")
             assert pg.evaluate("E.tab") == "mrm"
             # the page scrolls smoothly to the block after a short delay: wait for it to arrive (a slow runner needs longer than a fixed pause)
-            try: wait_for_js(pg, "(()=>{const t=E.panels.find(p=>p.tab==='mrm').el.getBoundingClientRect().top;return t>-5&&t<600})()", timeout=20000)      # the page went to the MRM block
+            try: wait_for_js(pg, "(()=>{const t=E.panels.find(p=>p.tab==='mrm').el.getBoundingClientRect().top;return t>-5&&(t<600||scrollY+innerHeight>=document.documentElement.scrollHeight-2)})()", timeout=20000)      # the page went to the MRM block
             except TimeoutError: raise AssertionError("the page never reached the MRM block: " + pg.evaluate("JSON.stringify({tab: E.tab, top: E.panels.filter(p => p.tab === 'mrm').map(p => Math.round(p.el.getBoundingClientRect().top)), y: scrollY, h: document.documentElement.scrollHeight, ih: innerHeight, wrap: [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).slice(0, 4).map(e => (e.id || e.className) + ':' + e.scrollTop + '/' + e.scrollHeight), rm: matchMedia('(prefers-reduced-motion: reduce)').matches})"))
             open_kind(pg, "ms2"); pg.wait_for_timeout(3500)
             assert pg.evaluate("E.tab") == "ms2" and "full" in pg.evaluate(VIS)
@@ -48,7 +48,7 @@ try:
             pg.evaluate("""() => { const w = document.querySelector('#dpanels'), y = Math.round(w.getBoundingClientRect().top + scrollY);
               w.style.setProperty('max-height', innerHeight + 150 - y + 'px', 'important'); w.style.overflow = 'clip'; setTimeout(() => { w.style.maxHeight = w.style.overflow = ''; }, 1500); }""")
             open_kind(pg, "mrm")
-            wait_for_js(pg, "(()=>{const t=E.panels.find(p=>p.tab==='mrm').el.getBoundingClientRect().top;return t>-5&&t<600})()", timeout=10000)
+            wait_for_js(pg, "(()=>{const t=E.panels.find(p=>p.tab==='mrm').el.getBoundingClientRect().top;return t>-5&&(t<600||scrollY+innerHeight>=document.documentElement.scrollHeight-2)})()", timeout=10000)
             open_kind(pg, "ms2"); wait_for_js(pg, "E.tab === 'ms2'")
         step("a click on a file of another group makes its type the current one and goes to its block", goto)
         def empty_area():

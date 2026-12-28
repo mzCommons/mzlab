@@ -17,7 +17,9 @@ pub struct Peak {
 
 pub const MIN_SCANS_RELIABLE: usize = 6;
 
-use crate::signal::{asls_baseline, cwt_ricker, interp, median_in, snip_baseline, solve3};
+use crate::signal::{
+    asls_baseline, asls_baseline_tall, cwt_ricker, interp, median_in, snip_baseline, solve3,
+};
 pub use crate::signal::{noise_level, savgol};
 
 /// The quadratic fit over `i ± 2` of `_parabola_apex`, on the stack: the points relative to the apex time, the normal matrix, the coefficients and the
@@ -170,8 +172,9 @@ fn scale_widths(n: usize, k: f64) -> Vec<f64> {
     widths
 }
 
-/// Ridge lines over the scales: the local maxima of each scale joined when they stay close, with the value over the noise of their scale.
-fn ridge_lines(c: &[Vec<f64>], widths: &[f64]) -> Vec<Ridge> {
+/// Ridge lines over the scales: the local maxima of each scale joined when they stay close, with the value over the noise of their scale
+/// (`noise` where it is known, else the spread of the coefficients).
+fn ridge_lines(c: &[Vec<f64>], widths: &[f64], noise: Option<f64>) -> Vec<Ridge> {
     let (nw, n) = (widths.len(), c[0].len());
     let peaks_per_scale: Vec<Vec<usize>> = (0..nw)
         .map(|i| {
@@ -184,6 +187,9 @@ fn ridge_lines(c: &[Vec<f64>], widths: &[f64]) -> Vec<Ridge> {
     let mut scratch = Vec::new();
     let scale_noise: Vec<f64> = (0..nw)
         .map(|i| {
+            if let Some(noise) = noise {
+                return noise;
+            }
             let m = median_in(c[i].iter().copied(), &mut scratch);
             (median_in(c[i].iter().map(|v| (v - m).abs()), &mut scratch) * 1.4826).max(1e-12)
         })
@@ -432,9 +438,14 @@ fn search(rt: &[f64], y: &[f64], params: Params) -> Detection {
     let noise = noise_level(&yc).max(1e-9);
     let widths = scale_widths(n, k);
     let c = cwt_ricker(&ys, &widths);
-    let ridges = ridge_lines(&c, &widths);
+    let ridges = ridge_lines(&c, &widths, None);
     let found = ridge_apexes(&ridges, &widths, &ys, noise, params.snr);
     let peaks = peaks_of(found, rt, &yc, &ys, noise, &params);
+    if params.scale_to_width
+        && let Some(d) = search_full_run(rt, y, &params, k, &peaks)
+    {
+        return d;
+    }
     Detection {
         yc,
         ys,
@@ -442,6 +453,11 @@ fn search(rt: &[f64], y: &[f64], params: Params) -> Detection {
         peaks,
     }
 }
+
+/// The noise of a run full of peaks.
+#[path = "peaks_crowded.rs"]
+mod crowded;
+use crowded::search_full_run;
 
 /// The averaging of a dense trace before the search.
 #[path = "peaks_group.rs"]
