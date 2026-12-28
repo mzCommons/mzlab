@@ -67,11 +67,16 @@ try:
         def short_menu():
             pg.set_viewport_size({"width": 640, "height": 300})  # 1280 by 600 at 200% zoom
             try:
+                # Start from one searchable structure, independent of the preceding undo and paste history.
+                pg.evaluate(f"{KJ}.setMolecule('CCO')")
+                wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 3")
                 pg.evaluate(f"{KJ}.editor.selection('all')")
+                wait_for_js(pg, f"{KJ}.editor.selection()?.atoms?.length === 3")
                 more = pg.frame_locator("#kframe").locator('#tp-bar button[data-tp=more]')
                 more.press("Enter")
                 menu = pg.locator("#ctx")
                 menu.wait_for(state="visible")
+                assert menu.locator(':scope > [data-row="link-search"]').is_visible(), menu.inner_text()
                 pg.keyboard.press("End")
                 assert menu.evaluate("m => m.lastElementChild === document.activeElement && document.activeElement.getBoundingClientRect().bottom <= innerHeight")
                 for action in ("copy-values", "link-search"):
