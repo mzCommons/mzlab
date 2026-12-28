@@ -15,7 +15,9 @@ fn everything(file: Vec<(String, Vec<u8>)>) {
     for c in 0..n {
         if let Ok(ix) = l.index(c).map(<[_]>::to_vec) {
             for k in 0..ix.len().min(6) {
-                let _ = l.scan(c, k);
+                if let Ok(s) = l.scan(c, k) {
+                    let _ = l.scan_extra(c, k, &s);
+                }
                 let _ = l.scan_header(c, k);
             }
         }
@@ -47,7 +49,11 @@ fn real() -> Option<Vec<(String, Vec<u8>)>> {
 }
 
 fn seeds() -> Vec<Vec<(String, Vec<u8>)>> {
-    let mut v = vec![folder_file()];
+    let mut v = vec![
+        folder_file(),
+        drift_folder(false, true),
+        drift_folder(true, false),
+    ];
     v.extend(real());
     v
 }

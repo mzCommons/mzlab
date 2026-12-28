@@ -1,11 +1,14 @@
 #![cfg(feature = "tutte")]
 //! A run folder with a converted copy inside (`analysis.mzXML` beside `analysis.baf`, as the export of Bruker writes it): the run is read, never the copy. A folder with
-//! a copy and no data of a run is read by the copy, as before. Invented numbers only.
+//! a copy and no data of a run is read by the copy, as before. A file of another program inside (a peak list, an HDF5 file) never stands in for the run. Invented numbers only.
 
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 mod common_baf;
+mod common_flex;
 mod common_ftms;
+mod common_peak_text;
+mod common_rare;
 mod common_sqlite;
 mod common_waters;
 mod common_xms;
@@ -28,6 +31,30 @@ fn copies() -> Vec<(&'static str, &'static str, Vec<u8>)> {
         ),
         ("andi-ms", "run.cdf", b"CDF\x01 mass_values".into()),
     ]
+}
+
+/// Files other programs leave in the folder of a run, each with the reader that takes it when it is alone.
+fn foreign() -> Vec<(&'static str, &'static str, Vec<u8>)> {
+    let sqlite: Vec<u8> = b"SQLite format 3\0".into();
+    let mut all = vec![
+        (
+            "tofwerk-h5",
+            "datacube.h5",
+            b"\x89HDF\r\n\x1a\n and more".into(),
+        ),
+        ("uimf", "run.uimf", sqlite.clone()),
+        ("mzdb", "run.mzdb", sqlite),
+        (
+            "gaml",
+            "run.gaml",
+            b"<?xml version=\"1.0\"?><GAML version=\"1.20\">".into(),
+        ),
+        ("leco", "run.peg", b"Hs&S and more".into()),
+        ("totalchrom", "run.raw", b"PENX and more".into()),
+    ];
+    let texts = common_peak_text::files().into_iter();
+    all.extend(texts.map(|(name, b)| ("peak-text", name, b)));
+    all
 }
 
 /// The runs, each under the reader of its maker.
@@ -65,6 +92,16 @@ fn runs() -> Vec<(&'static str, Files)> {
         ("bruker-ftms", common_ftms::folder("x.d", 2)),
         ("waters-raw", waters.into_iter().map(named).collect()),
         (
+            "bruker-flex",
+            common_flex::sample("S1", &common_flex::plate()),
+        ),
+        (
+            "nu-tof",
+            (common_rare::nu().into_iter())
+                .map(|(n, b)| (format!("line/{n}"), b))
+                .collect(),
+        ),
+        (
             "varian-xms",
             vec![("x.d/run.xms".into(), common_xms::full().bytes())],
         ),
@@ -97,7 +134,7 @@ fn the_run_is_read_and_not_its_copy() {
             l.index(0).unwrap().len()
         };
         let n = scans(&files);
-        for (_, name, bytes) in copies() {
+        for (_, name, bytes) in copies().into_iter().chain(foreign()) {
             // before the files of the run and after them: a listing can give either
             for at in [0, files.len()] {
                 let mut with = files.clone();
@@ -122,4 +159,25 @@ fn a_copy_without_the_data_of_a_run_is_read() {
         let signal = ("x.d/ser".to_string(), vec![1; 64]);
         assert_eq!(reader(&vec![copy.clone(), signal]), open);
     }
+}
+
+#[test]
+fn a_file_of_another_program_opens_alone_and_never_for_a_run_that_does_not_read() {
+    for (id, name, bytes) in foreign() {
+        assert_eq!(reader(&vec![(name.to_string(), bytes.clone())]), id);
+        let inside = (format!("x.D/{name}"), bytes);
+        let with = |n: &str| vec![inside.clone(), (n.to_string(), vec![7; 256])];
+        // no reader takes a damaged index of the scans, and the refusal says so
+        assert_eq!(reader(&with("x.D/AcqData/MSScan.bin")), "none", "{name}");
+        // a data file whose start is damaged is still the run
+        assert_eq!(reader(&with("x.D/analysis.yep")), "bruker-yep", "{name}");
+        assert_eq!(reader(&with("x.D/analysis.baf")), "bruker-baf", "{name}");
+    }
+    // the points of a run that lost their index, beside a peak list: the reader names what is missing
+    let list = common_peak_text::MGF.as_bytes().to_vec();
+    let lost = vec![
+        ("x.D/list.mgf".to_string(), list),
+        ("x.D/AcqData/MSPeak.bin".to_string(), vec![7; 256]),
+    ];
+    assert_eq!(reader(&lost), "agilent-d");
 }

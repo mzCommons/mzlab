@@ -34,6 +34,9 @@ try:
         step("adjacent peak accepted, shared border", touch)
         def drag():
             assert add(15.6, 16.2) is True
+            # The first results card scrolls on the next frame. Measure after it opens.
+            pg.locator("#manint-h").wait_for(state="visible")
+            frames(pg, 3)
             c = xy(15.6); y = c["yb"] - 30
             pg.mouse.move(c["x"], y); pg.mouse.down()
             t = xy(14.0); pg.mouse.move(t["x"], y, steps=8); pg.mouse.up(); frames(pg, 3)
@@ -85,6 +88,48 @@ try:
             pg.evaluate(f"(()=>{{const p={XP},i=p.ints[0];p.ints.push({{...i,id:E.seq++,a:i.a+0.1,b:i.b+0.1}});draw(p)}})()"); wait_for_js(pg, "document.querySelectorAll('#manint-x tbody tr').length===3", timeout=60000)
         step("old overlapping integrations load and are listed", legacy)
         pg.screenshot(path="tests_e2e/shots/integrazioni.png")
+        def outside():
+            pg.evaluate(f"{XP}.el.scrollIntoView({{block:'center'}})")
+            frames(pg, 4)
+            end = f"Math.max(...{XP}.ints.map(i => i.b))"
+            before = pg.evaluate(end)
+            start = xy(before)
+            target = xy(before + 0.5)
+            canvas = pg.locator(".pnl.xic canvas").first
+            y = start["yb"] - 30
+            scroll = pg.evaluate("scrollY")
+            pg.mouse.move(start["x"], start["yb"] - 30)
+            pg.mouse.down()
+            canvas.evaluate("cv => scrollBy(0, -cv.getBoundingClientRect().height)")
+            frames(pg, 3)
+            assert canvas.bounding_box()["y"] > y
+            pg.mouse.move(target["x"], y)
+            pg.mouse.up()
+            frames(pg, 3)
+            after = pg.evaluate(end)
+            assert after > before + 0.4
+            pg.evaluate("top => scrollTo(0, top)", scroll)
+            frames(pg, 3)
+            canvas.evaluate("""cv => cv.addEventListener('pointerdown', e => {
+                window.borderPointer = e.pointerId;
+            }, {once:true})""")
+            start = xy(after)
+            y = start["yb"] - 30
+            pg.mouse.move(start["x"], y)
+            pg.mouse.down()
+            assert canvas.evaluate("cv => cv.hasPointerCapture(window.borderPointer)")
+            canvas.evaluate("""cv => cv.dispatchEvent(new PointerEvent('pointercancel',
+                {pointerType:'mouse', pointerId:window.borderPointer}))""")
+            pg.mouse.move(target["x"] + 25, y)
+            pg.mouse.up()
+            assert pg.evaluate(end) == after
+            assert not canvas.evaluate("cv => cv.hasPointerCapture(window.borderPointer)")
+            pg.mouse.move(start["x"], y)
+            pg.mouse.down()
+            pg.mouse.move(xy(before)["x"], y)
+            pg.mouse.up()
+            assert abs(pg.evaluate(end) - before) < 0.02
+        step("dragging a border continues outside the canvas", outside)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

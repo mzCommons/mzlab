@@ -112,6 +112,7 @@ def band(pg, SP, BTN):
     pg.wait_for_function(f"{SP}._ims.low?.data?.schema === 'mobility-spectrum/1'", timeout=60000)
     assert [round(m, 1) for m in pg.evaluate(f"{SP}._ims.low.data.mz")] == [300.1], "only the ion of the band"
     place = "(() => { const [m, l] = [...document.querySelectorAll('.im-plots canvas')].map(c => c.getBoundingClientRect()); return l.left >= m.right ? 'beside' : l.top >= m.bottom ? 'under' : 'over'; })()"
+    pg.evaluate("document.querySelector('.im-pop').style.height = '300px'"); frames(pg, 4)      # the panels fill the window: a low one is a choice of the user
     assert pg.evaluate(place) == "beside" and pg.evaluate("document.querySelector('.im-pop canvas').clientHeight") > 100, "a low panel keeps the height of the map"
     if SHOT: pg.screenshot(path=os.path.join(SHOT, "ims-band-spectrum.png"))
     pg.evaluate("document.querySelector('.im-pop').style.height = '560px'"); frames(pg, 4)

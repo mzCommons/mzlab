@@ -54,6 +54,7 @@ try:
         def split_merge():
             pg.locator('.pnl.xic [data-o="split"]').first.click(); wait_for_js(pg, "E.panels.filter(p=>p.type==='xic').length===2")
             n = pg.evaluate("E.panels.filter(p=>p.type==='xic').length"); assert n == 2, n
+            wait_still(pg, ".pnl.xic")      # the page brings the two panels into view a moment later: a slow runner measured the place before it
         step("split XIC", split_merge)
         def integrate():
             xi = pg.evaluate("E.panels.findIndex(p=>p.type==='xic')")
@@ -62,7 +63,10 @@ try:
             pg.mouse.click(c["px"], c["py"], button="right"); wait_for_js(pg, "document.querySelectorAll('#ctx div').length>0")
             click_menu(pg, "Integrate peak"); wait_for_js(pg, f"E.panels[{xi}].ints.length>=1")
             n = pg.evaluate(f"E.panels[{xi}].ints.length"); assert n >= 1, n
-            # drag a bar edge
+            # The first results row scrolls the page on the next frame.
+            # Measure both ends of the drag after that layout change.
+            pg.locator("#manint-x tbody tr").first.wait_for(state="visible")
+            frames(pg, 2)
             it = pg.evaluate(f"E.panels[{xi}].ints[0]")
             a = pt(pg, xi, it["a"]); b = pt(pg, xi, it["a"] - 0.1)
             pg.mouse.move(a["px"], a["py"]); pg.mouse.down(); pg.mouse.move(b["px"], b["py"], steps=6); pg.mouse.up()

@@ -77,3 +77,30 @@ fn the_shares_of_the_peaks_add_up_to_the_score() {
     let sum: f64 = parts.iter().map(|p| p.1).sum();
     assert!((sum - weigh(&peaks, &q)).abs() < 1e-12);
 }
+
+/// The ion formula and the m/z of the fragment say the same thing, for both polarities.
+#[test]
+fn the_fragment_of_a_peak_has_a_formula_that_gives_its_mz() {
+    // acetanilide: aniline H+ and acetyl; benzoic acid: [M-H]- and the phenyl anion
+    for (smiles, pol, mz, formula) in [
+        ("CC(=O)Nc1ccccc1", "POS", 94.0651, "C6H8N"),
+        ("CC(=O)Nc1ccccc1", "POS", 43.0178, "C2H3O"),
+        ("OC(=O)c1ccccc1", "NEG", 121.0295, "C7H5O2"),
+        ("OC(=O)c1ccccc1", "NEG", 77.0397, "C6H5"),
+    ] {
+        let t = FragmentTree::new(smiles).unwrap();
+        let f = t.fragments(2, pol, &[mz], Tolerance::default())[0].unwrap();
+        let ion = t.ion_formula(&f, pol);
+        assert_eq!(elements::fmt(&ion), formula);
+        let z = if pol == "POS" { 1.0 } else { -1.0 };
+        assert!((elements::mass(&ion) - z * elements::ELECTRON - f.mz).abs() < 1e-6);
+    }
+}
+
+#[test]
+fn an_ion_never_gives_away_hydrogens_it_does_not_have() {
+    // CF3 holds no hydrogen: CF3- (68.9958) is an ion, the same piece less a proton (67.9880) is not
+    let s = "FC(F)(F)c1ccccc1";
+    assert!(explained(s, 1, "NEG", 68.9958) > 0.0);
+    assert_eq!(explained(s, 1, "NEG", 67.9880), 0.0);
+}

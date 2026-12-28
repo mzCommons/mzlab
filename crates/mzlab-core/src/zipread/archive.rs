@@ -1,19 +1,36 @@
 //! A zip that is itself the file of a run (`.cmbx`, `.dx`): its files are read one at a time, and a copy cut short gives those before the cut, the last one as far
 //! as it goes. The list of the files is at the end of a zip, so a cut copy has lost it: they are then found by the header each one has before it.
 
-use super::Entry;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use super::{bad, entry::data_start, Entry, DEFLATE};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::pack_read::FileSink;
 use crate::readers::Limits;
 
+mod random;
+use random::{Packed, Stored};
+
 /// What starts each file, and the bytes before its name.
 const LOCAL: [u8; 4] = *b"PK\x03\x04";
 const LOCAL_HEAD: usize = 30;
 
+/// The bytes of an archive, also held by its files read at any offset.
+type Shared = Rc<RefCell<Box<dyn ReadAt>>>;
+
+/// A file of an archive read at any offset.
+pub struct Opened {
+    pub data: Box<dyn ReadAt>,
+    pub len: u64,
+    /// It has the bytes and the checksum its archive declares. A stored file is not summed.
+    pub whole: bool,
+}
+
 /// An archive and the files in it.
 pub struct Archive {
-    data: Box<dyn ReadAt>,
+    data: Shared,
     len: u64,
     limits: Limits,
     pub entries: Vec<Entry>,
@@ -56,7 +73,7 @@ impl Archive {
             }
         };
         Ok(Archive {
-            data,
+            data: Rc::new(RefCell::new(data)),
             len,
             limits: *limits,
             entries,
@@ -68,18 +85,49 @@ impl Archive {
     pub fn read(&mut self, e: &Entry) -> Result<(Vec<u8>, bool)> {
         self.limits.fits(e.size)?;
         let mut held = Held::default();
+        let data = &mut **self.data.borrow_mut();
         // the last file of a cut copy ends with the copy
         let there = self.len.saturating_sub(e.offset);
-        let whole = super::extract(&mut *self.data, self.len, e, &e.name, &mut held);
+        let whole = super::extract(data, self.len, e, &e.name, &mut held);
         if whole.is_err() && held.0.is_empty() && there > 0 {
             let packed = there.saturating_sub((LOCAL_HEAD + e.name.len()) as u64);
             let cut = Entry {
                 csize: e.csize.min(packed),
                 ..e.clone()
             };
-            let _ = super::extract(&mut *self.data, self.len, &cut, &e.name, &mut held);
+            let _ = super::extract(data, self.len, &cut, &e.name, &mut held);
         }
         Ok((held.0, whole.is_ok()))
+    }
+
+    /// `e` read at any offset, for a file too big to hold. The last file of a cut copy ends with the copy.
+    pub fn open_file(&self, e: &Entry) -> Result<Opened> {
+        // its bytes may end with the copy: only its header must be there
+        let head = Entry {
+            csize: 0,
+            ..e.clone()
+        };
+        let start = data_start(&mut **self.data.borrow_mut(), self.len, &head)?;
+        let there = e.csize.min(self.len.saturating_sub(start));
+        let src = Stored {
+            src: Rc::clone(&self.data),
+            start,
+            len: there,
+        };
+        let (data, len, whole): (Box<dyn ReadAt>, u64, bool) = match e.method {
+            0 => (Box::new(src), there, true),
+            DEFLATE => {
+                let (file, whole) = Packed::open(src, e.size, e.crc)?;
+                let len = file.size;
+                (Box::new(file), len, whole)
+            }
+            m => return Err(bad(&format!("method {m}"))),
+        };
+        Ok(Opened {
+            data,
+            len,
+            whole: whole && there == e.csize,
+        })
     }
 }
 

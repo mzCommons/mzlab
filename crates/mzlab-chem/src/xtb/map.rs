@@ -1,5 +1,6 @@
 //! The Fukui functions as electron densities, not only as one number per atom: rho(N+1) - rho(N) and rho(N) - rho(N-1) of the three GFN2-xTB
-//! states on the basis of xTB (valence only: the core cancels in the difference), summed along z. Each map integrates to 1 over the plane.
+//! states on the basis of xTB (valence only: the core cancels in the difference), summed along z (`project`: each map integrates to 1 over the
+//! plane) or point by point in space (`sample`).
 //! The contraction table repeats the values of sci-form-qm 3.3.0 `src/xtb/sto_overlap.rs` (private there; MIT, see LICENSE-sci-form); the test
 //! `contraction_gives_the_overlap_of_the_engine` fails if they ever differ.
 
@@ -102,9 +103,9 @@ impl System {
         self.density(&emo, &s.c, nel).0
     }
 
-    /// The densities `p` summed along z at every (x, y) of the grid, row by row from the first y; electrons per square bohr.
-    /// `xyz` is the geometry of the system in angstrom.
-    pub fn project(&self, xyz: &[[f64; 3]], p: [&DMatrix<f64>; 2], g: &Grid) -> [Vec<f64>; 2] {
+    /// Calls `f` at every (x, y) of the grid, row by row from the first y, with the index of the column, the functions that reach it and the values of
+    /// every function along z (`g.n[2]` of them each). `xyz` is the geometry of the system in angstrom.
+    fn columns(&self, xyz: &[[f64; 3]], g: &Grid, mut f: impl FnMut(usize, &[usize], &[f64])) {
         let (nao, [nx, ny, nz]) = (self.basis.ao.len(), g.n);
         // A gaussian is a function of x times one of y times one of z: three short tables each.
         let mut tab: Vec<(usize, [Vec<f64>; 3])> = Vec::new();
@@ -120,7 +121,6 @@ impl System {
                 tab.push((ao, [axis(0), axis(1), axis(2)]));
             }
         }
-        let mut out = [vec![0.0; nx * ny], vec![0.0; nx * ny]];
         let mut col = vec![0.0; nao * nz];
         let mut on = vec![false; nao];
         for at in 0..nx * ny {
@@ -137,6 +137,15 @@ impl System {
                 }
             }
             let ids: Vec<usize> = (0..nao).filter(|&m| on[m]).collect();
+            f(at, &ids, &col);
+        }
+    }
+
+    /// The densities `p` summed along z at every (x, y) of the grid, row by row from the first y; electrons per square bohr.
+    pub fn project(&self, xyz: &[[f64; 3]], p: [&DMatrix<f64>; 2], g: &Grid) -> [Vec<f64>; 2] {
+        let [nx, ny, nz] = g.n;
+        let mut out = [vec![0.0; nx * ny], vec![0.0; nx * ny]];
+        self.columns(xyz, g, |at, ids, col| {
             for (k, &m) in ids.iter().enumerate() {
                 let a = &col[m * nz..(m + 1) * nz];
                 for &q in &ids[k..] {
@@ -147,7 +156,35 @@ impl System {
                     out[1][at] += w * s * p[1][(m, q)];
                 }
             }
-        }
+        });
+        out
+    }
+
+    /// The densities `p` at every point of the grid, x fastest, then y, then z; electrons per cubic bohr. The caller bounds the number of points.
+    pub fn sample(&self, xyz: &[[f64; 3]], p: [&DMatrix<f64>; 2], g: &Grid) -> [Vec<f64>; 2] {
+        let [nx, ny, nz] = g.n;
+        let mut out = [vec![0.0; nx * ny * nz], vec![0.0; nx * ny * nz]];
+        // sum over q of p(m, q) times function q, along the column
+        let mut part = [vec![0.0; nz], vec![0.0; nz]];
+        self.columns(xyz, g, |at, ids, col| {
+            for (k, &m) in ids.iter().enumerate() {
+                part.iter_mut().for_each(|v| v.fill(0.0));
+                for &q in &ids[k..] {
+                    let b = &col[q * nz..(q + 1) * nz];
+                    let w = if q == m { 1.0 } else { 2.0 };
+                    for (part, p) in part.iter_mut().zip(p) {
+                        let c = w * p[(m, q)];
+                        part.iter_mut().zip(b).for_each(|(v, b)| *v += c * b);
+                    }
+                }
+                let a = &col[m * nz..(m + 1) * nz];
+                for (out, part) in out.iter_mut().zip(&part) {
+                    for (iz, (a, v)) in a.iter().zip(part).enumerate() {
+                        out[at + nx * ny * iz] += a * v;
+                    }
+                }
+            }
+        });
         out
     }
 }
