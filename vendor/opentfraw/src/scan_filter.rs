@@ -68,7 +68,8 @@ const ANALYZER_BYTE: usize = 40;
 /// The analyzer byte of an event that names none.
 const NO_ANALYZER: u8 = 6;
 
-/// An m/z with a fixed number of decimals as Xcalibur writes it: a value exactly half way goes up, where Rust picks the even digit.
+/// An m/z with a fixed number of decimals as Xcalibur writes it: a value exactly half way goes up, where Rust picks the even digit. So does an msconvert
+/// of the years of .NET Framework; one built on .NET (3.0.26056) picks the even digit too.
 struct Mz(f64, usize);
 
 impl std::fmt::Display for Mz {
@@ -358,29 +359,13 @@ pub fn build_filter_with(
         return out;
     }
 
-    // Scan range [low-high]
-    if index_entry.low_mz.is_finite()
-        && index_entry.high_mz.is_finite()
-        && index_entry.low_mz > 0.0
-        && index_entry.high_mz > index_entry.low_mz
-    {
-        out.push(' ');
-        let _ = write!(
-            out,
-            "[{}-{}]",
-            Mz(index_entry.low_mz, mz_decimals),
-            Mz(index_entry.high_mz, mz_decimals)
-        );
-    } else if let Some(fc) = event.fraction_collectors.first() {
-        if fc.low_mz > 0.0 && fc.high_mz > fc.low_mz {
-            out.push(' ');
-            let _ = write!(
-                out,
-                "[{}-{}]",
-                Mz(fc.low_mz, mz_decimals),
-                Mz(fc.high_mz, mz_decimals)
-            );
-        }
+    // Scan range [low-high]: the one the method asked for. The index has the one the analyzer recorded, some m/z wider on a Q Exactive UHMR
+    let asked = event.fraction_collectors.first();
+    let asked = asked.map(|fc| (fc.low_mz, fc.high_mz));
+    let ranges = [asked, Some((index_entry.low_mz, index_entry.high_mz))];
+    let sound = |&(low, high): &(f64, f64)| low > 0.0 && high > low && high.is_finite();
+    if let Some((low, high)) = ranges.into_iter().flatten().find(sound) {
+        let _ = write!(out, " [{}-{}]", Mz(low, mz_decimals), Mz(high, mz_decimals));
     }
 
     out
@@ -579,6 +564,16 @@ mod tests {
         let idx = make_index(350.0, 1500.0);
         let s = build_filter(&ev, &idx, None, None, None);
         assert_eq!(s, "FTMS + p NSI Full ms [350.0000-1500.0000]");
+        // the index may hold a wider range than the one asked for, and stands in for it only when the event has none
+        let recorded = make_index(345.5, 1520.25);
+        let s = build_filter(&ev, &recorded, None, None, None);
+        assert_eq!(s, "FTMS + p NSI Full ms [350.0000-1500.0000]");
+        let bare = ScanEvent {
+            fraction_collectors: vec![],
+            ..ev
+        };
+        let s = build_filter(&bare, &recorded, None, None, None);
+        assert_eq!(s, "FTMS + p NSI Full ms [345.5000-1520.2500]");
     }
 
     #[test]

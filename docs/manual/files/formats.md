@@ -43,7 +43,7 @@
 
 mzLab does not read SCIEX `.wiff2` or Shimadzu `.lcdx`. Export those to mzML with the instrument software. A `.HITS` of an atom probe holds no masses: save the run as `.RHIT` or `.epos`.
 
-A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example), the app and the command line read the run, not the copy.
+A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example) or a file of another program (an `.mgf`, an `.h5`), mzLab reads the run, not that file.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 
