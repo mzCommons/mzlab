@@ -453,3 +453,28 @@ fn an_installed_library_is_searched_from_its_folder() {
     let e = st.rpc("flow/batch/start", &q, &[]).err().unwrap();
     assert_eq!(e.key, "err.flow.library.missing");
 }
+
+#[test]
+fn control_and_dose_names_give_the_same_samples_as_the_command() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let files = [
+        ("SolventBlank01.mzML", "FullScan-0min.mzML"),
+        ("C0__run.mzML", "FullScan-5min.mzML"),
+        ("40ppm_5min.mzML", "FullScan-10min.mzML"),
+        ("std_40ppm_10min.mzML", "FullScan-15min.mzML"),
+    ];
+    let (st, list) = held(root, &files);
+    let q = json!({ "files": list, "preset": "auto", "sets": [], "libraries": [], "unreadable": [], "tp": null });
+    call(&st, "start", &q);
+    let paths = files.map(|(name, _)| root.join(name).display().to_string());
+    let out = root.join("cli").display().to_string();
+    let mut args = vec!["flow", "batch", "--out", &out];
+    args.extend(paths.iter().map(String::as_str));
+    cli(&args);
+    assert_eq!(
+        std::fs::read(root.join("flow/batch/g1/samples.json")).unwrap(),
+        std::fs::read(root.join("cli/g1/samples.json")).unwrap()
+    );
+}
