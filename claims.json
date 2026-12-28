@@ -178,6 +178,18 @@
     ],
     "seen": 1798476189
   },
+  "UI-ROLLOUT-DRAW": {
+    "branch": "codex/drawing-tool-state-9091",
+    "created": 1798476493,
+    "expires": 1798490893,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "tests_e2e/e2e_disegno_barra.py"
+    ],
+    "seen": 1798476493
+  },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
