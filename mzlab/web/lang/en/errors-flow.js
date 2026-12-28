@@ -160,6 +160,7 @@ I18N.add("en", {
   "warn.flow.curve.ambiguous": "Some signals match two concentrations on a curved line (its turning point lies inside the range of the standards): the value is kept, the note says ambiguous_root and the log gives both. Check those samples by hand.",
   "warn.flow.curve.unmatched": "Some peaks were found in one sample only, at another time: they were left out, the log of the calibration says which. Name such a peak to calibrate it.",
   "warn.flow.curve.several": "Some samples have more than one peak of the same channel: they have no concentration for it. Give each peak its name, or delete the peaks that are not the analyte.",
+  "warn.flow.curve.batches": "The standards of several batches make one line. If the instrument response changed between batches, choose a line for each batch.",
   "warn.flow.curve.unlisted": "Some samples are not in the standards file: they were treated as unknown samples.",
   "warn.flow.formula.ion": "The ion written here has a different polarity from the data.",
   "warn.flow.formula.subformulas": "This ion has more sub-formulas than max_subformulas, so none of its fragments was tried: raise max_subformulas or give fewer elements.",
