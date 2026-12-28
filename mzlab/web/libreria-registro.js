@@ -7,7 +7,7 @@ const fields = [
   "proposedLevel", "proposalSubject", "decidedLevel", "reviewer", "note", "method", "massError", "massErrorUnit",
   "entropy", "cosine", "modifiedCosine", "shared", "shifted", "explained", "rank", "candidates", "tiedWith",
   "isolationShare", "isolationScans", "isolationChimeric", "isolationWindowAssumed", "isolationScope",
-  "checks", "warnings", "thresholds", "tolerancePpm", "fragmentDa", "excludedPeaks", "propertySources", "authors", "license"
+  "checks", "warnings", "thresholds", "tolerancePpm", "fragmentDa", "excludedPeaks", "propertySources", "authors", "license", "evidenceScope"
 ];
 const columns = ["id", "previous", "revision", "updated", "status", "fileId", "file", "scan", "feature",
   "queryId", "mode", "libraryId", "library", "version", "referenceId", "accession", ...fields];

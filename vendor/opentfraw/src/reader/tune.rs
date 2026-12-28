@@ -23,8 +23,8 @@ impl RawFileReader {
         let block = r
             .seek_to(self.schemas_addr)
             .and_then(|()| r.read_bytes(len as usize));
-        // without a trailer (GC triple quadrupoles) the schema found is already the one of the tune data
-        let skip_trailer = !self.scan_parameters_header.fields.is_empty();
+        // without a trailer, or after one of a single field (GC triple quadrupoles), the schema found is already the one of the tune data
+        let skip_trailer = self.scan_parameters_header.fields.len() > 1;
         block.map_or_else(|_| Vec::new(), |b| records(&b, skip_trailer))
     }
 }
