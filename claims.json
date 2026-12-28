@@ -245,21 +245,5 @@
       "tests/test_source_capabilities.py"
     ],
     "seen": 1798453755
-  },
-  "UI-ROLLOUT-COMMANDS": {
-    "branch": "codex/command-contract-9081",
-    "checkout": "16b76dd5427646a6966c65e85539e96f",
-    "created": 1798453666,
-    "expires": 1798468066,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "docs/agenti/actions.md",
-      "docs/agenti/agent-workflow.md",
-      "docs/agenti/colori.md",
-      "docs/agenti/data-bar.md",
-      "tests_e2e/e2e_command_access.py"
-    ],
-    "seen": 1798453666
   }
 }
