@@ -1,18 +1,4 @@
 {
-  "AG-OPEN-SPEED": {
-    "branch": "ag/open-speed",
-    "created": 1798474534,
-    "expires": 1798488934,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/mzml.rs",
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzml/events.rs",
-      "crates/mzlab-core/src/mzmlarray.rs"
-    ],
-    "seen": 1798474534
-  },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
     "checkout": "58b74e8907604742a94636c56fa3d09a",
