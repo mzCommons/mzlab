@@ -6,7 +6,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
+- **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
+
 ### Added
+- Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
 - A Thermo Qtegra `.imexp` is recognized. The file is encrypted, so mzLab says to export the LabBook as CSV from Qtegra (#8733).
 
