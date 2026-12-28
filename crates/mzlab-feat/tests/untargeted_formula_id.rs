@@ -50,8 +50,12 @@ fn the_true_composition_is_found_and_the_confidences_add_up() {
         assert_eq!(r.charge_source, ChargeSource::Finder, "{name}");
         let sum: f64 = r.candidates.iter().map(|k| k.confidence).sum();
         assert!((sum - 1.0).abs() < 1e-9, "{name}: {sum}");
+        // by score, the neutrals that are radicals after the others
+        let key = |k: &mzlab_feat::untargeted::formula_id::Candidate| {
+            (k.rules_failed.iter().any(|r| r == "LEWIS"), -k.score)
+        };
         assert!(
-            r.candidates.windows(2).all(|w| w[0].score >= w[1].score),
+            r.candidates.windows(2).all(|w| key(&w[0]) <= key(&w[1])),
             "{name}"
         );
         assert_eq!(r.chosen, Some(0));
