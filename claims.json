@@ -35,6 +35,7 @@
   },
   "NIGHT-COURSE-9019": {
     "branch": "codex/night-course-9019",
+    "checkout": "fc5930ed3ba04a26990b2708634eba49",
     "created": 1798417059,
     "expires": 1798431459,
     "lease": 14400,
