@@ -362,7 +362,7 @@
                           "number",
                           "null"
                         ],
-                        "description": "the same without the ions that carry a share flag"
+                        "description": "the same without the ions that carry a share flag; null when none has one, or when no ion is left"
                       },
                       "ions_used": {
                         "type": "integer",

@@ -64,6 +64,11 @@ fn with_standards_the_amount_is_read_on_their_curve_and_says_its_range() {
         near(v.get("amount").unwrap().f64().unwrap(), amount, 0.03);
         assert_eq!(v.get("range").unwrap().str(), Some(range));
     }
+    // the highest standard reads 40.x
+    assert_eq!(
+        version(&doc, 2, 0).get("range").unwrap().str(),
+        Some("inside")
+    );
     let peptide = doc.get("peptides").unwrap().at(0).unwrap();
     let curve = |k: usize| {
         peptide

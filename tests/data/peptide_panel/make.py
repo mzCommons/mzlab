@@ -25,7 +25,8 @@ def precursor(label: float) -> float:
 
 
 def noise(i: int, seed: int) -> float:
-    return ((i * 7919 + seed * 104729) % 1009) / 504.5 - 1.0
+    """Between -1 and 1, the same at every run."""
+    return zlib.crc32(f"{seed}:{i}".encode()) / 0x7FFFFFFF - 1.0
 
 
 def signal(t: float, i: int, height: float, seed: int) -> float:
@@ -86,7 +87,7 @@ def main() -> None:
     srm("level-40.mzML", 2.0)
     srm("sample.mzML", 1.0)
     prm("prm.mzML", 1.0)
-    rows = [f"{SEQ[:-1]}K{tag},2,y{n},10,2,{amount}" for tag, amount in (("", ""), ("[Label:13C(6)15N(2)]", "50")) for n in IONS]
+    rows = [f"{SEQ[:-1]}K{tag},2,y{n},10.1,0.5,{amount}" for tag, amount in (("", ""), ("[Label:13C(6)15N(2)]", "50")) for n in IONS]
     (HERE / "list.csv").write_text("\n".join(["peptide,charge,ion,rt,window,amount", *rows]) + "\n", encoding="utf-8")
     (HERE / "standards.csv").write_text("file,amount\nlevel-10.mzML,10\nlevel-40.mzML,40\n", encoding="utf-8")
 

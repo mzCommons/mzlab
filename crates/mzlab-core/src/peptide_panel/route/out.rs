@@ -66,17 +66,19 @@ fn group_flag(f: GroupFlag) -> &'static str {
     }
 }
 
-/// The amount of a version in a run: read on the curve, or from the amount of the standard.
+/// An amount and where it is in the calibrated range.
 struct Amount {
     value: f64,
     range: Option<&'static str>,
 }
 
+/// The amount of a version in a run (`level`: the known one of a calibration run): read on the curve, or from the amount of the standard.
 fn amount(
     g: &Group,
     r: &GroupResult,
     channel: usize,
     curve: Option<&Calibrated>,
+    level: Option<f64>,
 ) -> Option<Amount> {
     let Some(c) = curve else {
         let value = r.channels[channel].ratio?.amount?;
@@ -87,6 +89,8 @@ fn amount(
     Some(Amount {
         value: got.amount,
         range: Some(match got.range {
+            // a standard read a little over its own amount is not outside the calibration it made
+            _ if level.is_some_and(|x| (read.lo..=read.hi).contains(&x)) => "inside",
             Range::Inside => "inside",
             Range::Below => "below",
             Range::Above => "above",
@@ -201,7 +205,8 @@ impl Session {
     fn run_json(&self, o: &mut Out, r: &Run, curves: &[Vec<Option<Calibrated>>]) {
         o.raw("{\"file\":").str(&r.file);
         o.raw(",\"kind\":").str(r.kind);
-        o.raw(",\"standard_amount\":").opt(self.level(&r.file));
+        let level = self.level(&r.file);
+        o.raw(",\"standard_amount\":").opt(level);
         o.raw(",\"peptides\":");
         let groups = self.panel.groups.iter().zip(&r.groups).zip(curves);
         list(o, groups, |o, ((g, r), curves)| {
@@ -217,7 +222,7 @@ impl Session {
                 o,
                 r.channels.iter().zip(curves).enumerate(),
                 |o, (k, (c, curve))| {
-                    version_json(o, g, c, amount(g, r, k, curve.as_ref()));
+                    version_json(o, g, c, amount(g, r, k, curve.as_ref(), level));
                 },
             );
             o.raw("}");
@@ -254,9 +259,10 @@ impl Session {
     pub(super) fn rows(&self, curves: &[Vec<Option<Calibrated>>]) -> String {
         let mut out = format!("{COLUMNS}\n");
         for run in &self.runs {
+            let level = self.level(&run.file);
             for ((g, r), curves) in self.panel.groups.iter().zip(&run.groups).zip(curves) {
                 for (c, (ch, got)) in g.channels.iter().zip(&r.channels).enumerate() {
-                    let tail = version_cells(r, got, amount(g, r, c, curves[c].as_ref()));
+                    let tail = version_cells(r, got, amount(g, r, c, curves[c].as_ref(), level));
                     for ((ion, t), m) in g.ions.iter().zip(&ch.transitions).zip(&got.ions) {
                         let (Some(t), Some(m)) = (t, m) else {
                             continue;
