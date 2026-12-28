@@ -336,8 +336,8 @@ impl Ole {
         if let Some(h) = self.sha1.borrow().as_ref() {
             return h.clone();
         }
-        let h =
-            crate::method::sha1_dyn(&mut **self.src.0.borrow_mut(), self.byte_len()).unwrap_or_default();
+        let h = crate::method::sha1_dyn(&mut **self.src.0.borrow_mut(), self.byte_len())
+            .unwrap_or_default();
         *self.sha1.borrow_mut() = Some(h.clone());
         h
     }
