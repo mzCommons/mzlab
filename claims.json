@@ -144,6 +144,7 @@
   },
   "MET-QC-REPORT": {
     "branch": "claude/project-thread-zdxwpt",
+    "checkout": "61a4c79df2da46d3bfbb64dfba8ef21e",
     "created": 1798463074,
     "expires": 1798491874,
     "lease": 28800,
