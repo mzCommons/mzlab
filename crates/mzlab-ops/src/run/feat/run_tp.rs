@@ -251,7 +251,10 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
 mod parent_check;
 #[cfg(test)]
 fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
-    let roles = TpRoles { t0: t0.to_vec(), ..TpRoles::default() };
+    let roles = TpRoles {
+        t0: t0.to_vec(),
+        ..TpRoles::default()
+    };
     parent_check::resolve(table, mz, None, &roles)
 }
 
