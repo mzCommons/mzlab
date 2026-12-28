@@ -36,6 +36,7 @@ def node(js: str):
     ("acid.jpf", "JEOL .jpf", "read"),
     ("acid.JDX", "IUPAC JCAMP-DX", "read"),
     ("run.h5", "TOFWERK TofDaq", "read"),
+    ("run.iarc", "Elementar / Isoprime .iarc", "read"),
     ("run.itm", "IONTOF .itm", "read"),
     ("run.itax", "IONTOF .itax", "read"),
     ("run.mcd", "Standard BioTools .mcd", "read"),

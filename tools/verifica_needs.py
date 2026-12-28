@@ -34,6 +34,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_xms": {"sito"},
     "e2e_leco": {"sito"},
     "e2e_isodat": {"sito"},
+    "e2e_iarc": {"sito"},
     "e2e_jcamp": {"sito"},
     "e2e_rare": {"sito"},
     "e2e_iontof": {"sito"},

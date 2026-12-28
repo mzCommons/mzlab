@@ -27,6 +27,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | LECO | `.peg`, `.smp` | Pegasus GC-MS and GCxGC-MS (Pegasus HT, 4D and BT), ChromaTOF 4 and 5 |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
+| Elementar, Isoprime | `.iarc` of ionOS and IonVantage | one isotope-ratio instrument with an elemental analyser |
 | IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
 | Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.icp`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Agilent 7500 ICP-MS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |

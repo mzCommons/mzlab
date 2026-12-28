@@ -14,6 +14,7 @@ mod common_ftms;
 mod common_ims;
 mod common_imzml;
 mod common_iontof;
+mod common_iarc;
 mod common_isodat;
 mod common_jcamp;
 mod common_leco;

@@ -297,6 +297,7 @@ pub fn lettori_hdf5(data: &[u8]) -> Found {
     b.or(file("x.mz5", data))
         .or(file("x.mbi", data))
         .or(file("x.h5", data))
+        .or(file("x.iarc", data))
 }
 
 /// mzPeak, a ZIP of Parquet files.

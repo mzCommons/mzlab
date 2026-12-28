@@ -8,8 +8,8 @@
 /** @typedef {{ ext: string[], membri: string[], errori: string[], soloModulo: string[], sonda?: boolean }} Famiglia */
 /** @type {Record<string, Famiglia>} */
 const LETTORI_FAM = {
-  // every open format: they share the mzML reader and writer, so they are one module; with them the runs of MOBILion and TOFWERK, on the HDF5 reader of mzMLb and mz5 (mobilion-mbi.md, tofwerk.md)
-  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".h5", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".h5", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"] },
+  // every open format: they share the mzML reader and writer, so they are one module; with them the runs of MOBILion, TOFWERK and Elementar, on the HDF5 reader of mzMLb and mz5 (mobilion-mbi.md, tofwerk.md, iarc.md)
+  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".h5", ".iarc", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".h5", ".iarc", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"] },
   // with the runs of EZChrom Elite and of the ELEMENT instruments (element-dat.md): every reader of a `.dat` is in this module, which tells them by the content (traces.md)
   thermo: { ext: [".raw", ".meth", ".dat", ".asc"], membri: [], errori: [], soloModulo: [".meth", ".dat", ".asc"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
