@@ -32,6 +32,17 @@
     ],
     "seen": 1798492355
   },
+  "FLOW-CADS": {
+    "branch": "codex/flow-cads-9067",
+    "created": 1798492686,
+    "expires": 1798507086,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/samples/photocatalysis.rs"
+    ],
+    "seen": 1798492686
+  },
   "LR-WEAK-8837": {
     "branch": "codex/lr-weak-8837",
     "checkout": "d7a039b1822b499aafb988b30cadc71f",
