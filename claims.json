@@ -39,6 +39,17 @@
     ],
     "seen": 1798454898
   },
+  "FORMULA-UNICODE-INPUT": {
+    "branch": "codex/9013-formula-input",
+    "created": 1798455663,
+    "expires": 1798470063,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/libreria-revisione.js"
+    ],
+    "seen": 1798455663
+  },
   "INSILICO-TREE": {
     "branch": "claude/project-thread-4x0bgf",
     "checkout": "81817705758d441cbf56153f12086085",
