@@ -1,7 +1,8 @@
 //! How sure the site of each variable modification is.
 //! Every way to put the same modifications on the same peptide is compared with the spectrum. The probability to find as many ions by chance is
 //! binomial, with the `depth` tallest peaks of each 100 m/z window; its inverse, over the sum of all the ways, is the chance of a way (Olsen et al. 2006,
-//! 10.1016/j.cell.2006.09.026; Taus et al. 2011, 10.1021/pr200611n).
+//! 10.1016/j.cell.2006.09.026; Taus et al. 2011, 10.1021/pr200611n). One ion met by chance is enough for a chance of 0.999, so a way that the
+//! spectrum does not separate from the best one gets the same chance (`separated`).
 
 use super::database::Database;
 use super::matching::{
@@ -16,9 +17,15 @@ pub struct SiteChance {
     /// Index in `Settings::variable`.
     pub rule: usize,
     pub site: Site,
-    /// From 0 to 1. The chances of the sites of one modification add up to its copies.
+    /// From 0 to 1. The chances of the sites of one modification add up to its copies. Sites that the spectrum does not tell apart have the same.
     pub chance: f64,
 }
+
+/// Ions that must speak for the best way against another; one more when all of them are the lighter ones.
+const SEPARATING: usize = 2;
+
+/// Two ions closer than this are the same ion.
+const SAME_MASS: f64 = 1e-6;
 
 const DEPTHS: std::ops::RangeInclusive<usize> = 1..=10;
 
@@ -93,6 +100,44 @@ impl Database {
         let (best, lns) = chosen;
         let weights: Vec<f64> = lns.iter().map(|l| libm::exp(l - best)).collect();
         let sum: f64 = weights.iter().sum();
-        weights.iter().map(|w| w / sum).collect()
+        let mut out: Vec<f64> = weights.iter().map(|w| w / sum).collect();
+        let Some(first) = lns.iter().position(|l| *l == best) else {
+            return out;
+        };
+        let peaks = Peaks::new(
+            thinned(&points, self.settings().depth),
+            self.settings().fragment,
+        );
+        let same: Vec<usize> = (0..ways.len())
+            .filter(|w| *w == first || !separated(&peaks, &mzs[first], &mzs[*w], z as usize))
+            .collect();
+        let share = same.iter().map(|w| out[*w]).sum::<f64>() / same.len() as f64;
+        for w in same {
+            out[w] = share;
+        }
+        out
     }
+}
+
+/// Whether the spectrum tells `best` from `other`, by the ions that differ. Each heavier ion of the other way takes one from the best way. Lighter ions
+/// alone say less: an ion that lost its modification has the same mass (a phosphate leaves as HPO3).
+/// Both lists have the same ions in the same order, each at `charges` charges.
+fn separated(peaks: &Peaks, best: &[f64], other: &[f64], charges: usize) -> bool {
+    let met = |ion: &[f64]| usize::from(ion.iter().any(|mz| peaks.find(*mz).is_some()));
+    let (mut heavier, mut lighter, mut against) = (0, 0, 0);
+    for (a, b) in best.chunks(charges).zip(other.chunks(charges)) {
+        let more = a[0] - b[0];
+        if more > SAME_MASS {
+            heavier += met(a);
+        } else if more < -SAME_MASS {
+            lighter += met(a);
+            against += met(b);
+        }
+    }
+    let least = if heavier > 0 {
+        SEPARATING
+    } else {
+        SEPARATING + 1
+    };
+    heavier + lighter >= least + against
 }

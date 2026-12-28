@@ -273,6 +273,26 @@ fn a_site_the_spectrum_does_not_show_is_shared() {
         shared.iter().all(|s| (s.chance - 0.5).abs() < 1e-9),
         "{shared:?}"
     );
+    // one of the two is not enough: a peak can be there by chance
+    let mut one = whole.clone();
+    one.mz.retain(|m| *m != apart[0]);
+    one.intensity.truncate(one.mz.len());
+    let shared = db.site_chances(&one, &hit);
+    assert!(
+        shared.iter().all(|s| (s.chance - 0.5).abs() < 1e-9),
+        "{shared:?}"
+    );
+    // both, but also the heavier y6 of the other site
+    let phosphate = 79.966_33;
+    let mut both = whole.clone();
+    let at = both.mz.partition_point(|m| *m < apart[1] + phosphate);
+    both.mz.insert(at, apart[1] + phosphate);
+    both.intensity.push(1.0);
+    let shared = db.site_chances(&both, &hit);
+    assert!(
+        shared.iter().all(|s| (s.chance - 0.5).abs() < 1e-9),
+        "{shared:?}"
+    );
 }
 
 #[test]
