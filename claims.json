@@ -222,6 +222,7 @@
   },
   "UI-ROLLOUT-FIGURE": {
     "branch": "codex/figure-controls-9087",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798463417,
     "expires": 1798477817,
     "lease": 14400,
