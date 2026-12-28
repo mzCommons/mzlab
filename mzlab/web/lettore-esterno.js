@@ -32,11 +32,11 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.(it[am]x?|epos|pos|rhit|mcd|im|sac|datx|op|bin|xml|jpf|jdx|jcamp|spc|gaml|animl|mea|qmp|mzdb|penx|peg|smp)$/i.test(names[0])) return "misc";
   // Peak lists are opened explicitly. A text member alone cannot identify a vendor folder.
   if (names.length === 1 && /^[^/\\]+\.(mgf|ms[12]|dta|pkl|xy|txt)$/i.test(names[0])) return "misc";
-  if (names.length === 1 && /\.(arw|cmbx|prm|res|result)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
+  if (names.length === 1 && /\.(arw|prm|res|result)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
   if (names.some(n => /(^|[/\\])integrated\.index$/i.test(n))) return "misc";      // a run of a Nu Instruments ICP-TOF (agilent-d.js `NuTof`)
   if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
-  if (names.length === 1 && /\.(dat|asc)$/i.test(names[0])) return "thermo";      // EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
+  if (names.length === 1 && /\.(dat|asc|cmbx)$/i.test(names[0])) return "thermo";      // a backup of Chromeleon, with the `.raw` in it, and EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
