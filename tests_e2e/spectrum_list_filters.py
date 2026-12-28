@@ -76,8 +76,11 @@ def check_normalization(listing, spec):
             p.nrm = mode;
             p._a = {{...saved._a, data:[scan], x0:105, x1:115, _ptop:null}};
             p._spectrumList.sync();
+            const ref = list.querySelector('.sl-reference');
+            if (!ref || ref.clientWidth <= 1 || !ref.clientHeight || ref.scrollWidth > ref.clientWidth)
+                throw Error("the intensity reference must be visible and fit the list");
             return [Number(list.querySelector('tbody tr').cells[2].textContent),
-                    list.querySelector('footer .sr-only').textContent];
+                    ref.innerText];
         }}
         try {{
             p.zoom = [105, 115];
@@ -90,4 +93,6 @@ def check_normalization(listing, spec):
     }}""")
     assert [value for value, _ in snapshots] == [100, 50, 50, 100], snapshots
     visible, whole = listing.evaluate("() => [I18N.t('slist.zoom'), I18N.t('slist.all')]")
-    assert [label for _, label in snapshots] == [visible, whole, whole, visible], snapshots
+    unit = listing.evaluate("() => I18N.t('axis.intensity')")
+    expected = [visible, whole, whole, visible]
+    assert [label for _, label in snapshots] == [f"{unit} · {label}" for label in expected], snapshots
