@@ -86,5 +86,18 @@
       "mzlab/web/pbar.js"
     ],
     "seen": 1798486369
+  },
+  "UI-ROLLOUT-DRAW": {
+    "branch": "codex/drawing-menu-height-9091",
+    "created": 1798486453,
+    "expires": 1798500853,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/disegno-menu.js",
+      "tests_e2e/e2e_disegno_menu.py"
+    ],
+    "seen": 1798486453
   }
 }
