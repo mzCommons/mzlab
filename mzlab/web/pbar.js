@@ -6,7 +6,7 @@
 // The bar holds the only tool buttons; AZIONI.refresh writes the state of the selected panel (kept in `p`) into them.
 // Reading (read, .pbread, right of the chip): time and intensity under the pointer, else at the cursor line (hov in grafici.js, cursorLine in scroll.js); with one file and one trace the hover box stays hidden, with several files or traces or on a panel that is not selected it stays and the bar still gives the time.
 // Expand is in the bar (Output) and in the header, close only in the header. A panel whose smoothing or log scale is not the default shows a small dot chip in its header (the state of the others stays visible).
-// Phone (under 600 px, PHONE_W of barra.js): one scrollable row with the 4 tools of the kind that matter most (PRI, in that order, 44 px targets) and a «More» button; the rest of the tools are the same buttons shown in a bottom sheet (CSS, data-more), so state and handlers are never copied.
+// Phone (under 600 px, PHONE_W of barra.js): one scrollable row with up to 4 priority tools (PRI, in that order, 44 px targets) and a «More» button; the rest of the tools are the same buttons shown in a bottom sheet (CSS, data-more), so state and handlers are never copied.
 // Keyboard: Shift+P (registry action pbar.focus) moves the focus into the bar, arrows move, Esc closes the sheet or gives the focus back to the chart of the selected panel (ESC priority 25). The panel is announced in #sb-live when the selection changes.
 // Classic script, uses by name: E, Q, setActive, tabPanels, plotFiles, ptitleP, fitHdSoon, fitHdNow, LAYOUT, AZIONI, I18N, FRAME, kbdMenu.
 (() => {
@@ -99,7 +99,9 @@
       if (ph && strip.previousElementSibling !== trigger) strip.before(trigger);
       if (!ph && strip.nextElementSibling !== trigger) strip.after(trigger);
     }
-    const row = ph ? (PRI[p.type] || ["fit", "dl"]).map(i => all.find(t => t.dataset.a === i && !t.hidden)).filter(Boolean).slice(0, ROW) : [];
+    // The spectrum readout takes extra space. Keep fit and XIC beside the menu, with the ruler in Tools.
+    const slots = p.type === "spec" ? 2 : ROW;
+    const row = ph ? (PRI[p.type] || ["fit", "dl"]).map(i => all.find(t => t.dataset.a === i && !t.hidden)).filter(Boolean).slice(0, slots) : [];
     for (const t of all) { const i = row.indexOf(t); t.toggleAttribute("data-pm", ph && i < 0); if (ph && i >= 0) t.style.setProperty("--po", String(i)); else t.style.removeProperty("--po"); }
     if (mb) mb.hidden = !(ph && all.some(t => t.hasAttribute("data-pm") && !t.hidden));
     if (more && (!ph || (mb && mb.hidden))) setMore(false);
