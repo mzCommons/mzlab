@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 FILES = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("FullScan-10min.mzML", "FullScan-30min.mzML")]
-PAGE_PORT, ENGINE_PORT = 8874, 8875
+ENGINE_PORT = lib.free_port()
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -28,7 +28,8 @@ for line in eng.stdout:
     if line.startswith("READY"): break
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PAGE_PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 def native(route):
     u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT}")
