@@ -107,21 +107,6 @@
     ],
     "seen": 1798468243
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/slow-open-roles",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798467639,
-    "expires": 1798471239,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/open-now.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_etichetta_sel.py",
-      "tests_e2e/e2e_flow_roles.py"
-    ],
-    "seen": 1798467639
-  },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-emu1f1",
     "checkout": "eb6d4cc1a7f94df29bb48be3dbafef6e",
