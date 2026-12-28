@@ -129,10 +129,10 @@ function mount(box) {
     if (v != null && !Number.isNaN(v)) { samplesEdit([{ file: el.dataset.f, time: timeStored(v, tunitGet()), tconf: true }]); paint(box); }
   };
   box.onclick = e => {
-    if (e.target.id === "cmp-exp") {
-      dl("metadata.tsv", tsvText(), "text/tab-separated-values", { table: "metadata" });
-    } else if (e.target.id === "cmp-template") {
-      dl("sample-template.tsv", toTsv(rows(), tunitGet()), "text/tab-separated-values", { table: "metadata" });
+    const template = e.target.id === "cmp-template";
+    if (template || e.target.id === "cmp-exp") {
+      const text = template ? toTsv(rows(), tunitGet()) : tsvText();
+      dl(template ? "sample-template.tsv" : "metadata.tsv", text, "text/tab-separated-values", { table: "metadata" });
     } else if (e.target.id === "cmp-copy") {
       clipboardCopy({ "text/plain": PROV.tsv(tsvText(), { table: "metadata" }) }).then(() => msg(box, t("meta.copied")), () => msg(box, t("meta.copy.fail"), true));
     }
