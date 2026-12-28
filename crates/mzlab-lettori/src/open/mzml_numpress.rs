@@ -332,6 +332,8 @@ impl NumpressReader {
             h.run_params.retain(|(k, _)| k != method::USERPARAM);
             h.run_params.push((method::USERPARAM.to_string(), doc));
         }
+        let own = self.external.as_ref().map(|e| e.run_params());
+        h.run_params.extend(own.unwrap_or_default());
         Ok(h)
     }
 }

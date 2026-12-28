@@ -147,5 +147,13 @@ fn a_drawing_gives_the_view_of_the_fixture_and_map_gives_it_for_a_3d_record() {
     assert!(
         own.starts_with("{\"schema\":\"fukui-view/1\"") && own.contains("\"geometry\":\"file\"")
     );
-    assert!(own.contains("\"solvent\":\"water\""));
+    assert!(own.contains("\"solvent\":\"water\"") && !own.contains("\"volume\""));
+    let space = ask(
+        "volume",
+        body(WATER, ",\"water\":true,\"volume\":{\"step\":0.8}"),
+    );
+    let same = own.trim_end().strip_suffix('}').unwrap();
+    assert!(space.starts_with(&format!(
+        "{same},\"volume\":{{\"unit\":\"e/A3\",\"step\":0.8,"
+    )));
 }

@@ -487,7 +487,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
                 &mut o,
                 &lib,
                 (&qid, spectrum),
-                &alg,
+                (&alg, prec_tol(job, "precursor_ppm")),
                 h,
                 fdr.as_ref().map(|f| &f[h.query]),
                 rt_delta.get(&(h.query, h.lib, h.index)).copied(),

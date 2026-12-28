@@ -198,3 +198,44 @@ fn a_half_alone_names_the_pair() {
         assert!(e.to_string().contains(name), "{e}");
     }
 }
+
+/// The size of a pixel goes into the mzML written, in micrometres: a unit is read, a length alone is a square, an area alone is told by the size of the image.
+#[test]
+fn the_size_of_a_pixel_stays_in_the_mzml_written() {
+    let (x, b) = Image::processed().bytes();
+    let x = String::from_utf8(x).unwrap();
+    let term = |acc: &str, value: &str, unit: &str| {
+        format!(
+            "<cvParam cvRef=\"IMS\" accession=\"IMS:{acc}\" name=\"n\" value=\"{value}\"{unit}/>"
+        )
+    };
+    let mm = " unitCvRef=\"UO\" unitAccession=\"UO:0000016\" unitName=\"millimeter\"";
+    let whole = term("1000042", "3", "") + &term("1000044", "120", "");
+    let (px, py) = ("1000046", "1000047");
+    for (terms, want) in [
+        (
+            term(px, "50", "") + &term(py, "1.25e+02", ""),
+            Some(["50", "125"]),
+        ),
+        (
+            term(px, "0.05", mm) + &term(py, "0.125", mm),
+            Some(["50", "125"]),
+        ),
+        (term(px, "40", ""), Some(["40", "40"])),
+        (whole.clone() + &term(px, "40", ""), Some(["40", "40"])),
+        (whole + &term(px, "1600", ""), Some(["40", "40"])),
+        (term(px, "0", "") + &term(py, "50", ""), None),
+        (String::new(), None),
+    ] {
+        let list = format!("<scanSettingsList count=\"1\"><scanSettings id=\"s\">{terms}</scanSettings></scanSettingsList><run ");
+        let file = x.replace("<run ", &list);
+        let mut l = open(&[("s.imzML", file.as_bytes()), ("s.ibd", &b)]).unwrap();
+        let out = mzml(&mut *l);
+        let one = |n: &str| {
+            let from = out.find(&format!("name=\"{n}\" value=\""))? + n.len() + 15;
+            out[from..].split('"').next()
+        };
+        let seen = one("pixel size x (um)").zip(one("pixel size y (um)"));
+        assert_eq!(seen.map(|(x, y)| [x, y]), want, "{terms}");
+    }
+}

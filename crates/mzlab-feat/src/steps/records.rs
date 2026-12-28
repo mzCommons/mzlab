@@ -57,6 +57,11 @@ fn candidates() -> Record {
                 "m/z of the peaks the candidate explains",
             ),
             f(
+                "fragments",
+                "object[]",
+                "In silico step: the fragment that explains each peak (mz, ion formula, mz_th, ppm, loss)",
+            ),
+            f(
                 "mass_ppm",
                 "number",
                 "Mass error against the precursor (ppm)",

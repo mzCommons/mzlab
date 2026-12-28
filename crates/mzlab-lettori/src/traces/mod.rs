@@ -1,6 +1,6 @@
-//! A file of chromatograms without mass spectra (HyStar, Empower, Chromeleon, Clarity, EZChrom, UNICORN) as a `Reader`: each injection is a sample without scans, with the traces of
-//! its detectors and the matrix of a diode array. A format gives a `Source`; the reader keeps the last injection read, since a sequence can hold hundreds.
-#[cfg(any(feature = "traces", feature = "tutte"))]
+//! A file of chromatograms (HyStar, Empower, Chromeleon, Clarity, EZChrom, UNICORN) as a `Reader`: each injection is a sample with the traces of its detectors and the
+//! matrix of a diode array, without scans unless the file holds the run of a mass spectrometer too (`Run::masses`). A format gives a `Source`; the reader keeps the last injection read, since a sequence can hold hundreds.
+#[cfg(any(feature = "thermo", feature = "tutte"))]
 pub mod chromeleon;
 #[cfg(any(feature = "traces", feature = "tutte"))]
 pub mod clarity;
@@ -16,9 +16,11 @@ use mzlab_core::method::{self, obj, text, SrcFile, V};
 use mzlab_core::method_fields::Field as MethodField;
 use mzlab_core::method_wiff::timestamp;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::Header;
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::pressure_unit::pascal_per;
-use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry};
+use mzlab_core::readers::{
+    ChromatogramEntry, Field, Format, Listing, Losses, Reader, Sample, ScanEntry, Summary,
+};
 use mzlab_core::wiff::dad::DadData;
 
 /// The readers of this folder and of the other formats that hold traces alone, for the registry.
@@ -31,7 +33,7 @@ pub fn entries() -> impl Iterator<Item = &'static mzlab_core::readers::ReaderEnt
         &crate::element::reader::ENTRY,
         #[cfg(any(feature = "traces", feature = "tutte"))]
         &empower::ENTRY,
-        #[cfg(any(feature = "traces", feature = "tutte"))]
+        #[cfg(any(feature = "thermo", feature = "tutte"))]
         &chromeleon::ENTRY,
         #[cfg(any(feature = "traces", feature = "tutte"))]
         &clarity::ENTRY,
@@ -48,6 +50,8 @@ pub fn entries() -> impl Iterator<Item = &'static mzlab_core::readers::ReaderEnt
 pub struct Run {
     pub traces: Vec<Chromatogram>,
     pub dad: Option<DadData>,
+    /// The run of the mass spectrometer, a file of its maker inside this one: the only sample of its reader.
+    pub masses: Option<Box<dyn Reader>>,
     /// Traces and detectors not read whole.
     pub lost: usize,
 }
@@ -73,6 +77,14 @@ pub trait Source {
     /// Reads injection `c`.
     fn run(&mut self, c: usize) -> Result<Run>;
     fn about(&self, c: usize) -> About;
+    /// What is known of each injection before it is read; empty when nothing is.
+    fn known(&self) -> Vec<Summary> {
+        Vec::new()
+    }
+    /// What the mzML leaves out of the injections (`Reader::not_carried`).
+    fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
+        &[]
+    }
 }
 
 /// The source of a file with one injection, read when the file is opened.
@@ -156,21 +168,63 @@ impl TraceReader {
             .ok_or_else(|| Error::new("error.badIndex").with("c", c))
     }
 
-    fn held(&mut self, c: usize) -> Result<&Run> {
+    fn held(&mut self, c: usize) -> Result<&mut Run> {
         self.one(c)?;
         if self.held.as_ref().is_none_or(|(k, _)| *k != c) {
             self.held = None; // before the next one is read: two would take twice the memory
             let mut run = self.source.run(c)?;
-            named_once(&mut run.traces);
+            let first = match &mut run.masses {
+                Some(m) => {
+                    self.samples[c].scansioni = m.index(0)?.len();
+                    m.chromatograms(0)?
+                }
+                None => Vec::new(),
+            };
+            named_once(&first, &mut run.traces);
             let total = run.dad.as_ref().map(|d| d.twc_chromatogram(0));
             run.traces.extend(total);
             for (k, t) in run.traces.iter_mut().enumerate() {
-                t.index = k;
+                t.index = first.len() + k;
             }
             self.held = Some((c, run));
         }
-        let held = self.held.as_ref().map(|(_, r)| r);
+        let held = self.held.as_mut().map(|(_, r)| r);
         held.ok_or_else(|| Error::new("error.badIndex").with("c", c))
+    }
+
+    /// The reader of the mass spectra of injection `c`, asked for scan `k`.
+    fn masses(&mut self, c: usize, k: usize) -> Result<&mut dyn Reader> {
+        match &mut self.held(c)?.masses {
+            Some(m) => Ok(&mut **m),
+            None => Err(Error::new("error.badIndex").with("k", k)),
+        }
+    }
+
+    /// The fields of the document of injection `c` that come from this file.
+    fn fields(&self, a: &About) -> Vec<V> {
+        let of = |(origin, name, value, unit): &(&'static str, String, String, String)| {
+            MethodField::new(origin, name, value).unit(unit).json()
+        };
+        a.fields.iter().filter_map(of).collect()
+    }
+
+    /// The header of the mzML of an injection with mass spectra: the one of their file, with this one among the sources.
+    fn header_with(&self, c: usize, mut h: Header) -> Header {
+        let a = self.source.about(c);
+        h.run = self.samples[c].name.clone();
+        h.acquired = h.acquired.or(a.acquired.clone());
+        for p in &mut h.run_params {
+            if p.0 == method::USERPARAM {
+                p.1 = with_fields(std::mem::take(&mut p.1), self.fields(&a));
+            }
+        }
+        // the SHA-1 go with the sources by their place
+        if h.source_sha1.len() == h.sources.len() {
+            h.source_sha1
+                .extend(self.files.iter().filter_map(|f| f.sha1.clone()));
+        }
+        h.sources.extend(self.files.iter().map(|f| f.name.clone()));
+        h
     }
 
     fn document(&self, c: usize) -> String {
@@ -181,10 +235,6 @@ impl TraceReader {
             sample: None,
         };
         let s = |t: &Option<String>| t.as_deref().and_then(text);
-        let fields = a
-            .fields
-            .iter()
-            .map(|(origin, name, value, unit)| MethodField::new(origin, name, value).unit(unit));
         let doc = obj(vec![
             ("schema", Some(V::s(method::SCHEMA))),
             ("origin", method::origin(&src, a.acquired.as_deref())),
@@ -197,23 +247,38 @@ impl TraceReader {
                 ]),
             ),
             ("operator", obj(vec![("user", s(&a.operator))])),
-            (
-                "fields",
-                Some(V::Arr(fields.filter_map(|f| f.json()).collect())),
-            ),
+            ("fields", Some(V::Arr(self.fields(&a)))),
         ]);
         doc.map_or_else(String::new, |d| d.json())
     }
 }
 
-/// Two detectors can give the same name: the second one gets its number.
-fn named_once(traces: &mut [Chromatogram]) {
-    for k in 1..traces.len() {
+/// Two detectors can give the same name: the second one gets its number. `first` are those of the mass spectrometer.
+fn named_once(first: &[ChromatogramEntry], traces: &mut [Chromatogram]) {
+    for k in 0..traces.len() {
         let (before, rest) = traces.split_at_mut(k);
-        if before.iter().any(|t| t.id == rest[0].id) {
-            rest[0].id = format!("{} #{}", rest[0].id, k + 1);
+        let id = &mut rest[0].id;
+        if before.iter().any(|t| t.id == *id) || first.iter().any(|t| t.id == *id) {
+            *id = format!("{id} #{}", first.len() + k + 1);
         }
     }
+}
+
+/// The `method/1` document `doc` with `more` at the start of its fields.
+fn with_fields(mut doc: String, more: Vec<V>) -> String {
+    const LIST: &str = ",\"fields\":[";
+    let list = V::Arr(more).json();
+    let inside = &list[1..list.len() - 1];
+    if inside.is_empty() {
+        return doc;
+    }
+    if let Some(at) = doc.find(LIST).map(|k| k + LIST.len()) {
+        let comma = if doc[at..].starts_with(']') { "" } else { "," };
+        doc.insert_str(at, &format!("{inside}{comma}"));
+    } else if doc.ends_with('}') {
+        doc.insert_str(doc.len() - 1, &format!("{LIST}{inside}]"));
+    }
+    doc
 }
 
 impl Reader for TraceReader {
@@ -225,22 +290,64 @@ impl Reader for TraceReader {
         &self.samples
     }
 
+    fn listing(&mut self) -> Listing {
+        Listing {
+            samples: self.source.known(),
+            ..Listing::default()
+        }
+    }
+
+    fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
+        self.source.not_carried()
+    }
+
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        let lost = self.held(c)?.lost;
-        Ok(Losses::complete(0).with_detectors(lost))
+        let run = self.held(c)?;
+        let of = match &mut run.masses {
+            Some(m) => m.losses(0)?,
+            None => Losses::complete(0),
+        };
+        let lost = of.detectors + run.lost;
+        Ok(of.with_detectors(lost))
+    }
+
+    fn missing(&mut self, c: usize) -> usize {
+        let run = self.held(c).ok();
+        run.and_then(|r| Some(r.masses.as_mut()?.missing(0)))
+            .unwrap_or(0)
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
-        self.one(c)?;
-        Ok(&[])
+        match &mut self.held(c)?.masses {
+            Some(m) => m.index(0),
+            None => Ok(&[]),
+        }
     }
 
-    fn scan(&mut self, _c: usize, k: usize) -> Result<Spectrum> {
-        Err(Error::new("error.badIndex").with("k", k))
+    fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
+        self.masses(c, k)?.scan(0, k)
     }
 
-    fn scan_header(&mut self, _c: usize, k: usize) -> Result<Vec<Field>> {
-        Err(Error::new("error.badIndex").with("k", k))
+    fn scan_data(&mut self, c: usize, k: usize) -> Result<Spectrum> {
+        self.masses(c, k)?.scan_data(0, k)
+    }
+
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        self.masses(c, k)?.scan_profile(0, k)
+    }
+
+    fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
+        self.masses(c, k)?.scan_header(0, k)
+    }
+
+    fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let of = self.masses(c, k);
+        of.map_or_else(|_| SpectrumExtra::default(), |m| m.scan_extra(0, k, s))
+    }
+
+    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        let of = self.masses(c, k);
+        of.map_or_else(|_| SpectrumExtra::default(), |m| m.row_extra(0, k, s))
     }
 
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
@@ -250,27 +357,57 @@ impl Reader for TraceReader {
             unita: t.unit.clone(),
             terms: Default::default(),
         };
-        Ok(self.held(c)?.traces.iter().map(one).collect())
+        let run = self.held(c)?;
+        let mut all = match &mut run.masses {
+            Some(m) => m.chromatograms(0)?,
+            None => Vec::new(),
+        };
+        all.extend(run.traces.iter().map(one));
+        Ok(all)
     }
 
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
-        let found = self.held(c)?.traces.iter().find(|t| t.id == id);
-        found
-            .cloned()
-            .ok_or_else(|| Error::new("err.channel.unknown").with("id", id))
+        let run = self.held(c)?;
+        if let Some(t) = run.traces.iter().find(|t| t.id == id) {
+            return Ok(t.clone());
+        }
+        match &mut run.masses {
+            Some(m) => m.chromatogram(0, id),
+            None => Err(Error::new("err.channel.unknown").with("id", id)),
+        }
     }
 
     fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
-        Ok(self.held(c)?.dad.clone())
+        let run = self.held(c)?;
+        match (&run.dad, &mut run.masses) {
+            (None, Some(m)) => m.dad_data(0),
+            (dad, _) => Ok(dad.clone()),
+        }
     }
 
     fn method(&mut self, c: usize) -> Result<String> {
-        self.one(c)?;
-        Ok(self.document(c))
+        let of = match &mut self.held(c)?.masses {
+            Some(m) => m.method(0)?,
+            None => return Ok(self.document(c)),
+        };
+        Ok(with_fields(of, self.fields(&self.source.about(c))))
+    }
+
+    fn table_header(&mut self, c: usize) -> Result<Option<Header>> {
+        match &mut self.held(c)?.masses {
+            Some(m) => m.table_header(0),
+            None => self.mzml_header(c),
+        }
     }
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
-        self.one(c)?;
+        let of = match &mut self.held(c)?.masses {
+            Some(m) => m.mzml_header(0)?,
+            None => None,
+        };
+        if let Some(h) = of {
+            return Ok(Some(self.header_with(c, h)));
+        }
         let a = self.source.about(c);
         let (term, name) = a.term;
         let mut h = Header {
@@ -296,7 +433,7 @@ impl Reader for TraceReader {
 
 /// The matrix of the spectra `rows` (time in minutes, mAU at the wavelengths `nm`, at least one).
 pub fn matrix(nm: Vec<f64>, mut rows: Vec<(f64, Vec<f32>)>) -> DadData {
-    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    mzlab_core::sortc::slice_by(&mut rows, |a, b| a.0.total_cmp(&b.0));
     rows.dedup();
     let (start, stop) = (nm[0], nm[nm.len() - 1]);
     let time_min: Vec<f64> = rows.iter().map(|r| r.0).collect();

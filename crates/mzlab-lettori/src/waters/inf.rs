@@ -131,7 +131,7 @@ pub(super) enum Mode {
 pub(super) struct FunctionExt {
     pub(super) label: String,
     pub(super) mode: Mode,
-    /// The label or the parameters say ion mobility (not decoded).
+    /// The label or the parameters say ion mobility (`drift.rs`).
     pub(super) mobilita: bool,
     /// SONAR: the quadrupole moves over a range during the scan (positions not decoded).
     pub(super) sonar: bool,
@@ -152,6 +152,8 @@ pub(super) struct Extern {
     pub(super) funzioni: BTreeMap<u32, FunctionExt>,
     /// The polarity of the global section (functions without their own).
     pub(super) polarita: Option<i8>,
+    /// Pushes of the flight tube added in one drift bin.
+    pub(super) pushes: Option<f64>,
 }
 
 fn yes(v: &str) -> bool {
@@ -295,6 +297,10 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             // the title of an HDMSe function does not name the mobility
             ("Maintain Mobility Separation", Some(n)) if yes(&v) => {
                 e.funzioni.entry(n).or_default().mobilita = true;
+            }
+            // the second name is that of a Cyclic IMS
+            ("ADC Pushes Per IMS Increment" | "TofADC.PPIMSInc.Setting", _) => {
+                e.pushes = e.pushes.or(number(&v).filter(|&n| n > 0.0));
             }
             ("UseSONARMode", Some(n)) if yes(&v) => {
                 e.funzioni.entry(n).or_default().sonar = true;
