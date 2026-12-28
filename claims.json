@@ -42,6 +42,19 @@
     ],
     "seen": 1798393391
   },
+  "FLOW-STUDY-SAMPLES": {
+    "branch": "codex/sample-entry-9063",
+    "created": 1798453797,
+    "expires": 1798468197,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/columns-samples.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_sample_sort_time.py"
+    ],
+    "seen": 1798453797
+  },
   "FORMULA-UNICODE-INPUT": {
     "branch": "codex/9013-formula-input",
     "checkout": "0d64e600e3ff4ebca3e80af4d07d47ee",
