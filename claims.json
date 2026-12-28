@@ -50,6 +50,7 @@
   },
   "FLOW-STUDY-SAMPLES": {
     "branch": "codex/blank-session-9063",
+    "checkout": "0490c4b3a35c4a1ba7b458f7dba1e4c6",
     "created": 1798485770,
     "expires": 1798500170,
     "lease": 14400,
