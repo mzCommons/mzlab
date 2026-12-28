@@ -15,10 +15,10 @@
   /** @type {any} */ let cur = null; /** @type {Want | null} */ let want = null; /** @type {Want | null} */ let last = null; let busy = false, raf = 0, keys = true;
   /** ms from the move of the pointer to the shade, newest last (read by the timing test) @type {number[]} */ const ms = [];
 
-  /** the overlay of a panel, over its canvas (out of the flow before it is inserted: the two would share the height) @param {any} p */
+  /** the overlay of a panel, over its canvas (out of the flow before it is inserted, or the two share the height; last in the panel, so nothing after it is restyled) @param {any} p */
   function overlay(p) {
     let c = CV.get(p); const b = p.cv;
-    if (!c || !c.isConnected) { c = document.createElement("canvas"); c.className = "tic-ion"; c.setAttribute("aria-hidden", "true"); c.style.position = "absolute"; b.after(c); CV.set(p, c); }
+    if (!c || !c.isConnected) { c = document.createElement("canvas"); c.className = "tic-ion"; c.setAttribute("aria-hidden", "true"); c.style.position = "absolute"; p.el.append(c); CV.set(p, c); }
     const w = b.offsetWidth, h = b.offsetHeight, r = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
     c.style.cssText = `position:absolute;pointer-events:none;z-index:1;left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${w}px;height:${h}px`;
@@ -59,8 +59,8 @@
       g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
     }
     const text = I18N.t("tic.ion", { v: w.mz.toFixed(HR.isHr(s._f, s._f.lv) ? 4 : 1) }), x = a.X(w.rt);
-    // the box of the pointer covers the plot: the ion is its last line, else it is written beside the line
-    if (!w.line && p.tip && !p.tip.hidden) { p.tip.querySelector(".tic-ion-mz")?.remove(); const d = document.createElement("div"); d.className = "tic-ion-mz"; const b = document.createElement("b"); b.textContent = text; d.append(b); p.tip.append(d); }
+    // the box of the pointer covers the plot: the ion is its last line (no div: those are the rows of the files), else it is written beside the line
+    if (!w.line && p.tip && !p.tip.hidden) { p.tip.querySelector(".tic-ion-mz")?.remove(); const b = document.createElement("b"); b.className = "tic-ion-mz"; b.style.display = "block"; b.textContent = text; p.tip.append(b); }
     else label(g, a, x, text);
     const h = w.line && p.ch; if (h) h.setAttribute("aria-valuetext", `${(h.getAttribute("aria-valuetext") || "").split(", m/z")[0]}, ${text}`);
     p._tion = { mz: w.mz, i: w.i, y: t.y[k] }; done(w);
