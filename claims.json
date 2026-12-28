@@ -77,5 +77,17 @@
       "tests/dati/role_words.json"
     ],
     "seen": 1798494971
+  },
+  "SAMPLE-NUMBER-FEEDBACK": {
+    "branch": "codex/sample-number-feedback-9062",
+    "created": 1798497359,
+    "expires": 1798511759,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_sample_sort_time.py"
+    ],
+    "seen": 1798497359
   }
 }
