@@ -9,12 +9,13 @@ use crate::manifest::Item;
 use crate::read::Library;
 use crate::spec::Meta;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::formula_any::typed_formula;
 use mzlab_core::json::{Out, Value};
 
 /// How a value is read when the request does not say: a number is an m/z, 14 capitals (optionally with the other blocks) an InChIKey,
 /// capitals with digits a formula, anything else a name.
 pub fn guess(value: &str) -> &'static str {
-    let v = value.trim();
+    let v = &*typed_formula(value.trim());
     let b: Vec<&str> = v.split('-').collect();
     let ik = (b.len() == 1 || (b.len() == 3 && b[1].len() == 10 && b[2].len() == 1))
         && b[0].len() == 14
@@ -44,13 +45,18 @@ fn skeleton(ik: &str) -> String {
     ik.split('-').next().unwrap_or("").to_ascii_uppercase()
 }
 
+/// A formula as compared: no spaces, subscript counts as digits.
+fn plain(f: &str) -> String {
+    typed_formula(f).replace(' ', "")
+}
+
 /// Does the entry carry the value in the field `by`?
 fn keeps(by: &str, value: &str, exact: bool, ppm: f64, s: &Entry) -> Result<bool> {
     let low = value.to_lowercase();
     Ok(match by {
         "name" if exact => s.meta.name.to_lowercase() == low,
         "name" => s.meta.name.to_lowercase().contains(&low),
-        "formula" => s.meta.formula.replace(' ', "") == value.replace(' ', ""),
+        "formula" => plain(&s.meta.formula) == plain(value),
         // 14 letters are the skeleton without the stereochemistry
         "inchikey" if low.len() == 14 => skeleton(&s.meta.inchikey) == value.to_ascii_uppercase(),
         "inchikey" => s.meta.inchikey.to_lowercase() == low,

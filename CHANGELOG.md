@@ -16,6 +16,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 
 ### Fixed
+- **Formulas with subscript counts**: `C₁₂H₂₂O₁₁`, as copied from a page or a paper, reads as `C12H22O11` in the engine, so also in the CLI, in Flow and in library search. An adduct such as `[M+NH₄]+` reads too (#9013).
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - A copy of a Thermo `.raw` that stopped, but has the right length because its end is zeros, says that a part is missing. It opened with scans without points, MS2 shown as MS1 or detectors missing, and no notice (#9130).
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.

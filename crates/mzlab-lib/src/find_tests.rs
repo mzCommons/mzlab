@@ -16,6 +16,8 @@ fn guesses_the_field() {
     assert_eq!(guess("AAAAAAAAAAAAAA"), "inchikey");
     assert_eq!(guess("AAAAAAAAAAAAAA-BBBBBBBBBB-N"), "inchikey");
     assert_eq!(guess("C10H12N2O"), "formula");
+    assert_eq!(guess("C₁₀H₁₂N₂O"), "formula");
+    assert_eq!(guess("vitamin B₁₂"), "name");
     assert_eq!(guess("caffeine"), "name");
 }
 
@@ -95,4 +97,10 @@ fn an_mzlib_read_through_a_source_gives_the_same_document() {
     )
     .unwrap();
     assert_eq!(a.replace("a.mzlib", "a.mgf"), b);
+}
+
+#[test]
+fn a_formula_matches_whichever_digits_it_is_written_with() {
+    assert_eq!(plain("C₁₀H₁₂N₂O"), plain("C10 H12 N2 O"));
+    assert_ne!(plain("C₁₀H₁₂N₂O"), plain("C10H12NO2"));
 }
