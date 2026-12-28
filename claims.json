@@ -238,21 +238,6 @@
     ],
     "seen": 1798463074
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/panel-press-steady",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798462980,
-    "expires": 1798466580,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-pbar.css",
-      "tests_e2e/e2e3.py",
-      "tests_e2e/e2e_close_everything.py",
-      "tests_e2e/e2e_tooltip_cromato.py"
-    ],
-    "seen": 1798462980
-  },
   "TOUR-BUBBLE-OFFSCREEN": {
     "branch": "codex/tour-viewport-9140",
     "checkout": "e6d180ef1efc412594f2f554a4862873",
