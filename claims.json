@@ -51,6 +51,18 @@
     ],
     "seen": 1798408324
   },
+  "LOSS-STRUCTURE-8986": {
+    "branch": "codex/loss-structure-8986",
+    "created": 1798417951,
+    "expires": 1798432351,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/chem/rules.rs",
+      "crates/mzlab-feat/tests/chem_rules.rs"
+    ],
+    "seen": 1798417951
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
