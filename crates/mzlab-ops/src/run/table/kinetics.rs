@@ -8,12 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{num, opt, text, Obj};
-use mzlab_core::kinetics::fit_decay;
 use mzlab_core::pace::Pace;
 use mzlab_core::stats::wspearman;
 use mzlab_core::tracestat::percentile;
 use mzlab_feat::samples::samples_of;
 
+use super::kinetics_fits::Known;
 use super::kinetics_formation::{formation_json, needed};
 use super::kinetics_read::{parse_areas, parse_uv, settings, stem, Area, Set, Uv};
 use super::kinetics_write::{document, uv_json};
@@ -39,6 +39,7 @@ pub(super) struct File {
 }
 
 /// An automatic choice, written in the log.
+#[derive(Clone)]
 pub(super) struct Choice(
     pub(super) String,
     pub(super) String,
@@ -279,12 +280,13 @@ fn fit_json(
     pts: &[&Pt],
     files: &[File],
     set: &Set,
+    known: &mut Known,
 ) -> (Value, Vec<&'static str>) {
     let Data { head, t, y, times } = data_of(id, sr, pts, files);
     if let Some(why) = unfit(&times, &y) {
         return (head.put("error", text(why)).done(), vec!["notFitted"]);
     }
-    let f = fit_decay(&t, &y, set.boot, set.seed);
+    let f = known.decay(&t, &y, set);
     let get = |k: &str| f.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
     let (k, sse) = (get("k"), get("sse"));
     let rho = wspearman(&t, &y, None);
@@ -367,6 +369,24 @@ pub fn kinetics_text_told(
     uv: &[u8],
     tell: &mut dyn FnMut(usize, usize),
 ) -> Result<(String, Vec<String>)> {
+    let job = prepare(params, areas, samples, uv)?;
+    Ok(job.write(Known::default(), tell))
+}
+
+/// The step up to its fits: everything read, joined and scaled (`kinetics_fits.rs`); `finish` writes the text.
+pub struct Job {
+    pub(super) set: Set,
+    pub(super) files: Vec<File>,
+    pub(super) series: Vec<String>,
+    pub(super) ids: Vec<String>,
+    pub(super) pts: Vec<Pt>,
+    areas: Vec<Area>,
+    uvp: Vec<Uv>,
+    uv_ref: Option<(f64, f64)>,
+    log: Vec<Choice>,
+}
+
+pub fn prepare(params: &[(String, Value)], areas: &[u8], samples: &[u8], uv: &[u8]) -> Result<Job> {
     let set = settings(params)?;
     let areas = parse_areas(areas)?;
     let uvp = if uv.iter().all(|b| b.is_ascii_whitespace()) {
@@ -384,65 +404,85 @@ pub fn kinetics_text_told(
     let uv_ref = uv_factors(&mut files, &uvp, &set, &mut log);
     let ids = ids_of(&areas, &set);
     let pts = points(&files, &areas, &ids, &series, &set);
-    let per_ion = pts.len() / ids.len().max(1);
-    let mut flags: Vec<&str> = Vec::new();
-    let mut fits = vec![Value::Null; ids.len() * series.len()];
-    let mut pace = Pace::new(tell);
-    for pass in [false, true] {
-        for (i, id) in ids.iter().enumerate() {
-            if !pass {
-                pace.at(i, ids.len());
-            }
-            let product = set.products.contains(id);
-            for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
-                let own: Vec<&Pt> = pts[i * per_ion..(i + 1) * per_ion]
-                    .iter()
-                    .filter(|p| p.series == *sr)
-                    .collect();
-                let (v, flag) = if product {
-                    formation_json(id, sr, &own, &files, &set, &fits, &mut log)
-                } else {
-                    fit_json(id, sr, &own, &files, &set)
-                };
-                fits[i * series.len() + j] = v;
-                flags.extend(flag);
+    Ok(Job {
+        set,
+        files,
+        series,
+        ids,
+        pts,
+        areas,
+        uvp,
+        uv_ref,
+        log,
+    })
+}
+
+impl Job {
+    /// The text and the warnings from the fits of `needed`, one each.
+    pub fn finish(self, fits: Vec<Value>) -> Result<(String, Vec<String>)> {
+        let known = Known::new(&self.needed(), fits)?;
+        Ok(self.write(known, &mut |_, _| {}))
+    }
+
+    /// The text and the warnings; what `known` does not hold is fitted here.
+    fn write(self, mut known: Known, tell: &mut dyn FnMut(usize, usize)) -> (String, Vec<String>) {
+        let Job {
+            set,
+            files,
+            series,
+            ids,
+            pts,
+            ..
+        } = &self;
+        let mut log = self.log.clone();
+        let mut flags: Vec<&str> = Vec::new();
+        let mut fits = vec![Value::Null; ids.len() * series.len()];
+        let mut pace = Pace::new(tell);
+        for pass in [false, true] {
+            for (i, id) in ids.iter().enumerate() {
+                if !pass {
+                    pace.at(i, ids.len());
+                }
+                let product = set.products.contains(id);
+                for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
+                    let own = self.own(i, sr);
+                    let (v, flag) = if product {
+                        formation_json(id, sr, &own, files, set, &fits, &mut log)
+                    } else {
+                        fit_json(id, sr, &own, files, set, &mut known)
+                    };
+                    fits[i * series.len() + j] = v;
+                    flags.extend(flag);
+                }
             }
         }
-    }
-    let unmatched: Vec<&Area> = areas
-        .iter()
-        .filter(|a| !files.iter().any(|f| f.stem == a.stem))
-        .collect();
-    for a in &unmatched {
-        choice(
-            &mut log,
-            "areas_not_in_samples",
-            &a.stem,
-            a.id.clone(),
-            "file not in the samples",
+        let unmatched: Vec<&Area> = self
+            .areas
+            .iter()
+            .filter(|a| !files.iter().any(|f| f.stem == a.stem))
+            .collect();
+        for a in &unmatched {
+            choice(
+                &mut log,
+                "areas_not_in_samples",
+                &a.stem,
+                a.id.clone(),
+                "file not in the samples",
+            );
+        }
+        let warnings = warn_keys(
+            pts,
+            files,
+            &flags,
+            !unmatched.is_empty(),
+            set,
+            &self.uvp,
+            self.uv_ref,
         );
+        let uv = uv_json(set, self.uv_ref, files);
+        let text = document(set, files, pts, fits, &log, uv, &warnings);
+        (text, warnings)
     }
-    let warnings = warn_keys(
-        &pts,
-        &files,
-        &flags,
-        !unmatched.is_empty(),
-        &set,
-        &uvp,
-        uv_ref,
-    );
-    Ok((
-        document(
-            &set,
-            &files,
-            &pts,
-            fits,
-            &log,
-            uv_json(&set, uv_ref, &files),
-            &warnings,
-        ),
-        warnings,
-    ))
 }
 
 fn warn_keys(
