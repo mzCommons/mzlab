@@ -194,6 +194,7 @@
   },
   "THERMO-TSQ8000-EVO": {
     "branch": "claude/tsq-gc-trailer",
+    "checkout": "438db0cdde1344c89d653b5972cb3f2b",
     "created": 1798462322,
     "expires": 1798469522,
     "lease": 7200,
