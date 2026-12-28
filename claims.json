@@ -1,20 +1,4 @@
 {
-  "DATA-INTEGRATION-DRAG": {
-    "branch": "codex/integration-drag-9039",
-    "checkout": "759908649cf049389eb3d72f76e93921",
-    "created": 1798441344,
-    "expires": 1798455744,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/app-pbar.css",
-      "mzlab/web/azioni-barra.js",
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_integrazioni.py"
-    ],
-    "seen": 1798441344
-  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
