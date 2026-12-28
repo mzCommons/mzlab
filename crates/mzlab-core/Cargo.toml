@@ -56,7 +56,7 @@ ms2annot = []
 
 [dependencies]
 mzlab-picchi = { path = "../mzlab-picchi" }
-quick-xml = "0.42"
+quick-xml = "0.43"
 base64 = "0.23"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # the inflate of the entries of a `.zip` (`zipread.rs`); already in the lock behind flate2, linked only where a `.zip` is read

@@ -89,7 +89,7 @@ mzlab-core = { path = "../mzlab-core", default-features = false, features = ["es
 mzlab-parquet = { path = "../mzlab-parquet", optional = true, default-features = false, features = ["gzip"] }
 
 # the XML of the mzML, its SHA-1 and the SHA-512 of the members of an mzPeak to write, versions as in mzlab-core
-quick-xml = { version = "0.42", optional = true }
+quick-xml = { version = "0.43", optional = true }
 sha1 = { version = "0.11", optional = true, default-features = false }
 sha2 = { version = "0.11", optional = true, default-features = false }
 

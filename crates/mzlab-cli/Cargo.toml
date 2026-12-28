@@ -37,7 +37,7 @@ webpki-roots = "1.0"
 
 # the proxy of the system (`network.rs`); the version the updater of the app already uses
 [target.'cfg(windows)'.dependencies]
-windows-registry = "0.6"
+windows-registry = "0.101"
 
 [features]
 png = ["dep:resvg"]
