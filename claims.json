@@ -139,25 +139,6 @@
     ],
     "seen": 1798454051
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/panel-fill-reds",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798452807,
-    "expires": 1798463607,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-flow-results.css",
-      "mzlab/web/tabs.js",
-      "tests_e2e/e2e12.py",
-      "tests_e2e/e2e_affianca.py",
-      "tests_e2e/e2e_affianca_vivo.py",
-      "tests_e2e/e2e_apertura_fluida.py",
-      "tests_e2e/e2e_area_copia.py",
-      "tests_e2e/e2e_tutti.py"
-    ],
-    "seen": 1798452807
-  },
   "SHORT-COPY-REST": {
     "branch": "claude/short-copy-rest",
     "checkout": "451c5dee9e084d6c9d5326a64b5d3098",
