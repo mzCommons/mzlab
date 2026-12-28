@@ -110,6 +110,18 @@
     ],
     "seen": 1798458742
   },
+  "INSTALLER-CHECK-LIMIT": {
+    "branch": "claude/installer-check-limit-1798461705",
+    "created": 1798461866,
+    "expires": 1798490666,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "tests/test_installer_check.py"
+    ],
+    "seen": 1798461866
+  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
