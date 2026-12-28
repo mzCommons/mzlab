@@ -1,6 +1,6 @@
 """Data icons align with their controls and follow the current theme and pressed state.
 Check the loaded toolbar at mouse and touch sizes, including the spectrum crosshair."""
-# covers: mzlab/web/app.css, mzlab/web/index.html, mzlab/web/explore.js, mzlab/web/icons-modi.js
+# covers: mzlab/web/app.css, mzlab/web/app-header.css, mzlab/web/index.html, mzlab/web/explore.js, mzlab/web/icons-modi.js
 import re
 
 from playwright.sync_api import expect
@@ -24,6 +24,13 @@ GEOMETRY = """() => {
     if (Math.abs(y) > 1 || (!b.innerText.trim() && Math.abs(x) > 1)) issues.push([id, x, y]);
     if (b.matches('#np-method,[data-a=dl],[data-a=max]') && s.getAttribute('aria-hidden') !== 'true') issues.push([id, 'decorative SVG']);
     if (!b.innerText.trim() && !(b.ariaLabel || b.title)) issues.push([id, 'unnamed']);
+    if (b.matches('#stbar .tb')) {
+      for (const path of s.querySelectorAll(':scope > :is(path,rect,circle,line,polyline):not([stroke-width])')) {
+        const style = getComputedStyle(path);
+        const width = b.dataset.cmd === 'ptable' && path.matches('rect') ? '1.1px' : '1.55px';
+        if (style.vectorEffect !== 'non-scaling-stroke' || style.strokeWidth !== width) issues.push([id, 'toolbar stroke']);
+      }
+    }
     if (b.matches('#sb-toggle,#fs-btn,[data-a=dl],[data-a=max]')) {
       const shape = getComputedStyle(s.firstElementChild);
       if (shape.vectorEffect !== 'non-scaling-stroke' || shape.strokeLinecap !== 'round') issues.push([id, 'stroke']);
@@ -41,6 +48,7 @@ COLORS = """() => {
     probe.style.color = active ? 'var(--accent)' : 'var(--muted)';
     const expected = getComputedStyle(probe).color;
     if (getComputedStyle(s).color !== expected) issues.push([id, active, expected, getComputedStyle(s).color]);
+    if (b.closest('#stbar') && (getComputedStyle(b).boxShadow !== 'none') !== active) issues.push([id, 'pressed marker']);
     if (active && id === '[data-a=xicp]') {
       probe.style.background = 'var(--tint)';
       if (getComputedStyle(b).backgroundColor !== getComputedStyle(probe).backgroundColor) issues.push([id, 'tint']);
