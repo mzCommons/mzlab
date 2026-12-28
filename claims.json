@@ -67,6 +67,7 @@
   },
   "MAILBOX-QUEUES": {
     "branch": "claude/project-thread-in48nc",
+    "checkout": "f288fd005cd14c098cd2d529559fc63c",
     "created": 1798449338,
     "expires": 1798463738,
     "lease": 14400,
