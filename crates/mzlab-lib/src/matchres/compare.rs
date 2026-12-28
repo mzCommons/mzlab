@@ -51,6 +51,27 @@ pub fn parse(v: &Value) -> Option<Result<Vec<String>, ()>> {
     })
 }
 
+/// Strong reference peaks neither paired nor present within tolerance. A peak
+/// explained by a different alternative is not itself evidence against this one.
+pub(super) fn absent(s: &super::SpectrumMatch, query: &[f64], frag: FragTol) -> Vec<usize> {
+    let mut absent = Vec::new();
+    for (i, (&m, &intensity)) in s.library_mz.iter().zip(&s.library_it).enumerate() {
+        if intensity < STRONG {
+            continue;
+        }
+        // The cleaned query is sorted. Test both neighbors with the same inclusive
+        // subtraction as the comparison report, including at a ppm boundary.
+        let at = query.partition_point(|&q| q < m);
+        let seen = query[at.saturating_sub(1)..(at + 1).min(query.len())]
+            .iter()
+            .any(|q| (q - m).abs() <= frag.at(m));
+        if !seen && !s.pairs.iter().any(|p| p.library_mz == m) {
+            absent.push(i);
+        }
+    }
+    absent
+}
+
 /// Fills `res.compare` from the best spectrum of each named compound; `false` when one of them is not in the answer.
 pub fn tag(res: &mut MatchResult, keys: &[String], frag: FragTol) -> bool {
     let mut best = Vec::new();
@@ -85,15 +106,10 @@ pub fn tag(res: &mut MatchResult, keys: &[String], frag: FragTol) -> bool {
                     .any(|(o, x)| o != n && x.contains(m))
             })
             .collect();
-        let paired: Vec<f64> = s.pairs.iter().map(|p| p.library_mz).collect();
-        let (mut absent_mz, mut absent_it) = (Vec::new(), Vec::new());
-        for (m, i) in s.library_mz.iter().zip(&s.library_it) {
-            let seen = res.query_mz.iter().any(|q| (q - m).abs() <= frag.at(*m));
-            if *i >= STRONG && !paired.contains(m) && !seen {
-                absent_mz.push(*m);
-                absent_it.push(*i);
-            }
-        }
+        let (absent_mz, absent_it) = absent(s, &res.query_mz, frag)
+            .into_iter()
+            .map(|i| (s.library_mz[i], s.library_it[i]))
+            .unzip();
         sides.push(Side {
             inchikey14: (*k).clone(),
             only,

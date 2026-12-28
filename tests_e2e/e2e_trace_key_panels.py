@@ -20,6 +20,7 @@ def need(c, m): c or (_ for _ in ()).throw(AssertionError(m))
 # the legend moved to the bottom (or the top) of the panel with its chip open: the rectangles of the panel, the list and the chip
 LEGBOX = """([P, low]) => { const p = eval(P), L = p.leg, c = L.querySelector('.lgc'), l = L.querySelector('.lgl'); if (!c) return null;
   if (c.getAttribute('aria-expanded') === 'true') c.click();
+  p.el.scrollIntoView({ block: low ? 'end' : 'center', behavior: 'instant' });
   L.style.top = (low ? p.cv.offsetTop + p.cv.offsetHeight - L.offsetHeight - 30 : p.cv.offsetTop + 8) + 'px'; c.click();
   const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height, sh: e.scrollHeight, ch: e.clientHeight }; };
   const b = l.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);

@@ -40,7 +40,7 @@ export function reviewButton(host, view, r) {
       if (!trigger.isConnected || !view.d.open) return;
       const id = Array.from(digest, x => x.toString(16).padStart(2, "0")).join("");
       const evidence = { entropy: r.ent ?? null, cosine: r.cos ?? null, modifiedCosine: r.mcos ?? null,
-        shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null };
+        shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null, evidenceScope: r.scope ?? null };
       const levels = { proposedLevel: st.lv?.proposed ?? null, decidedLevel: st.lv?.decided || st.decided || null };   // the winner's level and the analyst's own, never merged
       const scope = { file: source || q, query: q.sid == null ? q : String(q.sid), library: r.libId || r.lib || r, reference: id };
       const subject = st.lv?.analog || st.lv?.best;
