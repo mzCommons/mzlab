@@ -35,8 +35,8 @@ A second human run and the two libraries of the table had been read with the fir
 | Limit | Held-out result |
 |---|---|
 | error at 1 % asked, at most 1.5 % | human cells: 1.1 % of spectra, 0.8 % of peptides. Yeast, ion trap: 1.3 % and 1.3 % |
-| same sequence as Comet, at least 99 % of the common spectra | human cells: PENDSEQ. Yeast, ion trap: 99.6 % |
-| at least 90 % of the spectra of Comet | human cells: PENDN. Yeast, ion trap: 105 % (14,445 against 13,701) |
+| same sequence as Comet, at least 99 % of the common spectra | human cells: 99.7 %. Yeast, ion trap: 99.6 % |
+| at least 90 % of the spectra of Comet | human cells: 97 % (19,274 against 19,828). Yeast, ion trap: 105 % (14,445 against 13,701) |
 | phosphorylation sites given at 0.95 or more, at most 1 % wrong | 4 wrong of 1,228 in one library (0.3 %), **7 of 125 in another (5.6 %): failed** |
 
 Error measured with foreign proteins (*Arabidopsis*) added to the FASTA: combined estimate of Wen et al. 2025, 10.1038/s41592-025-02719-x.

@@ -1,11 +1,9 @@
 //! The masses of the search as plain numbers, asked once to `peptide`: no formula and no residue mass is written here.
 
 use super::settings::Settings;
+pub(super) use crate::elements::C13_STEP as ISOTOPE;
 use crate::error::Result;
 use crate::peptide::{FragmentOpts, Peptide, Series};
-
-/// 13C minus 12C.
-pub(super) const ISOTOPE: f64 = 1.003_354_835;
 
 /// What the ions of a series have beyond the residues on their side.
 #[derive(Debug, Clone, Copy)]
