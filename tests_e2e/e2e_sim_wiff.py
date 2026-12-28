@@ -7,7 +7,7 @@ a row's Delete removes the integration; «Split at valleys» (V) proposes the en
 confirmed into one row per part; a window drawn on one sample is applied to the other samples chosen in the left panel, measured on each by the engine, with a row of the table; the channels of a sample equal `mzlab-cli file channels`. The copy whose .wiff.scan is cut at 60 % measures the
 points before the cut. Needs the site and the .wasm (python3 tools/prepara_sito.py) and cargo for the CLI. Run from the repo root: python3 tests_e2e/e2e_sim_wiff.py"""
 # covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-segue.js, mzlab/web/integra-valli.js, mzlab/web/sim-ui.js, tools/wiff_sim.py
-import json, shutil, subprocess, sys, os, tempfile
+import json, re, shutil, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -299,9 +299,9 @@ try:
             wait_for_js(pg, "E.panels.find(q => q.type === 'mrm' && q._a)._a.sr.length === 4", timeout=30000)
             h = pg.evaluate("(() => { const a = E.panels.find(q => q.type === 'mrm' && q._a)._a; return [a.sr[0].ion, a.sr.length, a.hov(a.W / 2, a.H / 2).html]; })()")
             ion, n, html = h
-            assert n == 4 and html.count(ion) == 1 and html.startswith("<b>") and f" · {ion}</b>" in html and html.count("<div") == 4 and html.count(" class=\"top\"") == 1, h
+            assert n == 4 and ion not in html and re.match(r"<b>\d+\.\d\d min</b>", html) and html.count("<div") == 4 and html.count(" class=\"top\"") == 1, h
             all_ions(pg)
-        step("one channel over several samples: the hover text names the channel once", hover_once)
+        step("one channel over four samples: the hover box holds the time and the names of the samples", hover_once)
         def split():
             need = lambda c, m: c or throw(m)
             P = "E.panels.find(q => q.type === 'mrm' && q._a)"
