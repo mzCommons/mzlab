@@ -29,6 +29,7 @@
   },
   "UI-ROLLOUT-SHELL": {
     "branch": "codex/sidebar-touch-9088",
+    "checkout": "b7524fd800fd49ffb3ce3762d076afda",
     "created": 1798475594,
     "expires": 1798489994,
     "lease": 14400,
