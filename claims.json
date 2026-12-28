@@ -229,6 +229,19 @@
     ],
     "seen": 1798459974
   },
+  "TOUR-BUBBLE-OFFSCREEN": {
+    "branch": "codex/tour-viewport-9140",
+    "created": 1798462116,
+    "expires": 1798476516,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/tour.js",
+      "tests/test_tour.py",
+      "tests_e2e/e2e_tour_story.py"
+    ],
+    "seen": 1798462116
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
