@@ -6,7 +6,7 @@
   "use strict";
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   /** @type {any} */
-  const st = { ctx: null, data: null, list: [], view: null, files: [], gated: false, out: null, sel: null, res: {} };
+  const st = { ctx: null, data: null, list: [], view: null, files: [], gated: false, out: null, tab: null, sel: null, res: {} };
   const $ = q => st.ctx.q(q);
   const PV = () => /** @type {any} */ (window).PIPEV;
 
@@ -175,8 +175,8 @@
     try {
       const out = st.out, session = await /** @type {any} */ (window).PIPEQC.open({ base: window.QTOOLS.ctx.base, bytes: out.evid || out.table, names: st.names, inputs: st.data.meta.inputs || [], samples: st.cs, pol: st.ctx.values().polarity, output: out.name || "", pool: st.ctx.pool, interp: interpInput(out) });
       st.session = session; const g = { ...gate, table: gate.table === true };
-      await /** @type {any} */ (window).PIPEQC.render($("#pipe-qc"), { session, gate: g, chart });
-      const tab = /** @type {any} */ (window).PIPET.mount($("#pipe-tab"), { session, names: st.names, gate: g, say, cs: st.cs, ppm: () => st.ctx.values().ppm, pol: () => st.ctx.values().polarity, formula: ($("#pipe-pf").value || "").trim(), levels: levelMap(), identsOf: id => (st.cand ? st.all.filter(x => x.row === id - 1) : []), interpText: id => { const T = /** @type {any} */ (window).TPSTRUCT; return T && session.interpCached ? T.identText(session.interpCached(id)) : ""; } });
+      await /** @type {any} */ (window).PIPEQC.render($("#pipe-qc"), { session, gate: g, chart, open: (/** @type {number} */ id) => !!st.tab && st.tab.openRow(id) });
+      const tab = st.tab = /** @type {any} */ (window).PIPET.mount($("#pipe-tab"), { session, names: st.names, gate: g, say, cs: st.cs, ppm: () => st.ctx.values().ppm, pol: () => st.ctx.values().polarity, formula: ($("#pipe-pf").value || "").trim(), levels: levelMap(), identsOf: id => (st.cand ? st.all.filter(x => x.row === id - 1) : []), interpText: id => { const T = /** @type {any} */ (window).TPSTRUCT; return T && session.interpCached ? T.identText(session.interpCached(id)) : ""; } });
       /** @type {any} */ (window).PIPEX.mount($("#pipe-exp"), { session, spec: () => (tab ? tab.spec() : ""), names: st.names, pool: st.ctx.pool, pol: st.ctx.values().polarity, say, stem: "tabui_" + session.sha.slice(0, 8), provenance, tpInfo: id => ({ level: levelMap().get(id) }) });
     } catch (e) { $("#pipe-qc").innerHTML = `<p class="err">${esc(say(e))}</p>`; }
   }

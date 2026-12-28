@@ -3,7 +3,8 @@ MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC wa
 With MZLAB_SMOKE_FLOW as well it runs Flow on those files first (crates/mzlab-desktop/src/smoke_flow.rs) and the report says how each group ended.
 The same start follows one outside link of each kind (`_blank`, `window.open`, plain navigation; MZLAB_OPEN_LOG, so no browser starts): all three
 must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window fills
-the work area although `window.json` holds a small one shifted down, and a third that a window pushed off the screen comes back (Linux has e2e_window_state.py). On Windows the first start also checks the title bar (`check_caption`).
+the work area although `window.json` holds a small one shifted down, and a third that a window pushed off the screen comes back (Linux has e2e_window_state.py). On Windows the first start also checks
+the title bar (`check_caption`), on macOS the place of the window buttons (`check_lights`).
 No WebDriver, so it also runs on macOS, where none reaches WKWebView; e2e_window.py drives the Linux window through tauri-driver.
 
     python3 crates/mzlab-desktop/tests/e2e_smoke.py --app PATH [--timeout 180] [--site DIR]
@@ -145,6 +146,30 @@ def launch(app: Path, files: list[Path], env: dict, limit: float) -> tuple[int |
             p.kill()
             p.wait(timeout=60)
             return None, tail() + stacks
+
+
+def check_lights(state: dict) -> list[str]:
+    """macOS: the three window buttons are level with the controls of the header and clear of them, after everything that lays the title bar out again (src/smoke_lights.js)."""
+    seen = state.get("lights")
+    if state.get("lightsError") or not seen:
+        return [f"the window buttons were not checked: {state.get('lightsError')}, {json.dumps(seen)}"]
+    for s in seen:
+        print(f"window buttons: {json.dumps(s)}", file=sys.stderr)
+    bad = [f"{s['name']}: {s['error']}" for s in seen if "error" in s]
+    for s in seen:
+        if s.get("skip") or "error" in s:
+            continue
+        if not s["at"] or any(abs(y - s["line"]) > 1 for _, y in s["at"]):
+            bad.append(f"{s['name']}: the window buttons are at {s['at']}, the controls of the header at {s['line']:.1f}")
+        elif s["at"][2][0] + 7 / s["zoom"] + 8 > s["first"]:
+            bad.append(f"{s['name']}: the last window button at {s['at'][2][0]:.1f} touches the first control at {s['first']:.1f}")
+    names = {s["name"] for s in seen}
+    if not {"start", "zoom in", "zoom out", "tall header", "full screen and back", "still"} <= names:
+        bad.append(f"checks missing: {sorted(names)}")
+    still = seen[-1]
+    if still.get("moves", 0) - still.get("before", 0) > 2:
+        bad.append(f"the window buttons are moved again and again with nothing happening: {still}")
+    return bad
 
 
 def check_place(w: dict | None, pushed: bool) -> list[str]:
@@ -319,6 +344,8 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
         fails = check_links(state, tmp / "open.log")
         if not site:
             fails += check_flow(state.get("flow"))
+        if sys.platform == "darwin" and not site:
+            fails += check_lights(state)
         if sys.platform == "win32" and not site:
             fails += check_caption(state.get("caption"))
             fails += check_jump_list(lrs)
