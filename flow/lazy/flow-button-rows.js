@@ -114,7 +114,7 @@
     return line;
   }
   /** What the search says of each row: `tp` as tp.link writes it, and `proposal` with the name, the formula, the change from the molecule and the place in the list. At unit resolution the
-   * proposals are in a file of their own (tp.dig_lr) and each row takes its best one; at high resolution they are the nodes of the network (tp.network). Returns whether there is such a file.
+   * proposals are in a file of their own (tp.dig_lr) and each row takes its best one, whose formula is `tentative` (the nominal mass does not prove it); at high resolution they are the nodes of the network (tp.network). Returns whether there is such a file.
    * @param {any} doc attrib/1 @param {any[]} files the outputs of the group */
   function proposals(doc, files) {
     const read = (/** @type {string} */ sign) => { const text = files.find(f => /\.json$/.test(f.name) && f.text.includes(sign))?.text; return text && JSON.parse(text); };
@@ -134,7 +134,8 @@
       if (!row || row.proposal || Math.abs(row.rt - d.ref_rt) > 0.05) continue;
       row.tp = d.label === "parent" ? "parent" : d.kind === "unexpected" ? "unexplained" : d.label === "weak" ? "weak" : "tp";
       const known = d.steps > 0 && !!d.formula;
-      row.proposal = { place, name: d.tp_name || d.name, formula: d.formula, net: known ? d.net_change : "", dm: d.delta_mz, change: known ? d.modification : "", possible: d.label === "possible", others: d.alternatives || [] };
+      row.proposal = { place, name: d.tp_name || d.name, formula: d.formula, net: known ? d.net_change : "", dm: d.observed_delta_mz, change: known ? d.modification : "", possible: d.label === "possible", others: d.alternatives || [],
+        tentative: d.label !== "parent" && !!d.formula, balance: d.balance };
     }
     doc.proposed = true;
     doc.parentMissing = dig.parent_ok === false;

@@ -32,7 +32,8 @@
 #pbar[data-more]{z-index:6001}/* The open sheet and its backdrop must cover the sticky header (6000). */
 #pbar[data-more] .pbscrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35)}
 #pbar[data-more] .pbtools{position:fixed;left:0;right:0;bottom:0;z-index:1;display:flex;flex-wrap:wrap;gap:4px 8px;max-height:60vh;overflow-y:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.3)}
-#pbar[data-more] .tbg{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:2px;padding:0;border-left:0}
+#pbar[data-more] .tbg{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:2px;margin-left:0;padding:0;border-left:0}
+#pbar[data-more] .tbg:not([hidden]) ~ .tbg:not([hidden]){border-block-start:1px solid var(--line);padding-block-start:4px}
 #pbar[data-more] .pbtools [data-a]{order:0}
 #pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
 }

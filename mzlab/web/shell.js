@@ -59,19 +59,19 @@ if(S.view!=="data"){$("#v-draw").hidden=S.view!=="draw";document.documentElement
 // ------------------------------------------------------------------ start screen: upload, check times and types, open
 const sz=(/** @type {number | null | undefined} */ b)=>b==null?"—":b>1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" kB";
 /** @param {unknown} [body] @param {BodyInit} [raw] */ async function post(/** @type {string} */ u,body,raw){const r=await fetch(u,{method:"POST",body:raw??JSON.stringify(body||{})});const j=await r.json();if(j.error)throw I18N.err(j);return j}
-// concentration units: key -> [label, factor to mg/L]; the names carry the unit (std_0.5ppm), the table shows the one chosen in its header
-const CU=/** @type {Record<string, [string, number]>} */ ({mgl:["mg/L",1],ugl:["µg/L",1e-3],ngl:["ng/L",1e-6],gl:["g/L",1e3]});
+// concentration units: key -> [label, factor to mg/L, or to mol/L for the molar ones: concIn never mixes the two]; the names carry the unit (std_0.5ppm), the table shows the one chosen in its header
+const CU=/** @type {Record<string, [string, number]>} */ ({mgl:["mg/L",1],ugl:["µg/L",1e-3],ngl:["ng/L",1e-6],gl:["g/L",1e3],nm:["nM",1e-9],um:["µM",1e-6],mm:["mM",1e-3]});
 ST.unit="mgl";
 const roundc=(/** @type {number | string | null | undefined} */ v)=>v==null?null:+(+v).toPrecision(6);
 // concentration exists only for standards (in an MRM experiment they feed the calibration line)
 const isCal=(/** @type {FileRiga} */ f)=>f.type==="standard";
-// a concentration in the unit of the table: null when its unit is not known (never taken as the one of the table), as it is when it has none
-const inTableUnit=(/** @type {number} */ v,/** @type {unknown} */ u)=>{const k=u?concFactor(u):CU[ST.unit][1];return k==null?null:roundc(v*k/CU[ST.unit][1])};
-const concFrom=(/** @type {FileRiga} */ f)=>f.conc==null||f.kind!=="mrm"?null:inTableUnit(f.conc,f.cunit);const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
+// a concentration in the unit of the table: null when its unit is not known or cannot be converted (never taken as the one of the table), as it is when it has none
+const inTableUnit=(/** @type {number} */ v,/** @type {unknown} */ u)=>roundc(u?concIn(v,u,CU[ST.unit][0]):v);
+const concNamed=(/** @type {FileRiga} */ f)=>f.conc!=null&&f.kind==="mrm",concFrom=(/** @type {FileRiga} */ f)=>concNamed(f)?inTableUnit(f.conc,f.cunit):null;const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
 function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=false){const old=Object.fromEntries(ST.files.map((/** @type {FileRiga} */ f)=>[f.name,f]));
   ST.files=list.map(f=>{const o=old[f.name],type=o?o.type:f.type,conc=o?o.conc:concFrom(f),time=type==="blank"?null:o?o.time:f.time;return {...TIPOF.apply(f,f.name),time,type,conc,use:o?o.use:true,
     // gC: concentration read from the name (yellow in the table until the student edits or confirms them)
-    gC:o?o.gC:conc!=null,role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,kept:o&&o.kept,tc:o&&o.tc,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
+    gC:o?o.gC:conc!=null||!!altFrom(f),alt:o?o.alt:altFrom(f),role:o&&o.role,prop:o&&o.prop,ed:o&&o.ed,kept:o&&o.kept,tc:o&&o.tc,ugrp:o?o.ugrp:(typeof E!=="undefined"?E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.ugrp&&g.file.split("#")[0]===f.name)?.ugrp:undefined)}});
   askUnits(ST.files.filter((/** @type {FileRiga} */ f)=>!old[f.name]));
   if(typeof CONV!=="undefined")CONV.forget(Object.keys(old).filter(n=>!ST.files.some((/** @type {FileRiga} */ f)=>f.name===n)));
   if(list.some(f=>!old[f.name]))hrMixPreselect();
@@ -107,13 +107,11 @@ const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>
 const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 // the types of the files change in place (table, viewer, XIC button) and the table is sorted again
 // the loading table follows the Files panel (rename, delete, group, role, experiment), repainted unless the student is typing in it; roles, times and concentrations of the open files go into the rows first: one source of truth
-/** The table in another concentration unit. */
-function unitTo(/** @type {string} */ k){const r=CU[ST.unit][1]/CU[k][1];ST.files.forEach((/** @type {FileRiga} */ f)=>{if(f.conc!=null)f.conc=roundc(f.conc*r)});ST.unit=k}
 /** The open file of each row, by the name of the row: the first part of a file with several ("x.mzML#MS1"). */
 const openRows=()=>new Map(SAMPLES.files().reverse().map((/** @type {any} */ g)=>[g.file.split("#")[0],g]));
 // the open files with one unit give it to the table (a saved session, an undone change)
-function pullOpen(){const open=openRows(),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit)unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g||OPENNOW.opening(f.name))continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
-    if(isCal(f)&&g.conc!=null)f.conc=inTableUnit(g.conc,g.cunit)}}
+function pullOpen(){const open=openRows(),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit&&!unitKept(open))unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g||OPENNOW.opening(f.name))continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
+    if(isCal(f)&&g.conc!=null)rowConc(f,g.conc,g.cunit)}}
 document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();if(UPBUSY>0||OPENNOW.busy()>0)FILETAB.soon();else renderFiles()});      // while files arrive the table keeps the pace of FILETAB
 function expSet(/** @type {string[]} */ names,/** @type {string | null | undefined} */ kind){names.forEach(n=>TIPOF.set(n,kind||null));ST.files.forEach((/** @type {FileRiga} */ f)=>{if(names.includes(f.name))Object.assign(f,TIPOF.apply(f,f.name))});TIPOF.viewer(names);CONVROWS.thaw();sortFiles();renderFiles()}
 function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.files,el=$("#flist");
@@ -124,7 +122,7 @@ function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.fi
   const ents=/** @type {{ f: FileRiga, i: number, h: string }[]} */ ([]);F.map((/** @type {FileRiga} */ f,/** @type {number} */ i)=>({f,i})).sort((/** @type {{ f: FileRiga }} */ a,/** @type {{ f: FileRiga }} */ b)=>CONVROWS.rank(a.f.name)-CONVROWS.rank(b.f.name)).forEach((/** @type {{ f: FileRiga, i: number }} */ {f,i})=>{
     ents.push({f,i,h:xr(f,`<tr data-grp="${loadGrp(f).key}"><td><input type="checkbox" data-i="${i}" data-k="use" ${f.use?"checked":""}></td><td><span class="ldname" title="${esc(f.name)}">${OPENNOW.isOpen(f.name)?`<button type="button" class="lnk" data-open="${esc(f.name)}" aria-label="${esc(I18N.t("load.table.open",{name:f.name}))}">${esc(noExt(f.name))}</button>`:esc(noExt(f.name))}</span>${f.hr?` <span class="muted sm">${I18N.t("load.row.hr")}</span>`:""}${CONVQ.label(f.name)?` <span class="muted sm" data-cvq="${esc(f.name)}">${esc(CONVQ.label(f.name))}</span>`:""} ${typeof polSign==="function"?polSign(f,F):""}</td><td>${expCell(f)}</td>`+
    RUOLI.roleCell(f,i)+(showTime?RUOLI.timeCell(f,i,tu):"")+
-   (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" value="${f.conc??""}" ${f.conc==null&&f.cunit==="?"?`class="guess" placeholder="${I18N.t("load.unit.ask")}" title="${I18N.t("load.unit.title")}"`:f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
+   (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" value="${f.conc??""}" ${f.conc==null&&f.alt?`class="guess" placeholder="${esc(f.alt.join(" "))}" title="${esc(I18N.t("load.unit.other",{conc:f.alt.join(" "),unit:CU[ST.unit][0]}))}"`:f.conc==null&&f.cunit==="?"?`class="guess" placeholder="${I18N.t("load.unit.ask")}" title="${I18N.t("load.unit.title")}"`:f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
    `<td class="num muted">${sz(f.size)}</td><td style="white-space:nowrap">${CONV.has(f.name)?`<button type="button" class="sec sm dlic" data-dl="${esc(f.name)}" aria-haspopup="menu" aria-label="${I18N.t("conv.dl")}" title="${I18N.t("conv.dl.title")}">${CONV.ICON}</button> `:""}<button data-rm="${i}" title="${esc(I18N.t("files.row.remove",{name:f.name}))}" aria-label="${esc(I18N.t("files.row.remove",{name:f.name}))}">&times;</button></td></tr>`)})});
   if(showTime&&window.COLS)COLS.orderTimes(ents);
   const R=window.GROUPSTAB?GROUPSTAB.rows(ents,ncol):ents.map(x=>x.h);
@@ -146,8 +144,8 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
     x.onchange=()=>{const f=F[+x.dataset.i],k=x.dataset.k,keep=document.activeElement===x?{name:f.name,k}:null;let v=x.value;
       if(k==="time"||k==="conc"){const dk=k==="time"&&RUOLI.roleOf(f)==="dark";v=parseDecimal(x.value,dk);if(Number.isNaN(v)){x.setAttribute("aria-invalid","true");x.title=I18N.t("load.table.num.bad");x.classList.add("bad");return}x.removeAttribute("aria-invalid");if(k==="time")v=dk?darkTime(timeStored(v,tunitGet())):timeStored(v,tunitGet())}
       if(k==="type"){f.ed=1;f.gR=false;RUOLI.setRole(f,x.value)}else f[k]=k==="use"?x.checked:v;if(k==="time"){f.gT=false;f.tc=1}
-      if(k==="conc")f.gC=false;
-      if(k==="type"){if(isCal(f)&&f.conc==null){f.conc=concFrom(f);f.gC=f.conc!=null}if(!isCal(f)){f.conc=null;f.gC=false}}
+      if(k==="conc"){f.gC=false;f.alt=null}
+      if(k==="type"){if(isCal(f)&&f.conc==null){f.conc=concFrom(f);f.alt=altFrom(f);f.gC=f.conc!=null||!!f.alt}if(!isCal(f)){f.conc=f.alt=null;f.gC=false}}
       // the table is sorted again when a value is committed (change/blur/Enter), never while typing. A change caused by leaving the field (click on another field, Tab) is applied
       // once the focus has moved (a browser may fire the change before the mousedown moves it, so this is always deferred), and the focus goes back to the field that received it: the rebuilt table must not swallow the click
       const go=()=>{let at;const a=/** @type {HTMLElement} */(document.activeElement),ok=a&&el.contains(a),nk=/** @type {{ name: string, k?: string, rm?: number, at?: string } | null} */ (ok&&a.dataset.k?{name:F[+(a.dataset.i||0)].name,k:a.dataset.k}:ok&&a.dataset.rm?{name:F[+a.dataset.rm].name,rm:1}:ok&&(at=["mv","dl","open","exp"].find(q=>a.dataset[q]))?{name:a.dataset[at],at}:keep);
@@ -158,7 +156,7 @@ function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
     if(x.dataset.k==="conc")x.addEventListener("keydown",(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"){F[+x.dataset.i].gC=false;x.classList.remove("guess");x.title="";modeNote()}})});
   el.querySelectorAll("[data-dl]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>CONV.menu(b,b.dataset.dl||null));const npc=$("#cvcomp");if(npc)npc.onchange=()=>{CONV.compression=npc.value;CONV.paintSizes();const e=$("#cvest");if(e)e.textContent=CONV.estimate()};const nbs=$("#cvnameby");if(nbs)nbs.onchange=()=>CONV.setNameBy(nbs.value);const adv=$("#advconv");if(adv){const dm=()=>{if(adv.open&&(/** @type {any} */(window).CONVDAD||E.files.some((/** @type {any} */ f)=>f&&!f.gone&&f.pda)))loadScript("m:conv-dad.js").then(()=>/** @type {any} */(window).CONVDAD.mount(CONV)).catch(()=>{})};adv.ontoggle=dm;dm()}if(CONV.nameBy==="sample")CONV.syncNames();const dla=$("#dlall");if(dla)dla.onclick=()=>CONV.menu(dla,null);const rma=$("#rmall");if(rma)rma.onclick=confirmRemoveAll;const sva=$("#saveall");if(sva)sva.onclick=()=>CONVQ.saveAll();
   const tuEl=$("#tunit");if(tuEl)tuEl.onchange=()=>{tunitSet(tuEl.value);renderFiles();if(typeof renderFileList==="function"&&E.files.length)renderFileList()};
-  const cu=$("#cunit");if(cu)cu.onchange=()=>{unitTo(cu.value);OPENNOW.unit();renderFiles()};
+  const cu=$("#cunit");if(cu)cu.onchange=()=>{unitTo(cu.value,true);ST.picked=1;OPENNOW.unit();renderFiles()};
   el.querySelectorAll("[data-rm]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=async()=>{try{const f=F[+b.dataset.rm];
     // in the browser the table × is the side panel ×: same take / Undo / free and the same re-indexing of the panels
     if(window.MZLAB_BROWSER){removeSourceRow(f);return}

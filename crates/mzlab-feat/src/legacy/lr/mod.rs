@@ -2,6 +2,7 @@
 //! the hypotheses of L7) instead of the former Python engine, with the JSON of `api.run` and `api.detail` that
 //! the former page read. The rows of the table are the peaks: no second peak search. MS2, MRM and the in-source fragments come later.
 
+pub mod balance;
 pub mod chance;
 pub mod coelute;
 pub mod cond;

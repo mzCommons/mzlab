@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -373,6 +373,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(running.locator("output")).to_have_text("10 %")
     assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.1) < 1e-9
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    check_progress_text(running)
     check_drawing(pg, page)
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
@@ -382,6 +383,7 @@ def check_run(pg, page, modal, start, desktop):
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
+    check_progress_text(running)
     expect(running.locator("output")).to_have_text("20 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)

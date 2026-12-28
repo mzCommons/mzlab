@@ -26,13 +26,15 @@ const OPENNOW = /** @type {any} */ ((() => {
   let seen = /** @type {boolean | null} */ (null);      // the last world that had an open file
   /** the world of the open files: true = high resolution, null = no file open, or only files of detector traces, that go with both */
   const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => ofWorld(f) && op.has(f.name)); return r ? (seen = !!r.hr) : null; };
+  /** the concentration of a row with its unit: the one of the table, or its own when the table cannot say it */
+  const concOf = (/** @type {FileRiga} */ f) => f.conc == null && f.alt ? { conc: f.alt[0], cunit: f.alt[1] } : { conc: f.conc ?? null, cunit: CU[ST.unit][0] };
   // the time of a dark is negative whatever way it got here (name, table, old project)
-  const sample = (/** @type {FileRiga} */ f) => { if (RUOLI.roleOf(f) === "dark") f.time = darkTime(f.time); return { file: f.name, time: f.time, type: f.type, conc: isCal(f) ? f.conc : null, cunit: CU[ST.unit][0], label: null }; };
+  const sample = (/** @type {FileRiga} */ f) => { if (RUOLI.roleOf(f) === "dark") f.time = darkTime(f.time); return { file: f.name, time: f.time, type: f.type, ...(isCal(f) ? concOf(f) : { conc: null, cunit: CU[ST.unit][0] }), label: null }; };
   /** the row of the table as an entry of SAMPLES.apply */
   function entry(/** @type {FileRiga} */ f) {
     const r = RUOLI.roleOf(f), e = /** @type {any} */ ({ file: f.name, role: r });
     if (RUOLI.TIMED.has(r)) { e.time = f.time ?? null; e.tconf = true; }
-    if (isCal(f)) { e.conc = f.conc ?? null; e.cunit = CU[ST.unit][0]; }
+    if (isCal(f)) Object.assign(e, concOf(f));
     return e;
   }
   async function boot() {

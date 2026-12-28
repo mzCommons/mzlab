@@ -4,7 +4,7 @@ use mzlab_core::json::{round, Out};
 
 use super::kin::{kinetics, Point};
 use super::labels::Crit;
-use super::{isf, names, plan, Entry, LrDig};
+use super::{balance, isf, names, plan, Entry, LrDig};
 use crate::legacy::lrisf::IsfVerdict;
 
 const PROPOSED: &str = "Proposed formula: it derives from one known transformation of the parent and passes the criteria. At unit resolution the formula is not proven; the identification level is the chemist's.";
@@ -159,6 +159,8 @@ fn row_json(o: &mut Out, d: &LrDig, r: &Row, tp_name: &str, parent_formula: &str
     o.raw(",\"generation\":");
     o.opt_str(e.generation);
     o.raw(",\"delta_mz\":").num(round(e.mz - p_mz, 2));
+    let seen = d.entries.first().and_then(|p| p.observed);
+    balance::json(o, e, parent_formula, seen);
     o.raw(",\"isf\":");
     match r.isf {
         Some(v) => isf::verdict_json(o, v),
