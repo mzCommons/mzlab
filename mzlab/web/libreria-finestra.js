@@ -66,8 +66,19 @@ function dialog() {
     // the size the user drags to is remembered (not the default, not the maximised one)
     let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width || dd.classList.contains("lw-dock")) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
     d.addEventListener("cancel", e => { if (dd.querySelector("#li-big")) { e.preventDefault(); closeBig(dd); return; } const o = dd.querySelector(".lw-pop[open]"); if (o) { e.preventDefault(); o.removeAttribute("open"); /** @type {HTMLElement} */ (o.querySelector("summary")).focus(); } });
-    // one popup at a time; a click outside closes it
-    d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (x.classList && x.classList.contains("lw-pop") && x.open) dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); }); }, true);
+    d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (!x.open || !x.classList.contains("lw-pop")) return;
+      dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); });
+      const menu = /** @type {HTMLElement | null} */ (x.querySelector("#lw-dl > .lw-menu")); if (!menu) return;
+      const r = x.getBoundingClientRect(); W_.PLACE.at(menu, r.right - menu.offsetWidth, r.bottom + 4, r.top - 4, 8);
+    }, true);
+    d.addEventListener("keydown", e => { const dl = /** @type {HTMLElement} */ (e.target).closest("details#lw-dl");
+      if (!dl || !["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+      const rows = [...dl.querySelectorAll("button")], i = rows.findIndex(b => b === e.target), n = rows.length;
+      if (!n || (i < 0 && !(e.key || "").startsWith("Arrow"))) return;
+      e.preventDefault(); e.stopPropagation(); dl.setAttribute("open", "");
+      const next = e.key === "ArrowDown" ? (i + 1) % n : (Math.max(i, 0) + n - 1) % n;
+      rows[e.key === "Home" ? 0 : e.key === "End" ? n - 1 : next].focus();
+    });
     d.addEventListener("click", e => { const tg = /** @type {HTMLElement} */ (e.target); dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (!o.contains(tg)) o.removeAttribute("open"); }); });
   }
   return Object.assign(d, { _lwOwn: null });   // whoever opens the shared dialog again takes it over

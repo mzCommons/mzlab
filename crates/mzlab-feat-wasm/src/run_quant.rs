@@ -1,11 +1,11 @@
-//! `quant.targets` in the browser (`.wasm` `flowtab`): `mzlab_feat::quant_targets::run` over the `.mzidx` files of OPFS, the function
-//! `flow run` and `mzlab-cli quant targets` call (one pass per file, in file order), so the table and the log are the same bytes.
+//! `quant.targets` in the browser (`.wasm` `flowtab`): the passes of `mzlab_feat::quant_targets` over the `.mzidx` files of OPFS, each
+//! in a worker of the page, then `Job::finish` in file order, as `flow run` and `mzlab-cli quant targets` do on threads: the same table and log.
 
-use js_sys::Function;
+use js_sys::{Function, Uint8Array};
 use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Out};
 use mzlab_feat::flow_ms2::json_params;
-use mzlab_feat::quant_targets::Hint;
+use mzlab_feat::quant_targets::{prepare, FilePass, Hint, Job};
 use wasm_bindgen::prelude::*;
 
 /// What a `quant.targets` run made: the long table (CSV), the `quant-targets-log/1` log, the warning keys and the hints.
@@ -60,32 +60,61 @@ impl QuantTargets {
     }
 }
 
-/// `quant.targets` over the indexes `index_read(k, offset, length)` serves (`index_sizes[k]` bytes each; `names_json`: the file names in the same
-/// order, as a JSON array), the targets table `targets` (CSV or JSON bytes) and `params_json` (the step's parameters merged with its defaults).
-/// Errors are JSON `{"error_key","params"}` texts.
-#[wasm_bindgen]
-pub fn flow_quant_targets(
-    index_read: Function,
-    index_sizes: Vec<f64>,
-    names_json: &str,
-    targets: &[u8],
-    params_json: &str,
-) -> Result<QuantTargets, JsValue> {
-    let params = json_params(params_json).map_err(crate::js_err)?;
-    let list = parse(names_json.as_bytes()).map_err(crate::js_err)?;
+/// The run both calls prepare: parameters and targets checked, no data read. `names_json`: the file names in the order of the run, as a JSON array.
+fn job(names_json: &str, targets: &[u8], params_json: &str) -> Result<Job, Error> {
+    let params = json_params(params_json)?;
+    let list = parse(names_json.as_bytes())?;
     let names: Vec<String> = list
         .arr()
         .iter()
         .map(|n| n.str().unwrap_or("").to_string())
         .collect();
-    let mut open = |k: usize| {
-        let size = *index_sizes
-            .get(k)
-            .ok_or_else(|| Error::new("err.flow.port.missing").with("port", "raw"))?;
-        crate::open_one(&index_read, k, size)
+    prepare(&names, targets, &params)
+}
+
+/// The pass of `quant.targets` over file `k` of the run, alone: `index_read(0, offset, length)` serves its index of `index_size` bytes. Its bytes are for
+/// `flow_quant_targets`, which joins the passes. `workers`: how many passes run at once (they share the memory of a sweep; the numbers do not change).
+/// `targets`: the targets table (CSV or JSON bytes); `params_json`: the step's parameters merged with its defaults.
+/// Errors are JSON `{"error_key","params"}` texts.
+#[wasm_bindgen]
+pub fn flow_quant_targets_pass(
+    index_read: Function,
+    index_size: f64,
+    k: usize,
+    names_json: &str,
+    targets: &[u8],
+    params_json: &str,
+    workers: usize,
+) -> Result<Vec<u8>, JsValue> {
+    let run = || {
+        let job = job(names_json, targets, params_json)?.with_workers(workers);
+        if k >= job.files() {
+            return Err(Error::new("err.flow.port.missing").with("port", "raw"));
+        }
+        let pass = job.file(k, crate::open_one(&index_read, 0, index_size)?)?;
+        Ok(pass.to_bytes())
     };
-    let out = mzlab_feat::quant_targets::run(&mut open, &names, targets, &params)
-        .map_err(crate::js_err)?;
+    run().map_err(crate::js_err)
+}
+
+/// `quant.targets` from the passes of every file, in the order of `names_json`: the table, the log, the warnings and the hints.
+#[wasm_bindgen]
+pub fn flow_quant_targets(
+    passes: Vec<Uint8Array>,
+    names_json: &str,
+    targets: &[u8],
+    params_json: &str,
+) -> Result<QuantTargets, JsValue> {
+    let run = || {
+        let job = job(names_json, targets, params_json)?;
+        if passes.len() != job.files() {
+            return Err(Error::new("err.flow.port.missing").with("port", "raw"));
+        }
+        let passes = (passes.iter().map(|b| FilePass::from_bytes(&b.to_vec())))
+            .collect::<Result<Vec<_>, Error>>()?;
+        Ok(job.finish(passes))
+    };
+    let out = run().map_err(crate::js_err)?;
     Ok(QuantTargets {
         csv: out.csv,
         log: out.log,
