@@ -10,13 +10,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - **Check again:** run folders with a file of another program inside, in the desktop app, the CLI and MCP. mzLab 1.4.0 opened that file in place of the run. A Bruker `.d` folder with an exported `.mgf` inside showed only the exported spectra, without MS1 and without times, and nothing said so. A Waters `.raw` folder with an `.h5` inside was refused. If you exported peak lists into a run folder and used 1.4.0, open the run again and repeat what you took from it. The site did not have this defect.
+- **Check again:** files with several samples that have the same number of spectra, such as a Chromeleon backup (`.cmbx`). The second sample showed the list of traces and the end time of the first one, and nothing said so. Open these files again if you used the traces of a sample after the first.
+- On a slow computer the time zero read from the name of a file could be lost while the file opened. The role stayed «Sample», without a time.
 - The plots stay still when a file opens. They took their place first and slid to another one half a second later.
 - The end of the Data page can be read in Firefox and Safari while the notice about the browser is open.
 - The border of a peak near the lower edge of the window can be dragged without losing the chart.
 - The plots keep their size on tablets, where the buttons of a panel take two rows.
 - In Flow, «Last results» opened with the keyboard gives the focus to the title of the results.
 - After an MRM integration the buttons of the panel stay below the bar at the top when the page scrolls. They went under it.
-- The page does not jump when you press another panel after an integration.
 - In the guided tour, «Next» stays in the window when the panels move.
 
 ## [1.4.0] - 2026-12-28
