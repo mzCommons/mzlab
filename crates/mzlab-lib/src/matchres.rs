@@ -333,7 +333,7 @@ fn lib_kind<S: Source>(set: &LibSet<S>, k: u16) -> Kind {
 }
 
 /// Searches the libraries of `p.mask` (identity in the exact window, then analogues) and groups the spectra by compound: exact first, then analogues,
-/// then in silico, each by best score; at most `p.top_compounds` compounds.
+/// then in silico, each by best score; keep all compounds tied at the requested rank.
 pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Result<MatchResult> {
     let pol = if p.pol != 0 { p.pol } else { q.pol };
     let per = p.top_compounds.max(1) * 3;
@@ -388,7 +388,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         }
     }
     let mut compounds = group_by_compound(set, found);
-    compounds.truncate(p.top_compounds.max(1));
+    group::limit(&mut compounds, p.top_compounds.max(1));
     specific::fill(set, p, pol, &mut compounds)?;
     let libraries = lib_refs(set, p);
     damaged.sortc_by(|a, b| a.cmp(b));
