@@ -114,6 +114,20 @@
     ],
     "seen": 1798434118
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/slow-open-roles",
+    "created": 1798467639,
+    "expires": 1798471239,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/open-now.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_etichetta_sel.py",
+      "tests_e2e/e2e_flow_roles.py"
+    ],
+    "seen": 1798467639
+  },
   "READER-SILENT-DAMAGE": {
     "branch": "claude/project-thread-9rgeur",
     "checkout": "fac2707d2e0546ebb05146db479d6292",
