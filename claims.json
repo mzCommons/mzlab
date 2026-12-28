@@ -116,6 +116,7 @@
   },
   "SAMPLE-TRACE-LIST": {
     "branch": "claude/sample-trace-lists",
+    "checkout": "11ecb15e20154e468212ad574710e640",
     "created": 1798466727,
     "expires": 1798481127,
     "lease": 14400,
