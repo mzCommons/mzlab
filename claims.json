@@ -76,5 +76,26 @@
       "tests/dati/role_words.json"
     ],
     "seen": 1798494971
+  },
+  "FUKUI-READABLE": {
+    "branch": "claude/project-thread-kcg8lz",
+    "created": 1798498523,
+    "expires": 1798512923,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reactivity.md",
+      "docs/manual/img/draw-reactivity.png",
+      "docs/manual/tools/draw-reactivity.md",
+      "mzlab/web/disegno-fukui-3d.js",
+      "mzlab/web/disegno-fukui-map.js",
+      "mzlab/web/disegno-fukui-volume.js",
+      "mzlab/web/disegno-fukui.js",
+      "mzlab/web/lang/contesto/draw-fukui.json",
+      "mzlab/web/lang/en/draw-fukui.js",
+      "tests_e2e/e2e_disegno_fukui.py",
+      "tools/manual_shots_draw.py"
+    ],
+    "seen": 1798498523
   }
 }
