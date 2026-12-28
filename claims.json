@@ -230,6 +230,7 @@
   },
   "UI-ROLLOUT-PANELS": {
     "branch": "codex/panel-tool-groups-9085",
+    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
     "created": 1798474267,
     "expires": 1798488667,
     "lease": 14400,
