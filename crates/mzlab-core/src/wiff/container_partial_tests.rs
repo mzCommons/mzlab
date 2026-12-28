@@ -201,6 +201,25 @@ fn a_blank_stream_does_not_hide_that_the_partner_is_missing() {
     let o = partial(&f).unwrap();
     assert!(o.cut_short().is_some() && !o.tables_lost());
     assert!(!super::super::embedded::opens_alone(f.clone(), "x.wiff"));
+    // the same for a small stream, which is in the mini stream
+    let mut small = file();
+    let mut u = |at: usize, v: u32| small[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    u(0x38, 4096);
+    u(0x3C, 2);
+    u(0x40, 1);
+    u(512 + 8, END);
+    u(512 + 12, END);
+    u(1024 + 0x74, 3);
+    u(1024 + 0x78, 64);
+    u(1024 + 128 + 0x74, 0);
+    u(1024 + 128 + 0x78, 32);
+    small.truncate(1536);
+    small.extend(END.to_le_bytes());
+    small.resize(2048, 0xFF);
+    small.resize(2560, 0);
+    let o = partial(&small).unwrap();
+    assert!(o.cut_short().is_some() && !o.tables_lost());
+    assert!(!super::super::embedded::opens_alone(small, "x.wiff"));
     // without its directory nobody knows what the file listed
     f[700..].fill(0);
     assert!(super::super::embedded::opens_alone(f, "x.wiff"));
