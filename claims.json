@@ -29,6 +29,7 @@
   },
   "LR-WEAK-8837": {
     "branch": "codex/lr-weak-8837",
+    "checkout": "d7a039b1822b499aafb988b30cadc71f",
     "created": 1798491889,
     "expires": 1798506289,
     "lease": 14400,
