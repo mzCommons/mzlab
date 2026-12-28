@@ -1,4 +1,19 @@
 {
+  "AG-CLI-SCHEMA-2": {
+    "branch": "ag/cli-schema-2",
+    "created": 1798491643,
+    "expires": 1798506043,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "docs/schemi/blank-ratio-1.json",
+      "docs/schemi/pack-1.json",
+      "docs/schemi/sample-labels-1.json",
+      "docs/schemi/wiffpair-1.json"
+    ],
+    "seen": 1798491643
+  },
   "BRUKER-FTMS-METHOD-TOLD": {
     "branch": "claude/ftms-method-told",
     "checkout": "a0d902c71d504f6fbe3d0516c51ecc9d",
