@@ -1,4 +1,19 @@
 {
+  "AG-CLI-SCHEMA-3": {
+    "branch": "ag/cli-schema-3",
+    "created": 1798496421,
+    "expires": 1798510821,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "docs/schemi/conversion-1.json",
+      "docs/schemi/early_scan-1.json",
+      "docs/schemi/mobility-rows-1.json",
+      "docs/schemi/samples_list-1.json"
+    ],
+    "seen": 1798496421
+  },
   "FLOW-9072": {
     "branch": "codex/flow-9072",
     "checkout": "d3e35606bac54366924e09670d211692",
