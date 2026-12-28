@@ -1,7 +1,7 @@
 // @ts-strict
 // @ts-check
 // Lazy (loadScript("predefinito-dialogo.js")) from predefinito.js, desktop app only: the window «Open data files with mzLab». A row for each maker with its file
-// types, the program that opens them now and a switch; one button turns all on. The native side does it (assoc_get, assoc_set: assoc_os.rs) and
+// types, the program that opens them now and a switch; one button turns all on. The native side does it (assoc_get, assoc_answer: assoc_os.rs) and
 // answers with the new table: the switches always show what the system says. As a question at a start of the app it also has Not now and Don't ask again; Esc is «Not now».
 /** @typedef {{id: string, kinds: string[], on: number, by: string[]}} DefGroup */
 /** @typedef {{system: string, groups: DefGroup[], left: string[]}} DefTable */
@@ -80,7 +80,7 @@ window.DESKDEFDLG = (() => {
     async function set(/** @type {string[]} */ ids, /** @type {boolean} */ on) {
       if (busy) return;
       busy = true; d.setAttribute("aria-busy", "true");
-      try { t = await call("assoc_set", { ids, on }); last = { ids, on }; left(); chosen(); }
+      try { t = await call("assoc_answer", { answer: on ? "on" : "off", ids }); last = { ids, on }; left(); chosen(); }
       catch (e) { try { t = await table(); } catch (_) { /* the old table stays */ } failed(String(e)); }
       busy = false; d.removeAttribute("aria-busy"); draw();
       if (all.hidden && document.activeElement === document.body) done.focus();

@@ -5,7 +5,7 @@ Issues #6127, #9271. One window, «Open data files with mzLab»: a row for each 
 ## Files
 - `crates/mzlab-desktop/src/assoc.rs`: the kinds and their groups (`KINDS`; a new entry of `fileAssociations` must get a group or be left out on purpose, `tests/assoc.rs`), the table of the page (`Table`), `Standing` for the question (only the usual kinds, `ASKED`).
 - `assoc_os.rs`: `seen`, `set`, `open_settings`, `follow` for the system. `assoc_linux.rs` (compiled and tested everywhere), `assoc_mac.rs`, `assoc_win.rs`: the work.
-- `open.rs`: `assoc_get` (the table; with `start` only `due`), `assoc_set {ids, on}` (changes and gives the new table; `left`: the kinds that are not as asked), `assoc_answer` (`mai`, `no`, `settings`).
+- `open.rs`: `assoc_get` (the table; with `start` only `due`), `assoc_answer {answer, ids}` (`on` and `off` change the groups and give the new table, `left`: the kinds that are not as asked; `mai`, `no`, `settings`).
 - `config.json`: `opened_by` keeps the program that had each type (Linux, macOS); `risposta` ends the question (`si` at the first choice, `mai`).
 - Page: `mzlab/web/predefinito.js` (`DESKDEF`), `predefinito-dialogo.js` (`DESKDEFDLG`), keys `predef.*`, test `tests_e2e/e2e_predefinito.py` with simulated Tauri. A newer page in an older app (a table without `groups`) asks for the update of the app.
 

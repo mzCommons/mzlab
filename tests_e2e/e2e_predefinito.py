@@ -9,11 +9,11 @@ FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {fil
 window.__table = () => ({system: window.__sys, groups: Object.entries(window.__types).map(([id, [on, n, by]]) => ({id, kinds: Array.from({length: n}, (_, i) => '.' + id + i), on, by: by && on < n ? [by] : []})), left: window.__left});
 window.__start = false; window.__starts = 0; 
 window.MZLAB_TOFILE = f => ({ fake: f.name, id: f.id });
-window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.answer ? c + ':' + a.answer : a && a.ids ? c + ':' + a.ids.join('+') + ':' + a.on : c);
+window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.ids ? 'set:' + a.ids.join('+') + ':' + a.answer : a && a.answer ? c + ':' + a.answer : c);
     if (c === 'take_opened') { const o = window.__open; window.__open = {files: [], ask: false}; return o; }
     if (c.startsWith('assoc_') && !(a && a.start) && window.__fail) throw window.__fail;
     if (c === 'assoc_get' && !(a && a.start)) return window.__old || {...window.__table(), left: []};
-    if (c === 'assoc_set') { window.__left = []; for (const id of a.ids) { const g = window.__types[id]; if (window.__stuck.includes(id)) window.__left.push('.' + id + '0'); else g[0] = a.on ? g[1] : 0; } return window.__table(); }
+    if (c === 'assoc_answer' && a.ids) { window.__left = []; for (const id of a.ids) { const g = window.__types[id]; if (window.__stuck.includes(id)) window.__left.push('.' + id + '0'); else g[0] = a.answer === 'on' ? g[1] : 0; } return window.__table(); }
     if (c === 'assoc_get' && a && a.start) window.__starts++;
     if (c === 'assoc_get') return {due: !!(a && a.start && window.__start)};
     return JSON.stringify({}); } },
@@ -67,7 +67,7 @@ try:
             assert names == ["predef.never", "predef.later", "predef.all"], names
             assert pg.evaluate("document.activeElement.dataset.k") == "predef.all", "focus starts on the main button"
             assert all(b["width"] >= 24 and b["height"] >= 24 for b in pg.evaluate("[...document.querySelectorAll('#predefdlg button, #predefdlg input')].map(b => b.getBoundingClientRect().toJSON())"))
-            assert not [c for c in pg.evaluate("window.__calls") if c.startswith("assoc_set")], "nothing changes before a choice"
+            assert not [c for c in pg.evaluate("window.__calls") if c.startswith("set:")], "nothing changes before a choice"
         step("the window is modal, labelled, with the focus on its main button, and changes nothing by itself", labelled)
         def rows():
             assert pg.evaluate("[...document.querySelectorAll('#predefdlg input[role=switch]')].map(i => [i.dataset.g, i.checked])") == [["open", True], ["thermo", False], ["sciex", False], ["other", False]]
@@ -88,7 +88,7 @@ try:
             ask(); pg.click(B("predef.never")); gone(); called("assoc_answer:mai")
         step("Don't ask again answers «mai»", never)
         def everything():
-            ask(); pg.keyboard.press("Enter"); called("assoc_set:thermo+sciex+other:true")
+            ask(); pg.keyboard.press("Enter"); called("set:thermo+sciex+other:on")
             pg.wait_for_selector(B("predef.all"), state="hidden")
             assert pg.evaluate("[...document.querySelectorAll('#predefdlg input')].every(i => i.checked)") and pg.inner_text("#predef-msg") == ""
             assert pg.evaluate("document.activeElement.dataset.k") == "predef.done", "the focus goes to Close"
@@ -96,10 +96,10 @@ try:
             assert "assoc_answer:no" not in pg.evaluate("window.__calls")
         step("one button turns on every maker that is not on yet, and the question is over", everything)
         def one_and_back():
-            ask(); pg.click(sw("thermo")); called("assoc_set:thermo:true"); pg.wait_for_function("document.querySelector('#predefdlg input[data-g=thermo]').checked")
+            ask(); pg.click(sw("thermo")); called("set:thermo:on"); pg.wait_for_function("document.querySelector('#predefdlg input[data-g=thermo]').checked")
             assert not pg.is_checked(sw("other"))
             assert pg.query_selector(B("predef.never")) is None and pg.is_visible(B("predef.done")) and pg.is_visible(B("predef.all"))
-            pg.click(sw("thermo")); called("assoc_set:thermo:false")
+            pg.click(sw("thermo")); called("set:thermo:off")
             pg.wait_for_function("!document.querySelector('#predefdlg input[data-g=thermo]').checked"); assert t("predef.now", app="Photo viewer") in pg.inner_text("#predefdlg")
             pg.click(B("predef.done")); gone()
         step("one switch changes only its maker, and turning it off gives the types back", one_and_back)
@@ -150,7 +150,7 @@ try:
             pg.click("#uip-predef"); pg.wait_for_selector("#predefdlg[open]")
             assert pg.query_selector(B("predef.never")) is None and pg.is_visible(B("predef.all")), "opened by the user: no question"
             pg.keyboard.press("Escape"); gone()
-            assert not [c for c in pg.evaluate("window.__calls") if c.startswith(("assoc_set", "assoc_answer"))]
+            assert not [c for c in pg.evaluate("window.__calls") if c.startswith(("set:", "assoc_answer"))]
         step("the settings row names what opens with mzLab and opens the same window, without the question", settings_row)
         def settings_row_silent():
             types(thermo=[0, 1, ""]); pg.evaluate("window.__calls = []")

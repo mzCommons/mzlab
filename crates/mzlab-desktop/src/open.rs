@@ -152,34 +152,51 @@ fn started(app: &AppHandle) -> bool {
     due && standing(app) == Standing::Other
 }
 
-/// The buttons that change no type: "mai" (never ask again), "no" (not now: the counter goes on), "settings" (Windows: the page of mzLab in the default apps).
+/// A button of the window. "on" and "off" turn the groups `ids` and give the new table; the others change no type: "mai" (never ask again), "no" (not now: the
+/// counter goes on), "settings" (Windows: the page of mzLab in the default apps).
 #[tauri::command(async)]
-pub fn assoc_answer(app: AppHandle, answer: String) -> Result<(), String> {
+pub fn assoc_answer(
+    app: AppHandle,
+    answer: String,
+    ids: Option<Vec<String>>,
+) -> Result<Option<Table>, String> {
     match answer.as_str() {
+        "on" | "off" => {
+            return turn(&app, &ids.unwrap_or_default(), answer == "on").map(Some);
+        }
         "mai" => save_config(&app, |c| {
             opening::answer_notice(c, Some(NoticeAnswer::Never))
-        }),
-        "no" => Ok(()),
-        "settings" => assoc_os::open_settings(),
-        _ => Err("bad answer".into()),
+        })?,
+        "no" => {}
+        "settings" => assoc_os::open_settings()?,
+        _ => return Err("bad answer".into()),
     }
+    Ok(None)
 }
 
-/// Turns the groups `ids` on or off and gives the new table. A choice made here also ends the question.
-#[tauri::command(async)]
-pub fn assoc_set(app: AppHandle, ids: Vec<String>, on: bool) -> Result<Table, String> {
-    let id = app.config().identifier.clone();
-    let dir = data_dir(&app).map_err(|e| e.detail)?;
+/// Turns the groups on or off. A choice made here also ends the question.
+fn turn(app: &AppHandle, ids: &[String], on: bool) -> Result<Table, String> {
+    let id = &app.config().identifier;
+    let dir = data_dir(app).map_err(|e| e.detail)?;
     let mut before = libraries::read_config(&dir).opened_by;
-    let done = assoc_os::set(&id, &assoc::kinds_of(&ids), on, &mut before);
+    let done = assoc_os::set(id, &assoc::kinds_of(ids), on, &mut before);
     // kept also after an error: some types may have changed hands
-    save_config(&app, |c| {
+    save_config(app, |c| {
         c.opened_by = before;
         opening::answer_notice(c, Some(NoticeAnswer::Yes));
     })?;
     done?;
-    let seen = assoc_os::seen(&id)?;
-    Ok(assoc::table(assoc_os::SYSTEM, &seen, Some((&ids, on))))
+    let seen = assoc_os::seen(id)?;
+    Ok(assoc::table(assoc_os::SYSTEM, &seen, Some((ids, on))))
+}
+
+/// Asks again at the next file opened from outside: only a page older than the window of the file types calls it.
+#[tauri::command]
+pub fn assoc_reset(app: AppHandle) -> Result<(), String> {
+    save_config(&app, |c| {
+        c.risposta = None;
+        c.aperture = 0;
+    })
 }
 
 /// Registered first: a second launch (double click on a file with the app open) gives its arguments to this window and exits.
