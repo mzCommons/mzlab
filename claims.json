@@ -15,21 +15,6 @@
     ],
     "seen": 1798476884
   },
-  "PARENT-ALT-2": {
-    "branch": "codex/parent-alternatives-2",
-    "checkout": "a7230b7eb92149f29a823da859a458de",
-    "created": 1798480168,
-    "expires": 1798494568,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-structures.js",
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_compound.py"
-    ],
-    "seen": 1798480168
-  },
   "UI-ROLLOUT-PANELS": {
     "branch": "codex/panel-keyboard-9085",
     "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
