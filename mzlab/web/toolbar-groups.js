@@ -45,13 +45,16 @@ function science(bar, dropped) {
   if (!bar.querySelector('[data-cmd="form"]:not([hidden])')) return false;
   const chemistry = /** @type {HTMLElement} */ (bar.querySelector('[data-cmd="chemistry"]'));
   const group = bar.querySelectorAll(':is([data-cmd="addloss"],[data-cmd="ptable"],[data-cmd="form"]):not([hidden])');
+  const first = bar.querySelector('[data-cmd="file"]'), last = bar.querySelector('[data-cmd="search"]');
+  const fits = () => first && last && last.getBoundingClientRect().right - first.getBoundingClientRect().left <= bar.clientWidth;
+  // A wide font can crowd the utility labels while both split controls still fit.
+  bar.dataset.science = "split";
+  if (fits()) return true;
   chemistry.hidden = false;
   for (const b of group) b.setAttribute("hidden", "");
-  const first = bar.querySelector('[data-cmd="file"]'), last = bar.querySelector('[data-cmd="search"]');
-  // Only the optional utility labels change between these measurements.
-  for (const level of ["full", "libraries", "tools"]) {
+  for (const level of ["full", "libraries", "tools", "text"]) {
     bar.dataset.science = level;
-    if (first && last && last.getBoundingClientRect().right - first.getBoundingClientRect().left <= bar.clientWidth) {
+    if (fits()) {
       for (const b of group) dropped.set(/** @type {string} */ (b.getAttribute("data-cmd")), "chemistry");
       return true;
     }

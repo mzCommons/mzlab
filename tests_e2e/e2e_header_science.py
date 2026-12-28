@@ -52,6 +52,13 @@ try:
         pg.keyboard.press("Escape")
         assert trigger.evaluate("b => document.activeElement === b")
         assert set(pg.evaluate("BARRA.notInBar().map(c => c.id)")) == {"addloss", "ptable", "cmp", "iso"}
+        # Wider system fonts must keep both desktop split buttons and the tablet labels.
+        wide = pg.add_style_tag(content='header,header *{font-family:"DejaVu Sans",sans-serif!important}')
+        resize(pg, 1500, 1000)
+        assert {"scan", "form", "idn"} <= set(labels(pg)), labels(pg)
+        resize(pg, 820, 1180)
+        assert labels(pg) == ["scan", "chemistry", "idn"], labels(pg)
+        wide.evaluate("sheet => sheet.remove()")
         # Equivalent CSS viewports for a 1440 × 900 desktop at 125% and 200%.
         for size in ((1152, 720), (720, 450), (390, 844)):
             resize(pg, *size)
