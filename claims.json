@@ -188,5 +188,18 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798487965
+  },
+  "UI-ROLLOUT-DRAW": {
+    "branch": "codex/drawing-menu-height-9091",
+    "created": 1798488043,
+    "expires": 1798502443,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/disegno-menu.js",
+      "tests_e2e/e2e_disegno_menu.py"
+    ],
+    "seen": 1798488043
   }
 }
