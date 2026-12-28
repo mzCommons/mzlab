@@ -3,7 +3,6 @@ use super::super::curve_read::{cell, Csv, Resp};
 use super::opt_csv;
 use mzlab_core::json::Out;
 use mzlab_core::manint::{role_rank, same_compound};
-use std::collections::HashMap;
 
 #[derive(Clone, Copy, Default)]
 pub(in crate::run::table) struct Ratio {
@@ -99,12 +98,7 @@ pub(in crate::run::table) fn pair(rows: &mut [Resp]) {
         let mut same = mine.into_iter().filter(|c| same_compound(c, qual));
         same.next().filter(|_| same.next().is_none())
     };
-    let pairs: HashMap<&str, &str> = (quals.iter())
-        .filter_map(|(qual, q1)| Some((*qual, quant_of(qual, *q1)?)))
-        .collect();
-    let at: HashMap<(&str, &str), usize> = (rows.iter().enumerate())
-        .map(|(i, r)| ((r.analyte.as_str(), r.sample.as_str()), i))
-        .collect();
+    let pairs: Vec<Option<&str>> = quals.iter().map(|q| quant_of(q.0, q.1)).collect();
     // Show the most severe check on the quantifier. All qualifiers retain their own values.
     let weight = |v: &Ratio| {
         let fails = v.verdicts.iter().filter(|&&v| v == Some(false)).count();
@@ -112,8 +106,12 @@ pub(in crate::run::table) fn pair(rows: &mut [Resp]) {
     };
     let mut worst: Vec<Option<Ratio>> = vec![None; rows.len()];
     for r in rows.iter().filter(|r| r.ratio.values[0].is_some()) {
-        let quant = pairs.get(r.analyte.as_str());
-        let Some(&i) = quant.and_then(|q| at.get(&(*q, r.sample.as_str()))) else {
+        let k = quals.iter().position(|q| q.0 == r.analyte);
+        let Some(quant) = k.and_then(|k| pairs[k]) else {
+            continue;
+        };
+        let mut peers = rows.iter();
+        let Some(i) = peers.position(|p| p.analyte == quant && p.sample == r.sample) else {
             continue;
         };
         if worst[i].is_none_or(|w| weight(&r.ratio) >= weight(&w)) {
