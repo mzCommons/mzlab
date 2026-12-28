@@ -35,6 +35,7 @@
   },
   "LOSS-REPORT-8986": {
     "branch": "codex/loss-report-8986",
+    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
     "created": 1798422488,
     "expires": 1798436888,
     "lease": 14400,
