@@ -87,7 +87,13 @@ impl Presence {
         })
     }
 
-    /// The files of each role, for the head of `screen/1`.
+    /// The row (0-based) that an id of the table names as text; `None` for anything else.
+    pub fn row(&self, id: &str) -> Option<usize> {
+        let n: u32 = id.parse().ok()?;
+        self.table.row_of_id(n).filter(|_| n.to_string() == id)
+    }
+
+    /// The files of each role, for the head of `screen/1` and the `regulatory` block of `annot/1`.
     pub fn head(&self, o: &mut Out) {
         o.raw(",\"roles\":{\"samples\":")
             .int(self.samples.len() as i64)

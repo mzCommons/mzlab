@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
     {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
-    {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"]},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
+    {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"],"table":"file:table.mzfeat","samples":"file:samples.json"},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
 
 /// Standard base64 with padding.
 fn b64(bytes: &[u8]) -> String {
