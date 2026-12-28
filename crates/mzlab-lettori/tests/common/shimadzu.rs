@@ -454,18 +454,8 @@ pub fn lcd_tlm_product(n: usize, kind: u16) -> Vec<u8> {
             raw.extend(tlm_record(1, false, &[(17610, 15910, 50 + i)]));
             continue;
         }
-        let mut r = u32s(&[
-            0,
-            0,
-            2,
-            i / 2 + 1,
-            i,
-            0x1_0000 | u32::from(kind),
-            0,
-            0,
-            0,
-            1,
-        ]);
+        let how = 0x1_0000 | u32::from(kind);
+        let mut r = u32s(&[0, 0, 2, i / 2 + 1, i, how, 0, 0, 0, 1]);
         r.extend(u32s(&[10, 30050, 30050, 4900, 5000]));
         r.extend(u32s(&[0, 0, 3, 40 + i, 3, 0, 0, 0, 0, 0]));
         raw.extend(tlm_packed(&r));
