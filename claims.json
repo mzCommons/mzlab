@@ -164,6 +164,7 @@
   },
   "UI-ROLLOUT-DRAW": {
     "branch": "codex/drawing-tool-state-9091",
+    "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
     "created": 1798476493,
     "expires": 1798490893,
     "lease": 14400,
