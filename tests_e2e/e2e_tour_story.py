@@ -84,9 +84,20 @@ try:
         at(pg, 1)
         pg.keyboard.press("ArrowRight")
         at(pg, 2)
-        # the panel of the step is built again while the step is shown: the light goes to the new one, not to the corner of the page
         lit = "(() => { const a = document.querySelector('#tour-spotlight').getBoundingClientRect(), b = TOURSTORY.steps[2].target()?.getBoundingClientRect(); return !!b && Math.abs(a.x + 6 - b.x) < 2 && Math.abs(a.y + 6 - b.y) < 2 && Math.abs(a.width - 12 - b.width) < 2; })()"
         pg.wait_for_function(lit)
+        # panels that arrive after the step is shown push its target away: the page goes to it again, and «Next» stays in the window
+        pg.evaluate("document.querySelector('#dpanels').style.marginTop = '4000px'")
+        inside = "(() => { const h = innerHeight, i = e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < h; }; return i(TOURSTORY.steps[2].target()) && i(document.querySelector('#tour-btn-next')); })()"
+        pg.wait_for_function(inside, timeout=10000)
+        pg.evaluate("document.querySelector('#dpanels').style.marginTop = ''")
+        pg.click("#tour-btn-back")
+        at(pg, 1)
+        next_step(pg)
+        at(pg, 2)
+        pg.wait_for_function(lit)
+        steps.append(("a target pushed out of the window comes back with its step", "ok"))
+        # the panel of the step is built again while the step is shown: the light goes to the new one, not to the corner of the page
         pg.evaluate("window.__old = TOURSTORY.steps[2].target().closest('.pnl'); closePanelWithUndo(E.panels.find(q => q.el === window.__old)); dispatchEvent(new Event('resize')); HISTORY.undo()")
         pg.wait_for_function("!window.__old.isConnected && " + lit, timeout=10000)
         steps.append(("the story starts from the examples and moves with the keyboard", "ok"))

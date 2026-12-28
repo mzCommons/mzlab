@@ -52,6 +52,12 @@ def test_fits_left_target():
     assert res["left"] == 1000 - 12 - 320
 
 
+@pytest.mark.parametrize("top", [-3000, -900, 1500, 4000])
+def test_target_out_of_the_window_keeps_the_bubble_in_it(top):
+    res = run(f"console.log(JSON.stringify(t.computePosition({{top:{top},left:100,right:300,bottom:{top + 100},width:200,height:100}}, 320, 160, 1200, 800)))")
+    assert 8 <= res["top"] <= 800 - 160 - 8
+
+
 @pytest.mark.parametrize("top,bottom,left,right,side", [
     (-900, -500, 10, 100, "bottom"),
     (1300, 1400, 10, 100, "top"),
