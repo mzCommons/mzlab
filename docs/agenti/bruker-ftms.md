@@ -1,6 +1,6 @@
 # Bruker FT-ICR with the signal alone (`.d` with `ser` or `fid`)
 
-`crates/mzlab-lettori/src/brukerftms/` (feature `brukerftms`, `.wasm` module `misc`, registry entry `bruker-ftms`). An apex or solariX writes the signal of each spectrum (the transient) in `ser`, or in `fid` for one spectrum. `analysis.baf` has the spectra computed from it: a folder with one belongs to `bruker-baf` (`docs/agenti/bruker-baf.md`). A folder without it (an imaging run set not to keep the spectra, a copy that lost the file) is computed here.
+`crates/mzlab-lettori/src/brukerftms/` (feature `brukerftms`, `.wasm` module `misc`, registry entry `bruker-ftms`). An apex or solariX writes the signal of each spectrum (the transient) in `ser`, or in `fid` for one spectrum. `analysis.baf` has the spectra computed from it: a folder with one belongs to `bruker-baf` (`docs/agenti/bruker-baf.md`). A folder without it (an imaging run set not to keep the spectra, a copy that lost the file) is computed here. An imaging run with an empty `ser` keeps its spectra in `.mcf` containers: `bruker-mcf.md`.
 
 ## The files
 - `<name>.m/apexAcquisition.method` (XML) is needed: without it `err.file.brukerFtms`. With more than one such folder the first by name counts, in the reader, the page (`BrukerD.APEX`) and the identity of the file (`identity.rs`).

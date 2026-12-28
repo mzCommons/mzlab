@@ -316,6 +316,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&brukerbaf::reader::ENTRY),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]
         Some(&brukerflex::reader::ENTRY),
+        #[cfg(any(feature = "brukerflex", feature = "tutte"))]
+        Some(&brukerflex::icr::ENTRY),
         #[cfg(any(feature = "uimf", feature = "tutte"))]
         Some(&uimf::reader::ENTRY),
         #[cfg(any(feature = "t2d", feature = "tutte"))]

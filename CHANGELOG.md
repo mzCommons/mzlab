@@ -12,6 +12,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Added
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
+- **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 
 ## [1.4.0] - 2026-12-28
 

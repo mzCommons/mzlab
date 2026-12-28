@@ -138,3 +138,12 @@ def test_an_image_in_containers_is_a_flex_run_and_beside_other_data_they_are_res
     assert runs[0] == ["img.d", True, [], "flex", ["img.d/" + n for n in names], "img.mzML"]
     assert runs[1][:5] == ["lost.D", True, [], "flex", ["lost.D/" + n for n in names]]
     assert runs[2][:5] == ["q.d", True, [], "baf", []]
+
+
+def test_an_empty_signal_does_not_hide_the_containers_of_an_ft_icr():
+    """An imaging run of a solariX keeps its spectra in the containers and leaves a `ser` of no bytes; with a signal inside, the run is computed from it."""
+    code = """(()=>{const sized=(n,d,s)=>{const f=F(n,d);Object.defineProperty(f,'size',{value:s});return f};
+      const all=(d,s)=>[F('Storage.mcf_idx',d),F('ab_1.mcf',d),F('ab_1.mcf_idx',d),sized('ser',d,s),F('apexAcquisition.method',d+'A.m/')];
+      return a.group([...all('t/e.d/',0),...all('t/s.d/',8)]).runs.map(r=>[r.name,a.BrukerD.kind(r),(r.flex||[]).map(m=>m.name)])})()"""
+    names = ["e.d/" + n for n in ("Storage.mcf_idx", "ab_1.mcf", "ab_1.mcf_idx")]
+    assert run(code) == [["e.d", "flex", names], ["s.d", "ftms", []]]

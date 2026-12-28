@@ -12,7 +12,7 @@ use mzlab_core::readers::Field as ScanField;
 const FIELDS_MAX: usize = 4000;
 
 /// How an instrument name starts, the PSI-MS term of its series, and whether it has a quadrupole before the time of flight.
-const SERIES: [(&str, &str, &str, bool); 7] = [
+pub(crate) const SERIES: [(&str, &str, &str, bool); 7] = [
     ("maxis", "MS:1001547", "Bruker Daltonics maXis series", true),
     (
         "impact",

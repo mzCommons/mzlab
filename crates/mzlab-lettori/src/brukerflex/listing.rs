@@ -2,7 +2,8 @@
 
 use super::broken;
 use super::calib::Calibration;
-use super::container::{Names, Spectrum};
+use super::container::Spectrum;
+use super::index::Names;
 use super::params::{epoch_ms, Params, MAX_SIZE};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
@@ -18,7 +19,8 @@ pub enum Data {
         points: usize,
         big_endian: bool,
     },
-    Blobs(Spectrum),
+    // boxed: a spectrum of a container is far larger than the two members
+    Blobs(Box<Spectrum>),
 }
 
 /// One spectrum.
@@ -80,14 +82,19 @@ fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
     Ok(b)
 }
 
+/// The pixel a spot of an image stands for: flexImaging names it by the region, the column and the row, `R00X012Y034`.
+pub fn pixel(spot: &str) -> Option<[(String, String); 2]> {
+    let (region, at) = spot.split_once('X')?;
+    let (x, y) = at.split_once('Y')?;
+    let number = |s: &str| s.parse::<u32>().ok().map(f64::from);
+    number(region.strip_prefix('R')?)?;
+    Some(place(PIXEL, number(x)?, number(y)?))
+}
+
 impl Row {
-    /// The pixel of an image: flexImaging names its spot by the region, the column and the row, `R00X012Y034`.
+    /// The pixel of an image.
     pub fn pixel(&self) -> Option<[(String, String); 2]> {
-        let (region, at) = self.spot.as_deref()?.split_once('X')?;
-        let (x, y) = at.split_once('Y')?;
-        let number = |s: &str| s.parse::<u32>().ok().map(f64::from);
-        number(region.strip_prefix('R')?)?;
-        Some(place(PIXEL, number(x)?, number(y)?))
+        pixel(self.spot.as_deref()?)
     }
 
     pub fn read(members: &mut [Member], files: Pair, sample: &str, limits: &Limits) -> Result<Row> {
@@ -136,7 +143,8 @@ impl Row {
         let calibration = Calibration::of_container(&p, s.law(members, limits)?)?;
         let part = |n: &str| p.text(n).unwrap_or("0");
         let place = format!("{}_{}/{}", part("CHIPNO"), part("SPOTNO"), part("EXPNO"));
-        Row::new(Data::Blobs(s.clone()), place, &p, calibration).with_totals(members, limits)
+        Row::new(Data::Blobs(Box::new(s.clone())), place, &p, calibration)
+            .with_totals(members, limits)
     }
 
     fn with_totals(mut self, members: &mut [Member], limits: &Limits) -> Result<Row> {
