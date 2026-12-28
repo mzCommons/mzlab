@@ -4,6 +4,17 @@
 
 use super::time_token::{after_prefix, is_sep, Time};
 
+/// A double separator distinguishes the explicit zero marker from column labels.
+pub(super) fn double_zero(s: &[char]) -> Option<Time> {
+    let start = after_prefix(s).find(|&i| s[i..].starts_with(&['c', '0', '_', '_']))?;
+    Some(Time {
+        value: 0.0,
+        unit: "min",
+        start,
+        end: start + 2,
+    })
+}
+
 /// The first `c<digits>` token of a stem (lower case): where it starts and ends, and its number.
 fn token(s: &[char]) -> Option<(usize, usize, u32)> {
     after_prefix(s)
