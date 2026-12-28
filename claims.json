@@ -1,22 +1,4 @@
 {
-  "AG-MAP-MEM": {
-    "branch": "ag/map-mem",
-    "created": 1798475848,
-    "expires": 1798490248,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/mapaxis.rs",
-      "crates/mzlab-core/src/mapcells.rs",
-      "crates/mzlab-core/src/mapgrid.rs",
-      "crates/mzlab-core/src/maproute.rs",
-      "crates/mzlab-core/src/mapscan.rs",
-      "crates/mzlab-core/src/mapscan_read.rs",
-      "crates/mzlab-core/src/maptiles.rs",
-      "crates/mzlab-core/src/mapzoom.rs"
-    ],
-    "seen": 1798475848
-  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "codex/sample-series-9063",
     "checkout": "37520628013346ea81e7161a8f7d4473",
