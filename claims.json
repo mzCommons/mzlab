@@ -50,6 +50,7 @@
   },
   "FLOW-STUDY-ESC": {
     "branch": "codex/study-import-9064",
+    "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
     "created": 1798489083,
     "expires": 1798503483,
     "lease": 14400,
