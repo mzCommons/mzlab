@@ -37,6 +37,20 @@
     ],
     "seen": 1798501618
   },
+  "FLOW-9191": {
+    "branch": "codex/flow-isomers-9191",
+    "created": 1798501682,
+    "expires": 1798516082,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_export_annot.rs",
+      "crates/mzlab-feat/src/flow_export_annot_tests.rs",
+      "flow/lazy/flow-views-attributio.js",
+      "tests/flow_modello_nodo.js"
+    ],
+    "seen": 1798501682
+  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
