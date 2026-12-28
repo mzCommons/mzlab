@@ -60,6 +60,8 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "res" | "result" => "UNICORN result of an ÄKTA system (Cytiva)",
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
         "ch" | "uv" => "ChemStation detector file (Agilent Technologies)",
+        "peg" => "LECO PEG run (Pegasus GC time-of-flight, ChromaTOF)",
+        "smp" => "LECO SMP run (Pegasus GC time-of-flight, ChromaTOF)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
         "sms" => "MS Workstation SMS run of an ion trap (Varian)",
         "dxf" | "cf" | "did" | "caf" | "scn" => {

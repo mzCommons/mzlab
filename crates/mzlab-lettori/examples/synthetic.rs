@@ -29,6 +29,8 @@ mod common_iontof;
 mod common_isodat;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
+#[path = "../tests/common_leco/mod.rs"]
+mod common_leco;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_peak_text/mod.rs"]
@@ -254,6 +256,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         w(&format!("imzml/{name}.imzML"), x);
         w(&format!("imzml/{name}.ibd"), b);
     }
+    instrument_files(w);
+}
+
+fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     // one-spectrum files of a TOF/TOF, MS and MS/MS
     for (name, one) in [("ms", common_t2d::ms()), ("msms", common_t2d::msms())] {
         w(&format!("t2d/{name}.t2d"), one.bytes());
@@ -265,6 +271,14 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         ("kinds", common_xms::kinds()),
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
+    }
+    // runs of a LECO time-of-flight: integer masses alone and inside a `.smp`, GCxGC, and the profiles of the newer files
+    for (name, b) in [
+        ("run.peg", common_leco::peg().bytes()),
+        ("inside.smp", common_leco::gcxgc().smp()),
+        ("profiles.smp", common_leco::profiles().bytes()),
+    ] {
+        w(&format!("leco/{name}"), b);
     }
     misc_files(w);
     // the kinds of file of an isotope-ratio instrument, and a run of a sector field ICP-MS

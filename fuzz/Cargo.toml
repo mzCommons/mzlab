@@ -163,6 +163,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_leco"
+path = "fuzz_targets/lettori_leco.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_isodat"
 path = "fuzz_targets/lettori_isodat.rs"
 test = false
@@ -186,6 +193,11 @@ bench = false
 [[bin]]
 name = "lettori_jcamp"
 path = "fuzz_targets/lettori_jcamp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_traces"
 path = "fuzz_targets/lettori_traces.rs"
 test = false
@@ -202,6 +214,11 @@ bench = false
 [[bin]]
 name = "lettori_rare"
 path = "fuzz_targets/lettori_rare.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_brukerftms"
 path = "fuzz_targets/lettori_brukerftms.rs"
 test = false
@@ -211,6 +228,11 @@ bench = false
 [[bin]]
 name = "lettori_iontof"
 path = "fuzz_targets/lettori_iontof.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_exchange"
 path = "fuzz_targets/lettori_exchange.rs"
 test = false

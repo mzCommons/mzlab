@@ -54,6 +54,8 @@ pub mod isodat;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod jcamp;
 pub mod json;
+#[cfg(any(feature = "leco", feature = "tutte"))]
+pub mod leco;
 #[cfg(any(feature = "markup", feature = "tutte"))]
 pub mod markup;
 pub mod not_carried;
@@ -260,6 +262,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_TOFWERK,
         #[cfg(any(feature = "iontof", feature = "tutte"))]
         &ENTRY_IONTOF,
+        #[cfg(any(feature = "leco", feature = "tutte"))]
+        &leco::reader::ENTRY,
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
         &ENTRY_MZPEAK,
         #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -391,7 +395,7 @@ fn open_as(
         .map(|m| m.name.clone())
         .unwrap_or_default();
     let bytes = fs.members.iter().map(|m| m.dim).sum();
-    let copied = textcopy::undo(&mut fs);
+    let copied = textcopy::undo(&mut fs, limits.byte);
     #[cfg(feature = "tutte")]
     let known = riconosci(&mut fs).or_else(|| renamed::by_content(&mut fs));
     // the page looks at the content itself, before it chooses the module (`upload-helpers.js`)
@@ -498,25 +502,7 @@ pub fn found_in_folders() -> Vec<&'static str> {
     all
 }
 
-/// Report SRM-only scans or unsupported variants that require a different reader.
-pub fn reasons(l: &mut dyn Reader, c: usize) -> Vec<&'static str> {
-    let mut m = Vec::new();
-    if srm::has_srm_scans(l, c) {
-        m.push("srm");
-    }
-    #[cfg(feature = "sciex")]
-    if l.variant(c) || (0..l.samples().len()).any(|k| k != c && l.variant(k)) {
-        m.push("variant");
-    }
-    m
-}
-
-/// Return `"variant"` to route Agilent .D data beyond the engine (QqQ MRM, Q-TOF profile, time-of-flight or compressed spectra) directly to the reader.
+mod reasons;
+pub use reasons::reasons;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
-pub fn reasons_together(fs: &mut FileSet) -> Vec<&'static str> {
-    let mut m = Vec::new();
-    if mzlab_core::agilent::reader::variant(fs) {
-        m.push("variant");
-    }
-    m
-}
+pub use reasons::reasons_together;

@@ -152,3 +152,135 @@ fn the_true_structure_expects_more_of_the_observed_losses_than_its_decoy() {
     assert_eq!(explained("Clc1ccc(cc1)[N+](=O)[O-]", &c), 3);
     assert!(explained("Clc1ccc(cc1)CCO", &c) < 3);
 }
+
+#[test]
+fn direct_ammonia_loss_checks_isomers_without_hiding_alternatives() {
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::rules::{check_loss, LossSupport::*};
+    let check = |smiles: Option<&str>, adduct: &str| {
+        let m = smiles.map(|s| Mol::parse(s).unwrap());
+        let ion = DirectFragment {
+            precursor: "C3H8NO",
+            product: "C3H5O",
+            adduct,
+            product_charge: 1,
+            activation: Activation::Beam,
+        };
+        check_loss(tabella_regole(), &ion, m.as_ref())
+            .into_iter()
+            .map(|(r, support)| (r.id.as_str(), support))
+            .collect::<Vec<_>>()
+    };
+    let pair = |amide, amine| vec![("loss_nh3_amide", amide), ("loss_nh3_amine", amine)];
+    assert_eq!(
+        check(Some("CCC(N)=O"), "[M+H]+"),
+        pair(Compatible, Incompatible)
+    );
+    assert_eq!(
+        check(Some("NCCC=O"), "[M+H]+"),
+        pair(Incompatible, Compatible)
+    );
+    assert_eq!(
+        check(Some("CC(=O)NC"), "[M+H]+"),
+        pair(Incompatible, Incompatible)
+    );
+    for s in [None, Some("CC(N)=O"), Some("CCC(=O)[NH3+]")] {
+        assert_eq!(check(s, "[M+H]+"), pair(Unchecked, Unchecked));
+    }
+    assert_eq!(
+        check(Some("C=CC=O"), "[M+NH4]+"),
+        [("loss_nh3_ammonium_adduct", NoPredicate)]
+    );
+}
+
+#[test]
+fn linked_co_checks_only_the_supported_first_step_against_the_original_structure() {
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::rules::{check_linked_loss, LossSupport::*};
+    let first = DirectFragment {
+        precursor: "C3H8NO",
+        product: "C3H5O",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::Beam,
+    };
+    let mut next = DirectFragment {
+        precursor: "C3H5O",
+        product: "C2H5",
+        activation: Activation::CidTrap,
+        ..first
+    };
+    for (smiles, expected) in [
+        (Some("CCC(N)=O"), Compatible),
+        (Some("NCCC=O"), Incompatible),
+        (Some("C=CC=O"), Unchecked),
+        (None, Unchecked),
+    ] {
+        let candidate = smiles.map(|s| Mol::parse(s).unwrap());
+        let rows = check_linked_loss(tabella_regole(), &first, &next, candidate.as_ref());
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].dependent.id, "loss_co_acylium");
+        assert_eq!(rows[0].first_steps.len(), 1);
+        assert_eq!(rows[0].first_steps[0].0.id, "loss_nh3_amide");
+        assert_eq!(rows[0].first_steps[0].1, expected);
+    }
+    next.precursor = "C4H5O";
+    assert!(check_linked_loss(tabella_regole(), &first, &next, None).is_empty());
+}
+
+#[test]
+fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::loss_report::{report, Observation::*};
+    let first = Resolved(DirectFragment {
+        precursor: "C3H8NO",
+        product: "C3H5O",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::Beam,
+    });
+    let next = Resolved(DirectFragment {
+        precursor: "C3H5O",
+        product: "C2H5",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::CidTrap,
+    });
+    let m = Mol::parse("NCCC=O").unwrap();
+    let text = report(&first, Some(&next), Some(&m));
+    let doc = parse(text.as_bytes()).unwrap();
+    assert_eq!(doc.get("schema").unwrap().str(), Some("gas-loss/1"));
+    let rows = doc.get("direct").unwrap().arr();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].get("support").unwrap().str(), Some("incompatible"));
+    assert_eq!(rows[1].get("support").unwrap().str(), Some("compatible"));
+    for row in rows {
+        let r = row.get("rule").unwrap();
+        assert!(!r.get("refs").unwrap().arr().is_empty());
+        // The engine serializes NH3 in Hill order for a carbon-free formula.
+        assert_eq!(r.get("loss").unwrap().str(), Some("H3N"));
+    }
+    assert_eq!(
+        rows[0].get("rule").unwrap().get("refs").unwrap().arr()[0]
+            .get("doi")
+            .unwrap()
+            .str(),
+        Some("10.1016/j.chroma.2010.02.049")
+    );
+    let paths = doc.get("sequential").unwrap().arr();
+    assert_eq!(paths.len(), 1);
+    let ids = paths[0].get("after").unwrap().arr();
+    assert_eq!(ids.len(), 1);
+    assert_eq!(ids[0].str(), Some("loss_nh3_amide"));
+    for (a, b, n) in [
+        (&Nominal, Some(&next), 0),
+        (&first, Some(&Nominal), 2),
+        (&first, None, 2),
+        (&first, Some(&first), 2),
+    ] {
+        let d = parse(report(a, b, None).as_bytes()).unwrap();
+        assert_eq!(d.get("direct").unwrap().arr().len(), n);
+        assert!(d.get("sequential").unwrap().arr().is_empty());
+    }
+}

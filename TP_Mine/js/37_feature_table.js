@@ -15,8 +15,8 @@
 #pipe .ft-bar .tpt-chip:disabled{opacity:.55;cursor:not-allowed}#pipe #ft-host .tpt-n{display:none}#pipe .ft-n{text-align:right}`;
 
   const num = (/** @type {HTMLInputElement} */ el) => (el.value.trim() === "" ? null : +el.value);
-  /** the parameters of the view from the form and the chips (the text `normalize`/`filter` is the language of the engine) */
-  function specOf(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set(), /** @type {Record<string, string[]>} */ tags = {}, /** @type {any} */ mobility = null) {
+  // With no chips this is exactly the set of rules behind More filters, including explicit zero bounds.
+  function numericRules(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set()) {
     const filter = [], rule = (/** @type {any} */ o) => filter.push(o);
     const det = Math.max(num(q("#ft-det")) || 0, chips.has("det") ? DETECTED_CHIP : 0), area = num(q("#ft-area")), blank = num(q("#ft-blank")) || (chips.has("blank") ? BLANK_CHIP : null);
     const mz = [num(q("#ft-mz0")), num(q("#ft-mz1"))], rt = [num(q("#ft-rt0")), num(q("#ft-rt1"))];
@@ -25,6 +25,11 @@
     if (blank) rule({ rule: "blank", value: blank });
     if (mz[0] != null || mz[1] != null) rule({ rule: "mz", from: mz[0] ?? 0, to: mz[1] ?? 1e9 });
     if (rt[0] != null || rt[1] != null) rule({ rule: "rt", from: rt[0] ?? 0, to: rt[1] ?? 1e9 });
+    return filter;
+  }
+  /** the parameters of the view from the form and the chips (the text `normalize`/`filter` is the language of the engine) */
+  function specOf(/** @type {(s: string) => HTMLInputElement} */ q, /** @type {Set<string>} */ chips = new Set(), /** @type {Record<string, string[]>} */ tags = {}, /** @type {any} */ mobility = null) {
+    const filter = numericRules(q, chips), rule = (/** @type {any} */ o) => filter.push(o);
     if (chips.has("ms2")) rule({ rule: "ms2" });
     // the tags of the rows (PIPETAG) ride in the spec; the filter «with / without the tag» is the rule `tag`
     const tw = q("#ft-tagw"), th = q("#ft-tagh");
@@ -40,7 +45,7 @@
   };
   const html = () => `<details open><summary>Table</summary><div class="tp"><div class="ft-bar">
     <button type="button" class="tpt-chip" data-fc="blank" aria-pressed="false" data-tt="ft.chip.noblank">Not in blank</button><button type="button" class="tpt-chip" data-fc="det" aria-pressed="false" data-tt="ft.chip.det2">Detected in ≥ ${DETECTED_CHIP} files</button>
-    <button type="button" class="tpt-chip" data-fc="ms2" aria-pressed="false" data-tt="ft.chip.ms2">With MS2</button><button type="button" class="tpt-chip" id="ft-moreb" aria-expanded="false" aria-controls="ft-more" data-tt="ft.more.filters">More filters</button>
+    <button type="button" class="tpt-chip" data-fc="ms2" aria-pressed="false" data-tt="ft.chip.ms2">With MS2</button><button type="button" class="tpt-chip" id="ft-moreb" aria-expanded="false" aria-controls="ft-more" data-tt="ft.more.filters" style="position:relative">More filters<span hidden aria-hidden="true" style="position:absolute;left:1px;top:50%;transform:translateY(-50%);line-height:0"><svg width="9" height="10" viewBox="0 0 9 10"><path d="M1 5l2.5 3L8 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span></button>
     <label data-tt="ft.norm">Normalisation<select id="ft-norm"><option value="none">none</option><option value="sum">sum of the areas</option><option value="median">median of the areas</option></select></label>${G.PIPETAG ? G.PIPETAG.barHtml() : ""}${G.PIPEDIFF ? G.PIPEDIFF.barHtml() : ""}${G.PIPEMOB ? G.PIPEMOB.barHtml() : ""}</div>
     <div class="ft-more" id="ft-more" hidden><label>Detected in at least (files)<input id="ft-det" type="number" min="0" step="1"></label><label>Area at least<input id="ft-area" type="number" min="0" step="any"></label>
     <label>Blank ratio (area over blank)<input id="ft-blank" type="number" min="0" step="any"></label><label><i>m/z</i> from<input id="ft-mz0" type="number" step="any"></label><label>to<input id="ft-mz1" type="number" step="any"></label>
@@ -273,6 +278,20 @@
     return ids ? base.filter(r => ids.has(r.id)) : base;
   }
 
+  /** @param {(s: string) => any} q */
+  function bindAdvancedFilters(q) {
+    const more = q("#ft-more"), trigger = q("#ft-moreb");
+    const indicate = () => {
+      const active = numericRules(q).length > 0;
+      trigger.querySelector("span").hidden = !active;
+      if (active) trigger.setAttribute("aria-label", "More filters, active");
+      else trigger.removeAttribute("aria-label");
+    };
+    more.addEventListener("input", indicate);
+    more.addEventListener("change", indicate);
+    trigger.addEventListener("click", () => { more.hidden = !more.hidden; trigger.setAttribute("aria-expanded", String(!more.hidden)); });
+  }
+
   /** mounts the step in `box`. o = { extraCols (columns added after the built-in ones), extraTabs ([{key, label, fill(panel, row)}] tabs added to the open row; `redraw()` of the result draws the rows again), session (PIPEQC.open), names, gate, say, cs (samples/1 or null), ppm(), levels (Map id → level, or null), identsOf(id) → [identity of evid/1] } */
   function mount(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
     box.innerHTML = html();
@@ -349,7 +368,7 @@
       const k = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.fc), on = !chips.has(k); if (on) chips.add(k); else chips.delete(k);
       b.setAttribute("aria-pressed", String(on)); clearTimeout(timer); timer = window.setTimeout(update, 0);
     }));
-    q("#ft-moreb").addEventListener("click", () => { const m = q("#ft-more"), open = m.hidden; m.hidden = !open; q("#ft-moreb").setAttribute("aria-expanded", String(open)); });
+    bindAdvancedFilters(q);
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
     G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, bg: o.bg ? { get ready() { return o.bg.state() === "ready"; } } : null, rows: () => markers, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();

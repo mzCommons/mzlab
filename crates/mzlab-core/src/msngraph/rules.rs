@@ -337,6 +337,43 @@ impl Table {
     /// exclusions and sources. No structure or site is assigned. An empty list
     /// means no applicable rule and says nothing about absence of a group.
     pub fn loss_hints(&self, ion: &DirectFragment<'_>) -> Vec<&Rule> {
+        self.match_loss(ion, |r| r.after.is_empty())
+    }
+
+    /// Follow an observed MS2 product into its linked MS3 scan. The caller must
+    /// establish scan ancestry independently. Never pass two peaks of one scan.
+    /// Both edges use the original adduct as context and their own activation.
+    /// Each dependent rule appears once, with all compatible first steps.
+    pub fn sequential_loss_hints(
+        &self,
+        first: &DirectFragment<'_>,
+        next: &DirectFragment<'_>,
+    ) -> Vec<(&Rule, Vec<&Rule>)> {
+        let canonical = |f: &str| parse_formula(f).ok().map(|v| fmt(&v));
+        if first.adduct != next.adduct
+            || first.product_charge != next.product_charge
+            || canonical(first.product) != canonical(next.precursor)
+        {
+            return Vec::new();
+        }
+        let prior = self.loss_hints(first);
+        if prior.is_empty() {
+            return Vec::new();
+        }
+        self.match_loss(next, |r| !r.after.is_empty())
+            .into_iter()
+            .filter_map(|r| {
+                let sources: Vec<_> = prior
+                    .iter()
+                    .copied()
+                    .filter(|p| r.after.contains(&p.id))
+                    .collect();
+                (!sources.is_empty()).then_some((r, sources))
+            })
+            .collect()
+    }
+
+    fn match_loss(&self, ion: &DirectFragment<'_>, eligible: impl Fn(&Rule) -> bool) -> Vec<&Rule> {
         let Some((1, _, _, charge)) = crate::adduct_table::composition(ion.adduct) else {
             return Vec::new();
         };
@@ -351,7 +388,7 @@ impl Table {
             .filter(|r| {
                 r.tipo == Tipo::Loss
                     && r.formula == formula
-                    && r.after.is_empty()
+                    && eligible(r)
                     && !r.radicale
                     && (r.polarita == 0 || r.polarita == charge)
                     && (r.activation == Activation::Both || r.activation == ion.activation)

@@ -16,6 +16,7 @@ mod common_imzml;
 mod common_iontof;
 mod common_isodat;
 mod common_jcamp;
+mod common_leco;
 mod common_peak_text;
 mod common_rare;
 mod common_seeds;
@@ -68,6 +69,7 @@ fn entries() -> Vec<Entry> {
         ("isodat", ingressi_lettori::lettori_isodat),
         ("element", ingressi_lettori::lettori_element),
         ("xms", ingressi_lettori::lettori_xms),
+        ("leco", ingressi_lettori::lettori_leco),
         ("iontof", ingressi_lettori::lettori_iontof),
         ("rare", ingressi_lettori::lettori_rare),
         ("traces", ingressi_lettori::lettori_traces),
