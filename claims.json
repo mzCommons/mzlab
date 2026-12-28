@@ -48,6 +48,7 @@
   },
   "TP-GAS-PATH-8986": {
     "branch": "codex/gas-path-8986",
+    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
     "created": 1798434197,
     "expires": 1798448597,
     "lease": 14400,
