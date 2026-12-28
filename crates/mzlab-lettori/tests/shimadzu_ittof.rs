@@ -1,6 +1,8 @@
 #![cfg(feature = "shimadzu")]
 //! The LCMS-IT-TOF `.lcd` on containers built here (invented numbers): m/z of both polarities, intensities, precursor, UV, damaged scans, cut copies and refusals.
 mod common;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 use common::shimadzu_ittof::*;
 use common::shimadzu_pda::pda;
@@ -99,6 +101,7 @@ fn a_damaged_scan_is_counted_and_the_others_are_read() {
     let at = b.windows(8).position(|w| w == peak).unwrap();
     // a count no longer agrees with the total the file keeps
     b[at + 2] ^= 4;
+    via_session::loses_the_same(|| open(b.clone()));
     let mut l = open(b);
     let ids: Vec<_> = l.index(0).unwrap().iter().map(|e| e.id.clone()).collect();
     assert_eq!(ids.len(), 8);

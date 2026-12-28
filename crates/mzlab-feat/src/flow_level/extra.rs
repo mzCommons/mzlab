@@ -66,9 +66,16 @@ impl Params {
 #[derive(Clone, Debug, Default)]
 pub struct Std {
     pub name: String,
+    /// The InChIKey of the standard as its file gives it, never the one of the library hit.
     pub ik: String,
+    /// The library hit behind the score, which can be another stereoisomer.
+    pub hit_name: String,
+    pub hit_ik: String,
+    /// Other listed standards with the same connectivity and another key, the nearest RT first; `by_standard` keeps the ones inside the RT gate.
+    pub isomers: Vec<Isomer>,
     /// |query RT - standard RT| in minutes; None when the query RT is unknown (the rule did not run).
     pub drt: Option<f64>,
+    pub query_rt: Option<f64>,
     pub ent: Option<f64>,
     pub cos: Option<f64>,
     pub dprec: Option<f64>,
@@ -76,6 +83,14 @@ pub struct Std {
     pub rt: f64,
     pub mz: Option<f64>,
     pub adduct: String,
+}
+
+/// A listed standard that the MS2 cannot tell from the one named.
+#[derive(Clone, Debug)]
+pub struct Isomer {
+    pub name: String,
+    pub ik: String,
+    pub rt: f64,
 }
 
 /// A suspect of `screen/1` with the listed fragments found in the MS2 of the feature.
@@ -92,6 +107,8 @@ pub struct Standard {
     pub name: String,
     /// First block of the InChIKey, upper case.
     pub key: String,
+    /// The InChIKey as listed, upper case; only the first block when the file has no more.
+    pub ik: String,
     pub rt: f64,
     pub mz: Option<f64>,
     pub adduct: String,
@@ -131,7 +148,8 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
     for line in lines {
         let f = split(line, sep);
         let cell = |i: usize| f.get(i).map_or("", String::as_str);
-        let key: String = cell(k).chars().take(14).collect::<String>().to_uppercase();
+        let ik = cell(k).trim().to_uppercase();
+        let key: String = ik.chars().take(14).collect();
         let Some(rt) = num(cell(r)).filter(|v| v.is_finite()) else {
             continue;
         };
@@ -141,6 +159,7 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
         out.push(Standard {
             name: cell(n).to_string(),
             key,
+            ik,
             rt,
             mz: m.and_then(|i| num(cell(i))),
             adduct: a.map(|i| cell(i).to_string()).unwrap_or_default(),
@@ -200,32 +219,39 @@ pub fn read_rts(mgf: &[u8]) -> Vec<(String, f64)> {
 }
 
 /// The standard evidence of a query: its best hit (entropy, else cosine) whose structure is a standard of the user. A compound listed at more than one RT is
-/// compared with the row nearest to the RT of the query; ties go to the lowest RT, m/z, adduct and name, so the order of the rows never changes the answer.
+/// compared with the row nearest to the RT of the query; ties go to the key of the hit, then to the lowest RT, m/z, adduct, name and key, so the order of the rows
+/// never changes the answer. The join is on the connectivity: the MS2 does not tell stereoisomers apart, so the name and the key are both those of the standard.
 pub fn std_of(cands: &[Cand], standards: &[Standard], rt: Option<f64>) -> Option<Std> {
     let score = |c: &Cand| c.ent.or(c.cos).unwrap_or(f64::NEG_INFINITY);
     let far = |s: &Standard| rt.map_or(0.0, |r| (r - s.rt).abs());
-    let row = |a: &Standard, b: &Standard| {
+    let row = |c: &Cand, a: &Standard, b: &Standard| {
+        let other = |s: &Standard| !s.ik.eq_ignore_ascii_case(c.ik.trim());
         far(a)
             .total_cmp(&far(b))
+            .then(other(a).cmp(&other(b)))
             .then(a.rt.total_cmp(&b.rt))
             .then(
                 a.mz.unwrap_or(f64::INFINITY)
                     .total_cmp(&b.mz.unwrap_or(f64::INFINITY)),
             )
-            .then_with(|| (&a.adduct, &a.name).cmp(&(&b.adduct, &b.name)))
+            .then_with(|| (&a.adduct, &a.name, &a.ik).cmp(&(&b.adduct, &b.name, &b.ik)))
     };
     cands
         .iter()
         .filter_map(|c| {
             let k = key(c);
             let rows = standards.iter().filter(|s| s.key == k);
-            rows.min_by(|a, b| row(a, b)).map(|s| (c, s))
+            rows.min_by(|a, b| row(c, a, b)).map(|s| (c, s))
         })
         .max_by(|a, b| score(a.0).total_cmp(&score(b.0)))
         .map(|(c, s)| Std {
             name: s.name.clone(),
-            ik: c.ik.clone(),
+            ik: s.ik.clone(),
+            hit_name: c.name.clone(),
+            hit_ik: c.ik.trim().to_string(),
+            isomers: isomers_of(s, standards, &far),
             drt: rt.map(|r| (r - s.rt).abs()),
+            query_rt: rt,
             ent: c.ent,
             cos: c.cos,
             dprec: c.dprec,
@@ -233,6 +259,38 @@ pub fn std_of(cands: &[Cand], standards: &[Standard], rt: Option<f64>) -> Option
             mz: s.mz,
             adduct: s.adduct.clone(),
         })
+}
+
+/// The other stereoisomers of `s` in the list, one row per key. A row of another precursor m/z with the same adduct is a labelled standard, not an isomer.
+fn isomers_of(s: &Standard, all: &[Standard], far: &dyn Fn(&Standard) -> f64) -> Vec<Isomer> {
+    // the last letter of a full key is the protonation, not the structure
+    let structure = |s: &Standard| s.ik.get(..25).map(str::to_string);
+    let Some(own) = structure(s) else {
+        return Vec::new();
+    };
+    let labelled = |o: &Standard| {
+        o.adduct == s.adduct && matches!((o.mz, s.mz), (Some(a), Some(b)) if (a - b).abs() > 0.5)
+    };
+    let mut rows: Vec<&Standard> = all
+        .iter()
+        .filter(|o| o.key == s.key && structure(o).is_some_and(|k| k != own) && !labelled(o))
+        .collect();
+    crate::sortc::by(&mut rows, |a, b| {
+        far(a)
+            .total_cmp(&far(b))
+            .then_with(|| (&a.ik, &a.name).cmp(&(&b.ik, &b.name)))
+    });
+    let mut out: Vec<Isomer> = Vec::new();
+    for o in rows {
+        if !out.iter().any(|i| i.ik == o.ik) {
+            out.push(Isomer {
+                name: o.name.clone(),
+                ik: o.ik.clone(),
+                rt: o.rt,
+            });
+        }
+    }
+    out
 }
 
 /// The suspects of the `screen/1` documents by feature id: the candidate with the most matched fragments of each feature (the first in the file on a tie).
@@ -279,7 +337,13 @@ pub fn suspects_of(docs: &[Value]) -> Vec<(String, Suspect)> {
 /// Level 1: the gates of the profile `standard` on the matched standard; true when all pass. A standard without an RT did not run: its gates show the missing value.
 pub(super) fn by_standard(p: &Value, s: &Std, res: &mut Assessment) -> bool {
     let gates = p.get("standard").map(Value::arr).unwrap_or(&[]);
-    res.std = Some(s.clone());
+    let mut named = s.clone();
+    let window = threshold(p, "std_rt_max");
+    let query = s.query_rt;
+    named
+        .isomers
+        .retain(|i| query.is_some_and(|q| (q - i.rt).abs() <= window));
+    res.std = Some(named);
     let vals = |f: &str| match f {
         "drt" => s.drt,
         "ent" => s.ent.or(s.cos),

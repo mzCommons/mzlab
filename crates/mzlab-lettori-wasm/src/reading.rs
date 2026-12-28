@@ -361,7 +361,12 @@ pub fn scan_profile(h: u32, c: u32, k: u32) -> Result<Option<Vec<u8>>, JsValue> 
     with_sessions(|s| s.scan_profile(h, c as usize, k as usize))
 }
 /// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
-#[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
+#[cfg(any(
+    feature = "aperti",
+    feature = "bruker",
+    feature = "agilent",
+    feature = "waters"
+))]
 #[wasm_bindgen]
 pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.frame(h, c as usize, k as usize))
@@ -392,6 +397,11 @@ pub fn leave_profiles(h: u32) -> Result<u32, JsValue> {
 #[wasm_bindgen]
 pub fn missing(h: u32, c: u32) -> Result<u32, JsValue> {
     with_sessions(|s| s.missing(h, c as usize)).map(|n| n.min(u32::MAX as usize) as u32)
+}
+/// The spectra the file declares, read or not (`Losses::declared`).
+#[wasm_bindgen]
+pub fn declared(h: u32, c: u32) -> Result<u32, JsValue> {
+    with_sessions(|s| s.declared(h, c as usize)).map(|n| n.min(u32::MAX as usize) as u32)
 }
 /// Why the sample has scans `missing` (`Losses::cause`: `warn.file.truncated`, `warn.wiff.damaged`, `warn.raw.eventsRefused`), empty when none.
 #[wasm_bindgen]

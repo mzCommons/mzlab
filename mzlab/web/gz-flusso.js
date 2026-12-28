@@ -1,6 +1,6 @@
 // @ts-check
-// A .mzML.gz or .mzXML.gz picked on the site (docs/agenti/readers-open.md, «gzip»): the worker of the engine inflates it piece by piece into OPFS (`rust-carica.js` putGz /
-// gunzipTo), never whole in memory. An mzML becomes a plain upload (a stand-in File named without .gz); an mzXML becomes a sample read as it is, as a plain .mzXML does.
+// A .mzML.gz, .mzXML.gz or .mea.gz picked on the site (docs/agenti/readers-open.md, «gzip»): the worker of the engine inflates it piece by piece into OPFS (`rust-carica.js` putGz /
+// gunzipTo), never whole in memory. An mzML becomes a plain upload (a stand-in File named without .gz); an mzXML or a .mea becomes a sample read as it is, as the plain file does.
 // Without the stream (no sync handles of OPFS, `?gz=memoria`) a .mzML.gz takes the older path, inflated in memory by the module `aperti`, with a notice. Loaded by shell.js.
 
 const W = /** @type {any} */ (window);
@@ -21,7 +21,7 @@ async function head(/** @type {Blob} */ f, /** @type {number} */ n) {
 }
 
 export const GZFLUSSO = {
-  isGz: (/** @type {string} */ name) => /\.(mzml|mzxml)\.gz$/i.test(name),
+  isGz: (/** @type {string} */ name) => /\.(mzml|mzxml|mea)\.gz$/i.test(name),
   /** the worker of the engine can stream the gzip into OPFS: the site's engine (not the app, which reads the .gz natively) with sync handles */
   stream() {
     if (FORCE_MEMORY || W.MZLAB_DESKTOP || !W.MZLAB_BROWSER) return false;
@@ -43,7 +43,7 @@ export const GZFLUSSO = {
     Object.defineProperty(s, "mzlabGz", { value: { name: f.name, size: f.size } });
     return s;
   },
-  /** the sample `name` of a .mzXML.gz: read as a .mzXML given plain (nativo.js), but the worker inflates its member into the storage in place of copying it (`gz`, rust-nativo.js `put`) */
+  /** the sample `name` of a .mzXML.gz or .mea.gz: read as the file given plain (nativo.js), but the worker inflates its member into the storage in place of copying it (`gz`, rust-nativo.js `put`) */
   native(/** @type {File} */ f, /** @type {string} */ name) {
     const s = NATIVO.sample(name, NATIVO.key(f.name), [{ name: f.name.replace(/\.gz$/i, ""), blob: f, gz: true }], 0, 1, false);
     CONV.meta.delete(name);      // no sample name to ask the reader for: it cannot open the .gz

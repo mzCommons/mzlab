@@ -12,7 +12,7 @@ pub const HELP: &str = "mzlab-cli trace mobility: the ion mobility of a file, as
 
 usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [--band A,B] [--mz-range LO,HI] [--set NAME=VALUE,...] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH]
 
-  FILE          a timsTOF .d folder, or an mzML or mzPeak with a mobility array or one mobility per scan
+  FILE          an ion-mobility folder (timsTOF or Agilent .d, Waters .raw), or an mzML or mzPeak with a mobility array or one mobility per scan
   --rt A,B      the scans with A <= rt <= B (minutes); default the whole run, which is slow on a large file; a time between two scans takes the nearest
   --mz M        the mobilogram of this ion: the intensity at each step of the ramp; --da D or --ppm P is half the window (default 20 ppm)
   --band A,B    only the points with A <= mobility <= B (1/K0 or ms, the unit of the file): with --mz the chromatogram of the ion, without it the

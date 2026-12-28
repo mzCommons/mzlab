@@ -312,7 +312,7 @@ try:
             # a .mzfeat chosen from disk: the page reads its meta, opens the session of the table and mounts the table (both engines are replaced by stubs, as the test site has no table .wasm)
             pg.evaluate("""() => {
               window.PIPEQC = window.PIPEQC || {}; window.PIPET = window.PIPET || {};
-              PIPEQC.open = async a => { window.__fa = a; return {}; }; PIPET.mount = (box, o) => { window.__fo = o; box.textContent = "mounted"; };
+              PIPEQC.open = async a => { window.__fa = a; return { qc: async () => ({ blank_peaks: [] }) }; }; PIPET.mount = (box, o) => { window.__fo = o; box.textContent = "mounted"; };
               const meta = new TextEncoder().encode(JSON.stringify({ rows: 3, files: 2, inputs: [{ name: "a.mzidx" }, { name: "b.mzidx" }], arrays: [] }));
               const head = new Uint8Array(16); head.set(new TextEncoder().encode("MZFEAT01")); new DataView(head.buffer).setBigUint64(8, BigInt(meta.length), true);
               FLOW.openResult({ type: "table", label: "demo.mzfeat", file: new File([head, meta], "demo.mzfeat"), text: async () => "" });

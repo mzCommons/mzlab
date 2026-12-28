@@ -3,6 +3,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_xms;
 
@@ -210,6 +212,7 @@ fn a_damaged_file_loses_the_scan_or_is_refused_with_its_key() {
         let lost = l.losses(0).unwrap();
         let got = (lost.declared, lost.read, lost.cause);
         assert_eq!(got, (16, 15, SPECTRUM_DAMAGED), "{what}");
+        via_session::loses_the_same(|| with(at, v).unwrap());
         assert_eq!(l.index(0).unwrap()[1].id, "scan=5", "{what}");
     }
 }

@@ -211,7 +211,7 @@ const BANCO = (() => {
       <div style="margin-top:8px"><button id="bs-go" type="button" class="go">${I18N.t("bn.sub.calc")}</button> <button id="bs-add" type="button" hidden>${I18N.t("bn.sub.add")}</button> <span id="bs-err" class="fail"></span></div>
       <div id="bs-out" style="margin-top:8px;max-height:46vh;overflow:auto"></div>`, () => {
       const $ = x => Q(x); let cur = null;
-      const par = () => ({ formula: $("#bs-f").value.trim(), ppm: numIt($("#bs-ppm").value) || 5, min: numIt($("#bs-min").value) || 0, z: zOf(f0) });
+      const par = () => ({ formula: MOLUI.formulaInput($("#bs-f").value.trim()), ppm: numIt($("#bs-ppm").value) || 5, min: numIt($("#bs-min").value) || 0, z: zOf(f0) });
       const dec = HR.prof(f0, 1).dec;
       $("#bs-go").onclick = async () => {
         const r = par(); $("#bs-err").textContent = ""; $("#bs-out").innerHTML = ""; $("#bs-add").hidden = true; cur = null;

@@ -1,8 +1,11 @@
 //! The text of `table.drift@1`: the correction of the drift of the areas along the order of injection (`drift::correct`, the QC files of each batch of the design).
 //! Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same `deriva/1` bytes.
 
-use crate::drift::{batches_of, correct, Method};
-use crate::samples::{columns, inputs_in, samples_of, taken_by_name, with_by_name};
+use crate::aligned::Aligned;
+use crate::drift::{batches_of, correct, Drift, Method};
+use crate::norm::measured;
+use crate::samples::{columns, inputs_in, samples_of, taken_by_name, with_by_name, Sample};
+use crate::sortc::SortC;
 use crate::store::{origin_from_meta, read_table};
 use mzlab_core::design;
 use mzlab_core::error::{Error, Result};
@@ -15,6 +18,57 @@ fn method_of(params: &[(String, Value)]) -> Method {
     match param("method").and_then(|(_, v)| v.str()) {
         Some("loess") => Method::Loess(span),
         _ => Method::Linear,
+    }
+}
+
+/// Per row and batch, the measured cells that got no factor and why: `too_few_qc` (no curve in the batch), `outside_qc` (injected before the first or after
+/// the last QC peak of the row) or `curve_not_positive`. Blank and dark files are left out: they may lie outside the QC files.
+fn uncorrected(o: &mut Out, t: &Aligned, cols: &[Sample], d: &Drift) {
+    let mut labels: Vec<&String> = d.batch.iter().collect();
+    labels.sortc();
+    labels.dedup();
+    let n = t.n_files;
+    let mut sep = "";
+    for r in 0..t.len() {
+        for b in &labels {
+            let files: Vec<usize> = (0..n).filter(|&k| d.batch[k] == **b).collect();
+            let fitted = files.iter().any(|&k| d.curve[r * n + k].is_finite());
+            let mut count = [0_i64; 3];
+            for &k in &files {
+                if matches!(cols[k].kind.as_str(), "blank" | "dark")
+                    || measured(t, r, k).is_none()
+                    || d.factor[r * n + k].is_finite()
+                {
+                    continue;
+                }
+                let why = match (fitted, d.curve[r * n + k].is_finite()) {
+                    (false, _) => 0,
+                    (true, false) => 1,
+                    (true, true) => 2,
+                };
+                count[why] += 1;
+            }
+            let qc = files
+                .iter()
+                .filter(|&&k| cols[k].kind == "qc" && measured(t, r, k).is_some())
+                .count();
+            for (why, &c) in ["too_few_qc", "outside_qc", "curve_not_positive"]
+                .iter()
+                .zip(&count)
+            {
+                if c == 0 {
+                    continue;
+                }
+                o.raw(sep).raw("{\"id\":").int(i64::from(t.id(r)));
+                o.raw(",\"batch\":").str(b).raw(",\"qc_n\":").int(qc as i64);
+                o.raw(",\"files\":")
+                    .int(c)
+                    .raw(",\"reason\":")
+                    .str(why)
+                    .raw("}");
+                sep = ",";
+            }
+        }
     }
 }
 
@@ -47,6 +101,8 @@ pub fn drift_text(
         }
         o.str(label);
     }
+    o.raw("],\"uncorrected\":[");
+    uncorrected(&mut o, &t, &cols, &d);
     o.raw("],\"factor\":[");
     for r in 0..t.len() {
         o.raw(if r > 0 { "," } else { "" })

@@ -272,6 +272,7 @@ impl Lc {
     /// The traces, the matrix and what was lost, for a run without mass spectra.
     pub(super) fn into_run(self) -> crate::traces::Run {
         crate::traces::Run {
+            masses: None,
             traces: self.traces,
             dad: self.dad,
             lost: self.lost,

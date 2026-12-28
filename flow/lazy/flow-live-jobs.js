@@ -301,20 +301,26 @@
   };
 
   /** tp.filter@2, tp.position, tp.network, tp.review, tp.pillars, tp.scheme (flow-web-tp.js `post`): a text made by the pool from the `.tp.mzfeat` of the tp.link they follow, kept like the MSn results under the key of the
-   * job; the second output of tp.scheme (`more`) is a second entry, `<key>-figure`, and a hit needs both */
+   * job; keep scheme outputs together so a partial or older entry is always recomputed */
   const tpPost = async (/** @type {any} */ x, /** @type {any} */ spec, /** @type {any} */ inst) => {
-    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), two = base(inst) === "tp.scheme" ? "figure" : "";
+    const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), scheme = base(inst) === "tp.scheme";
     const show = async (/** @type {any} */ r, /** @type {string} */ id) => { x.files.set(id, { id: inst.id, name: r.name, text: r.text }); await F.webMsn.keep(r.name, r.text); };
-    const hit = await recall(p, key, inst.id), more = hit && two ? await recall(p, `${key}-${two}`, inst.id) : null;
-    if (hit && (!two || more)) { await show(hit, inst.id); if (more) await show(more, `${inst.id}.${two}`); await x.call("cached", { job: j }); return {}; }
+    const publish = async (/** @type {any} */ r) => {
+      await show(r, inst.id);
+      if (!scheme) return;
+      for (const file of F.webTp.siblings(inst, r.bundle)) if (file.text) await show(file, inst.id + "." + file.port);
+    };
+    const hit = await recall(p, key, inst.id);
+    if (hit && (!scheme || (hit.text && hit.bundle?.figure && hit.bundle.evidence))) {
+      await publish(hit); await x.call("cached", { job: j }); return {};
+    }
     const t0 = performance.now();
     /** @type {any} */ let r = null;
     try { r = F.webTp ? await F.webTp.post({ x, p, dir: DIR }, inst) : null; } catch (e) { if (!(e && e.held)) { await x.call("started", { job: j }); await fail(x, spec, inst, e); } return {}; }
     if (!r) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     await x.call("started", { job: j });
     return detached(x, spec, inst, async () => {
-      await show(r, inst.id); await remember(p, key, r);
-      if (r.more) { await show(r.more, `${inst.id}.${r.more.port}`); await remember(p, `${key}-${r.more.port}`, r.more); }
+      await publish(r); await remember(p, key, r);
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
     });
   };

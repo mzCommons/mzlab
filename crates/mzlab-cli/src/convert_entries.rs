@@ -63,10 +63,12 @@ fn sample_ids(p: &Path, sel: Option<&[u32]>) -> Result<(Vec<Row>, Option<String>
             .filter(|(id, _, _, _)| keep.as_ref().is_none_or(|k| k.contains(id)))
             .collect();
         // empty = no scans and no chromatograms (an MRM sample has chromatograms only), and nothing lost: a damaged sample is not an empty acquisition
+        let facts = l.listing().samples;
         ids.into_iter()
             .map(|(id, c, scans, name)| {
                 let c = c as usize;
                 let empty = scans == 0
+                    && facts.get(c).and_then(|s| s.empty) != Some(false)
                     && l.chromatograms(c).is_ok_and(|v| v.is_empty())
                     && l.losses(c).is_ok_and(|x| !x.partial());
                 (id, empty, wiff, name)

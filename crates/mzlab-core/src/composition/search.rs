@@ -227,7 +227,7 @@ pub(super) fn find(o: &Opts, ion: &Ion, els: &Ranges, par: Option<&Formula>) -> 
             tol_da: ion.tol_da,
             mh,
             c: get("C").unwrap_or((0, (t / 12.0).floor() as i64)),
-            h: get("H").unwrap_or((0, (t / mh).floor() as i64 + 1)),
+            h: get("H").unwrap_or((0, ((t / mh).floor() as i64).saturating_add(1))),
             ranges: &ranges,
             masses: &masses,
         },

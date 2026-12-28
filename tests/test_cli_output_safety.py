@@ -39,6 +39,7 @@ CASES = {
     "table slots": "tablediff/a.mzfeat --id 1",
     "table card": "tablediff/a.mzfeat --id 1",
     "table kinetics": "tablediff/a.mzfeat --id 1",
+    "table qc": "tablediff/a.mzfeat",
     "table pair": "pair/pos.mzfeat pair/neg.mzfeat",
     "table polpair": "polpair/pos.mzfeat polpair/neg.mzfeat",
     "table diff": "tablediff/a.mzfeat tablediff/b.mzfeat",

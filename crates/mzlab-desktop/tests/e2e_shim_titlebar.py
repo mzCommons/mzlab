@@ -1,7 +1,7 @@
 """The header is the title bar, in Chromium without Tauri and without the engine: a press on any part of the header that is not a control (the free space of the tab strip and of the
 toolbar included, the first second after the start included) asks the window to drag, a press on a control, a menu or a window button does not, a double click zooms, and in full screen
 neither happens. On Windows the header also tells the app where its maximise button is, in physical pixels, plays back hover, press and click, asks for the system menu and dims while
-the window is not active (caption.js; the window of the app itself is checked on CI by e2e_smoke.py). Windows and macOS user agents, wide and narrow window. Dragging itself needs a real pointer in the real window (macOS, Windows): this checks what the header asks of the window. Run from the repository root:
+the window is not active (caption.js; the window of the app itself is checked on CI by e2e_smoke.py). On macOS it tells the app on which line its controls are (mac-lights.js). Windows and macOS user agents, wide and narrow window. Dragging itself needs a real pointer in the real window (macOS, Windows): this checks what the header asks of the window. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_titlebar.py"""
 import re, sys, threading
 from functools import partial
@@ -101,10 +101,50 @@ def caption(b, scale):
     ctx.close()
 
 
+def lights(b):
+    """mac-lights.js in a macOS page: the app is told the line of the header's controls, again when the header changes, and the header starts after the lights."""
+    ctx = b.new_context(user_agent=UA["mac"], viewport={"width": 1440, "height": 800}, reduced_motion="reduce")
+    told = """(() => { const f = window.__TAURI__.core.invoke; window.__LIGHTS = [];
+      window.__TAURI__.core.invoke = async (cmd, a) => { if (cmd === "mac_lights") { window.__LIGHTS.push(a.y); return 84 * 1440 / innerWidth; } return f(cmd, a); }; })();"""
+    for js in (FAKE, RECORD, NO_FULL, told, START): ctx.add_init_script(js)
+    ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
+    pg.goto(f"http://127.0.0.1:{PORT}/index.html")
+    pg.wait_for_function("!!(window.__LIGHTS && window.__LIGHTS.length) && !!document.getElementById('avvio-errore')", timeout=60000)
+    mid = "(s => { const h = document.querySelector('header').getBoundingClientRect(), r = document.querySelector(s).getBoundingClientRect(); return r.top + r.height / 2 - h.top; })('#sb-toggle')"
+    same = f"Math.abs(window.__LIGHTS.at(-1) - {mid}) < 0.6"
+    def follows():
+        lib.wait_for_js(pg, same); usual = pg.evaluate(mid)
+        assert 10 < usual < 40, usual
+        pg.evaluate("document.querySelector('header').style.paddingTop = '40px'"); lib.wait_for_js(pg, f"{mid} > {usual} + 15 && {same}")
+        pg.evaluate("document.querySelector('header').style.paddingTop = ''"); lib.wait_for_js(pg, same)
+        # larger text: another height of the controls
+        pg.evaluate("document.querySelector('#sb-toggle').style.height = '64px'"); lib.wait_for_js(pg, f"{mid} > {usual} + 5 && {same}")
+        pg.evaluate("document.querySelector('#sb-toggle').style.height = ''"); lib.wait_for_js(pg, same)
+    step("mac: the lights are asked onto the line of the controls, again when the header changes", follows)
+    def room():
+        left = "document.querySelector('#sb-toggle').getBoundingClientRect().left"
+        assert pg.evaluate(left) == 116, pg.evaluate(left)
+        # half the width: the page at a zoom of 200 %, where the lights take half the CSS pixels; twice the width: at 50 %
+        for width, want in ((720, 200), (2880, 74)):
+            pg.set_viewport_size({"width": width, "height": 800}); lib.wait_for_js(pg, f"{left} === {want}")
+        pg.set_viewport_size({"width": 1440, "height": 800}); lib.wait_for_js(pg, f"{left} === 116")
+    step("mac: the header starts after the lights at every zoom", room)
+    def still():
+        pg.wait_for_timeout(500); n = pg.evaluate("window.__LIGHTS.length"); pg.wait_for_timeout(700)
+        assert pg.evaluate("window.__LIGHTS.length") == n, "the app is told again and again with nothing changed"
+        pg.evaluate("document.documentElement.classList.add('desk-fs'); document.querySelector('header').style.paddingTop = '40px'"); pg.wait_for_timeout(300)
+        assert pg.evaluate("window.__LIGHTS.length") == n, "in full screen the lights are the system's"
+        pg.evaluate("document.documentElement.classList.remove('desk-fs')"); lib.wait_for_js(pg, f"window.__LIGHTS.length > {n} && {same}")
+    step("mac: nothing is asked while nothing changes nor in full screen, and again after it", still)
+    ctx.close()
+
+
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
         for scale in (1, 1.5, 2): caption(b, scale)
+        lights(b)
         for system, ua in UA.items():
             for width in (1440, 700):
                 # no cross-fade of the theme: the steps press that button too, and while it fades every press lands on <html>

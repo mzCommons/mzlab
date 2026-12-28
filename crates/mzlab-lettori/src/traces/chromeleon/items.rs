@@ -1,7 +1,7 @@
 //! The items of a Chromeleon sequence (docs/agenti/traces.md): its `.cmd` is a protocol-buffer message with the headers of the items (field 18) and then their bodies (field 19).
 //! A body names its item, and a sequence that keeps its history has the older versions of a body after the current one. Only the fields named here are read.
 use crate::traces::About;
-use std::collections::HashMap;
+use mzlab_core::sortc;
 
 /// An injection: its channels, and what the sequence says of it.
 #[derive(Default)]
@@ -11,7 +11,9 @@ pub(super) struct Injection {
     pub(super) channels: Vec<Channel>,
     /// The spectra of its diode arrays.
     pub(super) fields: Vec<Channel>,
-    /// Raw data of a kind that is not read (a mass spectrometer).
+    /// The `.raw` of its mass spectrometer.
+    pub(super) masses: Option<Channel>,
+    /// Raw data of a kind that is not read.
     pub(super) unread: Vec<String>,
     pub(super) about: About,
 }
@@ -119,15 +121,17 @@ const SPECTRA: u64 = 4;
 
 /// The headers of the items, each with the current version of its body.
 fn paired<'a>(heads: &[&'a [u8]], bodies: &[&'a [u8]]) -> Vec<(&'a [u8], &'a [u8])> {
-    let mut of = HashMap::new();
-    for body in bodies {
-        if let Some(id) = at(body, &[25]) {
-            of.entry(id).or_insert(*body);
-        }
-    }
+    let id = |body: &&'a [u8]| Some((at(body, &[25])?, *body));
+    let mut of: Vec<(&[u8], &'a [u8])> = bodies.iter().filter_map(id).collect();
+    // stable: of the versions of an item the first one stays first
+    sortc::slice_by_key(&mut of, |b| b.0);
+    let current = |id: &[u8]| {
+        let k = of.partition_point(|b| b.0 < id);
+        of.get(k).filter(|b| b.0 == id).map(|b| b.1)
+    };
     let same = heads.len() == bodies.len();
     let one = |(k, head): (usize, &&'a [u8])| {
-        let named = at(head, &[5]).and_then(|id| of.get(id).copied());
+        let named = at(head, &[5]).and_then(current);
         // without its name the body is the one in the same place
         let placed = || bodies.get(k).copied().filter(|_| same);
         Some((*head, named.or_else(placed)?))
@@ -170,6 +174,9 @@ pub(super) fn read(cmd: &[u8]) -> Vec<Injection> {
         match kind.as_str() {
             "Signal" => owner.channels.push(channel(body, raw, SIGNAL, 6)),
             "SpectralField" => owner.fields.push(channel(body, raw, SPECTRA, 7)),
+            "MSRawItem" if owner.masses.is_none() => {
+                owner.masses = Some(channel(body, raw, SIGNAL, 6));
+            }
             // a log, and what the program computed from the data
             "AuditTrail" | "CustomRawItem" => {}
             _ => {
@@ -181,7 +188,7 @@ pub(super) fn read(cmd: &[u8]) -> Vec<Injection> {
     for i in &mut out {
         // the detectors first; the file has no order of its own
         let key = |c: &Channel| (c.service(), c.name.clone());
-        i.channels.sort_by_key(key);
+        sortc::slice_by_key(&mut i.channels, key);
         let run = run.iter().filter(|r| !r.1.is_empty());
         i.about.fields.splice(
             0..0,
@@ -189,7 +196,7 @@ pub(super) fn read(cmd: &[u8]) -> Vec<Injection> {
         );
         i.about.model = (run_instrument(&i.about.fields)).filter(|m| !m.is_empty());
     }
-    out.sort_by(|a, b| {
+    sortc::slice_by(&mut out, |a, b| {
         let key = |i: &Injection| (i.about.acquired.is_none(), i.about.acquired.clone());
         key(a).cmp(&key(b))
     });

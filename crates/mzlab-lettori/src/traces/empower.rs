@@ -164,6 +164,7 @@ impl Arw {
             intensity: read.iter().map(|v| v[1]).collect(),
         };
         Run {
+            masses: None,
             traces: vec![trace],
             dad: None,
             lost,
@@ -195,6 +196,7 @@ impl Arw {
             return Err(refusal("the file holds no spectrum"));
         }
         Ok(Run {
+            masses: None,
             traces: Vec::new(),
             dad: Some(matrix(nm, rows)),
             lost,

@@ -10,8 +10,11 @@ a data file opened through the system starts the installed program with it (Wind
 update stays in the folder the user chose, as the only copy, a program that already owned `.raw` keeps it after install, update and uninstall, and the
 command that Windows lists for it removes the app without questions;
 on a Mac the signature covers the whole app (else a downloaded copy is called damaged). Not proved here: SmartScreen, the question of Gatekeeper, a PC without WebView2.
-It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run."""
+It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run.
+The check itself runs in a second process that writes to a file (`watch`): on Windows it hung three times, and the limit of the workflow step could not end it,
+so the whole log was lost. After --limit seconds the first process prints where the second one is, the programs started since and their windows, and ends."""
 import argparse
+import faulthandler
 import json
 import os
 import platform
@@ -113,13 +116,20 @@ def forget_folder() -> None:
         pass
 
 
+def uninstallers() -> list[str]:
+    """The copies of an NSIS uninstaller at work (`Un_A.exe`, `Un_B.exe`...)."""
+    out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace", timeout=60, check=True).stdout
+    return [name for line in out.splitlines() if (name := line.split('","')[0].strip('"')).lower().startswith("un_")]
+
+
 def uninstall(app: Path) -> None:
     if WIN:
-        # the command that winget runs. The uninstaller copies itself elsewhere and returns at once: wait for the program to go
+        # the command that winget runs. The uninstaller copies itself elsewhere and returns at once: wait for the copy to end. mzLab leaves the list of
+        # programs before the file types go back to their owners, so an empty list is not the end
         subprocess.run(listed("QuietUninstallString"), check=True, timeout=300)
         end = time.monotonic() + 60
-        while (app.exists() or listed("DisplayName")) and time.monotonic() < end:
-            time.sleep(1)
+        while (app.exists() or listed("DisplayName") or uninstallers()) and time.monotonic() < end:
+            time.sleep(0.5)
     elif MAC:
         shutil.rmtree(app.parents[2])
     else:
@@ -260,12 +270,49 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     return fails
 
 
+def programs(since: float) -> str:
+    """The programs started since then and the windows on the screen: a question nobody answers shows here."""
+    if not WIN:
+        cmd = ["ps", "-A", "-ww", "-o", "pid,ppid,stat,etime,args"]          # -ww: whole lines, else 80 characters without a terminal
+    else:
+        age = int(time.time() - since) + 5
+        cmd = ["powershell", "-NoProfile", "-Command", f"$t = (Get-Date).AddSeconds(-{age}); Get-CimInstance Win32_Process | Where-Object {{ $_.CreationDate -gt $t }} | "
+               "ForEach-Object { '{0} (parent {1}) {2:HH:mm:ss} {3} {4}' -f $_.ProcessId, $_.ParentProcessId, $_.CreationDate, $_.Name, $_.CommandLine }; "
+               "'windows:'; Get-Process | Where-Object MainWindowTitle | ForEach-Object { '{0} {1}: {2}' -f $_.Id, $_.Name, $_.MainWindowTitle }"]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=90).stdout
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"no list of programs: {e}"
+    return "\n".join(line[:300] for line in out.splitlines())
+
+
+def watch(cmd: list[str], limit: float) -> int:
+    """Runs the check and passes its lines on. One that is not over after `limit` s is told with all that is known and left behind: a process that
+    Windows cannot end must not hold this one, whose output is all that the job keeps."""
+    began = time.time()
+    fd, name = tempfile.mkstemp(prefix="mzlab-installer-check-", suffix=".log")
+    with os.fdopen(fd, "wb") as out, open(name, encoding="utf-8", errors="replace") as seen:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8"))
+        while (code := p.poll()) is None and time.time() - began < limit:
+            print(seen.read(), end="", flush=True)
+            time.sleep(0.2)
+        print(seen.read(), end="", flush=True)
+        if code is None:
+            print(f"FAIL: the installer check was not over after {limit:.0f} s. The last line above says the step, the stack where it waits. Programs since its start:\n{programs(began)}", flush=True)
+            p.kill()
+            print("installer check: FAILED", flush=True)
+            return 1
+    return code
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--installer", required=True, type=Path)
     ap.add_argument("--old", type=Path, help="installer of the version to update (default: the last release, downloaded)")
     ap.add_argument("--no-old", action="store_true", help="a first install only")
     ap.add_argument("--timeout", type=float, default=180)
+    ap.add_argument("--limit", type=float, default=600, help="seconds for the whole check, usually 25 (the step of desktop.yml has 15 minutes)")
+    ap.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)          # the second process
     ap.add_argument("--here", action="store_true", help="really install on this computer, outside CI")
     a = ap.parse_args()
     if not (os.environ.get("GITHUB_ACTIONS") or a.here):
@@ -274,6 +321,9 @@ def main() -> int:
     if not a.installer.is_file():
         print(f"not found: {a.installer}", file=sys.stderr)
         return 2
+    if not a.inside:
+        return watch([sys.executable, __file__, *sys.argv[1:], "--inside"], a.limit)
+    faulthandler.dump_traceback_later(max(a.limit - 5, 1))
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1500x1000x24", sys.executable, __file__, *sys.argv[1:]])
     # the webview's helper processes can still hold files when the folder goes (Windows): the check is decided by then
@@ -288,6 +338,7 @@ def main() -> int:
     for f in fails:
         print(f"FAIL: {f}", file=sys.stderr)
     print("installer check: " + ("FAILED" if fails else "ok"))
+    faulthandler.cancel_dump_traceback_later()
     return 1 if fails else 0
 
 

@@ -21,6 +21,7 @@ pub struct About {
     pub model: String,
     pub software: String,
     pub sample: String,
+    pub serial: String,
     /// ISO 8601.
     pub acquired: Option<String>,
     /// Kind, accession and name of each part of the instrument.
@@ -63,9 +64,13 @@ pub struct Part {
     pub rows: Vec<ScanEntry>,
     /// The spectra the file should have.
     pub declared: usize,
+    /// Why some of them are missing.
+    pub cause: &'static str,
     /// Column and row of each spectrum, from 1, when the format fixes them.
     pub pixels: Vec<(u32, u32)>,
     pub profile: bool,
+    /// The range of m/z each spectrum was measured over.
+    pub window: Option<(f64, f64)>,
     pub timed: bool,
     pub channels: Vec<Channel>,
     pub traces: Vec<Trace>,
@@ -95,8 +100,10 @@ impl Part {
             about: About::default(),
             rows: (0..n).map(row).collect(),
             declared: n,
+            cause: TRUNCATED,
             pixels: Vec::new(),
             profile: false,
+            window: None,
             timed: false,
             channels: Vec::new(),
             traces: Vec::new(),
@@ -313,7 +320,7 @@ impl Reader for PlainReader {
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let p = self.part(c)?;
-        let mut lost = Losses::of(p.declared, p.rows.len(), TRUNCATED);
+        let mut lost = Losses::of(p.declared, p.rows.len(), p.cause);
         if p.lost > 0 {
             (lost.traces, lost.cause) = (p.lost, TRUNCATED);
         }
@@ -437,6 +444,7 @@ impl Reader for PlainReader {
             software: ("mzLab".into(), env!("CARGO_PKG_VERSION").into()),
             instrument: Some(("MS:1000031".into(), model.trim().into())),
             acquired: a.acquired.clone(),
+            serial: Some(a.serial.clone()).filter(|s| !s.is_empty()),
             sources: files.iter().map(|f| f.name.clone()).collect(),
             source_sha1: files.into_iter().filter_map(|f| f.sha1).collect(),
             components: (a.components.iter())
@@ -459,6 +467,7 @@ impl Reader for PlainReader {
         SpectrumExtra {
             untimed: self.parts.get(c).is_some_and(|p| !p.timed),
             params: place.collect(),
+            window: self.parts.get(c).and_then(|p| p.window),
             ..SpectrumExtra::default()
         }
     }
