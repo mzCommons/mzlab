@@ -65,9 +65,12 @@ function markPairs(/** @type {Pannello[]} */ st) {
   let ord = 0; const idx = new Map(), tag = (/** @type {Pannello} */ a, /** @type {string} */ arrow, /** @type {number | null} */ num, /** @type {string} */ tip, /** @type {Pannello | null} */ target) => {
     const fo = a.type === "spec" && a.dda == null && (a.tab || E.tab) !== "ms2", t = document.createElement(fo || target ? "button" : "span"); t.className = fo ? "ppair fol" : "ppair"; t.append(...(arrow === "link" || arrow === "unlink" ? [linkGlyph(arrow === "unlink")] : [arrow]), ...(num != null ? [panelNumEl(num, true)] : [])); t.title = tip; t.setAttribute("aria-label", tip);
     if (fo || target) { /** @type {HTMLButtonElement} */ (t).type = "button"; t.classList.add("go"); } if (fo) { t.setAttribute("aria-haspopup", "menu"); t.onclick = (/** @type {MouseEvent} */ e) => { if (target) panelGo(target); followMenu(a, e); }; } else if (target) t.onclick = () => panelGo(target);
+    // the badge lights the cursor of its own panel with a class: a `:has()` rule on the header restyled every part of the panel at each readout written there
+    const own = () => a.el.classList.toggle("pair-own", t.matches(":hover,:focus-visible"));
+    for (const ev of ["pointerenter", "pointerleave", "focus", "blur"]) t.addEventListener(ev, own);
     (a.el.querySelector(".pnum") || a.el.firstChild).after(t);
   };
-  E.panels.forEach((/** @type {Pannello} */ q) => { q._mate = null; if (q.el) { delete q.el.dataset.pair; q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
+  E.panels.forEach((/** @type {Pannello} */ q) => { q._mate = null; if (q.el) { delete q.el.dataset.pair; q.el.classList.remove("pair-own"); q.el.querySelectorAll(".ppair").forEach((/** @type {Element} */ x) => x.remove()); } });
   st.forEach((/** @type {Pannello} */ sp) => {
     const src = sp.type === "spec" && sp.link ? st.find((/** @type {Pannello} */ q) => q.id === sp.link) : null;
     if (!src) { const s1 = sp.dda != null ? st.find((/** @type {Pannello} */ q) => q.id === sp.dda) : null; /* the MS2 panel of a DDA trio follows its Full Scan: same colour, its link chip */ if (s1) { sp.el.dataset.pair = s1.el.dataset.pair ||= "1"; tag(sp, "link", s1.num, I18N.t("dda.link.aria", { n: s1.num }), s1); sp._mate = s1; } else if (sp.type === "spec" && (sp.tab || E.tab) !== "ms2") tag(sp, "unlink", null, I18N.t("spec.follow.none.title"), null); return; }

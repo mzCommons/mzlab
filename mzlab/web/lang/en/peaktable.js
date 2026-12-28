@@ -113,6 +113,11 @@ I18N.add("en", {
   "img.wait": "Reading the image…",
   "img.tic": "Total ion current",
   "img.sum": "{what}: {n} pixels in {w} × {h}",
+  "img.size": ", {x} × {y} µm each",
+  "img.merged": "Neighbouring pixels are averaged: the image is over 2500 pixels long.",
+  "img.z": "Section",
+  "img.z.tip": "One section of the sample (position z)",
+  "img.raw": "Intensity before ÷ TIC",
   "img.noIon": "No signal.",
   "img.pixel": "x {x}, y {y} {unit}: {i}",
   "img.desc": "Image of {what} in {file}, {w} by {h} pixels, highest value {max}."

@@ -205,3 +205,67 @@ fn unambiguous_achiral_fallback_keeps_per_spectrum_fields_exact() {
         vec![("", "Epsilon", ""), (flat_key, "Epsilon", "CC")]
     );
 }
+
+fn scopes(r: &mzlab_lib::matchres::MatchResult) -> Vec<(&'static str, &'static str)> {
+    r.compounds
+        .iter()
+        .flat_map(|c| &c.spectra)
+        .map(|s| (s.scope.resolution, s.scope.basis))
+        .collect()
+}
+
+#[test]
+fn the_scope_follows_the_evidence_and_never_the_score() {
+    let set = LibSet::new(vec![open(&[
+        sp("iso", KEY_R, SMI_R, &IT_BEST),
+        sp("iso", KEY_S, SMI_S, &IT_THIRD),
+        sp("unkeyed", "", SMI_S, &IT_SECOND),
+    ])])
+    .unwrap();
+    let r = run(&set);
+    let scores: Vec<f64> = r.compounds[0].spectra.iter().map(|s| s.score).collect();
+    assert!(scores[0] > scores[1], "two scores, one scope: {scores:?}");
+    assert_eq!(
+        scopes(&r),
+        [
+            ("connectivity", "exact_ms2"),
+            ("connectivity", "exact_ms2"),
+            ("candidate", "exact_ms2")
+        ]
+    );
+    let v: Value = serde_json::from_str(&r.to_json()).unwrap();
+    let s = &v["compounds"][0]["spectra"][0];
+    assert_eq!(s["evidence_scope"]["stereochemistry"], "unconfirmed");
+    assert_eq!(s["inchikey"], KEY_R, "the reference keeps its full key");
+}
+
+#[test]
+fn a_nominal_window_and_a_predicted_spectrum_support_only_a_candidate() {
+    let entry = [sp("iso", KEY_R, SMI_R, &IT_BEST)];
+    let q = Query::new(200.1, 1, &MZ, &IT_BEST).unwrap();
+    let ask = |lib: Library<Vec<u8>>, tol: Tol| {
+        let set = LibSet::new(vec![lib]).unwrap();
+        let p = MatchParams::new(tol, FragTol::from(0.01), 1);
+        scopes(&match_query(&set, &q, &p).unwrap())
+    };
+    assert_eq!(
+        ask(open(&entry), Tol::Da(0.7)),
+        [("candidate", "nominal_ms2")]
+    );
+    assert_eq!(
+        ask(open(&entry), Tol::Da(0.002)),
+        [("connectivity", "exact_ms2")]
+    );
+    let o = BuildOpts {
+        declared: Declared {
+            kind: Some(Kind::InSilico),
+            ..Declared::default()
+        },
+        ..BuildOpts::default()
+    };
+    let (b, _) = build_in_memory(&entry, o).unwrap();
+    assert_eq!(
+        ask(Library::open(b, CACHE_BYTES).unwrap(), Tol::Ppm(10.0)),
+        [("candidate", "in_silico_ms2")]
+    );
+}

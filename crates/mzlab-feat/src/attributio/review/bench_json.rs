@@ -155,6 +155,7 @@ pub(super) fn alt_json(a: &Alt, best_ik1: Option<&str>) -> J {
         ("name", J::s(&a.name)),
         ("source", J::s(&a.source)),
         ("entry", J::os(&a.entry)),
+        ("inchikey", J::os(&a.inchikey)),
         ("ik1", J::os(&a.ik1)),
         ("smiles", J::os(&a.smiles)),
         ("score", J::on(a.score)),
