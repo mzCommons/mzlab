@@ -363,21 +363,6 @@ export function openSpectrumFigure(p, saveBlob, step) {
   }, saveBlob, captureSpectrum(p));
 }
 
-// Copy the SVG source as text, which vector editors accept on paste. Say so when the browser refuses.
-/** @param {HTMLDialogElement} d @param {HTMLButtonElement} copy @param {HTMLElement} output @param {Blob|undefined} blob */
-async function copySvg(d, copy, output, blob) {
-  if (!d.open || !blob || blob.type !== "image/svg+xml") return;
-  const shown = output.textContent;
-  try {
-    await navigator.clipboard.writeText(await blob.text());
-    output.textContent = t("copied");
-  } catch {
-    output.textContent = t("copyError");
-  }
-  copy.focus();
-  setTimeout(() => { if (d.open) output.textContent = shown; }, 3000);
-}
-
 /** @param {Awaited<ReturnType<typeof renderFigure>>} result @param {string} key */
 function sizeText(result, key) {
   const {width, height, dpi} = result, mm = (/** @type {number} */ px) => Math.round(px * 254 / dpi) / 10;
@@ -404,6 +389,27 @@ function printScale(scale, tiff) {
   if (tiff) scale.add(new Option(printDpi + " dpi", value, false, true));
 }
 
+/** @param {ReturnType<typeof figureDialog>} ui @param {() => Blob | undefined} current */
+function copyFeedback(ui, current) {
+  const { d, copy, output } = ui;
+  let dimensions = "", copyRequest = 0;
+  // Copy feedback belongs only to the latest attempt on the current preview.
+  copy.onclick = async event => {
+    event.preventDefault();
+    const blob = current();
+    if (!d.open || blob?.type !== "image/svg+xml") return;
+    const request = ++copyRequest;
+    const active = () => d.open && current() === blob && request === copyRequest;
+    let message = "copied";
+    try { await navigator.clipboard.writeText(await blob.text()); }
+    catch { message = "copyError"; }
+    if (!active()) return;
+    output.textContent = t(message);
+    setTimeout(() => { if (active()) output.textContent = dimensions; }, 3000);
+  };
+  return (/** @type {string} */ text) => { dimensions = text; output.textContent = text; };
+}
+
 /** @param {ReturnType<typeof figureDialog>} ui @param {ReturnType<typeof snapshotPanel>} snap
  * @param {ReturnType<typeof vectorRenderer>} encoder @param {ReturnType<typeof captureSpectrum>} source @param {boolean} vectorOnly */
 function previewController(ui, snap, encoder, source, vectorOnly) {
@@ -411,6 +417,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
   const probing = format && window.MZLAB_DESKTOP ? checkDesktopFormats(format, d) : null;
   let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
+  const showDimensions = copyFeedback(ui, () => current);
   function invalidate() {
     clearTimeout(timer); encoder.interrupt();
     version++;
@@ -463,7 +470,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
       img.alt = [t(shows), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
       paper.classList.toggle("alpha", bg.value === "transparent");
-      output.textContent = sizeText(result, sizes);
+      showDimensions(sizeText(result, sizes));
       save.disabled = false;
       copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
@@ -486,7 +493,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
 export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = false) {
   const snap = snapshotPanel(panel, labels);
   const ui = figureDialog(snap, !!source, vectorOnly && !!source);
-  const { d, save, copy, paper, scale, actual, output, note, format } = ui;
+  const { d, save, paper, scale, actual, note, format } = ui;
   const encoder = vectorRenderer(!!window.MZLAB_DESKTOP);
   const preview = previewController(ui, snap, encoder, source, vectorOnly);
   d.onchange = event => {
@@ -503,8 +510,6 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
     saveBlob(current, "figure." + (format?.value || "png"));
     d.close();
   };
-  // No type attribute: the dialog's one type=button is Save. The click must not submit the form, which would close it.
-  copy.onclick = event => { event.preventDefault(); copySvg(d, copy, output, preview.current); };
   d.onclose = () => {
     preview.invalidate();
     encoder.dispose(); snap.release();
