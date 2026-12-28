@@ -68,7 +68,7 @@ I18N.add("en", {
   "flow.tps.zone": "One part of the molecule, {p}",
   "flow.tps.open": "Not decided",
   "flow.tps.level": "Level 3",
-  "flow.tps.levelTip": "Tentative: only a standard can confirm the structure",
+  "flow.tps.levelTip": "Tentative: only a standard can confirm the structure. Stereochemistry is not told",
   "flow.tps.excluded": "{n} excluded",
   "flow.tps.excludedTip": "Less than 5% of the probability all together",
   "flow.tps.contrary": "“Where it changed” points to another part of the molecule",

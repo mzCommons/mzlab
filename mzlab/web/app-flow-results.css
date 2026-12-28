@@ -67,6 +67,9 @@
 .flow-one .flow-tps{margin-bottom:1.4rem!important}
 .flow-one .tp-said{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .9rem;margin:0;font-size:.875rem}
 .flow-one .tp-said span{color:var(--muted)}
+.flow-one .tp-possible{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(11rem,100%),1fr));gap:.5rem;margin:.4rem 0;padding:0;list-style:none}
+.flow-one .tp-possible li{display:grid;place-items:center;min-height:7rem;padding:.4rem;background:#fff;color:#222;border-radius:6px;overflow-wrap:anywhere}
+.flow-one .tp-possible svg{display:block;width:100%;height:7rem}
 .flow-one .tp-contrary{margin:0 0 .4rem;color:var(--flow-moved);font-size:.875rem}
 .flow-one .tp-grid{display:grid;grid-template:"figure side" auto "peaks side" 1fr/minmax(0,1.65fr) minmax(0,1fr);gap:.6rem 2rem;align-items:start}
 .flow-one .tp-grid>.flow-figure{grid-area:figure}

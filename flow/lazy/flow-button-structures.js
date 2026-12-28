@@ -31,22 +31,27 @@
     engine ||= (async () => {
       const w = new Worker(new URL("mzfinder/lazy/worker-flow-structures.js", G.QTOOLS.ctx.base), { type: "module" }), waits = new Map();
       let last = 0;
-      w.onerror = () => { engine = null; for (const { reject } of waits.values()) reject(Error("worker")); waits.clear(); };
-      w.onmessage = ({ data }) => { const { resolve, reject } = waits.get(data.id); waits.delete(data.id); if (data.error) reject(Error(data.error)); else resolve(data.text); };
+      /** A worker that broke is not asked again: the next request starts another one. */
+      const drop = () => { engine = null; w.terminate(); for (const { reject } of waits.values()) reject(Error("worker")); waits.clear(); };
+      w.onerror = drop;
+      w.onmessage = ({ data }) => { const { resolve, reject } = waits.get(data.id); waits.delete(data.id); if (!data.error) { resolve(data.text); return; } reject(Error(data.error)); if (!data.error.startsWith('{"error_key"')) drop(); };
       return text => new Promise((resolve, reject) => { waits.set(++last, { resolve, reject }); w.postMessage({ id: last, request: text }); });
     })();
     return (await engine)(request);
   }
 
-  /** The answer of the engine for a row, or null when there is nothing to ask: no structure of the parent, no formula, no MS2, or an ion that is not a protonated or deprotonated molecule.
+  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js) with the `structures` that still fit the formula when only the MS2 is missing; null for the parent.
    * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
-    if (r.tp === "parent" || !formula || !d.sites?.parent || !doc.ms2?.mz.length || doc.ms2.own === false || !plain(r.adduct)) return null;
+    if (r.tp === "parent") return null;
+    const never = !d.sites?.parent ? "parent" : !formula ? "formula" : !plain(r.adduct) ? "ion" : "", blind = !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
+    if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
-    const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
-    return said.answer === "none" || !said.spectra.product.length ? null : { said, positive, raw: [doc.ms2, parent] };
+    const parent = !blind && parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: blind ? [] : peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
+    if (said.answer === "none") return { why: said.reason };
+    return blind || !said.spectra.product.length ? { why: blind || "peaks", structures: said.structures } : { said, positive, raw: [doc.ms2, parent] };
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */

@@ -212,11 +212,16 @@
 
   /** The structures the product can have with its MS2, or the MS2 alone and where the molecule changed. What the two methods say of the place is shown once, unless they disagree. @param {any} at @param {any} r @param {any} d @param {any} doc */
   async function spectra(at, r, d, doc) {
-    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, found = await U.structures.answer(r, d, doc, parentDoc).catch(() => null);
-    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d));
-    if (found) at.structures.replaceWith(U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } }));
+    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, answer = await U.structures.answer(r, d, doc, parentDoc).catch((/** @type {any} */ error) => ({ why: "failed", error })), found = answer?.said ? answer : null;
+    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d)), held = at.structures.contains(document.activeElement);
+    const next = found ? U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } })
+      : answer && r.tp === "tp" ? U.reasons.part(answer, r, { copy, again: () => spectra(at, r, d, doc) }) : node("div");
+    at.structures.replaceWith(next);
+    at.structures = next;
+    if (held) { const to = next.querySelector(".flow-part>button") || next.querySelector("h3"); to.tabIndex = to.tagName === "H3" ? -1 : 0; to.focus(); }      // Try again went away with its answer
     at.zone(!found || contrary);
     if (!found) await fragments(at.fragments, r, d, doc, parentDoc);
+    else for (const e of at.library.parentElement.querySelectorAll(".flow-ms2")) e.remove();      // drawn while there was no answer
   }
 
   /** The figures that need the raw files. @param {any} at the places @param {any} r @param {any} d @param {any} m */
@@ -284,7 +289,7 @@
 
   /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
   async function open(from, rows, at, known) {
-    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-evidence.js", "flow-button-traces.js");
+    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js");
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
     const back = () => {

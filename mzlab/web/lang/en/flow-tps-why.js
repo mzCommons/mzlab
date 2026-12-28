@@ -1,0 +1,23 @@
+I18N.add("en", {
+  "flow.tps.why.parent": "The parent has no structure in this result",
+  "flow.tps.why.parentTip": "Give the molecule as a drawing or a SMILES, then run again",
+  "flow.tps.why.formula": "No formula for this signal",
+  "flow.tps.why.formulaTip": "The structures start from the formula of the product",
+  "flow.tps.why.ion": "Not available for {ion}",
+  "flow.tps.why.ionTip": "Only [M+H]+ and [M-H]- can be read",
+  "flow.tps.why.ms2": "No MS² spectrum",
+  "flow.tps.why.ms2Tip": "Only an MS² can tell the possible structures apart",
+  "flow.tps.why.shared": "The MS² is of another ion",
+  "flow.tps.why.sharedTip": "Another ion was isolated together with this one: its peaks prove nothing here",
+  "flow.tps.why.peaks": "The MS² has no usable peak",
+  "flow.tps.why.peaksTip": "Usable peaks are below the precursor and at least 1% of the highest",
+  "flow.tps.why.change": "No rule for this change of formula",
+  "flow.tps.why.changeTip": "The formula stays valid: the list of reactions does not hold this change",
+  "flow.tps.why.site": "No rule places this change on the parent",
+  "flow.tps.why.siteTip": "The formula stays valid: the reactions known for this change do not fit this parent",
+  "flow.tps.why.failed": "The calculation did not finish",
+  "flow.tps.why.failedTip": "Nothing is known yet about the structures: try again",
+  "flow.tps.why.busy": "Working…",
+  "flow.tps.why.possible": "Possible structures: {n}",
+  "flow.tps.why.possibleTip": "They fit the formula and the known reactions. Stereochemistry is not told"
+});
