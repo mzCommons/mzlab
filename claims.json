@@ -94,36 +94,6 @@
     ],
     "seen": 1798463208
   },
-  "INSILICO-TREE": {
-    "branch": "claude/project-thread-4x0bgf",
-    "checkout": "81817705758d441cbf56153f12086085",
-    "created": 1798462870,
-    "expires": 1798477270,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/flow_insilico_tests.rs",
-      "crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs",
-      "crates/mzlab-feat/src/chem/fragment_tree.rs",
-      "crates/mzlab-feat/src/chem/fragment_tree_tests.rs",
-      "crates/mzlab-feat/src/flow_insilico.rs",
-      "crates/mzlab-feat/src/flow_insilico_tests.rs",
-      "crates/mzlab-feat/src/steps/ident_spectra.rs",
-      "crates/mzlab-feat/src/steps/records.rs",
-      "docs/agenti/cli-passi.md",
-      "docs/agenti/insilico.md",
-      "docs/schemi/records-1.json",
-      "docs/schemi/steps-attributio-1.json",
-      "docs/schemi/tools-1.json",
-      "flow/lazy/flow-views-attributio.js",
-      "tests/data/assist/reg/fs_pos.jsonl",
-      "tests/data/assist/reg/fuori_tema.jsonl",
-      "tests/data/llm/demo/body.sha256",
-      "tests/flow_viste_tabui.js"
-    ],
-    "seen": 1798462870
-  },
   "INSTALLER-CHECK-LIMIT": {
     "branch": "claude/installer-check-limit-1798461705",
     "checkout": "a11a8edba27f4b7bb1011567d6707163",
