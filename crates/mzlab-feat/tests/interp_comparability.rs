@@ -5,7 +5,7 @@
 use mzlab_feat::interp::comparability::{
     assess_comparability, compare_pair, replicate_consensus, AbsenceCause, AcquiredSpectrum,
     Comparability, CompareParams, EnergyUnit, FragPeak, FragmentOutcome, Reason,
-    ReplicateConsensus, SpectrumMeta,
+    ReplicateConsensus, SpectrumMeta, COMPETING_ADDUCT_DELTAS,
 };
 
 fn meta(scan_id: &str, method: &str, unit: EnergyUnit, energy: Option<f64>) -> SpectrumMeta {
@@ -155,9 +155,8 @@ fn distinguishes_low_mass_cutoff_out_of_window_low_signal_missing_filtered_and_m
 
     let mut tp_mixed = tp_ok.clone();
     tp_mixed.meta.isolation_purity = Some(0.4);
-    let r_mixed = compare_pair(&parent, &tp_mixed, 15.9949, &params);
     assert!(matches!(
-        r_mixed.outcomes[2],
+        compare_pair(&parent, &tp_mixed, 15.9949, &params).outcomes[2],
         FragmentOutcome::Unobserved {
             cause: AbsenceCause::MixedPrecursor,
             ..
@@ -186,60 +185,209 @@ fn distinguishes_low_mass_cutoff_out_of_window_low_signal_missing_filtered_and_m
 }
 
 #[test]
-fn missing_metadata_is_unassessable_and_replicate_disagreement_is_preserved() {
+fn unknown_purity_and_nonfinite_metadata_never_establish_diagnostic_absence() {
     let params = CompareParams::default();
     let parent = AcquiredSpectrum {
         meta: meta("p1", "HCD", EnergyUnit::Nce, Some(30.0)),
         peaks: vec![peak(180.0, 50.0, Some(1), None)],
     };
-    let mut tp_unknown = meta("t_u", "", EnergyUnit::Unknown, None);
-    tp_unknown.min_rel_detectable = None;
-    let r_u = compare_pair(
+
+    let mut no_purity = meta("t_np", "HCD", EnergyUnit::Nce, Some(30.0));
+    no_purity.isolation_purity = None;
+    let r_np = compare_pair(
         &parent,
         &AcquiredSpectrum {
-            meta: tp_unknown,
+            meta: no_purity,
             peaks: vec![],
         },
         0.0,
         &params,
     );
-    assert!(matches!(r_u.comparability, Comparability::Unassessable(_)));
     assert!(matches!(
-        r_u.outcomes[0],
+        r_np.comparability,
+        Comparability::Unassessable(ref reasons) if reasons.contains(&Reason::MissingIsolationPurity)
+    ));
+    assert_eq!(r_np.counts.diagnostic_absent_peaks, 0);
+
+    let nan_energy = meta("t_ne", "HCD", EnergyUnit::Nce, Some(f64::NAN));
+    let r_ne = compare_pair(
+        &parent,
+        &AcquiredSpectrum {
+            meta: nan_energy,
+            peaks: vec![],
+        },
+        0.0,
+        &params,
+    );
+    assert!(matches!(
+        r_ne.comparability,
+        Comparability::Unassessable(ref reasons) if reasons.contains(&Reason::MissingEnergy)
+    ));
+    assert_eq!(r_ne.counts.diagnostic_absent_peaks, 0);
+
+    let mut nan_det = meta("t_nd", "HCD", EnergyUnit::Nce, Some(30.0));
+    nan_det.min_rel_detectable = Some(f64::INFINITY);
+    let r_nd = compare_pair(
+        &parent,
+        &AcquiredSpectrum {
+            meta: nan_det,
+            peaks: vec![],
+        },
+        0.0,
+        &params,
+    );
+    assert!(matches!(
+        r_nd.outcomes[0],
         FragmentOutcome::Unobserved {
-            cause: AbsenceCause::UnassessableAcquisition,
+            cause: AbsenceCause::UnknownDetectability,
             ..
         }
     ));
-    assert_eq!(
-        replicate_consensus(&[r_u], 0),
-        ReplicateConsensus::Unassessable
-    );
+    assert_eq!(r_nd.counts.diagnostic_absent_peaks, 0);
 
-    let r_obs = compare_pair(
+    let mut bad_range = meta("t_br", "HCD", EnergyUnit::Nce, Some(30.0));
+    bad_range.mz_low = Some(f64::NAN);
+    let r_br = compare_pair(
         &parent,
         &AcquiredSpectrum {
-            meta: meta("t_rep1", "HCD", EnergyUnit::Nce, Some(30.0)),
-            peaks: vec![peak(180.0001, 45.0, Some(1), None)],
-        },
-        0.0,
-        &params,
-    );
-    let r_abs = compare_pair(
-        &parent,
-        &AcquiredSpectrum {
-            meta: meta("t_rep2", "HCD", EnergyUnit::Nce, Some(30.0)),
+            meta: bad_range,
             peaks: vec![],
         },
         0.0,
         &params,
     );
-    assert_eq!(
-        replicate_consensus(&[r_obs, r_abs.clone()], 0),
-        ReplicateConsensus::Disagreement
+    assert!(matches!(
+        r_br.outcomes[0],
+        FragmentOutcome::Unobserved {
+            cause: AbsenceCause::UnknownDetectability,
+            ..
+        }
+    ));
+}
+
+fn hcd_pair(
+    parent_peaks: Vec<FragPeak>,
+    tp_scan: &str,
+    tp_peaks: Vec<FragPeak>,
+) -> mzlab_feat::interp::comparability::PairReport {
+    compare_pair(
+        &AcquiredSpectrum {
+            meta: meta("p1", "HCD", EnergyUnit::Nce, Some(30.0)),
+            peaks: parent_peaks,
+        },
+        &AcquiredSpectrum {
+            meta: meta(tp_scan, "HCD", EnergyUnit::Nce, Some(30.0)),
+            peaks: tp_peaks,
+        },
+        0.0,
+        &CompareParams::default(),
+    )
+}
+
+#[test]
+fn replicate_consensus_requires_distinct_comparable_scans() {
+    let params = CompareParams::default();
+    let order_a = vec![
+        peak(f64::NAN, 20.0, Some(1), None),
+        peak(180.0, 50.0, Some(1), None),
+        peak(220.0, 50.0, Some(1), None),
+    ];
+    let order_b = vec![
+        peak(220.0, 50.0, Some(1), None),
+        peak(180.0, 50.0, Some(1), None),
+    ];
+    let r1 = hcd_pair(
+        order_a.clone(),
+        "t_rep1",
+        vec![peak(220.0, 40.0, Some(1), None)],
+    );
+    let r1_dup = hcd_pair(
+        order_b.clone(),
+        "t_rep1",
+        vec![peak(220.0, 40.0, Some(1), None)],
     );
     assert_eq!(
-        replicate_consensus(&[r_abs], 0),
+        replicate_consensus(&[r1.clone()], 180.0, Some(1), &params),
+        ReplicateConsensus::Unassessable
+    );
+    assert_eq!(
+        replicate_consensus(&[r1.clone(), r1_dup], 180.0, Some(1), &params),
+        ReplicateConsensus::Unassessable
+    );
+    let r2 = hcd_pair(order_b, "t_rep2", vec![peak(220.0, 42.0, Some(1), None)]);
+    assert_eq!(
+        replicate_consensus(&[r1.clone(), r2.clone()], 180.0, Some(1), &params),
         ReplicateConsensus::ConsistentDiagnosticAbsent
     );
+    assert_eq!(
+        replicate_consensus(&[r1, r2], 220.0, Some(1), &params),
+        ReplicateConsensus::ConsistentObserved
+    );
+}
+
+#[test]
+fn replicate_consensus_ignores_incomparable_and_preserves_disagreement() {
+    let params = CompareParams::default();
+    let parent = vec![peak(180.0, 50.0, Some(1), None)];
+    let r_incomp = compare_pair(
+        &AcquiredSpectrum {
+            meta: meta("p1", "HCD", EnergyUnit::Nce, Some(30.0)),
+            peaks: parent.clone(),
+        },
+        &AcquiredSpectrum {
+            meta: meta("t_bad", "CID", EnergyUnit::Ev, Some(30.0)),
+            peaks: vec![peak(180.0, 60.0, Some(1), None)],
+        },
+        0.0,
+        &params,
+    );
+    assert_eq!(
+        replicate_consensus(&[r_incomp], 180.0, Some(1), &params),
+        ReplicateConsensus::Unassessable
+    );
+    let r_abs = hcd_pair(parent.clone(), "t_abs", vec![]);
+    let r_obs = hcd_pair(parent, "t_obs", vec![peak(180.0001, 45.0, Some(1), None)]);
+    assert_eq!(
+        replicate_consensus(&[r_abs, r_obs], 180.0, Some(1), &params),
+        ReplicateConsensus::Disagreement
+    );
+}
+
+#[test]
+fn charge_aware_shifts_and_competing_adduct_explanations() {
+    let params = CompareParams::default();
+    let mut p_meta = meta("p2", "HCD", EnergyUnit::Nce, Some(30.0));
+    p_meta.precursor_charge = Some(2);
+    let mut t_meta = meta("t2", "HCD", EnergyUnit::Nce, Some(30.0));
+    t_meta.precursor_charge = Some(2);
+
+    // z=2 fragment at 150.0 with +15.9949 Da oxidation shifts by +7.99745 m/z.
+    let parent = AcquiredSpectrum {
+        meta: p_meta,
+        peaks: vec![
+            peak(150.0, 60.0, Some(2), None),
+            peak(180.0, 50.0, Some(1), None),
+        ],
+    };
+    let tp = AcquiredSpectrum {
+        meta: t_meta,
+        peaks: vec![
+            peak(150.0 + 15.9949 / 2.0, 55.0, Some(2), None),
+            // Competing Na/H adduct swap explanation for peak at 180.0 (z=1).
+            peak(180.0 + COMPETING_ADDUCT_DELTAS[0], 45.0, Some(1), None),
+        ],
+    };
+    let rep = compare_pair(&parent, &tp, 15.9949, &params);
+    assert!(matches!(
+        rep.outcomes[0],
+        FragmentOutcome::Shifted { delta_mz, .. } if (delta_mz - 15.9949 / 2.0).abs() < 1e-6
+    ));
+    assert!(matches!(
+        rep.outcomes[1],
+        FragmentOutcome::Unobserved {
+            cause: AbsenceCause::CompetingExplanation,
+            ..
+        }
+    ));
+    assert_eq!(rep.counts.diagnostic_absent_peaks, 0);
 }
