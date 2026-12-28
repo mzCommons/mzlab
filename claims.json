@@ -266,38 +266,6 @@
     ],
     "seen": 1798465843
   },
-  "READERS-DAMAGED-OUT-OF-INDEX": {
-    "branch": "claude/losses-out-of-index",
-    "created": 1798465209,
-    "expires": 1798479609,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session.rs",
-      "crates/mzlab-lettori/tests/bruker_baf.rs",
-      "crates/mzlab-lettori/tests/bruker_damaged.rs",
-      "crates/mzlab-lettori/tests/bruker_flex.rs",
-      "crates/mzlab-lettori/tests/bruker_flex_containers.rs",
-      "crates/mzlab-lettori/tests/bruker_yep.rs",
-      "crates/mzlab-lettori/tests/leco.rs",
-      "crates/mzlab-lettori/tests/mbi.rs",
-      "crates/mzlab-lettori/tests/shared/via_session.rs",
-      "crates/mzlab-lettori/tests/shimadzu_ittof.rs",
-      "crates/mzlab-lettori/tests/shimadzu_pda.rs",
-      "crates/mzlab-lettori/tests/shimadzu_qtof.rs",
-      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
-      "crates/mzlab-lettori/tests/sms.rs",
-      "crates/mzlab-lettori/tests/uimf.rs",
-      "crates/mzlab-lettori/tests/xms.rs",
-      "crates/mzlab-wasm/src/external.rs",
-      "crates/mzlab-wasm/src/external/js.rs",
-      "mzlab/web/lang/contesto/conv.json",
-      "mzlab/web/lang/en/conv.js"
-    ],
-    "seen": 1798465209
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
