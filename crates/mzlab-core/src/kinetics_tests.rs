@@ -235,7 +235,10 @@ fn the_rows_of_the_grid_have_the_bits_of_one_row_at_a_time() {
         for clamp0 in [false, true] {
             let (mut wk, mut e, mut w) = (Work::default(), Vec::new(), Vec::new());
             grid.rows(&y, clamp0, &mut wk);
-            assert_eq!((wk.scale.len(), wk.sse.len()), (grid.ks.len(), grid.ks.len()));
+            assert_eq!(
+                (wk.scale.len(), wk.sse.len()),
+                (grid.ks.len(), grid.ks.len())
+            );
             for (i, &k) in grid.ks.iter().enumerate() {
                 e.clear();
                 e.extend(t.iter().map(|x| libm::exp(-k * x)));
