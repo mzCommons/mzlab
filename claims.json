@@ -67,6 +67,7 @@
   },
   "RUN-FOLDER-FOREIGN-FILE": {
     "branch": "claude/run-folder-foreign-file-9100",
+    "checkout": "906db0df7c41484c8682b88b7bbab937",
     "created": 1798452879,
     "expires": 1798474479,
     "lease": 21600,
