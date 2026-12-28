@@ -10,7 +10,7 @@ html.print-panels #dpanels>:not(.pnl){display:none!important}
 html.print-panels .pnl{order:var(--print-i,0);zoom:var(--print-k,1);width:var(--print-pw)!important;height:var(--print-ph)!important;position:relative!important;left:auto!important;top:auto!important;margin:20px 0 0!important;border-color:transparent!important;box-shadow:none!important;background:none!important;animation:none!important;transition:none!important;flex:none;transform:none!important;translate:none!important;scale:none!important;break-inside:avoid}
 html.print-panels.print-flip .pnl canvas{filter:invert(1) hue-rotate(180deg)}
 html.print-panels .pnl .hd{height:var(--print-h)!important;box-sizing:border-box}
-html.print-panels .pnl .hd>*,html.print-panels .pnl :is(.cl,.pgrip,.arrange-grip,.hmore){display:none!important}
+html.print-panels .pnl .hd>*,html.print-panels .pnl :is(.cl,.tic-ion,.pgrip,.arrange-grip,.hmore){display:none!important}
 html.print-panels .pnl::before,html.print-panels .pnl::after{display:none!important}
 html.print-panels .pnl .hd::before{content:attr(data-print);font-weight:600;font-size:16px}
 }

@@ -56,10 +56,13 @@ export function segnala(/** @type {string} */ funzione, /** @type {HTMLElement |
     close.type = "button";
     close.textContent = "×";
     close.setAttribute("aria-label", t("cap.browser.close"));
-    close.onclick = () => close.parentElement?.remove();
+    close.onclick = () => { close.parentElement?.remove(); document.documentElement.style.removeProperty("--note-h"); };
     live.append(document.createElement("div"), close);
     const header = document.querySelector("body > header");
     if (header) header.after(live); else document.body.prepend(live);
+    // The side bar is as tall as the window: it gives this line its room, or its last button ends below the window.
+    const box = live, root = document.documentElement.style;
+    if (typeof FRAME !== "undefined") FRAME.ro(box, () => { if (box.offsetHeight) root.setProperty("--note-h", box.offsetHeight + 8 + "px"); });
   }
   // Dismissal removes the visible lines only. A later notice must not replay them.
   const item = document.createElement("div");

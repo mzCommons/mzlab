@@ -91,7 +91,8 @@ try:
             pg.keyboard.press("Shift+Tab")
             assert pg.evaluate(f"document.activeElement === {trigger}")
             pg.keyboard.press("Enter")
-            assert pg.evaluate(f"!{popup}.hidden")
+            pg.evaluate(f"fitHd(E.panels.find(p=>p.id=={cid}))")      # a late part of the header fits it again: the focus and the open menu stay
+            assert pg.evaluate(f"!{popup}.hidden && document.activeElement === {trigger}")
             pg.keyboard.press("Shift+Tab")
             assert pg.evaluate(f"{popup}.hidden && document.activeElement !== {trigger}")
             pg.set_viewport_size({"width": 1680, "height": 900}); settle(pg)
