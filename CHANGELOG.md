@@ -6,13 +6,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
-### Added
-- **One file out of a public .zip**: in "Open link", "Look inside" lists the files of an archive, and only the ones you tick are downloaded. In the CLI: `file fetch LINK --in FILE.zip`.
-- "Open link" with a USI opens the file at its scan.
-- An address of the site with `?open=` and a code (`?open=PXD000001`) opens the "Open link" window with the code in the field.
-- Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
-- **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
-
 ### Changed
 - "Go to scan" in the search box shows an MS2 scan in the MS2 panel, beside its Full Scan.
 
@@ -21,6 +14,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
+
+### Added
+- **One file out of a public .zip**: in "Open link", "Look inside" lists the files of an archive, and only the ones you tick are downloaded. In the CLI: `file fetch LINK --in FILE.zip`.
+- "Open link" with a USI opens the file at its scan.
+- An address of the site with `?open=` and a code (`?open=PXD000001`) opens the "Open link" window with the code in the field.
+- Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
+- **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 
 ## [1.4.0] - 2026-12-28
 
