@@ -194,6 +194,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/first-paint-warm",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798464009,
     "expires": 1798467609,
     "lease": 3600,
