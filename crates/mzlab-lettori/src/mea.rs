@@ -8,8 +8,8 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-#[path = "mea_gz.rs"]
+// the page gunzips it itself, as an mzXML.gz: only the app and the CLI carry this reader
+#[cfg(feature = "tutte")]
 pub mod gz;
 
 const EXTENSION: &str = ".mea";

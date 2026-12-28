@@ -10,7 +10,7 @@
 | GAML and AnIML | `.gaml`, `.animl` with mass spectra, chromatograms or a diode array | directly |
 | mzDB | `.mzdb` | directly |
 | Text spectra | `.mgf`, `.ms1`, `.ms2`, `.dta`, `.pkl`, two-column `.xy` or `.txt` | Open files directly, not folders. ZIP without a recognized run accepts MGF, MS1, MS2 and PKL. Separate DTA spectra with `=== "sample.dta" ===`, not blank lines. |
-| G.A.S. GC-IMS | `.mea` of the FlavourSpec: chromatograms only, since the instrument measures no mass | directly |
+| G.A.S. GC-IMS | `.mea`, `.mea.gz` of the FlavourSpec: chromatograms only, since the instrument measures no mass | directly |
 | Shimadzu Axima (MALDI) | the `.run`, `.raw` and `.cal` of a spectrum | open the three files together, or their folder |
 | Thermo | `.raw` | directly, in the site and in the app |
 | Thermo isotope-ratio instruments | `.dxf`, `.cf`, `.did`, `.caf` and `.scn` files of Isodat: one trace for each collector, with the peak table and the delta values of Isodat in the Method view | reader module, fetched when needed |
@@ -41,7 +41,7 @@
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection, with its mass spectra when the backup holds the Thermo `.raw`), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
-mzLab does not read SCIEX `.wiff2` or Shimadzu `.lcdx`. Export those to mzML with the instrument software.
+mzLab does not read SCIEX `.wiff2` or Shimadzu `.lcdx`. Export those to mzML with the instrument software. A `.HITS` of an atom probe holds no masses: save the run as `.RHIT` or `.epos`.
 
 A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example) or a file of another program (an `.mgf`, an `.h5`), mzLab reads the run, not that file.
 

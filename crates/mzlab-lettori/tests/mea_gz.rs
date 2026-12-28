@@ -1,4 +1,4 @@
-//! Isolated `.mea.gz` reader tests (`#8694`): byte-for-byte mzML parity with plain `.mea`, cut-stream handling, and non-MEA gzip refusal. Synthetic invented values only.
+//! `.mea.gz` (invented values): the registry opens it as its `.mea`, byte for byte; a cut one says what is missing; another gzip is refused.
 #![cfg(feature = "tutte")]
 
 #[path = "shared/reader_text.rs"]
@@ -54,6 +54,16 @@ fn mea_gz_produces_same_mzml_bytes_as_plain_mea() {
     assert_eq!(mzml(&mut *gz), mzml(&mut *plain));
     let loss = gz.losses(0).unwrap();
     assert_eq!((loss.lost(), loss.traces, loss.cause), (0, 0, ""));
+}
+
+#[test]
+fn the_registry_opens_it() {
+    let read = |name: &str, bytes| mzlab_lettori::open(fileset(name, bytes), &Limits::desktop());
+    let mut gz = read("lab/Run.MEA.GZ", gzip(&mea())).unwrap();
+    let mut plain = read("lab/Run.MEA", mea()).unwrap();
+    assert_eq!(mzml(&mut *gz), mzml(&mut *plain));
+    let e = read("run.mea.gz", gzip(b"other text")).err().unwrap();
+    assert_eq!(e.key, "err.file.notAccepted");
 }
 
 #[test]

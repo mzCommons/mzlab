@@ -156,16 +156,21 @@ fn file_associations_in_tauri_conf_match_the_registry() {
 fn mzxml_wiff_and_mzml_gz_files_are_taken_but_not_other_gz() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
-    for n in ["a.mzXML", "b.wiff", "c.mzML.gz", "d.txt.gz"] {
+    for n in ["a.mzXML", "b.wiff", "c.mzML.gz", "e.mea.gz", "d.txt.gz"] {
         std::fs::write(d.join(n), b"x").unwrap();
     }
-    let args: Vec<String> = ["a.mzXML", "b.wiff", "c.mzML.gz"]
+    let args: Vec<String> = ["a.mzXML", "b.wiff", "c.mzML.gz", "e.mea.gz"]
         .iter()
         .map(|x| x.to_string())
         .collect();
     assert_eq!(
         paths_from_args(&args, Some(d)),
-        vec![d.join("a.mzXML"), d.join("b.wiff"), d.join("c.mzML.gz")]
+        vec![
+            d.join("a.mzXML"),
+            d.join("b.wiff"),
+            d.join("c.mzML.gz"),
+            d.join("e.mea.gz")
+        ]
     );
 }
 

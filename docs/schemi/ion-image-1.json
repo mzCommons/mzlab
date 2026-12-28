@@ -107,7 +107,7 @@
         "x",
         "y"
       ],
-      "description": "only when the file states it (imzML): width and height of a pixel in micrometres; a step of n is n pixels",
+      "description": "only when the file gives it (imzML, Bruker): width and height of a pixel in micrometres; a step of n is n pixels",
       "properties": {
         "x": {
           "type": "number",

@@ -3,7 +3,9 @@
 //! their bytes: a CSV with PubChemLite columns, a `screen/1` text (the structures of its hits) or the catalogue of an `insilico/1` package, whose mass-range pieces are
 //! read only where a query's `db_ppm` window overlaps them (`pieces_needed` says which, the caller hands each one over inflated).
 
-use crate::attributio::ms2_engine::insilico::{rank_ion, read_candidates, Candidate, InSilicoOpts};
+use crate::attributio::ms2_engine::insilico::{
+    rank_ion, read_candidates, Candidate, InSilicoOpts, PeakFragment,
+};
 use crate::flow_ms2::num;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, round, Out, Value};
@@ -231,14 +233,18 @@ fn adduct(params: &[(String, Value)]) -> String {
 }
 
 fn opts(algorithm: &str, params: &[(String, Value)]) -> InSilicoOpts {
+    let on = |key: &str| {
+        params
+            .iter()
+            .any(|(k, v)| k == key && v.bool() == Some(true))
+    };
     InSilicoOpts {
         db_ppm: num(params, "db_ppm"),
         frag_ppm: num(params, "frag_ppm"),
         max_bonds: num(params, "max_bonds").max(1.0) as usize,
         top: num(params, "top").max(1.0) as usize,
-        terms: params
-            .iter()
-            .any(|(k, v)| k == "score_terms" && v.bool() == Some(true)),
+        terms: on("score_terms"),
+        fragments: on("fragments"),
         tree_depth: (algorithm == TREE).then_some(TREE_DEPTH),
     }
 }
@@ -286,6 +292,20 @@ fn write_candidate(s: &mut Out, c: &Candidate, ion: Option<&str>) {
             s.raw(",").str(key).raw(":").int(i64::from(n));
         }
     }
+}
+
+/// The keys are those of the fragments of `formulas/1`.
+fn write_fragments(s: &mut Out, list: &[PeakFragment]) {
+    s.raw(",\"fragments\":[");
+    for (k, f) in list.iter().enumerate() {
+        s.raw(if k > 0 { "," } else { "" });
+        s.raw("{\"mz\":").num(round(f.mz, 5));
+        s.raw(",\"formula\":").str(&f.formula);
+        s.raw(",\"mz_th\":").num(round(f.mz_th, 5));
+        s.raw(",\"ppm\":").num(round(f.ppm, 3));
+        s.raw(",\"loss\":").str(&f.loss).raw("}");
+    }
+    s.raw("]");
 }
 
 /// The text of the `candidates` file: queries in file order, each query's candidates best score first, at most `top` of them. `suspects` is a CSV, a `screen/1` text or
@@ -355,6 +375,9 @@ pub fn insilico_text(
             }
             s.raw(",\"shared\":").int(h.explained.len() as i64);
             s.raw(",\"explained\":").rounded(&h.explained, 4);
+            if let Some(list) = &h.fragments {
+                write_fragments(&mut s, list);
+            }
             s.raw(",\"mass_ppm\":").num(round(h.mass_ppm, 3));
             s.raw(",\"precursor_delta\":0,\"source\":\"insilico\",\"algorithm\":")
                 .str(algorithm)
