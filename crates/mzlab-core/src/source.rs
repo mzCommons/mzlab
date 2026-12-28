@@ -117,6 +117,8 @@ pub struct SpectrumPoints {
     pub mob: Vec<f64>,
     /// `k0` (V·s/cm²) or `ms`.
     pub unit: &'static str,
+    /// The CCS calibration of the run, for a drift time.
+    pub curve: Option<crate::ccs::Curve>,
 }
 
 fn points_of(mz: Vec<f64>, y: Vec<f64>, m: crate::mzml::Mobility) -> Option<SpectrumPoints> {
@@ -126,7 +128,13 @@ fn points_of(mz: Vec<f64>, y: Vec<f64>, m: crate::mzml::Mobility) -> Option<Spec
         (_, Some((v, unit))) => (vec![v], unit),
         _ => return None,
     };
-    Some(SpectrumPoints { mz, y, mob, unit })
+    Some(SpectrumPoints {
+        mz,
+        y,
+        mob,
+        unit,
+        curve: None,
+    })
 }
 
 /// The points of scan `k` of a reader that keeps them (`SpectrumExtra::frame`), else those of the scan with the one mobility its row `sc` has.
@@ -146,6 +154,7 @@ pub(crate) fn frame_points(l: &mut dyn Reader, c: usize, k: usize) -> Result<Spe
             mz: s.mz,
             mob: Vec::new(),
             unit: "",
+            curve: None,
         });
     };
     let unit = f.unit();
@@ -154,6 +163,7 @@ pub(crate) fn frame_points(l: &mut dyn Reader, c: usize, k: usize) -> Result<Spe
         y: f.intensity.wide(),
         mob: f.mobility.wide(),
         unit,
+        curve: f.curve,
     })
 }
 
