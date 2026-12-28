@@ -18,6 +18,7 @@
   },
   "FLOW-NAME-PARITY": {
     "branch": "codex/name-parity-9113",
+    "checkout": "97b3a303a6df4187b2526c5d6f8c3641",
     "created": 1798476606,
     "expires": 1798491006,
     "lease": 14400,
