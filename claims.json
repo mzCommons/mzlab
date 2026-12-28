@@ -45,6 +45,7 @@
   },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
+    "checkout": "931856d684ce49148b22daa30ced0362",
     "created": 1798469923,
     "expires": 1798498723,
     "lease": 28800,
