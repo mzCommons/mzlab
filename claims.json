@@ -143,6 +143,7 @@
   },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-emu1f1",
+    "checkout": "eb6d4cc1a7f94df29bb48be3dbafef6e",
     "created": 1798459974,
     "expires": 1798470774,
     "lease": 10800,
