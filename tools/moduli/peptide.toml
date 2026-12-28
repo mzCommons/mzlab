@@ -1,6 +1,6 @@
 uscita = "wasm-feat/peptide"
 pacchetto = "mzlab-peptide-wasm"
-chiavi = { peptide = 42 }
+chiavi = { peptide = 39 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 245760

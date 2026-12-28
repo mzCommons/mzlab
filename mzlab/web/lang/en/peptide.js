@@ -1,7 +1,7 @@
 I18N.add("en", {
   "pep.title": "Peptide",
   "pep.seq": "Peptide",
-  "pep.seq.tip": "Residues with modifications in brackets (ProForma): PEPT[Phospho]IDEK, [Acetyl]-SAGK, M[+15.995]. An unknown site: [Phospho]?SAGTEK",
+  "pep.seq.tip": "Residues, modifications in brackets: PEPT[Phospho]IDEK, [Acetyl]-SAGK, M[+15.995]",
   "pep.z": "Charge",
   "pep.way": "Fragmentation",
   "pep.way.cid": "CID (b, y)",
