@@ -129,5 +129,17 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
+  },
+  "UPDATE-NOTICE-FOCUS": {
+    "branch": "codex/9002-update-notice-focus",
+    "created": 1798452156,
+    "expires": 1798466556,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/aggiorna.js",
+      "tests_e2e/e2e_aggiorna.py"
+    ],
+    "seen": 1798452156
   }
 }
