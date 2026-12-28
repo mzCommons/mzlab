@@ -1,4 +1,15 @@
 {
+  "DATA-DDA-CLOSE": {
+    "branch": "codex/dda-close-9047",
+    "created": 1798439184,
+    "expires": 1798453584,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/pannelli.js"
+    ],
+    "seen": 1798439184
+  },
   "FEAT-WASM-SIZE": {
     "branch": "codex/centroid-worker-9035",
     "checkout": "cf44b105427a4418b452f6e3679ab6ec",
