@@ -27,3 +27,12 @@ def test_a_known_difference_must_be_exact():
     assert tool.judge(*variants, 1, TEXT.format(CHROMATOGRAMS.format(3), 1))[0] == "DIFFERENT"
     assert tool.judge("tsq_v63", "traces", 1, TEXT.format(CHROMATOGRAMS.format(3), 0)) == ("DIFFERENT", CHROMATOGRAMS.format(3))
     assert tool.judge(*variants, 2, "")[0] == "DIFFERENT"
+
+
+def test_a_refused_file_must_fail_with_the_error_it_is_known_for():
+    said = "error converting /data/lcq_v17.raw: Thermo RAW file reports IsError: /data/lcq_v17.raw"
+    assert tool.refused("lcq_v17", [said, said])
+    # one pass with another error, no pass at all, a file that msconvert should open
+    assert not tool.refused("lcq_v17", [said, "wine: out of memory"])
+    assert not tool.refused("lcq_v17", [])
+    assert not tool.refused("tsq_v63", [said, said])

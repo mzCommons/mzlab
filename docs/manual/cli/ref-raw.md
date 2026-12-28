@@ -144,7 +144,7 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 | `--rt` | string | min: A,B or A |
 | `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
@@ -152,7 +152,7 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | type |
+| `--scan-type` | string | scan-type |
 
 Output: JSON, schema `raw-xic/1`.
 
@@ -177,12 +177,12 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--rt` | string | min: A,B or A |
 | `--side` | string | side width, min |
 | `--gap` | string | side gap, min |
-| `--bin` | string | nominal or 0.1 |
+| `--bin` | string | bin |
 | `--mz-range` | string | m/z range |
 | `--top` | string | by net, 0 all |
 | `--channel` | string | id |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
@@ -221,10 +221,10 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 | `--ppm` | string | ppm |
 | `--ce` | string | CE, eV |
 | `--top` | string | by net, 0 all |
-| `--bin` | string | nominal or 0.1 |
+| `--bin` | string | bin |
 | `--da` | string | Da |
 | `--set` | set | NAME=VALUE |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
@@ -255,7 +255,7 @@ mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--samp
 | `--mz` | string | m/z |
 | `--ppm` | string | ppm |
 | `--tol` | string | 10ppm or 0.2da |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -283,7 +283,7 @@ mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-
 | `--md` | string | mass defect LO-HI |
 | `--mz` | string | m/z |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
@@ -314,9 +314,9 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
-| `--bin` | string | nominal or 0.1 |
+| `--bin` | string | bin |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--dry-run` | bool | check only |
@@ -348,7 +348,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 | `--list` | path | list |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | rows (50) |
@@ -378,13 +378,13 @@ mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|he
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
-| `--quantity` | area\|height | area or height |
+| `--quantity` | area\|height | quantity |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--dry-run` | bool | check only |
 | `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |

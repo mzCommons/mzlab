@@ -21,7 +21,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--ref` | string | ref columns |
 | `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
-| `--quantity` | area\|height | area or height |
+| `--quantity` | area\|height | quantity |
 | `--factor` | string | ratio threshold |
 | `--pseudocount` | string | rule or number |
 | `--index` | list | .mzidx folder |

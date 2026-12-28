@@ -190,6 +190,36 @@ const DATA_KEYS: &[&str] = &[
     "err.flow.review.user_decision",
 ];
 
+/// The input keys of `chem_code`.
+const CHEM_INPUT_KEYS: &[&str] = &[
+    "error.label.request",
+    "error.anal.request",
+    "error.check.request",
+    "error.check.molfile",
+    "error.cip.request",
+    "error.cip.molfile",
+    "error.descr.request",
+    "error.descr.molfile",
+    "error.open.request",
+    "error.fragAtoms.request",
+    "error.hilite.request",
+    "error.hilite.molfile",
+    "error.link.request",
+    "error.sel.request",
+    "error.sdf.molfile",
+    "error.grafo.molfile",
+    "error.grafo.mech.request",
+    "error.tpStructures.request",
+    "error.sub.db",
+    "error.sub.column",
+    "err.search.request",
+    "err.mol.draw.db",
+    "err.mol.draw.molfile",
+    "err.mol.draw.request",
+    "error.fukui.request",
+    "error.fukui.parse",
+];
+
 /// The chemistry keys that are not usage, one rule: content that cannot be read (a request, a molfile, a structure list) is input (4); a valid
 /// request the chemistry cannot satisfy, or one over a size limit (`*.tooBig`, `error.sub.dbSize`), is data (1); formula, adduct and SMILES
 /// syntax of an argument or option falls through to usage (2).
@@ -236,34 +266,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.fukui.protonation",
         "error.fukui.stereo",
         "error.fukui.shape",
-    ];
-    const CHEM_INPUT_KEYS: &[&str] = &[
-        "error.label.request",
-        "error.anal.request",
-        "error.check.request",
-        "error.check.molfile",
-        "error.cip.request",
-        "error.cip.molfile",
-        "error.descr.request",
-        "error.descr.molfile",
-        "error.open.request",
-        "error.fragAtoms.request",
-        "error.hilite.request",
-        "error.hilite.molfile",
-        "error.link.request",
-        "error.sel.request",
-        "error.sdf.molfile",
-        "error.grafo.molfile",
-        "error.grafo.mech.request",
-        "error.tpStructures.request",
-        "error.sub.db",
-        "error.sub.column",
-        "err.search.request",
-        "err.mol.draw.db",
-        "err.mol.draw.molfile",
-        "err.mol.draw.request",
-        "error.fukui.request",
-        "error.fukui.parse",
+        "error.fukui.volume",
     ];
     if CHEM_DATA_KEYS.contains(&key) {
         Some(DATA)

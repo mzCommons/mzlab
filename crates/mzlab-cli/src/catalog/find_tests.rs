@@ -202,6 +202,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("ion mobility of a timstof run", "trace mobility"),
     ("separate two isomers by drift time", "trace mobility"),
     ("maldi image of an m/z", "trace image"),
+    ("which ion makes this tic peak", "trace tic-ion"),
     ("where is this ion in the tissue section", "trace image"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),

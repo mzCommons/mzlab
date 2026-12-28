@@ -70,7 +70,7 @@ async function ricNameList() {
 }
 /** One question to the engine: the head, plus the lists it asked for. */
 async function ricAsk(/** @type {string} */ q) {
-  const head = JSON.stringify(ricHead(q));
+  const head = JSON.stringify(ricHead(MOLUI.formulaInput(q)));
   const call = async (/** @type {string} */ extra) => (await fetch("api/search", { method: "POST", body: head.slice(0, -1) + extra + "}" })).json();
   let r = await call(""), lists = "";
   const needs = r && Array.isArray(r.needs) ? r.needs : [];

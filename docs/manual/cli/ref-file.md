@@ -28,7 +28,7 @@ See also: [`file inventory`](#file-inventory), [`file info`](#file-info), `sampl
 
 ## `file info`
 
-Container, samples, channels.
+Samples, channels.
 
 ```
 mzlab-cli file info FILE... [--sample LIST] [--out PATH]
@@ -141,7 +141,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `file method`
 
-Segment precursor, CE, DP, Q1.
+Precursor, CE, DP, Q1.
 
 ```
 mzlab-cli file method FILE [--sample LIST] [--out PATH]
@@ -249,7 +249,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 
 ## `file validate`
 
-Validity check.
+Validity.
 
 ```
 mzlab-cli file validate FILE.mzML...
@@ -465,7 +465,7 @@ mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--a
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 | `--in` | path | files, folders |
-| `--file` | string | file name |
+| `--file` | string | file |
 | `--all` | bool | every MS level |
 | `--force` | bool | replace |
 

@@ -1,6 +1,8 @@
 #![cfg(feature = "shimadzu")]
 //! The Q-TOF `.lcd` on containers built here (invented numbers): profiles and centroids, the calibration table and the mass correction, precursors, damaged scans and refusals.
 mod common;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 use common::ole::ole;
 use common::shimadzu_qtof::*;
@@ -111,6 +113,7 @@ fn a_damaged_profile_is_an_error_and_not_other_numbers() {
         .unwrap();
     let mut bad = good;
     bad[at + 3] ^= 0x10;
+    via_session::loses_the_same(|| open(bad.clone()));
     let mut l = open(bad);
     assert_eq!(l.scan(0, 0).unwrap_err().key, "err.file.shimadzu");
     assert_eq!(l.index(0).unwrap().len(), 8);

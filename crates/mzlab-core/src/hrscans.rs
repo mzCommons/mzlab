@@ -42,6 +42,7 @@ impl<R: ReadAt> Routes<R> {
             },
             "/api/scan" => self.scan_route(q, mzml),
             "/api/scanavg" => self.scanavg_route(q, mzml),
+            "/api/tic_ion" => self.tic_ion(q, mzml),
             "/api/msntree" => self.msntree_route(q, mzml),
             "/api/dda_window" => self.dda_window_src(q, mzml),
             // `steps`, asked by `rust-scans.js` for the two files of a background subtraction: nothing more than `prime_steps` above

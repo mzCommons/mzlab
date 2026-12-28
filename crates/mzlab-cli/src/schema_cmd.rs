@@ -156,6 +156,7 @@ embed!(
     "msp-edit-1.json",
     "mobility-map-1.json",
     "ion-image-1.json",
+    "tic-ion-1.json",
     "mobility-spectrum-1.json",
     "mobility-trace-1.json",
     "mobilogram-1.json",

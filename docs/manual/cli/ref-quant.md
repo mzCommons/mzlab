@@ -33,7 +33,7 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--out` | path | output file |
 | `--workers` | string | files at once |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | type |
+| `--scan-type` | string | scan-type |
 | `--cache` | path | sources folder |
 
 Output: Text, schema `quant-targets/1`.
@@ -62,7 +62,7 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--rt-gap` | string | min |
 | `--min-series` | string | in >=N series |
 | `--pad` | string | widen, min |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--origin` | on\|off | on adds an `origin` column (the series that hold the target, joined by `+`) to the list and `origin` and `origins` to --json (default off: the bytes of a run without it do not change) |
