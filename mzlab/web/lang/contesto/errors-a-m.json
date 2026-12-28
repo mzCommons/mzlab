@@ -153,6 +153,7 @@
   "error.fukui.stereo": "Fukui 3D gate refusal; {atom} = 1-based atom.",
   "error.classi.table": "Engine error message; {what} = what.",
   "error.drift.qcNotAtEnds": "Engine error message; {batch} = batch.",
+  "error.drift.noOrder": "Engine error message; {batch} = batch.",
   "error.drift.tooFewQc": "Engine error message; {batch} = batch, {have} = how many there are, {need} = how many are needed.",
   "error.evid.points": "Engine error message; {what} = what.",
   "error.export.adduct": "Engine error message; {adduct} = adduct.",

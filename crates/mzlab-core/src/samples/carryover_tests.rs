@@ -89,20 +89,26 @@ fn the_route_answers_the_json_of_the_report() {
 }
 
 #[test]
-fn manual_integration_tables_and_document_order_are_read() {
-    // a model built in code may leave the order out (0): the samples are then read in the order given
+fn without_a_known_order_no_blank_has_an_injection_before_it() {
     let mut s = from_json(read("samples.json").as_bytes()).unwrap();
-    s.sort_by_key(|x| x.order);
-    s.iter_mut().for_each(|x| x.order = 0);
     let t = "channel,sample,label,area,file\nXIC 1,S2,p,100,S2.raw\nXIC 1,W1,p,5,W1.raw\nXIC 1,sum,,105,\n";
     let r = carryover(&s, t, None).unwrap();
-    assert_eq!(r.order_source, "document");
     assert_eq!(r.ids, ["XIC 1 / p"]);
     let w = r.rows.iter().find(|x| x.blank == "W1.mzML").unwrap();
     assert_eq!(
         (w.previous.as_deref(), w.percent),
         (Some("S2.mzML"), Some(5.0))
     );
+    // nobody gave a place (0), or two files have the same one: the order of the document is not the one of the run
+    for place in [0, 1] {
+        s.iter_mut().for_each(|x| x.order = place);
+        let r = carryover(&s, t, None).unwrap();
+        assert_eq!(r.order_source, "unknown");
+        assert!(r.rows.iter().all(|x| x.previous.is_none()
+            && x.percent.is_none()
+            && x.position == 0
+            && x.reason == "order_unknown"));
+    }
 }
 
 #[test]

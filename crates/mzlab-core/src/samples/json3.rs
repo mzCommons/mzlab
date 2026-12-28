@@ -1,5 +1,5 @@
 //! The canonical JSON of `samples/1` (`docs/schemi/samples-1.json`) and its reader: `schema` first, then the keys in alphabetical
-//! order, files sorted by injection order (then by their own bytes), columns and free values by name, so equal metadata give the same bytes
+//! order, files sorted by injection order (then by their own bytes; as given when it is not known), columns and free values by name, so equal metadata give the same bytes
 //! and the same SHA-256 whatever the order they were written in.
 
 use super::json::{bad, number, opt_text, text};
@@ -101,10 +101,14 @@ fn column(j: &mut Out, c: &Column) {
     j.raw("}");
 }
 
-/// `{"schema":"samples/1","columns":[...],"samples":[...]}`; the files are sorted by `injection_order`, then by their own bytes.
+/// `{"schema":"samples/1","columns":[...],"samples":[...]}`; the files are sorted by `injection_order`, then by their own bytes; the ones without a place keep the order given.
 pub fn table_to_json(t: &Table) -> String {
     let mut files: Vec<(u32, String)> = t.samples.iter().map(|c| (c.order, one(c))).collect();
-    crate::sortc::slice_ord(&mut files);
+    // the files without a place stay as they were given
+    crate::sortc::slice_by(&mut files, |a, b| match (a.0, b.0) {
+        (0, 0) => std::cmp::Ordering::Equal,
+        _ => a.cmp(b),
+    });
     let mut cols: Vec<&Column> = t.columns.iter().collect();
     crate::sortc::slice_by(&mut cols, |a, b| a.name.cmp(&b.name));
     let mut j = Out::default();

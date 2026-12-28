@@ -75,7 +75,7 @@
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
       const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
       const mine = itemsOf(name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
-      const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
+      const doc = enc(JSON.stringify({ files: [{ samples: [{ acquired: await F.startOf(name), items: { items: mine } }] }] }));
       files[at] = await F.planWasm.facts({ name: disk, kind: /\.mzml$/i.test(disk) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
       files[at].container = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || "";      // the samples of one .wiff: its size counts once
     };

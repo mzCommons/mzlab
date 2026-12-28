@@ -328,6 +328,7 @@ I18N.add("en", {
   "error.classi.input": "The peaks to classify must be finite numbers.",
   "error.classi.table": "The classification table is not valid ({what}).",
   "error.drift.qcNotAtEnds": "The batch {batch} has QC injections only in the middle: put one at the start and one at the end of the batch.",
+  "error.drift.noOrder": "The order of injection of the batch {batch} is not known, so the drift cannot be corrected.",
   "error.drift.tooFewQc": "The batch {batch} has {have} QC injections and the drift correction needs {need}.",
   "error.evid.points": "The evidence points are not valid ({what}).",
   "error.export.adduct": "Unknown adduct: {adduct}.",

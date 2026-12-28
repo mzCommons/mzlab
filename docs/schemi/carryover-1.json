@@ -7,7 +7,7 @@
   "required": ["schema", "order_source", "params", "ids", "rows", "unmatched_files", "duplicates"],
   "properties": {
     "schema": {"const": "carryover/1"},
-    "order_source": {"enum": ["injection_order", "document"], "description": "Where the order of the run came from: `injection_order` of every sample, else the order of the samples in the document."},
+    "order_source": {"enum": ["injection_order", "unknown"], "description": "`injection_order` when every sample has a place of its own (written, or from the start times of the files), else `unknown`: no blank is paired."},
     "params": {
       "type": "object",
       "required": ["threshold_pct"],
@@ -23,14 +23,14 @@
           "id": {"type": "string"},
           "blank": {"type": "string", "description": "The file of the blank."},
           "blank_kind": {"enum": ["solvent", "procedure", "wash", null]},
-          "position": {"type": "integer", "minimum": 1, "description": "1 for the first blank after the injection, 2 for the next one, ..."},
+          "position": {"type": "integer", "minimum": 0, "description": "1 for the first blank after the injection, 2 for the next one, ...; 0 when the order is not known."},
           "previous": {"type": ["string", "null"], "description": "The last injection before the blank that is not a blank."},
           "previous_area": {"type": ["number", "null"]},
           "previous_state": {"type": ["string", "null"], "description": "The state of the table (detected, forced, absent, ...); null when the table has no row."},
           "blank_area": {"type": ["number", "null"]},
           "blank_state": {"type": ["string", "null"]},
           "carryover_pct": {"type": ["number", "null"], "description": "blank_area / previous_area x 100, 2 decimals."},
-          "reason": {"enum": ["measured", "no_previous", "not_in_table", "previous_absent", "previous_zero", "blank_absent"]},
+          "reason": {"enum": ["measured", "order_unknown", "no_previous", "not_in_table", "previous_absent", "previous_zero", "blank_absent"]},
           "flag": {"type": "boolean", "description": "Present only with a threshold."}
         }
       }

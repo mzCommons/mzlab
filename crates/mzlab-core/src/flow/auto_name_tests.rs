@@ -14,7 +14,7 @@ fn auto_and_shared_sample_readers_agree_on_controls_and_doses() {
         ..Facts::default()
     });
     let files = facts.iter().collect::<Vec<_>>();
-    let (list, decisions) = roles(&files);
+    let (list, decisions, _) = roles(&files);
     for (i, expected) in ["blank", "t0", "sample", "sample", "std"]
         .iter()
         .enumerate()
