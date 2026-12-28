@@ -271,9 +271,23 @@ impl<R: ReadAt> Routes<R> {
         for j in span.clone() {
             place[places[j]] = j - span.start;
         }
+        let best = self.largest_rise(si, &ions, &zones, &place, &span, hr)?;
+        Ok((at, best.ok_or("ion")))
+    }
+
+    /// The ion that rises most: the narrowest width, unless a wider one finds a rise `GROW` times as large. `place` numbers the scans of `span`.
+    fn largest_rise(
+        &mut self,
+        si: usize,
+        ions: &[Ion],
+        zones: &[(f64, Zones, f64)],
+        place: &[usize],
+        span: &Range<usize>,
+        hr: bool,
+    ) -> Result<Option<(f64, Rise, f64)>> {
         let mut traces: Vec<Option<Vec<f64>>> = ions.iter().map(|_| None).collect();
         let mut best: Option<(f64, Rise, f64)> = None;
-        for (w, z, noise) in &zones {
+        for (w, z, noise) in zones {
             let mut here: Option<(f64, Rise)> = None;
             for (ion, y) in ions.iter().zip(&mut traces) {
                 // no ion rises more than its height: the rest, less high, cannot win (the slack is the precision of the index)
@@ -281,7 +295,7 @@ impl<R: ReadAt> Routes<R> {
                     break;
                 }
                 if y.is_none() {
-                    *y = Some(self.ion_near(si, ion, &place, span.len(), hr)?);
+                    *y = Some(self.ion_near(si, ion, place, span.len(), hr)?);
                 }
                 let y = y.as_deref().unwrap_or_default();
                 if let Some(r) = ion_rises(y, span.start, z, *noise)
@@ -295,7 +309,7 @@ impl<R: ReadAt> Routes<R> {
                 best = Some((mz, r, *w));
             }
         }
-        Ok((at, best.ok_or("ion")))
+        Ok(best)
     }
 
     /// The peaks of the scans at `places` of section `si` (of every voltage of a FAIMS cycle), each with its number in `places`.
