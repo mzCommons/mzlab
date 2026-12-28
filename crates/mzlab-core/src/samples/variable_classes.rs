@@ -68,6 +68,12 @@ pub(super) const UNITS: [(&str, &str, Option<f64>); 19] = [
 /// Factor to mg/L of a unit as people write it (`ng/mL`, `ug L-1`, `ppb`), the rule of `concFactor` in `ordine.js`; `None` for a unit that is not a known mass
 /// concentration (`nM`), never a guess.
 pub fn conc_factor(unit: &str) -> Option<f64> {
+    let key = unit_key(unit);
+    UNITS.iter().find(|u| u.0 == key).and_then(|u| u.2)
+}
+
+/// A unit without case, separators and the final `-1`: `ug L^-1` is `ugl`.
+fn unit_key(unit: &str) -> String {
     let low = fold(unit.trim());
     let low = ["^-1", "-1", "\u{207b}\u{b9}"]
         .iter()
@@ -77,19 +83,52 @@ pub fn conc_factor(unit: &str) -> Option<f64> {
         .chars()
         .filter(|c| !c.is_whitespace() && !matches!(c, '/' | '_' | '.' | '\u{b7}' | '-'))
         .collect();
-    let key = match key.strip_prefix("mcg") {
+    match key.strip_prefix("mcg") {
         Some(rest) => format!("ug{rest}"),
         None => key,
-    };
-    UNITS.iter().find(|u| u.0 == key).and_then(|u| u.2)
+    }
 }
 
-/// `conc` of unit `from` in the unit `to`, 12 significant digits (500 ppb = 0.5 ppm, not 0.50000000000000001); `None` when one of the two is not known.
+/// Factor to mol/L of an amount concentration: `nM`, `µmol/L`, `nmol mL-1`. The capital M is needed (`nm` is a length), and nothing here turns an amount into a mass:
+/// that takes the molar mass of the compound. `None` for the rest.
+fn molar_factor(unit: &str) -> Option<f64> {
+    let unit = unit.trim();
+    let (amount, per_litre) = if let Some(prefix) = unit.strip_suffix('M') {
+        (prefix.replace(['\u{b5}', '\u{3bc}'], "u"), 1.0)
+    } else {
+        let key = unit_key(unit);
+        let (prefix, volume) = key.split_once("mol")?;
+        let per_litre = match volume {
+            "l" => 1.0,
+            "ml" => 1e3,
+            "ul" => 1e6,
+            _ => return None,
+        };
+        (prefix.to_string(), per_litre)
+    };
+    let prefix = match amount.as_str() {
+        "" => 1.0,
+        "m" => 1e-3,
+        "u" => 1e-6,
+        "n" => 1e-9,
+        "p" => 1e-12,
+        "f" => 1e-15,
+        _ => return None,
+    };
+    Some(prefix * per_litre)
+}
+
+/// `conc` of unit `from` in the unit `to`, 12 significant digits (500 ppb = 0.5 ppm, not 0.50000000000000001; 1 µM = 1000 nmol/L); `None` when one of the two is
+/// not known or one is a mass and the other an amount.
 pub fn conc_in(conc: f64, from: &str, to: &str) -> Option<f64> {
     if from == to {
         return Some(conc);
     }
-    let v = conc * conc_factor(from)? / conc_factor(to)?;
+    let v = match (conc_factor(from), conc_factor(to)) {
+        (Some(a), Some(b)) => conc * a / b,
+        (None, None) => conc * molar_factor(from)? / molar_factor(to)?,
+        _ => return None,
+    };
     format!("{v:.11e}").parse().ok()
 }
 
@@ -400,6 +439,39 @@ mod tests {
         assert_eq!(conc_in(7.2, "ppm", "ng/mL"), Some(7200.0));
         assert_eq!(conc_in(0.1 + 0.2, "nM", "nM"), Some(0.1 + 0.2));
         assert_eq!(conc_in(1.0, "nM", "ppb"), None);
+    }
+
+    #[test]
+    fn amounts_per_volume_convert_among_themselves_only() {
+        for u in [
+            "nmol/L",
+            "nmol L-1",
+            "nmol\u{b7}L\u{207b}\u{b9}",
+            "NMOL/L",
+            "pmol/mL",
+            "nM",
+        ] {
+            assert_eq!(conc_in(1.0, "\u{b5}mol/L", u), Some(1000.0), "{u}");
+            assert_eq!(conc_in(1000.0, u, "\u{3bc}M"), Some(1.0), "{u}");
+        }
+        assert_eq!(conc_in(2.0, "nmol/\u{b5}L", "mM"), Some(2.0));
+        assert_eq!(conc_in(0.3, "M", "mol/L"), Some(0.3));
+        // a length, an amount without a volume, an amount per mass, an inverse, a mass, an unknown word
+        for u in [
+            "nm",
+            "mm",
+            "nmol",
+            "nmol/g",
+            "nM-1",
+            "XM",
+            "\u{b5}g/L",
+            "ppm",
+            "counts",
+            "",
+        ] {
+            assert_eq!(conc_in(1.0, "nM", u), None, "{u}");
+            assert_eq!(conc_in(1.0, u, "nM"), None, "{u}");
+        }
     }
 
     #[test]
