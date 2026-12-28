@@ -139,24 +139,6 @@
     ],
     "seen": 1798462997
   },
-  "FLOW-STUDY-PARENT": {
-    "branch": "codex/parent-evidence-9068",
-    "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
-    "created": 1798461187,
-    "expires": 1798547587,
-    "lease": 86400,
-    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
-    "paths": [
-      "crates/mzlab-feat/src/tp/mod.rs",
-      "crates/mzlab-feat/src/tp/parent_evidence.rs",
-      "crates/mzlab-feat/src/tp/parent_evidence_tests.rs",
-      "crates/mzlab-ops/src/run/feat/parent_check.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "mzlab/web/lang/contesto/errors-flow.json",
-      "mzlab/web/lang/en/errors-flow.js"
-    ],
-    "seen": 1798461187
-  },
   "FLOW-STUDY-REUSE": {
     "branch": "codex/tim-time-9072",
     "checkout": "d3e35606bac54366924e09670d211692",
