@@ -127,7 +127,7 @@ mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--role
 | `--thr` | string | least ratio |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `qaqc/1`.
 
@@ -205,8 +205,13 @@ mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
 |---|---|---|
 | `--end` | string | moving end, min |
 | `--other` | string | fixed end, min |
+<<<<<<< HEAD
 | `--at` | number | RT |
 | `--step` | string | points to move |
+=======
+| `--at` | number | RT, min |
+| `--step` | string | points |
+>>>>>>> origin/main
 | `--min` | string | left border, min |
 | `--max` | string | right border, min |
 
@@ -228,16 +233,16 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tr` | string | transition index |
+| `--tr` | string | transition |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
 | `--baseline` | zero\|edges\|line | baseline |
 | `--split` | string | split |
 | `--file` | string | file |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
-| `--depth` | string | valley depth, fraction |
+| `--depth` | string | depth, fraction |
 | `--label` | string | the name of the window (column 4, label, of the table) |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text.
 
@@ -267,11 +272,11 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | roles |
-| `--background` | string | background SPEC |
+| `--background` | string | SPEC |
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | scan-type |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points", "line"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
 | `--params` | path | numbers |
 

@@ -20,7 +20,7 @@ mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `method_check/1`.
 

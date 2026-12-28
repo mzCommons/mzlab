@@ -64,12 +64,14 @@ pub(crate) fn joins() -> bool {
 pub(crate) fn carry<T>(f: impl FnOnce() -> T) -> impl FnOnce() -> T {
     let (c, l) = (ctx(), crate::flow_out::limit::current());
     let asked = crate::functions_opt::current();
+    let off = crate::lock_mass_opt::current();
     let ear = crate::said::ear();
     move || {
         set(c);
         crate::said::set(ear);
         crate::flow_out::limit::set(l);
         crate::functions_opt::set(asked);
+        crate::lock_mass_opt::set(off);
         f()
     }
 }
@@ -147,7 +149,7 @@ pub(crate) fn hoist(args: &[String]) -> Vec<String> {
     while i < args.len() {
         match args[i].as_str() {
             "--json" => i += 1,
-            "--cache" | "--max-runtime" | "--function"
+            "--cache" | "--max-runtime" | "--function" | "--lock-mass"
                 if args.get(i + 1).is_some_and(|v| !v.starts_with("--")) =>
             {
                 i += 2
@@ -271,10 +273,14 @@ fn sound_as(entry: &Path, file: &Path) -> bool {
     whole.unwrap_or(false) && Head::read(&mut f, size).is_ok()
 }
 
-/// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version.
+/// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version, and the m/z left as measured (`--lock-mass off`).
 pub(crate) fn key_of(sha: &str, label: &str) -> String {
+    let measured = match crate::lock_mass_opt::current() {
+        Some(_) => "-measured",
+        None => "",
+    };
     format!(
-        "{sha}-{}-f{}-e{}.mzidx",
+        "{sha}-{}{measured}-f{}-e{}.mzidx",
         &sha256_hex(label.as_bytes())[..12],
         mzlab_core::idx_newer::VERSION_MAX,
         env!("CARGO_PKG_VERSION")

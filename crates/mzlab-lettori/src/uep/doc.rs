@@ -5,6 +5,7 @@ use super::lock::Origin;
 use super::package::{DEPTH, ELEMENTS};
 use super::run::Run;
 use crate::markup::xml::{Document, Node};
+use mzlab_core::lock_mass;
 use mzlab_core::method::{self, num, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
@@ -152,6 +153,7 @@ impl About<'_> {
         let functions = &self.run.channels.functions;
         let reference = functions.iter().find(|f| f.is_lock());
         let mode = match self.run.lock.as_ref().map(|l| (l.origin, l.measures())) {
+            Some(_) if self.run.uncorrected => "turned off by the user".to_string(),
             Some((Origin::Table, n)) => format!(
                 "applied to every spectrum except those of the reference, with the {n} measures UNIFI stored"
             ),
@@ -304,6 +306,9 @@ impl About<'_> {
         let source = self.run.channels.functions.iter().find_map(source);
         let analysers = analysers.into_iter().filter(|_| flown);
         let id = format!("sample{}", self.sample + 1);
+        let state = [lock_mass::APPLIED, lock_mass::OFF][usize::from(self.run.uncorrected)];
+        let lock = self.run.lock.as_ref();
+        let lock = lock.map(|_| (lock_mass::PARAM.to_string(), state.to_string()));
         let program = self.version.map(|v| {
             let name = "UNIFI".to_string();
             ("MS:1000799".to_string(), name, v.to_string())
@@ -318,7 +323,10 @@ impl About<'_> {
             source_sha1: self.files.iter().filter_map(|f| f.sha1.clone()).collect(),
             sample: Some((id, self.facts.name.clone())),
             components: source.into_iter().chain(analysers).map(part).collect(),
-            run_params: vec![(method::USERPARAM.to_string(), self.document())],
+            run_params: lock
+                .into_iter()
+                .chain([(method::USERPARAM.to_string(), self.document())])
+                .collect(),
             ..Header::default()
         }
     }

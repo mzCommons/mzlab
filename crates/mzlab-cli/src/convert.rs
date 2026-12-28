@@ -293,7 +293,9 @@ fn prepared(
         .map_or(1, |s| s.version);
     let mut plan = parse(plan_text(entries, version).as_bytes())
         .map_err(|e| fail(3, &e.to_string(), "this is a bug of mzlab-cli file convert"))?;
-    for set in sets {
+    // the step takes the choice from its plan, which also names it in the cache
+    let measured = crate::lock_mass_opt::current().map(|_| "conv.lock_mass=off".to_string());
+    for set in sets.iter().chain(&measured) {
         apply_set(&mut plan, &reg, set)
             .map_err(|e| fail(2, &e, "mzlab-cli file convert --help"))?;
     }

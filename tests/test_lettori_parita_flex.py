@@ -14,6 +14,18 @@ def test_a_bruker_flex_sample_equals_cli(tools):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+def test_an_ft_icr_image_equals_cli(tools):
+    """Three pixels of an FT-ICR in the same containers, beside an empty signal (docs/agenti/bruker-mcf.md)."""
+    base = tools["tmp"] / "in_bruker_mcf"
+    synthetic(base)
+    ds = base / "synthetic/bruker_mcf/invented.d"
+    cli = da_cli(tools, "bruker_mcf", ds)
+    wasm = da_wasm(tools, "brukerflex", ds)
+    assert cli.count(b"<spectrum ") == 3
+    assert b"MS:1000079" in cli and b"solariX XR" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_a_bruker_flex_image_equals_cli(tools):
     """Three pixels in `.mcf` containers, one of them with the results alone: the same bytes from both faces."""
     base = tools["tmp"] / "in_bruker_flex_image"

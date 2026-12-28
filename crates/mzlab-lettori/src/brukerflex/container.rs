@@ -1,53 +1,44 @@
-//! The `.mcf` containers of flexControl and flexImaging (docs/agenti/bruker-flex.md): `Storage.mcf_idx` names the containers and the program, `<guid>_N.mcf_idx` the place of the blobs
+//! The `.mcf` containers of flexControl, flexImaging and ftmsControl (docs/agenti/bruker-flex.md, docs/agenti/bruker-mcf.md): `Storage.mcf_idx` names the containers and the program, `<guid>_N.mcf_idx` the place of the blobs
 //! of `<guid>_N.mcf`. A spectrum is two blobs with one GUID, its parameters and its counts, and a third in another container, its calibration.
 
 use super::blob::{Blob, Value};
 use super::broken;
 use super::calib::Law;
+use super::index::{facts, storage, tables, Facts, Guid, Index, Names, STORAGE};
 use super::params::Params;
-use crate::bruker::sqlite_min::{Sqlite, Val};
 use crate::brukerbaf::blocks::packed;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::readers::{FileSet, Limits, Member};
 use std::collections::{BTreeMap, HashMap};
 
-pub const STORAGE: &str = "Storage.mcf_idx";
-
 /// Kinds of a blob in `ContainerIndex`.
+const LINES: i64 = 257;
 const COUNTS: i64 = 258;
 const PARAMETERS: i64 = 259;
-/// Kind of an object in `SandboxMember`: the names of the parameters.
-const NAMES: i64 = 520;
-/// `Relations`: from a calibration to the spectrum it is of.
-const CALIBRATES: i64 = 4;
-/// `SandboxInfo`: what the instrument wrote, not a result made from it.
-const RAW: i64 = 1;
 /// The largest blob read that is not of counts: a real one is under 20 kB.
 const MAX_BLOB: u64 = 4 << 20;
 /// A parameter only the flex series has: a rapifleX run names its acquisition engine as the program, not flexControl.
 const OWN_PARAMETER: &str = "NTBCal";
 
-type Guid = (i64, i64);
-
 /// A blob: the member that holds it, its offset and its size.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Place {
-    member: usize,
-    at: u64,
-    size: u64,
+    pub member: usize,
+    pub at: u64,
+    pub size: u64,
 }
 
 /// The blobs of one spectrum.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Spectrum {
     guid: Guid,
-    parameters: Option<Place>,
-    counts: Option<Place>,
-    calibration: Option<Place>,
+    pub(super) parameters: Option<Place>,
+    pub(super) counts: Option<Place>,
+    pub(super) calibration: Option<Place>,
+    pub(super) lines: Option<Place>,
+    /// What the index says of it, in an FT-ICR run.
+    pub facts: Facts,
 }
-
-/// The names of the parameters by their number.
-pub type Names = HashMap<i64, String>;
 
 pub struct Container {
     pub names: Names,
@@ -55,165 +46,99 @@ pub struct Container {
     pub spectra: Vec<Spectrum>,
     /// The members read: the indexes and the containers.
     pub members: Vec<usize>,
+    /// What an FT-ICR run says of itself, by the name of the maker (`pInstrDesc`); empty in any other.
+    pub about: Vec<(String, String)>,
+    pub serial: Option<String>,
 }
 
-/// Is `fs` a run whose spectra are in containers? Other Bruker runs have such files beside their `analysis.*` for the results alone.
-pub fn is_one(fs: &FileSet) -> bool {
-    let others = [
-        "analysis.tdf",
-        "analysis.tsf",
-        "analysis.baf",
-        "analysis.yep",
-    ];
-    fs.find(STORAGE).is_some() && others.iter().all(|n| fs.find(n).is_none())
-}
-
-/// Reads the tables of the database `members[i]` with `f`; the member stays as it was.
-fn tables<T>(
-    members: &mut [Member],
-    i: usize,
-    limits: &Limits,
-    f: impl FnOnce(&mut Sqlite) -> Result<T>,
-) -> Result<T> {
-    let m = &mut members[i];
-    let data = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
-    let mut db = Sqlite::open(data, m.dim, None, limits)?;
-    let out = f(&mut db);
-    m.data = db.into_main();
-    out
-}
-
-/// Gives `f` the columns `want` of each row of `table`; a table that is not there has no rows.
-fn rows<const N: usize>(
-    db: &mut Sqlite,
-    table: &str,
-    want: [&str; N],
-    mut f: impl FnMut([&Val; N]),
-) -> Result<()> {
-    let Some(t) = db.table(table).cloned() else {
-        return Ok(());
+/// The index and the data of container `n`; `main` is the index of the run.
+fn pair(fs: &FileSet, main: usize, n: i64) -> Result<(usize, usize)> {
+    let file = |end: &str| {
+        let end = format!("_{n}.{end}");
+        fs.find(&end).ok_or_else(|| {
+            let name = fs.members[main].name.rsplit_once(['/', '\\']);
+            Error::new("err.file.brukerNoBin")
+                .with("name", name.map_or("", |x| x.0))
+                .with("file", format!("*{end}"))
+        })
     };
-    let at = want.map(|n| t.col(n));
-    db.rows(&t, |r| {
-        f(at.map(|c| c.and_then(|c| r.get(c)).unwrap_or(&Val::Null)));
-        Ok(true)
+    Ok((file("mcf_idx")?, file("mcf")?))
+}
+
+/// Adds the names of the parameters that the blob `b` declares.
+fn declared(b: &[u8], names: &mut Names) -> Result<()> {
+    let (r, v) = Blob::read(b)?;
+    for d in r.list(&v, "Declarations") {
+        if let (Some(Value::Int(key)), Some(Value::Text(name))) =
+            (r.field(d, "Key"), r.field(d, "PermanentName"))
+        {
+            names.insert(*key, name.clone());
+        }
+    }
+    Ok(())
+}
+
+/// The serial number of the instrument, in its blob `b`.
+fn serial(b: &[u8]) -> Result<Option<String>> {
+    let (r, v) = Blob::read(b)?;
+    Ok(match r.field(&v, "SerialNumber") {
+        Some(Value::Text(n)) if !n.is_empty() => Some(n.clone()),
+        _ => None,
     })
 }
 
-fn guid(a: &Val, b: &Val) -> Option<Guid> {
-    a.i64().zip(b.i64())
-}
-
-/// What `Storage.mcf_idx` says: the program that wrote the run, and the numbers of the containers with raw data.
-fn storage(db: &mut Sqlite) -> Result<(bool, Vec<i64>)> {
-    let mut flex = false;
-    rows(db, "DataSources", ["ProgramName"], |[name]| {
-        flex |= name
-            .text()
-            .is_some_and(|n| n.to_ascii_lowercase().contains("flex"));
-    })?;
-    let mut raw = Vec::new();
-    let columns = ["sandboxGuidA", "sandboxGuidB", "sandboxType"];
-    rows(db, "SandboxInfo", columns, |[a, b, kind]| {
-        raw.extend(guid(a, b).filter(|_| kind.i64() == Some(RAW)));
-    })?;
-    let mut streams = Vec::new();
-    let columns = ["Stream", "SandboxGuidA", "SandboxGuidB"];
-    rows(db, "ListStreams", columns, |[n, a, b]| {
-        streams.extend(
-            n.i64()
-                .filter(|_| guid(a, b).is_some_and(|g| raw.contains(&g))),
-        );
-    })?;
-    streams.sort_unstable();
-    Ok((flex, streams))
-}
-
-/// What the index of one container says.
-#[derive(Default)]
-struct Index {
-    /// Kind, place and GUID of each blob.
-    blobs: Vec<(Guid, i64, Place)>,
-    names: Vec<Guid>,
-    /// The calibration of each spectrum.
-    calibrations: Vec<(Guid, Guid)>,
-}
-
-impl Index {
-    fn read(db: &mut Sqlite, member: usize) -> Result<Index> {
-        let mut x = Index::default();
-        let columns = ["GuidA", "GuidB", "BlobResType", "Offset", "BlobSize"];
-        rows(db, "ContainerIndex", columns, |[a, b, kind, at, size]| {
-            let n = |v: &Val| v.i64().and_then(|n| u64::try_from(n).ok());
-            let place = n(at)
-                .zip(n(size))
-                .map(|(at, size)| Place { member, at, size });
-            if let (Some(g), Some(k), Some(p)) = (guid(a, b), kind.i64(), place) {
-                x.blobs.push((g, k, p));
-            }
-        })?;
-        let columns = ["ObjectGuidA", "ObjectGuidB", "ObjectResType"];
-        rows(db, "SandboxMember", columns, |[a, b, kind]| {
-            x.names
-                .extend(guid(a, b).filter(|_| kind.i64() == Some(NAMES)));
-        })?;
-        let columns = [
-            "FromGuidA",
-            "FromGuidB",
-            "ToGuidA",
-            "ToGuidB",
-            "RelationType",
-        ];
-        rows(db, "Relations", columns, |[a, b, c, d, kind]| {
-            let pair = guid(c, d).zip(guid(a, b));
-            x.calibrations
-                .extend(pair.filter(|_| kind.i64() == Some(CALIBRATES)));
-        })?;
-        Ok(x)
+impl Spectrum {
+    /// One with nothing yet.
+    fn empty(guid: Guid) -> Spectrum {
+        Spectrum {
+            guid,
+            parameters: None,
+            counts: None,
+            calibration: None,
+            lines: None,
+            facts: Facts::default(),
+        }
     }
 }
 
 impl Container {
     pub fn open(fs: &mut FileSet, limits: &Limits) -> Result<Container> {
         let main = fs.find(STORAGE).ok_or_else(|| fs.not_accepted())?;
-        let (flex, streams) = tables(&mut fs.members, main, limits, storage)?;
+        let run = tables(&mut fs.members, main, limits, storage)?;
+        let icr = run.icr();
         let mut c = Container {
             names: Names::new(),
             spectra: Vec::new(),
             members: vec![main],
+            about: if icr { run.about } else { Vec::new() },
+            serial: None,
         };
         let mut spectra: BTreeMap<Guid, usize> = BTreeMap::new();
         let mut calibrations: HashMap<Guid, Guid> = HashMap::new();
         let mut blobs: HashMap<Guid, Place> = HashMap::new();
-        let mut names = Vec::new();
-        for n in streams {
-            let file = |end: &str| {
-                let end = format!("_{n}.{end}");
-                fs.find(&end).ok_or_else(|| {
-                    let folder = fs.members[main]
-                        .name
-                        .rsplit_once(['/', '\\'])
-                        .map_or("", |x| x.0);
-                    Error::new("err.file.brukerNoBin")
-                        .with("name", folder)
-                        .with("file", format!("*{end}"))
-                })
-            };
-            let (index, data) = (file("mcf_idx")?, file("mcf")?);
+        let mut lines: HashMap<Guid, Place> = HashMap::new();
+        let mut known: HashMap<Guid, Facts> = HashMap::new();
+        let (mut names, mut instrument) = (Vec::new(), Vec::new());
+        for n in run.streams {
+            let (index, data) = pair(fs, main, n)?;
             c.members.extend([index, data]);
             let x = tables(&mut fs.members, index, limits, |db| Index::read(db, data))?;
+            if icr {
+                known.extend(tables(&mut fs.members, index, limits, |db| {
+                    facts(db, &run.facts)
+                })?);
+            }
             limits.ok_entries((x.blobs.len() + blobs.len()) as u64)?;
             for (g, kind, place) in x.blobs {
                 let k = match kind {
                     COUNTS | PARAMETERS => *spectra.entry(g).or_insert_with(|| {
-                        c.spectra.push(Spectrum {
-                            guid: g,
-                            parameters: None,
-                            counts: None,
-                            calibration: None,
-                        });
+                        c.spectra.push(Spectrum::empty(g));
                         c.spectra.len() - 1
                     }),
+                    LINES => {
+                        lines.insert(g, place);
+                        continue;
+                    }
                     _ => {
                         blobs.insert(g, place);
                         continue;
@@ -225,6 +150,7 @@ impl Container {
                 }
             }
             names.extend(x.names);
+            instrument.extend(x.instrument);
             calibrations.extend(x.calibrations);
         }
         for s in &mut c.spectra {
@@ -232,19 +158,20 @@ impl Container {
                 .get(&s.guid)
                 .and_then(|g| blobs.get(g))
                 .copied();
+            s.lines = lines.get(&s.guid).copied();
+            s.facts = known.remove(&s.guid).unwrap_or_default();
         }
         for place in names.iter().filter_map(|g| blobs.get(g)) {
-            let b = place.bytes(&mut fs.members, limits)?;
-            let (r, v) = Blob::read(&b)?;
-            for d in r.list(&v, "Declarations") {
-                if let (Some(Value::Int(key)), Some(Value::Text(name))) =
-                    (r.field(d, "Key"), r.field(d, "PermanentName"))
-                {
-                    c.names.insert(*key, name.clone());
-                }
-            }
+            declared(&place.bytes(&mut fs.members, limits)?, &mut c.names)?;
         }
-        if !flex && !c.names.values().any(|n| n == OWN_PARAMETER) {
+        if icr {
+            for place in instrument.iter().filter_map(|g| blobs.get(g)) {
+                let b = place.small()?.bytes(&mut fs.members, limits)?;
+                c.serial = serial(&b)?;
+            }
+            return Ok(c);
+        }
+        if !run.flex && !c.names.values().any(|n| n == OWN_PARAMETER) {
             return Err(fs.not_accepted());
         }
         Ok(c)
@@ -252,18 +179,24 @@ impl Container {
 }
 
 impl Place {
-    fn bytes(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<u8>> {
-        let m = &mut members[self.member];
-        if self.at.checked_add(self.size).is_none_or(|end| end > m.dim) {
-            return Err(broken(format!("{} is cut short", m.name)));
+    pub(super) fn whole(&self, members: &[Member]) -> bool {
+        let end = self.at.checked_add(self.size);
+        end.is_some_and(|end| end <= members[self.member].dim)
+    }
+
+    pub(super) fn bytes(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<u8>> {
+        if !self.whole(members) {
+            let name = &members[self.member].name;
+            return Err(broken(format!("{name} is cut short")));
         }
+        let m = &mut members[self.member];
         limits.fits(self.size)?;
         let mut b = vec![0; self.size as usize];
         m.data.read_at(self.at, &mut b)?;
         Ok(b)
     }
 
-    fn small(self) -> Result<Place> {
+    pub(super) fn small(self) -> Result<Place> {
         (self.size <= MAX_BLOB)
             .then_some(self)
             .ok_or_else(|| broken("a blob is too large"))
@@ -340,6 +273,19 @@ impl Spectrum {
     }
 
     pub fn counts(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<i32>> {
+        let y = self.samples(members, limits, |b, _| packed(b, limits))?;
+        if y.iter().any(|v| *v > f64::from(i32::MAX)) {
+            return Err(broken("the counts are not those the file declares"));
+        }
+        Ok(y.into_iter().map(|v| v as i32).collect())
+    }
+    /// The samples of the profile, unpacked by `unpack` from their bytes and their number.
+    pub(super) fn samples(
+        &self,
+        members: &mut [Member],
+        limits: &Limits,
+        unpack: impl Fn(&[u8], u64) -> Result<Vec<f64>>,
+    ) -> Result<Vec<f64>> {
         let place = self
             .counts
             .ok_or_else(|| broken("a spectrum with no counts"))?;
@@ -348,17 +294,15 @@ impl Spectrum {
         let Some(Value::Bytes(at)) = r.field(&v, "Intensities") else {
             return Err(broken("the counts are not packed"));
         };
-        let y = packed(&b[at.clone()], limits)?;
+        let n = r.number(&v, "UncompressedPoints").unwrap_or(0.0).max(0.0) as u64;
+        let y = unpack(&b[at.clone()], n)?;
         // the blob says how many the counts are and the largest one, or -1 when nobody looked for it
         let most = y.iter().copied().fold(0.0, f64::max);
         let says =
             |name: &str, found: f64| r.number(&v, name).is_none_or(|n| n < 0.0 || n == found);
-        if !says("UncompressedPoints", y.len() as f64)
-            || !says("MaxIntensity", most)
-            || most > f64::from(i32::MAX)
-        {
+        if !says("UncompressedPoints", y.len() as f64) || !says("MaxIntensity", most) {
             return Err(broken("the counts are not those the file declares"));
         }
-        Ok(y.into_iter().map(|v| v as i32).collect())
+        Ok(y)
     }
 }

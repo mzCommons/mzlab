@@ -7,10 +7,12 @@ use std::sync::{Arc, Mutex};
 
 const MS: &str = "# mzLab export for SIRIUS 6 (.ms). Spectra only; nothing here is an identification.\n\n>compound feature_7\n>parentmass 251.1\n>ionization [M+H]+\n>rt 312s\n>ms1\n251.1 1000\n252.1 140\n>collision 35\n110.5 100\n93.25 20\n>collision 50\n93.25 80\n\n# multiply charged: a note\n# >compound feature_8\n# >parentmass 300.5\n\n>compound feature_9\n>parentmass 199.5\n>ionization [M-H]-\n>ms2\n\n>compound feature_10\n>parentmass 199.5\n>ionization [M-H]-\n>ms2\n80.5 10\n";
 
-type Seen = Arc<Mutex<Vec<(String, String)>>>;
+pub(in super::super) type Seen = Arc<Mutex<Vec<(String, String)>>>;
 
 /// A service that answers from `answers` (`"GET /api/info"` to a status and a body; 404 when absent) and keeps what it was asked.
-fn fake(answers: &'static [(&'static str, u16, &'static str)]) -> (Service, Seen) {
+pub(in super::super) fn fake(
+    answers: &'static [(&'static str, u16, &'static str)],
+) -> (Service, Seen) {
     let door = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = door.local_addr().unwrap().port();
     let seen: Seen = Arc::default();
@@ -51,11 +53,12 @@ fn fake(answers: &'static [(&'static str, u16, &'static str)]) -> (Service, Seen
     (Service::find(Some(port), None).unwrap(), seen)
 }
 
-const INFO: (&str, u16, &str) = ("GET /api/info", 200, r#"{"siriusVersion":"6.5.4"}"#);
-const IN: (&str, u16, &str) = ("GET /api/account/isLoggedIn", 200, "true");
+pub(in super::super) const INFO: (&str, u16, &str) =
+    ("GET /api/info", 200, r#"{"siriusVersion":"6.5.4"}"#);
+pub(in super::super) const IN: (&str, u16, &str) = ("GET /api/account/isLoggedIn", 200, "true");
 const MADE: &str = r#"[{"alignedFeatureId":"11","externalFeatureId":"feature_7"},{"alignedFeatureId":"12","externalFeatureId":"feature_10"}]"#;
 
-fn asked(seen: &Seen) -> Vec<String> {
+pub(in super::super) fn asked(seen: &Seen) -> Vec<String> {
     seen.lock().unwrap().iter().map(|x| x.0.clone()).collect()
 }
 

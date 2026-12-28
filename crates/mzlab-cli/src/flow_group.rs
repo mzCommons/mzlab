@@ -1,5 +1,5 @@
 //! The native executor of `features.group@1`: the `ionnet/1` of a per-ion `.mzfeat` (`mzlab_feat::ionnet::group_text`, the function the `flowtab`
-//! `.wasm` calls in the browser), within the memory budget of the runner; its warnings go to the record. This file only reads and writes the files.
+//! `.wasm` calls in the browser), within the whole memory budget of the runner (one table, one job of this step at a time); its warnings go to the record. This file only reads and writes the files.
 //! Called by `flow.rs`.
 
 use crate::flow::{read_one, write_made, Exec, FileRunner};
@@ -18,7 +18,7 @@ pub(crate) fn group_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let g = group_text(
         &job.resolved.params,
         &table.1,
-        &MemBudget::mb(r.budget.job_mb()),
+        &MemBudget::mb(r.budget.whole_mb()),
     )?;
     let mut made = Made::new("groups", write_made(r, job, g.text, DataType::Report)?);
     made.warnings = g.warnings.into_iter().map(String::from).collect();

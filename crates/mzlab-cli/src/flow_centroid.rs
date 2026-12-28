@@ -17,7 +17,7 @@ use mzlab_core::readers::{Format, Losses};
 use mzlab_core::readers_centroids::Centroidato;
 use mzlab_core::readers_mzml::Peaks;
 use mzlab_core::spectrum_type::{Basis, SpectrumType, TypeChoice};
-use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
+use mzlab_core::step::{lock_mass, DataType, Param, Port, RunsIn, Step};
 
 use crate::flow::{io, FileRunner, Lineage, Made};
 use crate::flow_pace::{Stop, Stopping};
@@ -41,6 +41,7 @@ pub fn centroid_step() -> Step {
                 .unit("sigma")
                 .default_num(3.0)
                 .doc("A peak is kept when it stands this many sigma over the background (Poisson Z for counts); left out, the value of the mode of the file"),
+            lock_mass(),
         ],
         runs_in: RunsIn {
             wasm: Some("wasip1 (mzlab-cli)"),
