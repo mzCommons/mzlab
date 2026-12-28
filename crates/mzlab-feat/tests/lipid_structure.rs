@@ -130,3 +130,19 @@ fn no_partial_parse_or_invented_positions() {
         assert_eq!(r["chains"], json!([]));
     }
 }
+
+#[test]
+fn molecular_ceiling_removes_only_locants_from_oxygenated_bases() {
+    let rows = panel(&[
+        ("SM 18:1(4E);O2/16:0", "MOLECULAR_SPECIES"),
+        ("SM 18:1(4E);O3/16:0", "MOLECULAR_SPECIES"),
+        ("SM 18:1;O2/16:0", "MOLECULAR_SPECIES"),
+        ("SM 18:1(4E);O3/16:0", ""),
+    ]);
+    for (row, base) in rows.iter().zip(["18:1;O2", "18:1;O3", "18:1;O2"]) {
+        assert_eq!(row["chains"], json!([base, "16:0"]));
+        assert_eq!(row["bondPositions"], json!(["", ""]));
+    }
+    assert_eq!(rows[3]["chains"], json!(["18:1(4E);O3", "16:0"]));
+    assert_eq!(rows[3]["bondPositions"], json!(["4E", ""]));
+}

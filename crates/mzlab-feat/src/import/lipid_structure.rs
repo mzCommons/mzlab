@@ -162,19 +162,15 @@ fn parse<'a>(name: &'a str, level: &str) -> Option<Description<'a>> {
             continue;
         }
         d.links.push(p.link.into());
-        d.chains.push(if cap < 4 {
-            token
-                .split_once('(')
-                .map_or(token, |(chain, _)| chain)
-                .into()
+        if cap < 4 && !p.locants.is_empty() {
+            let (chain, rest) = token.split_once('(')?;
+            let (_, suffix) = rest.split_once(')')?;
+            d.chains.push(format!("{chain}{suffix}"));
+            d.positions.push(String::new());
         } else {
-            token.into()
-        });
-        d.positions.push(if cap < 4 {
-            String::new()
-        } else {
-            p.locants.into()
-        });
+            d.chains.push(token.into());
+            d.positions.push(p.locants.into());
+        }
     }
     if b + size as u32 > c {
         return None;
