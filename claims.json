@@ -44,6 +44,7 @@
       "crates/mzlab-feat/src/import/lipid_structure.rs",
       "crates/mzlab-feat/src/import/lipids.rs",
       "crates/mzlab-feat/src/import/mod.rs",
+      "crates/mzlab-feat/tests/import_parity.rs",
       "crates/mzlab-feat/tests/lipid_structure.rs",
       "docs/users/lipid-structure.md",
       "tests/test_flow_import_wasm.py"
