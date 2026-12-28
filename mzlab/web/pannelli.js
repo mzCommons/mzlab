@@ -194,7 +194,11 @@ function closePanelWithUndo(p) {
   let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
   const chiudi = () => {
     const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
-    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll(); after(); focusAfterClose(had);
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll();
+    // Settle the remaining automatic plots before the next close target can move.
+    const settle = () => { after(); fitPlotHeightsNow(); };
+    if (window.TRANS) TRANS.jump(settle); else settle();
+    focusAfterClose(had);
   };
   chiudi();
   if (!HISTORY) return;
