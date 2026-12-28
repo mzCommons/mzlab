@@ -67,6 +67,7 @@
   },
   "FORMULA-UNICODE-INPUT": {
     "branch": "codex/9013-formula-input",
+    "checkout": "e8fa12950d45416596d990cc8ec198a5",
     "created": 1798464628,
     "expires": 1798479028,
     "lease": 14400,
