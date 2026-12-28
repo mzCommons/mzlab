@@ -38,6 +38,39 @@ impl Pyramid {
         }
     }
 
+    fn next_level(prev: &Level, dense: &mut [f32]) -> Level {
+        let mut next: Level = HashMap::new();
+        let mut keys: Vec<(u32, u32)> = prev.keys().map(|&(ty, tx)| (ty / 2, tx / 2)).collect();
+        crate::sortc::ord(&mut keys); // a few thousand tiles at most
+        keys.dedup();
+        for (ty, tx) in keys {
+            dense.fill(0.0);
+            for (dy, dx) in [(0u32, 0u32), (0, 1), (1, 0), (1, 1)] {
+                let Some(child) = prev.get(&(ty * 2 + dy, tx * 2 + dx)) else {
+                    continue;
+                };
+                let (oy, ox) = (dy as usize * TILE / 2, dx as usize * TILE / 2);
+                for &(i, v) in child {
+                    let (r, c) = (i as usize / TILE / 2 + oy, i as usize % TILE / 2 + ox);
+                    let d = &mut dense[r * TILE + c];
+                    if v > *d {
+                        *d = v;
+                    }
+                }
+            }
+            let cells: Tile = dense
+                .iter()
+                .enumerate()
+                .filter(|(_, v)| **v > 0.0)
+                .map(|(i, v)| (i as u16, *v))
+                .collect();
+            if !cells.is_empty() {
+                next.insert((ty, tx), cells);
+            }
+        }
+        next
+    }
+
     /// Builds the pyramid in one pass: `each` feeds `(scan position, m/z, intensity)` with m/z ascending.
     fn build(
         n_scans: usize,
@@ -47,13 +80,14 @@ impl Pyramid {
         let mut l0: Level = HashMap::new();
         let mut strip = Strip {
             tx: 0,
-            tiles: vec![vec![0.0; TILE * TILE]; nty],
+            tiles: vec![Vec::new(); nty],
             span: vec![(usize::MAX, 0); nty],
         };
         let mut any = false;
         each(&mut |p, mz, y| {
             let c = (mz / BASE_DMZ).floor();
-            if !(c >= 0.0 && c < u32::MAX as f64) || p >= n_scans {
+            let y = y as f32;
+            if !(c >= 0.0 && c < u32::MAX as f64) || p >= n_scans || !(y > 0.0) {
                 return;
             }
             let (c, tx) = (c as usize, (c as usize / TILE) as u32);
@@ -64,9 +98,13 @@ impl Pyramid {
             strip.tx = tx;
             let ty = p / TILE;
             let idx = (p % TILE) * TILE + c % TILE;
-            let v = &mut strip.tiles[ty][idx];
-            if y as f32 > *v {
-                *v = y as f32;
+            let tile = &mut strip.tiles[ty];
+            if tile.is_empty() {
+                tile.resize(TILE * TILE, 0.0);
+            }
+            let v = &mut tile[idx];
+            if y > *v {
+                *v = y;
                 let sp = &mut strip.span[ty];
                 if idx < sp.0 {
                     sp.0 = idx;
@@ -86,36 +124,7 @@ impl Pyramid {
             if (1usize << (levels.len() - 1)) >= n_scans && prev.keys().all(|k| *k == (0, 0)) {
                 break;
             }
-            let mut next: Level = HashMap::new();
-            let mut keys: Vec<(u32, u32)> = prev.keys().map(|&(ty, tx)| (ty / 2, tx / 2)).collect();
-            crate::sortc::ord(&mut keys); // a few thousand tiles at most
-            keys.dedup();
-            for (ty, tx) in keys {
-                dense.fill(0.0);
-                for (dy, dx) in [(0u32, 0u32), (0, 1), (1, 0), (1, 1)] {
-                    let Some(child) = prev.get(&(ty * 2 + dy, tx * 2 + dx)) else {
-                        continue;
-                    };
-                    let (oy, ox) = (dy as usize * TILE / 2, dx as usize * TILE / 2);
-                    for &(i, v) in child {
-                        let (r, c) = (i as usize / TILE / 2 + oy, i as usize % TILE / 2 + ox);
-                        let d = &mut dense[r * TILE + c];
-                        if v > *d {
-                            *d = v;
-                        }
-                    }
-                }
-                let cells: Tile = dense
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, v)| **v > 0.0)
-                    .map(|(i, v)| (i as u16, *v))
-                    .collect();
-                if !cells.is_empty() {
-                    next.insert((ty, tx), cells);
-                }
-            }
-            levels.push(next);
+            levels.push(Self::next_level(prev, &mut dense));
         }
         Ok(Pyramid { n_scans, levels })
     }
@@ -347,7 +356,7 @@ impl<R: ReadAt> Routes<R> {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return Ok(None);
         };
-        let rt = self.idx.arrays(si)?.rt.clone();
+        let rt = &self.idx.arrays(si)?.rt;
         let n = rt.len();
         let first = rt.partition_point(|&r| r < rt0).min(n.saturating_sub(1));
         let last = rt.partition_point(|&r| r <= rt1).max(first + 1).min(n);
