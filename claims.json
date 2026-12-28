@@ -228,5 +228,17 @@
       "tests_e2e/e2e_header_science.py"
     ],
     "seen": 1798458474
+  },
+  "UI-ROLLOUT-SPECTRUM": {
+    "branch": "codex/spectrum-selection-9086",
+    "created": 1798459560,
+    "expires": 1798473960,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/spectrum-list.css",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1798459560
   }
 }
