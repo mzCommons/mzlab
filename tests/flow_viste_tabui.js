@@ -37,5 +37,8 @@ eq([F.measuredRuns([5], [null]), F.measuredRuns([5, 10], [1, 2])], [[], [[[5, 1]
 // the article and patent counts of the candidate list are columns only when the list has them
 const counted = F.readCandidates({ hits: [{ query: "q1", name: "A", score: 0.5, pubmed: 0, patents: 12 }, { query: "q1", name: "B", score: 0.4 }] });
 eq([counted.head.slice(6, 8), counted.rows.map(r => r.slice(6, 8))], [["PubMed articles", "Patents"], [["0", "12"], ["", ""]]]);
+// the fragments of the in silico step are a second table, absent when no hit names them
+const named = F.readCandidates({ hits: [{ query: "q1", name: "A", fragments: [{ mz: 105.0335, formula: "C7H5O", mz_th: 105.0335, ppm: 0.12, loss: "C2H6O" }] }, { query: "q1", name: "B" }] });
+eq([named.fragments.rows, "fragments" in counted], [[["q1", "A", "105.0335", "C7H5O", "105.0335", "0.12", "C2H6O"]], false]);
 eq([F.viewFor("tp", { label: "x.json" }).id, F.viewFor("tp", { label: "x.csv" }).id], ["tp", "table"]);
 console.log("ok");

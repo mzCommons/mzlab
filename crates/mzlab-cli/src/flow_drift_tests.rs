@@ -127,6 +127,12 @@ fn run(d: &Path, params: &str) -> String {
     std::fs::read_to_string(d.join("work/d.json")).unwrap()
 }
 
+/// The text without `uncorrected`, which `mzlab-feat/tests/qc_study.rs` checks entry by entry.
+fn bare(text: &str) -> String {
+    let (head, tail) = text.split_once(",\"uncorrected\":[").unwrap();
+    format!("{head}{}", &tail[tail.find("],\"factor\"").unwrap() + 1..])
+}
+
 /// The engine called by hand on the same series: its summary and the factors of every cell.
 fn engine(files: &[File], areas: &[Vec<f64>], method: Method) -> String {
     let (_, meta) = mzlab_feat::store::read_table(&table(areas)).unwrap();
@@ -171,7 +177,7 @@ fn the_plan_gives_the_factors_of_the_reference_and_the_engine_text() {
     let (files, areas) = series();
     let d = dir("engine", &files, &areas);
     let got = run(&d, "{}");
-    assert_eq!(got, engine(&files, &areas, Method::Linear));
+    assert_eq!(bare(&got), engine(&files, &areas, Method::Linear));
     let doc = parse(got.as_bytes()).unwrap();
     assert_eq!(doc.get("schema").and_then(Value::str), Some("deriva/1"));
     let want = golden();
@@ -208,11 +214,11 @@ fn method_and_span_reach_the_engine() {
     let (files, areas) = series();
     let d = dir("loess", &files, &areas);
     let loess = run(&d, r#"{"method":"loess","span":0.75}"#);
-    assert_eq!(loess, engine(&files, &areas, Method::Loess(0.75)));
+    assert_eq!(bare(&loess), engine(&files, &areas, Method::Loess(0.75)));
     assert!(loess.contains("\"method\":\"loess\""), "{loess}");
     assert_ne!(loess, run(&d, "{}"));
     let wide = run(&d, r#"{"method":"loess","span":1}"#);
-    assert_eq!(wide, engine(&files, &areas, Method::Loess(1.0)));
+    assert_eq!(bare(&wide), engine(&files, &areas, Method::Loess(1.0)));
     assert_ne!(wide, loess);
     let _ = std::fs::remove_dir_all(&d);
 }
