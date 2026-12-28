@@ -50,6 +50,16 @@
       }
     });
   }
+  /** @param {HTMLTableCellElement} td @param {any} p @param {HTMLButtonElement} show */
+  function showChange(td, p, show) {
+    // Only the engine's neutral difference, never an observed ion shift.
+    if (p.tentative || !p.net) return;
+    const net = p.net === "—" ? "0" : p.net;
+    const link = U.button("", () => show.click());
+    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.card.pil.col.change"), net].join(", "));
+    link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
+    td.append(link);
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
@@ -85,12 +95,19 @@
     function cell(td, r, d, show) {
       td.className = "tp-preview";
       const parent = r.tp === "parent";
-      if (!parent && (!d.parent || !r.ms2 || !r.proposal?.formula || r.proposal.possible)) return;
+      if (!parent && (!d.parent || !r.proposal?.formula || r.proposal.possible)) return;
       td.setAttribute("aria-busy", "true");
       pending.set(td, async () => {
-        if (!cache.has(r)) cache.set(r, render(r, d));
+        if (!cache.has(r)) {
+          const preview = parent || r.ms2 ? render(r, d).catch(() => null) : null;
+          cache.set(r, preview);
+        }
         const result = await cache.get(r);
-        if (!result || !td.isConnected) return;
+        if (!td.isConnected) return;
+        if (!result) {
+          if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show);
+          return;
+        }
         if (result === "missing-files") {
           td.textContent = I18N.t("flow.preview.missingFiles");
           return;
