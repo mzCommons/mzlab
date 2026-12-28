@@ -185,7 +185,6 @@ window.DESKUPD = (() => {
   }
   // null on any error (offline, old binary): no notice
   async function call(cmd, args) { try { return JSON.parse(await T().core.invoke(cmd, args)); } catch (_) { return null; } }
-  const daily = (k, cmd, force) => due(k, force) ? call(cmd) : Promise.resolve(null);
   const seenOf = k => { try { return localStorage.getItem(NOMI.KEY(k + ".seen")) || ""; } catch (_) { return ""; } };
 
   // A newer app version is always downloaded in the background, except while Light mode holds background work (leggera.js: battery,
@@ -194,7 +193,7 @@ window.DESKUPD = (() => {
   const bgOn = () => !(window.LEGGERA && LEGGERA.on());
   // Newer release of the app: aggiorna-app.js
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
-  // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`daily`).
+  // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`due`).
   // Not behind SITO_PUBBLICO.scaricaApp (what the public site shows its visitors): there it was off in the app too, and no installed copy ever offered a new version.
   // The answer: "install" (its box or chip is up), "link", "failed" or "" (nothing newer).
   async function release(force, manual = false) {
@@ -214,7 +213,7 @@ window.DESKUPD = (() => {
   const buildOn = () => { try { return localStorage.getItem(NOMI.KEY("build.on")) === "1"; } catch (_) { return false; } };
   async function build(force) {
     if (!live() || !buildOn()) return;
-    const r = await daily("build", "build_check", force);
+    const r = due("build", force) ? await call("build_check") : null;
     if (!r || r.status !== "newer" || !/^[0-9a-f]{12}$/.test(r.commit || "") || r.commit === seenOf("build")) return;
     corner("buildbox", I18N.t("build.new", { commit: r.commit, date: r.date }), BUILD_PAGE, "build.seen", r.commit);
   }
