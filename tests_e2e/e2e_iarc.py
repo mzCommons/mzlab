@@ -20,7 +20,7 @@ def task(name, minute, sets):
     return document(f"<SerialisedTask><Name>{name}</Name><ProcessingListTypeIdentifier>L</ProcessingListTypeIdentifier><DataSets>{s}</DataSets></SerialisedTask>")
 
 
-def archive(path):
+def archive(path, first="leaf"):
     """Two samples, packed as the program packs them: N2 and then CO2, and CO2 alone."""
     gases = ""
     for gas, ratios in (("N2", ("29/28", "30/28")), ("CO2", ("45/44", "46/44"))):
@@ -30,13 +30,14 @@ def archive(path):
         for name, file in (("1.hdf5", "iarc_n2.h5"), ("2.hdf5", "iarc_co2.h5"), ("3.hdf5", "iarc_co2.h5")):
             z.writestr(name, (POINTS / file).read_bytes())
         z.writestr("ProcessingList_1", document(f"<SerialisedProcessingList><DefinitionUniqueIdentifier>L</DefinitionUniqueIdentifier><PropertyBag><SerialisedChildPropertyBags>{gases}</SerialisedChildPropertyBags></PropertyBag></SerialisedProcessingList>"))
-        z.writestr("Task_a", task("leaf", 10, [("1", 0, 24), ("2", 30, 50)]))
+        z.writestr("Task_a", task(first, 10, [("1", 0, 24), ("2", 30, 50)]))
         z.writestr("Task_b", task("standard", 20, [("3", 0, 20)]))
 
 
 d = Path(tempfile.mkdtemp(prefix="e2e_iarc_"))
 archive(d / "run.iarc")
-whole = (d / "run.iarc").read_bytes()
+archive(d / "cut.iarc", "root")
+whole = (d / "cut.iarc").read_bytes()
 (d / "cut.iarc").write_bytes(whole[:whole.index(b"Task_b") - 30]); (d / "other.iarc").write_bytes(b"another program\n" * 40)
 
 r = Run(port=free_port(), wd="/tmp/wd_iarc")
