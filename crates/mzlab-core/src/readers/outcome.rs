@@ -158,6 +158,14 @@ impl Losses {
             self
         }
     }
+    /// What the line of a read says when every m/z is of another calibration than the one of the run.
+    fn other_mz(&self) -> Option<&'static str> {
+        match self.cause {
+            BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
+            AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
+            _ => None,
+        }
+    }
     /// The same read with every m/z of another calibration than the one of the run, for `cause` (`BRUKER_RECALIBRATION`, `AGILENT_MASS_CAL`).
     pub fn with_other_mz(self, cause: &'static str) -> Losses {
         Losses {
@@ -280,10 +288,8 @@ impl Losses {
         } else {
             String::new()
         };
-        let heads = if self.cause == BRUKER_RECALIBRATION {
-            ", m/z of the acquisition calibration".to_string()
-        } else if self.cause == AGILENT_MASS_CAL {
-            ", m/z of a calibration that lost a part".to_string()
+        let heads = if let Some(said) = self.other_mz() {
+            said.to_string()
         } else if self.headers > 0 {
             format!(", {}", self.headers_text(""))
         } else {
@@ -403,9 +409,6 @@ pub const AGILENT_NO_PEAKS: &str = "warn.agilent.noPeaks";
 /// Cause of the profile scans of an Agilent `.D` that has only `MSPeak.bin`: their points are in the missing `MSProfile.bin`.
 pub const AGILENT_NO_PROFILE: &str = "warn.agilent.noProfile";
 
-/// Cause of an Agilent ion-mobility run whose `MSMassCal.bin` lost records: every frame is read, with the mean calibration of the ones left.
-pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
-
 /// Cause of the spectra of a Bruker `.d` whose frames lie past the end of a `*_bin` cut short.
 pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
 
@@ -466,6 +469,9 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     .into_iter()
     .find(|k| *k == s)
 }
+
+/// Cause of an Agilent ion-mobility run whose `MSMassCal.bin` lost records: every frame is read, with the mean calibration of the ones left.
+pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
 
 /// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
 pub const NO_ROOM: &str = "warn.profile.noRoom";
