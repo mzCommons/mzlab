@@ -106,6 +106,7 @@ fn positions(s: &str, c: u32, b: u32, vinyl: bool) -> Option<()> {
     (count == b).then_some(())
 }
 
+#[derive(Clone, Copy)]
 struct Part<'a> {
     c: u32,
     b: u32,
@@ -305,7 +306,9 @@ fn parse<'a>(name: &'a str, level: &str) -> Option<Description<'a>> {
         list.retain(|p| p.link != "vacant");
         if !k.base {
             // Without positions the order says nothing: ethers first, then by size, so equal lipids read equal.
-            list.sort_by_key(|p| (p.ethers == 0, p.c, p.b, p.o, p.link, p.locants));
+            crate::sortc::by_key(&mut list, |p| {
+                (p.ethers == 0, p.c, p.b, p.o, p.link, p.locants)
+            });
         }
     }
     let texts: Option<Vec<_>> = list.iter().map(|p| chain_text(p, cap >= 4)).collect();
