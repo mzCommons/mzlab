@@ -14,9 +14,29 @@ window.DROPLIB = (() => {
     if (/"schema"\s*:\s*"msn-graph\//.test(t)) return false;     // a saved fragmentation graph has «peaks» too: it opens through its own reader
     return /^\s*BEGIN IONS/im.test(t) || (/^\s*name\s*:/im.test(t) && /^\s*num[ _-]?peaks\s*:/im.test(t)) || (/^\s*[[{]/.test(t) && /"(peaks|peaks_?json|spectrum)"/i.test(t));
   };
-  const split = async (/** @type {File[]} */ files) => {
+  // Screen ambiguous global drops before navigating. The peak reader still
+  // decides whether a numeric table is a spectrum or a trace (peaktext/kind.rs).
+  const peakText = async (/** @type {File} */ f) => {
+    const text = await f.slice(0, 65536).text();
+    if (text.includes("\0")) return false;
+    const rows = text.split(/[\r\n]+/).map(row => row.trim()).filter(Boolean);
+    if (/^===.*\.dta/.test(rows[0] || "") || rows.some(row => /^BEGIN IONS$/i.test(row))) return true;
+    let points = 0;
+    for (const row of rows.slice(0, 65)) {
+      const words = row.split(/[\s;]+/).map(w => w.replace(/,+$/, "")).filter(Boolean);
+      const pair = words.length === 1 ? words[0].split(",").filter(Boolean) : words;
+      if (pair.length === 2 && pair.every(w => Number.isFinite(Number(w.replace(",", "."))))) {
+        if (++points === 5) return true;
+      } else if (points) return false;
+    }
+    return false;
+  };
+  const split = async (/** @type {File[]} */ files, anywhere = false) => {
     /** @type {File[]} */ const libs = [], rest = [];
-    for (const f of files) ((await isLibrary(f).catch(() => false)) ? libs : rest).push(f);
+    for (const f of files) {
+      if (await isLibrary(f).catch(() => false)) libs.push(f);
+      else if (!anywhere || !/\.txt$/i.test(f.name) || await peakText(f).catch(() => false)) rest.push(f);
+    }
     return { libs, rest };
   };
   const add = async (/** @type {File[]} */ libs) => {
