@@ -33,7 +33,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
 | Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
-| G.A.S. | `.mea` | FlavourSpec GC-IMS: chromatograms |
+| G.A.S. | `.mea`, `.mea.gz` | FlavourSpec GC-IMS: chromatograms |
 | Shimadzu | `.run` with its `.raw` and `.cal` | Axima Resonance (MALDI): MS, MS2 and MS3 spectra |
 | Any maker | spectra saved as text: MGF, MS2, DTA, PKL, two columns | peak lists of older instruments, MALDI spectra |
 | PerkinElmer | `.raw` of TotalChrom | gas chromatographs with FID or TCD: chromatogram |
