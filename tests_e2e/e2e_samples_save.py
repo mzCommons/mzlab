@@ -49,6 +49,7 @@ try:
                         "time_confirmed": time is not None, "time_min": time, "kind": kind, "blank_kind": blank_kind, "concentration_unit": None, "time_unit": "min"}
             old = {"_v": 2, "session": [e("X_t000min.mzML", "t0", 0, k=1), e("X_t005min.mzML", "sample", 5, k=2), e("X_t030min.mzML", "sample", 30, k=3), e("X_t060min.mzML", "sample", 60, k=4),
                                         e("X_dark-adsorption.mzML", "dark", 15, k=5), e("X_blank.mzML", "blank", None, "solvent", k=6)]}
+            old["session"][3].update(time=1, time_unit="h")  # still 60 minutes
             pg.evaluate("async (d) => { await fetch('api/notebook', {method: 'POST', body: JSON.stringify(d)}); localStorage.removeItem('mzlab.qaqc'); }", old)
             pg.reload(); pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 6", timeout=90000); ready(pg)
             got = {x[0]: x for x in pg.evaluate(SNAP)}
@@ -61,6 +62,22 @@ try:
             assert pg.evaluate("SAMPLES.rows().find(r => r.filename === 'X_blank.mzML').sub") is None
             assert "blank_type" not in pg.evaluate("SAMPLES.COLS"), "the TSV has no blank_type column"
         step("a project with t0, blank:solvent and a positive dark time opens as sample at 0, blank and negative dark", old_documents)
+        def saved_units():
+            read = "SAMPLES_DOC.doc(E.files).samples.find(s => s.file === 'X_t060min.mzML')"
+            def measurement():
+                item = pg.evaluate(read)
+                return item["time"], item["time_unit"], item["time_min"]
+            assert measurement() == (1, "h", 60), measurement()
+            show_table(pg)
+            field = pg.locator('#flist tr[data-nm="X_t060min.mzML"] input[data-k=time]')
+            field.fill("42"); field.press("Enter")
+            wait_for_js(pg, read + ".time_min === 42")
+            assert measurement() == (42, "min", 42), measurement()
+            pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Control+z")
+            wait_for_js(pg, read + ".time_min === 60")
+            assert measurement() == (1, "h", 60), measurement()
+            pg.click("#samptab")
+        step("saved time units survive reload and undo without overriding a changed time", saved_units)
         def mzflow():
             pg.evaluate("SAMPLES.apply([{file:'X_blank.mzML', role:'blank'}, {file:'X_t030min.mzML', role:'qc'}, {file:'X_t005min.mzML', time:6, tconf:true}, {file:'X_dark-adsorption.mzML', time:40}])")
             assert pg.evaluate("E.files.find(f => f.file === 'X_dark-adsorption.mzML').time") == -40, "a positive time written in a dark is read as negative"
