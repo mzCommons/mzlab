@@ -93,6 +93,12 @@
     const b = host(); if (!b) return;
     const ph = PHONE.matches, all = /** @type {HTMLElement[]} */ ([...b.querySelectorAll(".pbtools [data-a]")]), mb = /** @type {HTMLElement | null} */ (b.querySelector(".pbmore"));
     b.classList.toggle("phone", ph);
+    // Keep the chart menu outside the scrolling tools. Phones reserve the right edge for Tools.
+    const trigger = b.querySelector(".pbmenu"), strip = b.querySelector(".pbrow");
+    if (trigger && strip) {
+      if (ph && strip.previousElementSibling !== trigger) strip.before(trigger);
+      if (!ph && strip.nextElementSibling !== trigger) strip.after(trigger);
+    }
     const row = ph ? (PRI[p.type] || ["fit", "dl"]).map(i => all.find(t => t.dataset.a === i && !t.hidden)).filter(Boolean).slice(0, ROW) : [];
     for (const t of all) { const i = row.indexOf(t); t.toggleAttribute("data-pm", ph && i < 0); if (ph && i >= 0) t.style.setProperty("--po", String(i)); else t.style.removeProperty("--po"); }
     if (mb) mb.hidden = !(ph && all.some(t => t.hasAttribute("data-pm") && !t.hidden));
@@ -103,7 +109,8 @@
    *  The button is no toolbar stop: the arrow keys already bring every tool into view. The row must fit with 12 px to spare before the button goes: the chip takes a share of the width, which grows a little without it. */
   function end() {
     const b = host(), w = b?.querySelector(".pbrow"), x = /** @type {HTMLElement | null | undefined} */ (b?.querySelector(".pbend")); if (!b || !w || !x) return;
-    const over = !PHONE.matches && (x.hidden ? b.scrollWidth > b.clientWidth + 1 : w.scrollWidth + 28 > b.clientWidth);
+    const pinned = b.querySelector(".pbmenu")?.getBoundingClientRect().width || 0;
+    const over = !PHONE.matches && (x.hidden ? b.scrollWidth > b.clientWidth + 1 : w.scrollWidth + pinned + 28 > b.clientWidth);
     if (x.hidden === over) { x.hidden = !over; b.classList.toggle("over", over); }
     if (!over) return;
     const d = w.scrollLeft + w.clientWidth >= w.scrollWidth - 2 ? "-1" : "1", t = T(d === "1" ? "pbar.end" : "pbar.start");
@@ -126,7 +133,7 @@
         if (!e.repeat) open.click();
       };
       open.onclick = e => { e.stopPropagation(); open.focus({ preventScroll: true }); kbdMenu(p); };
-      b.querySelector(".pbrow")?.append(open);
+      b.querySelector(".pbrow")?.after(open);
     }
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
     paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);

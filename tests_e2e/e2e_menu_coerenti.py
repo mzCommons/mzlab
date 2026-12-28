@@ -56,22 +56,19 @@ try:
             open_kind(pg, kind); ready(pg); wait_for_js(pg, P + "&&" + P + "._a")
             pg.evaluate("(()=>{if(window.__menuAt!==undefined)return;window.__menuAt=null;const m=window.menu;window.menu=(ev,items)=>{window.__menuAt=[ev.clientX,ev.clientY];return m(ev,items)}})()")     # where the menu was asked for
             keyboard(P); kb = pg.evaluate(LABELS); at = pg.evaluate("window.__menuAt")
-            ids = "[...document.querySelectorAll('#ctx [data-azione]')].map(d=>d.dataset.azione)"
-            expected = pg.evaluate(ids)
+            expected = pg.evaluate(IDS)
             scroll = pg.evaluate("[scrollX,scrollY]")
             close(); assert pg.evaluate(f"document.activeElement==={P}.cv"), "Esc gives the focus back to the graph"
             trigger = pg.locator("#pbar .pbmenu[aria-haspopup=menu][aria-controls=ctx]")
             assert trigger.is_visible() and trigger.get_attribute("aria-label")
             for key in ("Enter", "Space"):
-                # Restoring focus to the toolbar can scroll the page. Start each comparison at the same viewport.
-                pg.evaluate("([x,y])=>window.scrollTo({left:x,top:y,behavior:'instant'})", scroll)
                 trigger.evaluate("b=>b.focus({preventScroll:true})")
                 pg.keyboard.press(key); wait_for_js(pg, OPEN)
-                assert pg.evaluate(LABELS) == kb and pg.evaluate(ids) == expected, key
+                assert pg.evaluate(LABELS) == kb and pg.evaluate(IDS) == expected, key
                 assert pg.evaluate("window.__menuAt") == at, (key, at, pg.evaluate("window.__menuAt"))
                 assert pg.evaluate("document.querySelector('#ctx').contains(document.activeElement)")
                 close(); assert trigger.evaluate("b=>b===document.activeElement"), key
-            pg.evaluate("([x,y])=>window.scrollTo({left:x,top:y,behavior:'instant'})", scroll)
+                assert pg.evaluate("[scrollX,scrollY]") == scroll, key
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
             right_at(P, at[0] - b[0], at[1] - b[1]); ms = pg.evaluate(LABELS); close()
             assert kb and kb == ms, (kb, ms)
@@ -224,6 +221,23 @@ try:
             r_ = pg2.evaluate(SHAPE); ctx.close()
             assert r_["panel"] and r_["sep"] and not r_["bad"] and r_["top"] <= 12 and not r_["keyless"], ("the full menu one tick later", r_)
         step("a right click before the lazy menu file has loaded waits for it and still gets the full menu", early_click)
+        def touch_trigger():
+            open_kind(pg, "full"); ready(pg)
+            pg.evaluate(f"setActive({SP})")
+            try:
+                for w, h in [(1024, 768), (768, 1024), (390, 844)]:
+                    pg.set_viewport_size({"width": w, "height": h}); frames(pg, 5)
+                    button = pg.locator("#pbar .pbmenu")
+                    b = button.bounding_box()
+                    assert b and min(b["width"], b["height"]) >= 44, (w, b)
+                    pg.touchscreen.tap(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+                    wait_for_js(pg, OPEN)
+                    box = pg.locator("#ctx").bounding_box()
+                    assert box and 0 <= box["x"] <= w - box["width"] and 0 <= box["y"] <= h - box["height"], (w, box)
+                    close(); assert button.evaluate("b=>b===document.activeElement"), w
+            finally:
+                pg.set_viewport_size({"width": 1440, "height": 1000})
+        step("the chart menu stays directly reachable on touch screens in both orientations", touch_trigger)
         def every_action():
             r = pg.evaluate("""(()=>{const none=AZIONI.actions.filter(a=>!a.svg&&!(a.iconKey&&AZIONI_ICONE.DISEGNI[a.iconKey])).map(a=>a.id);
               const bad=AZIONI.actions.filter(a=>a.iconKey&&!AZIONI_ICONE.DISEGNI[a.iconKey]).map(a=>a.id);
