@@ -23,7 +23,7 @@ I18N.add("en", {
   "flow.one.change": "From the parent",
   "flow.one.reaction": "Reaction",
   "flow.one.tentative": "Tentative formula",
-  "flow.one.tentativeWhy": "Fits the nominal mass, which does not prove it.",
+  "flow.one.tentativeWhy": "Inferred from the nominal mass only. Other formulas can have the same one.",
   "flow.one.formulaName": "Formula",
   "flow.one.balanceTip": "Atoms gained and lost. It does not say where the molecule changed.",
   "flow.one.foreign": "Not in the parent",
