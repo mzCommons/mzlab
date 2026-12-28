@@ -1,17 +1,4 @@
 {
-  "AG-START-TIME": {
-    "branch": "ag/start-time",
-    "created": 1798491016,
-    "expires": 1798505416,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs"
-    ],
-    "seen": 1798491016
-  },
   "BRUKER-FTMS-METHOD-TOLD": {
     "branch": "claude/ftms-method-told",
     "checkout": "a0d902c71d504f6fbe3d0516c51ecc9d",
