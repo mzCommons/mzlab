@@ -92,7 +92,7 @@ fn damaged_spectra_leave_the_others() {
     let at = |b: &[u8]| whole.windows(b.len()).position(|w| w == b).unwrap();
     // the second spectrum starts at another wavelength
     let mut b = whole.clone();
-    let second = at(b"3DRawSpc") + spectrum(0.5, 200.0, &[100, 150, -50]).len();
+    let second = at(b"3DRawSpc") + cmbx::spectrum(0.5, 200.0, &[100, 150, -50]).len();
     let nm = b[second..].windows(8).position(|w| w == b"PtsLDiff");
     let nm = second + nm.unwrap() + 16;
     b[nm..nm + 8].copy_from_slice(&210f64.to_le_bytes());

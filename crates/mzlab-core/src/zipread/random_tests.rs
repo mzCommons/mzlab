@@ -11,7 +11,7 @@ fn invented(n: usize) -> Vec<u8> {
     let mut x = 7u32;
     let mut one = |k: usize| {
         x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        if k % 2 == 0 {
+        if k.is_multiple_of(2) {
             (x >> 24) as u8
         } else {
             (k >> 14) as u8

@@ -116,7 +116,7 @@ fn changes(v: &[i64]) -> Vec<u8> {
 }
 
 /// A spectrum of a diode array: values `v` of 1/100 every 1.2 nm from `nm`.
-fn spectrum(time: f64, nm: f64, v: &[i64]) -> Vec<u8> {
+pub fn spectrum(time: f64, nm: f64, v: &[i64]) -> Vec<u8> {
     let head = section(b"RawSpHdr", &[1; 30]);
     let one = [head, along(nm, (12, 10), v)].concat();
     let size = (one.len() as u32).to_le_bytes();
