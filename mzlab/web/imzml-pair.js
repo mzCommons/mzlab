@@ -42,10 +42,16 @@ function withSpectra(files, keyOf) {
   return files.filter(f => !taken.has(f));
 }
 
-/** a spectrum of an Axima is three files: the `.raw` (counts) and the `.cal` (calibration) leave the list and travel on the `.run` of their name (`mzlabParts`); one that lacks a file goes on, and its reader says so
+/** runs of several files of one name: the leading file and the parts that leave the list and travel on it (`mzlabParts`): an Axima spectrum (`.raw` the counts, `.cal` the calibration) and a JEOL AccuTOF run
+ * (`.fft` the spectra, `.mzcal` the calibration) @type {[RegExp, RegExp][]} */
+const RUNS = [[/\.run$/i, /\.(raw|cal)$/i], [/\.ffc$/i, /\.(fft|mzcal)$/i]];
+
+/** `files` without the parts of the runs in it; a run that lacks a file goes on, and its reader says so
  * @param {FileCarica[]} files @param {(f: FileCarica, stem: string) => string} keyOf */
-function runParts(files, keyOf) {
-  const PART = /\.(raw|cal)$/i, RUN = /\.run$/i;
+function runParts(files, keyOf) { return RUNS.reduce((list, [lead, part]) => partsOf(list, keyOf, lead, part), files); }
+
+/** @param {FileCarica[]} files @param {(f: FileCarica, stem: string) => string} keyOf @param {RegExp} RUN @param {RegExp} PART */
+function partsOf(files, keyOf, RUN, PART) {
   /** @type {Map<string, FileCarica>} */
   const runs = new Map(), parts = new Set();
   for (const f of files) if (RUN.test(f.name)) runs.set(keyOf(f, f.name.replace(RUN, "")), f);
