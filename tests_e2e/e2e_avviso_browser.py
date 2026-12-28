@@ -47,6 +47,10 @@ try:
             pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1")
             pg.click("#opbtn"); ready(pg); assert pg.evaluate("E.panels.length") > 0, "Data opened no panel behind the notice"
             assert pg.locator(N).count() == 1, "the notice must stay until closed"
+            END = f"(scrollTo(0, 1e6), document.querySelector('#dpanels').getBoundingClientRect().bottom - document.querySelector('{N}').getBoundingClientRect().top)"
+            assert pg.evaluate(END) <= 0, "the end of Data does not scroll clear of the notice"
+            high = pg.evaluate("document.documentElement.scrollHeight"); shot(pg, "folder-end"); pg.click(f"{N} .bn-x")
+            assert pg.evaluate("document.documentElement.scrollHeight") < high, "the room for the notice stays after it is closed"
         step("folder missing: notice with Chrome and Edge only, links in a new tab, the site works behind it", folder)
         def tour_first():
             pg = load(b, "?cap-off=cartellaLocale", w=1280, h=800); wait_for_js(pg, f"document.querySelector('{N}')")

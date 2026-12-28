@@ -20,21 +20,23 @@ def points(x, y):
     return [300.1, 450.2], [100.0 * (x + 1), 10.0 * (y + 1)]
 
 
-def raster(name, imzml, places=True):
-    """The raster as an .imzML with its .ibd (no times), or as an .mzML with a time for each scan."""
+def raster(name, imzml, places=True, sections=1, size=None):
+    """The raster as an .imzML with its .ibd (no times), or as an .mzML with a time for each scan. `sections`: as many times, section n with n times the signal; `size`: of a pixel, in µm."""
     uid = bytes([len(name), *range(1, 16)]); ibd, spectra = bytearray(uid), ""
-    for k, (x, y) in enumerate(PIXELS):
-        arrays = ""
-        for kind, num, fmt, v in zip((cv("MS:1000514", "m/z array"), cv("MS:1000515", "intensity array")), (cv("MS:1000523", "64-bit float"), cv("MS:1000521", "32-bit float")), "df", points(x, y)):
+    cells = [(x, y, z) for z in range(1, sections + 1) for x, y in PIXELS]
+    for k, (x, y, z) in enumerate(cells):
+        arrays = ""; mz, ints = points(x, y)
+        for kind, num, fmt, v in zip((cv("MS:1000514", "m/z array"), cv("MS:1000515", "intensity array")), (cv("MS:1000523", "64-bit float"), cv("MS:1000521", "32-bit float")), "df", (mz, [z * v for v in ints])):
             at, raw = len(ibd), struct.pack(f"<{len(v)}{fmt}", *v); ibd += raw; code = base64.b64encode(raw).decode()
             out = cv("IMS:1000101", "external data", "true") + cv("IMS:1000102", "external offset", at) + cv("IMS:1000103", "external array length", len(v)) + cv("IMS:1000104", "external encoded length", len(raw)) + "<binary/>" if imzml else f"<binary>{code}</binary>"
             arrays += f'<binaryDataArray encodedLength="{0 if imzml else len(code)}">{kind}{num}{cv("MS:1000576", "no compression")}{out}</binaryDataArray>'
-        place = cv("IMS:1000050", "position x", x + 11) + cv("IMS:1000051", "position y", y + 1) if places else ""
+        place = cv("IMS:1000050", "position x", x + 11) + cv("IMS:1000051", "position y", y + 1) + (cv("IMS:1000052", "position z", z) if sections > 1 else "") if places else ""
         time = "" if imzml else f'<cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{0.05 * (k + 1):.3f}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/>'
         spectra += f'<spectrum id="scan={k + 1}" index="{k}" defaultArrayLength="{0 if imzml else 2}">{cv("MS:1000511", "ms level", 1)}{cv("MS:1000130", "positive scan")}{cv("MS:1000127", "centroid spectrum")}<scanList count="1"><scan>{time}{place}</scan></scanList><binaryDataArrayList count="2">{arrays}</binaryDataArrayList></spectrum>'
     head = cv("IMS:1000080", "universally unique identifier", "{" + uid.hex() + "}") + cv("IMS:1000031", "processed") if imzml else ""
+    grid = f'<scanSettingsList count="1"><scanSettings id="s">{cv("IMS:1000046", "pixel size (x)", size[0])}{cv("IMS:1000047", "pixel size y", size[1])}</scanSettings></scanSettingsList>' if size else ""
     f = D / f"{name}.{'imzML' if imzml else 'mzML'}"
-    f.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="1"><cv id="MS" fullName="PSI-MS" version="4.1.0" URI="x"/></cvList><fileDescription><fileContent>{head}</fileContent></fileDescription><run id="r"><spectrumList count="{len(PIXELS)}">\n{spectra}\n</spectrumList></run></mzML>')
+    f.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="1"><cv id="MS" fullName="PSI-MS" version="4.1.0" URI="x"/></cvList><fileDescription><fileContent>{head}</fileContent></fileDescription>{grid}<run id="r"><spectrumList count="{len(cells)}">\n{spectra}\n</spectrumList></run></mzML>')
     if imzml: f.with_suffix(".ibd").write_bytes(ibd)
     return f
 
@@ -55,6 +57,7 @@ def desi():
 
 
 SLIDE, TIMED, PLAIN = raster("slide", True), raster("timed", False), raster("plain", False, places=False)
+STACK = raster("stack", True, sections=2, size=(50, 100))
 DESI = desi()
 subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "mzlab-cli"], cwd=ROOT, check=True)
 CLI = ROOT / "target" / "release" / "mzlab-cli"
@@ -132,6 +135,27 @@ try:
             pg.evaluate(f"draw({CH})"); frames(pg, 6); assert not pg.query_selector(".im-pop"), "closed, it does not open again by itself"
             pg.click(BTN); pg.wait_for_selector(".im-pop canvas"); assert pg.get_attribute(BTN, "aria-expanded") == "true"
         step("the table, Esc, and the button opens it again", tools)
+
+        def stack():
+            w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, STACK, STACK.with_suffix(".ibd"))
+            w.wait_for_function(f"{CH}?._ionImg?.map", timeout=60000); cut = ".im-pop [data-f=z]"
+            assert w.is_visible(cut) and w.eval_on_selector_all(cut + " option", "l => l.map(o => o.value)") == ["1", "2"] and w.input_value(cut) == "1"
+            assert "50 × 100 µm" in w.inner_text(".im-st"), w.inner_text(".im-st")
+            b = w.evaluate(f"(async () => (await import('./static/ion-image.js')).cellBox({CH}, 0))()"); assert abs(b["h"] / b["w"] - 2) < 0.05, ("a pixel is twice as tall as it is wide", b)
+            w.fill(".im-pop [data-f=mz]", "300.1"); w.press(".im-pop [data-f=mz]", "Enter"); w.wait_for_function(f"{CH}._ionImg.map.mz === 300.1", timeout=60000)
+            w.select_option(cut, "2"); w.wait_for_function(f"{CH}._ionImg.map.z === 2", timeout=60000); w.check(".im-pop [data-f=norm]"); w.wait_for_function(f"{CH}._ionImg.map.norm === 'tic'", timeout=60000)
+            v = w.evaluate(f"[...{CH}._ionImg.map.raw].map(v => Number.isNaN(v) ? null : v)"); assert v == [None if (x, y) == HOLE else 200.0 * (x + 1) for y in range(NY) for x in range(NX)], v
+            st, txt = w.evaluate(GET, f"api/ionimage?k={w.evaluate('E.files[0].k')}&mz=300.1&tol=0.3&norm=tic&z=2"); assert st == 200 and txt == cli(STACK, "--mz", "300.1", "--da", "0.3", "--norm", "tic", "--z", "2"), (st, txt[:300])
+            with w.expect_download() as d: w.click(".im-pop [data-f=png]")
+            png = Path(d.value.path()).read_bytes(); at = png.index(b"Description\0") + 12; what = json.loads(png[at:at + int.from_bytes(png[at - 20:at - 16], "big") - 12])
+            assert (what["mz"], what["z"], what["norm"], what["pixel"]) == (300.1, 2, "tic", {"x": 50, "y": 100}) and "data" not in what and b"stack" not in png, what
+            for wd, ht in ((1440, 900), (1180, 820), (820, 1180)):
+                w.set_viewport_size({"width": wd, "height": ht}); frames(w, 6)
+                if SHOT: w.screenshot(path=os.path.join(SHOT, f"ion-image-stack-{wd}.png"))
+                assert w.evaluate("(() => { const p = document.querySelector('.im-pop'), c = p.querySelector('canvas').getBoundingClientRect(); return p.scrollWidth <= p.clientWidth + 1 && c.height >= 60; })()"), (wd, ht)
+            w.click(".im-pop [data-f=table]"); w.wait_for_selector("#tdati table"); row = w.evaluate("[...document.querySelector('#tdati tbody tr').cells].map(c => c.textContent)"); assert row[4] == "200", row
+            w.close()
+        step("a file with sections and the size of a pixel: one section at a time, its proportions, the intensity before ÷ TIC, and a PNG that says what it shows", stack)
 
         def timed():
             w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, TIMED)

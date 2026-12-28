@@ -95,7 +95,7 @@ pub(in crate::run::table) fn pair(rows: &mut [Resp]) {
             .filter(|v| v.values[0].is_some())
             .max_by_key(|v| {
                 (
-                    v.verdicts.contains(&Some(false)),
+                    v.verdicts.iter().filter(|&&v| v == Some(false)).count(),
                     v.verdicts.contains(&Some(true)),
                 )
             })
