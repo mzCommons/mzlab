@@ -20,11 +20,14 @@ export function featureSpectrum(/** @type {any} */ rev) {
 /** The justification the engine requires for a 2b or a changed level: what the program saw, in one line; the user's choice is the decision, not this text. */
 const noteOf = (/** @type {any} */ r, /** @type {boolean} */ analog) => `Library ${analog ? "analog" : "match"}: ${r.name} (${r.lib}${r.accession ? " " + r.accession : ""}), cosine ${Number(r.cos).toFixed(2)}, ${r.shared} matched peaks.`;
 
+/** The reference key as the library states it, and how far the match supports it (the engine's `evidence_scope`). */
+const scopeOf = (/** @type {any} */ r) => !r.scope ? "" : `${r.ik ? `Reference ${r.ik}. ` : ""}Supported resolution: ${r.scope.supported_resolution}; stereochemistry ${r.scope.stereochemistry}.`;
+
 /** The decision JSON of `campaign decide` for the candidate `r` of the search `res` (a table row of the tab), as the Bench 2b builds it. `by` and `day` are the reviewer and the date. */
 export function decisionOf(/** @type {{ pol: string, id: number }} */ camp, /** @type {any} */ r, /** @type {string} */ level, /** @type {boolean} */ analog, /** @type {string} */ by, /** @type {string} */ day) {
   const lv = CAMPAIGN_LEVELS.includes(level) ? level : "";
   return { pol: camp.pol, id: camp.id, level: lv, name: String(r.name || ""), identity: String(r.formula || ""), group: "", justification: noteOf(r, analog), decided_on: day, decided_by: by, rt_check: "",
-    evidence: { type: analog ? "analog" : "library", library: String(r.lib || ""), entry: String(r.accession || ""), cosine: r.cos, matched: r.shared, delta_mz: r.dm ?? "", delta_formula: String(r.df || ""), note: "" }, checklist: [] };
+    evidence: { type: analog ? "analog" : "library", library: String(r.lib || ""), entry: String(r.accession || ""), cosine: r.cos, matched: r.shared, delta_mz: r.dm ?? "", delta_formula: String(r.df || ""), note: scopeOf(r) }, checklist: [] };
 }
 
 const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };

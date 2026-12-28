@@ -5,6 +5,7 @@
 //! does without RDKit.
 
 use super::explain::{gather, Formula};
+use crate::attributio::annotate::gates::inchikey_block;
 use crate::attributio::annotate::Feature;
 use crate::chem::graph::Mol;
 use mzlab_core::elements;
@@ -73,4 +74,17 @@ pub fn structures_of(f: &Feature) -> Vec<(&'static str, String)> {
         }
     }
     out
+}
+
+/// The first block of the InChIKey a source of the feature states together with the structure `smiles`; `None` when no source pairs a key with it.
+pub fn block_of(f: &Feature, smiles: &str) -> Option<String> {
+    [
+        (&f.csi.smiles, &f.csi.inchikey2d),
+        (&f.mzlib.smiles, &f.mzlib.inchikey),
+        (&f.gnps.smiles, &f.gnps.inchikey),
+        (&f.smiles, &f.inchikey_skeleton),
+    ]
+    .into_iter()
+    .filter(|(s, _)| s.as_deref().map(str::trim) == Some(smiles.trim()))
+    .find_map(|(_, k)| inchikey_block(k.as_deref()))
 }

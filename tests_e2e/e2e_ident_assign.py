@@ -66,6 +66,22 @@ try:
                 assert win[0] == want and (pg.input_value("#idn-lvl") or "5") == want, (want, win, pg.input_value("#idn-lvl"))
                 assert f"Δ {win[2]:.1f} ppm" in row and ("Charge mismatch" in row) == (z == 2), (row, win)
         step("the level and the mass error are those of «What is it?» for a short entry, weak noise and another charge", evidence)
+        def stereo():
+            """Two opposite stereoisomers are one compound of the answer: each row keeps the key and the SMILES of its own record, also in the session record."""
+            iso = {"R": ("AAAAAAAAAAAAAA-BBBBBBBBBB-N", "C[C@H](O)C(=O)O"), "S": ("AAAAAAAAAAAAAA-CCCCCCCCCC-N", "C[C@@H](O)C(=O)O")}
+            pg.evaluate("async () => { for (const l of (await LIB.call('list')).libs) await LIB.call('remove', {id: l.id}); }")
+            text = "".join(f"Name: Iso {k}\nPrecursorMZ: 300.1\nIon_mode: Positive\nPrecursor_type: [M+H]+\nInChIKey: {ik}\nSMILES: {smi}\nNum Peaks: 4\n" + "\n".join(f"{m:.4f}\t{i if k == 'R' else i + 9:.1f}" for m, i in PEAKS) + "\n\n" for k, (ik, smi) in iso.items())
+            pg.evaluate("async t => { await LIB.call('add', {file: new File([t], 'iso.msp')}); }", text)
+            pg.evaluate("peaks => { LIB.queryOf = () => ({peaks, prec: 300.1, pol: 1, f: E.files[E.cur], rt: 5.25}); }", PEAKS)
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#idn-go[aria-disabled=false]", timeout=15000)
+            pg.click("#idn-go"); idle(); pg.click("#idn-res button[data-g]"); pg.click("#idn-res tbody tr.alt")
+            pg.wait_for_function("document.querySelector('#idn-asg').innerText.includes('CCCCCCCCCC')", timeout=5000)
+            card = pg.inner_text("#idn-asg"); assert iso["S"][0] in card and iso["S"][1] in card and iso["R"][1] not in card, card
+            pg.click("#idn-assign"); pg.wait_for_selector("#idn-asg-ok", timeout=5000)
+            row = pg.evaluate("import(new URL('static/libreria-registro.js', location.href).href).then(m => JSON.parse(m.sessionLedger.exportRows().json).rows.pop())")
+            assert (row["name"], row["inchiKey"], row["smiles"]) == ("Iso S", *iso["S"]), row
+            assert row["evidenceScope"] == {"supported_resolution": "connectivity", "stereochemistry": "unconfirmed", "basis": "exact_ms2"}, row["evidenceScope"]
+        step("a stereoisomer is assigned with its own key and SMILES, and the record says the stereochemistry is unconfirmed", stereo)
         step("nothing left the site", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
 except Exception as e:

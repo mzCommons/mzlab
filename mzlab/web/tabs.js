@@ -136,13 +136,17 @@ async function goMs2(/** @type {Bag} */ t) {
 /** Share the available height across the TIC and its spectra, keeping each plot readable on short screens. */
 function firstPlotHeights(/** @type {number} */ available, /** @type {number} */ gap, trio = false) {
   const count = trio ? 3 : 2, usable = Math.floor(available - (count - 1) * gap);
-  if (usable >= 330 + (count - 1) * 310) return [330, 310];
   const hs = Math.max(190, Math.floor(usable / count));
   return [Math.max(190, usable - (count - 1) * hs), hs];
 }
+/** Height the window leaves to the plots under `top` (page px). Shared by the first layout and by every later fit: two rules would make the plots jump as a file opens. */
+function plotRoom(/** @type {number} */ top, scale = 1) {
+  // Keep 4px of bare page below the 16px fitHost gutter for outside taps on iPad.
+  return (innerHeight - top) / scale - (parseFloat(getComputedStyle(Q("#v-data")).paddingBottom) || 0) - 16 - 4;
+}
 function ticSpecHeights(trio = false) {
-  const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84;
-  return firstPlotHeights(innerHeight - top - 42, pnlGap(), trio);
+  const dp = Q("#dpanels"), rect = dp.getBoundingClientRect(), shown = dp.offsetParent && rect.width;
+  return firstPlotHeights(shown ? plotRoom(rect.top + scrollY, rect.width / dp.offsetWidth) : plotRoom(Q("header").getBoundingClientRect().height + 84), pnlGap(), trio);
 }
 // Only the panels created by a default layout participate. A saved or hand-sized
 // layout keeps its own geometry. Never use a previous expansion as the baseline.
@@ -160,10 +164,8 @@ function fitAutomaticPlots() {
   if (plots.some(p => autoPlotHeight.get(p) !== p.h || LAYOUT.inRiga(p, plots) || p.el.classList.contains("max"))) return;
   const rect = dp.getBoundingClientRect(), scale = rect.width / dp.offsetWidth;
   if (!scale) return;
-  // Keep 4px of bare page below the 16px fitHost gutter for outside taps on iPad.
-  const padding = parseFloat(getComputedStyle(Q("#v-data")).paddingBottom) || 0;
   const gaps = plots.slice(1).reduce((sum, p, i) => sum + gapAfter(plots[i], p), 0);
-  const room = Math.floor((innerHeight - rect.top - scrollY) / scale - padding - 16 - 4 - gaps);
+  const room = Math.floor(plotRoom(rect.top + scrollY, scale) - gaps);
   const n = plots.length, base = Math.max(190, Math.floor(room / n));
   const extra = Math.max(0, room - base * n);
   // Wrapped touch controls can leave less than the canvas minimum inside the
@@ -178,7 +180,12 @@ function fitAutomaticPlots() {
     if (p.h === h) return;
     p.h = h; autoPlotHeight.set(p, h); changed = true;
   });
-  if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
+  if (!changed) return;
+  // A fit is not a move of the user: the panels below take their place at once, without the glide of `.pnl`.
+  for (const p of plots) p.el.style.transition = "none";
+  relayout(); fitHost(); // the existing size observers redraw the canvases
+  void dp.offsetHeight;
+  for (const p of plots) p.el.style.transition = "";
 }
 let watchingPlotSize = false;
 // Crossing the dock breakpoint can paint before the window resize listener.
@@ -197,6 +204,7 @@ function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
     watchingPlotSize = true;
   }
   for (const p of plots) autoPlotHeight.set(p, p.h);
+  fitAutomaticPlots(); // before the first paint, or the page visibly jumps
   schedulePlotFit();
 }
 /** Where the panels of a new type of data start: at the top as always, but under a page with panels put side by side by hand, or they came in the middle of a row and broke it. */

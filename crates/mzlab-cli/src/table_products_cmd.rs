@@ -12,7 +12,7 @@ use crate::{extract, Outcome};
 
 pub(super) const ENTRY: Entry = Entry::new(
     "table products",
-    "mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products",
+    "mzlab-cli table products TABLE.mzfeat [--samples FILE.json]   transformation products",
     run,
 )
 .schema("tptab/1")

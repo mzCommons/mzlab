@@ -128,12 +128,13 @@ pub fn places_image(places: &str, q: &Query) -> Result<String> {
     let mut times = Vec::with_capacity(cells.len() / WIDTH);
     for (k, c) in cells.chunks_exact(WIDTH).enumerate() {
         let [x, y, v, total] = [c[0], c[1], c[2], c[3]].map(f64::from);
-        let v = match tic {
-            false => v,
-            true if total > 0.0 => v / total,
-            true => 0.0,
-        };
-        points.push(Cell { scan: k, x, y, v });
+        points.push(Cell {
+            scan: k,
+            x,
+            y,
+            v,
+            total,
+        });
         times.push(c[4]);
     }
     // `trace_places` wrote this member first: its text goes on as it is
@@ -142,6 +143,7 @@ pub fn places_image(places: &str, q: &Query) -> Result<String> {
         what: format!("null,\"mz\":null,\"tol\":null,{}", &places[1..end]),
         tic,
         mm: true,
+        place: String::new(),
     };
     Ok(raster(&head, &points, Some(&times)))
 }

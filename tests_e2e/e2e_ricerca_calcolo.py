@@ -53,7 +53,7 @@ try:
             assert tot > 0, tot
         step("«mdf 0.00-0.99 m/z 100-1000»: a row draws the filtered chromatogram in an XIC panel", mdf)
         def inspec():
-            c = pg.evaluate("""()=>{const p=E.panels.find(q=>q.type==='chrom'&&q._a),r=p.cv.getBoundingClientRect();return {px:r.left+r.width/2,py:r.top+r.height/2}}""")
+            c = pg.evaluate("""()=>{const p=E.panels.find(q=>q.type==='chrom'&&q._a);p.el.scrollIntoView({block:'center',behavior:'instant'});const r=p.cv.getBoundingClientRect();return {px:r.left+r.width/2,py:r.top+r.height/2}}""")
             pg.mouse.dblclick(c["px"], c["py"]); wait_for_js(pg, "E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data.length)"); wait_for_js(pg, "E.panels.filter(p => p.type === 'spec' && p._a && p._a.data && p._a.data.length).length >= 2")
             m = pg.evaluate("(()=>{const d=ricSpec()._a.data[0].d;let j=0;d.y.forEach((v,i)=>{if(v>d.y[j])j=i});return d.mz[j]})()")
             opn()

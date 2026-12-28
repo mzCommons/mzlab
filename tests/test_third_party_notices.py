@@ -57,3 +57,13 @@ def test_hand_kept_sci_form_version_follows_the_lock():
     assert len(versions) == 1, versions
     row = next(l for l in (ROOT / "docs/licenses/THIRD-PARTY-LICENSES.md").read_text(encoding="utf-8").splitlines() if l.startswith("| sci-form "))
     assert f"| {versions.pop()} (" in row, row[:200]
+
+
+def test_code_that_is_no_registry_crate_has_its_text():
+    """Vendored crates, rewritten readers and the WebView2 loader: every folder of vendor/ is named and each text is in the file (#4857)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import third_party_notices as t
+    text = (ROOT / "docs/licenses/THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    assert "\n".join(t.render_others()) in text, "run python3 tools/third_party_notices.py"
+    paths = {p for _, p in t.OTHERS}
+    assert {f"vendor/{d.name}/LICENSE" for d in (ROOT / "vendor").iterdir() if d.is_dir()} <= paths

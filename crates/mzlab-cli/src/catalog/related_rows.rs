@@ -76,6 +76,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table kinetics t.mzfeat --id 3"),
     r("table products", "transformation products table tp metabolites degradation list time of the maximum over the half life of the parent tmax ratio series median still rising kinship groups/1", &["tp.link", "tp.pillars", "quant.kinetics", "table kinetics"])
         .ex("mzlab-cli table products t.mzfeat --samples samples.json"),
+    r("table qc", "quality control of a feature table qc report carryover previous injection filled gaps pooled qc replicates cv injection order sample roles qc/2", &["table.drift", "peak qc", "quant carryover"])
+        .ex("mzlab-cli table qc t.mzfeat --samples samples.json"),
     r("campaign decide", "banco bench 2b decision save feature_decisions.csv level identity justification who decided actor user auto agent assistant refused history decision-saved/1", &["table slots"]),
     r("features.ms2_link", "attach ms2 to rows dda dedicated ms2 files separate injection precursor rt window provenance sha-256 scans collision energy apex nitrogen rule parity manual link unlink decisions ms2links/1", &["spectrum link", "table slots"]),
     r("spectrum link", "link unlink ms2 by hand manual decision wrong row move ms2 to another row decisions file ms2links/1 actor user", &["features.ms2_link"])
