@@ -45,28 +45,6 @@
     ],
     "seen": 1798479063
   },
-  "FUKUI-VOLUME": {
-    "branch": "codex/reactivity-volume-8975",
-    "checkout": "844f54bc929e46b69e52f3dce286efaf",
-    "created": 1798478152,
-    "expires": 1798492552,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-draw.css",
-      "mzlab/web/disegno-fukui-3d.js",
-      "mzlab/web/disegno-fukui-volume.js",
-      "mzlab/web/disegno-fukui.js",
-      "mzlab/web/lang/contesto/draw-fukui.json",
-      "mzlab/web/lang/en/draw-fukui.js",
-      "mzlab/web/reactivity-worker.js",
-      "mzlab/web/reactivity.js",
-      "tests_e2e/e2e_disegno_fukui.py",
-      "tests_e2e/e2e_reactivity_worker.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798478152
-  },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/icon-selection-9082",
     "checkout": "26cecb5d31674effba30a506fc39fa12",
