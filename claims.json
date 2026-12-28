@@ -58,6 +58,17 @@
     ],
     "seen": 1798472629
   },
+  "DAMAGE-TOLD-MODS": {
+    "branch": "claude/damage-told-seeds",
+    "created": 1798473397,
+    "expires": 1798480597,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/damage_told.rs"
+    ],
+    "seen": 1798473397
+  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/parent-evidence-9068",
     "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
