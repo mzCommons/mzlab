@@ -224,20 +224,6 @@
     ],
     "seen": 1798472479
   },
-  "TOUR-BUBBLE-OFFSCREEN": {
-    "branch": "codex/tour-viewport-9140",
-    "checkout": "e6d180ef1efc412594f2f554a4862873",
-    "created": 1798470486,
-    "expires": 1798484886,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/tour.js",
-      "tests/test_tour.py",
-      "tests_e2e/e2e_tour_story.py"
-    ],
-    "seen": 1798470486
-  },
   "UI-ROLLOUT-SPECTRUM": {
     "branch": "codex/spectrum-selection-9086",
     "checkout": "7fbef3f0d2dd46c19c3988503a83af3c",
