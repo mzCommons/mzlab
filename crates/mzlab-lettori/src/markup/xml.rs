@@ -180,6 +180,11 @@ impl<'a> Node<'a> {
         self.d.span(self.element().name) == name.as_bytes()
     }
 
+    /// Its name without the namespace prefix.
+    pub(crate) fn name(self) -> String {
+        words(self.d.span(self.element().name))
+    }
+
     /// The characters as they are written in the file.
     pub(crate) fn raw(self) -> &'a [u8] {
         self.d.span(self.element().text)

@@ -218,6 +218,11 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
+/// A package of Waters UNIFI.
+pub fn lettori_uep(data: &[u8]) -> Found {
+    file("x.uep", data)
+}
+
 /// A run of a LECO time-of-flight: `.peg`, or `.smp` when it starts as one.
 pub fn lettori_leco(data: &[u8]) -> Found {
     let smp = data.first() == Some(&0xCE);

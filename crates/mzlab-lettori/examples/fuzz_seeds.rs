@@ -45,6 +45,8 @@ mod common_t2d;
 mod common_thermo_multi_uv;
 #[path = "../tests/common_traces/mod.rs"]
 mod common_traces;
+#[path = "../tests/common_uep/mod.rs"]
+mod common_uep;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]

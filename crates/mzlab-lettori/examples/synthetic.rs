@@ -43,6 +43,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_traces/mod.rs"]
 mod common_traces;
+#[path = "../tests/common_uep/mod.rs"]
+mod common_uep;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_xms/mod.rs"]
@@ -279,6 +281,24 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
         ("profiles.smp", common_leco::profiles().bytes()),
     ] {
         w(&format!("leco/{name}"), b);
+    }
+    // a package of UNIFI with one injection, the same cut short, and one with two
+    let one = [common_uep::pair().remove(1)];
+    for (name, b) in [
+        (
+            "one.uep",
+            common_uep::package(&one, common_uep::Ending::Index),
+        ),
+        (
+            "cut.uep",
+            common_uep::package(&one, common_uep::Ending::Cut),
+        ),
+        (
+            "two.uep",
+            common_uep::package(&common_uep::pair(), common_uep::Ending::Index),
+        ),
+    ] {
+        w(&format!("uep/{name}"), b);
     }
     misc_files(w);
     // the kinds of file of an isotope-ratio instrument, and a run of a sector field ICP-MS

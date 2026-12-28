@@ -24,6 +24,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "t2d" "T2D"
   !insertmacro ${DO} "peg" "PEG"
   !insertmacro ${DO} "smp" "SMP"
+  !insertmacro ${DO} "uep" "UEP"
   !insertmacro ${DO} "xms" "XMS"
   !insertmacro ${DO} "sms" "SMS"
   !insertmacro ${DO} "itm" "itm"

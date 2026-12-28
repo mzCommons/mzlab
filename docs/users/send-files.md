@@ -15,6 +15,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | SCIEX | `.t2d` | MALDI TOF/TOF 4700, 4800 and 5800: linear, reflector and MS/MS spectra |
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
+| Waters UNIFI | `.uep` packages | Vion IMS QTof (MSe without ion mobility), UNIFI 1.9 |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
 | Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
 | Bruker | `.d` folders with `ser` or `fid` and no `analysis.baf` | FT-ICR: solariX, spectra computed from the signal |
@@ -49,7 +50,7 @@ These are the files we would most like to see:
 - **Varian**: `.sms` files with MS/MS or selected ion scans, and any file from a 4000 series ion trap.
 - **Shimadzu**: the `.lcd` files that mzLab still refuses (some LabSolutions versions).
 - **Agilent**: 6470 and 6495 triple quads, 6546 and 6560 Q-TOF.
-- **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
+- **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, ion mobility runs, and `.uep` packages of UNIFI with ion mobility, MRM or a UV detector.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
 One kind of file cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted. For it, export to mzML with the instrument software.

@@ -15,7 +15,7 @@ use crate::{
     common_axima, common_baf, common_element, common_exchange, common_flex, common_ftms,
     common_ims, common_imzml, common_iontof, common_isodat, common_jcamp, common_leco,
     common_peak_text, common_rare, common_sqlite, common_t2d, common_thermo_multi_uv as multi,
-    common_traces, common_uimf, common_waters, common_xms, common_yep,
+    common_traces, common_uep, common_uimf, common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -43,6 +43,7 @@ pub fn all() -> Vec<Seed> {
         ("element", element()),
         ("xms", xms()),
         ("leco", leco()),
+        ("uep", uep()),
         ("iontof", common_iontof::all()),
         ("rare", common_rare::all()),
         ("traces", traces()),
@@ -372,6 +373,15 @@ fn t2d() -> Named {
     vec![
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
+    ]
+}
+
+fn uep() -> Named {
+    use common_uep::{package, pair, Ending};
+    let one = [pair().remove(0)];
+    vec![
+        ("run.uep", package(&one, Ending::Index)),
+        ("cut.uep", package(&one, Ending::Cut)),
     ]
 }
 

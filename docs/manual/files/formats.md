@@ -20,6 +20,7 @@
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, ICP-MS, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder. For ICP-MS, drop the whole `.b` batch to use the run order in `BatchLog.csv`. |
 | Waters | `.raw` folders | reader module, fetched when needed |
+| Waters UNIFI and waters_connect | `.uep` packages exported with the raw data. Every injection of the package opens as its own run, with the lock mass correction already applied. Runs with ion mobility drift times are not read yet | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd`, `.gcd` | reader module, fetched when needed |
 | Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |

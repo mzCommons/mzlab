@@ -198,6 +198,19 @@ pub const VARIAN_XMS: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.uep` packages (docs/agenti/waters-uep.md).
+pub const UEP: &[(&str, &str)] = &[
+    ("flags of each point", NOT_DECODED),
+    (
+        "methods of the instruments, mass calibration and tuning",
+        OUT_OF_MODEL,
+    ),
+    (
+        "peaks, components and results of the maker's program",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.peg` and `.smp` files (docs/agenti/leco.md).
 pub const LECO: &[(&str, &str)] = &[
     ("status of each spectrum", NOT_DECODED),
