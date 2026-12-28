@@ -177,7 +177,11 @@ function fitAutomaticPlots() {
 let watchingPlotSize = false;
 function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
   if (!watchingPlotSize) {
-    addEventListener("resize", schedulePlotFit);
+    // Fit heights alongside fitWidth, before drawSized paints the next frame.
+    addEventListener("resize", () => {
+      FRAME.cancel(plotFitFrame);
+      fitAutomaticPlots();
+    });
     document.addEventListener("fullscreenchange", schedulePlotFit);
     FRAME.ro(Q("#v-workspace"), schedulePlotFit);
     FRAME.ro(Q("#dpanels"), schedulePlotFit);
