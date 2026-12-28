@@ -94,6 +94,7 @@ embed!(
     "grafico-1.json",
     "groups-1.json",
     "highlight-1.json",
+    "glycan-1.json",
     "hypotheses-3.json",
     "imported-1.json",
     "insilico-1.json",

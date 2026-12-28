@@ -62,8 +62,8 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
 
 ## Coverage and limits
 - SIM: SIM spectra are MS1 scans and are swept like any scan. SIM/SRM files stored only as chromatograms have no scans in the index: every row is `no_scans` (follow-up: read chromatograms, as `chrom.transitions` does).
-- Browser: `flow_quant_targets` of the `.wasm` `flowtab` (`run_quant.rs`), over the `.mzidx` of OPFS, the same `quant_targets::run`. Parity: `tests/test_quant_targets_wasm.py`, with `ions` `tests/test_quant_targets_ions_wasm.py`.
-  `flow/lazy/flow-web-quanttargets.js` calls it (worker op `flow_quant_targets`), keeps `<id>.csv` and `<id>.log.json`; files one after the other.
+- Browser: each file is its own job of the pool (`flow_quant_targets_pass` of the `.wasm` `flowtab`, `run_quant.rs`, which holds that `.mzidx` of OPFS alone), then `flow_quant_targets` joins the passes in file order. A pass crosses as
+  bytes with the bits of every number (`quant_targets/wire.rs`; never stored). `flow/lazy/flow-web-quanttargets.js` calls both and keeps `<id>.csv` and `<id>.log.json`. Parity: `tests/test_quant_targets_wasm.py`, with `ions` `tests/test_quant_targets_ions_wasm.py`.
 
 ## One list for many series (`mzlab-cli quant union`, AU-4 slice 1)
 - What: the feature tables of several series (conditions, replicates; the CSV of `mzlab-cli features`, one per series) become ONE target list (`id,mz,rt_min,rt_max,polarity,role`), the table `quant targets --targets` reads, so a whole campaign is measured once and every cell is integrated or an explicit `absent` row. One list per polarity: run it per polarity (`--polarity` gives the rows that have none the polarity written in the list).

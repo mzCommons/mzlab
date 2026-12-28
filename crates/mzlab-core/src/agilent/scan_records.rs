@@ -1,6 +1,6 @@
 //! The records of `MSScan.bin`, one per scan: the good ones, and how many are cut or damaged.
 
-use super::{bad, record, Layout, ScanRec, DATA_OFFSET_AT, HEADER_MIN};
+use super::{bad, record, Field, Layout, ScanRec, DATA_OFFSET_AT, HEADER_MIN};
 use crate::error::{Error, Result};
 
 /// The records of an `MSScan.bin`, the scans of a copy cut short that are left out, and the damaged records left out. `data_len`: size of the file that
@@ -72,7 +72,51 @@ pub fn parse(
             out.push(rec);
         }
     }
+    // the last record is told already when the file is cut or its last records are no scans
+    let told = fragment || no_time > 0 || past > 0;
+    damaged += usize::from(!told && drop_blank(&mut out, &bytes[start..start + whole * n], layout));
     let attese = scans.unwrap_or(0).max(whole + usize::from(fragment));
     let astray = crate::agilent::points_check::leave_out_of_time(&mut out);
     Ok((out, attese - whole + past, damaged + no_time + astray))
+}
+
+/// What a record says of the ions of its scan: zero in a scan without any.
+const OF_IONS: [&str; 6] = [
+    "TIC",
+    "BasePeakMZ",
+    "BasePeakValue",
+    "SpectrumFormatID",
+    "SpectrumOffset",
+    "ByteCount",
+];
+
+/// Takes out the scan of the last record of `rows` when that ends blank.
+fn drop_blank(out: &mut Vec<ScanRec>, rows: &[u8], layout: &Layout) -> bool {
+    ends_blank(rows, layout) && out.pop().is_some()
+}
+
+/// The end of the last record of `rows` is blank (a disk that reserved the space first): it still has its time, and no place of its points. Its zeros go back over
+/// `PointCount`, and it has a signal or lacks a setting (the mass range, the cycle) that every other record states. A scan without ions states them and has no signal.
+fn ends_blank(rows: &[u8], layout: &Layout) -> bool {
+    let n = layout.record_len;
+    let Some((others, last)) = rows.len().checked_sub(n).map(|k| rows.split_at(k)) else {
+        return false;
+    };
+    let zeros = last.iter().rev().take_while(|b| **b == 0).count();
+    let Some(points) = layout.at("PointCount").filter(|f| n - zeros <= f.at) else {
+        return false;
+    };
+    let astray = |r: &[u8]| {
+        layout.int(r, "PointCount") == Some(0) && layout.real(r, "TIC").unwrap_or(0.0) > 0.0
+    };
+    let stated = |f: &Field| {
+        let own = |r: &[u8]| r[f.at..f.at + f.kind.size()].iter().any(|b| *b != 0);
+        others.chunks_exact(n).all(own)
+    };
+    let mut settings = layout
+        .fields
+        .iter()
+        .filter(|f| (n - zeros..points.at).contains(&f.at) && !OF_IONS.contains(&f.name.as_str()));
+    !others.is_empty()
+        && (settings.any(stated) || (astray(last) && !others.chunks_exact(n).any(astray)))
 }

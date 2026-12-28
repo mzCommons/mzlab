@@ -100,7 +100,7 @@ See also: `features.group`, [`ion mz`](#ion-mz).
 Pattern vs spectrum.
 
 ```
-mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]
+mzlab-cli ion fit SPEC.json|- [--set N=V,...]
 ```
 
 | Argument | Kind | Required |
@@ -142,12 +142,37 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
 
+## `ion glycan`
+
+Glycans of an m/z.
+
+```
+mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MZ` | value | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--spectrum` | path | peaks file |
+| `--set` | set | NAME=VALUE |
+| `--request` | string | JSON |
+| `--out` | path | output |
+
+Output: JSON, schema `glycan/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`ion formula`](#ion-formula), `ms2 annotate`.
+
 ## `ion read`
 
 Reads text or rows.
 
 ```
-mzlab-cli ion read TEXT [--set NAME=VALUE...]
+mzlab-cli ion read TEXT [--set N=V...]
 ```
 
 | Argument | Kind | Required |

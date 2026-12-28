@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json quant`. Every command also has `--json
 Targets per file.
 
 ```
-mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]
+mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]
 ```
 
 | Argument | Kind | Required |
@@ -47,7 +47,7 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 Series as targets.
 
 ```
-mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]
+mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -127,7 +127,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 Carry-over.
 
 ```
-mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]
+mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |

@@ -61,7 +61,7 @@ See also: `file index`, [`raw info`](#raw-info).
 Lock mass m/z error.
 
 ```
-mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]
+mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -131,7 +131,7 @@ See also: [`raw log`](#raw-log), `file method`, [`raw info`](#raw-info).
 Peak or trace.
 
 ```
-mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]
+mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -165,7 +165,7 @@ See also: `quant targets`, `trace xic`, [`raw info`](#raw-info).
 Window spectrum.
 
 ```
-mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]
+mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -202,7 +202,7 @@ See also: [`raw xic`](#raw-xic), `spectrum get`, [`raw info`](#raw-info).
 MS2 by precursor.
 
 ```
-mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
+mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set N=V,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -299,7 +299,7 @@ See also: [`raw xic`](#raw-xic), [`raw where`](#raw-where), [`raw scan`](#raw-sc
 M+1, M+2 vs formula.
 
 ```
-mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH]
+mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set N=V,...] [--figure PATH]
 ```
 
 | Argument | Kind | Required |
@@ -333,7 +333,7 @@ See also: `ion pattern`, [`raw xic`](#raw-xic), [`raw scan`](#raw-scan).
 Coeluting masses.
 
 ```
-mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...]
+mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set N=V,...]
 ```
 
 | Argument | Kind | Required |
@@ -366,7 +366,7 @@ See also: `features.companions`, [`raw isotopes`](#raw-isotopes), [`raw scan`](#
 Time courses.
 
 ```
-mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]
+mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]
 ```
 
 | Argument | Kind | Required |

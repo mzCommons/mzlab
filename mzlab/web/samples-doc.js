@@ -4,7 +4,7 @@
 // The `samples/1` document of the open files (roles, subtypes, times and their confirmation): this file packs E.files into the entries of the notebook
 // (NB.session) and of the .mzflow, and reads them back; the Rust of mzlab-core (`api/samples/<op>`) canonicalises and hashes.
 // The only writer of the fields is SAMPLES.apply (samples.js); an entry of E.files keeps `role` (samples/1 `kind`), `tconf`
-// (the time is confirmed: undefined = yes, it was written by the user) and `cx` (the fields the table does not edit: istd, note, compound, series).
+// (the time is confirmed: undefined = yes, it was written by the user) and `cx` (the fields the table does not edit: istd, note, compound, series and original time).
 const SAMPLES_DOC = /** @type {any} */ ((() => {
   const BASE = /** @type {Record<string, string>} */ ({ sample: "sample", blank: "blank", dark: "sample", infusion: "sample", std: "standard", calibration: "standard", qc: "sample" });
   // QA/QC vocabulary -> samples/1
@@ -26,9 +26,11 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   function entry(/** @type {any} */ f, /** @type {number} */ i) {
     const k = kindOf(f), x = f.cx || {};
     const t = TIMED.has(k) && f.time != null ? (k === "dark" ? darkTime(+f.time) : +f.time) : null;
+    // Keep a saved measurement only while it still describes the exact minutes used by the engine.
+    const original = t != null && x.sourceTime != null && x.sourceTime * TIME_UNITS[/** @type {keyof typeof TIME_UNITS} */ (x.sourceUnit)] === t;
     return { compound: x.compound || "", concentration: f.conc ?? null, file: f.file, istd: !!x.istd, note: x.note || "", injection_order: i + 1, replicate: 1, series: x.series || "", sha256: f.sha256 || "",
-      time: t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: null,
-      concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: "min", rep: f.rep || undefined, oldId: f.oldId };
+      time: original ? x.sourceTime : t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: null,
+      concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: original ? x.sourceUnit : "min", rep: f.rep || undefined, oldId: f.oldId };
   }
   /** the replicates counted as the Rust does: among the files with the same series, role (a sample at 0 min is a t0), minutes, concentration and unit */
   function number(/** @type {any[]} */ es) {
@@ -46,8 +48,10 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const k = e.kind === "calibration" ? "std" : e.kind === "t0" ? "sample" : e.kind;
     const tm = e.kind === "t0" ? 0 : TIMED.has(k) ? e.time_min ?? null : null;
     const c = concRead(e.concentration, e.concentration_unit);
+    const source = tm != null && typeof e.time === "number" && e.time_unit !== "min" && Object.hasOwn(TIME_UNITS, e.time_unit)
+      ? { sourceTime: k === "dark" ? darkTime(e.time) : e.time, sourceUnit: e.time_unit } : {};
     return { role: k, type: BASE[k] || "sample", time: k === "dark" ? darkTime(tm) : tm, tconf: tm == null || e.kind === "t0" || e.time_confirmed !== false,
-      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { istd: e.istd, note: e.note, compound: e.compound, series: e.series } };
+      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { istd: e.istd, note: e.note, compound: e.compound, series: e.series, ...source } };
   }
   /** the canonical JSON and its SHA-256 (the Rust of mzlab-core) */
   async function canonical(/** @type {any} */ d) { return { json: await raw("canonical", d), sha256: (await raw("digest", d)).trim() }; }

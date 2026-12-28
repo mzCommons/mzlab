@@ -46,16 +46,13 @@ const PLACES: usize = 48;
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
+/// The damage is seen where most of nine scans keep the total that their record states (`agilent/points_check.rs`): these runs have two.
+const FEW_SCANS: &str = "too few scans to know that the points add up to the total";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
-    ("agilent", "IMSFrame.bin", "blank", OPEN),
-    ("agilent", "MSD1.MS", "blank", OPEN),
-    ("agilent", "MSPeak.bin", "blank", OPEN),
-    ("agilent", "MSProfile.bin", "blank", OPEN),
-    ("agilent", "MSScan.bin", "blank", OPEN),
-    ("agilent", "data.ms", "blank", OPEN),
-    ("agilent", "dataSim.ms", "blank", OPEN),
+    ("agilent", "MSPeak.bin", "blank", FEW_SCANS),
+    ("agilent", "MSProfile.bin", "blank", FEW_SCANS),
     ("andi", "cdf", "blank", OPEN),
     ("axima", "cal", "blank", OPEN),
     ("bruker", "analysis.tdf_bin", "blank", OPEN),
