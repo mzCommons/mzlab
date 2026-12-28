@@ -54,7 +54,7 @@ for n in range(int(sys.argv[1])):
                 app = time.time()
             else:
                 continue
-        box = [x for x in dialogs(p.pid) if x[4]]
+        box = [x for x in dialogs(p.pid) if x[1] == "mzLab Setup"]      # the window of the installer itself has a space more
         if not box:
             now = ("no message",)
         else:
