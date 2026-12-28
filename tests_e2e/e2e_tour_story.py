@@ -45,6 +45,24 @@ def at(pg, i, timeout=45000):
     assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#tour-spotlight')).boxShadow.match(/([\\d.]+)px$/)[1]) >= Math.hypot(innerWidth, innerHeight)"), "the shade does not reach the corners"
 
 
+def next_step(pg):
+    try:
+        pg.click("#tour-btn-next")
+    except Exception:
+        # Capture geometry before Playwright closes the page on failure.
+        try:
+            print("Tour Next failure", pg.evaluate("""() => {
+                const box = el => el?.getBoundingClientRect().toJSON();
+                return {step: TOUR.step, viewport: [innerWidth, innerHeight],
+                    target: box(TOURSTORY.steps[TOUR.step]?.target()),
+                    bubble: box(document.querySelector('#tour-dialog')),
+                    next: box(document.querySelector('#tour-btn-next'))};
+            }"""), flush=True)
+        except Exception as diagnostic:
+            print("Tour geometry unavailable", diagnostic, flush=True)
+        raise
+
+
 def start(pg):
     pg.click("#demobtn")
     pg.click("#demostory")
@@ -77,9 +95,9 @@ try:
         b = pg.locator(".pnl.chrom canvas").first.bounding_box()
         pg.mouse.click(b["x"] + b["width"] * 0.35, b["y"] + b["height"] * 0.5)
         at(pg, 3)
-        pg.click("#tour-btn-next")
+        next_step(pg)
         at(pg, 4)
-        pg.click("#tour-btn-next")
+        next_step(pg)
         at(pg, 5)
         pg.click("#pbar .iall")
         pg.click("[role=menuitem] >> text=Integrate every peak shown")
@@ -108,13 +126,13 @@ try:
         pg.click("#tour-btn-back")
         at(pg, 6)
         assert not pg.evaluate("BANCO.on()")
-        pg.click("#tour-btn-next")
+        next_step(pg)
         for i in (7, 8, 9, 10):
             at(pg, i)
             if i == 8:      # one panel of each kind, tied: neither those of the low-resolution files nor a loose spectrum in place of the MS2
                 assert pg.evaluate(TRIO), pg.evaluate("E.panels.map(p => [p.id, p.type, p.link, p.dda])")
             if i < 10:
-                pg.click("#tour-btn-next")
+                next_step(pg)
         assert len(asked) == len(set(asked)) == 18, sorted(asked)
         steps.append(("back across the two resolutions, each file downloaded once", "ok"))
 

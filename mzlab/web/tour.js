@@ -12,29 +12,30 @@ function computePosition(rect, dialogWidth, dialogHeight, vw, vh) {
     };
   }
   const MARGIN = 12;
+  // A scrolled target can lie entirely beyond either edge of the viewport.
   // 1. Below
   let top = rect.bottom + MARGIN;
   let left = Math.max(8, Math.min(rect.left, vw - dialogWidth - 8));
   if (top + dialogHeight <= vh - 8) {
-    return { top, left, side: "bottom" };
+    return { top: Math.max(8, top), left, side: "bottom" };
   }
   // 2. Above
   top = rect.top - MARGIN - dialogHeight;
   left = Math.max(8, Math.min(rect.left, vw - dialogWidth - 8));
   if (top >= 8) {
-    return { top, left, side: "top" };
+    return { top: Math.min(top, vh - dialogHeight - 8), left, side: "top" };
   }
   // 3. Right
   left = rect.right + MARGIN;
   top = Math.max(8, Math.min(rect.top, vh - dialogHeight - 8));
   if (left + dialogWidth <= vw - 8) {
-    return { top, left, side: "right" };
+    return { top, left: Math.max(8, left), side: "right" };
   }
   // 4. Left
   left = rect.left - MARGIN - dialogWidth;
   top = Math.max(8, Math.min(rect.top, vh - dialogHeight - 8));
   if (left >= 8) {
-    return { top, left, side: "left" };
+    return { top, left: Math.min(left, vw - dialogWidth - 8), side: "left" };
   }
   // Fallback: pick the side with the most clearance
   const spaceBottom = vh - rect.bottom;

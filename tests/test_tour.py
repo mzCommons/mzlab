@@ -52,6 +52,20 @@ def test_fits_left_target():
     assert res["left"] == 1000 - 12 - 320
 
 
+@pytest.mark.parametrize("top,bottom,left,right,side", [
+    (-900, -500, 10, 100, "bottom"),
+    (1300, 1400, 10, 100, "top"),
+    (0, 800, -700, -500, "right"),
+    (0, 800, 1700, 1900, "left"),
+])
+def test_scrolled_target_keeps_dialog_inside_viewport(top, bottom, left, right, side):
+    rect = dict(top=top, bottom=bottom, left=left, right=right, width=right-left, height=bottom-top)
+    pos = run(f"console.log(JSON.stringify(t.computePosition({json.dumps(rect)}, 320, 160, 1280, 800)))")
+    assert pos["side"] == side
+    assert 8 <= pos["left"] <= 1280 - 320 - 8
+    assert 8 <= pos["top"] <= 800 - 160 - 8
+
+
 def test_every_step_id_has_its_texts_in_the_language_file():
     # the keys are built from the step id at run time (`tour.<id>.title`, `.text`): a renamed id without its keys only shows as a console warning
     import re
