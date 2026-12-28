@@ -115,6 +115,7 @@
   },
   "PUBLICATION-LEGAL": {
     "branch": "claude/project-thread-kwql8a",
+    "checkout": "ef7e374794e84ff58ad6dc002701f9bc",
     "created": 1798453396,
     "expires": 1798482196,
     "lease": 28800,
