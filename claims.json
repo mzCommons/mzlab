@@ -1,6 +1,7 @@
 {
   "BRUKER-FTMS-METHOD-TOLD": {
     "branch": "claude/ftms-method-told",
+    "checkout": "a0d902c71d504f6fbe3d0516c51ecc9d",
     "created": 1798490856,
     "expires": 1798519656,
     "lease": 28800,
