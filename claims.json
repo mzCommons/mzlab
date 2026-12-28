@@ -11,6 +11,19 @@
     ],
     "seen": 1798393391
   },
+  "LIP-MS2-SUPPORT": {
+    "branch": "codex/lipid-support",
+    "created": 1798448522,
+    "expires": 1798534922,
+    "lease": 86400,
+    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
+    "paths": [
+      "crates/mzlab-feat/src/lib.rs",
+      "crates/mzlab-feat/src/lipid_support.rs",
+      "crates/mzlab-feat/tests/lipid_support.rs"
+    ],
+    "seen": 1798448522
+  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
