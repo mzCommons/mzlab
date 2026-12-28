@@ -16,13 +16,13 @@ function computePosition(rect, dialogWidth, dialogHeight, vw, vh) {
   let top = rect.bottom + MARGIN;
   let left = Math.max(8, Math.min(rect.left, vw - dialogWidth - 8));
   if (top + dialogHeight <= vh - 8) {
-    return { top: Math.max(8, top), left, side: "bottom" };      // a target out of sight leaves the bubble, and its buttons, at the edge of the window
+    return { top, left, side: "bottom" };
   }
   // 2. Above
   top = rect.top - MARGIN - dialogHeight;
   left = Math.max(8, Math.min(rect.left, vw - dialogWidth - 8));
   if (top >= 8) {
-    return { top: Math.min(top, Math.max(8, vh - dialogHeight - 8)), left, side: "top" };
+    return { top, left, side: "top" };
   }
   // 3. Right
   left = rect.right + MARGIN;
@@ -162,7 +162,7 @@ const TOUR = (() => {
   let tryTimer = null;
   let provaState = null;
   let currentTargetEl = null, targetOf = null;      // the control of the step on screen, and how to find it again
-  let followTimer = 0, placed = "", aimUntil = 0;
+  let followTimer = 0, placed = "";
   // what undoes the preparation of the step on screen (e.g. closes the drawer the step opened)
   let curLeave = null;
   // the stored name of the example the tour itself loaded (never a file of the student's); set only by caricaEsempio, cleared once the choice at the end is made.
@@ -353,13 +353,7 @@ const TOUR = (() => {
     return currentTargetEl.getBoundingClientRect();
   };
   const placeOf = r => [r.top, r.left, r.width, r.height].join();
-  const follow = () => {
-    const r = active && currentTargetEl && targetRect(); if (!r) return;
-    // panels that arrive just after the step is shown push its target out of the window: the page goes to it again. Later the page is the reader's.
-    if (performance.now() < aimUntil && (r.bottom <= 0 || r.top >= innerHeight)) aim();
-    if (placeOf(r) !== placed) updatePosition();
-  };
-  const aim = () => currentTargetEl.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
+  const follow = () => { const r = active && currentTargetEl && targetRect(); if (r && placeOf(r) !== placed) updatePosition(); };
 
   const updatePosition = () => {
     if (!active || !currentTargetEl) return;
@@ -369,7 +363,11 @@ const TOUR = (() => {
     const spot = getSpotlightEl();
     const dlg = getDialogEl();
 
-    spot.style.transition = FRAME.calm() ? "none" : "top 150ms ease, left 150ms ease, width 150ms ease, height 150ms ease";
+    if (FRAME.calm()) {
+      spot.style.transition = "none";
+    } else {
+      spot.style.transition = "top 150ms ease, left 150ms ease, width 150ms ease, height 150ms ease";
+    }
 
     const pad = 6;
     spot.style.top = Math.max(0, r.top - pad) + "px";
@@ -397,7 +395,13 @@ const TOUR = (() => {
     rafScroll = FRAME.next(updatePosition);
   };
 
-  const stopTryTimer = () => { clearInterval(tryTimer); tryTimer = provaState = null; };
+  const stopTryTimer = () => {
+    if (tryTimer) {
+      clearInterval(tryTimer);
+      tryTimer = null;
+    }
+    provaState = null;
+  };
 
   // a step of the story whose files are not open yet: the bubble stays where it is, says so and keeps «Skip tour»; the step is shown when they are
   const waitFiles = step => {
@@ -446,8 +450,7 @@ const TOUR = (() => {
 
     currentTargetEl = targetEl;
     targetOf = step.target;
-    aimUntil = performance.now() + 3000;
-    aim();
+    targetEl.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
 
     const totalSteps = list.length;
     const stepNumber = curStep + 1;

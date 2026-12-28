@@ -52,12 +52,6 @@ def test_fits_left_target():
     assert res["left"] == 1000 - 12 - 320
 
 
-@pytest.mark.parametrize("top", [-3000, -900, 1500, 4000])
-def test_target_out_of_the_window_keeps_the_bubble_in_it(top):
-    res = run(f"console.log(JSON.stringify(t.computePosition({{top:{top},left:100,right:300,bottom:{top + 100},width:200,height:100}}, 320, 160, 1200, 800)))")
-    assert 8 <= res["top"] <= 800 - 160 - 8
-
-
 def test_every_step_id_has_its_texts_in_the_language_file():
     # the keys are built from the step id at run time (`tour.<id>.title`, `.text`): a renamed id without its keys only shows as a console warning
     import re
