@@ -46,6 +46,7 @@
   },
   "TP-GEN2": {
     "branch": "codex/metabolism-gen2-9435",
+    "checkout": "fb2a231e0d704b89939ed330d4314f25",
     "created": 1798535849,
     "expires": 1798550249,
     "lease": 14400,
