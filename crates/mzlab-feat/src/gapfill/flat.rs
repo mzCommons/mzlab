@@ -1,6 +1,7 @@
 //! The cell of a broad row on a flat signal (#9380). A tail or a hump of minutes has its highest point at a different time in each file, so one signal can
 //! be several rows; the signal of a file then belongs to one of them and the cells of the others would read "absent", in a blank too. Such a cell takes
 //! the signal over the minutes of its row. A narrow row, or a window where a peak stands out, stays as `own` left it.
+//! Only at high resolution (a tolerance in ppm): a window of 1 Da holds several ions, and two rows of it would get the same signal.
 
 use super::own::VALLEY;
 

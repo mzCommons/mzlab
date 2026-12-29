@@ -149,6 +149,23 @@ fn a_broad_row_reads_a_flat_signal_held_by_another_row() {
     assert!((area / (1.1e5 * 51.0 * 1.2) - 1.0).abs() < 0.02, "{area}");
     assert_eq!(height, 1.2e5);
     assert_eq!(beside(&y, &rt, 0.3), None);
+    // a window in Da (unit resolution) keeps the rule of the peaks
+    let p = FillParams {
+        ppm: crate::axis::da(0.35),
+        ..FillParams::default()
+    };
+    let unit = Todo {
+        width: 1.0,
+        i0: 75,
+        i1: 126,
+        ..cell(2.0, 0)
+    };
+    let held = [Rival {
+        rt: 4.0,
+        held: true,
+    }];
+    let got = trace_area_in(&y, (0, &rt), &unit, &held, 1.2, &p, &mut Vec::new());
+    assert_eq!(got, None);
     // under the floor there is no signal to read
     let (low, _) = plateau(1e4);
     assert_eq!(beside(&low, &rt, 1.0), None);

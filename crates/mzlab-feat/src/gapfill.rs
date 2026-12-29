@@ -149,7 +149,7 @@ fn trace_area_in(
     let window = (t.i0 - s0, t.i1 - s0);
     let (a, z) = own_apex(x, rt, window, t.centre, rivals)
         .and_then(|own| peak_span(x, own, p))
-        .or_else(|| flat::span(x, rt, t.centre, t.width))?;
+        .or_else(|| flat::span(x, rt, t.centre, t.width).filter(|_| p.ppm > 0.0))?;
     let seg = &x[a..=z];
     let area = if p.foot {
         crate::peak_base::area(rt, y, (a, z), dt)
