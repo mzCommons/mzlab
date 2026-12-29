@@ -97,5 +97,25 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798568313
+  },
+  "phase-confirm-9067": {
+    "branch": "codex/phase-confirm-9067",
+    "created": 1798568448,
+    "expires": 1798582848,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-dialogs.css",
+      "mzlab/web/columns-samples.js",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/samples-doc.js",
+      "mzlab/web/samples-phase.js",
+      "mzlab/web/samples-table.js",
+      "mzlab/web/samples.js",
+      "tests_e2e/e2e_samples_phase.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798568448
   }
 }
