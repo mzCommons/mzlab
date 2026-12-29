@@ -12,6 +12,25 @@
     ],
     "seen": 1798520569
   },
+  "LIST-HEIGHT-9086": {
+    "branch": "codex/spectrum-visible-sort-9086",
+    "created": 1798522570,
+    "expires": 1798536970,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "docs/actions.md",
+      "mzlab/web/commands.js",
+      "mzlab/web/lang/en/peaktable.js",
+      "mzlab/web/peak-table.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "mzlab/web/tabella-picchi.js",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tests_e2e/spectrum_list_filters.py"
+    ],
+    "seen": 1798522570
+  },
   "SAMPLE-SERIES-VIEW-9063": {
     "branch": "codex/show-series-9063",
     "checkout": "7b5944ec55dd4479851588acf1134119",
