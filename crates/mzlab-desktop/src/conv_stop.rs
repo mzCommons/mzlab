@@ -19,8 +19,11 @@ fn halt(j: &mut Job) -> bool {
 }
 
 impl Queue {
-    /// «Delete everything»: the copies of earlier runs go too. A running conversion removes its own when it ends.
-    pub(crate) fn empty(&self) {
+    /// `lr_clear`: «Delete everything» (no scope, not a cold start) removes the copies of earlier runs too. A running conversion removes its own when it ends.
+    pub(crate) fn reset(&self, p: &serde_json::Value) {
+        if !p["scope"].is_null() || p["keep"].as_bool().unwrap_or(false) {
+            return;
+        }
         let q = lock(&self.inner);
         for e in std::fs::read_dir(self.base())
             .into_iter()
