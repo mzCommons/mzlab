@@ -33,6 +33,7 @@ struct Request {
     resolution: Resolution,
     pieces: bool,
     hypothesis: bool,
+    loss_groups: bool,
     ion_evidence: Option<ion_evidence::Request>,
 }
 
@@ -99,6 +100,7 @@ fn request(text: &str) -> Result<Request> {
         positive: flag("positive", true)?,
         pieces: flag("pieces", false)?,
         hypothesis: flag("hypothesis", false)?,
+        loss_groups: flag("loss_groups", false)?,
         ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
@@ -110,7 +112,27 @@ fn request(text: &str) -> Result<Request> {
     })
 }
 
-/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis"}`; only the SMILES and the
+/// The `loss_groups` object: what the rules say about the losses of the product MS2 if its formula is the one asked (`spectrum_groups`), or why there is no reading.
+fn loss_groups(r: &Request, sign: f64) -> String {
+    let reason = if r.ms2.is_empty() {
+        "no_ms2"
+    } else if r.resolution == Resolution::Unit {
+        "unit"
+    } else {
+        ""
+    };
+    if !reason.is_empty() {
+        return format!(r#"{{"skipped":"{reason}","arcs":[]}}"#);
+    }
+    super::loss_report::spectrum_groups(
+        &elements::fmt(&r.product),
+        r.positive,
+        elements::mass(&r.product) + sign * elements::PROTON,
+        &r.ms2,
+    )
+}
+
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis", "loss_groups"}`; only the SMILES and the
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
@@ -184,6 +206,9 @@ pub fn structures_json(text: &str) -> Result<String> {
             r.positive,
             r.resolution,
         );
+    }
+    if r.loss_groups {
+        o.raw(",\"loss_groups\":").raw(&loss_groups(&r, sign));
     }
     o.raw("}");
     Ok(o.0)

@@ -1,0 +1,20 @@
+{
+  "flow.losses.title": "Title of the closed part under the spectra of a product: the chemical groups that the losses of its MS2 may come from.",
+  "flow.losses.note": "Note under the title: this is a hypothesis of the user, never proof, and changes no score.",
+  "flow.losses.choose": "First entry of the list of formulas the user can pick.",
+  "flow.losses.pick": "Label before the list of formulas.",
+  "flow.losses.working": "Shown while the engine reads the losses.",
+  "flow.losses.failed": "Shown when the engine call failed.",
+  "flow.losses.if": "Heading of the result; {f} = formula the user picked.",
+  "flow.losses.none": "Shown when no loss of the MS2 matches a rule.",
+  "flow.losses.or": "Between groups where one of them is enough, in a rule.",
+  "flow.losses.and": "Between the two kinds of groups a rule needs.",
+  "flow.losses.lossOf": "A neutral loss; {f} = formula, for example H2O.",
+  "flow.losses.weak": "Note on a group that only a weak loss (water, ammonia or CO2) points to.",
+  "flow.losses.ions": "Part of a line about a group; {n} = number of other ions of the same scan.",
+  "flow.losses.alone": "Part of a line about a group that only one loss supports.",
+  "flow.losses.copy": "Tooltip of the button that copies the list of groups.",
+  "flow.losses.skipped.unit": "Reason, shown instead of the list.",
+  "flow.losses.skipped.no_ms2": "Reason, shown instead of the list.",
+  "flow.losses.skipped.no_root": "Reason, shown instead of the list."
+}

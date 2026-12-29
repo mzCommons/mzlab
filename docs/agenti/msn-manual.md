@@ -74,6 +74,7 @@ Numbers and criteria only; no spectra. Command: `python3 tools/validate_rules.py
 - Deterministic decoys (per-record seed = FNV-1a of the id): `ds` structure bonds shuffled with order-preserving swaps (same formula, same groups); `dp` spectrum of another record with the same nominal precursor and polarity and a different neutral formula (the same compound at another energy or an isomer does not count); `dl` losses shifted by −0.0137 Da.
 - Coverage (c) passes the test if, for every applicable decoy, (c − decoy) ≥ 0.5·c. A rule with fewer than 20 true applications is "not measured". A rule's rate is the maximum, over the applicable decoys, of decoy applications / true applications; `ds` applies only to rules with `site` or `kind` cleavage (a rule that asks for a group or an element passes it by construction). Above 0.30 in a layer with at least 20 applications the rule drops to priority 3 in `fragrules-1.json`, with its why.
 - Formula-only rules hold for rare adducts ([M+Na]+, [M+NH4]+, [M+Cl]-, [M+HCOO]-) and coverage (b) stays 0 in [M+H]+/[M-H]- spectra.
+- `--groups` adds to each record line the rules of every arc with what the structure says (`c` compatible, `i` incompatible, `n` no predicate, `u` unchecked) and the groups with the other arcs that point to them (`k`). It is the tool of the independent check of the loss groups (public MSnLib records, split by scaffold); no score comes from it.
 
 ### Records and discards
 Discarded: activation not read 10897, unsupported ion 250, unreadable SMILES 693, empty spectrum 375.

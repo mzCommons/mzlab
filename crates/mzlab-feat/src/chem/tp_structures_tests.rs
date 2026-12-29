@@ -396,3 +396,53 @@ fn unavailable_rows_stay_absent_and_shared_parent_peaks_are_ignored() {
         Some(&hypothesis(&format!("\"change\":\"+O\",\"ms2\":{MOVED}")))
     );
 }
+
+#[test]
+fn a_product_spectrum_tells_its_groups_only_if_the_formula_is_the_chosen_one() {
+    let ask = |extra: &str| {
+        let text = format!(
+            "{{\"smiles\":\"CC(O)C(=O)O\",\"product\":\"C3H6O3\",\"positive\":true,\"parent_ms2\":[],\"ms2\":[[91.0390,100],[73.0284,60],[45.0335,30]]{extra}}}"
+        );
+        json::parse(structures_json(&text).unwrap().as_bytes()).unwrap()
+    };
+    // not asked: the answer keeps its keys
+    assert!(ask("").get("loss_groups").is_none());
+    let said = ask(",\"loss_groups\":true");
+    let set = said.get("loss_groups").unwrap();
+    assert_eq!(set.get("basis").unwrap().str(), Some("assumed_formula"));
+    assert_eq!(set.get("if_formula").unwrap().str(), Some("C3H6O3"));
+    let arcs = set.get("arcs").unwrap().arr();
+    assert_eq!(arcs.len(), 2);
+    // the loss of formic acid is named by a cited rule and the water loss by two weak ones; each side lists the other ion once
+    let acid = arcs
+        .iter()
+        .find(|a| {
+            a.get("report").unwrap().get("direct").unwrap().arr()[0]
+                .get("rule")
+                .unwrap()
+                .get("loss")
+                .unwrap()
+                .str()
+                == Some("CH2O2")
+        })
+        .unwrap();
+    let carboxyl = acid
+        .get("support")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|g| g.get("group").unwrap().str() == Some("carboxylic_acid"))
+        .unwrap();
+    assert_eq!(carboxyl.get("weak_only").unwrap().bool(), Some(false));
+    assert!(carboxyl.get("ions").unwrap().arr().is_empty());
+    // unit resolution and an empty spectrum say why there is no list
+    let unit = ask(",\"loss_groups\":true,\"resolution\":\"unit\"");
+    assert_eq!(
+        unit.get("loss_groups")
+            .unwrap()
+            .get("skipped")
+            .unwrap()
+            .str(),
+        Some("unit")
+    );
+}

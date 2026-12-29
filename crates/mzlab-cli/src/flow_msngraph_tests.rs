@@ -118,6 +118,19 @@ fn the_interpretation_of_the_losses_is_a_parameter_of_the_step() {
 }
 
 #[test]
+fn the_groups_behind_the_losses_are_a_parameter_of_the_step() {
+    let d = dir("lg");
+    let got = graph(&d, r#"{"formula":"C14H15N3O5 [M+H]+","loss_groups":true}"#).unwrap();
+    let want = cli(&["--formula", "C14H15N3O5 [M+H]+", "--loss-groups"]);
+    assert_eq!(got, want);
+    assert!(got.contains("\"loss_groups\":{"));
+    // without the parameter the key is not there
+    let plain = graph(&d, r#"{"formula":"C14H15N3O5 [M+H]+"}"#).unwrap();
+    assert!(!plain.contains("loss_groups"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
 fn the_rules_are_a_parameter_of_the_step_and_without_them_the_bytes_do_not_change() {
     let d = dir("r");
     let got = graph(

@@ -47,7 +47,13 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - `"ion_evidence": true`, or `{"parent": SCAN, "product": SCAN}` with `method`, `instrument`, `energy`, `energy_unit` (`ev` or `nce`), `purity`, `mz_low`, `mz_high`, `min_rel`, `scan`, adds `ion_evidence`. It changes no probability and no structure; without the key the output is the same bytes.
 - Code: `chem/tp_ion_evidence.rs` calls `compare_pair` of `comparability.rs` (#8985, now compiled with `record` too). The 30 strongest parent peaks (2% of the base peak or more) are each `retained`, `shifted` by the change of neutral mass (charge one) or `unobserved` with a `cause`.
 - `status` is `comparable`, `incomparable` or `unassessable`, with `reasons`. The Flow page sends no acquisition data (the row has none), so it always says unassessable and names what is missing: a missing ion then proves nothing. `no_parent_ms2`, `no_product_ms2` and `unit_resolution` say there is nothing to compare.
-- The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. Functional groups of the loss report (#8986) are not shown here: they need ion formulas solved on their own, which a pooled product spectrum cannot give. They stay in the MSn graph.
+- The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. The groups behind the losses (#8986) are not shown as proof here: see `loss_groups` below.
+
+## Groups behind the losses (`"loss_groups"`, #8986)
+- `"loss_groups": true` adds `loss_groups` (`gas-loss-set/1`, `basis` `assumed_formula`). It reads the peaks of the product MS2 as if the product has the formula of `product`: each peak below the product ion becomes an arc with the cited rules of `fragrules/1` for its loss and the groups they need, and for each group the other arcs of the same spectrum that need it (`spectrum_groups` of `chem/loss_report/spectrum.rs`, over the one-level graph of `graph_from_peaks`).
+  It never uses the structure of the parent. Without the key the output is the same bytes. Unit resolution and no MS2 give `skipped`.
+- A hypothesis, never proof: no weight and no score, and the groups never raise or lower a structure. Water, ammonia and CO2 never name a group alone (`weak_only`). The compound page shows it in a closed part (`flow-button-losses.js`): the user picks one of the formulas of the row and reads «if the formula is X». The ions of the card do not list groups.
+- The same engine, `basis` of `loss_report/groups.rs`, writes the `support` of `msn graph --loss-groups` and the Flow step parameter `loss_groups`. Reference of the numbers: `msn-interpret.md`.
 
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.

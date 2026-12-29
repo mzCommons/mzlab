@@ -2,7 +2,9 @@
 //! The caller supplies one record per observed ion, not one record per candidate rule.
 mod groups;
 mod observed;
+mod spectrum;
 pub use groups::{basis, groups_text, resolved, weak, GroupBasis, Setting};
+pub use spectrum::spectrum_groups;
 pub use observed::{observed_report, source_report, Acquired, Source};
 
 use super::graph::Mol;
