@@ -128,6 +128,7 @@
   },
   "PROBE-CURVE-9302": {
     "branch": "codex/probe-curve-9302",
+    "checkout": "3c87ce68d65b4f2abd6e3d1a355e9953",
     "created": 1798544939,
     "expires": 1798559339,
     "lease": 14400,
