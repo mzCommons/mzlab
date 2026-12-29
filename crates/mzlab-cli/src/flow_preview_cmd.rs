@@ -11,7 +11,7 @@ use crate::raw_cmd::{missing, name_of};
 use crate::sample_select::members::Picked;
 use crate::Outcome;
 
-pub(crate) const USAGE: &str = "mzlab-cli flow preview signal|parent|changes|group FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]   preview";
+pub(crate) const USAGE: &str = "mzlab-cli flow preview KIND FILES   preview";
 
 const HELP: &str = "mzlab-cli flow preview: what the Preview box of the Flow page shows before Start, as JSON (flowpreview/1). Numbers only, no verdict.
 

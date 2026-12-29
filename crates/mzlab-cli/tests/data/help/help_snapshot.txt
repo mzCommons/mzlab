@@ -42,14 +42,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   run feature tables
-       mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
+       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
-       mzlab-cli flow preview signal|parent|changes|group FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]   preview
+       mzlab-cli flow preview KIND FILES   preview
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -265,14 +265,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   run feature tables
-       mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
+       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
-       mzlab-cli flow preview signal|parent|changes|group FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]   preview
+       mzlab-cli flow preview KIND FILES   preview
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -488,14 +488,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   run feature tables
-       mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
+       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
-       mzlab-cli flow preview signal|parent|changes|group FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]   preview
+       mzlab-cli flow preview KIND FILES   preview
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -698,14 +698,14 @@ example: mzlab-cli flow import quant.csv spectra.mgf --polarity positive --out r
 exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   run feature tables
-       mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
+       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
-       mzlab-cli flow preview signal|parent|changes|group FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]   preview
+       mzlab-cli flow preview KIND FILES   preview
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
@@ -725,14 +725,14 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
-       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow button plan
+       mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   Flow plan
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   run feature tables
-       mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
+       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
-       mzlab-cli flow preview signal|parent|changes|group FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]   preview
+       mzlab-cli flow preview KIND FILES   preview
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
        mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
