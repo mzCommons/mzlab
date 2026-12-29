@@ -522,3 +522,29 @@ fn a_group_without_a_file_to_compare_with_says_so_before_the_run() {
 
 #[path = "flow_auto_course_tests.rs"]
 mod course;
+
+#[test]
+fn only_metabolism_generates_and_filters_two_generations() {
+    for (profile, depth) in [
+        ("", 1.),
+        ("nitrate_photolysis", 1.),
+        ("metabolism_I_II", 2.),
+    ] {
+        let req = TpRequest {
+            profile: profile.into(),
+            ..ethanol()
+        };
+        let auto = run(&hr_series(), req);
+        let group = &auto.groups[0];
+        assert!(group.problems.is_empty(), "{:?}", group.problems);
+        let generate = group.plan.steps.iter().find(|s| s.id == "tpg").unwrap();
+        for key in ["max_steps", "filter_steps"] {
+            let value = generate
+                .params
+                .iter()
+                .find(|(k, _)| k == key)
+                .and_then(|(_, v)| v.f64());
+            assert_eq!(value, Some(depth), "{profile} {key}");
+        }
+    }
+}
