@@ -3,6 +3,7 @@
 //! `infer` and `lfq` take plain tables, so any search can use them.
 
 mod areas;
+mod choices;
 mod design;
 mod groups;
 mod label;
@@ -13,6 +14,7 @@ mod mztab;
 mod out;
 mod picked;
 mod reporter;
+mod results;
 mod silac;
 mod study;
 pub mod table;
@@ -21,7 +23,8 @@ mod terms;
 pub use areas::{Area, Wanted};
 pub use groups::{infer, Evidence, Explained, Group, Inference};
 
-pub use study::{Results, Run, Study};
+pub use results::Results;
+pub use study::{Run, Study};
 
 /// The rules a result was computed with: goes in every saved result, and changes when a rule or a default changes.
 pub const MODEL: &str = "protein-quant/1";

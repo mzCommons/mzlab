@@ -34,23 +34,24 @@ struct Shown {
     more: Vec<(f64, f64)>,
 }
 
+/// The doubly charged m/z of a peptide and its fragments, all of one height.
+fn ion(text: &str) -> (f64, Vec<(f64, f64)>) {
+    let p = Peptide::parse(text).unwrap();
+    let of = p.forms().unwrap();
+    let lines = p.fragments(&of, &Default::default()).unwrap();
+    let lines = lines.iter().map(|f| (f.mz, 1e5));
+    (
+        p.atoms(&of[0]).unwrap().mz(2),
+        lines.filter(|l| l.0 > 150.0).collect(),
+    )
+}
+
 /// Survey scans with the forms of each peptide (how it is written, how much of it), and one product-ion scan of each.
 fn run(
     all: &[One],
     forms: &dyn Fn(&One) -> Vec<(String, f64)>,
     ms2: &dyn Fn(usize, &One) -> Shown,
 ) -> Vec<u8> {
-    let ion = |text: &str| {
-        let p = Peptide::parse(text).unwrap();
-        let of = p.forms().unwrap();
-        let lines = p.fragments(&of, &Default::default()).unwrap();
-        let lines: Vec<(f64, f64)> = lines
-            .iter()
-            .map(|f| (f.mz, 1e5))
-            .filter(|l| l.0 > 150.0)
-            .collect();
-        (p.atoms(&of[0]).unwrap().mz(2), lines)
-    };
     let mut survey = vec![];
     let mut picked = vec![];
     for (k, o) in all.iter().enumerate() {

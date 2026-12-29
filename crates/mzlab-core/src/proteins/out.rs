@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use super::design::Role;
 use super::lfq::Profile;
-use super::study::{IonRow, Run};
+use super::results::IonRow;
+use super::study::Run;
 use super::{Group, Results, MODEL};
 use crate::json::{round, Out};
 use crate::pepsearch::route::{count, fasta_json, list, settings_json, yes};

@@ -5,17 +5,24 @@
 // writes the two tables the engine reads (`design`, `impurities` of `mzlab-cli quant proteins`, docs/agenti/proteins.md).
 /** @typedef {{ name: string, role: string }} ProtChannel */
 /** @typedef {{ name: string, text: string }} ProtFile */
+const PROT_SIX = ["126", "127", "128", "129", "130", "131"], PROT_LONG = ["126", ...[127, 128, 129, 130, 131, 132, 133, 134].flatMap(n => [`${n}N`, `${n}C`]), "135N"];
+/** the reagents by the name the engine gives them: the name on screen, the channels @type {Record<string, [string, string[]]>} */
+const PROT_LABELS = {
+  tmt6: ["TMT 6", PROT_SIX], tmt10: ["TMT 10", PROT_LONG.slice(0, 10)], tmt11: ["TMT 11", PROT_LONG.slice(0, 11)], tmtpro16: ["TMTpro 16", PROT_LONG.slice(0, 16)], tmtpro18: ["TMTpro 18", PROT_LONG],
+  itraq4: ["iTRAQ 4", ["114", "115", "116", "117"]], itraq8: ["iTRAQ 8", ["113", "114", "115", "116", "117", "118", "119", "121"]],
+  "silac:K8+R10": ["SILAC K8 R10", ["light", "K8+R10"]], "silac:K6+R6": ["SILAC K6 R6", ["light", "K6+R6"]], "silac:K8": ["SILAC K8", ["light", "K8"]],
+  "silac:K4+R6,K8+R10": ["SILAC K4 R6, K8 R10", ["light", "K4+R6", "K8+R10"]], "silac:K4,K8": ["SILAC K4, K8", ["light", "K4", "K8"]],
+};
+/** the table of the channels: one mixture, or one for each run with the same places @param {string[]} names the channels @param {ProtChannel[]} mine @param {string[]} runs one mixture when empty */
+function protDesign(names, mine, runs) {
+  const cell = (/** @type {string} */ v) => /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  const stem = (/** @type {string} */ n) => n.replace(/\.[^.]*$/, ""), used = mine.map((c, i) => ({ ...c, channel: names[i] })).filter(c => c.role !== "none");
+  const lines = (runs.length ? runs : [""]).flatMap(run => used.map(c => [c.channel, `${run ? `${stem(run)} ` : ""}${c.name.trim() || c.channel}`, run, c.role].map(cell).join(",")));
+  return ["channel,sample,file,role", ...lines].join("\n") + "\n";
+}
 const PROT_LABEL = (() => {
   const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
   const { label, box, ROW } = PSEA_VIEW;
-  const SIX = ["126", "127", "128", "129", "130", "131"], LONG = ["126", ...[127, 128, 129, 130, 131, 132, 133, 134].flatMap(n => [`${n}N`, `${n}C`]), "135N"];
-  /** the reagents by the name the engine gives them: the name on screen, the channels @type {Record<string, [string, string[]]>} */
-  const LABELS = {
-    tmt6: ["TMT 6", SIX], tmt10: ["TMT 10", LONG.slice(0, 10)], tmt11: ["TMT 11", LONG.slice(0, 11)], tmtpro16: ["TMTpro 16", LONG.slice(0, 16)], tmtpro18: ["TMTpro 18", LONG],
-    itraq4: ["iTRAQ 4", ["114", "115", "116", "117"]], itraq8: ["iTRAQ 8", ["113", "114", "115", "116", "117", "118", "119", "121"]],
-    "silac:K8+R10": ["SILAC K8 R10", ["light", "K8+R10"]], "silac:K6+R6": ["SILAC K6 R6", ["light", "K6+R6"]], "silac:K8": ["SILAC K8", ["light", "K8"]],
-    "silac:K4+R6,K8+R10": ["SILAC K4 R6, K8 R10", ["light", "K4+R6", "K8+R10"]], "silac:K4,K8": ["SILAC K4, K8", ["light", "K4", "K8"]],
-  };
   const ROLES = ["sample", "bridge", "blank", "none"];
   const { asked } = PSEA_ASK;
   asked.label ||= ""; asked.purity ||= ""; asked.reference ||= "";
@@ -24,12 +31,12 @@ const PROT_LABEL = (() => {
   let fractions = false;
   const reporters = () => !!asked.label && !asked.label.startsWith("silac");
   const channels = () => {
-    const names = LABELS[asked.label][1];
+    const names = PROT_LABELS[asked.label][1];
     return written[asked.label] ||= names.map(name => ({ name, role: "sample" }));
   };
 
   const head = () => {
-    const all = Object.entries(LABELS).map(([v, [n]]) => `<option value="${v}">${n}</option>`).join("");
+    const all = Object.entries(PROT_LABELS).map(([v, [n]]) => `<option value="${v}">${n}</option>`).join("");
     return `<div style="${ROW}">${label("prot.label", `<select data-s="label"><option value="">${EH(t("prot.label.none"))}</option>${all}</select>`, "prot.label.tip")}</div><div id="prot-mix"></div>`;
   };
   /** the settings beside the ones of the search */
@@ -38,7 +45,7 @@ const PROT_LABEL = (() => {
   /** @param {number} runs how many are ticked */
   function mix(runs) {
     if (!asked.label) return "";
-    const names = LABELS[asked.label][1], mine = channels();
+    const names = PROT_LABELS[asked.label][1], mine = channels();
     const row = (/** @type {string} */ c, /** @type {number} */ i) => `<tr><th scope="row" style="text-align:left;font-weight:400">${EH(c)}</th><td><input data-c="${i}" value="${EH(mine[i].name)}" aria-label="${EH(t("prot.sample.of", { name: c }))}" autocomplete="off" spellcheck="false" style="margin:0;width:16ch"></td>
       <td><select data-r="${i}" aria-label="${EH(t("prot.role.of", { name: c }))}">${ROLES.map(r => `<option value="${r}"${r === mine[i].role ? " selected" : ""}>${EH(t(`prot.role.${r}`))}</option>`).join("")}</select></td></tr>`;
     const file = (/** @type {"design" | "impurities"} */ k) => {
@@ -50,20 +57,12 @@ const PROT_LABEL = (() => {
     return `<fieldset style="margin:8px 0;padding:4px 10px 8px;border:1px solid var(--line);min-width:0"><legend>${EH(t("prot.channels"))}</legend>${table}<div style="${ROW}">${joined}${file("design")}${reporters() ? file("impurities") : ""}</div></fieldset>`;
   }
 
-  const cell = (/** @type {string} */ v) => /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-  /** the table of the channels: one mixture, or one for each run with the same places @param {string[]} runs */
-  function design(runs) {
-    const names = LABELS[asked.label][1], used = channels().map((c, i) => ({ ...c, channel: names[i] })).filter(c => c.role !== "none"), each = runs.length > 1 && !fractions;
-    const stem = (/** @type {string} */ n) => n.replace(/\.[^.]*$/, "");
-    const lines = (each ? runs : [""]).flatMap(run => used.map(c => [c.channel, `${each ? `${stem(run)} ` : ""}${c.name.trim() || c.channel}`, run, c.role].map(cell).join(",")));
-    return ["channel,sample,file,role", ...lines].join("\n") + "\n";
-  }
   /** what the search needs beside its own settings @param {URLSearchParams} q @param {string[]} runs */
   function put(q, runs) {
     if (!asked.label) { q.delete("purity"); return; }
     const own = asked.purity.trim();
     if (own) q.set("purity", String(+own.replace(",", ".") / 100));
-    q.set("design", files.design ? files.design.text : design(runs));
+    q.set("design", files.design ? files.design.text : protDesign(PROT_LABELS[asked.label][1], channels(), runs.length > 1 && !fractions ? runs : []));
     if (reporters() && files.impurities) q.set("impurities", files.impurities.text);
   }
 

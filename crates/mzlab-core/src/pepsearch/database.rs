@@ -1,6 +1,6 @@
 //! The peptides of the proteins, each one once, by mass, with the decoy each one has.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use super::digest::{at_start, digest};
 use super::fasta::{Fasta, Protein};
@@ -9,7 +9,9 @@ use super::matching::Hit;
 use super::place::{loads, Load, Spot};
 use super::settings::{ModRule, Settings, Tolerance};
 use crate::error::{Error, Result};
-use crate::peptide::{Atoms, Peptide, Site};
+use crate::peptide::Site;
+
+mod forms;
 
 /// A peptide of the list. Leucine and isoleucine are one residue here: no fragment tells them apart.
 #[derive(Debug, Clone, Copy)]
@@ -215,120 +217,6 @@ impl Database {
         let all = self.entries.len();
         self.entries.retain(|e| e.shuffle != u8::MAX);
         self.left.no_decoy = all - self.entries.len();
-    }
-
-    /// The labelled forms of each peptide. One without a residue to label has the plain form alone.
-    fn label(&mut self) {
-        let mut more = vec![];
-        for k in 0..self.settings.labels.len() {
-            for e in &self.entries {
-                let added = self.label_mass(e, k + 1);
-                if added > 0.0 {
-                    more.push(Entry {
-                        mass: e.mass + added,
-                        label: k as u8 + 1,
-                        ..*e
-                    });
-                }
-            }
-        }
-        self.entries.extend(more);
-    }
-
-    fn families(&mut self) {
-        if self.settings.labels.is_empty() {
-            return;
-        }
-        let first = |e: &Entry| e.places.0;
-        let mut plain: HashMap<u32, u32> = HashMap::with_capacity(self.entries.len());
-        for (k, e) in self
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.label == 0)
-        {
-            plain.insert(first(e), k as u32);
-        }
-        self.plain = (self.entries.iter())
-            .map(|e| plain.get(&first(e)).copied().unwrap_or(0))
-            .collect();
-    }
-
-    /// What the heavy residues of form `label` add to a peptide.
-    fn label_mass(&self, e: &Entry, label: usize) -> f64 {
-        let Some(rules) = label
-            .checked_sub(1)
-            .and_then(|k| self.settings.labels.get(k))
-        else {
-            return 0.0;
-        };
-        let sequence = self.sequence_of(e);
-        let on = |r: &ModRule| {
-            let sites = (0..sequence.len()).map(Site::Residue);
-            let n = sites.filter(|s| r.fits(*s, sequence, false)).count();
-            n as f64 * r.modification.atoms.mass()
-        };
-        rules.iter().map(on).sum()
-    }
-
-    /// The fixed rules of an entry: the ones of the search, then the ones of its label.
-    fn fixed_of(&self, e: &Entry) -> impl Iterator<Item = &ModRule> + Clone {
-        let label = usize::from(e.label).checked_sub(1);
-        let label = label.and_then(|k| self.settings.labels.get(k));
-        self.settings
-            .fixed
-            .iter()
-            .chain(label.into_iter().flatten())
-    }
-
-    /// The plain form of a peptide: itself without labels.
-    pub fn plain(&self, peptide: usize) -> usize {
-        self.plain.get(peptide).map_or(peptide, |k| *k as usize)
-    }
-
-    /// Which form a peptide is: 0 = plain.
-    pub fn form(&self, peptide: usize) -> usize {
-        usize::from(self.entries[peptide].label)
-    }
-
-    /// The atoms of the plain form of a peptide with one variable modification of each rule in `rules`, and what each labelled form changes in them.
-    pub(crate) fn atoms(&self, peptide: usize, rules: &[usize]) -> Result<(Atoms, Vec<Atoms>)> {
-        let e = &self.entries[self.plain(peptide)];
-        let sequence = self.sequence_of(e);
-        let chain = Peptide {
-            residues: sequence.to_vec(),
-            ..Peptide::default()
-        };
-        let mut all = chain.molecules()?.into_iter().next().unwrap_or_default();
-        let sites = std::iter::once(Site::NTerm)
-            .chain((0..sequence.len()).map(Site::Residue))
-            .chain(std::iter::once(Site::CTerm));
-        let count = |r: &ModRule| {
-            let on = sites
-                .clone()
-                .filter(|s| r.fits(*s, sequence, e.protein_start));
-            on.count() as i64
-        };
-        for r in &self.settings.fixed {
-            all.add(&r.modification.atoms, count(r));
-        }
-        for r in rules {
-            all.add(&self.settings.variable[*r].modification.atoms, 1);
-        }
-        let forms = self.settings.labels.iter().map(|rules| {
-            let mut more = Atoms::default();
-            (rules.iter()).for_each(|r| more.add(&r.modification.atoms, count(r)));
-            more
-        });
-        Ok((all, forms.collect()))
-    }
-
-    /// How much heavier each labelled form of a peptide is; none where the label finds no residue.
-    pub(crate) fn shifts(&self, peptide: usize) -> Vec<Option<f64>> {
-        let e = &self.entries[peptide];
-        (1..=self.settings.labels.len())
-            .map(|k| Some(self.label_mass(e, k)).filter(|m| *m > 0.0))
-            .collect()
     }
 
     fn protein_at(&self, place: u32) -> usize {
