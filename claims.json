@@ -143,19 +143,6 @@
     ],
     "seen": 1798509248
   },
-  "TABLE-IME-9079": {
-    "branch": "codex/table-ime-9079",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798508964,
-    "expires": 1798523364,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/spectrum-list-menu.js",
-      "tests_e2e/e2e_spectrum_list_menu.py"
-    ],
-    "seen": 1798508964
-  },
   "UI-FLOW-DIALOG-LEFTOVER": {
     "branch": "codex/flow-dialog-9289",
     "checkout": "8a1d1bfb61374d34bae0b7a7cbb0bdb2",
