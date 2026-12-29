@@ -113,20 +113,6 @@
     ],
     "seen": 1798510909
   },
-  "UI-GROUP-MENU-9088": {
-    "branch": "codex/group-menu-9088",
-    "checkout": "2252be8b4f7e4a3c9d6a4720d1793860",
-    "created": 1798510129,
-    "expires": 1798524529,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-landing.css",
-      "mzlab/web/groups-for.js",
-      "tests_e2e/e2e_groups_for.py"
-    ],
-    "seen": 1798510129
-  },
   "UI-IDENT-KEYS-9080": {
     "branch": "codex/ident-keys-9080",
     "checkout": "2b3ca96e9a284aa096eab4a1a61e2054",
