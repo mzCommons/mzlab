@@ -71,3 +71,18 @@ fn a_run_outside_the_sequence_has_no_row() {
     assert_eq!(v.get("found"), Some(&Value::Bool(false)));
     assert!(v.get("position").is_none());
 }
+
+#[test]
+fn the_concentration_of_a_series_is_no_standard() {
+    let s = seq(&["blank_01", "drug_25ppm_t10", "drug_25ppm_ads"]);
+    let doc = run_order(&s, "batch.sld", "drug_25ppm_t10", None, None);
+    let v = parse(doc.as_bytes()).unwrap();
+    let roles: Vec<_> = v
+        .get("around")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|a| a.get("role").and_then(Value::str).unwrap())
+        .collect();
+    assert_eq!(roles, ["blank"]);
+}

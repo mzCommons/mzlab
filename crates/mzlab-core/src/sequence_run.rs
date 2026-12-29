@@ -77,6 +77,20 @@ pub fn run_order(
         .map(|r| (r.raw_file.clone(), String::new(), String::new()))
         .collect();
     let samples = propose(&names);
+    // a concentration written in the runs of a time series too (`x_25ppm_t10`, `x_25ppm_ads`) is not a standard level
+    let of_series = |i: usize| {
+        let (Some(c), Some(u)) = (samples[i].conc, samples[i].unit.as_deref()) else {
+            return false;
+        };
+        let level = format!("{c}{u}").to_lowercase();
+        (0..seq.rows.len())
+            .filter(|&j| matches!(samples[j].kind.as_str(), "sample" | "t0"))
+            .any(|j| {
+                let name = seq.rows[j].raw_file.to_lowercase();
+                name.match_indices(&level)
+                    .any(|(at, _)| !name[..at].ends_with(|c: char| c.is_ascii_digit() || c == '.'))
+            })
+    };
     let position = |i: usize| int(i64::try_from(i + 1).unwrap_or(0));
     let mut around = Vec::new();
     for (side, order) in [
@@ -84,7 +98,10 @@ pub fn run_order(
         ("after", (at + 1..seq.rows.len()).collect()),
     ] {
         for (role, kind) in [("blank", "blank"), ("standard", "std")] {
-            let Some(&i) = order.iter().find(|&&i| samples[i].kind == kind) else {
+            let Some(&i) = order
+                .iter()
+                .find(|&&i| samples[i].kind == kind && (kind != "std" || !of_series(i)))
+            else {
                 continue;
             };
             let mut n = Obj::new()

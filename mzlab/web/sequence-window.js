@@ -72,16 +72,17 @@ function orderRows(/** @type {any} */ o) {
 }
 
 const SEQUENCE = {
-  /** the rows that say where the run of the item `f` sits in the first of the `files` that names it; none when no file does, or a file cannot be read.
-   * `sample` is what the run recorded (`method/1`). */
+  /** the rows that say where the run of the item `f` sits in the one of the `files` that names it; none when no file does, or a file cannot be read.
+   * The same run names come back in later sequences: the one that plans what the run recorded (`sample`, `method/1`) wins over the first loaded. */
   async runRows(/** @type {File[]} */ files, /** @type {{ file: string }} */ f, /** @type {any} */ sample = {}) {
+    let best = null;
     for (const file of files) {
       try {
         const o = await read(file, { name: f.file.replace(/#.*$/, ""), injection_uL: sample.injection_uL, method_file: sample.method_file });
-        if (o.found) return orderRows(o);
+        if (o.found && (!best || o.differences.length < best.differences.length)) best = o;
       } catch (_) { /* the Sequence window says why the file cannot be read */ }
     }
-    return [];
+    return best ? orderRows(best) : [];
   },
 
   /** shows each sequence file in the window of the page, the last one on top; `files` are File objects */
