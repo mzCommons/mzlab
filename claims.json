@@ -221,21 +221,5 @@
       "tools/release_auto.py"
     ],
     "seen": 1798578511
-  },
-  "RELEASE-CLAIM-BASE": {
-    "branch": "claude/project-thread-i6ka2f",
-    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
-    "created": 1798578410,
-    "expires": 1798592810,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/release.md",
-      "tests/test_pre_pr.py",
-      "tools/agent_checkpoint.py",
-      "tools/pre_pr.py",
-      "tools/verifica_aree.py"
-    ],
-    "seen": 1798578410
   }
 }
