@@ -3,6 +3,7 @@ pub(super) const NO_FILE: &[&str] = &[
     "sirius status",
     "file fetch", // reads a public record, no file of the user
     "licenses",
+    "lib sources", // reads the bundled catalog without an input path
     "report",
     "spectrum link",
     "ion elements",

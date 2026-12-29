@@ -1,8 +1,12 @@
 # Peptides
 
-Open "Peptide" from the search box (Ctrl/⌘+K): it needs no file. With a high-resolution file open it is also in the "Formulas" menu.
+Press **Ctrl+K** (**⌘+K** on Mac), type `peptide` and select **Peptide**. You can use it without opening a file.
 
-It gives the mass of a peptide, its m/z at each charge, its isotopes and the fragments to expect in an MS2 spectrum.
+With a high-resolution file open, choose the arrow beside **Formulas**, then **Peptide**. If **Formulas** is hidden, look under **Chemistry**. For a FASTA database search, choose [**Peptide search**](peptide-search.md) instead.
+
+![Formulas menu with Peptide between Isotope simulation and Peptide search](../img/formulas-menu.png)
+
+The Peptide window gives the mass of a peptide, its m/z at each charge, its isotopes and the fragments to expect in an MS2 spectrum.
 
 Write the residues with one letter each and every modification in brackets after its residue. The notation is [ProForma](https://github.com/HUPO-PSI/ProForma), the standard of the Proteomics Standards Initiative.
 

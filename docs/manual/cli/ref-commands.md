@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json commands`. Every command also has `--j
 
 ## `commands`
 
-Commands; --find by task.
+Commands.
 
 ```
 mzlab-cli commands [--json] [PATH... | --find WORDS...]
