@@ -6,7 +6,9 @@
 //! filled or targeted cell.
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
-use crate::export_write::{collect, columns, flush, write_fix, write_quoted, write_sig8};
+use crate::export_write::{
+    chunk_buf, collect, columns, flush, write_fix, write_quoted, write_sig8,
+};
 use crate::norm::measured;
 use crate::samples::Sample;
 use crate::view::View;
@@ -236,7 +238,7 @@ fn csv_rows(
     } else {
         None
     };
-    let mut out = String::new();
+    let mut out = chunk_buf();
     head_line(&mut out, &head, ',');
     for &r in &c.rows() {
         let (lo, hi, charge) = edges(c, r);
@@ -326,7 +328,7 @@ pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
             .iter()
             .map(|s| format!("{}.mzML Peak area", stem(&s.file))),
     );
-    let mut out = String::new();
+    let mut out = chunk_buf();
     head_line(&mut out, &head, ',');
     for &r in &c.rows() {
         let named = !t.ident.is_empty() && t.ident.src[r] >> 1 != 0;
@@ -491,7 +493,7 @@ pub fn csv_semicolon(c: &Ctx) -> String {
 
 /// `csv_semicolon` in pieces through `emit`.
 pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
-    let mut out = String::new();
+    let mut out = chunk_buf();
     // a column is named after its file, and a name can start with `=`
     let head: Vec<String> = sheet_head(c, false)
         .iter()

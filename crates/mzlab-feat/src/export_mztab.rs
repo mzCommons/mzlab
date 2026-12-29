@@ -8,7 +8,7 @@ use crate::export::Ctx;
 use crate::export_mztab_evidence::{
     comments, databases, file_format, measure, or_null, section, Evidence, Files,
 };
-use crate::export_write::{collect, flush, write_fix, write_sig8};
+use crate::export_write::{chunk_buf, collect, flush, write_fix, write_sig8};
 use crate::rowident::adduct_names;
 use crate::value_state::cell_state;
 use mzlab_core::error::Result;
@@ -446,7 +446,7 @@ pub fn mztab_evidence_to(
 }
 
 fn write<const E: bool>(body: &Body<E>, emit: &mut dyn FnMut(&str)) {
-    let mut out = String::new();
+    let mut out = chunk_buf();
     let e = body.evidence();
     comments(e, &mut out);
     metadata(&mut out, body.c, &body.svs, e);
