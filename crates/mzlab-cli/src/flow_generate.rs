@@ -38,6 +38,11 @@ pub fn generate_text(
     isotopes: &[&[u8]],
 ) -> Result<String> {
     let p = run_tp::read_parent(parent);
+    if let Some(polymer) = &p.polymer {
+        let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
+        let rules = rules.unwrap_or(RULES);
+        return run_tp::generate_polymer_text(rules, polymer, profile, &hypo_params(job, nature));
+    }
     let structure = if p.smiles.is_empty() {
         String::new()
     } else {

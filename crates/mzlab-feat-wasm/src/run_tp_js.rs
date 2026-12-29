@@ -2,8 +2,8 @@
 
 use crate::run::{self};
 use crate::run_tp::{
-    generate_text, hypo_params, link_evidence, parent_formula, read_parent, LinkParent, LinkRun,
-    Series,
+    generate_polymer_text, generate_text, hypo_params, link_evidence, parent_formula, read_parent,
+    LinkParent, LinkRun, Series,
 };
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::Result;
@@ -52,8 +52,17 @@ pub fn tp_generate(
             list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
         }
         let p = read_parent(parent.as_bytes());
-        let formula = parent_formula(&p, structure)?;
         let set = parse(params.as_bytes())?;
+        if let Some(polymer) = &p.polymer {
+            let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
+            return generate_polymer_text(
+                rules,
+                polymer,
+                profile,
+                &hypo_params(&|n| set.get(n).cloned()),
+            );
+        }
+        let formula = parent_formula(&p, structure)?;
         generate_text(
             rules,
             &formula,
