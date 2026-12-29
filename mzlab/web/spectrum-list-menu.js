@@ -78,6 +78,7 @@ export function listMenu(ev, items, {cols, headers}, copies, t) {
   input.placeholder = t("search");
   input.setAttribute("aria-label", input.placeholder);
   head.append(icon, input);
+  head.addEventListener("click", e => e.stopPropagation()); // Keep the document close handler outside the search field.
   const list = document.createElement("section");
   list.setAttribute("role", "menu");
   list.setAttribute("aria-label", t("commands"));
