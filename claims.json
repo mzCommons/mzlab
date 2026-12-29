@@ -24,6 +24,7 @@
   },
   "FILE-COLOURS-MANY": {
     "branch": "claude/file-colours-many",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798567351,
     "expires": 1798574551,
     "lease": 7200,
