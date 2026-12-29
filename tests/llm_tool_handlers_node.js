@@ -92,7 +92,7 @@ const withTable = () => {
     grant.rows = false; out.hits_refused = await call("flow_read_result", hits); grant.rows = true;
     // the rows of the last table joined with the library matches of the run
     grant.rows = false; out.evidence_refused = await call("row_evidence", { ids: [1] }); grant.rows = true; put.fn = () => {};
-    F.el = () => ({ append() {}, addEventListener() {}, replaceChildren() {} });
+    F.ariaName = (/** @type {string} */ n) => n; F.el = () => ({ append() {}, addEventListener() {}, replaceChildren() {} });
     out.evidence = [await call("row_evidence", { ids: [1] }), await call("row_evidence", { ids: [99] }), await call("row_shortlist", {}), await call("row_shortlist", { keep: [2] })];
     out.evidence_asked = joined.map(a => ({ ...a, candidates: a.candidates.map((/** @type {any} */ c) => [c.name, c.doc.hits.length]) }));
     S.results.match = [{ type: "candidates", label: "screen.json", text: async () => '{"format":"screen/1","hits":[{}]}' }]; out.screen = await call("flow_read_result", hits);
