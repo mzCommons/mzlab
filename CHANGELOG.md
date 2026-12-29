@@ -6,6 +6,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-30
+
+### Fixed
+- **Desktop app: the menus work again after a component update.** In 1.4.2 and earlier versions, when the app had installed new components, the commands of the menu bar on a Mac, and the same keyboard shortcuts on Windows and Linux, did nothing. An app that already has the problem works again as soon as it runs 1.4.3 (#9630).
+- **Flow packages with compressed members open.** Before, mzLab opened only the packages whose files were stored without compression (#9376).
+
 ## [1.4.2] - 2026-12-29
 
 ### Fixed
@@ -18,10 +24,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full (#9525).
 - **Desktop app: a folder of Thermo `.raw` files loads faster** from a USB disk. Each file is read once, in order, before its scans are decoded.
 - **Flow: the page no longer stays empty** when you remove files while it is reading them.
+- **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
+- **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 - **Known problem:** in Flow, when the treated samples have no time, the product table and the Products sheet of the Excel file have area 0 and height 0 for every product. The CSV file has the right areas. Corrected in 1.4.2.
 - **Known problem:** `quant targets` calls `ok` a peak cut by the limit of the detector, whose area is too small. Corrected in 1.4.2.
 - **Known problem:** on the page of a compound in Flow, "Sample to blank" shows the blank divided by the sample. The areas and the blank filter are right. Corrected in 1.4.2.
