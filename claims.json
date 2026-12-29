@@ -61,22 +61,6 @@
     ],
     "seen": 1798558863
   },
-  "ISO-BRIDGE-9420": {
-    "branch": "codex/isotope-bridge-9420",
-    "checkout": "3253b66711874d908e8e3dcf0365859e",
-    "created": 1798558425,
-    "expires": 1798572825,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-desktop/tests/parity_iso_sim.rs",
-      "crates/mzlab-spectrum-wasm/src/lib.rs",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_iso_fit_wasm.py",
-      "tools/moduli/spectrum.toml"
-    ],
-    "seen": 1798558425
-  },
   "NITRO-LOSS-TIP": {
     "branch": "claude/nitro-loss-note",
     "checkout": "2fde72113521482fba0411cdbbd51090",
