@@ -58,6 +58,7 @@
   },
   "LIP-QUANT-PANEL": {
     "branch": "claude/lipid-class-amounts",
+    "checkout": "19aa73a3100f48a2a92eb41db048a419",
     "created": 1798507334,
     "expires": 1798514534,
     "lease": 7200,
