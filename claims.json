@@ -1,4 +1,23 @@
 {
+  "FLOW-CADS-REPORT-B": {
+    "branch": "codex/flow-cads-report-9067",
+    "created": 1798559603,
+    "expires": 1798574003,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/samples_cmd_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/photocatalysis.rs",
+      "crates/mzlab-core/src/samples/photocatalysis_json.rs",
+      "crates/mzlab-core/src/samples/photocatalysis_tests.rs",
+      "docs/manual/cli/ref-sample.md"
+    ],
+    "seen": 1798559603
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
