@@ -294,6 +294,7 @@ impl State {
             return text(json!({ "stay": true }).to_string());
         }
         self.abandon(None)?;
+        if p["scope"].is_null() && !p["keep"].as_bool().unwrap_or(false) { self.queue.empty(); }   // «Delete everything»: the mzML of earlier runs too
         text(self.clear_indexes(p)?) // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
     }
 

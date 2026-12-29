@@ -465,7 +465,7 @@ fn main() {
             selfupdate_quit::run_event(handle, &event);
         }
         if let RunEvent::Exit = event {
-            state.cleanup(); mzlab_desktop::crash_note::closed();
+            state.cleanup(); state.tidy_converted(); mzlab_desktop::crash_note::closed();
         }
     });
 }
