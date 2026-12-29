@@ -19,6 +19,7 @@
   },
   "FLOW-SCAN-CLICK": {
     "branch": "claude/project-thread-dvwkx9",
+    "checkout": "6af3f83c3df54527aa6df9c2223f2805",
     "created": 1798539861,
     "expires": 1798561461,
     "lease": 21600,
