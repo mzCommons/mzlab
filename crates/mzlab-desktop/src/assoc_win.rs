@@ -219,20 +219,20 @@ fn ensure_class(class: &str, exe: &str) -> Result<(), String> {
 pub fn set_one(ext: &str, class: &str, exe: &str, on: bool) -> Result<(), String> {
     let (key, backup) = (format!("{CLASSES}.{ext}"), format!("{class}_backup"));
     let now = get(&key, "").unwrap_or_default();
+    let list = format!("{key}\\OpenWithProgids");
     if on {
         ensure_class(class, exe)?;
         if now != class {
             put(&key, &backup, &now)?;
             put(&key, "", class)?;
         }
-        put(&format!("{key}\\OpenWithProgids"), class, "")?;
-    } else if now == class {
+        put(&list, class, "")?;
+    } else {
+        remove(&list, class); // the only name of the list opens the type, also without the default value (seen in CI on Windows 11)
+    }
+    if !on && now == class {
         match get(&key, &backup).filter(|b| !b.is_empty() && b != class) {
-            Some(b) => {
-                put(&key, "", &b)?;
-                // mzLab stays in "Open with": the owner must be in that list too, or Windows may find nobody for the type
-                put(&format!("{key}\\OpenWithProgids"), &b, "")?;
-            }
+            Some(b) => put(&key, "", &b)?,
             None => remove(&key, ""), // an empty value would hide the program of the whole machine
         }
     }

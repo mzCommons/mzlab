@@ -67,8 +67,12 @@ SetCompressorDictSize 64
 
 ; The choice made in the app (src/assoc_win.rs) counts more than the owner: 1 stays ours, 0 goes back to nobody when no program had it.
 !macro MZLAB_AFTER EXT CLASS
-  WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}" ""
   ReadRegStr $R7 SHCTX "Software\Classes\.${EXT}" "mzLab_choice"
+  ${If} $R7 == "0"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}"      ; alone in that list it would open the type again
+  ${Else}
+    WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}" ""
+  ${EndIf}
   ReadRegStr $R8 SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
   ReadRegStr $R9 HKLM "Software\Classes\.${EXT}" ""
   ${If} $R7 == "1"

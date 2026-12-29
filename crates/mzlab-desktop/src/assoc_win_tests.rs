@@ -51,7 +51,8 @@ fn a_type_goes_to_mzlab_and_back_to_the_program_that_had_it() {
         (owner(), get(&key, CHOICE)),
         (String::new(), Some("0".into()))
     );
-    assert!(!log("off, a type of nobody").ours);
+    // every answer is logged before the first check of them: one run of the CI tells all
+    let nobody = log("off, a type of nobody");
 
     // a type of another program: a file of this test, so that nothing depends on the programs of the machine
     let dir = tempfile::tempdir().unwrap();
@@ -61,24 +62,25 @@ fn a_type_goes_to_mzlab_and_back_to_the_program_that_had_it() {
     let cmd = format!("\"{}\" \"%1\"", other.display());
     put(&format!("{CLASSES}{OTHER}\\shell\\open\\command"), "", &cmd).unwrap();
     put(&key, "", OTHER).unwrap();
-    log("only the default value");
-    remove(&list, OURS);
-    log("mzLab not in the list");
+    let was = log("another program, only the default value");
     put(&format!("{CLASSES}{OTHER}"), "", "check").unwrap();
     log("the class has a name");
     put(&list, OURS, "").unwrap();
-    log("mzLab in the list again");
+    let beside = log("mzLab in the list beside it, as the installer leaves it");
     put(&list, OTHER, "").unwrap();
-    let was = log("both in the list");
-    assert!(!was.ours && was.by.is_some(), "{was:?}");
+    log("both in the list");
+    remove(&list, OTHER);
+    remove(&list, OURS);
 
     set_one(EXT, OURS, &exe, true).unwrap();
-    assert!(log("turned on").ours);
+    let on = log("turned on");
     assert_eq!(get(&key, CHOICE).as_deref(), Some("1"));
-    remove(&list, OTHER); // an old program may name itself only in the default value
     set_one(EXT, OURS, &exe, false).unwrap();
     assert_eq!(owner(), OTHER);
     let back = log("turned off");
-    assert!(!back.ours && back.by.is_some(), "{back:?}");
     clean();
+    assert!(!nobody.ours && on.ours, "{nobody:?} {on:?}");
+    for s in [was, beside, back] {
+        assert!(!s.ours && s.by.is_some(), "{s:?}");
+    }
 }

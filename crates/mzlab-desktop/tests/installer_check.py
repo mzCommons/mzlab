@@ -223,6 +223,12 @@ def choices(write: bool = False) -> list[str]:
             got.append(winreg.QueryValue(winreg.HKEY_CURRENT_USER, CLASSES + "\\." + ext))
         except OSError:
             got.append("")
+    try:           # alone in this list mzLab would still open the type that the user turned off
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CLASSES + r"\.qgd\OpenWithProgids") as k:
+            winreg.QueryValueEx(k, "qgd")
+        got[1] += " (in the list of Open with)"
+    except OSError:
+        pass
     return got
 
 
