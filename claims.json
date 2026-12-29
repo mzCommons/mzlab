@@ -76,6 +76,7 @@
   },
   "FORMULA-BOTTOM-UP": {
     "branch": "claude/project-thread-svyp4h",
+    "checkout": "b693e0ec53ef4fa7923820c31d087710",
     "created": 1798558274,
     "expires": 1798565474,
     "lease": 7200,
