@@ -194,13 +194,24 @@ pub(crate) fn serve(
     loop {
         let mut raw = Vec::new();
         // bytes, not `lines()`: a line that is not UTF-8 is a parse error for that line, not the end of the server
-        match (&mut input).take(MAX_LINE + 1).read_until(b'\n', &mut raw) {
-            Ok(0) | Err(_) => return Ok(()),
-            Ok(_) => {}
+        let mut limited = (&mut input).take(MAX_LINE + 1);
+        loop {
+            match limited.read_until(b'\n', &mut raw) {
+                Ok(0) => {
+                    if raw.is_empty() {
+                        return Ok(());
+                    }
+                    break;
+                }
+                Ok(_) => break,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return Ok(()),
+            }
         }
+        let ended = raw.last() == Some(&b'\n');
         let too_long = raw.len() as u64 > MAX_LINE;
-        if too_long {
-            // drop the rest of the line without keeping it
+        if too_long && !ended {
+            // drop the rest of the line without keeping it; skip when `\n` was already read so the next request stays intact
             while let Ok(buf) = input.fill_buf() {
                 if buf.is_empty() {
                     break;
@@ -213,14 +224,20 @@ pub(crate) fn serve(
                 }
             }
         }
-        let line = String::from_utf8_lossy(&raw);
-        if line.trim().is_empty() {
-            continue;
-        }
         let answer = if too_long {
             Some(rpc::too_long())
         } else {
-            rpc::handle(server, line.as_ref())
+            let Ok(line) = std::str::from_utf8(&raw) else {
+                // Invalid UTF-8 inside a JSON string would otherwise turn into U+FFFD and execute.
+                if let Some(answer) = rpc::handle(server, "{") {
+                    writeln!(out, "{answer}").and_then(|_| out.flush())?;
+                }
+                continue;
+            };
+            if line.trim().is_empty() {
+                continue;
+            }
+            rpc::handle(server, line)
         };
         let Some(answer) = answer else { continue };
         writeln!(out, "{answer}").and_then(|_| out.flush())?;

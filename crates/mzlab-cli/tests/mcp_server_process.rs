@@ -65,3 +65,57 @@ fn a_tool_without_arguments_does_not_take_the_next_request() {
     assert!(a[1].contains("not available through MCP"), "{}", a[1]);
     assert!(a[2].contains(r#""isError":false"#), "{}", a[2]);
 }
+
+#[test]
+fn a_line_of_max_line_plus_newline_does_not_swallow_the_next_request() {
+    let base = folder("maxline");
+    let mut c = Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
+        .args(["mcp", "--root", "../root", "--share", "tables"])
+        .current_dir(base.join("start"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut req = c.stdin.take().unwrap();
+    let max_line = 8 * 1024 * 1024;
+    let prefix = br#"{"jsonrpc":"2.0","id":1,"method":"ping","pad":""#;
+    let suffix = b"\"}\n";
+    req.write_all(prefix).unwrap();
+    req.write_all(&vec![b'a'; max_line - prefix.len() - suffix.len() + 1])
+        .unwrap();
+    req.write_all(suffix).unwrap();
+    req.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n")
+        .unwrap();
+    drop(req);
+    let out = c.wait_with_output().unwrap();
+    std::fs::remove_dir_all(&base).ok();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    assert!(lines[0].contains("too large"), "{}", lines[0]);
+    assert!(lines[1].contains(r#""id":2"#), "{}", lines[1]);
+}
+
+#[test]
+fn invalid_utf8_inside_json_string_is_parse_error_and_server_continues() {
+    let base = folder("badutf8");
+    let mut c = Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
+        .args(["mcp", "--root", "../root", "--share", "tables"])
+        .current_dir(base.join("start"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut req = c.stdin.take().unwrap();
+    req.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"ion_mz\",\"arguments\":{\"args\":[\"C6H12O6\xff\"]}}}\n").unwrap();
+    req.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"ping\"}\n")
+        .unwrap();
+    drop(req);
+    let out = c.wait_with_output().unwrap();
+    std::fs::remove_dir_all(&base).ok();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    assert!(lines[0].contains("-32700"), "{}", lines[0]);
+    assert!(lines[1].contains(r#""id":5"#), "{}", lines[1]);
+}

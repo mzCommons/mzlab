@@ -5,16 +5,18 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::budget::sha256_hex;
+use mzlab_core::json::Out;
 use mzlab_core::jsonb::{text, write};
-use mzlab_llm::log::Log;
+use mzlab_llm::log::has_secret;
 
 /// The log's name inside the root.
 pub(crate) const LOG_FILE: &str = "mcp-log.jsonl";
 
 pub(crate) struct McpLog {
     file: PathBuf,
-    log: Log,
-    turn: u32,
+    // Track only the sequence counter: keeping `mzlab_llm::log::Log` retains every past line forever in long sessions.
+    seq: u64,
+    turn: u64,
 }
 
 fn quote(s: &str) -> String {
@@ -25,19 +27,38 @@ impl McpLog {
     pub(crate) fn new(root: &Path) -> McpLog {
         McpLog {
             file: root.join(LOG_FILE),
-            log: Log::new(),
+            seq: 0,
             turn: 0,
         }
     }
 
-    fn append(&mut self) {
-        let line = format!("{}\n", self.log.last());
+    fn append(&mut self, kind: &str, id: &str, name: &str, json: &str) {
+        // Same sorted-key `llmlog/1` format and secret refusal as `mzlab_llm::log::Log::record`.
+        let mut o = Out::default();
+        o.raw("{\"ev\":")
+            .str(kind)
+            .raw(",\"id\":")
+            .raw(&quote(id))
+            .raw(",\"json\":")
+            .raw(&quote(json))
+            .raw(",\"name\":")
+            .raw(&quote(name))
+            .raw(",\"schema\":\"llmlog/1\",\"seq\":")
+            .raw(&self.seq.to_string())
+            .raw(",\"turn\":")
+            .raw(&self.turn.to_string())
+            .raw("}");
+        if has_secret(&o.0) {
+            return;
+        }
+        self.seq += 1;
+        o.0.push('\n');
         let f = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(&self.file);
         if let Ok(mut f) = f {
-            let _ = f.write_all(line.as_bytes());
+            let _ = f.write_all(o.0.as_bytes());
         }
     }
 
@@ -49,14 +70,7 @@ impl McpLog {
             args.len(),
             sha256_hex(args.as_bytes())
         );
-        let f = [
-            ("id", quote(&self.turn.to_string())),
-            ("name", quote(tool)),
-            ("json", quote(&json)),
-        ];
-        if self.log.record(self.turn, "tool_call_start", &f).is_ok() {
-            self.append();
-        }
+        self.append("tool_call_start", &self.turn.to_string(), tool, &json);
     }
 
     /// What the last call returned to the client: exit code, size and SHA-256 of the payload, and the level it was shared at.
@@ -66,13 +80,6 @@ impl McpLog {
             payload.len(),
             sha256_hex(payload.as_bytes())
         );
-        let f = [
-            ("id", quote(&self.turn.to_string())),
-            ("name", quote(tool)),
-            ("json", quote(&json)),
-        ];
-        if self.log.record(self.turn, "tool_call_end", &f).is_ok() {
-            self.append();
-        }
+        self.append("tool_call_end", &self.turn.to_string(), tool, &json);
     }
 }
