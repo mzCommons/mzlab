@@ -16,7 +16,9 @@ pub(super) fn cv_into(s: &mut String, acc: &str, name: &str, value: impl std::fm
     esc_into(s, acc);
     s.push_str("\" name=\"");
     esc_into(s, name);
-    let _ = write!(s, "\" value=\"{value}\"/>");
+    s.push_str("\" value=\"");
+    let _ = write!(s, "{value}");
+    s.push_str("\"/>");
 }
 
 pub(super) fn window_into(s: &mut String, w: Option<(f64, f64)>) {
@@ -48,7 +50,17 @@ pub(super) fn unit_cv_into(
     unit_name: &str,
 ) {
     use std::fmt::Write;
-    let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"{name}\" value=\"{value}\" unitCvRef=\"MS\" unitAccession=\"{unit_acc}\" unitName=\"{unit_name}\"/>");
+    s.push_str("<cvParam cvRef=\"MS\" accession=\"");
+    s.push_str(acc);
+    s.push_str("\" name=\"");
+    s.push_str(name);
+    s.push_str("\" value=\"");
+    let _ = write!(s, "{value}");
+    s.push_str("\" unitCvRef=\"MS\" unitAccession=\"");
+    s.push_str(unit_acc);
+    s.push_str("\" unitName=\"");
+    s.push_str(unit_name);
+    s.push_str("\"/>");
 }
 
 #[cfg(feature = "precursori")]

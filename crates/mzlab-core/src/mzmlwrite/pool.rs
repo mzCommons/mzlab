@@ -38,25 +38,12 @@ impl<W: Write> MzmlWriter<W> {
         let (opz, base, window) = (self.opz, self.spectra, 4 * n);
         let (tx_work, rx_work) = mpsc::channel::<(usize, Vec<Entry>)>();
         let (tx_ready, rx_ready) = mpsc::channel::<Ready>();
-        let rx_lavoro = Mutex::new(rx_work);
+        let (tx_buf, rx_buf) = mpsc::channel::<Recycled>();
+        let (rx_lavoro, rx_free) = (Mutex::new(rx_work), Mutex::new(rx_buf));
         std::thread::scope(|sc| {
             for _ in 0..n {
-                let (tx, rx) = (tx_ready.clone(), &rx_lavoro);
-                sc.spawn(move || {
-                    let mut enc = Encoding::new(opz);
-                    // the text of the last block, to start the next one with room for it (a string that starts empty doubles a dozen times)
-                    let mut capacita = 0usize;
-                    loop {
-                        // the lock is held only while waiting for the next block
-                        let entry = rx.lock().unwrap_or_else(|e| e.into_inner()).recv();
-                        let Ok((primo, blocco)) = entry else { break };
-                        let ready = encode_block(&mut enc, base, primo, blocco, encoding, capacita);
-                        capacita = ready.text.len() + ready.text.len() / 8;
-                        if tx.send(ready).is_err() {
-                            break;
-                        }
-                    }
-                });
+                let (tx, rx, rf) = (tx_ready.clone(), &rx_lavoro, &rx_free);
+                sc.spawn(move || worker_loop(opz, base, encoding, tx, rx, rf));
             }
             drop(tx_ready);
             // `data` spectra sent in `lotti` blocks, `scritti` blocks written; `read_error` is the reader's error, kept until the spectra before it are written
@@ -89,26 +76,44 @@ impl<W: Write> MzmlWriter<W> {
                         expectation.insert(pronto.primo, pronto);
                     }
                     // the blocks come back in any order; they are written in the order of their first spectrum
-                    while let Some(pronto) = expectation.remove(&self.spectra.saturating_sub(base))
+                    while let Some(mut pronto) =
+                        expectation.remove(&self.spectra.saturating_sub(base))
                     {
-                        self.write_block(&pronto)?;
+                        let res = self.write_block(&mut pronto);
+                        recycle_buf(&tx_buf, pronto);
+                        res?;
                         scritti += 1;
                     }
                 }
             })();
             drop(tx_work);
+            drop(tx_buf);
             outcome.and(read_error.map_or(Ok(()), Err))
         })
     }
 
-    /// The spectra of one encoded block in order, then the error that stopped it, if any.
-    fn write_block(&mut self, ready: &Ready) -> Result<()> {
-        let mut da = 0;
-        for (id, a) in &ready.fine {
-            self.spectra += 1;
-            self.mark(true, id);
-            self.put(&ready.text.as_bytes()[da..*a])?;
-            da = *a;
+    /// The spectra of one encoded block in order (one hash + write for the whole block), then the error that stopped it, if any.
+    fn write_block(&mut self, ready: &mut Ready) -> Result<()> {
+        let bytes = ready.text.as_bytes();
+        let mut da = 0usize;
+        if let Some(idx) = &mut self.idx {
+            let base = idx.pos;
+            idx.spectra.reserve(ready.fine.len());
+            for (id, a) in ready.fine.drain(..) {
+                self.spectra += 1;
+                idx.spectra.push((id, base + da as u64));
+                da = a;
+            }
+            if !bytes.is_empty() {
+                idx.feed(bytes);
+                self.out.write_all(bytes).map_err(super::io)?;
+            }
+        } else {
+            self.spectra += ready.fine.len();
+            ready.fine.clear();
+            if !bytes.is_empty() {
+                self.out.write_all(bytes).map_err(super::io)?;
+            }
         }
         ready.error.as_ref().map_or(Ok(()), |e| Err(e.clone()))
     }
@@ -125,6 +130,40 @@ struct Ready {
     used: Vec<Entry>,
 }
 
+type Recycled = (String, Vec<(String, usize)>);
+
+fn worker_loop<F>(
+    opz: super::Options,
+    base: usize,
+    encoding: &F,
+    tx: mpsc::Sender<Ready>,
+    rx: &Mutex<mpsc::Receiver<(usize, Vec<Entry>)>>,
+    rf: &Mutex<mpsc::Receiver<Recycled>>,
+) where
+    F: Fn(&mut Encoding, usize, &Spectrum, &SpectrumExtra, &mut String) -> Result<()>,
+{
+    let mut enc = Encoding::new(opz);
+    // the text of the last block, to start the next one with room for it (a string that starts empty doubles a dozen times)
+    let mut capacita = 0usize;
+    loop {
+        // the lock is held only while waiting for the next block
+        let entry = rx.lock().unwrap_or_else(|e| e.into_inner()).recv();
+        let Ok((primo, blocco)) = entry else { break };
+        let recycled = rf.lock().unwrap_or_else(|e| e.into_inner()).try_recv().ok();
+        let ready = encode_block(&mut enc, base, primo, blocco, encoding, capacita, recycled);
+        capacita = ready.text.len() + ready.text.len() / 8;
+        if tx.send(ready).is_err() {
+            break;
+        }
+    }
+}
+
+fn recycle_buf(tx: &mpsc::Sender<Recycled>, mut ready: Ready) {
+    ready.text.clear();
+    ready.fine.clear();
+    let _ = tx.send((ready.text, ready.fine));
+}
+
 /// The text of the spectra of `blocco` (positions `base + primo` on) in one string; it stops at the first encoding error.
 fn encode_block<F>(
     enc: &mut Encoding,
@@ -133,14 +172,23 @@ fn encode_block<F>(
     mut block: Vec<Entry>,
     encoding: &F,
     capacita: usize,
+    recycled: Option<(String, Vec<(String, usize)>)>,
 ) -> Ready
 where
     F: Fn(&mut Encoding, usize, &Spectrum, &SpectrumExtra, &mut String) -> Result<()>,
 {
+    let (mut text, mut fine) = recycled.unwrap_or_else(|| {
+        (
+            String::with_capacity(capacita),
+            Vec::with_capacity(block.len()),
+        )
+    });
+    text.clear();
+    fine.clear();
     let mut ready = Ready {
         primo: first,
-        text: String::with_capacity(capacita),
-        fine: Vec::with_capacity(block.len()),
+        text,
+        fine,
         error: None,
         used: Vec::new(),
     };
