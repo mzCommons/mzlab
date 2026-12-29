@@ -21,7 +21,7 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--centroid` | auto\|on\|off | profile scans |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
-| `--rt-ref` | string | RT reference |
+| `--rt-ref` | string | rt-ref |
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
