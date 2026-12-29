@@ -136,6 +136,7 @@
   },
   "SAMPLE-SORT-9063": {
     "branch": "codex/series-sort-9063",
+    "checkout": "112ed45bd34f41dca3f9b95b321a2e59",
     "created": 1798517201,
     "expires": 1798531601,
     "lease": 14400,
