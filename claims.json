@@ -43,6 +43,7 @@
   },
   "ISO-BRIDGE-9420": {
     "branch": "codex/isotope-bridge-9420",
+    "checkout": "3253b66711874d908e8e3dcf0365859e",
     "created": 1798551229,
     "expires": 1798565629,
     "lease": 14400,
