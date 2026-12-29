@@ -134,22 +134,5 @@
       "docs/manual/data/integration.md"
     ],
     "seen": 1798580122
-  },
-  "PRO-GROUP-FDR": {
-    "branch": "claude/project-thread-h0zq5b",
-    "checkout": "77c861cebf2f426f9233b2f4a9901a93",
-    "created": 1798580321,
-    "expires": 1798594721,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/proteins.rs",
-      "crates/mzlab-core/src/proteins/groups_tests.rs",
-      "crates/mzlab-core/src/proteins/picked.rs",
-      "docs/agenti/proteins.md",
-      "docs/manual/tools/proteins.md"
-    ],
-    "seen": 1798580321
   }
 }
