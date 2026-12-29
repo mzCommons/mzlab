@@ -52,6 +52,7 @@
     "flow-order",
     "flow-pair",
     "flow-plan",
+    "flow-preview",
     "flow-programs",
     "flow-report-counts",
     "flow-report-emerging",

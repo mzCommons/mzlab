@@ -381,6 +381,7 @@ pub mod xmltree;
 pub mod similarity;
 pub mod ratio;
 pub mod pca;
+pub mod flowpreview;
 pub mod qaqc;
 #[cfg(feature = "ms2annot")]
 pub mod glycan;

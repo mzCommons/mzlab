@@ -346,6 +346,7 @@ impl State {
                 }
                 text(pl.finish(&reference, &files))
             }
+            "flowpreview" => text(mzlab_core::flowpreview::route(&mut eng.idx, &q())?),
             "qaqc" => {
                 let pl = match mzlab_core::qaqc::plan(&q()) {
                     None => return text(""),
