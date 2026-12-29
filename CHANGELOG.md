@@ -68,6 +68,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 - **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
 
+- Feature table, time-of-flight files: a strong peak that saturates the detector stays one row with its whole area, retention time and MS2. Before, only its tail could be kept, with no warning and often no name (#9440).
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
