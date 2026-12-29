@@ -46,7 +46,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow tables RUNDIR [--json]   run feature tables
        mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow preview KIND FILES   preview
@@ -270,7 +270,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow tables RUNDIR [--json]   run feature tables
        mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow preview KIND FILES   preview
@@ -494,7 +494,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow tables RUNDIR [--json]   run feature tables
        mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow preview KIND FILES   preview
@@ -705,7 +705,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow tables RUNDIR [--json]   run feature tables
        mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow preview KIND FILES   preview
@@ -732,7 +732,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--lib F...] [--set I.N=V...]   run plans
        mzlab-cli flow check PLAN.json|- [--set I.N=V...] [--json]   plan validity
        mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   steps
-       mzlab-cli flow tables RUNDIR [--json]   feature tables
+       mzlab-cli flow tables RUNDIR [--json]   run feature tables
        mzlab-cli flow missing RUN (--mz M | --formula F)   ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow preview KIND FILES   preview
