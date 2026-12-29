@@ -1,7 +1,7 @@
 use super::*;
 use crate::table::{CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
 
-fn check(rows: usize, state: [u8; 4], values: [f64; 4], rt: f64) -> Assessment {
+fn series(rows: usize, state: [u8; 4], values: [f64; 4]) -> (Aligned, TpRoles) {
     let mut t = Aligned::with_capacity(4, rows);
     for i in 0..rows {
         t.mz.push(100.0);
@@ -16,6 +16,11 @@ fn check(rows: usize, state: [u8; 4], values: [f64; 4], rt: f64) -> Assessment {
         minutes: vec![0.0, f64::NAN, 1.0, 2.0],
         ..Default::default()
     };
+    (t, roles)
+}
+
+fn check(rows: usize, state: [u8; 4], values: [f64; 4], rt: f64) -> Assessment {
+    let (t, roles) = series(rows, state, values);
     assess(&t, &roles, 100.0, 0.001, rt, 0.5)
 }
 
@@ -82,6 +87,32 @@ fn incomplete_treatment_is_not_a_flat_curve() {
             let result = check(1, state, [100., 1., 100., 100.], 1.);
             assert_eq!(result.decision, Decision::IncompleteTreatment);
             assert_eq!(result.treated.len(), 2);
+        }
+    }
+}
+
+#[test]
+fn a_stronger_isobar_outside_the_window_cannot_override_the_parent_blank() {
+    for parent in [0, 1] {
+        let (mut t, roles) = series(2, [CELL_DETECTED; 4], [80., 80., 8., 4.]);
+        let other = 1 - parent;
+        t.area.copy_within(0..4, parent * 4);
+        t.rt[other] = 3.;
+        t.area[other * 4..other * 4 + 4].copy_from_slice(&[4000., 1., 40., 20.]);
+        let inspect = |table: &Aligned| assess(table, &roles, table.mz[parent], 0.001, 1., 0.5);
+        let baseline = t.area[parent * 4];
+        for kind in [CELL_DETECTED, CELL_FILLED, CELL_TARGETED, CELL_DETECTED] {
+            t.state[parent * 4 + 1] = kind;
+            let a = inspect(&t);
+            assert_eq!(a.rows, vec![parent]);
+            assert_eq!(a.baseline, Some(baseline));
+            if kind == CELL_DETECTED {
+                assert_eq!(a.blank, Some(baseline));
+                assert_eq!(a.decision, Decision::BlankDominated);
+            } else {
+                assert_eq!(a.blank, None);
+                assert_eq!(a.decision, Decision::Decline);
+            }
         }
     }
 }
