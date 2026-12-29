@@ -42,6 +42,7 @@ export function menu(/** @type {HTMLElement} */ host, /** @type {{ cat?: boolean
     try {
       // A redraw must recreate links before holdFocus restores the active control.
       catalog ||= await items();
+      if (!Array.isArray(catalog)) throw new Error("Invalid library catalog");
       box.innerHTML = listHtml(catalog);
       box.querySelectorAll("a").forEach((link, i) => { link.id = "cat-link-" + i; });
     } catch (e) { loaded = catalog = null; box.textContent = I18N.t("bn.idn.catErr"); }
