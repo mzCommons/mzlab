@@ -1,1 +1,14 @@
-{}
+{
+  "sample-numeric-9063": {
+    "branch": "codex/sample-numeric-9063",
+    "created": 1798553510,
+    "expires": 1798567910,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/samples-doc.js",
+      "tests_e2e/e2e_samples_save.py"
+    ],
+    "seen": 1798553510
+  }
+}
