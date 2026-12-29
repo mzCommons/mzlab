@@ -1,5 +1,5 @@
 """B6: DDA complete: nearby precursors, average of the MS2 of an ion, follow an ion, ions without MS2, co-isolation."""
-# covers: mzlab/web/dda.js, mzlab/web/dda-marcatori.js
+# covers: mzlab/web/panel-menu.js, mzlab/web/dda.js, mzlab/web/dda-marcatori.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -35,6 +35,13 @@ try:
             right_click("t.s1._a.lbls.find(l=>l.nb&&Math.abs(l.ion-364.0737)<0.002)")
             t = pg.inner_text("#ctx"); print(t)
             assert "Average MS2 of ion" in t and ("Follow ion in MS2" in t or "More panel actions" in t), t      # a long menu moves its last entries under «More panel actions» (panel-menu.js)
+            glycan = pg.locator('#ctx [data-azione="spec.glycan"]')
+            in_more = not glycan.is_visible()
+            if in_more:
+                pg.locator('#ctx [data-azione="menu.more"]').press("Enter")
+            assert glycan.is_visible() and glycan.get_attribute("aria-disabled") != "true"
+            if in_more:
+                pg.keyboard.press("Escape")
             pg.click("#ctx >> text=Average MS2 of ion"); pg.wait_for_timeout(2500)
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {n:t.s2.avg&&t.s2.avg.length,title:t.s2.title,cap:t.s2.leg.textContent,pk:t.s2._a.data[0].d.mz.length}})()"); print(v)
             assert v["n"] and 2 <= v["n"] <= 5 and v["title"].startswith("Average of ") and "364.073" in v["title"] and "average of " in v["cap"], v
