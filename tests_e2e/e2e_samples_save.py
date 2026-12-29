@@ -40,6 +40,8 @@ try:
             assert pg.evaluate("QAQC.roleOf(E.files.find(f=>f.file==='X_t030min.mzML'))") == "dark" and pg.evaluate("E.files.find(f=>f.file==='X_t030min.mzML').type") == "sample"
             pg.evaluate("SAMPLES.apply([{file:'X_t030min.mzML', role:'qc'}])")
         step("NB.session is samples/1, mzlab.qaqc.roles is empty, the QA/QC follows the table", one_writer)
+        identity = dict(experiment_id="trial-a", phase_id="light", reactor_id="r2", condition_id="river",
+                        sample_id="s1", injection_id="repeat-2", channel_id="negative", polarity=-1, sub_sample="2")
         def old_documents():
             """A saved project of the old program: role «t0», blank subtypes, a dark with a positive time. It opens as sample at 0, plain blanks and a negative dark."""
             # #6633: a save of the step before, already on its way to the engine, would land after the old project and replace it: write it now and wait for it, then stop the page from saving
@@ -49,7 +51,7 @@ try:
                         "time_confirmed": time is not None, "time_min": time, "kind": kind, "blank_kind": blank_kind, "concentration_unit": None, "time_unit": "min"}
             old = {"_v": 2, "session": [e("X_t000min.mzML", "t0", 0, k=1), e("X_t005min.mzML", "sample", 5, k=2), e("X_t030min.mzML", "sample", 30, k=3), e("X_t060min.mzML", "sample", 60, k=4),
                                         e("X_dark-adsorption.mzML", "dark", 15, k=5), e("X_blank.mzML", "blank", None, "solvent", k=6)]}
-            old["session"][3].update(time=1, time_unit="h")  # still 60 minutes
+            old["session"][3].update(time=1, time_unit="h", **identity)  # still 60 minutes
             pg.evaluate("async (d) => { await fetch('api/notebook', {method: 'POST', body: JSON.stringify(d)}); localStorage.removeItem('mzlab.qaqc'); }", old)
             pg.reload(); pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 6", timeout=90000); ready(pg)
             got = {x[0]: x for x in pg.evaluate(SNAP)}
@@ -66,6 +68,7 @@ try:
             read = "SAMPLES_DOC.doc(E.files).samples.find(s => s.file === 'X_t060min.mzML')"
             def measurement():
                 item = pg.evaluate(read)
+                assert {k: item.get(k) for k in identity} == identity, item
                 return item["time"], item["time_unit"], item["time_min"]
             assert measurement() == (1, "h", 60), measurement()
             show_table(pg)
