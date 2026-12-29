@@ -81,6 +81,8 @@ The result keeps engine order and opens one signal at a time.
 What needs a raw file that is still closed waits with `U.programs.whenOpened(place, again)`.
 A row opens a page of its own inside the results (`flow-button-compound.js`, class `flow-single` on the dialog hides the table). Each datum stands there once; a part without data is not drawn. The other ions come from `ion_groups` (`ionnet/1`), matched by m/z and RT because the search for products numbers the rows again.
 
+A click, a tap or the arrow keys on its chromatogram show the mass spectrum of that time under it (`flow-button-scan.js`, `U.scan`: the scans of the indexes Data reads, `axes`, `drawSpec.sticks` and `profileLine` of Data; marks where an MS2 of the row was taken; drag to zoom). Passing over the chromatogram says only the minutes. The module knows nothing of the layout.
+
 `flow-button-structures.js` shows the structures a product can have (`tp-structures/1` with `pieces`, made by `worker-flow-structures.js` on the site) for a [M+H]+ or [M-H]- row with a formula, an MS2 of its own and the SMILES of the parent. It draws the MS2 over the one of the parent (`figures.annotated`), the drawing (`draw-image/1`, whose `atoms_px` and `bonds` link atoms and peaks), the structures kept and the table of the peaks.
 
 It replaces `.flow-ms2` and `.flow-zone`; `.flow-zone` (`tp.position`, high resolution only) stays when there is no such answer, or when the two methods point at different parts, which the page says.

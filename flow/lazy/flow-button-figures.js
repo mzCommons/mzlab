@@ -40,8 +40,9 @@
     const said = [peak.apexRt != null && I18N.t("flow.one.chart.apex", { rt: peak.apexRt.toFixed(2) }), peak.lo != null && peak.hi != null && I18N.t("flow.one.chart.edges", { from: peak.lo.toFixed(2), to: peak.hi.toFixed(2) })].filter(Boolean).join(", ");
     const { svg, X, Y } = plot({ w, h, left: 62, x: [from, to], y: [0, top * 1.14], xs: ticks(from, to, w / 90), ys: ticks(0, top, 4), unit: "RT (min)", yText: sci, label: I18N.t("flow.one.chart.signal") + (said ? ": " + said : "") });
     if (peak.lo != null && peak.hi != null) { const a = X(Math.max(from, peak.lo)), b = X(Math.min(to, peak.hi)); svg.prepend(el("rect", { x: a, y: GAP, width: Math.max(0, b - a), height: h - GAP - BOTTOM, class: "band" })); }
-    for (const t of all) { const drawn = line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour); drawn.append(el("title", {}, t.name)); svg.append(drawn); }
-    return svg;
+    for (const t of all) svg.append(line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour));
+    // the places, for what listens to the pointer (flow-button-scan.js)
+    return Object.assign(svg, { at: { X, Y, from, to, floor: h - BOTTOM, ceiling: GAP } });
   }
 
   /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
