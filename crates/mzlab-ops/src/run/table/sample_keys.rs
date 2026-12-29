@@ -48,7 +48,7 @@ fn target(rows: &[Value], input: &Value) -> Result<usize> {
     Err(bad())
 }
 
-pub(in crate::run::table) fn ordered(text: &str, meta: &Value) -> Result<String> {
+pub(crate) fn ordered(text: &str, meta: &Value) -> Result<String> {
     let inputs = meta.get("inputs").map(Value::arr).unwrap_or_default();
     if inputs.is_empty() {
         return Ok(text.to_owned());
