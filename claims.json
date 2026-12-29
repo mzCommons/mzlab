@@ -27,6 +27,7 @@
   },
   "ION-EVIDENCE-8987": {
     "branch": "claude/project-thread-vrxmhk",
+    "checkout": "d9936bf8ec094ff8ae20df406793f3df",
     "created": 1798561907,
     "expires": 1798590707,
     "lease": 28800,
