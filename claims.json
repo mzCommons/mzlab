@@ -128,6 +128,7 @@
   },
   "PRO-DIA-QUANT": {
     "branch": "claude/peptide-dia-17985768844903",
+    "checkout": "b3a9e06afc714967902e7627fb5a3c68",
     "created": 1798577536,
     "expires": 1798584736,
     "lease": 7200,
