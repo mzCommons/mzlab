@@ -138,3 +138,20 @@ fn a_small_memory_refuses_and_never_cuts_the_report() {
     assert!(group_within(&t, &p, fits, pairs - 1).unwrap().left_out > 0);
     assert_eq!(group_within(&t, &p, fits - 1, pairs - 1).unwrap_err(), fits);
 }
+
+#[test]
+fn six_files_keep_the_full_report_without_materializing_correlation_edges() {
+    let t = first_files(&crowded(2026, 900), 6);
+    let bytes = write_table(&t, &Recipe::default(), &Origin::default());
+    let (table, _) = mzlab_feat::store::read_table(&bytes).unwrap();
+    let p = defaults();
+    let pairs = group_within(&table, &p, 0, usize::MAX).unwrap_err();
+    let mb = (128 * table.len() + 210 * pairs) as f64 / 1048576.0;
+    let report = group_text(&[], &bytes, &MemBudget::mb(mb)).unwrap();
+    let reference = group(&table, &p);
+    assert!(report.warnings.is_empty());
+    assert_eq!(
+        report.text,
+        mzlab_feat::ionnet::to_json(&table, &p, true, &reference)
+    );
+}
