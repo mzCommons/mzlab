@@ -112,6 +112,8 @@ mod tp_explain;
 #[cfg(feature = "record")]
 mod tp_hypothesis;
 #[cfg(feature = "record")]
+mod tp_ion_evidence;
+#[cfg(feature = "record")]
 mod tp_next;
 #[cfg(feature = "record")]
 pub mod tp_products;
