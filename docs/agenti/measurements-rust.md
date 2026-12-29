@@ -180,6 +180,10 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 
 The quantitation steps (QUANT-STEPS-ONCE), 10 HR DDA files and tens of thousands of targets, `cli` profile, 4 vCPU, each step alone: `quant.targets` 26 → 11.5 s (targets with the same trace share its peaks, no sort to refuse the quantum), `quant.kinetics` 5.4 → 3.2 s (point rows written without a tree). Same bytes. Tried without gain: `solve_band` with rolling rows (its time is the divisions).
 
+## Record of a browser run (FLOW-RUN-TAIL)
+Chromium, 3 workers in the pool, 4 vCPU, public 13-file DDA series, one molecule, a TP plan, the published `.wasm` of main 4717655bd on both sides. The record (`prov/1`, `run-report/2`, the plan) took 8.1 to 8.8 s after the last step. The SHA-256 of each index, detection and product file, and the facts of each detection, are now asked when the job ends.
+The tail is 5.9 to 6.5 s. `prov.json`, `report.json` and `plan.json` are the same text (the commit field apart); the 32 files of the run have the same SHA-256. Left in the tail: the facts of the alignment and of the gap filling, which are asked in a second wave, and the writing of the texts.
+
 ## Checksums of the index cache (INDEX-SUM-FAST)
 `file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
 
