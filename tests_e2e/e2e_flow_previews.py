@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     page.set_content('<div class="flow-table"><table><thead><tr><th>Signal</th></tr></thead><tbody></tbody></table></div>')
     page.add_style_tag(path=ROOT / "mzlab/web/app-flow-results.css")
     page.evaluate("""() => {
-      window.I18N = { t: key => key };
+      window.I18N = { t: (key, p) => key + (p?.ids || "") };
       window.TPLAZY = {load: async () => {}};
       window.QTOOLS = {guided: {
         chem: (node, text) => Object.assign(node, {textContent:text}),
@@ -33,6 +33,7 @@ with sync_playwright() as pw:
       u.traces = {read: async () => ({doc:{ms2:{own:true}}})};
       u.structures.answer = async r => r.id === 6 ? {why:'unit', zone:{atoms:[0]}} : r.id === 7 ? {why:'unit', zone:null} : ({said:{
         answer:r.id === 2 ? 'zone' : r.id === 5 ? 'open' : 'structure',
+        hypothesis:r.id === 5 ? {tier:"hypothesis", ordered:true, zones:[{atoms:[0],rank:1},{atoms:[2],rank:1},{atoms:[4],rank:3}]} : {tier:"answer",zone:[1]},
         zone:{atoms:[0]}, structures:Array(r.id===2?2:1).fill({smiles:'S'+r.id,explains:[],change:[0]})
       }});
       u.productPicture = async (spec, change) => {
@@ -77,6 +78,17 @@ with sync_playwright() as pw:
     expect(cells.nth(8).locator("button")).to_be_visible()
     for i in (3, 4, 5, 7):
         expect(cells.nth(i)).to_be_empty()
+    zones = page.locator("td.tp-preview + td")
+    expect(zones.nth(1)).to_have_text("flow.tps.answer · flow.tps.atoms2")
+    expect(zones.nth(3)).to_have_text("flow.tps.noSpectrum")
+    expect(zones.nth(5)).to_have_text("flow.tps.hypothesis · flow.tps.atoms1 / flow.tps.atoms3")
+    zones.nth(5).locator("button").press("Enter")
+    assert page.evaluate("opened") == 5
+    assert page.evaluate("""() => {
+      const u = QTOOLS.guided.structures;
+      const none = {tier:"none", ordered:false, reason:"nothing_separates", zones:[{atoms:[4]}]};
+      return u.tier(none);
+    }""") == "flow.tps.noZone"
     assert len(page.evaluate("calls")) < 100
     page.evaluate("fill([2,1,0])")
     expect(cells.nth(2).locator("button svg")).to_have_attribute("data-spec", "P")
@@ -145,4 +157,10 @@ with sync_playwright() as pw:
     expect(cells.first).to_be_hidden()
     page.locator("tbody button").first.click()
     assert page.evaluate("opened") == 2
+    page.evaluate("fill([5,1,3])")
+    expect(zones.first).to_be_visible()
+    expect(zones.first).to_contain_text("flow.tps.hypothesis")
+    expect(zones.nth(1)).to_contain_text("flow.tps.answer")
+    expect(zones.nth(2)).to_have_text("flow.tps.noSpectrum")
+    expect(page.locator("th.tp-location")).to_have_count(1)
     browser.close()
