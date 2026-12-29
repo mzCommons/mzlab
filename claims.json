@@ -59,6 +59,20 @@
     ],
     "seen": 1798586608
   },
+  "DATA-DISABLED-REASONS": {
+    "branch": "codex/disabled-reasons-9624",
+    "created": 1798587489,
+    "expires": 1798601889,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "mzlab/web/history.js",
+      "tests_e2e/e2e_dda_flag_toggle.py",
+      "tests_e2e/e2e_disabled_reasons.py"
+    ],
+    "seen": 1798587489
+  },
   "E2E-FLOW-FOCUS": {
     "branch": "claude/project-thread-a3i2b6",
     "checkout": "34f88f4dfd5f4653bef963363eb3e946",
