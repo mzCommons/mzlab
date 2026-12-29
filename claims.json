@@ -13,20 +13,6 @@
     ],
     "seen": 1798512026
   },
-  "UI-IDENT-KEYS-9080": {
-    "branch": "codex/ident-keys-9080",
-    "checkout": "2b3ca96e9a284aa096eab4a1a61e2054",
-    "created": 1798510836,
-    "expires": 1798525236,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/ident-catalogo.js",
-      "mzlab/web/ident-pannello.js",
-      "tests_e2e/e2e_ident_librerie.py"
-    ],
-    "seen": 1798510836
-  },
   "WIN7-LAB-PCS": {
     "branch": "claude/win7-release-1798510913",
     "checkout": "5840caf12bce4d2697f7074af2eec43e",
