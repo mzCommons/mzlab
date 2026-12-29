@@ -14,6 +14,7 @@
   },
   "FLOW-SIGNAL-FOCUS-9090": {
     "branch": "codex/flow-signal-focus-9090",
+    "checkout": "5b04e59eab4c470697814eb35666049a",
     "created": 1798530001,
     "expires": 1798544401,
     "lease": 14400,
