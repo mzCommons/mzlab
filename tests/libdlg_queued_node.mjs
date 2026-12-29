@@ -69,6 +69,7 @@ function makeHarness(results) {
       }
       return {};
     };
+    const prendi = async () => ({ turn: job => job() });
     const refresh = async () => {};
     const renderAvail = () => {};
     const indexOne = async () => {};
