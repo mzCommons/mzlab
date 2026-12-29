@@ -56,3 +56,36 @@ fn a_file_that_is_not_a_sequence_is_the_engine_error() {
         .rpc("sequence", &json!({ "name": "x.sld", "data": "%%" }), &[])
         .is_err());
 }
+
+#[test]
+fn the_app_gives_the_run_order_of_file_method() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = dir.path().join("sample_a.mzML");
+    std::fs::copy(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../mzlab/web/esempi/FullScan-0min.mzML"),
+        &run,
+    )
+    .unwrap();
+    let o = mzlab_cli::execute(&[
+        "file".into(),
+        "method".into(),
+        run.to_string_lossy().into_owned(),
+        "--sequence".into(),
+        synthetic().to_string_lossy().into_owned(),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let cli: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    let st = State::new();
+    st.set_data_folder(dir.path().join("app"));
+    let data =
+        base64::engine::general_purpose::STANDARD.encode(std::fs::read(synthetic()).unwrap());
+    let p =
+        json!({ "name": "synthetic-v66.sld", "data": data, "run": { "name": "sample_a.mzML" } });
+    let Answer::Text(app) = st.rpc("sequence", &p, &[]).unwrap() else {
+        panic!("bytes")
+    };
+    // the CLI text ends with the same document
+    assert!(String::from_utf8_lossy(&o.stdout).contains(&app), "{app}");
+    assert_eq!(cli["run_order"]["position"], 3);
+}
