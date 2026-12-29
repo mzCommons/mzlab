@@ -8,12 +8,15 @@ The window shows what the instrument measured, including the experiment type (Q1
 
 ## Scan header and scan list
 
-![The list of the scans of a high-resolution file beside its chromatogram and spectrum](../img/scan-list.png)
+With a high-resolution file open, choose the arrow beside **Scan**. The dot marks the current view. Press **Esc** to close the menu without changing it.
 
-Open the arrow menu beside **Scan** and choose a view.
+![Scan menu with Header of the scan selected above List of the scans, Precursor tree and Fragmentation graph](../img/scan-menu.png)
 
 - **Header of the scan** shows the details recorded for the scan under the cursor.
 - **List of the scans** shows each scan with its time, level, precursor and polarity.
+- **Precursor tree** and **Fragmentation graph** open the [MS² tools](../hr/ms2.md#precursor-tree-and-fragmentation-graph).
+
+![The list of the scans of a high-resolution file beside its chromatogram and spectrum](../img/scan-list.png)
 
 For a high-resolution file, open **Search** (Ctrl/⌘+K) and choose **File and instrument**. This opens **Method** with details about the instrument, software and run.
 
