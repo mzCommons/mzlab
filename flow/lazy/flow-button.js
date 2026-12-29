@@ -183,7 +183,7 @@
     const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
     let done = "flow.page.failed.run";
     try {
-      const result = await F.batch.start(choice.request, { onEvent: wait.event });
+      const result = await F.batch.start(choice.request, { onEvent: wait.event, onStage: wait.stage });
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
       body.before(again);

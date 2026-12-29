@@ -229,6 +229,9 @@ fn a_mzdb_joins_the_slices_of_each_spectrum() {
     let last = &e[SCANS - 1];
     assert_eq!((last.livello, last.precursore), (2, Some(ION)));
     assert_eq!(e[0].polarita, 1);
+    // the term of the analyzer has its name of today: with the one of the file the conversion was refused
+    let name = "name=\"fourier transform ion cyclotron resonance\"";
+    assert!(mzml(&mut *l).contains(name));
 }
 
 /// The end of the file holds the first blocks of points: with zeros there the spectra are short of points, and said to be.

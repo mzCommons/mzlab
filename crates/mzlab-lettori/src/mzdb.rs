@@ -4,6 +4,7 @@ use crate::bruker::sqlite_min::{Range, Sqlite, Val};
 use crate::exchange::run::{base, About, Layout, One, Points, Run, Scan};
 use crate::exchange::{broken, by_mz, named};
 use crate::markup::xml::{numbers_of, Document, Kind, Node};
+use crate::term_today::current_name;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
@@ -381,10 +382,12 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     .boxed())
 }
 
-/// The name of the first term of a fragment that is a model or a component, and its accession.
+/// The accession of the first term of a fragment that is a model or a component, and its name of today: the check of a conversion refuses an older one.
 fn first_term(n: Node) -> Option<(String, String)> {
     let p = n.below("cvParam").next()?;
-    Some((p.get("accession"), p.get("name")))
+    let (id, name) = (p.get("accession"), p.get("name"));
+    let name = current_name(&id, &name).to_string();
+    Some((id, name))
 }
 
 const SERIAL: &str = "MS:1000529";
