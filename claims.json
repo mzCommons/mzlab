@@ -30,6 +30,7 @@
   },
   "MCP-LIST-ROOM": {
     "branch": "claude/mcp-list-room",
+    "checkout": "2bae60a9cc3e4ac59a489c1b36df6577",
     "created": 1798567324,
     "expires": 1798574524,
     "lease": 7200,
