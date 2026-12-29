@@ -65,7 +65,8 @@ pub fn join_table(files: &[&FileFeatures], r: &Recipe, j: &JoinAlign) -> Result<
                 items.push((k as u32, f.apex));
             }
         }
-        crate::align::push_group(files, &items, &mut out, None, r.align.ion.cell_snr);
+        let ion = &r.align.ion;
+        crate::align::push_group(files, &items, &mut out, None, ion.cell_snr, ion.cell_window);
     }
     Ok(out)
 }
@@ -139,6 +140,9 @@ pub(crate) fn peak_finder<R: ReadAt>(
             table.height[at] = c.height as f32;
             table.apex_rt[at] = c.rt as f32;
             table.width[at] = (c.rt_end - c.rt_start) as f32;
+            if let Some(left) = table.left.get_mut(at) {
+                *left = c.rt_start as f32;
+            }
             table.state[at] = CELL_FILLED;
             filled += 1;
         }

@@ -425,6 +425,9 @@ fn write_table_recipe<W: WriteAt>(
     if !t.q3.is_empty() {
         cols.push(("q3", Col::F64(&t.q3)));
     }
+    if !t.left.is_empty() {
+        cols.push(("left", Col::F32(&t.left)));
+    }
     if !t.snr.is_empty() {
         cols.push(("snr", Col::F32(&t.snr)));
     }

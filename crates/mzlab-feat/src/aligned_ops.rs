@@ -1,5 +1,6 @@
 //! Queries and the byte layout of `Aligned`.
 
+use crate::aligned::no_peak;
 use crate::aligned::{Aligned, RowQ, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 use crate::axis::half;
 use crate::table::ROLE_M;
@@ -46,6 +47,7 @@ impl Aligned {
         self.height.extend_from_slice(&src.height[c.clone()]);
         self.apex_rt.extend_from_slice(&src.apex_rt[c.clone()]);
         self.width.extend_from_slice(&src.width[c.clone()]);
+        self.push_left(src, c.clone());
         self.state.extend_from_slice(&src.state[c.clone()]);
         self.push_snr(src, c);
         if !src.q3.is_empty() {
@@ -106,8 +108,30 @@ impl Aligned {
         self.height.extend_from_slice(&other.height);
         self.apex_rt.extend_from_slice(&other.apex_rt);
         self.width.extend_from_slice(&other.width);
+        self.push_left(other, 0..other.area.len());
         self.state.extend_from_slice(&other.state);
         self.push_snr(other, 0..other.area.len());
+    }
+
+    /// The same as `push_snr` for the starts of the windows.
+    fn push_left(&mut self, src: &Aligned, c: std::ops::Range<usize>) {
+        let before = self.area.len() - c.len();
+        if (src.left.is_empty() && self.left.is_empty()) || (self.left.is_empty() && before > 0) {
+            return;
+        }
+        if src.left.is_empty() {
+            self.left.resize(before + c.len(), f32::NAN);
+        } else {
+            self.left.extend_from_slice(&src.left[c]);
+        }
+    }
+
+    /// The window `row` was integrated over in `file` (min, in the times of the file): none without a peak or in an older table.
+    pub fn window_of(&self, row: usize, file: usize) -> Option<(f64, f64)> {
+        let c = self.cell(row, file);
+        let (lo, width) = (f64::from(*self.left.get(c)?), f64::from(self.width[c]));
+        let usable = !no_peak(self.state[c]) && lo.is_finite() && width.is_finite();
+        usable.then_some((lo, lo + width))
     }
 
     /// Adds the S/N cells `c` (a range of cells) of `src` after the cells already pushed. The column follows the table that has rows: an empty one stays

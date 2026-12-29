@@ -317,6 +317,11 @@ pub fn read_table_from<R: ReadAt>(r: &mut R, size: u64) -> Result<(Aligned, Valu
         apex_rt: o.col(r, size, "apex_rt", "f32", rows, f32::from_le_bytes)?,
         width: o.col(r, size, "width", "f32", rows, f32::from_le_bytes)?,
         state: o.col(r, size, "state", "u8", rows, |b: [u8; 1]| b[0])?,
+        left: if o.has("left") {
+            o.col(r, size, "left", "f32", rows, f32::from_le_bytes)?
+        } else {
+            Vec::new()
+        },
         snr: if o.has("snr") {
             o.col(r, size, "snr", "f32", rows, f32::from_le_bytes)?
         } else {

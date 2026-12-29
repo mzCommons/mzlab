@@ -237,6 +237,11 @@ fn write_cells(o: &mut Out, t: &Aligned, s: &[Sample], r: usize) {
             .opt(fin(t.apex_rt[c]).filter(|_| !no_peak(t.state[c])))
             .raw(",\"width\":")
             .opt(fin(t.width[c]).filter(|_| !no_peak(t.state[c])));
+        let window = t.window_of(r, k);
+        o.raw(",\"rt_lo\":")
+            .opt(window.map(|w| w.0))
+            .raw(",\"rt_hi\":")
+            .opt(window.map(|w| w.1));
         o.raw(",\"state\":")
             .str(state_word(if a.is_some() || t.state[c] == CELL_NA {
                 t.state[c]
@@ -419,9 +424,14 @@ pub(crate) fn traces_in<R: ReadAt>(
     for (k, smp) in s.iter().enumerate() {
         let index = &mut idx[k];
         let (apex, lo, hi) = window(t, r, k, q.as_ref());
+        let own = t.window_of(r, k);
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"file\":")
             .str(&smp.file)
+            .raw(",\"rt_lo\":")
+            .opt(own.map(|w| w.0))
+            .raw(",\"rt_hi\":")
+            .opt(own.map(|w| w.1))
             .raw(",\"rt\":");
         let (mut x, mut y) = (Vec::new(), Vec::new());
         if let Some((si, p)) = section_pol(index, 1, look.pol) {
