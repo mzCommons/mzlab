@@ -42,9 +42,9 @@ pub use interpret::{
 pub use json::json;
 pub use lib_export::{export_text, Format as LibFormato};
 pub use library::aggiungi;
+pub use loss_groups::with_loss_groups;
 pub use read::{read, ReadDone};
 pub use root::{root_candidates, RootCandidate};
-pub use loss_groups::with_loss_groups;
 pub use route::{from_request, graph_json, graph_json_with_tree};
 pub use rules::{
     read_table, table as tabella_regole, Activation, DirectFragment, Rule, Table, Tipo,

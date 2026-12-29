@@ -3,7 +3,8 @@
 //! write the same bytes.
 
 use super::{
-    build, json, read, with_adduct, with_rules, Expectation, Graph, Input, Kept, Options, RuleParams,
+    build, json, read, with_adduct, with_rules, Expectation, Graph, Input, Kept, Options,
+    RuleParams,
 };
 use crate::error::{Error, Result};
 use crate::idxread::Scan;

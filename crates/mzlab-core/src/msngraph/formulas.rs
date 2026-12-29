@@ -25,10 +25,14 @@ pub fn named_adduct(text: &str) -> Option<&'static str> {
     if t.ends_with("[M]+") || t.ends_with("[M]-") {
         return None;
     }
-    ADDOTTI[7..].iter().find(|x| t.ends_with(x.0)).or_else(|| {
-        let a = embedded_adduct(&t).1?;
-        ADDOTTI.iter().find(|x| x.0 == a)
-    }).map(|x| x.0)
+    ADDOTTI[7..]
+        .iter()
+        .find(|x| t.ends_with(x.0))
+        .or_else(|| {
+            let a = embedded_adduct(&t).1?;
+            ADDOTTI.iter().find(|x| x.0 == a)
+        })
+        .map(|x| x.0)
 }
 
 /// The adduct of a typed ion (`[M+H]+` for `C8H11N4O2+`, `C8H10N4O2+Na`...); `None` for `[M]+`/`[M]-`, the ion itself.
