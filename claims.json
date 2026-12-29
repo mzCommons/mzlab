@@ -12,24 +12,6 @@
     ],
     "seen": 1798540396
   },
-  "FLOW-FORMULA-MS2": {
-    "branch": "claude/project-thread-axgk9g",
-    "checkout": "21c421126fde40acb8b51d395f45d592",
-    "created": 1798531660,
-    "expires": 1798546060,
-    "lease": 14400,
-    "owner": "claude-ms2-formula",
-    "paths": [
-      "crates/mzlab-core/data/flow-presets-1.json",
-      "crates/mzlab-core/src/flow/auto_rows.rs",
-      "crates/mzlab-feat/src/flow_export_annot.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
-      "crates/mzlab-feat/src/steps/ident_formula.rs",
-      "flow/lazy/flow-button-rows.js"
-    ],
-    "seen": 1798531660
-  },
   "FLOW-SCAN-CLICK": {
     "branch": "claude/project-thread-dvwkx9",
     "checkout": "6af3f83c3df54527aa6df9c2223f2805",
