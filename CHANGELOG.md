@@ -6,12 +6,17 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-29
+
 ### Fixed
+- **Check again:** the areas and the heights of the product table in Flow, and of the Products sheet in the Excel file, when the treated samples have no time. mzLab wrote 0 for every product, also where the file has the peak, and nothing said so. The CSV file of the same run has the right areas. Run the export again.
 - **Check again:** the carry-over in the Data page, in `quant carryover` and the drift correction in Flow, when the sample table came from the list of the files. mzLab took the place of a file in the list as its place in the run, so it could report a carry-over that never happened, with no warning. Now that order is not known: mzLab gives no carry-over and no drift correction, and says why. An order that you write in the sample table is used as before. A sample table saved by an earlier version keeps the order of the list: check its `injection_order` column.
 
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
+- **Known problem:** in Flow, when the treated samples have no time, the product table and the Products sheet of the Excel file have area 0 and height 0 for every product. The CSV file has the right areas. Corrected in 1.4.2.
+- **Known problem:** the carry-over and the drift correction use the order of the file list as the order of the injections, when the sample table does not come with its own order. Corrected in 1.4.2.
 - **Check again:** run folders with a file of another program inside, in the desktop app, the CLI and MCP. mzLab 1.4.0 opened that file in place of the run. A Bruker `.d` folder with an exported `.mgf` inside showed only the exported spectra, without MS1 and without times, and nothing said so. A Waters `.raw` folder with an `.h5` inside was refused. If you exported peak lists into a run folder and used 1.4.0, open the run again and repeat what you took from it. The site did not have this defect.
 - **Check again:** files with several samples that have the same number of spectra, such as a Chromeleon backup (`.cmbx`). The second sample showed the list of traces and the end time of the first one, and nothing said so. Open these files again if you used the traces of a sample after the first.
 - On a slow computer the time zero read from the name of a file could be lost while the file opened. The role stayed «Sample», without a time.
