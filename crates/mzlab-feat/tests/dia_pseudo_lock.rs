@@ -2,6 +2,8 @@
 //! and the edges of the table say which peak of the RT range is the feature.
 
 use mzlab_feat::flow_ms2::{ms2_text, ms2_text_of, Data, Ms2Params};
+use mzlab_feat::store::{write_table_like, Origin};
+use mzlab_feat::table::{Aligned, CELL_DETECTED, ROLE_ISF, ROLE_ISOTOPE, ROLE_M};
 
 const CYCLES: usize = 240;
 /// One reference scan every this many cycles.
@@ -215,4 +217,41 @@ fn bytes_and_blocks_give_the_same_text() {
     let (mut reader, n) = (file.clone(), file.len() as u64);
     let mut blocks = [("run.mzML", Data::Blocks(&mut reader, n))];
     assert_eq!(ms2_text_of(&params(), &mut blocks, table).unwrap(), bytes);
+}
+
+/// A row that stands for a compound, named by the fragment it makes in the source: the molecular ion has a spectrum of its own, named after the row.
+#[test]
+fn the_other_ions_of_a_row_have_their_spectra() {
+    let t = Aligned {
+        n_files: 1,
+        mz: vec![210.0111],
+        rt: vec![140.0 / 60.0],
+        area: vec![1e6],
+        height: vec![1e5],
+        apex_rt: vec![140.0 / 60.0],
+        width: vec![0.4],
+        state: vec![CELL_DETECTED],
+        member_start: vec![0, 4],
+        member_mz: vec![210.0111, 330.0666, 331.0699, 105.0777],
+        member_rt: vec![140.0 / 60.0; 4],
+        member_role: vec![ROLE_ISF, ROLE_M, ROLE_ISOTOPE, ROLE_ISF],
+        ..Aligned::default()
+    };
+    let bytes = write_table_like(&t, "{}", &Origin::default());
+    let file = mse(None, true, 0.0);
+    let text = ms2_text(&params(), &[("run.mzML", &file)], Some(&bytes)).unwrap();
+    assert_eq!(
+        fragments(&text, "1@330.0666:M:210.0111"),
+        wanted(2),
+        "{text}"
+    );
+    for no in ["@331.0699", "@105.0777"] {
+        assert!(!text.contains(no), "{text}");
+    }
+    assert!(text.contains("SPECTRUMID=1@330.0666:M:210.0111\nPEPMASS=330.06660\n"));
+    // the range of the scan goes with every spectrum
+    assert_eq!(
+        text.matches("SCAN_WINDOW=50.0000 750.0000\n").count(),
+        text.matches("BEGIN IONS").count()
+    );
 }

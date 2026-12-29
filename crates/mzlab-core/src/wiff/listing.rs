@@ -129,7 +129,7 @@ fn blocks_of(ole: &crate::ole::Ole) -> Vec<(u32, Option<u64>, u64)> {
         let blocks = rows
             .iter()
             .filter(|e| !e.zeroed())
-            .map(|e| at + u64::from(e.offset) + super::scan::PAYLOAD_SKIP + u64::from(e.size));
+            .map(|e| at + e.offset + super::scan::PAYLOAD_SKIP + u64::from(e.size));
         blocks.max().unwrap_or(0)
     };
     table

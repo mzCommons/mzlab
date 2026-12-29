@@ -53,12 +53,14 @@ fn check_strata(
         }
         _ => {}
     }
-    match (a.polarity, b.polarity) {
+    let polarity = |m: &SpectrumMeta| m.polarity.filter(|v| matches!(v, -1 | 1));
+    match (polarity(a), polarity(b)) {
         (None, _) | (_, None) => unknown.push(Reason::MissingPolarity),
         (Some(pa), Some(pb)) if pa != pb => hard.push(Reason::PolarityMismatch),
         _ => {}
     }
-    match (a.precursor_charge, b.precursor_charge) {
+    let charge = |m: &SpectrumMeta| m.precursor_charge.filter(|v| *v > 0);
+    match (charge(a), charge(b)) {
         (None, _) | (_, None) => unknown.push(Reason::MissingCharge),
         (Some(ca), Some(cb)) if ca != cb => hard.push(Reason::ChargeMismatch),
         _ => {}

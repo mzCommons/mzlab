@@ -54,6 +54,23 @@ fn peaks(v: Option<&Value>) -> Result<Vec<(f64, f64)>> {
         .collect()
 }
 
+#[path = "tp_group.rs"]
+mod group;
+pub use group::{GroupHypotheses, IonSpectrum};
+
+fn parse_parent(smiles: &str) -> Result<(Record, Mol)> {
+    if smiles.is_empty() {
+        return Err(bad());
+    }
+    let parent = Record::from_smiles(smiles)
+        .map_err(|e| Error::new("err.mol.draw.smiles").with("message", e.to_string()))?;
+    let graph = Mol::from_record(&parent, true)?;
+    if graph.atoms.len() > MAX_ATOMS {
+        return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
+    }
+    Ok((parent, graph))
+}
+
 /// The request (see `structures_json`). The product is given by its change («+O», «-CH2», «Cl→H») or by its formula.
 fn request(text: &str) -> Result<Request> {
     let v = json::parse(text.as_bytes()).map_err(|_| bad())?;
@@ -66,15 +83,7 @@ fn request(text: &str) -> Result<Request> {
         Some(x) => x.bool().ok_or_else(bad),
     };
     let smiles = word("smiles")?;
-    if smiles.is_empty() {
-        return Err(bad());
-    }
-    let parent = Record::from_smiles(smiles)
-        .map_err(|e| Error::new("err.mol.draw.smiles").with("message", e.to_string()))?;
-    let graph = Mol::from_record(&parent, true)?;
-    if graph.atoms.len() > MAX_ATOMS {
-        return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
-    }
+    let (parent, graph) = parse_parent(smiles)?;
     let product = match (word("change")?, word("product")?) {
         ("", "") => return Err(bad()),
         (d, "") => apply_delta(&graph.formula(), &parse_delta(d)?)?,
@@ -107,16 +116,13 @@ fn request(text: &str) -> Result<Request> {
 /// `change` which of its atoms the change touched, in `unexplained` the share of the product's signal no piece explains and in `explains`, peak by peak, the piece it comes from and what the peak says for it against the average of the others.
 pub fn structures_json(text: &str) -> Result<String> {
     let r = request(text)?;
-    let kinds = kinds_of(&r.graph.formula(), &r.product);
-    let list = kinds.map_or(vec![], |k| products(&r.parent, k));
     let spectra = Spectra {
         product: &r.ms2,
         parent: &r.parent_ms2,
         positive: r.positive,
         resolution: r.resolution,
     };
-    let reading = read(&list, &r.graph, &spectra);
-    let said = answer(&list, &r.graph, &reading.p, r.resolution);
+    let (list, reading, said, why) = group::assess(&r.parent, &r.graph, &r.product, &spectra);
     let sign = if r.positive { 1.0 } else { -1.0 };
     let mut o = Out::default();
     o.raw("{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":")
@@ -147,29 +153,22 @@ pub fn structures_json(text: &str) -> Result<String> {
         None => {
             o.str("none")
                 .raw(",\"reason\":")
-                .str(if kinds.is_none() { "change" } else { "site" })
+                .str(why)
                 .raw(",\"structures\":[],\"evidence\":[],\"next\":[]");
         }
     }
     write_same_mass(&mut o, &r.parent, &r.graph, &r.product, &spectra);
     if r.hypothesis {
-        match &said {
-            Some(a) => write_hypothesis(
-                &mut o,
-                &list,
-                &r.graph,
-                &reading,
-                a,
-                r.resolution,
-                &r.product,
-            ),
-            None => {
-                let why = if kinds.is_none() { "change" } else { "site" };
-                o.raw(",\"hypothesis\":{\"tier\":\"none\",\"reason\":")
-                    .str(why)
-                    .raw("}");
-            }
-        }
+        o.raw(",\"hypothesis\":");
+        group::write(
+            &mut o,
+            &list,
+            &r.graph,
+            &reading,
+            said.as_ref().ok_or(why),
+            &spectra,
+            &r.product,
+        );
     }
     o.raw("}");
     Ok(o.0)
