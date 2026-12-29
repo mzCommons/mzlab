@@ -45,34 +45,6 @@
     ],
     "seen": 1798544284
   },
-  "FLOW-REPORTS-CHOICE": {
-    "branch": "claude/flow-reports-9449",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798543965,
-    "expires": 1798554765,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/flow_progress.rs",
-      "crates/mzlab-desktop/tests/parity_flow_reports.rs",
-      "docs/agenti/flow-reports.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-reports.js",
-      "flow/lazy/flow-report-choice.js",
-      "flow/lazy/flow-reports-desktop.js",
-      "flow/lazy/worker-flow-reports.js",
-      "mzlab/web/lang/contesto/flow-ask.json",
-      "mzlab/web/lang/en/flow-report-counts.js",
-      "tests_e2e/e2e_flow_button_reports.py",
-      "tests_e2e/e2e_flow_report_choice.py",
-      "tests_e2e/e2e_flow_report_emerging.py",
-      "tests_e2e/e2e_flow_report_follow.py",
-      "tests_e2e/e2e_flow_report_live.py",
-      "tests_e2e/e2e_flow_report_tables.py",
-      "tests_e2e/e2e_flow_reports_app.py"
-    ],
-    "seen": 1798543965
-  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
