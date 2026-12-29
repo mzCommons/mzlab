@@ -156,7 +156,7 @@
     const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
     box.className = "flow-wait";
     const sample = preview(F);
-    box.append(cards.list, ...(drawing ? [drawing.box] : []));
+    box.append(cards.list, ...(drawing ? [drawing.box] : []), sample.host);
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
     const progress = document.createElement("progress");
@@ -169,7 +169,6 @@
     stamp.className = "flow-clock";
     words.append(live, part, stamp, why);
     const clock = activity(bar, stamp, run);
-    box.append(sample.host);
     const stop = button(I18N.t("flow.start.cancel"), () => {
       stop.disabled = true;
       sample.clear();
@@ -217,8 +216,7 @@
        * @param {HTMLElement} title @param {string} text */
       end(title, text) {
         document.removeEventListener("tpview", place);
-        closed = true;
-        sample.clear();
+        closed = true; sample.clear();
         clock.end();
         drawing?.end();
         box.remove();
