@@ -106,6 +106,7 @@
   },
   "STARTUP-WEIGHT-4": {
     "branch": "claude/project-thread-wkd13r",
+    "checkout": "f5e743da48ae48318ce1daa390583983",
     "created": 1798567077,
     "expires": 1798577877,
     "lease": 10800,
