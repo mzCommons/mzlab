@@ -291,10 +291,8 @@ fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
     assert!(probe(&[]).contains("4 steps reused, 0 to compute"));
     assert!(probe(&["--json"]).contains(r#""reused":4,"compute":0"#));
     assert!(probe(&["--fresh"]).contains("0 steps reused, 4 to compute"));
-    assert!(
-        probe(&["--set", "features.align.drop_artefacts=false"])
-            .contains("2 steps reused, 2 to compute")
-    );
+    assert!(probe(&["--set", "features.align.drop_artefacts=false"])
+        .contains("2 steps reused, 2 to compute"));
     assert_eq!(
         std::fs::read(out.join("cache").join("index.json")).unwrap(),
         index
