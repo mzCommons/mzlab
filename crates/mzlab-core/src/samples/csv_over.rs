@@ -150,12 +150,9 @@ fn lay(text: &str, sep: Option<char>, over: Table) -> Result<(Table, Vec<String>
     let mut taken = vec![false; samples.len()];
     let mut files = Vec::with_capacity(add.samples.len());
     let mut appended = Vec::new();
-    for (mut r, cells) in add.samples.into_iter().zip(recs.iter().skip(1)) {
+    for (r, cells) in add.samples.into_iter().zip(recs.iter().skip(1)) {
         let filled = |i: usize| cells.get(i).is_some_and(|c| !c.0.trim().is_empty());
         let Some(i) = target(&r, &samples, &taken) else {
-            if !(0..heads.len()).any(|i| heads[i] == Some("injection_order") && filled(i)) {
-                r.order = (samples.len() + appended.len()) as u32 + 1;
-            }
             files.push(r.file.clone());
             appended.push(r);
             continue;
