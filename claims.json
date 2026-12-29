@@ -64,6 +64,7 @@
   },
   "FLOW-STUDY-SAMPLES-B": {
     "branch": "codex/sample-identity-model-9063",
+    "checkout": "9a011d55fd1247728456c61f86a6cc40",
     "created": 1798559537,
     "expires": 1798573937,
     "lease": 14400,
