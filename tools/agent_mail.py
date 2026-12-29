@@ -13,7 +13,8 @@
 
 On resume, use inbox with authenticated gh to read the private mailbox issue.
 The mailbox lives in the private repository Freeesta/mzlab-dati (branches
-codex/status-mail-v1 and claude/status-mail-v1, conversation in issue 263).
+codex/status-mail-v1 and claude/status-mail-v1, conversation in issue 462;
+issue 263 is full at 2500 comments and stays as the archive).
 An agent without access to that repository cannot use this tool: it says so
 in a public PR comment that names no private content and waits for a handoff.
 First read shows the latest three matches. Then only new replies appear,
@@ -54,7 +55,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIL_REPO = "Freeesta/mzlab-dati"  # Private on purpose: work stays public, talk does not.
-MAIL_ISSUE = 263
+MAIL_ISSUE = 462
 REMOTE = f"https://github.com/{MAIL_REPO}.git"
 PING_REPO = "mzCommons/mzlab"  # Public on purpose: the ping carries no content, only the recipient.
 PING_PRS = {"claude": 4827, "codex": 6594}  # One per recipient: a listener never wakes for its own messages.
