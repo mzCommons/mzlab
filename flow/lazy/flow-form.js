@@ -31,6 +31,13 @@
     return { btn, note };
   };
 
+  /** The page can show the form of one instance in three places at the same time: the cards, the panel of a step and the simple page. An id that repeats takes the name away from every field
+   * but the first, so a place marks its ids and what points to them. `data-fk`, which finds a field inside its own place, stays the same. @param {any} box @param {string} place */
+  F.ownIds = (box, place) => {
+    for (const a of ["id", "for", "aria-describedby", "aria-controls"]) for (const n of box.querySelectorAll(`[${a}^="fl-"]`)) n.setAttribute(a, `${n.getAttribute(a)}-${place}`);
+    return box;
+  };
+
   /** a value of a parameter in words @param {string} name @param {any} v @returns {string} */
   F.wordOf = (name, v) => (WORDS[name] || {})[String(v)] || String(v);
   /** @param {any} p @param {string} name @param {any} cur @param {(v: any) => void} set @param {string} id */
@@ -102,8 +109,8 @@
 
   /** the form of an instance: algorithm, preset, parameters (the advanced ones under «More») @param {any} inst @param {any} step @param {() => void} done called after each change
    * @param {{ edited: (name: string) => boolean, reset: (name: string) => void, hides?: (name: string) => boolean }} [own] for a plan the engine wrote, where a written value is not always an edit of the user; `hides`: the page asks for it elsewhere
-   * @param {boolean} [da] the plan reads the m/z in Da (F.inDa) */
-  F.form = (inst, step, done, own, da = false) => {
+   * @param {boolean} [da] the plan reads the m/z in Da (F.inDa) @param {string} [place] the place that shows the form, when it is not the cards (F.ownIds) */
+  F.form = (inst, step, done, own, da = false, place = "") => {
     const { el } = F, e = F.effective(inst, step), box = el("div", { class: "fl-form" });
     if (step.algorithms && step.algorithms.length) {
       const id = `fl-alg-${inst.id}`;
@@ -134,6 +141,6 @@
       const open = more.some((/** @type {any} */ x) => (own ? own.edited(x[0]) : inst.params && x[0] in inst.params));
       box.append(el("details", { style: "grid-column:1/-1", open }, el("summary", { text: `More (${more.length})` }), adv));
     }
-    return box;
+    return place ? F.ownIds(box, place) : box;
   };
 })();
