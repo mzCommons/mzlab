@@ -28,6 +28,7 @@
   },
   "CELL-ARROW-KEYS": {
     "branch": "claude/project-thread-03529q",
+    "checkout": "6313b1da8bc64131a947fb8ca83601fe",
     "created": 1798582707,
     "expires": 1798597107,
     "lease": 14400,
