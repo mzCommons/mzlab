@@ -44,6 +44,7 @@
   },
   "FLOW-GROUP-NAMES": {
     "branch": "claude/flow-group-names",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798552866,
     "expires": 1798563666,
     "lease": 10800,
