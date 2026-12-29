@@ -1,4 +1,5 @@
 {
+  "files.copies": "Sentence appended to the folder notice: converted copies of runs that are loaded from the maker's files were not loaded; {n} = how many.",
   "header.about": "Title and alternative text of the \"i\" button at the top right; {app} = program name.",
   "files.fun.menu": "Entry of the context menu of a Waters file; its submenu Scan functions sets how each function (a series of scans of the instrument method) is read.",
   "files.fun.ms1": "Reading of a Waters function: MS1 scans of the sample; {r} of files.fun.row.",

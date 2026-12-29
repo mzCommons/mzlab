@@ -237,8 +237,9 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, tmp_path, quer
         assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)
 
 
-def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, tmp_path):
-    query, profile = "C10H12N2O2", "metabolism_I_II"
+@pytest.mark.parametrize("profile", ["metabolism_I_II", "photocatalysis+nitrate_photolysis+chlorination"])
+def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, tmp_path, profile):
+    query = "C10H12N2O2"
     want = cli_batch(FULL, "--dry-run", "--tp", query, "--tp-profile", profile)
     job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": [], "adduct": "", "max": 0, "confirmed": False, "profile": profile}}
 
