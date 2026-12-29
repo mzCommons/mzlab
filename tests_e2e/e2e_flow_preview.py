@@ -9,8 +9,8 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 from lib import free_port, wait_for_js, Steps
-if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
-    print("SKIP cargo and wasm-bindgen are needed to build crates/mzlab-wasm"); sys.exit(0)
+if not ((ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists() or (shutil.which("cargo") and shutil.which("wasm-bindgen"))):
+    print("SKIP the engine .wasm is not built (site/static/wasm) and cargo or wasm-bindgen is missing"); sys.exit(0)
 import numpy as np
 import dati_sintetici as d
 
