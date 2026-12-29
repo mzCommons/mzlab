@@ -28,6 +28,11 @@ function command(root, label, control) {
 
 function navigate(e, root, input, list, filter) {
   if (e.target.closest(".ctxsub")) return;
+  // Keep candidate navigation and cancellation out of both menu handlers.
+  if (e.target === input && e.isComposing) {
+    e.stopPropagation();
+    return;
+  }
   const visible = [...list.querySelectorAll('div[role^="menuitem"][tabindex]')].filter(x => !x.closest(".ctxsub"));
   const first = visible[0], last = visible.at(-1);
   if (e.key === "Tab") {
@@ -41,7 +46,7 @@ function navigate(e, root, input, list, filter) {
     input.focus();
   } else if (e.target === input && e.key !== "Escape") {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") (e.key === "ArrowDown" ? first : last)?.focus();
-    else if (e.key === "Enter" && !e.isComposing) first?.click();
+    else if (e.key === "Enter") first?.click();
     else { e.stopPropagation(); return; }
   } else if (e.key === "ArrowUp" && e.target === first || e.key === "ArrowDown" && e.target === last) input.focus();
   else if (e.key === "Home" || e.key === "End") (e.key === "Home" ? first : last)?.focus();
