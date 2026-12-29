@@ -109,6 +109,7 @@
   },
   "LIPID-RIVALS-8938": {
     "branch": "codex/flow-lipid-rivals-8938",
+    "checkout": "f9d2d7c420774c6ca03f4eaa294b1643",
     "created": 1798508897,
     "expires": 1798523297,
     "lease": 14400,
