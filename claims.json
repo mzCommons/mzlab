@@ -27,6 +27,20 @@
     ],
     "seen": 1798584140
   },
+  "APP-UPDATE-MENU": {
+    "branch": "claude/project-thread-66tj12",
+    "created": 1798584845,
+    "expires": 1798613645,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/update_ready_tests.rs",
+      "docs/agenti/rust-desktop-update.md",
+      "mzlab/web/browser.js",
+      "tests_e2e/e2e_app_menu_update.py"
+    ],
+    "seen": 1798584845
+  },
   "CELL-ARROW-KEYS": {
     "branch": "claude/project-thread-03529q",
     "checkout": "6313b1da8bc64131a947fb8ca83601fe",
