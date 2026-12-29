@@ -14,6 +14,7 @@
   },
   "LIST-HEIGHT-9086": {
     "branch": "codex/spectrum-visible-sort-9086",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798522405,
     "expires": 1798536805,
     "lease": 14400,
