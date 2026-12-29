@@ -22,5 +22,27 @@
       "tests_e2e/e2e_flow_conditions.py"
     ],
     "seen": 1798554456
+  },
+  "FORMULA-BOTTOM-UP": {
+    "branch": "claude/project-thread-svyp4h",
+    "created": 1798556693,
+    "expires": 1798585493,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/review/explain.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/bottom_up.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/bottom_up_tests.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
+      "crates/mzlab-feat/src/steps/ident_formula.rs",
+      "crates/mzlab-feat/src/untargeted/formula_id.rs",
+      "docs/agenti/attributio-ms2.md",
+      "docs/schemi/steps-attributio-1.json",
+      "docs/schemi/tools-1.json",
+      "docs/users/flow-button.md"
+    ],
+    "seen": 1798556693
   }
 }
