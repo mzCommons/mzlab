@@ -457,6 +457,9 @@ fn make_inner(
         return out(true);
     }
     crate::flow_out::limit::guard()?;
+    if let Some(t) = &tmp {
+        File::create(t).map_err(|e| cache_error("cannot keep the index", dir, e))?;
+    }
     if let Err(e) = build(target) {
         let _ = tmp.as_deref().map(std::fs::remove_file);
         return Err(e);
