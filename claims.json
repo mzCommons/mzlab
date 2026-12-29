@@ -70,6 +70,7 @@
   },
   "SMILES-NITRO-2": {
     "branch": "claude/smiles-nitro",
+    "checkout": "586435d505d24afeb7bd104d9304e110",
     "created": 1798558740,
     "expires": 1798601940,
     "lease": 43200,
