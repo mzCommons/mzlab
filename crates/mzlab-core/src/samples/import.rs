@@ -152,12 +152,21 @@ fn display(value: &Cell) -> String {
     }
 }
 
+fn mapping(header: &str, target: &str, usage: &str) -> String {
+    obj(&[
+        ("header", header.into()),
+        ("target", target.into()),
+        ("usage", usage.into()),
+    ])
+}
+
 /// Reads the rows and logs the columns that are not used.
 fn read_rows(
     table: &Table,
     text: &str,
     sep: Option<char>,
     log: &mut Vec<String>,
+    mappings: &mut Vec<String>,
 ) -> Result<Vec<Row>> {
     let text = crate::csv_safe::past_sep(text);
     let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
@@ -181,10 +190,16 @@ fn read_rows(
         if fields[i].is_none()
             && let Some(column) = table.column(h.trim())
         {
+            mappings.push(mapping(h, &column.name, column.kind.name()));
             columns.push((i, column));
             continue;
         }
-        if ![file, hash, sub, name, role, group].contains(&Some(i)) {
+        if [file, hash, sub].contains(&Some(i)) {
+            mappings.push(mapping(h, fields[i].unwrap(), "identity"));
+        } else if [name, role, group].contains(&Some(i)) {
+            mappings.push(mapping(h, fields[i].unwrap(), "field"));
+        } else {
+            mappings.push(mapping(h, "", "ignored"));
             log.push(obj(&[
                 ("what", "ignored_column".into()),
                 ("row", "1".into()),
@@ -430,7 +445,8 @@ pub fn import(input: &str) -> Result<String> {
     let sep = sep_of(&v)?;
     let mut table = base_table(&v, input)?;
     let mut log = Vec::new();
-    let rows = read_rows(&table, text, sep, &mut log)?;
+    let mut mappings = Vec::new();
+    let rows = read_rows(&table, text, sep, &mut log, &mut mappings)?;
     let names: Vec<String> = table.samples.iter().map(|s| s.file.clone()).collect();
     let (by_file, unmatched) = match_rows(&table.samples, &rows, &names, &mut log);
     let st = settle(&mut table, &rows, &by_file, &mut log);
@@ -441,6 +457,7 @@ pub fn import(input: &str) -> Result<String> {
     let complete = unmatched.is_empty() && free.is_empty() && !st.conflict && st.unknown.is_empty();
     let mut o = Out::default();
     o.raw("{\"report\":{\"choices\":").raw(&list(&log));
+    o.raw(",\"columns\":").raw(&list(&mappings));
     o.raw(",\"duplicates\":").raw(&list(&st.duplicates));
     o.raw(",\"matched\":").int(st.matched as i64);
     o.raw(",\"rows\":").int(rows.len() as i64);

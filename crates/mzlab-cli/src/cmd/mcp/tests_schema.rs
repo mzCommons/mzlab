@@ -82,6 +82,14 @@ fn the_tool_list_stays_under_100_kb() {
     assert!(n < 100_000, "{n} bytes");
 }
 
+/// A flag whose note is left out of the tools is explained in the instructions that the server gives at the start.
+#[test]
+fn the_notes_said_once_are_in_the_instructions() {
+    for (name, _) in super::schema::SAID_ONCE {
+        assert!(super::rpc::INSTRUCTIONS.contains(&format!("`{name}` ")));
+    }
+}
+
 /// What is the same in every tool is said once, in the instructions of the server: the usage line starts after the words of the command, and an empty
 /// `required` is left out.
 #[test]
@@ -100,6 +108,8 @@ fn a_tool_does_not_repeat_its_name_or_an_empty_list() {
         for (name, f) in flags {
             let note = f.get("description").and_then(Value::str);
             assert_ne!(note, Some(name.as_str()), "{words}");
+            let once = super::schema::SAID_ONCE;
+            assert!(!once.iter().any(|(n, t)| n == name && note == Some(t)));
         }
     }
     let text = |n: &str| {

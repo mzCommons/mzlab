@@ -2,7 +2,7 @@
 // The overlay is lazy. Read the drag store during the event, even while the app shell is still loading.
 "use strict";
 
-/** Thermo sequence files (.sld) are no samples. One given alone opens the Sequence window (sequence-window.js); with other files or in a folder it is only kept, behind the «Sequence» button of the Files panel */
+/** Thermo sequence files (.sld) are no samples: they are kept, and give the «Order» column of the sample table (columns-order.js) */
 const SEQUENCES = {
   held: /** @type {Map<string, File>} */ (new Map()),
   is: (/** @type {string} */ name) => /\.sld$/i.test(name),
@@ -10,16 +10,11 @@ const SEQUENCES = {
   give(files, alone) {
     if (!files.length) return;
     for (const f of files) SEQUENCES.held.set(f.name, f);
-    SEQUENCES.paint();
-    if (alone) SEQUENCES.open(files);
+    loadScript("m:columns-order.js").then(() => /** @type {any} */ (window).ORDER.add(files, alone)).catch(() => {});
   },
-  /** @param {File[]} [files] every kept sequence when not given */
-  open(files = [...SEQUENCES.held.values()]) { loadScript("m:sequence-window.js").then(() => /** @type {any} */ (window).SEQUENCE.open(files)).catch(() => {}); },
-  paint() { const b = document.getElementById("seqtab"); if (b) b.hidden = !SEQUENCES.held.size; },
-  clear() { SEQUENCES.held.clear(); SEQUENCES.paint(); },
+  clear() { SEQUENCES.held.clear(); },
 };
 /** @type {any} */ (window).SEQUENCES = SEQUENCES;
-{ const b = document.getElementById("seqtab"); if (b) b.onclick = () => SEQUENCES.open(); }
 
 /** takes the sequence files out of a list; the other files are returned */
 function withoutSequences(/** @type {File[]} */ files) {

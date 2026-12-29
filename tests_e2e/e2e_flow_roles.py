@@ -8,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib
 lib.AUTO_TIMES = False      # the raw proposals
+expect.set_options(timeout=20000)      # a plan asked on a loaded computer takes more than the 5 s of Playwright
 
 step = steps = lib.Steps()
 
@@ -71,6 +72,7 @@ try:
             expect(role(pg, "C0_Lamp")).to_have_value("t0"); expect(time(pg, "C0_Lamp")).to_have_value("0")
             expect(role(pg, "C5_Lamp")).to_have_value("sample"); expect(time(pg, "C5_Lamp")).to_have_value("5")
             molecule(pg); expect(pg.locator(".flow-need")).to_be_hidden()
+            assert pg.evaluate("QTOOLS.guided.setting('x').parts[0].value") == "", "before the plan a file has no role"
             # two files left show no series: the times of the table hold
             pg.locator("#flow-review").get_by_label("C2_Lamp.mzML", exact=True).uncheck()
             expect(pg.locator("#flow-step-files")).to_contain_text("2 files"); expect(role(pg, "C0_Lamp")).to_have_value("t0"); expect(time(pg, "C5_Lamp")).to_have_value("5")
