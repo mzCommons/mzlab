@@ -130,6 +130,7 @@
   },
   "TABLE-ASSIGNMENT-CHECK": {
     "branch": "codex/assignment-check-9300",
+    "checkout": "71de8859b6ac489a972102ba43e2a058",
     "created": 1798520752,
     "expires": 1798535152,
     "lease": 14400,
