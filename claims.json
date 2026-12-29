@@ -105,6 +105,18 @@
     ],
     "seen": 1798509324
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-windows-parts",
+    "created": 1798509517,
+    "expires": 1798513117,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_meta_grid.py",
+      "tools/ci_night_plan.py"
+    ],
+    "seen": 1798509517
+  },
   "PRO-TARGET-PANEL": {
     "branch": "claude/peptide-panel-weak",
     "checkout": "0b873ddcce2c417e9cf562cf2dc930b0",
