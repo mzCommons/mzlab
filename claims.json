@@ -1,25 +1,4 @@
 {
-  "ASSIST-TERMS-AGE": {
-    "branch": "claude/assistant-terms",
-    "checkout": "22ff13a48f4b4832ba4a95572093b75a",
-    "created": 1798512231,
-    "expires": 1798526631,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/assistant-proxy.md",
-      "docs/users/README.md",
-      "docs/users/assistant-terms.md",
-      "docs/users/privacy.md",
-      "mzlab/web/lang/contesto/assistant.json",
-      "mzlab/web/lang/en/assistant.js",
-      "mzlab/web/llm/llm-consenso.js",
-      "tests/test_privacy_csp.py",
-      "tests_e2e/e2e_llm_consenso.py",
-      "tests_e2e/e2e_llm_names.py"
-    ],
-    "seen": 1798512231
-  },
   "TP-FILTER-HALOGEN-LOSS": {
     "branch": "claude/tp-halogen-loss-9324",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
