@@ -117,6 +117,7 @@
   "cart.found.one": "Like cart.found but with a single compatible file; {name} = folder name.",
   "cart.loose": "Notice after files of a .D folder are dropped without the folder; {n} = number of files.",
   "cart.none": "Notice when the folder contains no compatible file; {name} = folder name.",
+  "cart.copies": "Sentence appended to the folder notice: converted copies of runs that are loaded from the maker's files were not loaded; {n} = how many.",
   "cart.method": "Sentence appended to the folder notice: several Agilent method folders (.m) recognized, they are not ignored files; {n} = how many, {name} = their names.",
   "cart.method.one": "Sentence appended to the folder notice: one Agilent method folder (.m) recognized; {name} = the folder name.",
   "cart.ignored": "Sentence appended to the folder notice: files in an unrecognized format, not loaded; {n} = how many.",

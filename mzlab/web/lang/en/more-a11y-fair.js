@@ -19,6 +19,7 @@ I18N.add("en", {
   "cart.found": "Folder «{name}»: {n} files to load.",
   "cart.found.one": "Folder «{name}»: 1 file to load.",
   "cart.none": "Folder «{name}»: no compatible file (.mzML, .dam, .raw, .wiff with its .wiff.scan, Agilent .D folders or .m method folders are needed).",
+  "cart.copies": "Converted mzML copies skipped: {n}.",
   "cart.method.one": "Agilent method «{name}» (.m) recognized.",
   "cart.method": "{n} Agilent methods (.m) recognized: {name}.",
   "cart.loose": "{n} files of a .D folder were dropped on their own: drop the whole .D folder (or use «Open folder»).",

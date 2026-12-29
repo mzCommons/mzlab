@@ -84,6 +84,21 @@ const CartCarica = (() => {
     return { ok, ignored };
   }
 
+  // converted copies of a folder: an mzML/mzXML whose run name is exactly that of a maker's file or run folder of the same batch, beside it, below it or in a folder «…mzML…»
+  // next to it. They stay on disk and open when chosen by hand; only a folder load leaves them out. `runs` are the grouped run folders ({name, root}).
+  function copies(files, runs = []) {
+    const CONVERTED = /\.(mzml|mzxml)(\.gz)?$/i, ORIGINAL = /\.(raw|wiff|d|lcd|qgd)$/i;
+    const stem = n => n.replace(CONVERTED, "").replace(ORIGINAL, ""), parent = d => d.replace(/[^/]+\/$/, "");
+    const at = new Map();                                   // run name -> folders that hold an original of it
+    const add = (n, d) => at.set(stem(n), [...(at.get(stem(n)) || []), d]);
+    for (const f of files) if (ORIGINAL.test(f.name)) add(f.name, dir(f));
+    for (const r of runs) if (r.root) add(r.name, parent(r.root));
+    return new Set(files.filter(f => CONVERTED.test(f.name) && (at.get(stem(f.name)) || []).some(d => {
+      const own = dir(f);
+      return own.startsWith(d) || (/mz.?x?ml[^/]*\/$/i.test(own) && d.startsWith(parent(own)));
+    })));
+  }
+
   // two mzML/.dam with the same name in different folders: the second one gets the name of its folder («name (folder).mzML»); .wiff files keep their name (pairing)
   // (`known`: the files that already are a row of the list, givenRows of upload-helpers.js: they keep their name, so the usual notice says they are loaded)
   function uniqueNames(files, taken = [], known = new Map()) {
@@ -112,16 +127,17 @@ const CartCarica = (() => {
     // a Thermo sequence (.sld) of the folder is kept, not opened; a folder with nothing else opens it (drop-unico.js)
     const seqs = mm.rest.filter(f => /\.sld$/i.test(f.name) && !hiddenIn(f)), others = mm.rest.filter(f => !seqs.includes(f));
     const logs = others.filter(f => /^batchlog\.csv$/i.test(f.name) && /\.b\/$/i.test(dir(f)) && !hiddenIn(f));
-    const foreign = await Promise.all(others.map(AgilentD.foreignMs)), { ok, ignored } = split(others, new Set(others.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
-    inOrder(ok, f => dir(f) + f.name); for (const l of [ag.runs, wr.runs]) inOrder(l, r => r.root);
+    const foreign = await Promise.all(others.map(AgilentD.foreignMs)), { ok, ignored } = split(others, new Set(others.filter((_, i) => foreign[i]))), twins = copies(ok, [...ag.runs, ...wr.runs]);     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    const open = ok.filter(f => !twins.has(f));
+    inOrder(open, f => dir(f) + f.name); for (const l of [ag.runs, wr.runs]) inOrder(l, r => r.root);
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
     const skipped = ignored.length - logs.length;     // Batch logs are metadata, never standalone runs
-    const ig = (skipped ? " " + T(skipped === 1 ? "cart.ignored.one" : "cart.ignored", { n: skipped }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
-    const n = ok.filter(f => !/\.ms\w+\.bin$/i.test(f.name)).length + ag.runs.length + wr.runs.length; if (seqs.length) SEQUENCES.give(seqs, !n && !meth.length && !skipped); if (!n && seqs.length && !meth.length && !skipped) { note(""); return; } if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
+    const ig = (twins.size ? " " + T("cart.copies", { n: twins.size }) : "") + (skipped ? " " + T(skipped === 1 ? "cart.ignored.one" : "cart.ignored", { n: skipped }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
+    const n = open.filter(f => !/\.ms\w+\.bin$/i.test(f.name)).length + ag.runs.length + wr.runs.length; if (seqs.length) SEQUENCES.give(seqs, !n && !meth.length && !skipped); if (!n && seqs.length && !meth.length && !skipped) { note(""); return; } if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
     const batches = logs.length ? await AgilentD.batchOrder(ag.runs, logs) : [];
-    await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name), await givenRows(ok)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
+    await upload([...uniqueNames(open, (ST.files || []).map(x => x.name), await givenRows(open)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
     cartApplyBatch(batches);
     if (!ig && document.getElementById("cartinfo")?.textContent === msg) note("");      // loaded: «n files to load» is done; the summary of the ignored files and later notices stay
   }
@@ -142,6 +158,6 @@ const CartCarica = (() => {
     if (loose.length) await upload(loose, into);
     if (inFolder.length) await load(inFolder, [...new Set(inFolder.map(f => dir(f).split("/")[0]))].join(", "));
   }
-  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, inOrder, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf: cartEntriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
+  return { give, copies, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, inOrder, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf: cartEntriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
 })();
 if (typeof module !== "undefined") module.exports = CartCarica;

@@ -12,6 +12,8 @@ FOLDER.mkdir()
 (FOLDER / SLD.name).write_bytes(SLD.read_bytes())
 RUN = next((ROOT / "mzlab" / "web" / "esempi").glob("FullScan-0min*.mzML*"))
 (FOLDER / RUN.name).write_bytes(RUN.read_bytes())
+STD = FOLDER / "mix_200ppb.mzML"
+STD.write_bytes(RUN.read_bytes())
 def drop(pg, path):
     """Drop the file on the page the way a user does: a DataTransfer with the File, a drop event on the body."""
     data = base64.b64encode(Path(path).read_bytes()).decode()
@@ -69,6 +71,10 @@ try:
             pg.wait_for_selector("#bigdlg[open] #seq-table", timeout=90000)
         step("picked with a run, the sequence waits behind its button", lambda: kept(lambda: pg.set_input_files("#pick", [str(SLD), str(RUN)])))
         step("in a folder, the sequence waits behind its button", lambda: kept(lambda: pg.set_input_files("#pickdir", str(FOLDER))))
+        def standard():
+            wait_for_js(pg, "!UPBUSY && E.files.some(f => !f.gone && f.file.startsWith('mix_200ppb'))")
+            assert pg.evaluate("E.files.filter(f => !f.gone && f.file.startsWith('mix_200ppb')).map(f => f.conc)")[0] == 0.2
+        step("a standard named with its concentration comes with it, also outside MRM", standard)
 finally:
     fixture.cleanup()
     r.close(); r.report()
