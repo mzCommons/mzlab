@@ -76,6 +76,7 @@
   },
   "FLOW-STUDY-IMPORT-B": {
     "branch": "codex/study-export-identity-9064",
+    "checkout": "642cf57ad4e84f70b902127bada36e5c",
     "created": 1798552136,
     "expires": 1798566536,
     "lease": 14400,
