@@ -11,6 +11,23 @@
     ],
     "seen": 1798552555
   },
+  "APP-MZML-SPACE": {
+    "branch": "claude/mzml-cache-cap",
+    "created": 1798552693,
+    "expires": 1798567093,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/src/conv_queue.rs",
+      "crates/mzlab-desktop/src/conv_space.rs",
+      "crates/mzlab-desktop/src/conv_stop.rs",
+      "crates/mzlab-desktop/src/conv_stop_tests.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs"
+    ],
+    "seen": 1798552693
+  },
   "FLOW-BLANK": {
     "branch": "claude/project-thread-bwv1a7",
     "checkout": "793df216ee4c480ab710bbc14758ca50",
