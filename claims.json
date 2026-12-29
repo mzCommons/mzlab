@@ -35,5 +35,18 @@
       "tests_e2e/e2e_disegno_barra.py"
     ],
     "seen": 1798515304
+  },
+  "UI-FORMAT-9077": {
+    "branch": "codex/format-menu-9077",
+    "created": 1798515904,
+    "expires": 1798530304,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/app-landing.css",
+      "mzlab/web/conversione.js",
+      "tests_e2e/e2e_samples_table.py"
+    ],
+    "seen": 1798515904
   }
 }
