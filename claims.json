@@ -14,24 +14,6 @@
     ],
     "seen": 1798520340
   },
-  "FIGURE-OPTIONS-9087": {
-    "branch": "codex/figure-empty-focus-9087",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798519930,
-    "expires": 1798534330,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/figure-preview.css",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_preview_race.py",
-      "tests_e2e/e2e_figure_scene.py"
-    ],
-    "seen": 1798519930
-  },
   "FLOW-9072": {
     "branch": "codex/resume-status-9072",
     "checkout": "d3e35606bac54366924e09670d211692",
