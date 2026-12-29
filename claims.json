@@ -11,23 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "APP-DELETE-ALL": {
-    "branch": "claude/project-thread-uwyrmo",
-    "checkout": "2651948b57b44bc49c0f641da5e843c9",
-    "created": 1798584140,
-    "expires": 1798598540,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_last_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "docs/agenti/reset.md",
-      "mzlab/web/reset.js",
-      "tests/test_boot_reset.py"
-    ],
-    "seen": 1798584140
-  },
   "FLOW-REJECTED-FILE": {
     "branch": "claude/project-thread-oqjung",
     "checkout": "abcc38c5a0df44a9a81fce4e1f25fffc",
