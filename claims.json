@@ -27,21 +27,6 @@
     ],
     "seen": 1798584140
   },
-  "APP-UPDATE-MENU": {
-    "branch": "claude/project-thread-66tj12",
-    "checkout": "ba47b40b2ce44cab9b21782fe4995d7d",
-    "created": 1798584845,
-    "expires": 1798613645,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/update_ready_tests.rs",
-      "docs/agenti/rust-desktop-update.md",
-      "mzlab/web/browser.js",
-      "tests_e2e/e2e_app_menu_update.py"
-    ],
-    "seen": 1798584845
-  },
   "CADS-DOC-9067": {
     "branch": "codex/flow-cads-report-9067",
     "checkout": "89efcc3506ac486dbe6f6c5dad2e42ac",
