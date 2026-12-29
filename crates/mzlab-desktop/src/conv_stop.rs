@@ -19,6 +19,23 @@ fn halt(j: &mut Job) -> bool {
 }
 
 impl Queue {
+    /// `lr_clear`: «Delete everything» (no scope, not a cold start) removes the copies of earlier runs too. A running conversion removes its own when it ends.
+    pub(crate) fn reset(&self, p: &serde_json::Value) {
+        if !p["scope"].is_null() || p["keep"].as_bool().unwrap_or(false) {
+            return;
+        }
+        let q = lock(&self.inner);
+        for e in std::fs::read_dir(self.base())
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            if !q.jobs.iter().any(|j| j.out == e.path()) {
+                let _ = std::fs::remove_dir_all(e.path());
+            }
+        }
+    }
+
     /// «Cancel»: the conversion of one page file's dataset with `name`, else every one.
     pub(crate) fn cancel(&self, name: Option<&str>) {
         let mut q = lock(&self.inner);
@@ -47,8 +64,13 @@ impl Queue {
             }
         }
         // the running one goes when its worker ends (`finish`)
-        q.jobs
-            .retain(|j| !j.names.is_empty() || j.phase == Phase::Running);
+        let (stay, gone): (Vec<Job>, Vec<Job>) = std::mem::take(&mut q.jobs)
+            .into_iter()
+            .partition(|j| !j.names.is_empty() || j.phase == Phase::Running);
+        q.jobs = stay;
+        for j in gone {
+            q.discard(&j.out);
+        }
         if any {
             crate::job_signal::note_cancel();
         }

@@ -187,7 +187,7 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review small{margin-inline-start:.6rem;color:var(--muted)}
 #flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}
 .flow-wait.flow-stopped .uncounted b{animation:none}
-#flow-running .flow-clock{font-variant-numeric:tabular-nums;color:var(--muted)}
+#flow-running .flow-clock{margin-left:.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
 #flow-running[data-activity] progress{grid-row:2}
 @media(prefers-reduced-motion:no-preference){
   /* a run at work: a light crosses the whole bar, bright over the part done and in colour over the rest; it moves without layout and says nothing about how far the run is */

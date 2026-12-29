@@ -136,7 +136,7 @@
       const now = performance.now(), silence = now - (run.now()?.reported ?? latest);
       const stale = silence >= SILENT;
       bar.dataset.activity = stale ? "stale" : "live";
-      stamp.textContent = " · " + I18N.t(stale ? "flow.wait.quiet" : "flow.wait.elapsed", {
+      stamp.textContent = " " + I18N.t(stale ? "flow.wait.quiet" : "flow.wait.elapsed", {
         time: duration(now - start), age: duration(silence),
       });
     }
@@ -196,8 +196,8 @@
         return say(I18N.t(stopped === "cancelled" ? "flow.wait.cancelled" : stopped ? "flow.page.failed.run" : "flow.wait.results"));
       }
       if (!now) return;      // between two steps the last one stays
-      const [name, , reason] = F.nameOf(now.step), group = choice.plans.length > 1 ? U.words.group({ group: now.group }, choice.plans) + ": " : "";
-      say(group + name, counted(now), reason);
+      const [name, , reason] = F.nameOf(now.step), group = U.words.side(now.group, choice.plans);
+      say(group ? group + ": " + name : name, counted(now), reason);
     }
     // One bar: on the page above the cards, over the other pages while the user works there.
     const place = () => { if (guide.visible()) box.prepend(bar); else document.body.append(bar); };

@@ -362,15 +362,26 @@ def _mixture_trace(mz, apex, height=5000.0):
 def test_a_mixture_gives_the_time_of_its_standards_and_a_shifted_series_its_own():
     std = lambda mix, name, formula, key: {"mix": mix, "name": name, "formula": formula, "inchikey": key}  # noqa: E731
     standards = [std("1", "a", "C10H12N2O", "AAAA-X-N"), std("2", "b", "C9H10O3", "BBBB-X-N"), std("2", "c", "C9H10O3", "CCCC-X-N"), std("4", "d", "C8H8O", "DDDD-X-N")]
-    mz = X.protonated("C10H12N2O")
+    mz = X.ion_mz("C10H12N2O")
     assert mz == pytest.approx(177.1022, abs=1e-4)
-    files = {"PestMix1_1ng": _mixture_trace(mz, 1.0), "PestMix2_1ng": _mixture_trace(X.protonated("C9H10O3"), 0.5), "Blank": _mixture_trace(400.0, 1.0)}
+    files = {"PestMix1_1ng": _mixture_trace(mz, 1.0), "PestMix2_1ng": _mixture_trace(X.ion_mz("C9H10O3"), 0.5), "Blank": _mixture_trace(400.0, 1.0)}
     a, b, c = X.times(standards, files)
     assert a["rt"] == pytest.approx(1.0, abs=0.02) and not a["isomers"] and b["isomers"] and c["isomers"] and b["rt"] is None
     assert X.times(standards, {**files, "Blank": _mixture_trace(mz, 1.0)})[0]["rt"] is None                  # as high in the blank: no time
     late, same = X.shifted([a, b], [_mixture_trace(mz, 1.3)])
     assert late["rt"] == pytest.approx(1.3, abs=0.02) and same["rt"] is None
     assert X.shifted([a], [_mixture_trace(mz, 1.7)])[0]["rt"] == a["rt"]                                      # too far: another compound
+
+
+def test_a_time_of_the_authors_counts_only_when_the_ion_is_seen_there_and_not_in_a_blank():
+    std = lambda name, key, formula, rt: {"name": name, "formula": formula, "inchikey": key, "rt": rt}  # noqa: E731
+    standards = [std("a", "AAAAAAAAAAAAAA-X-N", "C10H12N2O", "1.0"), std("b", "BBBBBBBBBBBBBB-X-N", "C9H10O3", "1.0"), std("c", "CCCCCCCCCCCCCC-X-N", "C9H10O3", "1.2")]
+    mz = X.ion_mz("C10H12N2O", negative=True)
+    assert mz == pytest.approx(175.0877, abs=1e-4)
+    files = {"mix": _mixture_trace(mz, 1.05), "Blank": _mixture_trace(400.0, 1.0)}
+    a, b, c = X.given(standards, files, True)
+    assert a["rt"] == pytest.approx(1.05, abs=0.02) and not a["isomers"] and b["isomers"] and c["isomers"] and b["rt"] is None
+    assert X.given(standards, {**files, "Blank": _mixture_trace(mz, 1.05)}, True)[0]["rt"] is None
 
 
 def test_the_library_without_the_standards_keeps_the_other_isomers(tmp_path):
