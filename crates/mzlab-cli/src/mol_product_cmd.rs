@@ -11,7 +11,7 @@ usage: mzlab-cli mol product REQUEST.json|- [--out PATH]
                 \"ms2\": [[MZ, INTENSITY], ...] of the product, \"parent_ms2\": the same of the parent, \"positive\": true|false,
                 \"resolution\": \"high\"|\"unit\"}: only smiles and the change are needed; [M+H]+ or [M-H]- precursors;
                 \"pieces\": true adds which piece of each structure kept explains each peak; \"hypothesis\": true adds the hypothesis
-                (below); \"ion_evidence\": true (or {\"parent\": SCAN, \"product\": SCAN}, SCAN = {method, instrument, energy, energy_unit
+                (below); \"detail\": true adds detail (below); \"ion_evidence\": true (or {\"parent\": SCAN, \"product\": SCAN}, SCAN = {method, instrument, energy, energy_unit
                 \"ev\"|\"nce\", purity, mz_low, mz_high, min_rel, scan}) adds ion_evidence (below); - reads the standard input
   --out PATH    write there instead of the standard output
 
@@ -30,6 +30,10 @@ atoms, as 0-based positions in its smiles).
 With hypothesis: hypothesis says in tier whether the spectra decide (answer, with zone), only order the zones (hypothesis: zones in order, each with
 rank, atoms, structures and the peaks for and against it) or do not (none, with reason: no_ms2, nothing_separates, change_not_ordered). The answer
 is the same with or without it. It is a hypothesis, not a probability: with none the zones have no rank.
+With detail: one record per product with only what the evidence supports: delta (change of mass, Da), composition {formula, from: change|formula},
+level (answer, hypothesis or none, with reason when none), zone (atoms; the zones that tie for first when hypothesis), structure (only when the answer is
+one), alternatives [{smiles, atoms, status: leading|kept|excluded, reasons, ion}] and more. Reasons: not_separable (kept), contradicted_by_ion (names an
+ion of the product), no_separating_ion, unstable_by_rule (a fixed rule, not a measure). It names no structure first unless the answer is one.
 With ion_evidence: status says whether the two MS2 were measured alike (comparable, incomparable or unassessable, with reasons naming what is missing
 or differs), and each strong ion of the parent is retained, shifted by the change or unobserved with the cause it may be missing. It changes no probability.
 Exact positions on one ring (ortho, meta, para) are rarely told apart by MS2: they stay together in the list.";
