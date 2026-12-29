@@ -38,35 +38,6 @@
     ],
     "seen": 1798542158
   },
-  "FLOW-PREVIEW-CHANGES": {
-    "branch": "claude/project-thread-hl46tw",
-    "checkout": "3c6f8732e36f4692bd4fbff9e75c541b",
-    "created": 1798542086,
-    "expires": 1798563686,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_preview_cmd.rs",
-      "crates/mzlab-core/src/flowpreview.rs",
-      "crates/mzlab-core/src/flowpreview_tests.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-desktop/tests/parity_flowpreview.rs",
-      "crates/mzlab-wasm/src/diff.rs",
-      "docs/agenti/flow-preview.md",
-      "docs/agenti/index/flow-preview.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-degradation-draw.js",
-      "flow/lazy/flow-button-degradation.js",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-preview.js",
-      "mzlab/web/lr-map.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests/rotte_wasm_node.js",
-      "tests/test_flow_preview.py",
-      "tests/test_parita_rotte_app.py"
-    ],
-    "seen": 1798542086
-  },
   "RAW-READ-AHEAD": {
     "branch": "claude/raw-read-ahead",
     "checkout": "5f521297034d44a38ebc4afbca05c075",
