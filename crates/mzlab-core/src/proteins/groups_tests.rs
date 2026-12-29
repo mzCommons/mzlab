@@ -82,7 +82,7 @@ fn a_ring_of_shared_peptides_is_explained_by_the_fewest_proteins() {
         .iter()
         .flat_map(|g| g.peptides.clone())
         .collect();
-    seen.sort_unstable();
+    crate::sortc::slice_ord(&mut seen);
     assert_eq!(seen, [0, 1, 2, 3]);
     assert!(found.groups.iter().all(|g| !g.own.is_empty()));
 }

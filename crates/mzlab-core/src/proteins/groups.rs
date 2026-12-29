@@ -194,7 +194,7 @@ fn resolve(evidence: &[Evidence], decoy: bool, from: usize) -> Inference {
     }
     for (_, s) in sets.iter().enumerate().filter(|(k, _)| !keep[*k]) {
         let mut by: Vec<usize> = s.peptides.iter().flat_map(|p| kept[*p].clone()).collect();
-        by.sort_unstable();
+        crate::sortc::slice_ord(&mut by);
         by.dedup();
         out.explained.push(Explained {
             members: s.members.clone(),
@@ -229,7 +229,7 @@ pub fn infer(evidence: &[Evidence]) -> Inference {
     sortc::slice_by_key(&mut groups, |g| g.0);
     for e in &mut all.explained {
         e.by.iter_mut().for_each(|k| *k = place[*k]);
-        e.by.sort_unstable();
+        crate::sortc::slice_ord(&mut e.by);
     }
     sortc::slice_by_key(&mut all.explained, |e| {
         (e.decoy, Reverse(e.whole), e.by.clone())

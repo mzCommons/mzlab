@@ -50,7 +50,7 @@ pub(super) type Ion = (usize, Vec<usize>, i32);
 
 pub(super) fn ion(h: &Hit) -> Ion {
     let mut rules: Vec<usize> = h.spots.iter().map(|s| s.rule).collect();
-    rules.sort_unstable();
+    crate::sortc::slice_ord(&mut rules);
     (h.peptide, rules, h.charge)
 }
 

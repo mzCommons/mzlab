@@ -124,7 +124,7 @@ impl Writer<'_> {
         let mut proteins: Vec<u32> = (self.matches.iter())
             .flat_map(|m| db.protein_numbers(m.hit.peptide))
             .collect();
-        proteins.sort_unstable();
+        crate::sortc::slice_ord(&mut proteins);
         proteins.dedup();
         for p in proteins {
             let one = &db.all_proteins()[p as usize];
