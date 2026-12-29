@@ -19,6 +19,8 @@ use crate::store::{write_table_like, Origin};
 
 pub const SCHEMA: &str = "flow-import/1";
 const STEP: &str = "table.import@1";
+/// The member of the body that is the standards file of `lipids`; no file of a user has a `/` in its name.
+const STANDARDS: &str = "lipids/standards.csv";
 
 /// The files of the run folder and the report to show before they are saved.
 pub struct Imported {
@@ -280,9 +282,8 @@ fn record(
     prov_json(agent, Some(&sha256_hex(plan.as_bytes())), &run)
 }
 
-/// The run folder of the table in `files` (`(name, bytes)`: the main table with its MS2, annotations, edges and network). `polarity`: `positive`, `negative` or
-/// empty (what the files say). `err.run.input` when no file is a feature table.
-pub fn run_folder(files: &[(&str, &[u8])], pol: &str, agent: &Agent) -> Result<Imported> {
+/// The files in the order of their names, and the table in them.
+fn read_table<'a>(files: &[(&'a str, &[u8])], pol: &str) -> Result<(Table, Vec<Source<'a>>)> {
     let mut files = files.to_vec();
     crate::sortc::by(&mut files, |a, b| a.0.cmp(b.0));
     mzlab_core::pack::refuse_duplicates(files.iter().map(|f| f.0))?;
@@ -304,7 +305,20 @@ pub fn run_folder(files: &[(&str, &[u8])], pol: &str, agent: &Agent) -> Result<I
         });
     }
     let t = build(&texts, pol_of(pol), 0).map_err(refused)?;
-    drop(texts);
+    Ok((t, sources))
+}
+
+/// `lipid-amounts/1` of the table in `files` with the internal standards of `standards` (CSV), as JSON and as CSV.
+pub fn lipids(files: &[(&str, &[u8])], pol: &str, standards: &[u8]) -> Result<(String, String)> {
+    let (t, _) = read_table(files, pol)?;
+    let a = super::lipid_amounts::amounts(&t, standards)?;
+    Ok((a.json(&t), a.csv()))
+}
+
+/// The run folder of the table in `files` (`(name, bytes)`: the main table with its MS2, annotations, edges and network). `polarity`: `positive`, `negative` or
+/// empty (what the files say). `err.run.input` when no file is a feature table.
+pub fn run_folder(files: &[(&str, &[u8])], pol: &str, agent: &Agent) -> Result<Imported> {
+    let (t, sources) = read_table(files, pol)?;
     let (names, twice) = sample_names(&t);
     let rows = in_id_order(&t);
     if rows.is_empty() || names.is_empty() {
@@ -355,10 +369,16 @@ pub fn run_folder(files: &[(&str, &[u8])], pol: &str, agent: &Agent) -> Result<I
 }
 
 /// The route of the site and the app: `body` = the files packed as `zip::unpack` reads them; `op` `report` answers `flow-import/1` as text, `folder` the run
-/// folder packed the same way, the body of `save` of the package.
+/// folder packed the same way, the body of `save` of the package; `lipids` and `lipids.csv` the amounts by class from the member `STANDARDS`.
 pub fn route(op: &str, pol: &str, body: &[u8]) -> Result<Vec<u8>> {
     let bad = |detail: String| Error::new("err.run.input").with("detail", detail);
-    let files = mzlab_core::zip::unpack(body).map_err(bad)?;
+    let mut files = mzlab_core::zip::unpack(body).map_err(bad)?;
+    if let "lipids" | "lipids.csv" = op {
+        let at = files.iter().position(|f| f.0 == STANDARDS);
+        let standards = files.remove(at.ok_or_else(|| bad("no standards file".into()))?);
+        let (json, csv) = lipids(&files, pol, standards.1)?;
+        return Ok(if op == "lipids" { json } else { csv }.into_bytes());
+    }
     let got = run_folder(&files, pol, &build_agent("mzLab", None))?;
     match op {
         "report" => Ok(got.report.into_bytes()),
@@ -366,7 +386,9 @@ pub fn route(op: &str, pol: &str, body: &[u8]) -> Result<Vec<u8>> {
             let files: Vec<(&str, &[u8])> = got.files.iter().map(|f| (f.0, &f.1[..])).collect();
             Ok(mzlab_core::zip::pack(&files))
         }
-        _ => Err(bad("the operation is report or folder".into())),
+        _ => Err(bad(
+            "the operation is report, folder, lipids or lipids.csv".into()
+        )),
     }
 }
 
