@@ -26,21 +26,6 @@
     ],
     "seen": 1798586608
   },
-  "DATA-DISABLED-REASONS": {
-    "branch": "codex/disabled-reasons-9624",
-    "checkout": "3da8347bc6014bf599d6bda9dd5a4fec",
-    "created": 1798587489,
-    "expires": 1798601889,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/azioni-barra.js",
-      "mzlab/web/history.js",
-      "tests_e2e/e2e_dda_flag_toggle.py",
-      "tests_e2e/e2e_disabled_reasons.py"
-    ],
-    "seen": 1798587489
-  },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
     "checkout": "6cb247620bf1443daccec50d4cdd27e4",
