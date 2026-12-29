@@ -101,6 +101,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--summary", "numbers only"),
     ("--strict", "check hashes"),
     ("--rules", "rules"),
+    ("--rows", "row ids"),
+    ("--shortlist", "shortlist"),
     ("--roles", "roles"),
     ("--role", "role"),
     ("--names", "one a line"),

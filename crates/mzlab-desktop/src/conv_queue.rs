@@ -1,11 +1,11 @@
 //! The background conversion queue of the desktop app: each maker's file the page holds is converted to indexed mzML in the cache folder by the very
 //! entry of `mzlab-cli file convert` (same bytes), on the threads of `convert` (cores - 1, 1 to 4, fewer when the memory budget does not give each its share:
 //! `conv_list` then carries the same notice the CLI prints) and never while an index of Data is being built. The page reads it with
-//! `conv_list`, stops it with `conv_cancel`, saves the ready files with `conv_save`; `flow/run` takes a ready mzML instead of converting again.
+//! `conv_list`, stops it with `conv_cancel` (and a file that leaves the list, `conv_stop.rs`), saves the ready files with `conv_save`; `flow/run` takes a ready mzML instead of converting again.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -64,6 +64,8 @@ pub(crate) struct Job {
     pub(crate) files: Vec<PathBuf>,
     /// (plan label, cause) of the samples the `convert/1` report lists as failed
     pub(crate) causes: Vec<(String, String)>,
+    /// up: the user gave the file up; the running conversion ends at its next read
+    pub(crate) stop: Arc<AtomicBool>,
 }
 
 #[derive(Default)]
@@ -79,6 +81,7 @@ struct Started {
     root: PathBuf,
     out: PathBuf,
     stamp: Option<(u64, u64)>,
+    stop: Arc<AtomicBool>,
 }
 
 #[cfg(test)]
@@ -139,6 +142,7 @@ impl Inner {
             root: j.root.clone(),
             out: j.out.clone(),
             stamp: j.stamp,
+            stop: j.stop.clone(),
         })
     }
 
@@ -149,6 +153,10 @@ impl Inner {
         };
         if self.jobs[k].names.is_empty() {
             self.jobs.remove(k);
+            return;
+        }
+        if self.jobs[k].stop.load(Ordering::SeqCst) {
+            self.jobs[k].phase = Phase::Cancelled; // the user's stop, not a failure
             return;
         }
         match r {
@@ -169,6 +177,8 @@ impl Inner {
 
 use crate::conv_run::{convert_fresh, Converted};
 
+#[path = "conv_stop.rs"]
+mod stop;
 #[path = "conv_threads.rs"]
 mod threads;
 
@@ -246,8 +256,12 @@ impl Queue {
         );
         {
             let mut g = lock(&self.inner);
-            let again =
-                |j: &Job| j.root == root && j.stamp == st && !matches!(j.phase, Phase::Cancelled);
+            let again = |j: &Job| {
+                j.root == root
+                    && j.stamp == st
+                    && !matches!(j.phase, Phase::Cancelled)
+                    && !j.stop.load(Ordering::SeqCst)
+            };
             match g.jobs.iter().position(again) {
                 Some(k) => {
                     if !g.jobs[k].names.iter().any(|(n, _)| n == name) {
@@ -274,6 +288,7 @@ impl Queue {
                         phase: Phase::Queued,
                         files: Vec::new(),
                         causes: Vec::new(),
+                        stop: Arc::default(),
                     });
                     g.threads < self.limit() && {
                         g.threads += 1;
@@ -281,21 +296,6 @@ impl Queue {
                     }
                 }
             }
-        }
-    }
-
-    /// Stops what has not started (one page file's dataset with `name`, else everything queued); the running conversion ends and keeps its files.
-    pub(crate) fn cancel(&self, name: Option<&str>) {
-        let mut q = lock(&self.inner);
-        let mut any = false;
-        for j in q.jobs.iter_mut().filter(|j| {
-            j.phase == Phase::Queued && name.is_none_or(|n| j.names.iter().any(|(m, _)| m == n))
-        }) {
-            j.phase = Phase::Cancelled;
-            any = true;
-        }
-        if any {
-            crate::job_signal::note_cancel(); // only when something was really stopped, before the lock is let go
         }
     }
 }
@@ -345,7 +345,7 @@ impl State {
         text(self.queue.list().to_string())
     }
 
-    /// `conv_cancel {name?}`: stops the files that have not started.
+    /// `conv_cancel {name?}`: stops the conversions, waiting and running.
     pub(crate) fn conv_cancel(&self, p: &Value) -> Result<Answer> {
         self.queue.cancel(p["name"].as_str());
         text(self.queue.list().to_string())
@@ -395,7 +395,7 @@ fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
             s
         };
         // no `catch_unwind`: a panic ends the process (`panic_exit.rs`), nothing could be caught
-        let r = convert_fresh(&s.root, &s.out, s.stamp);
+        let r = convert_fresh(&s.root, &s.out, s.stamp, &s.stop);
         lock(&inner).finish(s.id, r);
     }
 }
@@ -437,6 +437,7 @@ impl Queue {
             .jobs
             .iter()
             .filter(|j| matches!(j.phase, Phase::Queued | Phase::Running))
+            .filter(|j| !j.stop.load(Ordering::SeqCst))
             .map(|j| j.names.len().max(1))
             .sum()
     }
@@ -448,6 +449,7 @@ impl Queue {
             for (name, id) in &j.names {
                 let (state, error) = match &j.phase {
                     Phase::Queued => ("queued", String::new()),
+                    Phase::Running if j.stop.load(Ordering::SeqCst) => ("cancelled", String::new()),
                     Phase::Running => ("run", String::new()),
                     Phase::Done if file_of(j, *id).is_some() => ("done", String::new()),
                     Phase::Done => ("failed", cause_of(j, *id)),

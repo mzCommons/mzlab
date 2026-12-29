@@ -468,3 +468,6 @@ fn per_file_traces_preserve_transient_missing_and_imported_rows() {
         }
     }
 }
+
+#[path = "score_panel_tests.rs"]
+mod panel;

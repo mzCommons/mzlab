@@ -109,6 +109,17 @@ try:
             pg.keyboard.press("Escape")
             pg.wait_for_selector("#cmp-preview", state="detached")
             assert pg.evaluate("SAMPLES.rows()") == before
+            # Even without a match, show which data records need an open filename.
+            pg.set_input_files("#cmp-imp", {"name": "missing.csv", "mimeType": "text/csv",
+                "buffer": 'filename,time\n"Run, α.mzML",0\n,2\nabsent.mzML,4\n'.encode()})
+            preview = pg.locator("#cmp-preview")
+            preview.wait_for(timeout=5000)
+            assert preview.locator("li").evaluate_all("items => items.map(li => li.value)") == [1, 3]
+            assert "Run, α.mzML" in preview.inner_text() and "filename" in preview.inner_text()
+            assert confirm.is_disabled()
+            pg.keyboard.press("Escape")
+            preview.wait_for(state="detached")
+            assert pg.evaluate("SAMPLES.rows()") == before
             load = lambda text: (pg.set_input_files("#cmp-imp", {"name": "conc.csv", "mimeType": "text/csv", "buffer": ("filename;concentration;concentration_unit\n" + text).encode()}),
                                  confirm.click(), pg.wait_for_selector("#cmp-preview", state="detached"),
                                  pg.wait_for_function("document.querySelector('#cmp-msg').textContent !== ''"), ready(pg), pg.inner_text("#cmp-msg"))[-1]

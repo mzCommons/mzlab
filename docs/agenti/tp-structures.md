@@ -24,6 +24,7 @@ CLI `mol product REQUEST.json|-`, `.wasm` `molkit` `tp_structures(request)`, app
 ## When the page has no structure to show
 The page of a compound in Flow is in `flow-button.md`. `answer` of `flow-button-structures.js` gives `said`, or `why` there is none: `parent`, `formula`, `ion`, `ms2`, `shared` (`own` false; the engine is not asked in these five), `peaks` (no usable peak), `unit` (unit resolution: no whole structure, only the `zone` when the engine says one, drawn on the parent under Where it changed), `change`, `site` (the `reason` of the engine) or `failed`. `flow-button-reasons.js` writes the reason of a product (`tp`) with its texts of `lang/en/flow-tps-why.js`;
 
+A unit-resolution run has no `sites/1` (`tp.position` is a high-resolution step): there `answer` says `unit` at once, without the engine and without a zone, never `parent`.
 No structure is drawn without a usable MS2 of the signal (owner's choice). Try again is there only when the calculation broke, not when the engine refused the request. Test: `tests_e2e/e2e_flow_reasons.py`.
 
 ## What to measure next
