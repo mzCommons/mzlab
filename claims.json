@@ -57,6 +57,28 @@
     ],
     "seen": 1798573933
   },
+  "FLOW-SETUP-FIT": {
+    "branch": "claude/flow-setup-fit",
+    "created": 1798574593,
+    "expires": 1798581793,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-tolerance.js",
+      "flow/lazy/flow-button-tp.js",
+      "mzlab/web/lang/contesto/flow-setup.json",
+      "mzlab/web/lang/en/flow-goal.js",
+      "mzlab/web/lang/en/flow-setup.js",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_roles.py",
+      "tests_e2e/e2e_flow_save_open.py",
+      "tests_e2e/e2e_flow_setup.py"
+    ],
+    "seen": 1798574593
+  },
   "ION-SIMULATE-9420": {
     "branch": "codex/ion-simulate-9420",
     "checkout": "9e5f3338b20c4b608b182aaa150a2791",
