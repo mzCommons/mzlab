@@ -89,10 +89,11 @@ pub(super) fn frame(
 
 /// `l` with the frames that lost their drift times, and with the masses of a calibration that lost a part (`calibrate`).
 pub(super) fn losses(ims: &Option<Ims>, d: &AgilentD, l: Losses) -> Losses {
-    let l = match d.calibration.lost {
-        0 => l,
+    let l = match (d.calibration.lost, d.calibration.cut) {
+        (0, false) => l,
         _ => l.with_other_mz(AGILENT_MASS_CAL),
-    };
+    }
+    .with_settings_cut(d.settings_cut);
     let flat = ims.as_ref().map_or(0, |i| i.flat.len());
     if flat == 0 {
         return l;

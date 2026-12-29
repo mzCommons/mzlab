@@ -90,6 +90,10 @@ impl Tables {
         if file.dataset("SpectrumMetaData")?.is_none() {
             return Err(bad("no table SpectrumMetaData: this is not an mz5 file"));
         }
+        // without it nobody knows whether the m/z are stored as differences
+        if info.is_empty() && file.cut {
+            return Err(bad("the table FileInformation was not written"));
+        }
         let flag = |n: &str| info.first().is_some_and(|r| r.num(n) != 0);
         Ok(Tables {
             terms: Self::rows(file, "CVReference")?,
