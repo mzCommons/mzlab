@@ -28,16 +28,16 @@ impl Sink<'_> {
     }
 }
 
-/// The bytes of the next tag after its `<`, up to and including its `>` (a comment up to its `-->`).
-fn tag_of<R: BufRead>(r: &mut R) -> Result<Vec<u8>> {
-    let mut t = Vec::new();
+/// Reads the next tag after its `<` into `t`, up to and including its `>` (a comment up to its `-->`).
+fn tag_of<R: BufRead>(r: &mut R, t: &mut Vec<u8>) -> Result<()> {
+    t.clear();
     loop {
-        let n = r.read_until(b'>', &mut t).map_err(io)?;
+        let n = r.read_until(b'>', t).map_err(io)?;
         if n == 0 || t.len() > TAG_MAX {
             return Err(bad("a tag that does not end"));
         }
         if !t.starts_with(b"!--") || t.ends_with(b"-->") {
-            return Ok(t);
+            return Ok(());
         }
     }
 }
@@ -80,14 +80,14 @@ pub fn plain_to_indexed<R: Read>(src: R, out: &mut dyn Write) -> Result<(usize, 
         out,
         idx: Index::new(),
     };
-    let (mut text, mut dropped) = (Vec::new(), false);
+    let (mut text, mut t, mut dropped) = (Vec::new(), Vec::new(), false);
     // prolog: XML declaration, comments, white space; the first element must be <mzML> or <indexedmzML>
     loop {
         text.clear();
         if r.read_until(b'<', &mut text).map_err(io)? == 0 {
             return Err(bad("no <mzML> element"));
         }
-        let t = tag_of(&mut r)?;
+        tag_of(&mut r, &mut t)?;
         match name_of(&t) {
             b"mzML" => {
                 // the white space after a dropped <indexedmzML> goes with it: an indexed file comes out as it went in
@@ -117,7 +117,7 @@ pub fn plain_to_indexed<R: Read>(src: R, out: &mut dyn Write) -> Result<(usize, 
         }
         let at = s.idx.pos + text.len() as u64 - 1;
         s.put(&text)?;
-        let t = tag_of(&mut r)?;
+        tag_of(&mut r, &mut t)?;
         s.put(&t)?;
         let name = name_of(&t);
         if name == b"/mzML" {

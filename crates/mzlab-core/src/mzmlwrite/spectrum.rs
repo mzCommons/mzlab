@@ -99,13 +99,12 @@ pub(super) fn energy_term(accession: &str) -> Option<(&'static str, &'static str
 
 /// Appends the `<precursorList>` of `list` (nothing for none).
 pub(super) fn precursor_list_into(s: &mut String, list: &[Precursore]) {
+    use std::fmt::Write as _;
     if list.is_empty() {
         return;
     }
     s.reserve(768 * list.len() + 64);
-    s.push_str("<precursorList count=\"");
-    s.push_str(&list.len().to_string());
-    s.push_str("\">");
+    let _ = write!(s, "<precursorList count=\"{}\">", list.len());
     for p in list {
         s.push_str("<precursor");
         if let Some(r) = &p.spectrum_ref {
@@ -130,9 +129,7 @@ pub(super) fn precursor_list_into(s: &mut String, list: &[Precursore]) {
                 mz_cv_into(s, "MS:1000829", "isolation window upper offset", v);
             }
             if let Some(l) = p.ms_level {
-                s.push_str("<userParam name=\"ms level\" value=\"");
-                s.push_str(&l.to_string());
-                s.push_str("\"/>");
+                let _ = write!(s, "<userParam name=\"ms level\" value=\"{l}\"/>");
             }
             s.push_str("</isolationWindow>");
         }

@@ -35,35 +35,41 @@ impl Index {
 
 /// The text after `</mzML>`: index list, its offset and the checksum of every byte up to and including the opening `<fileChecksum>` tag.
 pub(super) fn tail(mut i: Index) -> String {
-    let mut lists = String::new();
+    use std::fmt::Write as _;
+    let cap = 160 + (i.spectra.len() + i.chroms.len()) * 64;
+    let mut lists = String::with_capacity(cap);
     let mut n = 0;
     for (name, v) in [("spectrum", &i.spectra), ("chromatogram", &i.chroms)] {
         if v.is_empty() {
             continue;
         }
         n += 1;
-        lists += &format!("<index name=\"{name}\">");
+        lists.push_str("<index name=\"");
+        lists.push_str(name);
+        lists.push_str("\">");
         for (id, off) in v {
-            lists += &format!("<offset idRef=\"{}\">{off}</offset>", super::esc(id));
+            lists.push_str("<offset idRef=\"");
+            super::esc_into(&mut lists, id);
+            let _ = write!(lists, "\">{off}</offset>");
         }
-        lists += "</index>";
+        lists.push_str("</index>");
     }
     if n == 0 {
         // the schema wants one index even when the run holds no spectrum and no chromatogram
         n = 1;
-        lists = "<index name=\"spectrum\"/>".into();
+        lists.push_str("<index name=\"spectrum\"/>");
     }
     let list_at = i.pos;
-    let mut s = format!("<indexList count=\"{n}\">{lists}</indexList>\n<indexListOffset>{list_at}</indexListOffset>\n<fileChecksum>");
+    let mut s = String::with_capacity(lists.len() + 160);
+    let _ = write!(
+        s,
+        "<indexList count=\"{n}\">{lists}</indexList>\n<indexListOffset>{list_at}</indexListOffset>\n<fileChecksum>"
+    );
     i.sha.update(s.as_bytes());
-    let hex: String = i
-        .sha
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    s += &hex;
-    s += "</fileChecksum>\n</indexedmzML>\n";
+    for b in i.sha.finalize() {
+        let _ = write!(s, "{b:02x}");
+    }
+    s.push_str("</fileChecksum>\n</indexedmzML>\n");
     s
 }
 
