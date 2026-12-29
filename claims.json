@@ -68,20 +68,6 @@
     ],
     "seen": 1798501527
   },
-  "LIB-ASSET-NAMES": {
-    "branch": "claude/project-thread-64dks2",
-    "checkout": "4e818d2bbe914c689c073794cb62d4a9",
-    "created": 1798504196,
-    "expires": 1798518596,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reference-library.md",
-      "tests/test_library.py",
-      "tools/library.py"
-    ],
-    "seen": 1798504196
-  },
   "LIP-QUANT-PANEL": {
     "branch": "claude/lipid-class-amounts",
     "checkout": "19aa73a3100f48a2a92eb41db048a419",
