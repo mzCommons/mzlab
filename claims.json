@@ -1,17 +1,4 @@
 {
-  "FLOW-EXPORT-SIZE-B": {
-    "branch": "codex/flow-table-digests-9064",
-    "checkout": "f93635530daa47cc83e08bc5dc8049b2",
-    "created": 1798567822,
-    "expires": 1798582222,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/row_mobility.rs",
-      "crates/mzlab-feat/src/row_split.rs"
-    ],
-    "seen": 1798567822
-  },
   "FLOW-SETUP-FIT": {
     "branch": "claude/flow-setup-fit",
     "checkout": "285df6dcf33a4d6fb5576dfed706702e",
