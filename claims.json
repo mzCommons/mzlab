@@ -37,21 +37,6 @@
     ],
     "seen": 1798558465
   },
-  "FLOW-STUDY-REUSE": {
-    "branch": "claude/flow-study-reuse-9072",
-    "checkout": "ea79e70a976944a78f283a39771d7b00",
-    "created": 1798557942,
-    "expires": 1798572342,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_cache_invalid_tests.rs",
-      "crates/mzlab-cli/src/flow_cache_tests.rs",
-      "crates/mzlab-feat/src/kinetic/bank.rs",
-      "docs/agenti/measurements-rust.md"
-    ],
-    "seen": 1798557942
-  },
   "FORMULA-MS2-SCAN-PRECURSOR": {
     "branch": "claude/formula-ms2-precursor",
     "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
