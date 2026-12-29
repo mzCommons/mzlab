@@ -3,18 +3,6 @@
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
-  /** @param {any} drawing @param {number[]} atoms */
-  function bracket({ svg, at, unit }, atoms) {
-    const xs = atoms.map(i => at[i][0]), ys = atoms.map(i => at[i][1]);
-    const pad = unit * .55, x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
-    const right = Math.max(...xs) + pad, bottom = Math.max(...ys) + pad;
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", `M${x + pad} ${y}H${x}V${bottom}h${pad} M${right - pad} ${y}H${right}V${bottom}h${-pad}`);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#924400");
-    path.setAttribute("stroke-width", String(unit * .1));
-    svg.append(path);
-  }
   /** @param {HTMLButtonElement} link @param {HTMLElement} large @param {SVGElement} svg @param {string} label */
   function enlarge(link, large, svg, label) {
     large.hidden = true;
@@ -50,6 +38,16 @@
       }
     });
   }
+  /** @param {HTMLTableCellElement} td @param {any} p @param {HTMLButtonElement} show */
+  function showChange(td, p, show) {
+    // Only the engine's neutral difference, never an observed ion shift.
+    if (p.tentative || !p.net) return;
+    const net = p.net === "—" ? "0" : p.net;
+    const link = U.button("", () => show.click());
+    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.card.pil.col.change"), net].join(", "));
+    link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
+    td.append(link);
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
@@ -76,7 +74,7 @@
         } else return;
       }
       const drawing = await U.productPicture(smiles, change);
-      if (region) bracket(drawing, change);
+      if (region) U.structures.bracket(drawing, change);
       const label = I18N.t(parent ? "flow.tps.parent" : region ? "flow.one.zone" : "flow.tps.title");
       return { svg: drawing.svg, label, count, region };
     }
@@ -85,12 +83,19 @@
     function cell(td, r, d, show) {
       td.className = "tp-preview";
       const parent = r.tp === "parent";
-      if (!parent && (!d.parent || !r.ms2 || !r.proposal?.formula || r.proposal.possible)) return;
+      if (!parent && (!d.parent || !r.proposal?.formula || r.proposal.possible)) return;
       td.setAttribute("aria-busy", "true");
       pending.set(td, async () => {
-        if (!cache.has(r)) cache.set(r, render(r, d));
+        if (!cache.has(r)) {
+          const preview = parent || r.ms2 ? render(r, d).catch(() => null) : null;
+          cache.set(r, preview);
+        }
         const result = await cache.get(r);
-        if (!result || !td.isConnected) return;
+        if (!td.isConnected) return;
+        if (!result) {
+          if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show);
+          return;
+        }
         if (result === "missing-files") {
           td.textContent = I18N.t("flow.preview.missingFiles");
           return;

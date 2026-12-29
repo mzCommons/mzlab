@@ -27,7 +27,7 @@ pub struct Peg {
     first: f64,
     pub declared: usize,
     pub masses: usize,
-    /// The file ends before the end it declares.
+    /// The file ends before the end it declares, or in zeros.
     pub cut: bool,
     block: Option<Block>,
 }
@@ -59,6 +59,21 @@ fn check_tables(limits: &Limits, spectra: usize, masses: usize) -> Result<()> {
     let load = cached + row.min(BLOCK);
     let peak = cached + (sums + rows.max(index)).max(index + load);
     limits.fits_in(peak, limits.byte.min(isize::MAX as u64))
+}
+
+/// Where the zeros before `to` start, not before `from`.
+fn last_byte(file: &mut Member, from: u64, mut to: u64) -> Result<u64> {
+    let mut b = vec![0u8; 1 << 16];
+    while to > from {
+        let n = (to - from).min(b.len() as u64);
+        let part = &mut b[..n as usize];
+        file.data.read_at(to - n, part)?;
+        if let Some(i) = part.iter().rposition(|v| *v != 0) {
+            return Ok(to - n + i as u64 + 1);
+        }
+        to -= n;
+    }
+    Ok(from)
 }
 
 impl Peg {
@@ -105,16 +120,22 @@ impl Peg {
             .ok_or_else(|| broken("no delay of the detector"))?;
         let data = base + data + 4;
         let row = 2 * spectra as u64;
-        let masses = (file.dim.saturating_sub(data) / row).min(declared as u64) as usize;
+        let mut cut = held < whole;
+        let mut date = [0u8; 8];
+        let mut written = file.dim;
+        if !cut && whole >= end + 8 {
+            file.data.read_at(base + whole - 8, &mut date)?;
+            // a whole run ends with its date: zeros there are the end of a copy that did not arrive
+            if date == [0; 8] {
+                cut = true;
+                written = last_byte(file, data, base + whole)?;
+            }
+        }
+        let masses = (written.saturating_sub(data) / row).min(declared as u64) as usize;
         if masses == 0 {
             return Err(broken("no mass is whole"));
         }
         check_tables(limits, spectra, masses)?;
-        let cut = held < whole;
-        let mut date = [0u8; 8];
-        if !cut && whole >= end + 8 {
-            file.data.read_at(base + whole - 8, &mut date)?;
-        }
         Ok(Peg {
             about: About {
                 interval: 1.0 / rate,

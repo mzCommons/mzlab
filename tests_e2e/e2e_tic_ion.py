@@ -38,6 +38,7 @@ def mouse(pg):
         t = at(pg, TOP); assert t["mz"] > 0 and t["y"] > 0, t
         assert pg.evaluate(SHADE) == 1
         assert pg.evaluate(f"document.querySelector('canvas.tic-ion').offsetHeight==={P}.cv.offsetHeight"), "the shade covers the whole plot from its first drawing"
+        box = pg.evaluate(f"(()=>{{const t={P}.tip;return t.hidden?'':t.innerText}})()"); assert "m/z" not in box, ("the box holds the time alone", box)
         own = pg.evaluate(f"(async()=>{{const p={P},s=p._a.sr[0];return (await J(`api/tic_ion?k=${{s.k}}&rt=${{s.x[{t['i']}]}}&level=1`)).ion.mz}})()")
         assert t["mz"] == own, (t, own)
     steps("the tallest peak: the ion the engine names is shaded", peak)

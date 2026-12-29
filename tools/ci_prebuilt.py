@@ -60,7 +60,7 @@ LANES = {
         # the engine and the small route modules (one mzlab-core)
         _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-raw-wasm",
               "mzlab-filemethod-wasm", "mzlab-spectrum-wasm",
-              "mzlab-search-wasm", "mzlab-peptide-wasm", "mzlab-pepsearch-wasm", "mzlab-pack-wasm"),
+              "mzlab-search-wasm", "mzlab-peptide-wasm", "mzlab-peppanel-wasm", "mzlab-pepsearch-wasm", "mzlab-pack-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
         _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-publink-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm",
               *_finder("interp", "flow_tab", "finder_edge")),

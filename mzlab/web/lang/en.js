@@ -91,6 +91,7 @@
     "og",
     "palette",
     "peaktable",
+    "peptide-panel",
     "peptide-search",
     "peptide",
     "pfas",

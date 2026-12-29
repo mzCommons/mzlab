@@ -41,7 +41,7 @@ try:
         step("a whole file beside it has no notice", whole)
         def broken():
             load(pg, torn, 3); c = chip(pg, "torn")
-            assert c["n"] == 1 and "part" in c["text"] and "damaged" in c["tip"], c
+            assert c["n"] == 1 and "part" in c["text"] and "Damaged scans: 1." in c["tip"], c
         step("one broken spectrum is told as damaged, not as a cut file", broken)
         def growing():
             pg.click("#rmall") if pg.locator("#rmall:visible").count() else pg.evaluate("removeAllFiles()")

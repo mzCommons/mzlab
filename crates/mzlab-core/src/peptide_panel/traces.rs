@@ -1,7 +1,8 @@
-//! Which trace of an SRM run belongs to each transition.
+//! Which trace of an run belongs to each transition.
 
-use super::{Group, Panel, Params, Transition};
+use super::{Channel, Group, Panel, Params, Transition};
 use crate::srm::Trace;
+use crate::target_traces::{RunTraces, Target};
 
 /// For each group, channel and ion, the place of its trace in the run, and whether other traces fit as well.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -53,4 +54,51 @@ pub fn assign(panel: &Panel, run: &[Trace], p: &Params) -> Assigned {
         out.several.push(several);
     }
     out
+}
+
+impl Panel {
+    /// Every transition as a precursor and a product, in the order of the panel: what is looked for in the MS2 scans of a PRM run.
+    pub fn targets(&self) -> Vec<Target> {
+        let of = |c: &Channel| {
+            let precursor = c.mz;
+            let found = c.transitions.iter().flatten();
+            found
+                .map(move |t| Target {
+                    precursor,
+                    product: t.mz,
+                })
+                .collect::<Vec<_>>()
+        };
+        let channels = self.groups.iter().flat_map(|g| &g.channels);
+        channels.flat_map(of).collect()
+    }
+}
+
+/// The traces of a run and the place of each transition among them. Those of a PRM run are in the order of `Panel::targets`.
+pub fn place(panel: &Panel, run: RunTraces, p: &Params) -> (Vec<Trace>, Assigned) {
+    let list = match run {
+        RunTraces::Srm(v) => {
+            let places = assign(panel, &v, p);
+            return (v, places);
+        }
+        RunTraces::Prm(v) => v,
+    };
+    let mut out = Assigned::default();
+    let mut next = 0..list.len();
+    for g in &panel.groups {
+        let mut several = false;
+        let mut one = |t: &Option<Transition>| {
+            t.as_ref()?;
+            let k = next.next()?;
+            let (trace, more) = list.get(k)?;
+            several |= more;
+            (!trace.t.is_empty()).then_some(k)
+        };
+        let traces = (g.channels.iter())
+            .map(|c| c.transitions.iter().map(&mut one).collect())
+            .collect();
+        out.traces.push(traces);
+        out.several.push(several);
+    }
+    (list.into_iter().map(|t| t.0).collect(), out)
 }

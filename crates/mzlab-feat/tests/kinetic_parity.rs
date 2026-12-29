@@ -177,3 +177,55 @@ fn the_grid_of_a_short_series_does_not_change() {
     assert_eq!(grid_for(&[]), grid());
     assert_eq!(grid_for(&[7.0, 7.0]), grid());
 }
+
+#[test]
+fn resampling_winners_match_full_rankings_for_short_and_long_series() {
+    use mzlab_feat::kinetic::SplitMix64;
+    for n in 4..=10 {
+        let times: Vec<_> = (0..n).map(f64::from).collect();
+        let bank = FormBank::new(&times);
+        for values in [
+            vec![0.0; times.len()],
+            times
+                .iter()
+                .map(|&v| if v == 2.0 { f64::NAN } else { v })
+                .collect(),
+        ] {
+            let known: Vec<_> = (0..values.len()).filter(|&i| !values[i].is_nan()).collect();
+            if known.len() < 4 {
+                continue;
+            }
+            let best = bank.fit_cols(&values, &known)[0].form;
+            for mode in [
+                Resample::LeaveOneOut,
+                Resample::Bootstrap {
+                    draws: 32,
+                    seed: 9072,
+                },
+            ] {
+                let mut rng = SplitMix64(9072);
+                let mut expected = [0u32; 4];
+                let draws = match mode {
+                    Resample::LeaveOneOut => known.len(),
+                    Resample::Bootstrap { draws, .. } => draws as usize,
+                };
+                for i in 0..draws {
+                    let cols: Vec<_> = match mode {
+                        Resample::LeaveOneOut => {
+                            known.iter().copied().filter(|&j| j != known[i]).collect()
+                        }
+                        Resample::Bootstrap { .. } => (0..known.len())
+                            .map(|_| known[(rng.next() % known.len() as u64) as usize])
+                            .collect(),
+                    };
+                    expected[bank.fit_cols(&values, &cols)[0].form as usize] += 1;
+                }
+                let got = bank.stability(&values, mode).unwrap();
+                assert_eq!(got.best, best);
+                assert_eq!(got.counts, expected);
+                assert_eq!(got.n as usize, draws);
+                assert_eq!(got.same, expected[best as usize]);
+            }
+        }
+    }
+}

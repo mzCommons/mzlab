@@ -46,6 +46,7 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Known contaminants](tools/contaminants.md): built-in lists and your own CSV suspect lists.
 - [Periodic table](tools/periodic-table.md): exact masses and isotopic abundances.
 - [Peptides](tools/peptide.md): masses, isotopes and fragments of a peptide with its modifications.
+- [Peptide panels](tools/peptide-panel.md): peptides measured in SRM and PRM runs, against labelled standards.
 - [Peptide search](tools/peptide-search.md): the peptides of a FASTA file in the MS2 spectra of a run, with error rates.
 - [Draw molecules](tools/draw.md): the Ketcher editor with formula and mass under each structure and Δm on each arrow.
 - [Flow](start/workspace.md#flow): one table of signals from a series of files, or your own chain of steps.

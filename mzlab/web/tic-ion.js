@@ -2,9 +2,9 @@
 "use strict";
 // Ion under the TIC: passing over a TIC or base peak chromatogram shades, on the same scale, the XIC of the ion that makes the current rise there (api/tic_ion:
 // the engine chooses it, a background ion never is), so the chemist sees what makes that peak and where else the ion is. Where nothing rises, nothing is drawn.
-// With the keys or a finger the shade follows the cursor line; Esc takes it away. Transient like the hover line: an overlay canvas, no redraw of the
+// With the keys (no shortcut as Ctrl+P) or a finger the shade follows the cursor line; Esc takes it away. Transient like the hover line: an overlay canvas, no redraw of the
 // chromatogram. One request in flight, the last wish wins, the last answers and traces are kept.
-// Classic helpers used by name: xicBin, J, nearIdx, E, M, ESP, HR, FRAME, I18N, ecss, fpx.
+// Classic helpers used by name: xicBin, J, nearIdx, E, M, ESP, HR, FRAME, I18N, EXPORTING, ecss, fpx.
 (() => {
   /** @typedef {{ rt: ArrayLike<number>, y: ArrayLike<number> }} Trace */
   /** @typedef {{ s: any, rt: number, i: number, mz: number, args: number[], key: string, a: any, line: boolean, t0: number }} Want */
@@ -59,9 +59,7 @@
       g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
     }
     const text = I18N.t("tic.ion", { v: w.mz.toFixed(HR.isHr(s._f, s._f.lv) ? 4 : 1) }), x = a.X(w.rt);
-    // the box of the pointer covers the plot: the ion is its last line (no div: those are the rows of the files), else it is written beside the line
-    if (!w.line && p.tip && !p.tip.hidden) { p.tip.querySelector(".tic-ion-mz")?.remove(); const b = document.createElement("b"); b.className = "tic-ion-mz"; b.style.display = "block"; b.textContent = text; p.tip.append(b); }
-    else label(g, a, x, text);
+    if (w.line) label(g, a, x, text);      // under the pointer the box holds the time alone (owner, 28 Dec 2026)
     const h = w.line && p.ch; if (h) h.setAttribute("aria-valuetext", `${(h.getAttribute("aria-valuetext") || "").split(", m/z")[0]}, ${text}`);
     p._tion = { mz: w.mz, i: w.i, y: t.y[k] }; done(w);
   }
@@ -110,11 +108,12 @@
   function move(p, rt, py) { keys = false; at(p, rt, py, false); }
   /** the cursor line moved or the panel was drawn again: with the keys or a finger the shade is at the line; with the mouse a shade of the drawing before goes @param {any} p */
   function cursor(p) {
+    if (EXPORTING) return;      // a drawing for the paper or an image: the shade of the screen is decided by the next drawing on screen
     const a = p._a, follow = keys || document.documentElement.classList.contains("ptr-touch");
     if (follow && a && p.cur != null && p.cur >= a.x0 && p.cur <= a.x1) at(p, p.cur, null, true); else if (follow || (want && want.a !== a)) leave(p);
   }
   /** @param {any} p */
   function leave(p) { if (cur === p) { cur = null; want = null; } wipe(p); }
-  document.addEventListener("keydown", e => { keys = true; if (e.key === "Escape" && cur) leave(cur); }, true);
+  document.addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey || e.altKey)) keys = true; if (e.key === "Escape" && cur) leave(cur); }, true);
   /** @type {any} */ (window).TICION = { move, cursor, leave, ms };
 })();

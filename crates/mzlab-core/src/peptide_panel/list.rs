@@ -52,6 +52,15 @@ impl Group {
         (self.channels.len() > 1).then(|| self.channels.len() - 1)
     }
 
+    /// Whether an ion enters the ratio: the quantifiers do, or all when the list names none.
+    pub fn counts(&self, ion: usize) -> bool {
+        let quantifier = |i: usize| {
+            let of = |c: &Channel| c.transitions[i].as_ref().is_some_and(|t| t.quantifier);
+            self.channels.iter().any(of)
+        };
+        quantifier(ion) || !(0..self.ions.len()).any(quantifier)
+    }
+
     /// The times a peak may have its top at.
     pub fn times(&self) -> (f64, f64) {
         match (self.rt, self.window) {

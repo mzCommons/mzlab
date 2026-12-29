@@ -1,5 +1,5 @@
 //! The last session (`last-session.json` of the data folder): the paths the app held when a new run started, in the order they were registered. The start page shows
-//! «Reopen last session (N files)» from it. Pure rules and a small file, no window system. The work of that run (integrations, notes, panels, drawing) waits in the same file
+//! «Reopen last session» with the names of the files from it. Pure rules and a small file, no window system. The work of that run (integrations, notes, panels, drawing) waits in the same file
 //! (`session_work.rs`). Never a path for the page.
 
 use serde::{Deserialize, Serialize};
@@ -15,10 +15,11 @@ pub struct Last {
     pub paths: Vec<PathBuf>,
 }
 
-/// What the page sees: how many files are on the disk and the names of those that are gone.
+/// What the page sees: how many files are on the disk, their names in order and the names of those that are gone.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct View {
     pub n: usize,
+    pub names: Vec<String>,
     pub missing: Vec<String>,
 }
 
@@ -88,11 +89,17 @@ impl Last {
         Ok(())
     }
 
-    /// The count of files still on the disk and the names of the missing ones, for the button.
+    /// The files still on the disk and the names of the missing ones, for the start page. A `.wiff.scan` beside its `.wiff` is one file with it.
     pub fn view(&self, exists: &dyn Fn(&Path) -> bool) -> View {
         let (here, gone): (Vec<_>, Vec<_>) = self.paths.iter().partition(|p| exists(p));
+        let names: Vec<String> = here
+            .iter()
+            .filter(|p| !is_scan_of(p, &here))
+            .map(|p| last_name(p))
+            .collect();
         View {
-            n: here.len(),
+            n: names.len(),
+            names,
             missing: gone.iter().map(|p| last_name(p)).collect(),
         }
     }
@@ -101,6 +108,13 @@ impl Last {
     pub fn present(&self, exists: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
         self.paths.iter().filter(|p| exists(p)).cloned().collect()
     }
+}
+
+/// Whether `p` is the `.scan` half of a file that is in the list too (`x.wiff.scan` beside `x.wiff`).
+fn is_scan_of(p: &Path, all: &[&PathBuf]) -> bool {
+    p.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("scan"))
+        && all.iter().any(|q| **q == p.with_extension(""))
 }
 
 /// Written whole or not at all, and on the disk when it returns: the store is emptied right after, and a power cut must not find both empty.

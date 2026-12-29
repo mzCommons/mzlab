@@ -67,7 +67,7 @@ mzlab-cli search peptides FILE --fasta F ...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--fasta` | string |  |
+| `--fasta` | string | proteins |
 | `--set` | set | NAME=VALUE |
 | `--threads` | int | threads |
 | `--sample` | string | ids: 1,3,5 or 2-4 |

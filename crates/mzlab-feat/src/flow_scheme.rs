@@ -245,7 +245,7 @@ pub fn scheme(
     }
     let interp = Rows::open(&mut Slice(tp), tp.len() as u64)?
         .ok_or_else(|| Error::new("error.rete.noInterp"))?;
-    let rules = Rules::parse(rules)?;
+    let rules = Rules::parse_for(rules, interp.meta())?;
     let react = Reactions::new(&rules, structure.map(groups_of).transpose()?);
     let levels: HashMap<String, String> = levels
         .map(crate::flow_trend::levels_of)

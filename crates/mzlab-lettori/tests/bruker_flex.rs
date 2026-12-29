@@ -145,6 +145,30 @@ fn a_damaged_spectrum_is_counted_and_the_others_are_read() {
     assert_eq!(e.key, "err.file.brukerDamaged");
 }
 
+/// The end of a `fid` is zeros, as in a copy that did not arrive: the counts that are there stay and the spectrum is counted. The digitizer writes its noise
+/// up to the last count, so a whole `fid` with noise is told apart; one without noise has long rows of zeros anywhere and says nothing.
+#[test]
+fn a_fid_whose_end_is_blank_is_counted() {
+    let read = |counts: Vec<i32>| {
+        let mut shots = common_flex::plate();
+        let n = shots.len();
+        shots[0].counts = counts;
+        let mut l = open(&common_flex::sample("x", &shots));
+        assert_eq!(l.index(0).unwrap().len(), n);
+        l.losses(0).unwrap().lost()
+    };
+    let noisy: Vec<i32> = (0..3000).map(|i| i % 7).collect();
+    assert_eq!(read(noisy.clone()), 0);
+    for from in [0, 1000, 2700] {
+        let mut blank = noisy.clone();
+        blank[from..].fill(0);
+        assert_eq!(read(blank), 1, "{from}");
+    }
+    let mut quiet = vec![0; 3000];
+    (quiet[100], quiet[900]) = (50, 70);
+    assert_eq!(read(quiet), 0);
+}
+
 #[test]
 fn a_spectrum_without_its_fid_or_with_cut_parameters_is_counted() {
     let at = |m: &Members, n: &str| m.iter().position(|x| x.0 == n).unwrap();

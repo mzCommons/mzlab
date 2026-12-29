@@ -2583,6 +2583,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-peppanel-wasm"
+version = "1.4.1"
+dependencies = [
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-pepsearch-wasm"
 version = "1.4.1"
 dependencies = [

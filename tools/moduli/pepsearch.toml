@@ -1,6 +1,6 @@
 uscita = "wasm-feat/pepsearch"
 pacchetto = "mzlab-pepsearch-wasm"
-chiavi = { pepsearch = 41 }
+chiavi = { pepsearch = 42 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 483328

@@ -46,6 +46,13 @@ const PLACES: usize = 48;
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
+const EMPTY: &str = "in a continuous image a pixel of zeros is an empty one (a processed one is told, open_imzml.rs)";
+const NO_END: &str =
+    "cut right after a spectrum with all its points: some programs never write the end of a block";
+const QUIET: &str = "the invented counts have no noise, so zeros at the end are like the others (told in bruker_flex.rs, with noise)";
+const PLAIN: &str = "the invented frames are stored as they are; the packed ones of an instrument do not unpack from zeros, and are told";
+const COUNTS: &str = "counts of zero at the end are values too";
+const BY_HAND: &str = "a text the user writes: a number cut short is another number";
 const OFF: &str = "zeros at the end of a trace are values too: whole runs have them after the detector goes off, or in a transition with no ions";
 /// The damage is seen where most of nine scans keep the total that their record states (`agilent/points_check.rs`): these runs have two.
 const FEW_SCANS: &str = "too few scans to know that the points add up to the total";
@@ -55,32 +62,29 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "MSPeak.bin", "blank", FEW_SCANS),
     ("agilent", "MSProfile.bin", "blank", FEW_SCANS),
     ("andi", "cdf", "blank", OFF),
-    ("axima", "cal", "blank", OPEN),
-    ("bruker", "analysis.tdf_bin", "blank", OPEN),
-    ("bruker", "analysis.tsf_bin", "blank", OPEN),
-    ("brukerflex", "fid", "blank", OPEN),
+    ("bruker", "analysis.tdf_bin", "blank", PLAIN),
+    ("bruker", "analysis.tsf_bin", "blank", PLAIN),
+    ("brukerflex", "fid", "blank", QUIET),
     ("exchange", "dta", "cut", NO_COUNT),
-    ("exchange", "mea", "blank", OPEN),
+    ("exchange", "mea", "blank", COUNTS),
     ("exchange", "mgf", "cut", NO_COUNT),
     ("exchange", "ms1", "cut", NO_COUNT),
     ("exchange", "ms2", "cut", NO_COUNT),
     ("exchange", "pkl", "cut", NO_COUNT),
-    ("exchange", "spc", "blank", OPEN),
+    ("exchange", "spc", "blank", COUNTS),
     ("exchange", "txt", "cut", NO_COUNT),
     ("exchange", "xy", "cut", NO_COUNT),
-    ("fastflight", "fft", "blank", OPEN),
-    ("fastflight", "mzcal", "cut", OPEN),
-    ("imzml", "ibd", "blank", OPEN),
+    ("fastflight", "fft", "blank", COUNTS),
+    ("fastflight", "mzcal", "cut", BY_HAND),
+    ("imzml", "ibd", "blank", EMPTY),
     ("iontof", "ita", "blank", OPEN),
     ("iontof", "ita", "cut", OPEN),
     ("iontof", "itm", "blank", OPEN),
     ("iontof", "itm", "cut", OPEN),
     ("iontof", "itmx", "blank", OPEN),
     ("iontof", "itmx", "cut", OPEN),
-    ("jcamp", "jdx", "blank", OPEN),
-    ("jcamp", "jdx", "cut", OPEN),
-    ("leco", "peg", "blank", OPEN),
-    ("leco", "smp", "blank", OPEN),
+    ("jcamp", "jdx", "blank", NO_END),
+    ("jcamp", "jdx", "cut", NO_END),
     ("rare", "bin", "blank", OPEN),
     ("rare", "epos", "blank", OPEN),
     ("rare", "im", "blank", OPEN),

@@ -58,12 +58,7 @@ pub(super) fn areas(ions: &[Option<Measured>]) -> Vec<Option<f64>> {
 
 /// Compares each transition with the reference: the scale between the two is the median over the transitions found in both, which one interference
 /// among three or more does not move.
-pub(super) fn judge(
-    ions: &mut [Option<Measured>],
-    reference: &[Option<f64>],
-    noise: &[f64],
-    p: &Params,
-) {
+pub(super) fn judge(ions: &mut [Option<Measured>], reference: &[Option<f64>], p: &Params) {
     let scales: Vec<Option<f64>> = (ions.iter().zip(reference))
         .map(|(m, r)| Some(found(m)? / (*r)?))
         .collect();
@@ -96,7 +91,7 @@ pub(super) fn judge(
             (m.state, reference.get(i).copied().flatten(), tall)
         {
             let expected = r * middle * tall;
-            if noise.get(i).is_some_and(|s| expected > 2.0 * p.min_sn * s) {
+            if expected > 2.0 * p.min_sn * m.noise {
                 m.flags.push(IonFlag::Missing);
             }
         }

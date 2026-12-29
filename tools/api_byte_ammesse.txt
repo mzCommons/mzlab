@@ -69,3 +69,5 @@ mzlab-feat-wasm/run_methods.rs::flow_methods_sheet
 mzlab-publink-wasm/lib.rs::tail
 # one file of quant.targets: a row of numbers for each target (a few MB), handed once to the job that joins the files
 mzlab-feat-wasm/run_quant.rs::flow_quant_targets_pass
+# the traces of a peptide panel in one run: a few hundred points for each transition of the list, handed once to the module that measures them
+mzlab-wasm/items.rs::target_traces

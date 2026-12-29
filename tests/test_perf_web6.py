@@ -3,6 +3,7 @@ compared with the definition it replaced (the old code is written here as the re
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,10 @@ def cut(name, start, end):
 
 
 def run(code, data=None):
-    out = subprocess.run(["node", "-e", code], input=json.dumps(data or {}), capture_output=True, text=True, encoding="utf-8", check=True)
+    with tempfile.TemporaryDirectory() as d:      # by file: a whole module is over the command line of Windows (32767 characters)
+        src = Path(d) / "code.cjs"
+        src.write_text(code, encoding="utf-8")
+        out = subprocess.run(["node", str(src)], input=json.dumps(data or {}), capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(out.stdout)
 
 

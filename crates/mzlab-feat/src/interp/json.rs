@@ -289,9 +289,11 @@ pub fn meta_json(out: &Output, parent: &Parent) -> String {
         .int(VERSION)
         .raw(",\"parent\":{\"ion_formula\":")
         .str(&mzlab_core::elements::fmt(&parent.ion));
-    o.raw(",\"mz\":")
-        .num(round(parent.mz, 5))
-        .raw("},\"params\":{\"select_ppm\":")
+    o.raw(",\"mz\":").num(round(parent.mz, 5));
+    if !parent.profile.is_empty() {
+        o.raw(",\"profile\":").str(&parent.profile);
+    }
+    o.raw("},\"params\":{\"select_ppm\":")
         .num(out.link.select_ppm);
     o.raw(",\"purity_min\":")
         .num(out.link.purity_min)

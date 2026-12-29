@@ -68,6 +68,8 @@ pub(crate) mod ms2_annotate_cmd;
 pub(crate) mod ms2_checks_cmd;
 #[path = "ms2_link_cmd.rs"]
 pub(crate) mod ms2_link_cmd;
+#[path = "panel_cmd.rs"]
+pub(crate) mod panel_cmd;
 #[path = "peak_area_cmd.rs"]
 pub(crate) mod peak_area_cmd;
 #[path = "peak_candidates_cmd.rs"]

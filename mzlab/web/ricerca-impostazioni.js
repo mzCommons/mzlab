@@ -12,7 +12,7 @@ const RICSET = (() => {
   const defs = [
     { id: "theme", name: "settings.theme", kind: "choice", get: () => UIP.theme, vals: [["auto", "settings.theme.auto"], ["light", "settings.theme.light"], ["dark", "settings.theme.dark"]],
       set: v => { uipDo(() => { UIP.theme = v; }); uipSave(); TEMASOFT.run(uipApply); } },
-    { id: "tone", name: "settings.tone", kind: "choice", get: () => UIP.tone, vals: [["day", "settings.tone.day"], ["paper", "settings.tone.paper"], ["sage", "settings.tone.sage"], ["lavender", "settings.tone.lavender"], ["slate", "settings.tone.slate"], ["graphite", "settings.tone.graphite"], ["sky", "settings.tone.sky"]],
+    { id: "tone", name: "settings.tone", kind: "choice", get: () => UIP.tone, vals: UIP_TONES.map(t => [t, `settings.tone.${t}`]),
       set: v => { uipDo(() => { UIP.tone = v; }); uipSave(); TEMASOFT.run(uipApply); } },
     { id: "font", name: "settings.font.label", kind: "choice", get: () => QA11Y.read().font || "", vals: [["", "settings.font.default"], ["atkinson", "settings.font.atkinson"], ["dyslexic", "settings.font.dyslexic"]], set: v => a11y("font", v) },
     { id: "size", name: "settings.size.label", kind: "choice", get: () => QA11Y.read().size || "", vals: [["sm", "settings.size.sm"], ["", "settings.size.default"], ["lg", "settings.size.lg"], ["xl", "settings.size.xl"]], set: v => a11y("size", v) },
