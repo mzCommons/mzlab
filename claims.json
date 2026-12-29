@@ -74,20 +74,6 @@
     ],
     "seen": 1798536283
   },
-  "TP-GEN2": {
-    "branch": "codex/metabolism-gen2-9435",
-    "checkout": "fb2a231e0d704b89939ed330d4314f25",
-    "created": 1798535849,
-    "expires": 1798550249,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_profile_tests.rs",
-      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
-      "crates/mzlab-core/src/flow/auto_tp.rs"
-    ],
-    "seen": 1798535849
-  },
   "TP-REACTIONS-DEGRADATION": {
     "branch": "claude/project-thread-aprfq5",
     "checkout": "791c0878dc3543b9ac5ed6084398c672",
