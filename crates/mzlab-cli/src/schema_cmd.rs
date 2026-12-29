@@ -144,6 +144,7 @@ embed!(
     "lib-find-1.json",
     "lib-manifest-1.json",
     "libmatch-1.json",
+    "libmatch-coisolation-1.json",
     "link-1.json",
     "liste-1.json",
     "llm-conv-1.json",
