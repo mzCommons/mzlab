@@ -1,18 +1,4 @@
 {
-  "DIALOG-IME-9089": {
-    "branch": "codex/dialog-ime-9089",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798512572,
-    "expires": 1798526972,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/combobox.js",
-      "mzlab/web/explore.js",
-      "tests_e2e/e2e_combobox.py"
-    ],
-    "seen": 1798512572
-  },
   "DRAW-POLYMER-ENDS": {
     "branch": "claude/draw-steps-arrow-1798512133",
     "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
