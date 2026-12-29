@@ -64,5 +64,18 @@
       "mzlab/web/tpmine-loader.js"
     ],
     "seen": 1798564033
+  },
+  "ISO-REPLACE-9420": {
+    "branch": "codex/isotope-replace-9420",
+    "created": 1798564816,
+    "expires": 1798579216,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/hr.js",
+      "mzlab/web/picchi.js",
+      "tests_e2e/e2e_hr_isotopi.py"
+    ],
+    "seen": 1798564816
   }
 }
