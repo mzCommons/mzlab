@@ -91,6 +91,21 @@
     ],
     "seen": 1798505884
   },
+  "LIPID-RIVALS-8938": {
+    "branch": "codex/flow-lipid-rivals-8938",
+    "created": 1798506276,
+    "expires": 1798520676,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-feat/src/flow_level/identity.rs",
+      "crates/mzlab-feat/src/flow_level/mod.rs",
+      "mzlab/web/livelli.js",
+      "tests/lipid_rivals.json",
+      "tests/test_livelli.py"
+    ],
+    "seen": 1798506276
+  },
   "TP-POLYMER-PARENT": {
     "branch": "claude/tp-polymer-parent-9298",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
