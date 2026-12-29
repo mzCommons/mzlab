@@ -1,5 +1,5 @@
 """Draw: the open end of a chain (a dashed bond that ends on a bare C or "*") has no label on the canvas, in the SVG and in the PNG, is "*" in the SMILES and the MOL, gives no formula of a
-closed molecule, and the .ket keeps the drawing as it was. Needs only the built site. Run from the repo root: python3 tests_e2e/e2e_draw_open_ends.py"""
+closed molecule, and the .ket keeps the drawing as it was. Needs the site with the drawing engine .wasm (wasm-feat/molkit). Run from the repo root: python3 tests_e2e/e2e_draw_open_ends.py"""
 # covers: mzlab/web/disegno-open-ends.js, mzlab/web/disegno-indigo.js, mzlab/web/disegno-molfile.js, mzlab/web/disegno-etichette.js, mzlab/web/draw.js
 import json, re, sys, tempfile
 from pathlib import Path
