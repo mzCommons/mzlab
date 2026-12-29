@@ -15,7 +15,7 @@ pub(crate) const USAGE: &str = "mzlab-cli flow preview KIND FILES   preview";
 
 const HELP: &str = "mzlab-cli flow preview: what the Preview box of the Flow page shows before Start, as JSON (flowpreview/1). Numbers only, no verdict.
 
-usage: mzlab-cli flow preview KIND FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--json] [--out PATH]
+usage: mzlab-cli flow preview KIND FILE... [--mz M] [--ppm P | --da D] [--win MIN] [--out PATH]
 
   KIND     signal   the total signal of the MS1 scans of each file (counts)
            parent   with --mz: the height of the ion in each file, near the time of its strongest point (`rt`)
@@ -25,7 +25,6 @@ usage: mzlab-cli flow preview KIND FILE... [--mz M] [--ppm P | --da D] [--win MI
   --mz M   the m/z of the parent (kind parent)
   --ppm P  half width of its window in ppm; --da D the same in Da. Without them each file decides: 5 ppm at high resolution, 0.5 Da at unit resolution
   --win    minutes either side of the time of the parent, default 0.3
-  --json   accepted: the answer is always JSON
   --out    write there instead of the standard output
 
 A file without MS1 scans has no answer: exit 1. Cells are 0.05 min by 5 ppm (1 Da at unit resolution); a change needs 10 times the noise floor and 10 times the other file.
