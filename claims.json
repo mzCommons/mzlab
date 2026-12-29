@@ -202,6 +202,22 @@
     ],
     "seen": 1798549579
   },
+  "UI-ROW-REMOVE": {
+    "branch": "claude/project-thread-d1ng6a",
+    "created": 1798551927,
+    "expires": 1798580727,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "mzlab/web/upload-rows.js",
+      "tests_e2e/e2e_togli_caricamento.py"
+    ],
+    "seen": 1798551927
+  },
   "sample-numeric-9063": {
     "branch": "codex/sample-numeric-9063",
     "checkout": "11116ba6b867446d8a15e14c69a90525",
