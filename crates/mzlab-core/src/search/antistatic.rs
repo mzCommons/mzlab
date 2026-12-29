@@ -69,66 +69,64 @@ pub(super) fn candidates(observed: f64, tolerance: f64, hits: &mut Vec<Hit>) {
 }
 
 #[cfg(test)]
-mod tests {
+fn lookup(formula: &str, settings: &str) -> Vec<crate::json::Value> {
     use crate::elements::{mass, ELECTRON};
     use crate::formula_any::parse_formula_any;
-    use crate::json::{parse, Value};
+    use crate::json::parse;
     use crate::search::match_number;
+    let ion = mass(&parse_formula_any(&format!("{formula}H")).unwrap()) - ELECTRON;
+    let req = format!(r#"{{"x":{ion},"hr":true,"tol_ppm":1{settings}}}"#);
+    let answer = match_number(&req).unwrap();
+    let data = parse(answer.as_bytes()).unwrap();
+    data.get("hits")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter(|h| h.get("kind").unwrap().str() == Some("contaminant"))
+        .cloned()
+        .collect()
+}
 
-    fn lookup(formula: &str, settings: &str) -> Vec<Value> {
-        let ion = mass(&parse_formula_any(&format!("{formula}H")).unwrap()) - ELECTRON;
-        let req = format!(r#"{{"x":{ion},"hr":true,"tol_ppm":1{settings}}}"#);
-        let answer = match_number(&req).unwrap();
-        let data = parse(answer.as_bytes()).unwrap();
-        data.get("hits")
-            .unwrap()
-            .arr()
-            .iter()
-            .filter(|h| h.get("kind").unwrap().str() == Some("contaminant"))
-            .cloned()
-            .collect()
-    }
-
-    #[test]
-    fn all_homologues_are_mass_candidates_only() {
-        for chain in 8..=18 {
-            for units in 2..=4 {
-                let formula = format!(
-                    "C{}H{}NO{units}",
-                    chain + 2 * units,
-                    2 * chain + 3 + 4 * units
-                );
-                let hits = lookup(&formula, r#","pol":"+""#);
-                assert_eq!(hits.len(), 1);
-                let hit = &hits[0];
-                let field = |key| hit.get(key).and_then(Value::str);
-                assert_eq!(field("formula"), Some(formula.as_str()));
-                assert_eq!(field("evidence"), Some("mass compatibility only"));
-                assert_eq!(
-                    field("family_source"),
-                    Some("https://doi.org/10.3390/polym15122656")
-                );
-                match (chain, units) {
-                    (12, 2) => assert_eq!(field("cas"), Some("1541-67-9")),
-                    (18, 2) => assert_eq!(field("cas"), Some("10213-78-2")),
-                    _ => {
-                        assert!(hit.get("cas").is_none());
-                        assert_eq!(hit.get("predicted").and_then(Value::bool), Some(true));
-                    }
+#[test]
+fn all_homologues_are_mass_candidates_only() {
+    use crate::json::Value;
+    for chain in 8..=18 {
+        for units in 2..=4 {
+            let formula = format!(
+                "C{}H{}NO{units}",
+                chain + 2 * units,
+                2 * chain + 3 + 4 * units
+            );
+            let hits = lookup(&formula, r#","pol":"+""#);
+            assert_eq!(hits.len(), 1);
+            let hit = &hits[0];
+            let field = |key| hit.get(key).and_then(Value::str);
+            assert_eq!(field("formula"), Some(formula.as_str()));
+            assert_eq!(field("evidence"), Some("mass compatibility only"));
+            assert_eq!(
+                field("family_source"),
+                Some("https://doi.org/10.3390/polym15122656")
+            );
+            match (chain, units) {
+                (12, 2) => assert_eq!(field("cas"), Some("1541-67-9")),
+                (18, 2) => assert_eq!(field("cas"), Some("10213-78-2")),
+                _ => {
+                    assert!(hit.get("cas").is_none());
+                    assert_eq!(hit.get("predicted").and_then(Value::bool), Some(true));
                 }
             }
         }
     }
+}
 
-    #[test]
-    fn respect_polarity_charge_and_explicit_tables() {
-        for settings in [
-            r#","pol":"-""#,
-            r#","z":2"#,
-            r#","z":0"#,
-            r#","losses":[],"adducts":[],"contam":[]"#,
-        ] {
-            assert!(lookup("C16H35NO2", settings).is_empty());
-        }
+#[test]
+fn respect_polarity_charge_and_explicit_tables() {
+    for settings in [
+        r#","pol":"-""#,
+        r#","z":2"#,
+        r#","z":0"#,
+        r#","losses":[],"adducts":[],"contam":[]"#,
+    ] {
+        assert!(lookup("C16H35NO2", settings).is_empty());
     }
 }
