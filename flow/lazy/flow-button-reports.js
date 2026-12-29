@@ -336,19 +336,19 @@
   }
 
   // ---- the choice: each report is the question it answers. The ones the run can answer come first; the others say what they need and where to give it.
-  // What is missing comes from the engine (`missing` of flow-reports/1). Any report can be run all the same.
-  const ask = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.ask.${key}`, params);
+  // What is missing comes from the engine (`missing` of flow-reports/1). A report with part of its data can still run.
   /** the needs a column of the sample table gives; the others come with the report inputs (JSON) */
   const TABLE = ["blank", "order", "sample", "qc", "pair", "group", "campaign", "aliquot"];
   /** what a report takes only from its inputs: without it the engine has nothing to compare and does not say so */
   const GIVEN = /** @type {Record<string, string>} */ ({ follow_up: "candidates", occurrence: "targets", mixtures: "targets", campaigns: "targets", agreement: "targets" });
+  const ask = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.ask.${key}`, params);
 
   /** @param {string[]} names @param {Set<string>} selected the reports to run @param {{ searched: boolean, add: (() => void) | null }} o `searched`: the run searched a library, which another one can replace; `add` opens the file of the report inputs, null before the run */
   U.reportChoice = (names, selected, { searched, add }) => {
     style();
     const box = node("div"), grid = node("div"), lists = node("div"), title = node("h4", ask("all")), first = node("div"), more = node("details"), count = node("summary"), rest = node("div"), one = node("aside");
     const wait = node("p", I18N.t("flow.report.loading")), side = () => { const row = rows.get(shown)?.label; if (row && box.clientWidth <= 640) row.after(one); else grid.append(one); };
-    const rows = /** @type {Map<string, { label: HTMLElement, note: HTMLElement }>} */ (new Map());
+    const rows = /** @type {Map<string, { label: HTMLElement, note: HTMLElement, tick: HTMLInputElement }>} */ (new Map());
     /** what each report still needs, null before the engine answers @type {Map<string, string[]> | null} */ let needs = null;
     let shown = "";
     box.className = "flow-asks";
@@ -384,12 +384,14 @@
       label.className = "flow-check flow-ask";
       tick.type = "checkbox";
       tick.checked = selected.has(id);
+      // grey, but the keyboard still reaches it and reads what to add; a report chosen before the run can be taken away
+      tick.onclick = e => { if (tick.checked && tick.getAttribute("aria-disabled") === "true") e.preventDefault(); };
       tick.onchange = () => { if (tick.checked) selected.add(id); else selected.delete(id); };
       label.onclick = () => { if (shown !== id) detail(id); };
       tick.onfocus = () => { if (shown !== id && tick.matches(":focus-visible")) detail(id); };      // the keyboard: with a pointer the rows would move between press and release
       words.append(node("strong", ask(id)), note);
       label.append(tick, words);
-      rows.set(id, { label, note });
+      rows.set(id, { label, note, tick });
       first.append(label);
     }
     detail([...selected][0] || names[0]);
@@ -397,13 +399,13 @@
       box,
       /** @param {any[]} nodes of flow-reports/1: every report with what it misses @param {boolean} given the user chose a file of report inputs */
       show(nodes, given) {
-        needs = new Map(names.map(id => {
-          const missing = nodes.find(n => n.id === id)?.missing || [];
-          return [id, id === "libraries" ? (searched ? [] : ["search"]) : [...missing, ...(GIVEN[id] && !given ? [GIVEN[id]] : [])]];
-        }));
+        needs = wanted(names, nodes, searched, given);
         const at = /** @type {HTMLElement | null} */ (document.activeElement), free = names.filter(id => !needs?.get(id)?.length);
         for (const id of names) {
-          const { label, note } = /** @type {any} */ (rows.get(id)), wants = needs.get(id) || [];
+          const { label, note, tick } = /** @type {any} */ (rows.get(id)), wants = needs.get(id) || [];
+          const off = cannot(id, wants, nodes);
+          tick.setAttribute("aria-disabled", String(off));
+          label.classList.toggle("off", off);
           note.textContent = I18N.t("flow.report." + id) + (wants.length ? ". " + ask("needs", { list: wants.map(n => ask("need." + n)).join(", ") }) : "");
           (wants.length ? rest : first).append(label);
         }
@@ -419,6 +421,17 @@
     };
   };
 
+  /** What each report still needs: the word of the engine, and what it does not know. @param {string[]} names @param {any[]} nodes @param {boolean} searched @param {boolean} given @returns {Map<string, string[]>} */
+  function wanted(names, nodes, searched, given) {
+    return new Map(names.map(id => {
+      const missing = nodes.find(n => n.id === id)?.missing || [];
+      return [id, id === "libraries" ? (searched ? [] : ["search"]) : [...missing, ...(GIVEN[id] && !given ? [GIVEN[id]] : [])]];
+    }));
+  }
+  /** Whether a report has nothing to work on: `unavailable` for the engine. One with part of its data can run. @param {string} id @param {string[]} wants @param {any[]} nodes */
+  function cannot(id, wants, nodes) {
+    return wants.length > 0 && (nodes.find(n => n.id === id)?.status === "unavailable" || wants.some(n => n === "search" || n === GIVEN[id]));
+  }
   function style() {
     if (document.getElementById("flow-asks-css")) return;
     const s = document.createElement("style");
@@ -430,6 +443,8 @@
 #flow-review .flow-asks .flow-ask{padding:.5rem .6rem;border-bottom:1px solid var(--line);cursor:pointer}
 #flow-review .flow-asks .flow-ask.on{background:var(--tint);box-shadow:inset 3px 0 0 var(--accent)}
 .flow-ask>span{display:grid;gap:.15rem}
+.flow-ask.off :is(input,strong){opacity:var(--off)}
+#flow-review .flow-ask.off input{cursor:not-allowed}
 #flow-review .flow-ask small{margin:0;padding:0;color:var(--muted);font-size:.875rem}
 .flow-asks aside{border-inline-start:1px solid var(--line);padding-inline-start:1.5rem;position:sticky;top:4rem}
 .flow-asks aside li{margin:.35rem 0}

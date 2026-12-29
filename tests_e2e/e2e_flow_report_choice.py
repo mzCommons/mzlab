@@ -40,7 +40,7 @@ try:
         expect(side).to_contain_text("Mark the reference blank")
         expect(side.get_by_role("button", name="Sample table")).to_be_visible()
 
-        # the candidates come with the report inputs: the engine reads them again, and only the sample IDs are left. The report runs all the same
+        # the candidates come with the report inputs: the engine reads them again, and only the sample IDs are left.
         follow = asks.get_by_label("Follow-up")
         follow.focus()
         review.get_by_text("Files in JSON", exact=True).click()
@@ -50,7 +50,9 @@ try:
         chooser.value.set_files({"name": "inputs.json", "mimeType": "application/json", "buffer": json.dumps(inputs).encode()})
         expect(more).not_to_contain_text("candidate injections")
         expect(more).to_contain_text("Follow-up. Needs sample IDs")
-        follow.check()
+        follow.press(" ")
+        expect(follow).not_to_be_checked()      # grey: without sample IDs the engine has nothing to rank
+        blank.check()                           # one input of two: it runs with what there is
         review.get_by_role("button", name="Run selected reports").click()
         expect(review.get_by_text("Report run complete", exact=True)).to_be_visible(timeout=60000)
 
