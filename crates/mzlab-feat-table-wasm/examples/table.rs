@@ -78,10 +78,6 @@ fn main() {
         .expect("series qc"),
     );
     put(
-        "row_evidence.json",
-        core::row_evidence_json(&mut r(), size, &samples, EVIDENCE).expect("row evidence"),
-    );
-    put(
         "plausible.json",
         core::plausible_json(&mut r(), size, "").expect("plausible"),
     );
@@ -106,6 +102,11 @@ fn main() {
     if std::env::var("MZLAB_TABLES_ONLY").is_ok() {
         return;
     }
+    // it asks for rows 1 and 3 of the series, which the small table does not have
+    put(
+        "row_evidence.json",
+        core::row_evidence_json(&mut r(), size, &samples, EVIDENCE).expect("row evidence"),
+    );
     index_files(&a, (&table, &samples, &spec), (&sha, pol), &put);
 }
 

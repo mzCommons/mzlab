@@ -316,6 +316,7 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
         || has("--id")
         || name.starts_with("sample ")
         || name.starts_with("dad ")
+        || name.starts_with("raw ")
         || name.starts_with("msn graph")
     {
         v.push(5);
