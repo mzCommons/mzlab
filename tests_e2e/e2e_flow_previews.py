@@ -91,6 +91,7 @@ with sync_playwright() as pw:
       u.traces.read = async (F,o,r) => {
         if (r.proposal.net) reads++;
         if (r.id === 3) throw Error('load');
+        if (r.id === 6) return {away:['missing']};
         return {doc:{ms2:{own:false}}};
       };
       const rows = ['−H2','−H2 +O','−CH2 +O','—','+O','+O','−H2'].map((net,id) => ({
@@ -115,7 +116,11 @@ with sync_playwright() as pw:
     expect(cells.nth(6).locator("button")).to_have_text("−H2")
     assert page.evaluate("reads") == 5
     page.evaluate("redraw()")
-    cells.first.locator("button").press("Enter")
+    cached = cells.first.locator("button")
+    expect(cached).to_have_text("−H2")
+    expect(cached).to_have_attribute("title", "flow.preview.missingFiles")
+    assert "flow.preview.missingFiles" in (cached.get_attribute("aria-label") or "")
+    cached.press("Enter")
     assert page.evaluate("opened") == 6
     assert page.evaluate("reads") == 5
     expect(cells.locator("svg")).to_have_count(0)
