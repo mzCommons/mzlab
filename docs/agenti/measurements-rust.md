@@ -180,6 +180,13 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 
 The quantitation steps (QUANT-STEPS-ONCE), 10 HR DDA files and tens of thousands of targets, `cli` profile, 4 vCPU, each step alone: `quant.targets` 26 → 11.5 s (targets with the same trace share its peaks, no sort to refuse the quantum), `quant.kinetics` 5.4 → 3.2 s (point rows written without a tree). Same bytes. Tried without gain: `solve_band` with rolling rows (its time is the divisions).
 
+## Kinetic fit by blocks of four rows (FLOW-STUDY-REUSE)
+`FormBank` fit and resampling (`mzlab-feat`), 100 synthetic profiles of eight points (a few with a missing point, four shapes), 32 bootstrap draws, seed 9072, `release` profile, 4 vCPU, 5 alternated runs of 40 repeats, median. Before = `main` eab3e025. Fit of the 100 profiles 2284 → 1374 µs (−40 %), fit and 32 draws of each 73.1 → 51.8 ms (−29 %). Same bits: a hash of every form, rate, scale and sum of squares is equal, and a test compares the blocks with one row at a time on random banks.
+The search over the bank is bound by the chain of a row (eight dependent sums, then divisions), not by the number of operations. Four rows now run side by side, each sum in the same order as before, and the scale is solved for the winning row of a group only. Taking the scale out of the loop alone gave no gain. Not measured: the browser (WebAssembly, no SIMD in the build), where the same four chains should help too.
+
+## Cache invalidation (FLOW-STUDY-REUSE)
+`flow_cache_invalid_tests.rs` runs the cache on a synthetic kinetic series (areas of the parent, then the kinetics), one kind of change at a time, and reads `probe_plan` before each run. A role of the sample table: areas reused, kinetics run. Choice of the parent (targets file): both run. The file of the UV links: areas reused, kinetics run. A parameter of the kinetics: areas reused. A raw file: both run. The cache keeps the last entry of a step, so going back to an earlier input runs the steps again, to the same bytes.
+
 ## Checksums of the index cache (INDEX-SUM-FAST)
 `file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
 
