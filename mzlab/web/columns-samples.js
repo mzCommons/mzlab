@@ -287,15 +287,30 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     if (orderCol()) orderCol().refresh();
     else if (ST.files.length > 1 || window.SEQUENCES?.held.size) loadScript("m:columns-order.js").then(redraw);
     if (window.CMATCH) CMATCH.paint();
-    el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
+    el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x, index) => {
+      let /** @type {HTMLDivElement | undefined} */ error;
       x.onchange = () => {
         const c = def(x.dataset.xk);
         let v = x.value.trim();
         if (c && c.type === "number" && v !== "") {
           const num = Number(v.replace(",", "."));
-          if (!Number.isFinite(num)) { x.setAttribute("aria-invalid", "true"); x.title = t("load.cols.bad"); return; }
+          if (!Number.isFinite(num)) {
+            if (error) return;
+            error = document.createElement("div");
+            error.id = "sample-column-error-" + index;
+            error.setAttribute("role", "alert");
+            error.textContent = t("load.cols.bad");
+            x.after(error);
+            x.setAttribute("aria-describedby", error.id);
+            x.setAttribute("aria-invalid", "true");
+            x.title = error.textContent;
+            return;
+          }
           v = num;
         }
+        error?.remove();
+        error = undefined;
+        x.removeAttribute("aria-describedby");
         x.removeAttribute("aria-invalid"); x.removeAttribute("title"); x.classList.remove("fromfile", "guess");      // a typed value is the user's own: no longer marked as read from the file or its name
         setValue(x.dataset.xf, x.dataset.xk, v);
         (window.CMATCH ? Promise.resolve() : loadScript("m:columns-match.js")).then(() => window.CMATCH.offer(x.dataset.xk, x.dataset.xf, v));      // files with a name of the same shape are offered the value
