@@ -6,8 +6,8 @@ use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 
-const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
-    {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
+const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"polymer.csv","type":"library"},{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
+    {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus","file:polymer.csv"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
     {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"],"table":"file:table.mzfeat","samples":"file:samples.json"},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
 
 /// Standard base64 with padding.
@@ -41,6 +41,7 @@ fn the_app_gives_the_bytes_of_the_native_run_with_imported_lists() {
         "annot.json",
         "samples.json",
         "normative.mzsus",
+        "polymer.csv",
         "imp.mzsus",
     ]
     .iter()

@@ -51,7 +51,8 @@
 
   /** The suspects of a row, found by m/z and RT as its formulas are. @param {any[]} files of the group @returns {(row: any) => any[]} */
   function found(files) {
-    const list = files.find(f => f.name === "sus.json"), hits = list ? JSON.parse(list.text).hits : [], seen = new Map();
+    const list = files.find(f => f.name === "sus.json"), { hits = [], series = [] } = list ? JSON.parse(list.text) : {}, seen = new Map();
+    for (const h of hits) h.series = series.find((/** @type {any} */ s) => s.adduct === h.adduct && s.members.some((/** @type {any} */ m) => m.feature === h.feature && h.candidates.some((/** @type {any} */ c) => c.name.startsWith(`${s.polymer} n=${m.n} (`))));
     return row => {
       if (!seen.has(row)) seen.set(row, hits.filter((/** @type {any} */ h) => U.rows.same(h, row)));
       return seen.get(row);
@@ -67,12 +68,14 @@
     if (fold != null) return t("blank", { fold: fold < 10 ? fold.toFixed(1) : Math.round(fold) });
     return files > unread ? I18N.t("flow.suspects.blank.none") : "";
   }
+  /** The chain lengths of a polymer found in the order of elution. @param {any} h */
+  const series = ({ series: s }) => s && t(`series.${s.rt}`, { list: s.members.map((/** @type {any} */ m) => m.n).join(", ") });
   /** One formula: its suspects, then what supports them. @param {any} h */
   function one(h) {
     const names = h.candidates.map((/** @type {any} */ c) => c.name || c.inchikey || c.smiles || "—"), best = h.candidates.reduce((/** @type {any} */ a, /** @type {any} */ b) => (b.fragments_matched > a.fragments_matched ? b : a));
     const rt = h.candidates.length === 1 && best.rt_diff_min != null && t("rt", { min: Math.abs(best.rt_diff_min).toFixed(2) });
     const fragments = best.fragments_listed > 0 && t("fragments", { n: best.fragments_matched, all: best.fragments_listed });
-    const text = [names.slice(0, 5).join(" / ") + (names.length > 5 ? " " + t("more", { n: names.length - 5 }) : ""), h.formula, h.adduct, (h.delta_ppm < 0 ? "\u2212" : "+") + Math.abs(h.delta_ppm).toFixed(1) + "\u00a0ppm", rt, fragments, h.level === 4 && t("formula"), blank(h)];
+    const text = [names.slice(0, 5).join(" / ") + (names.length > 5 ? " " + t("more", { n: names.length - 5 }) : ""), h.formula, h.adduct, (h.delta_ppm < 0 ? "\u2212" : "+") + Math.abs(h.delta_ppm).toFixed(1) + "\u00a0ppm", rt, fragments, h.level === 4 && t("formula"), series(h), blank(h)];
     return U.chem(node("span"), text.filter(Boolean).join(", "), { ions: [h.adduct], formulas: [h.formula].filter(Boolean) });
   }
   U.suspects = { picker: suspects, found, line, one };

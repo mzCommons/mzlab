@@ -24,6 +24,8 @@
   "err.tablediff.param": "Error of the table comparison: a parameter name that does not exist or a value out of range; {name} = the parameter.",
   "err.tablems2.none": "Error of the export of the MS2 spectra of a feature table (table spectra): no row has one, so no file is written; no placeholders.",
   "err.tablediff.table": "Error of the table comparison: one of the two files is not a readable feature table (.mzfeat); {table} = A or B, {detail} = the key of the read error.",
+  "err.suspects.polymer": "Error of screen.suspects: a polymer row of a suspect CSV has a cell that cannot be read; {value} = the text of the cell. smiles, repeat_unit, n, ends, loss and acid are words of the file: do not translate them.",
+  "err.suspects.polymerLimit": "Error of screen.suspects: one polymer row of a suspect CSV makes too many oligomers; {count} = how many, {max} = the limit.",
   "err.suspects.param": "Error of tp.suspects: rt, rt_win or rt_end is not a number of minutes, zero or more; {name} = the parameter.",
   "err.session.fileNotFound": "{name} = file name.",
   "err.spectrum.unread": "CLI error of the spectrum commands: the file has scans but the engine makes no spectrum of the level asked for; {level} = the MS level.",

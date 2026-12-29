@@ -1,9 +1,10 @@
 //! The text of `screen.suspects@1`: the aligned feature table of a high-resolution run searched, per adduct, in the suspect lists of the user (`.mzsus` or CSV) by neutral
 //! mass; hits with the same formula are one isomer group, never one name. Optional RT and MS2 fragment evidence; Level 5 (mass and formula), 4 when `formulas/1` supports the
 //! formula. A regulatory package (`.mzsus` with `listings`) adds the full key, the name and the laws naming each candidate, cut to the lists of the mask (`lists`,
-//! `include`). With a `samples/1` each hit also says in how many samples and blanks its row was seen (`presence`). Takes bytes and returns the text (`screen/1`): `flow run` (`mzlab-cli`) and the browser (the `table` .wasm) run this one function. Candidates, never a verdict.
+//! `include`). A CSV row can be a polymer (`polymer`): it is searched as its oligomers, and `series` lists the ones that elute in the order of their length. With a `samples/1` each hit also says in how many samples and blanks its row was seen (`presence`). Takes bytes and returns the text (`screen/1`): `flow run` (`mzlab-cli`) and the browser (the `table` .wasm) run this one function. Candidates, never a verdict.
 
 mod evidence;
+mod polymer;
 pub(crate) mod presence;
 mod source;
 mod text;

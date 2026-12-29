@@ -31,6 +31,8 @@ I18N.add("en", {
   "err.transitions.table": "The transition table has a wrong row ({row}).",
   "err.suspects.registry": "The hypotheses are not a hypotheses/3 registry: connect the hypotheses output of tp.generate.",
   "err.suspects.empty": "The registry has no hypothesis with an m/z: nothing to write as a suspect table.",
+  "err.suspects.polymer": "Line {line} of {file} is a polymer, but \"{value}\" cannot be read. Write smiles with two open ends (*CC*) or repeat_unit (C2H4), n as 3-12 (500 at most), ends as H/OH;H/acid and loss as HCl or HCl:2.",
+  "err.suspects.polymerLimit": "Line {line} of {file} gives {count} oligomers and the limit is {max}: use fewer lengths, ends or losses.",
   "err.suspects.param": "The value of {name} cannot be used: it must be a number of minutes, zero or more.",
   "err.workflow.noFiles": "No open files to export in the workflow.",
   "err.report.noFiles": "No open files: load data to export the report.",
