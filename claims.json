@@ -11,5 +11,21 @@
       "crates/mzlab-feat/tests/tp_rowfacts.rs"
     ],
     "seen": 1798519749
+  },
+  "FLOWPKG-DEFLATE": {
+    "branch": "claude/flowpkg-deflate-read-17985197613405",
+    "created": 1798519770,
+    "expires": 1798530570,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/zip.rs",
+      "crates/mzlab-core/src/zip/deflated.rs",
+      "crates/mzlab-ops/src/flowpkg.rs",
+      "crates/mzlab-ops/src/flowpkg/tests.rs",
+      "docs/agenti/flow-package.md",
+      "tests/test_flow_package_wasm.py"
+    ],
+    "seen": 1798519770
   }
 }
