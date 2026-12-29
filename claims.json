@@ -214,6 +214,7 @@
   },
   "MIXED-PATHS-9422": {
     "branch": "codex/mixed-paths-9422",
+    "checkout": "6b6519471d414024b621d237591aea56",
     "created": 1798571630,
     "expires": 1798586030,
     "lease": 14400,
