@@ -1,4 +1,16 @@
 {
+  "FLOW-9072": {
+    "branch": "codex/progress-9072",
+    "created": 1798512507,
+    "expires": 1798526907,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_cache.rs",
+      "crates/mzlab-cli/src/flow_cache_tests.rs"
+    ],
+    "seen": 1798512507
+  },
   "TP-FILTER-HALOGEN-LOSS": {
     "branch": "claude/tp-halogen-loss-9324",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
