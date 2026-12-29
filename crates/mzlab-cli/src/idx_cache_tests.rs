@@ -419,3 +419,84 @@ fn a_hash_taken_at_the_start_of_the_call_is_not_taken_again() {
     assert_eq!(reads(&f), before + 1);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+fn run_at(c: &Path, a: &[&str]) -> crate::Outcome {
+    let mut v = args(a);
+    v.extend(["--cache".into(), c.display().to_string()]);
+    execute(&v)
+}
+
+#[test]
+fn peek_and_raw_check_report_stale_when_partial_is_missing_or_corrupt() {
+    let (dir, f) = scratch("peek-partial");
+    let (c, fs) = (dir.join("c"), f.display().to_string());
+    assert_eq!(run_at(&c, &["file", "index", &fs]).code, 0);
+    let side = partial_of(&entries(&c).remove(0));
+    for action in [None, Some(&b"broken\n"[..])] {
+        match action {
+            None => std::fs::remove_file(&side).unwrap(),
+            Some(b) => std::fs::write(&side, b).unwrap(),
+        }
+        let o = run_at(&c, &["raw", "cache", &fs, "--check"]);
+        let s = String::from_utf8_lossy(&o.stdout);
+        assert_eq!(o.code, 1, "{s}");
+        assert!(s.contains("\"status\":\"stale\""), "{s}");
+    }
+    assert_eq!(run_at(&c, &["raw", "cache", &fs]).code, 0);
+    assert_eq!(run_at(&c, &["raw", "cache", &fs, "--check"]).code, 0);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn directory_at_entry_is_stale_and_fails_strict_file_index() {
+    let (dir, f) = scratch("entry-dir");
+    let (c, fs) = (dir.join("c"), f.display().to_string());
+    std::fs::create_dir_all(c.join(key_of(&sha_of(&f).unwrap(), ""))).unwrap();
+    let chk = run_at(&c, &["raw", "cache", &fs, "--check"]);
+    assert_eq!(chk.code, 1);
+    assert!(String::from_utf8_lossy(&chk.stdout).contains("\"status\":\"stale\""));
+    assert_eq!(run_at(&c, &["file", "index", &fs]).code, 6);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn damaged_entry_in_readonly_cache_fails_strict_file_index() {
+    use std::os::unix::fs::PermissionsExt;
+    let (dir, f) = scratch("ro-repair");
+    let (c, fs) = (dir.join("c"), f.display().to_string());
+    assert_eq!(run_at(&c, &["file", "index", &fs]).code, 0);
+    std::fs::write(entries(&c).remove(0), b"corrupt").unwrap();
+    std::fs::set_permissions(&c, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let res = run_at(&c, &["file", "index", &fs]);
+    std::fs::set_permissions(&c, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(res.code, 6, "{}", res.stderr);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn concurrent_calls_share_a_fresh_cache_without_corrupt_entries_or_leftover_tmp() {
+    let (dir, f) = scratch("concurrent");
+    let (c, fs) = (dir.join("c"), f.display().to_string());
+    let outs: Vec<_> = std::thread::scope(|s| {
+        let hs: Vec<_> = (0..4)
+            .map(|_| s.spawn(|| run_at(&c, &["file", "items", &fs])))
+            .collect();
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    for o in &outs {
+        assert_eq!((o.code, &o.stdout), (0, &outs[0].stdout), "{}", o.stderr);
+    }
+    assert_eq!(run_at(&c, &["raw", "cache", &fs, "--check"]).code, 0);
+    let mut tmp = 0;
+    for e in std::fs::read_dir(&c).unwrap() {
+        tmp += usize::from(
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".tmp-"),
+        );
+    }
+    assert_eq!(tmp, 0);
+    let _ = std::fs::remove_dir_all(dir);
+}

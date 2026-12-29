@@ -309,6 +309,23 @@ fn from_app(dir: &Path, path: &Path, idx: &Path, entry: &Path) -> bool {
         && keep(dir, idx, entry).is_ok()
 }
 
+/// The completeness record beside an entry (`<entry>.partial`).
+fn partial_of(entry: &Path) -> PathBuf {
+    entry.with_extension("mzidx.partial")
+}
+
+/// Writes the completeness record beside `entry` atomically so concurrent readers never see a truncated file.
+fn write_partial(dir: &Path, entry: &Path, seen: usize) -> std::io::Result<()> {
+    let lost = crate::partial_read::since(seen).pop();
+    let tmp = tmp_in(dir);
+    let wrote = std::fs::write(&tmp, crate::partial_read::to_text(lost.as_ref()))
+        .and_then(|_| std::fs::rename(&tmp, partial_of(entry)));
+    if wrote.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    wrote
+}
+
 /// What the cache of `dir` holds for (`path`, `label`), building and writing nothing: `reused` (a sound entry the next call reuses), `stale`
 /// (an entry that would be rebuilt) or `missing`; with the entry's name and the SHA-256 of the file.
 pub(crate) fn peek(dir: &Path, path: &Path, label: &str) -> Result<(&'static str, String, String)> {
@@ -318,10 +335,16 @@ pub(crate) fn peek(dir: &Path, path: &Path, label: &str) -> Result<(&'static str
     let sha = sha_of(path)?;
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
-    let status = match (entry.exists(), entry.exists() && sound_as(&entry, path)) {
-        (false, _) => "missing",
-        (true, true) => "reused",
-        (true, false) => "stale",
+    let status = if !entry.exists() {
+        "missing"
+    } else if std::fs::read_to_string(partial_of(&entry))
+        .ok()
+        .is_some_and(|t| crate::partial_read::from_text(&t).is_some())
+        && sound_as(&entry, path)
+    {
+        "reused"
+    } else {
+        "stale"
     };
     Ok((status, key, sha))
 }
@@ -339,16 +362,13 @@ fn settle(
     if from_app {
         return Ok(());
     }
-    match keep(dir, idx, entry).map_err(|e| cache_error("cannot keep the index", dir, e)) {
-        Ok(()) => {
-            note(format!("index built: {name}"));
-            // the record of completeness goes after the entry: a call between the two finds none and rebuilds
-            let lost = crate::partial_read::since(seen).pop();
-            let side = PathBuf::from(format!("{}.partial", entry.display()));
-            let _ = std::fs::write(&side, crate::partial_read::to_text(lost.as_ref()));
-        }
-        // an entry that cannot be replaced (another process has it open) costs only this call's keeping
-        Err(e) if strict && !entry.exists() => return Err(e),
+    let kept = keep(dir, idx, entry)
+        .and_then(|()| write_partial(dir, entry, seen))
+        .map_err(|e| cache_error("cannot keep the index", dir, e));
+    match kept {
+        Ok(()) => note(format!("index built: {name}")),
+        // an entry that cannot be replaced while already sound (another process holds it open) costs only this call's keeping
+        Err(e) if strict && !(entry.exists() && sound_as(entry, Path::new(name))) => return Err(e),
         Err(e) => note(format!(
             "warn.cache.unusable: {name}: {}; index built, not kept",
             crate::error_text::human_error(&e)
@@ -393,9 +413,8 @@ pub(crate) fn make(
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
     // an entry with no record of its completeness is rebuilt: it may hold a cut file that a reader would take for a whole one
-    let side = PathBuf::from(format!("{}.partial", entry.display()));
     let known = if entry.exists() {
-        std::fs::read_to_string(&side)
+        std::fs::read_to_string(partial_of(&entry))
             .ok()
             .and_then(|t| crate::partial_read::from_text(&t))
     } else {
