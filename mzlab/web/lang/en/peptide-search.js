@@ -8,7 +8,7 @@ I18N.add("en", {
   "psea.fixed": "Fixed",
   "psea.fixed.tip": "Modifications always present, with ; between them: Carbamidomethyl@C. Empty for none",
   "psea.variable": "Variable",
-  "psea.variable.tip": "Modifications that may be present, with ; between them: Phospho@S,T,Y; Oxidation@M; Acetyl@protein:N-term",
+  "psea.variable.tip": "Modifications that may be there, with ; between them: Phospho@S,T,Y; Acetyl@protein:N-term",
   "psea.more": "More settings",
   "psea.auto": "auto",
   "psea.missed": "Missed cleavages",
