@@ -27,7 +27,7 @@ impl IdxBuilder {
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let mut turn = None;
             let l = early_then_open(p, nat.c, files(), || {
-                turn = crate::read_ahead::ahead(files(), cap.cap() as u64, stop)?;
+                turn = crate::read_ahead::ahead(&nat.members, cap.cap() as u64, stop)?;
                 opener()
             })?;
             let mut par =
