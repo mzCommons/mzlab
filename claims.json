@@ -1,4 +1,17 @@
 {
+  "AG-CLI-ARGS-FUZZ": {
+    "branch": "ag/cli-args-fuzz",
+    "created": 1798582126,
+    "expires": 1798596526,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/composition.rs",
+      "crates/mzlab-core/src/comproute.rs",
+      "crates/mzlab-core/src/elements.rs"
+    ],
+    "seen": 1798582126
+  },
   "APP-UPDATE-MENU": {
     "branch": "claude/project-thread-66tj12",
     "checkout": "ba47b40b2ce44cab9b21782fe4995d7d",
