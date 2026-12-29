@@ -400,14 +400,23 @@ fn proposed(table: &[u8]) -> mzlab_core::Result<Vec<u8>> {
 
 /// `p` written to `to` with an index, checked like every mzML the program writes; answers its size.
 fn reindex(p: &Path, to: &Path) -> Result<u64, String> {
-    let src = std::fs::File::open(p).map_err(|e| e.to_string())?;
-    let mut w = std::io::BufWriter::new(std::fs::File::create(to).map_err(|e| e.to_string())?);
-    mzlab_core::mzmlwrite::reindex::plain_to_indexed(src, &mut w).map_err(|e| e.to_string())?;
-    std::io::Write::flush(&mut w).map_err(|e| e.to_string())?;
-    drop(w);
-    let f = std::fs::File::open(to).map_err(|e| e.to_string())?;
-    mzlab_core::mzml_validate::check_written(f).map_err(|e| e.to_string())?;
-    std::fs::metadata(to)
-        .map(|m| m.len())
-        .map_err(|e| e.to_string())
+    let src = std::fs::File::open(p).map_err(|e| {
+        crate::error_text::human_error(&crate::error_text::unread(&p.display().to_string(), &e))
+    })?;
+    let part = crate::flow_out::lock::part_of(to);
+    let made = (|| {
+        let mut w = std::io::BufWriter::new(
+            std::fs::File::create(&part).map_err(|e| crate::emit::output_error(to, e))?,
+        );
+        mzlab_core::mzmlwrite::reindex::plain_to_indexed(src, &mut w)?;
+        std::io::Write::flush(&mut w).map_err(|e| crate::emit::output_error(to, e))?;
+        drop(w);
+        let f = std::fs::File::open(&part).map_err(|e| crate::emit::output_error(to, e))?;
+        mzlab_core::mzml_validate::check_written(f)?;
+        std::fs::metadata(&part)
+            .map(|m| m.len())
+            .map_err(|e| crate::emit::output_error(to, e))
+    })();
+    crate::flow_out::lock::finish_part(&part, to, made)
+        .map_err(|e| crate::error_text::human_error(&e))
 }

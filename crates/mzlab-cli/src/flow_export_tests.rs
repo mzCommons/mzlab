@@ -383,3 +383,23 @@ fn a_streamed_file_is_the_text_of_the_page_with_its_hash() {
     assert!(e.params.contains(&("path", missing.display().to_string())));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn failed_export_file_preserves_existing_file_and_removes_part() {
+    let d = dir("atomic-fail");
+    let out = d.join("keep.csv");
+    std::fs::write(&out, b"previous").unwrap();
+    let e = crate::flow_export::export_file(
+        b"not-a-valid-table",
+        samples_text().as_bytes(),
+        "full",
+        &[],
+        "",
+        &out,
+    )
+    .unwrap_err();
+    assert_ne!(e.key, "");
+    assert_eq!(std::fs::read(&out).unwrap(), b"previous");
+    assert!(!crate::flow_out::lock::part_of(&out).exists());
+    let _ = std::fs::remove_dir_all(&d);
+}

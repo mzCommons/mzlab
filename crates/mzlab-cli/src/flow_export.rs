@@ -59,7 +59,18 @@ pub(crate) fn export_file(
     spec: &str,
     out: &std::path::Path,
 ) -> Result<(u64, String)> {
-    export_with(table, samples, kind, files, spec, None, out)
+    let part = crate::flow_out::lock::part_of(out);
+    let made = export_with(table, samples, kind, files, spec, None, &part);
+    crate::flow_out::lock::finish_part(&part, out, made).map_err(|mut e| {
+        if e.key == "err.cli.out" {
+            for p in &mut e.params {
+                if p.0 == "path" {
+                    p.1 = out.display().to_string();
+                }
+            }
+        }
+        e
+    })
 }
 
 /// `export_file`; with `evidence` the file is the mzTab-M with the library hits and the levels of the plan.
