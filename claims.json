@@ -62,18 +62,6 @@
     ],
     "seen": 1798503189
   },
-  "SCAN-RESIZE-9080": {
-    "branch": "codex/scan-resize-9080",
-    "checkout": "ee707cd42e8e4be1a3656fa2d7f4be08",
-    "created": 1798502719,
-    "expires": 1798517119,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "tests_e2e/e2e_strumenti.py"
-    ],
-    "seen": 1798502719
-  },
   "TP-RULES-NITRATE": {
     "branch": "claude/project-thread-ed8g3b",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
