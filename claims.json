@@ -1,6 +1,7 @@
 {
   "C-BASE-9540": {
     "branch": "codex/sample-identity-model-9063",
+    "checkout": "90fe715521f849bea8295e025efe1c58",
     "created": 1798561065,
     "expires": 1798575465,
     "lease": 14400,
