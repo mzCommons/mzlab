@@ -29,7 +29,7 @@ I18N.add("en", {
   "pal.more": "{n} more contaminants in the Lists",
   "pal.count": "{n, plural, one {# command} other {# commands}}",
   "predef.title": "Double-click a file to open it in mzLab",
-  "predef.text": "Turn on the files you want. You can turn them off later.",
+  "predef.text": "Turn on the files you want.",
   "predef.g.open": "Open formats",
   "predef.g.thermo": "Thermo",
   "predef.g.sciex": "SCIEX",
