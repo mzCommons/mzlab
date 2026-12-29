@@ -42,9 +42,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ### Fixed
 - **× on a file that is still loading** takes it out of the list at once, also while it is being read; the other files go on, the removed one does not come back and can be given again. A file cancelled while others load no longer stays as «Cancelled».
 - **SMILES of nitro compounds and N-oxides** are read as the parent of a Flow products search, in the search box and in suspect lists. A SMILES with charges that cancel out was refused before; an ion alone still is (#9544).
-- **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full.
-- **Desktop app: a folder of Thermo `.raw` files loads almost three times as fast** from a USB disk. Each file is now read once, in order, with plain reads, before its scans are decoded, and the next one is read while the one before is decoded.
-- **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
 - **Shorter settings**: "Spectral libraries" (it is in the menu Libraries of the toolbar) and "Test builds" are gone. An app that had "Test builds" on goes back to the releases by itself, with the next one (#9270).
 - **Library match of a scan that isolated M+1**: the isotope peaks of the fragments are added to their fragment before the comparison, so the right compound no longer scores low. The scores as measured stay in view. "What is it?" says "Window on M+1" and opens the scan of the same peak that isolated M; in the CLI, `raw ms2 checks --at RT`. In the site, the app, the CLI and Flow (#9269).
 - **Channel menu of the chromatogram**: with several files open, the pump pressure was listed twice for the same curves; now it is one row. The temperatures of the instrument sit behind one closed row, "Temperatures". The TIC rows say what they hold: "TIC, MS¹ full scans", "TIC, MS² fragment scans", "TIC, MS¹ + MS²". The row of all scans, chosen alone, used to draw the MS¹ scans only; now it draws the sum it names. "Base Peak" is the MS¹ one also beside other traces.
@@ -75,12 +72,29 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A Bruker FT-ICR folder with the signal alone (`ser` or `fid`) now says when a copy lost the end of its method, of its list of the scans or of its signals, also when zeros are in its place. Before, an MS2 run could be shown as MS1, or the last spectra as empty, with no notice.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 - **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
-
-- Feature table, time-of-flight files: a strong peak that saturates the detector stays one row with its whole area, retention time and MS2. Before, only its tail could be kept, with no warning and often no name (#9440).
 - Feature table: a row that has lost the top of its peak now says so in its warnings ("top of the peak not in the row"), so its area is not read as a whole peak (#9440).
+
+## [1.4.2] - 2026-12-29
+
+### Fixed
+- **Check again:** the areas and the heights of the product table in Flow, and of the Products sheet in the Excel file, when the treated samples have no time. mzLab wrote 0 for every product, also where the file has the peak, and nothing said so. The CSV file of the same run has the right areas. Run the export again.
+- **Check again:** the areas that `quant targets` calls `ok` when the signal reached the limit of the detector. The top of such a peak is cut and its area is too small, and nothing said so. Now these peaks have the flag `saturated`, with a warning to dilute the sample. The areas do not change.
+- **Check again:** the carry-over in the Data page, in `quant carryover` and the drift correction in Flow, when the sample table came from the list of the files, or from a CSV without the column of the injection order. mzLab took the place of a file in the list as its place in the run, so it could report a carry-over that never happened, with no warning. Now that order is not known: mzLab gives no carry-over and no drift correction, and says why. An order that you write in the sample table is used as before. A sample table saved by an earlier version keeps the order of the list: check its `injection_order` column.
+- **Check again:** "Sample to blank" on the page of a compound in Flow. The number was upside down: mzLab showed the blank divided by the sample, so 32× appeared as 0.0312×. Now it is the sample divided by the blank. The areas and the blank filter were right and do not change.
+- **Check again:** the feature table of time-of-flight files, for strong peaks that saturate the detector. Only the tail of such a peak could be kept, with a wrong area and retention time, often without its name, and nothing said so. Now the peak stays one row with its whole area, retention time and MS2. Run the feature search again (#9440).
+- **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
+- **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full (#9525).
+- **Desktop app: a folder of Thermo `.raw` files loads faster** from a USB disk. Each file is read once, in order, before its scans are decoded.
+- **Flow: the page no longer stays empty** when you remove files while it is reading them.
+
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
+- **Known problem:** in Flow, when the treated samples have no time, the product table and the Products sheet of the Excel file have area 0 and height 0 for every product. The CSV file has the right areas. Corrected in 1.4.2.
+- **Known problem:** `quant targets` calls `ok` a peak cut by the limit of the detector, whose area is too small. Corrected in 1.4.2.
+- **Known problem:** on the page of a compound in Flow, "Sample to blank" shows the blank divided by the sample. The areas and the blank filter are right. Corrected in 1.4.2.
+- **Known problem:** in the feature table of time-of-flight files, a strong peak that saturates the detector can keep only its tail, with a wrong area and retention time. Corrected in 1.4.2.
+- **Known problem:** the carry-over and the drift correction use the order of the file list as the order of the injections, when the sample table does not come with its own order. Corrected in 1.4.2.
 - **Check again:** run folders with a file of another program inside, in the desktop app, the CLI and MCP. mzLab 1.4.0 opened that file in place of the run. A Bruker `.d` folder with an exported `.mgf` inside showed only the exported spectra, without MS1 and without times, and nothing said so. A Waters `.raw` folder with an `.h5` inside was refused. If you exported peak lists into a run folder and used 1.4.0, open the run again and repeat what you took from it. The site did not have this defect.
 - **Check again:** files with several samples that have the same number of spectra, such as a Chromeleon backup (`.cmbx`). The second sample showed the list of traces and the end time of the first one, and nothing said so. Open these files again if you used the traces of a sample after the first.
 - On a slow computer the time zero read from the name of a file could be lost while the file opened. The role stayed «Sample», without a time.
