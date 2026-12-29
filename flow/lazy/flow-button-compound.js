@@ -70,7 +70,7 @@
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
+      r.sample_to_blank != null && fact(t("blank"), [Number(r.sample_to_blank).toPrecision(3) + "×"]),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
