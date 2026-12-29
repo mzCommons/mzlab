@@ -214,6 +214,7 @@
   },
   "TP-POLYMER-PARENT": {
     "branch": "claude/project-thread-qtj540",
+    "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
     "created": 1798549579,
     "expires": 1798563979,
     "lease": 14400,
