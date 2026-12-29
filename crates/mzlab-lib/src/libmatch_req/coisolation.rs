@@ -66,11 +66,13 @@ fn evaluate(r: &Value, isolation: Option<&Value>, e: &Value) -> Result<Value, &'
         return Err("target_outside_window");
     }
     let others = companions(e, target, position, pol, lo, hi)?;
+    // Emit validated numbers consistently across JSON and browser round trips.
+    let bounds = (positive(&coverage["lo"])?, positive(&coverage["hi"])?);
     Ok(json!({
         "schema": VERSION, "status": if others.is_empty() { "clean" } else { "mixed" },
         "source_id": source, "scan_id": scan, "survey_scan_id": survey,
-        "target_id": target, "polarity": e["polarity"], "provenance": provenance,
-        "coverage": {"lo": coverage["lo"], "hi": coverage["hi"], "complete": true},
+        "target_id": target, "polarity": pol as i8, "provenance": provenance,
+        "coverage": {"lo": bounds.0, "hi": bounds.1, "complete": true},
         "other_ids": others
     }))
 }
