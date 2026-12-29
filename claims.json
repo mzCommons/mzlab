@@ -101,6 +101,29 @@
     ],
     "seen": 1798575583
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/release-1.4.2-main",
+    "created": 1798575792,
+    "expires": 1798579392,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/biotools.json",
+      "docs/release/AUTO",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml",
+      "tools/banco_wasm/Cargo.lock"
+    ],
+    "seen": 1798575792
+  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
