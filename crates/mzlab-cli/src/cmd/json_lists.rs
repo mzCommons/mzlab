@@ -103,6 +103,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "msn rules",
     "msn rules sum",
     "msn graph",
+    "msn tree",
     "msn complete",
     "msn compare",
     "msn figure",

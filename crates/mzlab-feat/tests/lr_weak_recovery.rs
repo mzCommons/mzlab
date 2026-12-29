@@ -69,16 +69,53 @@ fn additions(samples: &[Run], controls: &[Run]) -> Vec<Peak> {
 // Matching within a tolerance is not transitive. Two observations may both
 // cover a reference even if they do not match each other.
 fn coverage(refs: &[Peak], samples: &[Run], extra: &[Peak]) -> (usize, usize) {
-    let mut measured = 0;
-    let mut recovered = 0;
-    for &reference in refs {
-        if samples.iter().any(|s| contains(&s.strong, reference)) {
-            measured += 1;
-        } else if contains(extra, reference) {
-            recovered += 1;
+    // Assign each apex at most once. An overlapping match can move to another
+    // reference, but a measured match must never be displaced by an addition.
+    fn assign(p: Peak, refs: &[Peak], owners: &mut [Option<Peak>], seen: &mut [bool]) -> bool {
+        for (i, &reference) in refs.iter().enumerate() {
+            if seen[i] || !near(p, reference) {
+                continue;
+            }
+            seen[i] = true;
+            if owners[i].is_none_or(|other| assign(other, refs, owners, seen)) {
+                owners[i] = Some(p);
+                return true;
+            }
         }
+        false
     }
+    let mut owners = vec![None; refs.len()];
+    let mut seen = vec![false; refs.len()];
+    let mut place = |&&p: &&Peak| {
+        seen.fill(false);
+        assign(p, refs, &mut owners, &mut seen)
+    };
+    let measured = samples
+        .iter()
+        .flat_map(|s| &s.strong)
+        .filter(&mut place)
+        .count();
+    let recovered = extra.iter().filter(place).count();
     (measured, recovered)
+}
+
+#[test]
+fn overlapping_windows_require_distinct_apices_in_either_order() {
+    let shared = run(5, 1).strong[0];
+    let left = (shared.0, shared.1 - 0.08);
+    let right = (shared.0, shared.1 + 0.08);
+    let unique = (shared.0, shared.1 - 0.16);
+    for refs in [[left, right], [right, left]] {
+        assert_eq!(coverage(&refs, &[], &[shared]), (0, 1));
+        for peaks in [[shared, unique], [unique, shared]] {
+            assert_eq!(coverage(&refs, &[], &peaks), (0, 2));
+        }
+        let sample = Run {
+            strong: vec![shared],
+            weak: vec![],
+        };
+        assert_eq!(coverage(&refs, &[sample], &[unique]), (1, 1));
+    }
 }
 
 #[test]
@@ -119,6 +156,12 @@ fn repeated_weak_candidates() {
         let c = additions(&parent, &controls).len();
         let blank_rows: usize = blank.iter().map(|r| r.strong.len()).sum();
         let parent_rows: usize = parent.iter().map(|r| r.strong.len()).sum();
+        assert_eq!(blank_rows, 0, "unexpected blank detection in block {seed}");
+        assert_eq!(
+            parent_rows,
+            parent.len(),
+            "parent-only rows in block {seed}"
+        );
         println!(
             "seed {seed}: references {hits} + {added}, extra {}, blanks {blank_rows} + {b}, parent-only {parent_rows} + {c}",
             extra.len()

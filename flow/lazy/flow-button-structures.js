@@ -49,11 +49,22 @@
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true })));
     if (said.answer === "none") return { why: said.reason };
     if (!said.spectra.product.length) return { why: "peaks" };
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
     return { said, positive, raw: [doc.ms2, parent] };
+  }
+
+  /** Use the same one-based labels as the drawing. @param {number[]} atoms */
+  const atomText = atoms => t("atoms", { ids: atoms.map(i => i + 1).join(", ") });
+
+  /** A tie has several leading zones. Unranked lists are in atom order only. @param {any} h */
+  function tier(h) {
+    if (h?.tier === "answer" && h.zone?.length) return t("answer") + ", " + atomText(h.zone);
+    if (h?.tier !== "hypothesis" || !h.ordered) return t("noZone");
+    const first = h.zones.filter((/** @type {any} */ z) => z.rank === 1);
+    return first.length ? t("hypothesis") + ", " + first.map((/** @type {any} */ z) => atomText(z.atoms)).join(" / ") : t("noZone");
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */
@@ -335,5 +346,5 @@
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, part, contrary, parentDrawing, bracket };
+  U.structures = { answer, tier, part, contrary, parentDrawing, bracket };
 })();

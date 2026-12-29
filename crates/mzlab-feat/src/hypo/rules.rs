@@ -193,6 +193,27 @@ fn rules_of(v: &Value, key: &str) -> Result<Vec<Rule>> {
         .collect()
 }
 
+/// The rules of one profile of the file, those it inherits first.
+fn profile_rules(v: &Value, name: &str) -> Result<Vec<Rule>> {
+    let prof = v
+        .get("profiles")
+        .and_then(|p| p.get(name))
+        .ok_or_else(|| Error::new("error.hypo.profile").with("profile", name))?;
+    if prof.get("frozen").and_then(Value::bool) == Some(true) {
+        return Err(Error::new("error.hypo.profileFrozen").with("profile", name));
+    }
+    let mut rules = Vec::new();
+    if let Some(base) = prof.get("inherits").and_then(Value::str) {
+        let b = v
+            .get("profiles")
+            .and_then(|p| p.get(base))
+            .ok_or_else(|| Error::new("error.hypo.profile").with("profile", base))?;
+        rules = rules_of(b, "rules")?;
+    }
+    rules.extend(rules_of(prof, "rules")?);
+    Ok(rules)
+}
+
 impl Rules {
     /// Reads a `regole_tp` file with its default profile; another format or a newer version is refused with an i18n error.
     pub fn parse(bytes: &[u8]) -> Result<Rules> {
@@ -213,6 +234,8 @@ impl Rules {
     }
 
     /// The same with a profile of the file (`None` = the default one). A profile that is frozen (no data yet) or missing is refused. A profile can inherit (`inherits`) the rules of another.
+    /// Several profiles joined with `+` (`photocatalysis+chlorination`) give all their rules together: a reaction that two of them share (by `id`, as when one inherits the other) counts once, and a
+    /// single name reads exactly as before.
     pub fn parse_profile(bytes: &[u8], profile: Option<&str>) -> Result<Rules> {
         let v = json::parse(bytes).map_err(|_| bad("json"))?;
         if v.get("format").and_then(Value::str) != Some(FORMAT) {
@@ -224,29 +247,24 @@ impl Rules {
                 .with("found", found)
                 .with("need", VERSION));
         }
-        let name = profile
+        let asked = profile
             .or_else(|| v.get("default_profile").and_then(Value::str))
             .unwrap_or("");
-        let prof = v
-            .get("profiles")
-            .and_then(|p| p.get(name))
-            .ok_or_else(|| Error::new("error.hypo.profile").with("profile", name))?;
-        if prof.get("frozen").and_then(Value::bool) == Some(true) {
-            return Err(Error::new("error.hypo.profileFrozen").with("profile", name));
+        let names: Vec<&str> = asked.split('+').map(str::trim).collect();
+        let mut rules: Vec<Rule> = Vec::new();
+        for name in &names {
+            let more = profile_rules(&v, name)?;
+            let before = rules.len();
+            for r in more {
+                if rules[..before].iter().all(|x| x.id != r.id) {
+                    rules.push(r);
+                }
+            }
         }
-        let mut rules = Vec::new();
-        if let Some(base) = prof.get("inherits").and_then(Value::str) {
-            let b = v
-                .get("profiles")
-                .and_then(|p| p.get(base))
-                .ok_or_else(|| Error::new("error.hypo.profile").with("profile", base))?;
-            rules = rules_of(b, "rules")?;
-        }
-        rules.extend(rules_of(prof, "rules")?);
         Ok(Rules {
             rules,
             version: found,
-            profile: name.to_string(),
+            profile: names.join("+"),
         })
     }
 

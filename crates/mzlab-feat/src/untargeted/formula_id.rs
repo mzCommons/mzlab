@@ -163,6 +163,8 @@ pub struct Identified {
     pub charge_probability: Option<f64>,
     pub observed: Vec<(f64, f64)>,
     pub elements_found: Vec<Found>,
+    /// Matches before result limits. A displayed singleton need not be unique.
+    pub n_candidates: usize,
     pub candidates: Vec<Candidate>,
     /// Index in `candidates` of the choice of the program; the caller can change it.
     pub chosen: Option<usize>,
@@ -232,7 +234,13 @@ fn searched_ion(o: &Opts, z: i32) -> &str {
 }
 
 /// Runs `compose` and reads its JSON `results` (formula, errors, rules, scores).
-fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result<Vec<Candidate>> {
+fn search(
+    mz: f64,
+    z: i32,
+    obs: Vec<(f64, f64)>,
+    r: &Ranges,
+    o: &Opts,
+) -> Result<(Vec<Candidate>, usize)> {
     let ion = searched_ion(o, z);
     let co = ComposeOpts {
         elements: Some(r.clone()),
@@ -253,7 +261,8 @@ fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result
     let text = compose(mz, &co)?;
     let v = json::parse(text.as_bytes())?;
     let num = |x: &Value, k: &str| x.get(k).and_then(Value::f64);
-    Ok(v.get("results")
+    let candidates = v
+        .get("results")
         .map(Value::arr)
         .unwrap_or(&[])
         .iter()
@@ -286,7 +295,8 @@ fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result
             why: Vec::new(),
             score_terms: None,
         })
-        .collect())
+        .collect();
+    Ok((candidates, num(&v, "n_candidates").unwrap_or(0.0) as usize))
 }
 
 /// Confidence (share of the scores), the reasons and the choice. Without a pattern the score is 0 and the mass term ranks and weighs.
@@ -362,7 +372,7 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
         .unwrap_or_default();
     let observed = pattern_for(&detection, z);
     let r = ranges(o, &found)?;
-    let mut candidates = search(feature_mz, z, observed.clone(), &r, o)?;
+    let (mut candidates, n_candidates) = search(feature_mz, z, observed.clone(), &r, o)?;
     let (chosen, alternatives) = judge(&mut candidates, !observed.is_empty(), o.max_results);
     if o.score_terms {
         for c in candidates.iter_mut() {
@@ -377,6 +387,7 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
         charge_probability: prob,
         observed,
         elements_found: found,
+        n_candidates,
         candidates,
         chosen,
         alternatives,
