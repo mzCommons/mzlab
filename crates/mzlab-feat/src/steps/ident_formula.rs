@@ -126,6 +126,10 @@ pub(super) fn ms2() -> Step {
                 .default_num(3_000_000.0)
                 .doc("Above this many sub-formulas the table is not built and the candidate explains no fragment; memory grows with the limit")
                 .advanced(),
+            Param::boolean("by_feature", "One order per feature")
+                .default_bool(false)
+                .doc("Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order")
+                .advanced(),
         ],
         algorithms: vec![subformula(), h_rearrangement()],
         default_algorithm: Some("subformula"),
