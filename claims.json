@@ -1,6 +1,7 @@
 {
   "KIN-COMPETITION": {
     "branch": "codex/probe-rate-9302",
+    "checkout": "167abb7ada774dc994ac75d4171a77f2",
     "created": 1798525046,
     "expires": 1798539446,
     "lease": 14400,
