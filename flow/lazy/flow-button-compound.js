@@ -7,6 +7,8 @@
   const { node, chem } = U;
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.one.${key}`, params);
   const NB = "\u00a0";
+  /** `32.0×`; from 100 up a whole number, never `3.20e+3` @param {number} v */
+  const fold = v => (v < 99.95 ? v.toPrecision(3) : String(Math.round(v))) + "×";
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   /** @param {string} tag @param {string} cls @param {...(Node | string | null | false | undefined)} kids */
   function el(tag, cls, ...kids) {
@@ -70,7 +72,7 @@
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      r.sample_to_blank != null && fact(t("blank"), [Number(r.sample_to_blank).toPrecision(3) + "×"]),
+      r.sample_to_blank != null && fact(t("blank"), [fold(r.sample_to_blank)]),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
