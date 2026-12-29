@@ -86,6 +86,21 @@
     ],
     "seen": 1798582627
   },
+  "FLOW-COPY-TIMES": {
+    "branch": "claude/project-thread-sbf0ia",
+    "created": 1798582785,
+    "expires": 1798597185,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/auto_roles.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-core/src/samples/letter_times.rs",
+      "crates/mzlab-core/src/samples/letter_times_tests.rs",
+      "crates/mzlab-core/src/samples/names.rs"
+    ],
+    "seen": 1798582785
+  },
   "FLOW-PREVIEW-TRIM": {
     "branch": "claude/project-thread-e0cixv",
     "checkout": "5d560a04cda3420c81e0270c308670f2",
