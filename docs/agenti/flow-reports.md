@@ -123,6 +123,11 @@ The injections table of the evidence list shows these buttons for each injection
 
 The module loads on first use, like `flow-button-reports.js`. Guides used: Modern Web Guidance `responsive-table`, `accessibility`. Test: `tests_e2e/e2e_flow_button_reports.py` (desktop and tablet, both orientations, touch, dark, forced colours, 200 % zoom on desktop).
 
+## The choice of the reports
+
+`U.reportChoice` of `flow/lazy/flow-button-reports.js` lists the reports as questions (`flow.ask.*`). A second worker asks for the readiness of all twelve (`check` in the message, `op=ready` of `flow/reports` in the app): no report runs. The ones without a missing need come first, the others say what they need and where to give it, one the engine calls `unavailable` is grey, one with part of its data can still run.
+The candidates and the targets, which the engine does not report as missing, and the library search are added by the page. A new need wants `flow.ask.need.<id>` and `flow.report.supply.<id>`. Test: `e2e_flow_report_choice.py`.
+
 ## A saved report, a stopped run, a slow network
 
 - "Full report JSON" is the engine's answer plus `places` (`row_uid`, `mz`, `q3`, `rt`, `adduct`), so the evidence opens from the file too. "Open a saved report (JSON)" shows it without a worker. A file without `places` offers only the QC trace.

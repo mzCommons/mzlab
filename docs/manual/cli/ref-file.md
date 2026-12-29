@@ -132,7 +132,7 @@ mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--no-points` | bool | no points |
+| `--no-points` | bool | no-points |
 | `--out` | path | output |
 
 Output: JSON, schema `items/1`.

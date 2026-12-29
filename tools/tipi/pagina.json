@@ -80,6 +80,7 @@
     "../../mzlab/web/xic-nomi.js",
     "../../mzlab/web/explore.js",
     "../../mzlab/web/sfumature.js",
+    "../../mzlab/web/file-tones.js",
     "../../mzlab/web/lista-file.js",
     "../../mzlab/web/open-now.js",
     "../../mzlab/web/upload-rows.js",
