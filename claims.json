@@ -165,6 +165,7 @@
   },
   "MIXED-PUBLISH-9422": {
     "branch": "codex/mixed-publish-9422",
+    "checkout": "214c54b5f299446182477d97646be95e",
     "created": 1798552257,
     "expires": 1798566657,
     "lease": 14400,
