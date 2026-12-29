@@ -25,6 +25,19 @@
     ],
     "seen": 1798579367
   },
+  "DRAW-FOCUS-TABLE": {
+    "branch": "codex/drawing-focus-9622",
+    "created": 1798579452,
+    "expires": 1798593852,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "tests_e2e/e2e_draw_table_focus.py",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798579452
+  },
   "E2E-SAMPLE-DRAWER": {
     "branch": "codex/sample-drawer-9620",
     "checkout": "ae6c74d367c345f589d52e6c4d236e21",
