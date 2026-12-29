@@ -177,6 +177,7 @@ embed!(
     "molecules-1.json",
     "msn-figures-1.json",
     "msn-graph-1.json",
+    "msn-tree-1.json",
     "msn-lib-export-1.json",
     "mol-find-1.json",
     "msn-lib-op-1.json",

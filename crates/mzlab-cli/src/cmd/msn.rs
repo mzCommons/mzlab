@@ -1,6 +1,8 @@
 //! The `msn` group: graph of an MSn infusion, the library of MSn trees and the fragmentation rules.
 
 use super::{pre, Entry};
+#[path = "tree.rs"]
+mod tree;
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
@@ -71,4 +73,11 @@ pub(crate) static TABLE: &[Entry] = &[
     )
     .schema("msn-rules-sum/1")
     .exits(&[0, 1, 2, 4, 6]),
+    Entry::new(
+        "msn tree",
+        "mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--out PATH]   precursor acquisition tree",
+        tree::run,
+    )
+    .schema("msn-tree/1")
+    .exits(&[0, 1, 2, 4, 5, 6]),
 ];
