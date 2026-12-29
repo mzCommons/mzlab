@@ -211,5 +211,26 @@
       "tools/controlla_i18n.py"
     ],
     "seen": 1798505297
+  },
+  "TP-POLYMER-PARENT": {
+    "branch": "claude/tp-polymer-parent-9298",
+    "created": 1798505385,
+    "expires": 1798548585,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/polymer.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/source.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/text.rs",
+      "crates/mzlab-feat/tests/screen_polymer.rs",
+      "docs/schemi/screen-1.json",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-suspects.js",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/lang/en/flow-suspects.js"
+    ],
+    "seen": 1798505385
   }
 }
