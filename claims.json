@@ -1,18 +1,1 @@
-{
-  "MSN-GROUPING-9415": {
-    "branch": "codex/msn-grouping-9415",
-    "checkout": "8a0c615da42b4dd3acd668977bbd0498",
-    "created": 1798527819,
-    "expires": 1798542219,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/catalog/help_flags_tests.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_schema.rs",
-      "crates/mzlab-cli/src/cmd/msn.rs",
-      "crates/mzlab-cli/src/msn_graph.rs"
-    ],
-    "seen": 1798527819
-  }
-}
+{}
