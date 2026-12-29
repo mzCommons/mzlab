@@ -223,5 +223,7 @@ pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
     Ok(Report { rows, samples })
 }
 
+mod export;
+
 #[cfg(test)]
 mod tests;
