@@ -41,7 +41,7 @@ try:
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL); pg.wait_for_selector("#drop", state="attached"); add(pg, names)
-            pg.locator("#flow-start").click(); pg.locator(".flow-files summary").first.click()
+            pg.locator("#flow-start").click()
             return pg
         def add(pg, names): pg.set_input_files("#pick", [str(tmp / n) for n in names]); lib.loaded(pg)
         role = lambda pg, n: pg.get_by_label(f"Role of {n}")

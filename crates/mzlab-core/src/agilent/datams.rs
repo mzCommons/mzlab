@@ -10,6 +10,7 @@ use super::{
     hashes, info, lcmsd, meta, metadata, method, AgilentD, Files, ScanRec, SCAN_FULL, SCAN_SIM,
 };
 use crate::error::{Error, Result};
+use crate::readers::text_end;
 
 fn bad(detail: String) -> Error {
     Error::new("err.file.agilent").with("detail", detail)
@@ -462,6 +463,7 @@ impl AgilentD {
             detectors_lost: 0,
             beside: None,
             traces_damaged: 0,
+            settings_cut: f.acqmeth.is_some_and(text_end::blank),
             unit: super::COUNTS,
             icp_quads: 0,
             rules: Vec::new(),

@@ -264,6 +264,10 @@ fn row_text(
             }
             match identify(&m, &y, mz, &o) {
                 Ok(r) => {
+                    // Preserve the pre-limit count when the displayed list could imply uniqueness.
+                    if r.candidates.len() == 1 && r.n_candidates > 1 {
+                        out.raw(",\"n_candidates\":").int(r.n_candidates as i64);
+                    }
                     out.raw(",\"result\":").raw(&to_json(&r)).raw("}");
                 }
                 // a wrong parameter stops the step; a feature the search cannot treat is recorded

@@ -27,7 +27,6 @@ try:
         loaded(pg)
         pg.locator("#flow-start").click()
         files = pg.locator(".flow-files")
-        files.locator("summary").click()
         checks = files.locator(".flow-file input[type=checkbox]")
         expect(checks).to_have_count(2)
         checks.first.uncheck()
@@ -40,8 +39,6 @@ try:
         cell.fill("12")
         cell.press("Tab")
         pg.locator("#flow-start").click()
-        if not files.evaluate("el => el.open"):
-            files.locator("summary").click()
         expect(checks.first).not_to_be_checked()
         expect(checks.last).to_be_checked()
         expect(files.get_by_label("Time of Trial-10min.mzML, in minutes")).to_have_value("12")

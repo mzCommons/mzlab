@@ -209,7 +209,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
     };
     add(
         e.name.starts_with("flow ")
-            || crate::contract::VERDICT.contains(&e.name)
+            || (crate::contract::VERDICT.contains(&e.name) && !e.name.starts_with("raw "))
             || crate::partial_read::PARTIAL.contains(&e.name),
         exit::INTEGRITY,
     );
@@ -219,6 +219,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
             || has("--id")
             || e.name.starts_with("sample ")
             || e.name.starts_with("dad ")
+            || e.name.starts_with("raw ")
             || e.name.starts_with("msn graph"),
         exit::SELECTOR,
     );
@@ -231,7 +232,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
 /// with a flag that their short usage line does not show.
 fn noted_exits(e: &Entry, u: &Usage) -> Vec<u8> {
     let mut v = derived_exits(e, u);
-    let writes = ["mol ", "msn ", "table "]
+    let writes = ["mol ", "msn ", "raw ", "table "]
         .iter()
         .any(|g| e.name.starts_with(g));
     if writes && !v.contains(&exit::OUTPUT) {
@@ -466,7 +467,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .done();
         doc = doc
             .b("compact", true)
-            .put("detail", text("commands --json PATH...: full"))
+            .put("detail", text("commands --json PATH..."))
             .put("flag_help", shared)
             .put("flag_type", types_json)
             .put(
@@ -476,10 +477,10 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
                     .done(),
             )
-            .put("flag_help_note", text("path: first a-z0-9- words; help: flag_help, else name; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: operands, path if name has FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
-            .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out/mol/msn/table"))
+            .put("flag_help_note", text("path:leading a-z0-9-; help:flag_help|name; type:flag_type|value (none bool,a|b enum,LIST list,= set,FILE PATH DIR FOLDER .json .wiff path,else string); required outside [] (); ... repeats; unit:flag_unit; args:path if contains FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff,else value,... rest; stdin:NAME|-; bare flags:synopsis"))
+            .put("exit_codes_note", text("012 +3 flow/VERDICT(!raw)/partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/raw/msn graph +6 --out/mol/msn/raw/table"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
-            .put("stdout_note", text("words: format, schema (has /), --json (flag read); no format: json, text with --json; absent: json, no schema"));
+            .put("stdout_note", text("format,schema (/),--json if read; no format:json or text with --json; absent:schemaless json"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

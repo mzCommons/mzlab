@@ -317,6 +317,34 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: `tp.link`, `tp.pillars`, `quant.kinetics`, [`table kinetics`](#table-kinetics).
 
+## `table evidence`
+
+Evidence of a row.
+
+```
+mzlab-cli table evidence TABLE.mzfeat [--rows IDS] [--shortlist]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rows` | string | row ids |
+| `--shortlist` | bool | shortlist |
+| `--candidates` | path | add unvalidated |
+| `--formulas` | path | formula candidates of the rows (formulas/1, `formula.ms1` or `formula.ms2`); it can be repeated |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output |
+| `--keep` | string | rows the shortlist never leaves out |
+
+Output: JSON, schema `row-evidence/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table products`](#table-products), [`table row`](#table-row), `table.match`.
+
 ## `table qc`
 
 Quality control.
