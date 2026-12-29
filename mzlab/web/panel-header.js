@@ -59,7 +59,12 @@ function fitHd(/** @type {Pannello} */ p) {
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
   } finally {
-    if (held && document.activeElement !== held) { held.focus({ preventScroll: true }); if (document.activeElement !== held && !mb.hidden) mb.focus({ preventScroll: true }); }
+    // When all controls fit again, More disappears. Keep its keyboard position on the next header action.
+    if (held === mb && mb.hidden) hd.querySelector('[data-a="dl"]')?.focus({ preventScroll: true });
+    else if (held && document.activeElement !== held) {
+      held.focus({ preventScroll: true });
+      if (document.activeElement !== held && !mb.hidden) mb.focus({ preventScroll: true });
+    }
     p._fitBusy = false; FRAME.fitDrawn(p); if (p.cv && p.cv.offsetTop !== top) placeLeg(p);  // the header took or gave back a row: the legend follows the canvas
   }
 }
