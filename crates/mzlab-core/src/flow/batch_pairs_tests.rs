@@ -122,3 +122,25 @@ fn a_group_without_a_table_has_no_pairs() {
     assert!(b.twins().is_empty());
     assert!(pairs(&b, &[]).contains("\"csv\":null"));
 }
+
+#[test]
+fn a_blank_is_read_only_with_the_samples_of_its_polarity_and_method() {
+    // no name says the polarity: the scans do
+    let b = batch(vec![
+        file("river_1.mzML", &[1], "m"),
+        file("river_2.mzML", &[-1], "m"),
+        file("blank_1.mzML", &[1], "m"),
+        file("blank_2.mzML", &[1], "other"),
+    ]);
+    let group = |name: &str| {
+        let holds = |g: &&super::super::auto::Group| g.roles.iter().any(|r| r.file == name);
+        let g = b.auto.groups.iter().find(holds).unwrap();
+        let mut files: Vec<&str> = g.roles.iter().map(|r| r.file.as_str()).collect();
+        files.sort_unstable();
+        files
+    };
+    assert_eq!(group("river_1.mzML"), ["blank_1.mzML", "river_1.mzML"]);
+    // blanks of one polarity only: the other polarity has none
+    assert_eq!(group("river_2.mzML"), ["river_2.mzML"]);
+    assert_eq!(group("blank_2.mzML"), ["blank_2.mzML"]);
+}

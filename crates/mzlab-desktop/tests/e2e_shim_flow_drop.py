@@ -107,14 +107,15 @@ try:
         step("a spectral library goes to the Libraries, alone or with a data file", libraries)
         def sequences():
             pg = window(); uploads(pg); drop(pg, sequence.name)
-            pg.wait_for_function("document.body.innerText.includes('Sequence: synthetic-v66.sld')")
-            assert pg.evaluate("window.__UP") == [], "a sequence is no data file"
+            # the engine of the test keeps the files of the steps before: with a run open the table takes the sequence, with none a notice says to load them
+            pg.wait_for_function("window.ORDER && (document.body.innerText.includes('Sequence kept') || !!document.querySelector('#flist td[data-ord]'))")
+            assert pg.evaluate("window.__UP") == [] and pg.locator("#bigdlg[open]").count() == 0, "a sequence is no data file and opens no window"
             pg.context.close()
             pg = window(); uploads(pg); drop(pg, sequence.name, data.name)
-            pg.wait_for_function("window.__UP.length > 0 && !document.getElementById('seqtab').hidden")
+            pg.wait_for_function("window.__UP.length > 0 && window.SEQUENCES.held.size > 0")
             assert pg.evaluate("window.__UP") == [data.name] and pg.locator("#bigdlg[open]").count() == 0, "with a run the sequence opens no window"
             pg.context.close()
-        step("a sequence file opens the Sequence window only when it comes alone", sequences)
+        step("a sequence file is kept for the Order column, alone or with a run", sequences)
         def missing():
             pg = window(); pg.evaluate("() => { window.upload = files => { window.__UP = files.map(f => [f.name, f.mzlabZipError]); }; }"); drop(pg, "gone.flowpkg")
             pg.wait_for_function("!!window.__UP"); name, why = pg.evaluate("window.__UP[0]")

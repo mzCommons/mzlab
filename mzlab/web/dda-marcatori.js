@@ -156,6 +156,7 @@ export function full(I, p, g, X, Y, W, c) {
     if (y0 - py < ROW / 2) return;
     g.save(); g.strokeStyle = muted; g.lineWidth = 0.8; g.beginPath(); g.moveTo(px, py + 1); g.lineTo(peakX, y0 + 3); g.stroke(); g.restore();
   };
+  const box = (/** @type {number} */ x, /** @type {number} */ y) => { g.save(); g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(x - MARK - 2, y - MARK - 5, 2 * MARK + 4, MARK + 7); g.restore(); };
   const own = kids.map((/** @type {number} */ j) => {                       // numbered flags first: they take the lowest row
     const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return null;
     const tm = tol(m); let y0 = 0;
@@ -165,25 +166,28 @@ export function full(I, p, g, X, Y, W, c) {
   const win = lvl >= 2 ? NEAR_SHOWN : I.NEAR_MIN;                // state 2 shows only the ▽ of the scans this close in time; the hover still reaches the wider ±NEAR_MIN list
   p._a.nearN = 0;                                                  // the ▽ drawn (the tests read it)
   [...near].sort((u, v) => u[0] - v[0]).forEach(([jj, all]) => {
-    const idxs = all.filter((/** @type {number} */ i) => Math.abs(D.rt[i] - rt0) <= win + 1e-9); if (!idxs.length) return;
+    const chosen = here != null && all.includes(here);                  // the MS2 shown comes from another scan: its ▽ stays, boxed, whatever the switch
+    const idxs = all.filter((/** @type {number} */ i) => i === here || Math.abs(D.rt[i] - rt0) <= win + 1e-9).sort((/** @type {number} */ a, /** @type {number} */ b) => Math.abs(D.rt[a] - rt0) - Math.abs(D.rt[b] - rt0));   // the closest in time first, as a click on the peak
+    if (!idxs.length) return;
     const peakX = X(d0.mz[jj]), base = anchor(d0.y[jj]), [px, py] = spot(peakX, base);
-    if (seen("n" + idxs[0], 2)) {
+    if (chosen || seen("n" + idxs[0], 2)) {
       p._a.nearN++;
       g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore();
       stem(peakX, px, py, base);
+      if (chosen) box(px, py);
     }
     const tip = T("dda.near.line", { n: idxs.length, min: win });
-    p._a.lbls.push({ peakX, nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
+    p._a.lbls.push({ peakX, nb: idxs, ion: D.name[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
   });
   kids.forEach((/** @type {number} */ j, /** @type {number} */ n) => {
     const o = own[n]; if (!o) return;
     const m = D.tgt[j] ?? D.prec[j], { px0, base } = o, [px, py] = o.at;
     const chosen = j === here;
     if (seen(j) || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); stem(px0, px, py, base); }
-    if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
-    const tip = `<b>${T("dda.kid.title", { i: n + 1, n: kids.length })}</b><span class="sm"> · ${T("dda.kid.prec", { prec: (D.prec[j] ?? m).toFixed(q2.dec) })}${D.act[j] ? " · " + D.act[j] : ""}${D.ce[j] != null ? " · " + (D.nce ? "NCE " + I.fmt1(D.ce[j]) : "CE " + I.fmt1(D.ce[j]) + " eV") : ""}</span>`;
+    if (chosen) box(px, py);
+    const tip = `<b>${T("dda.kid.title", { i: n + 1, n: kids.length })}</b><span class="sm"> · ${T("dda.kid.prec", { prec: (D.name[j] ?? m).toFixed(q2.dec) })}${D.named && D.prec[j] != null && D.named[j] !== D.prec[j] ? " · " + T("dda.ionOutside", { mz: D.prec[j].toFixed(q2.dec) }) : ""}${D.act[j] ? " · " + D.act[j] : ""}${D.ce[j] != null ? " · " + (D.nce ? "NCE " + I.fmt1(D.ce[j]) : "CE " + I.fmt1(D.ce[j]) + " eV") : ""}</span>`;
     p._a.flags.push({ j, px, py });
-    p._a.lbls.push({ peakX: px0, fl: j, ion: D.prec[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
+    p._a.lbls.push({ peakX: px0, fl: j, ion: D.name[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
   });
   g.restore();
 }
