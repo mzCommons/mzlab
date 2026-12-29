@@ -88,19 +88,6 @@
     ],
     "seen": 1798531660
   },
-  "FLOW-TP-PEAK-EVIDENCE": {
-    "branch": "codex/peak-routing-9009",
-    "checkout": "3c52319901c84781b41a8eccd6339234",
-    "created": 1798537662,
-    "expires": 1798552062,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/tp/score_panel_tests.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs"
-    ],
-    "seen": 1798537662
-  },
   "QUIT-STALE-JOBS": {
     "branch": "claude/stop-removed-jobs",
     "checkout": "209f899eb9074d6aa6addcb2a865595a",
