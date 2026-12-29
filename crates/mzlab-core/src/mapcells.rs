@@ -42,15 +42,25 @@ impl<R: ReadAt> Routes<R> {
         Ok(Some((si, self.idx.arrays(si)?.rt.clone())))
     }
 
-    /// Per cell the maximum (as float32) or the sum of the intensities of the peaks `a..b` that `cell(scan position, m/z)` puts in a cell.
-    fn accumulate(&mut self, si: usize, (a, b): (u64, u64), size: usize, mean: bool, mut cell: impl FnMut(usize, f64) -> Option<usize>) -> Result<Vec<f64>> {
+    /// Per cell the sum of the intensities of the peaks `a..b` that `cell(scan position, m/z)` puts in a cell.
+    fn accumulate(&mut self, si: usize, (a, b): (u64, u64), size: usize, mut cell: impl FnMut(usize, f64) -> Option<usize>) -> Result<Vec<f64>> {
         let mut acc = zero_cells::<f64>(size)?;
         self.idx.each_peak(si, a, b, |p, mz, y| {
             if let Some(c) = cell(p, mz) {
-                if mean {
-                    acc[c] += y;
-                } else if (y as f32) as f64 > acc[c] {
-                    acc[c] = (y as f32) as f64;
+                acc[c] += y;
+            }
+        })?;
+        Ok(acc)
+    }
+
+    /// Per cell the maximum (as float32) of the intensities of the peaks `a..b` that `cell(scan position, m/z)` puts in a cell.
+    fn accumulate_max(&mut self, si: usize, (a, b): (u64, u64), size: usize, mut cell: impl FnMut(usize, f64) -> Option<usize>) -> Result<Vec<f32>> {
+        let mut acc = zero_cells::<f32>(size)?;
+        self.idx.each_peak(si, a, b, |p, mz, y| {
+            if let Some(c) = cell(p, mz) {
+                let v = y as f32;
+                if v > acc[c] {
+                    acc[c] = v;
                 }
             }
         })?;
@@ -77,16 +87,18 @@ impl<R: ReadAt> Routes<R> {
         let size = cell_count(g.nrt, g.nmz)?;
         let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         let bins = scan_bins(&rt, g.rt0, (g.rt1 - g.rt0).max(1e-9), g.nrt);
-        let n_scans = counts(bins.iter().copied(), g.nrt);
         let n = self.idx.sections[si].n_peaks;
         let f4 = self.idx.sections[si].f4;
         let at = |mz: f64| if f4 { ((mz as f32 - g.mz0 as f32) / g.dmz as f32) as f64 } else { (mz - g.mz0) / g.dmz };
-        let from_cells = if mean { None } else { self.session_from_cells(level, g, &bins, &at)? };
-        let acc = match from_cells {
-            Some(acc) => acc,
-            None => self.accumulate(si, (0, n), size, mean, |p, mz| cell_of(bins[p], at(mz), g.nmz))?,
-        };
-        finish(acc, mean, &n_scans, g.nmz)
+        if !mean {
+            return match self.session_from_cells(level, g, &bins, &at)? {
+                Some(acc) => Ok(acc),
+                None => self.accumulate_max(si, (0, n), size, |p, mz| cell_of(bins[p], at(mz), g.nmz)),
+            };
+        }
+        let n_scans = counts(bins.iter().copied(), g.nrt);
+        let acc = self.accumulate(si, (0, n), size, |p, mz| cell_of(bins[p], at(mz), g.nmz))?;
+        finish(acc, &n_scans, g.nmz)
     }
 
     /// `ionmap_region`: a region on bins of its own (RT bins of `(rt1 - rt0) / nrt`, m/z bins of `(mz1 - mz0) / nmz`).
@@ -105,31 +117,31 @@ impl<R: ReadAt> Routes<R> {
         let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
         let bins = scan_bins(&rt, rt0, rt1 - rt0, nrt);
         let inside: Vec<bool> = rt.iter().map(|&r| r >= rt0 && r < rt1).collect();
-        let n_scans = counts((0..rt.len()).filter(|&p| inside[p]).map(|p| bins[p]), nrt);
-        let from_cells = if mean || log { None } else { self.region_from_cells(level, (mz0, mz1), (nrt, nmz), (a, b.max(a)), (&bins, &inside))? };
+        let mut axis = Axis::new((mz0, mz1), (nmz, log));
+        if mean {
+            let n_scans = counts((0..rt.len()).filter(|&p| inside[p]).map(|p| bins[p]), nrt);
+            let acc = self.accumulate(si, (a, b.max(a)), size, |p, mz| inside[p].then(|| bins[p] * nmz + axis.cell(mz)))?;
+            return finish(acc, &n_scans, nmz);
+        }
+        let from_cells = if log { None } else { self.region_from_cells(level, (mz0, mz1), (nrt, nmz), (a, b.max(a)), (&bins, &inside))? };
         let from_cells = match from_cells {
-            None if !mean => self.region_from_columns(level, (mz0, mz1), (nrt, nmz, log), (a, b.max(a)), (&bins, &inside))?,
+            None => self.region_from_columns(level, (mz0, mz1), (nrt, nmz, log), (a, b.max(a)), (&bins, &inside))?,
             f => f,
         };
-        let mut axis = Axis::new((mz0, mz1), (nmz, log));
-        let acc = match from_cells {
-            Some(acc) => acc,
-            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| inside[p].then(|| bins[p] * nmz + axis.cell(mz)))?,
-            None => {
-                let rows = (0..rt.len()).map(|p| if inside[p] { bins[p] as u32 } else { NO_ROW }).collect();
-                let mut maps = vec![CellMax::new(rows, nrt, nmz)?];
-                let key = background_key(level, (mz0, mz1), (nmz, log));
-                if with_bg && log && self.cells.background.as_ref().is_none_or(|b| b.0 != key) {
-                    maps.push(run_groups(rt.len(), nmz)?);
-                }
-                self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
-                if maps.len() > 1 {
-                    self.cells.background = maps.pop().map(|m| (key, m.medians()));
-                }
-                return maps[0].by_rows(nmz);
-            }
-        };
-        finish(acc, mean, &n_scans, nmz)
+        if let Some(acc) = from_cells {
+            return Ok(acc);
+        }
+        let rows = (0..rt.len()).map(|p| if inside[p] { bins[p] as u32 } else { NO_ROW }).collect();
+        let mut maps = vec![CellMax::new(rows, nrt, nmz)?];
+        let key = background_key(level, (mz0, mz1), (nmz, log));
+        if with_bg && log && self.cells.background.as_ref().is_none_or(|b| b.0 != key) {
+            maps.push(run_groups(rt.len(), nmz)?);
+        }
+        self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
+        if maps.len() > 1 {
+            self.cells.background = maps.pop().map(|m| (key, m.medians()));
+        }
+        maps[0].by_rows(nmz)
     }
 
     /// `map_stretch`: for each m/z cell of a region the mean over the scans of the stretch `[rt0, rt1]`.
@@ -155,21 +167,20 @@ impl<R: ReadAt> Routes<R> {
         let (grp, ng) = scan_groups(ns);
         let size = cell_count(ng, nmz)?;
         let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
-        let n_scans = counts((0..ns).map(|p| p / grp), ng);
-        let from_cells = if mean || log { None } else { self.background_from_cells(level, (mz0, mz1), nmz, (a, b.max(a)), grp)? };
         let mut axis = Axis::new((mz0, mz1), (nmz, log));
-        let acc = match from_cells {
-            Some(acc) => acc,
-            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| Some(p / grp * nmz + axis.cell(mz)))?,
-            None => {
-                let mut maps = [run_groups(ns, nmz)?];
-                self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
-                let medians = maps[0].medians();
-                self.cells.background = Some((key, medians.clone()));
-                return Ok(medians);
-            }
-        };
-        Ok(median_cols(&finish(acc, mean, &n_scans, nmz)?, ng, nmz))
+        if mean {
+            let n_scans = counts((0..ns).map(|p| p / grp), ng);
+            let acc = self.accumulate(si, (a, b.max(a)), size, |p, mz| Some(p / grp * nmz + axis.cell(mz)))?;
+            return Ok(median_cols(&finish(acc, &n_scans, nmz)?, ng, nmz));
+        }
+        if !log && let Some(acc) = self.background_from_cells(level, (mz0, mz1), nmz, (a, b.max(a)), grp)? {
+            return Ok(median_cols(&acc, ng, nmz));
+        }
+        let mut maps = [run_groups(ns, nmz)?];
+        self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
+        let medians = maps[0].medians();
+        self.cells.background = Some((key, medians.clone()));
+        Ok(medians)
     }
 
     /// `data_extent`: RT of the first and the last scan that holds peaks, and the lowest and highest m/z; None when the level is empty.
@@ -283,14 +294,10 @@ pub(crate) fn counts(bins: impl Iterator<Item = usize>, n: usize) -> Vec<usize> 
     c
 }
 
-/// Cells to float32: the maximum as it is, the mean per scan of the RT bin (`n_scans[row]`, at least 1) for the sums.
-fn finish(acc: Vec<f64>, mean: bool, n_scans: &[usize], nmz: usize) -> Result<Vec<f32>> {
+/// Mean per scan of the RT bin (`n_scans[row]`, at least 1) as float32.
+fn finish(acc: Vec<f64>, n_scans: &[usize], nmz: usize) -> Result<Vec<f32>> {
     let mut out = crate::budget::try_vec(acc.len())?;
-    if mean {
-        out.extend(acc.iter().enumerate().map(|(i, v)| (v / n_scans[i / nmz].max(1) as f64) as f32));
-    } else {
-        out.extend(acc.iter().map(|&v| v as f32));
-    }
+    out.extend(acc.iter().enumerate().map(|(i, v)| (v / n_scans[i / nmz].max(1) as f64) as f32));
     Ok(out)
 }
 
