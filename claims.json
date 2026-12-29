@@ -129,6 +129,7 @@
   },
   "WIN7-LAB-PCS": {
     "branch": "claude/win7-release-1798510913",
+    "checkout": "5840caf12bce4d2697f7074af2eec43e",
     "created": 1798511107,
     "expires": 1798518307,
     "lease": 7200,
