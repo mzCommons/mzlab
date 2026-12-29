@@ -96,5 +96,23 @@
       "tests_e2e/e2e_flow_button.py"
     ],
     "seen": 1798536579
+  },
+  "flow-design-a-9445": {
+    "branch": "codex/9445-flow-design-a",
+    "created": 1798537756,
+    "expires": 1798552156,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "strategia/interfaccia-mzlab/flow-avvio-9445/C-40-files.png",
+      "strategia/interfaccia-mzlab/flow-avvio-9445/C-Loading.png",
+      "strategia/interfaccia-mzlab/flow-avvio-9445/C-Running.png",
+      "strategia/interfaccia-mzlab/flow-avvio-9445/C-Setup.png",
+      "strategia/interfaccia-mzlab/flow-avvio-9445/D-No-changes.png",
+      "strategia/interfaccia-mzlab/flow-avvio-9445/D-Running.png",
+      "strategia/interfaccia-mzlab/flow-avvio-9445/D-Setup.png",
+      "strategia/interfaccia-mzlab/flow-risultati/C-Inspector.png"
+    ],
+    "seen": 1798537756
   }
 }
