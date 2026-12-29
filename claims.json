@@ -17,6 +17,7 @@
   },
   "C-MCP-9501": {
     "branch": "codex/parent-endpoint-9068",
+    "checkout": "d8ad38664ad44f08b06ae7e430d73f34",
     "created": 1798571652,
     "expires": 1798586052,
     "lease": 14400,
