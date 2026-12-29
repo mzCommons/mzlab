@@ -13,26 +13,6 @@
     ],
     "seen": 1798558183
   },
-  "FLOW-GROUP-NAMES": {
-    "branch": "claude/flow-group-names",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798558208,
-    "expires": 1798565408,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-button-wait.js",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/contesto/flow-button.json",
-      "mzlab/web/lang/contesto/flow-setup.json",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/lang/en/flow-setup.js",
-      "tests_e2e/e2e_flow_lists_polarity.py",
-      "tests_e2e/lib_flow_drawing.py"
-    ],
-    "seen": 1798558208
-  },
   "FLOW-STUDY-REUSE": {
     "branch": "claude/flow-study-reuse-9072",
     "checkout": "ea79e70a976944a78f283a39771d7b00",
