@@ -176,6 +176,17 @@ def check_list(pg, table):
     table.get_by_role("button", name="Rel. (%)", exact=True).click()
     assert table.locator("thead th[aria-sort=descending]").count() == 1
     assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in reversed(order)]
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    relative = pg.locator(".tp-pop .sl-options").get_by_label("Rel. (%)")
+    relative.press("Space")
+    pg.keyboard.press("Escape")
+    assert table.locator("thead th[aria-sort=descending]:visible").all_text_contents() == ["Intensity"]
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in reversed(order)]
+    copied = clipboard(pg, table, "Copy list", rows.count())
+    assert copied[1:] == [expected["body"][i][:2] for i in reversed(order)]
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    relative.check()
+    pg.keyboard.press("Escape")
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
