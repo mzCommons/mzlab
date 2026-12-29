@@ -345,6 +345,19 @@ fn replicate_consensus_ignores_incomparable_and_preserves_disagreement() {
         replicate_consensus(&[r_incomp], 180.0, Some(1), &params),
         ReplicateConsensus::Unassessable
     );
+    let target = &parent[0];
+    let consensus = |reports: &[_]| replicate_consensus(reports, target.mz, target.charge, &params);
+    let absent = hcd_pair(parent.clone(), "repeat", vec![]);
+    let observed = hcd_pair(parent.clone(), "repeat", parent.clone());
+    let unrelated = hcd_pair(vec![], "repeat", parent.clone());
+    assert_eq!(
+        consensus(&[unrelated, observed.clone()]),
+        ReplicateConsensus::ConsistentObserved
+    );
+    for pair in [[absent.clone(), observed.clone()], [observed, absent]] {
+        assert_eq!(consensus(&pair), ReplicateConsensus::Disagreement);
+    }
+
     let r_abs = hcd_pair(parent.clone(), "t_abs", vec![]);
     let r_obs = hcd_pair(parent, "t_obs", vec![peak(180.0001, 45.0, Some(1), None)]);
     assert_eq!(
