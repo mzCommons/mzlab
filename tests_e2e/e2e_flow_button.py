@@ -6,15 +6,13 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from lib import BROWSER  # noqa: E402
+import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
-from lib_flow_files import check_cancelled_reading, check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_files import NO_APP, check_cancelled_reading, check_ends, check_files, check_slow_download, show_more_by_keyboard  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
-# WebKit on macOS moves Tab only between form fields; Alt+Tab visits every control, like Tab elsewhere
-TAB_KEY = "Alt+Tab" if BROWSER == "webkit" else "Tab"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
 LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
@@ -405,15 +403,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(pg.locator("#flow-review-title")).to_be_focused()
     modal.get_by_text("All (101)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(100)
-    # Reached with Tab: a focus given by script after a mouse click is not :focus-visible in Firefox, and the page moves it only for the keyboard.
-    more = modal.get_by_role("button", name="Show more", exact=True)
-    modal.locator("tbody tr").last.locator("button").last.focus()
-    for _ in range(5):
-        pg.keyboard.press(TAB_KEY)
-        if more.evaluate("b => b === document.activeElement"):
-            break
-    expect(more).to_be_focused()
-    pg.keyboard.press("Enter")
+    show_more_by_keyboard(pg, modal)
     expect(modal.locator("tbody tr")).to_have_count(101)
     expect(modal.locator('tr[data-uid="uid100"] button').first).to_be_focused()
     assert pg.evaluate("window.tableRead").endswith("demo")
@@ -437,12 +427,6 @@ def check_run(pg, page, modal, start, desktop):
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)
     check_full_disk(pg, modal, start, desktop)
-
-# The app answers on a scheme of its own, which no browser of a test has. The call fails here as it does in Chromium,
-# before the browser sees it: WebKit reports a refused scheme as an error of the page, even when the page catches it.
-NO_APP = """const real = window.fetch.bind(window);
-window.fetch = (url, options) => String(url).startsWith("mzlab:") ? Promise.reject(new TypeError("no app")) : real(url, options);"""
-
 
 def check(browser, desktop, flag, width, height):
     pg = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)

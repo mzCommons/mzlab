@@ -1,5 +1,6 @@
 """The files the Flow page takes from the list of Data, as e2e_flow_button.py checks them."""
 from playwright.sync_api import expect
+from lib import BROWSER
 
 
 def check_slow_download(pg, modal):
@@ -81,3 +82,24 @@ def check_ends(pg, modal, start, study):
     names = pg.evaluate("""() => { const { words } = QTOOLS.guided, sign = {a: 1, b: -1, c: -1}, groups = Object.keys(sign).map(group => ({ group, preset: group === "c" ? "mrm" : "q1" }));
       words.signs({ groups }, groups.map(g => ({ id: g.group, plan: { steps: [{ step: "features.detect@1", params: { polarity: sign[g.group] } }] } }))); return groups.map(g => g.sign || ""); }""")
     assert names == ["positive", "negative", ""], names
+
+
+# The app answers on a scheme of its own, which no browser of a test has. The call fails here as it does in Chromium,
+# before the browser sees it: WebKit reports a refused scheme as an error of the page, even when the page catches it.
+NO_APP = """const real = window.fetch.bind(window);
+window.fetch = (url, options) => String(url).startsWith("mzlab:") ? Promise.reject(new TypeError("no app")) : real(url, options);"""
+
+
+def show_more_by_keyboard(pg, modal):
+    """Reach Show more with Tab and press it: a focus given by script after a mouse click is not :focus-visible in Firefox,
+    and the page moves the focus to the new rows only for the keyboard."""
+    # WebKit on macOS moves Tab only between form fields; Alt+Tab visits every control, like Tab elsewhere
+    tab_key = "Alt+Tab" if BROWSER == "webkit" else "Tab"
+    more = modal.get_by_role("button", name="Show more", exact=True)
+    modal.locator("tbody tr").last.locator("button").last.focus()
+    for _ in range(5):
+        pg.keyboard.press(tab_key)
+        if more.evaluate("b => b === document.activeElement"):
+            break
+    expect(more).to_be_focused()
+    pg.keyboard.press("Enter")
