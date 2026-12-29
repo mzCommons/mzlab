@@ -102,6 +102,20 @@ pub fn changes<R: ReadAt>(r: &mut R, size: u64, ids: &[u32]) -> Result<Vec<(u32,
     Ok(out)
 }
 
+/// The formula of the ion of the parent, as the first interpreted row has it; `None` for a file without the block.
+pub fn parent_ion<R: ReadAt>(r: &mut R, size: u64) -> Result<Option<String>> {
+    let Some(rows) = Rows::open(r, size)? else {
+        return Ok(None);
+    };
+    let Some(&id) = rows.ids.first() else {
+        return Ok(None);
+    };
+    let text = rows.text(r, size, id)?.unwrap_or_default();
+    let row = parse(text.as_bytes())?;
+    let ion = row.get("parent").and_then(|p| p.get("ion_formula"));
+    Ok(ion.and_then(Value::str).map(str::to_string))
+}
+
 fn change_of(row: &Value) -> String {
     let mut o = Out::default();
     o.raw(",\"change\":");
