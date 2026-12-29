@@ -1,7 +1,7 @@
 //! Alternative F1 evidence for review. The stored row flags and filters stay unchanged.
 
 use super::{summarize, Window, WINDOW_PPM};
-use crate::quality::REASON_BROAD;
+use crate::quality::REASON_NOTES;
 use crate::table::{Aligned, FileFeatures};
 use mzlab_core::error::Result;
 
@@ -67,7 +67,7 @@ pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
                 reasons: c.reasons,
             });
         }
-        if c.reasons & !REASON_BROAD != 0 || !c.retention.is_finite() {
+        if c.reasons & !REASON_NOTES != 0 || !c.retention.is_finite() {
             continue;
         }
         if let Some(time) = c.minutes.filter(|t| t.is_finite() && *t > 0.0) {
@@ -92,7 +92,7 @@ pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
     Comparison {
         warnings,
         original_flags: flags,
-        aggregate_fails: flags & !REASON_BROAD != 0,
+        aggregate_fails: flags & !REASON_NOTES != 0,
         supported_files,
         distinct_times,
     }

@@ -37,6 +37,8 @@ pub struct Sample {
     pub reinjection: bool,
     /// The sample the file belongs to, as `samples/1` gives it (a re-injection shares it with its first injection).
     pub sample_id: String,
+    /// Of a blank, as `samples/1` gives it: `solvent`, `procedure` or `wash`.
+    pub blank_kind: Option<String>,
 }
 
 impl Sample {
@@ -90,6 +92,7 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
             note: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            blank_kind: c.blank_kind,
             file: c.file,
             sha256: c.sha256,
         });
@@ -118,6 +121,7 @@ fn core_of(s: &Sample) -> samples::Sample {
     c.note = s.note.clone();
     c.reinjection = s.reinjection;
     c.sample_id = s.sample_id.clone();
+    c.blank_kind = s.blank_kind.clone();
     c
 }
 
@@ -197,6 +201,7 @@ pub fn from_json(bytes: &[u8]) -> Result<Vec<Sample>> {
             note: c.note,
             reinjection: c.reinjection,
             sample_id: c.sample_id,
+            blank_kind: c.blank_kind,
         });
     }
     Ok(out)
@@ -221,6 +226,7 @@ pub fn samples_of(bytes: &[u8]) -> Result<Vec<Sample>> {
             note: c.note,
             reinjection: c.reinjection,
             sample_id: c.sample_id,
+            blank_kind: c.blank_kind,
         })
         .collect())
 }
@@ -366,6 +372,7 @@ pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Result<Vec<Sample
         note: String::new(),
         reinjection: false,
         sample_id: String::new(),
+        blank_kind: None,
     };
     inputs
         .iter()

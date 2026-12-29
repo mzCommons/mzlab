@@ -33,6 +33,7 @@ STAND_IN = """(fx) => {
       if (sx && q.get("structures") === "all") j.structures_all = [Object.assign({}, sx, { node: "n2" })];
       else if (sx && q.get("structures")) j.structures = Object.assign({}, sx, { node: q.get("structures") });
       if (q.get("interpret") === "1") j.interpretation = { version: 1, ppm: 10, edges: j.edges.map(a => ({ from: a.from, to: a.to, activations: ["cid"], loss: { name: "Carbon dioxide", formula: "CO2", mass: 43.98983, error_ppm: 0.4, source: "formula", confidence: "high", alternative: [] } })) };
+      if (q.get("loss_groups") === "1") j.loss_groups = { schema: "gas-loss-set/1", ruleset: "fragrules/1", adduct: "[M+H]+", structure: false, items: [{ from: "n0", to: "n2", tree: "x", activation: "hcd", report: { schema: "gas-loss/1", direct: [{ support: "unchecked", rule: { id: "loss_nh3_amide", loss: "H3N", all_groups: ["amide"], any_groups: [], excludes: [], refs: [{ key: "HOL10" }] } }, { support: "unchecked", rule: { id: "loss_nh3_amine", loss: "H3N", all_groups: ["amine_primary"], any_groups: [], excludes: ["amine_aromatic"], refs: [{ key: "HOL10" }] } }], sequential: [] } }] };
       if (q.get("breaks") === "1") j.breaks = { version: 1, edges: j.edges.map(a => ({ from: a.from, to: a.to, explained: a.to === "n2" })), nodes: [{ node: "n2", n: 3, hypotheses: [{ bonds: [[1, 2]], piece: [0, 1], formula: "C13H10NO4", h: 1, theoretical_mz: 244.0604, ppm: 0.8 }] }] };
       j.warnings = [{ key: "warn.msngrafo.isolation", tree: "x", node: "n1" }];
       if (q.get("formula") === "C99H99+") j.warnings.push({ key: "warn.msngrafo.mostUnexplained", tree: "", node: null });
@@ -122,6 +123,14 @@ try:
             t = pg.inner_text(".ig-brk"); assert "C₁₃H₁₀NO₄" in t and "244.0604" in t and "0.8 ppm" in t, t
             assert pg.evaluate("I18N.t('msngrafo.brk.explained')") in t, t
         step("the panel of a node lists the bond breaks of the structure as evidence", breaks)
+        def loss_groups():
+            assert any("loss_groups=1" in r[1] for r in pg.evaluate("window.__REQ") if r[0] == "api/msn_grafo")
+            pg.click(".ig-node[data-id=n2]"); pg.wait_for_selector(".ig-lg", timeout=10000)
+            assert pg.evaluate("document.querySelector('.ig-lg').open") is False
+            pg.click(".ig-lg summary"); t = pg.inner_text(".ig-lg")
+            assert "amide" in t and "amine primary" in t and "HOL10" in t and "but not amine aromatic" in t, t
+            assert pg.evaluate("I18N.t('msngrafo.lg.caveat')") in t, t
+        step("the panel of a node keeps the functional groups of its loss closed until opened, with the competing rules and their sources", loss_groups)
         def cuts():
             pg.click(".ig-node[data-id=n0]"); pg.wait_for_selector(".ig-draw", timeout=10000)
             assert pg.locator(".ig-cuts").count() == 0

@@ -16,6 +16,7 @@ fn a_typed_smiles_gives_the_structure() {
         ("CC(C)N", "C3H9N"),
         ("C1CCCCC1", "C6H12"),
         ("C=C", "C2H4"),
+        ("CC(=O)c1ccccc1[N+](=O)[O-]", "C8H7NO3"),
     ] {
         let Parent::Found(c) = read(t) else {
             panic!("{t}: {:?}", read(t));

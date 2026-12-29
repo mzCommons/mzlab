@@ -10,7 +10,7 @@ const hi = a => a.reduce((m, v) => (v > m ? v : m), -Infinity), lo = a => a.redu
 const stem = n => String(n || "").replace(/^.*[\\/]/, "").replace(RUN_ENDS, "$1");
 /** A number with `d` decimals, more below 1 where they would leave fewer than three digits (a LOD of 0.00141 is not 0.001). */
 const fx = (v, d = 4) => v == null || v === "" || !Number.isFinite(+v) ? "–" : Math.abs(+v) >= 1e4 || (Math.abs(+v) < Math.max(1e-3, 10 ** -d) && +v !== 0) ? (+v).toExponential(3) : (+v).toFixed(+v ? Math.max(d, 2 - Math.floor(Math.log10(Math.abs(+v)))) : d).replace(/\.?0+$/, "");
-const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", istds: {}, exclude: [], batches: "together", src: 0, why: "" };
+const S = { model: "linear", weight: "1/x", zero: false, signal: "area", istd: "", istds: {}, exclude: [], spikes: [], batches: "together", src: 0, why: "" };
 const WEIGHTS = ["1", "1/x", "1/x2", "1/y", "1/y2"];
 /** The choices live in the notebook (`NB.qcal`): a corrected peak or a reload must not change the line in silence. */
 const keep = () => { const { why, ...q } = S; NB.qcal = structuredClone(q); nbSave(); };
@@ -24,6 +24,7 @@ function recall() {
   S.zero = q.zero === true; S.istd = typeof q.istd === "string" ? q.istd : "";
   S.istds = Object.fromEntries(Object.entries(q.istds && typeof q.istds === "object" ? q.istds : {}).filter(([, v]) => typeof v === "string"));
   S.src = q.src === 1 ? 1 : 0;
+  S.spikes = (Array.isArray(q.spikes) ? q.spikes : []).filter(k => k && [k.s, k.u].every(v => typeof v === "string" && v) && k.x > 0).map(({ s, x, u }) => ({ s, x, u }));
   S.exclude = (Array.isArray(q.exclude) ? q.exclude : []).filter(e => e && [e.a, e.s, e.why].every(v => typeof v === "string" && v)).map(({ a, s, why }) => ({ a, s, why }));
 }
 let tables = [], last = null, revision = 0, sampleRevision = 0;
@@ -63,8 +64,39 @@ function params() {
   const held = peaks(tables[S.src] || ""), names = new Set(held.map(([a]) => a)), out = S.exclude.filter(e => held.some(([a, s]) => a === e.a && s === e.s));
   const own = Object.entries(S.istds).filter(([a, v]) => names.has(a) && a !== v && (!v || names.has(v))), all = names.has(S.istd);
   const istd = own.length ? [...(all ? [["", S.istd]] : []), ...own] : all ? { literal: S.istd } : null;
+  const samples = new Set(held.map(([, s]) => s)), taken = standards(), added = S.spikes.filter(k => samples.has(k.s) && samples.has(k.u) && !taken.has(k.s));
   return { model: S.model, weight: S.weight, zero: S.zero, signal: S.signal, ...(manyBatches() && S.batches === "separate" ? { batches: "separate" } : {}), ...(istd ? { istd } : {}),
-    ...(out.length ? { exclude: out.map(e => [e.a, e.s, e.why]) } : {}) };
+    ...(out.length ? { exclude: out.map(e => [e.a, e.s, e.why]) } : {}), ...(added.length ? { spikes: added.map(k => [k.s, k.x, k.u]) } : {}) };
+}
+
+/** The samples of the table that are standards in the sample table: a spike cannot be one of them. */
+function standards() {
+  const open = live(), roles = samplesDoc().samples;
+  return new Set(roles.flatMap((r, i) => ["std", "calibration"].includes(r.kind) && r.concentration != null && open[i] ? [fileBase(open[i].file), stem(open[i].file), open[i].file] : []));
+}
+
+/** The spiked samples (matrix with a known addition): each with its added amount and the file without it, and the fields for one more. */
+function spikes() {
+  const names = [...new Set(peaks(tables[S.src] || "").map(([, s]) => s))], taken = standards(), free = names.filter(n => !taken.has(n));
+  if (free.length < 2) return "";
+  const list = S.spikes.map((k, i) => h`<li>${t("qcal.spike.row", { s: k.s, x: String(k.x), u: k.u })} <button type="button" class="manint-ic" data-spike-del="${String(i)}" aria-label="${t("qcal.spike.del", { s: k.s })}" title="${t("qcal.spike.del", { s: k.s })}">✕</button></li>`).join("");
+  const units = [...new Set((last?.cal?.curves || []).map(c => c.unit).filter(Boolean))], added = t("qcal.spike.added") + (units.length === 1 ? ` (${units[0]})` : "");
+  const pick = (k, label) => h`<label>${label} <select data-spike="${k}">${raw(opt("", "", t("qcal.spike.pick")) + free.map(n => opt(n, "", n)).join(""))}</select></label>`;
+  return h`<details class="qcal-spikes"${raw(S.spikes.length ? " open" : "")}><summary title="${t("qcal.spike.tip")}">${t("qcal.spike.title")}</summary><form data-spike-form style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0">${raw(pick("s", t("qcal.spike.sample")))}
+<label title="${t("qcal.spike.added.tip")}">${added} <input type="number" data-spike="x" min="0" step="any" inputmode="decimal" required style="width:8em"></label>${raw(pick("u", t("qcal.spike.matrix")))}<button type="submit" class="manint-ic">${t("qcal.spike.add")}</button></form>${raw(list ? `<ul data-spike-list>${list}</ul>` : "")}</details>`;
+}
+
+/** Adding and removing a spiked sample; the engine does the arithmetic. */
+function wireSpikes(d, redraw) {
+  d.querySelector("[data-spike-form]")?.addEventListener("submit", e => {
+    e.preventDefault();
+    const get = k => d.querySelector(`[data-spike="${k}"]`), s = get("s").value, u = get("u").value, x = +get("x").value;
+    const bad = !s ? [get("s"), "qcal.spike.need"] : !(x > 0) ? [get("x"), "qcal.spike.need"] : !u || u === s ? [get("u"), "qcal.spike.other"] : null;
+    if (bad) { bad[0].setCustomValidity(t(bad[1])); bad[0].reportValidity(); bad[0].addEventListener("input", () => bad[0].setCustomValidity(""), { once: true }); return; }
+    S.spikes = [...S.spikes.filter(k => k.s !== s), { s, x, u }];
+    keep(); redraw();
+  });
+  d.querySelectorAll("[data-spike-del]").forEach(el => el.addEventListener("click", () => { S.spikes = S.spikes.filter((_, i) => i !== +el.dataset.spikeDel); keep(); redraw(); }));
 }
 
 /** The sample table of the open files with two columns of columns-samples.js: «Dilution factor» as the free value `dilution` the engine multiplies the amount by, and «Batch». */
@@ -138,6 +170,7 @@ function checks(c) {
   const blank = hi(k.blanks.map(b => b.lloq_pct).filter(v => v != null));
   if (Number.isFinite(blank)) bits.push(h`<span title="${t("qcal.chk.blank.tip")}">${t("qcal.chk.blank", { v: fx(blank, 1) })}</span>`);
   if (k.istd && k.istd.cv_pct != null) bits.push(h`<span title="${t("qcal.chk.istd.tip", { lo: fx(k.istd.lowest?.pct, 0), hi: fx(k.istd.highest?.pct, 0) })}">${t("qcal.chk.istd", { v: fx(k.istd.cv_pct, 1) })}</span>`);
+  for (const v of k.recovery || []) bits.push(h`<span title="${t("qcal.chk.rec.tip")}">${t("qcal.chk.rec", { x: fx(v.x), unit: c.unit || "", n: `${v.measured}/${v.n}` })}${v.mean_pct == null ? "" : `: ${fx(v.mean_pct, 1)}%`}${v.cv_pct == null ? "" : ", " + t("qcal.chk.cv", { v: fx(v.cv_pct, 1) })}</span>`);
   return bits.length ? h`<p data-qcal-checks>${raw(bits.join(" · "))}</p>` : "";
 }
 /** The QC levels measured in several batches, one line each. */
@@ -189,6 +222,7 @@ function xlsx() {
   const { model, weight, zero } = last.cal, limit = (l, k) => (l || []).find(v => v.method.startsWith(k))?.value;
   const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || "",
     model, weight, String(!!zero), limit(c.lod, "ich_"), limit(c.loq, "ich_"), limit(c.lod, "sn_"), limit(c.loq, "sn_"), c.batch, c.checks?.standards.n, c.checks?.standards.within, c.checks?.highest?.pct, c.checks?.ion_ratio?.checked, c.checks?.ion_ratio?.fail_40].map(v => v == null ? "" : v));
+  const rec = (last.cal.curves || []).flatMap(c => (c.checks?.recovery || []).flatMap(v => v.samples.map(s => [c.analyte, c.batch || "", c.unit || "", v.x, s.sample, s.found ?? "", s.unspiked ?? "", s.pct ?? "", String(s.outside_range)])));
   const QC = ["x", "n", "measured", "within", "tol_pct", "mean", "bias_pct", "cv_pct"];
   const qc = (last.cal.curves || []).flatMap(c => (c.checks?.qc || []).map(q => [c.analyte, c.batch || "", c.unit || "", ...QC.map(k => q[k] ?? "")]));
   const log = (last.cal.log || []).map(l => [l.analyte, l.sample, l.choice, l.reason, l.note, l.batch || ""]);
@@ -196,6 +230,7 @@ function xlsx() {
     { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn", "ion_ratio", "ion_ratio_ref", "ion_ratio_tol"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
     { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error", "model", "weight", "through_zero", "lod_ich", "loq_ich", "lod_sn", "loq_sn", "batch", "standards", "standards_within", "highest_standard_pct", "ion_ratios_checked", "ion_ratios_fail_40"], rows: curves, widths: Array(25).fill(14) },
     ...(qc.length ? [{ name: t("qcal.xlsx.qc"), head: ["analyte", "batch", "unit", ...QC], rows: qc, widths: Array(11).fill(14) }] : []),
+    ...(rec.length ? [{ name: t("qcal.xlsx.rec"), head: ["analyte", "batch", "unit", "added", "sample", "found", "unspiked", "recovery_pct", "outside_range"], rows: rec, widths: Array(9).fill(14) }] : []),
     { name: t("qcal.xlsx.log"), head: ["analyte", "sample", "choice", "reason", "note", "batch"], rows: log, widths: [14, 16, 20, 24, 30, 14] },
   ], { table: "calibration" });
 }
@@ -221,7 +256,7 @@ async function draw(d) {
   // Follow the current control even if the user moved on while the request was pending.
   const focus = document.activeElement === document.body ? pendingFocus :
     d.contains(document.activeElement) && document.activeElement.dataset;
-  d.innerHTML = h`<h3 id="qcal-h" title="${t("qcal.tip")}">${t("qcal.title")}</h3>${raw(controls())}<div class="qq-scroll qcal-body">${raw(body)}</div><div class="carry-act"><button type="button" class="manint-ic manint-xl" data-qcal-xlsx aria-label="${t("qcal.xlsx")}" title="${t("qcal.xlsx")}"${raw(last.error ? " disabled" : "")}>xlsx</button><button type="button" class="manint-ic" data-qcal-close aria-label="${t("qcal.close")}" title="${t("qcal.close")}">✕</button></div>`;
+  d.innerHTML = h`<h3 id="qcal-h" title="${t("qcal.tip")}">${t("qcal.title")}</h3>${raw(controls())}${raw(spikes())}<div class="qq-scroll qcal-body">${raw(body)}</div><div class="carry-act"><button type="button" class="manint-ic manint-xl" data-qcal-xlsx aria-label="${t("qcal.xlsx")}" title="${t("qcal.xlsx")}"${raw(last.error ? " disabled" : "")}>xlsx</button><button type="button" class="manint-ic" data-qcal-close aria-label="${t("qcal.close")}" title="${t("qcal.close")}">✕</button></div>`;
   if (focus && d.open) {
     const target = focus.k ? d.querySelector(`[data-k="${focus.k}"]`) :
       focus.is ? [...d.querySelectorAll("[data-is]")].find(el => el.dataset.is === focus.is) :
@@ -236,9 +271,10 @@ async function draw(d) {
   });
   d.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.k; S[k] = el.type === "checkbox" ? el.checked : k === "src" ? +el.value : el.value;
-    if (k === "src") { S.istd = ""; S.istds = {}; S.exclude = []; }
+    if (k === "src") { S.istd = ""; S.istds = {}; S.exclude = []; S.spikes = []; }
     if (k !== "why") { keep(); draw(d); }
   }));
+  wireSpikes(d, () => draw(d));
   d.querySelectorAll("[data-is]").forEach(el => el.addEventListener("change", () => {
     if (request !== revision) return;
     const { [el.dataset.is]: _, ...rest } = S.istds;

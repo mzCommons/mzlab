@@ -82,6 +82,9 @@ with sync_playwright() as pw:
     expect(zones.nth(1)).to_have_text("flow.tps.answer, flow.tps.atoms2")
     expect(zones.nth(3)).to_have_text("flow.tps.noSpectrum")
     expect(zones.nth(5)).to_have_text("flow.tps.hypothesis, flow.tps.atoms1 / flow.tps.atoms3")
+    signals = page.locator("tbody tr td:first-child button")
+    expect(signals.nth(7)).to_have_attribute("aria-description", "flow.preview.unsupported")
+    expect(signals.nth(1)).not_to_have_attribute("aria-description", "flow.preview.unsupported")
     zones.nth(5).locator("button").press("Enter")
     assert page.evaluate("opened") == 5
     assert page.evaluate("""() => {
@@ -127,6 +130,10 @@ with sync_playwright() as pw:
         expect(cells.nth(i)).to_be_empty()
     expect(cells.nth(6).locator("button")).to_have_text("−H2")
     assert page.evaluate("reads") == 5
+    for i, reason in enumerate(("noScan", "unassigned", "unassigned", "failed", "tentative", "possible", "missingFiles")):
+        expect(signals.nth(i)).to_have_attribute("aria-description", "flow.preview." + reason)
+        expect(signals.nth(i)).to_have_attribute("title", "flow.preview." + reason)
+    expect(cells.nth(3).locator("button")).to_have_attribute("title", "flow.preview.failed")
     page.evaluate("redraw()")
     cached = cells.first.locator("button")
     expect(cached).to_have_text("−H2")
@@ -163,4 +170,16 @@ with sync_playwright() as pw:
     expect(zones.nth(1)).to_contain_text("flow.tps.answer")
     expect(zones.nth(2)).to_have_text("flow.tps.noSpectrum")
     expect(page.locator("th.tp-location")).to_have_count(1)
+    expect(signals.nth(2)).to_have_attribute("aria-description", "flow.preview.noScan")
+    page.evaluate("window.TIP_DELAY = 10")
+    page.add_script_tag(path=ROOT / "mzlab/web/tooltip.js")
+    zones.nth(1).locator("button").focus()
+    page.keyboard.press("Tab")
+    expect(signals.nth(2)).to_be_focused()
+    expect(page.locator("#qtip")).to_have_text("flow.preview.noScan")
+    expect(page.locator("#qtip")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#qtip")).to_be_hidden()
+    page.keyboard.press("Enter")
+    assert page.evaluate("opened") == 3
     browser.close()

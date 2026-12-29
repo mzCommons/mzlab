@@ -10,6 +10,8 @@
     files: "flow.step.files", find: "flow.step.find", align: "flow.step.align", identify: "flow.step.identify", export: "flow.step.export",
   };
   const STEPS = Object.keys(NAMES);
+  /** What the user sets most often in the detection: the rest of its parameters is under «More». */
+  const FIND = ["floor", "peak_width_s", "min_width", "min_height"];
   /** the step a panel is about; the others of the plan wait under «Other steps» */
   const MAIN = /^(features\.(detect|mrm|align)|table\.match)/;
   /** @type {Record<string, string>} */
@@ -42,8 +44,18 @@
       for (const p of doc.pairs || []) for (const g of doc.groups) if (g.group === p.positive || g.group === p.negative) of.set(g, g.group === p.positive ? 1 : -1);
       for (const [g, sign] of of) if (sign && [...of].some(([x, other]) => x.preset === g.preset && other === -sign)) g.sign = sign > 0 ? "positive" : "negative";
     },
-    /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
-    group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + [g.preset && say.preset(g.preset), g.sign && I18N.t("flow.file." + g.sign)].filter(Boolean).join(", "),
+    /** The name of a group: its preset and its polarity, with its number only when another group has the same name. @param {any} g @param {any[]} all */
+    group(g, all) {
+      const name = (/** @type {any} */ x) => [x.preset && say.preset(x.preset), x.sign && I18N.t("flow.file." + x.sign)].filter(Boolean).join(", "), own = name(g);
+      return all.length < 2 || (own && all.filter(x => name(x) === own).length < 2) ? own : [I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }), own].filter(Boolean).join(", ");
+    },
+    /** What tells a group from the others during the run, in the fewest words: nothing, the polarity, or its name. @param {string} id @param {any[]} plans */
+    side(id, plans) {
+      if (plans.length < 2) return "";
+      const all = plans.map(p => { const v = say.polarity(p); return { group: p.id, preset: p.preset, sign: v ? v > 0 ? "positive" : "negative" : "" }; }), g = all.find(x => x.group === id);
+      if (!g) return "";
+      return all.every(x => x.sign && (x === g || x.sign !== g.sign)) ? I18N.t(g.sign === "positive" ? "flow.group.positive" : "flow.group.negative") : say.group(g, all);
+    },
     /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */
     reason: g => /^\S+ at \S+ resolution$|^preset \S+ chosen$/.test(g.reason || "") ? "" : g.reason || "",
   };
@@ -176,6 +188,7 @@
     // an edit draws the forms again: the focus stays on the same control, which can be the one after the field just left
     const controls = () => /** @type {HTMLElement[]} */ ([...view.box.querySelectorAll(".flow-forms :is(button,input,select,summary)")]);
     const seen = new Set(), at = controls().indexOf(/** @type {any} */ (document.activeElement));
+    const more = new Set([...view.box.querySelectorAll("details[data-more][open]")].map(d => d.dataset.more));
     const open = new Set(["find", "align", "identify"].filter(id => view.panel(id).querySelector(".flow-rest[open]")));
     const hosts = Object.fromEntries(["find", "align", "identify"].map(id => {
       let host = view.panel(id).querySelector(".flow-forms");
@@ -198,6 +211,7 @@
       }, {
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
         hides: (/** @type {string} */ name) => tolerance.hides(inst.id + "." + name),
+        first: step.id === "features.detect" ? FIND : undefined,
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
       }, F.inDa(plan, byId), "page"), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
@@ -216,6 +230,7 @@
       if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
       host.append(node("p", I18N.t(plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why")));
     }
+    for (const d of view.box.querySelectorAll("details[data-more]")) if (more.has(d.dataset.more)) d.open = true;
     if (at >= 0) controls()[at]?.focus();
   }
 

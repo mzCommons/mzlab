@@ -63,7 +63,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, ions, XICs, MS1, MS2.
+Row, ions, XIC, MS1, MS2.
 
 ```
 mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
@@ -246,7 +246,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `table spectra`
 
-MS2 for GNPS2, SIRIUS.
+MS2 for GNPS2/SIRIUS.
 
 ```
 mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]

@@ -64,6 +64,8 @@ pub struct Rank<'a> {
 
 #[path = "score_groups.rs"]
 mod groups;
+#[path = "nitrogen_loss.rs"]
+mod nitrogen_loss;
 #[path = "score_scale.rs"]
 mod weights;
 
@@ -242,11 +244,8 @@ impl<'r, 'a> Ranker<'r, 'a> {
     /// The conjugation group the MS2 of the row loses from its precursor, when one of the groups named in `LOST` does. Evidence only.
     fn lost(&self, mz: f64, peaks: &[(f64, f64)]) -> Option<&'static str> {
         let sorted: Vec<f64> = peaks.iter().map(|p| p.0).collect();
-        LOST.iter().copied().find(|name| {
-            self.groups
-                .iter()
-                .any(|(g, _, m)| g == name && near(&sorted, mz - m))
-        })
+        let seen = |m: f64| near(&sorted, mz - m);
+        (LOST.iter().copied()).find(|n| self.groups.iter().any(|(g, _, m)| g == n && seen(*m)))
     }
 
     /// The formulas of the row: in the elements of the parent, those of the hypotheses it does not reach, and those of a conjugate of a formula of the parent.
@@ -304,14 +303,16 @@ impl<'r, 'a> Ranker<'r, 'a> {
             _ => None,
         };
         let rest = group.map(|(_, gc, _)| minus(c, gc));
-        let near = rest.as_ref().unwrap_or(c);
+        let own = rest.as_ref().unwrap_or(c);
         let piece = match &self.pieces {
             _ if via == Via::Hypothesis => Some((1, 0, 0)),
-            Some(p) => p.nearest(near),
-            None => (skeleton(near) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
+            Some(p) => p.nearest(own),
+            None => (skeleton(own) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
         }
         .map(|p| (p.0 + u8::from(group.is_some()), p.1, p.2));
         let expected = isotope_ratios(c).0;
+        let seen = |m: f64| row.peaks.iter().any(|p| near(&[p.0], row.mz - m));
+        let oxide = nitrogen_loss::of(c, &self.parent, seen);
         Ranked {
             score: 0.0,
             cuts: piece.map(|p| p.0),
@@ -323,7 +324,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
             shape: row.shape,
             group: group.map(|(name, _, _)| (*name).to_string()),
-            loss: row.lost.map(str::to_string),
+            loss: row.lost.or(oxide).map(str::to_string),
         }
     }
 
