@@ -13,7 +13,7 @@ G.FLOW = {
   ports: (/** @type {any} */ o) => o, instanceOf: (/** @type {any} */ p, /** @type {string} */ id) => p.steps.find((/** @type {any} */ i) => i.id === id), validate: () => [], exportText: () => "{}",
   runners: {}, webTableStep: () => null, featMeta: (/** @type {any} */ m) => m, samplesFor: () => ({ cs: null }), current: S,
 };
-for (const f of ["flow-llm-tools.js", "flow-llm-quality.js", "flow-llm-results.js", "flow-llm-show.js", "flow-llm-ui.js"]) { const p = path.join(root, "flow", "lazy", f); if (fs.existsSync(p)) require(p); }
+for (const f of ["flow-llm-tools.js", "flow-llm-quality.js", "flow-llm-libraries.js", "flow-llm-results.js", "flow-llm-show.js", "flow-llm-ui.js"]) { const p = path.join(root, "flow", "lazy", f); if (fs.existsSync(p)) require(p); }
 const F = G.FLOW, ctx = /** @type {any} */ ({
   S, runs: { running: false, states: {} }, select() {}, propose: async () => true, edited() {}, context: async () => "{}", llmRef: async () => ({}), chart: async () => ({ ok: true, chart: { error: "no_view" } }), chartViews: async () => [], showChart() {},
   facts: async () => ({ inspection: '{"files":[]}', proposal: '{"proposals":[]}' }), askUser: async (/** @type {any} */ q) => ({ answers: { [q[0].id]: q[0].options[0] } }),
@@ -74,6 +74,20 @@ const withTable = () => {
     out.methods = [await call("methods_text", {}), await call("methods_text", { text: "A tolerance of 5 ppm." }), await call("methods_text", { text: "A tolerance of 7 ppm." })];
     out.methods_shown = JSON.stringify(shown); out.methods_asked = asked;
     out.read_names = ctx.results.names();
+    // a run of the browser: the empty sample list is written from Data, the library candidates are kept, a step that waited is said with its reason
+    const hit = (/** @type {number} */ query, /** @type {string} */ name, /** @type {number} */ score, more = {}) => ({ query, name, score, ...more });
+    const text = JSON.stringify({ format: "candidates/1", hits: [hit(1, "Quillfeather acid", 0.7, { formula: "C8H8O4", shared: 6, mass_ppm: 1.234 }), hit(2, "Mosswort lactone", 0.9), hit(1, "Thistledown amine", 0.4)] });
+    S.plan.inputs = [{ name: "input1.samples", sha256: "", type: "samples" }, { name: "mine.samples", sha256: "ab", type: "samples" }, { name: "typed.samples", sha256: "", type: "samples" }];
+    S.plan.steps.push({ id: "match", step: "table.match@1" }); S.reg.byId.set("table.match", { out: [{ name: "hits", type: "candidates" }] });
+    S.samples = { "typed.samples": { samples: ["typed"] } };
+    const filled = /** @type {string[]} */ ([]);
+    Object.assign(F, { held: (/** @type {any} */ _, /** @type {string} */ n) => n === "mine.samples", samplesFromData: () => ({ samples: [{}] }), samplesSet: async (/** @type {any} */ _, /** @type {any} */ i, /** @type {any} */ d) => { filled.push(i.name + (d.samples[0] === "typed" ? " as typed" : " from Data")); },
+      liveView: { jobsOf: () => [{ state: "blocked" }], look: () => ({ title: "Needs a run first" }) } });
+    F.runners.web = { available: () => true, run: async (/** @type {any} */ _, /** @type {any} */ o) => { o.onEvent({ passo: "vars", stato: "skipped" }); return { steps: ["match"], files: [{ id: "match", name: "match.json", text }, { id: "match", name: "log.json", text: "{}" }] }; } };
+    const hits = { instance: "match", port: "hits" };
+    out.run = await call("flow_run", {}); out.filled = filled; out.kept = S.results.match.map((/** @type {any} */ r) => r.label); out.hits = await call("flow_read_result", hits);
+    grant.rows = false; out.hits_refused = await call("flow_read_result", hits); grant.rows = true;
+    S.results.match = [{ type: "candidates", label: "screen.json", text: async () => '{"format":"screen/1","hits":[{}]}' }]; out.screen = await call("flow_read_result", hits);
   }
   console.log(JSON.stringify({ errors, names: T.names || [], out }));
 })();

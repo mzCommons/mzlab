@@ -69,11 +69,19 @@ fn the_tools_are_there_in_order() {
         .iter()
         .map(|t| t.get("name").unwrap().str().unwrap())
         .collect();
-    assert_eq!(names.len(), 27);
+    assert_eq!(names.len(), 30);
     assert_eq!(names[0], "flow_list_steps");
     assert_eq!(
         names[23..],
-        ["ui_show", "ui_state", "ui_commands", "ui_run"]
+        [
+            "library_list",
+            "library_download",
+            "library_use",
+            "ui_show",
+            "ui_state",
+            "ui_commands",
+            "ui_run"
+        ]
     );
     assert_eq!(
         &names[11..22],

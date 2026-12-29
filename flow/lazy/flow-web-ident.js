@@ -306,10 +306,12 @@
     const LIB = G.LIB, port = F.ports(step.in).find((/** @type {any} */ p) => p.name === "library"); if (!LIB || !port) return { none: true };
     const doc = JSON.parse((await LIB.call("flow", { what: "libs", pol })).text);
     const held = S.samplesJson = S.samplesJson || {}, own = (/** @type {string} */ r) => r.startsWith("file:") && String(held[r.slice(5)] || "").startsWith("installed:");
-    const was = F.refs(inst, "library"), refs = was.filter((/** @type {string} */ r) => !own(r));
+    // the place that adding the step left for a file nobody chose (`input1.library`): the step would wait for it
+    const empty = (/** @type {string} */ r) => /^file:input\d+\.library$/.test(r) && !held[r.slice(5)] && !(S.plan.inputs.find((/** @type {any} */ i) => "file:" + i.name === r) || {}).sha256;
+    const was = F.refs(inst, "library"), goes = (/** @type {string} */ r) => own(r) || (!doc.none && empty(r)), refs = was.filter((/** @type {string} */ r) => !goes(r));
     // the earlier set leaves this step; an input goes with it only when no other step reads it
     F.setPort(inst, port, refs);
-    for (const r of was.filter(own)) if (!S.plan.steps.some((/** @type {any} */ s) => Object.keys(s.in || {}).some(p => F.refs(s, p).includes(r)))) { F.removeInput(S.plan, r.slice(5)); delete held[r.slice(5)]; }
+    for (const r of was.filter(goes)) if (!S.plan.steps.some((/** @type {any} */ s) => Object.keys(s.in || {}).some(p => F.refs(s, p).includes(r)))) { F.removeInput(S.plan, r.slice(5)); delete held[r.slice(5)]; }
     refs.push(...F.installedInputs(S, doc.libraries));
     F.setPort(inst, port, refs);
     return doc;

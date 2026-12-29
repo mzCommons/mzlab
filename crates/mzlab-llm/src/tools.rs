@@ -417,6 +417,7 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         .position(|t| t.name == "data_summary")
         .map_or(all.len(), |i| i + 1);
     all.splice(at..at, crate::tools_assist::tools(steps));
+    all.extend(crate::tools_library::tools());
     all.extend(crate::tools_ui::tools(ui));
     all
 }

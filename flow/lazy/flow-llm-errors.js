@@ -46,6 +46,10 @@
     "err.llm.ui.off": q => `${q.id} does not work now: ${q.why}.`,
     "err.llm.ui.panel": q => `There is no panel ${q.panel}.`,
     "err.llm.ui.window": q => `A window is open (${q.window}): answer it or close it first.`,
+    "err.llm.lib.ms2": q => (q.files ? "The open files have no MS2 spectra, so a spectral library has nothing to match: nothing was downloaded." : "No file is open: nothing was downloaded."),
+    "err.llm.lib.own": q => `A file of your own has the name of the package ${q.id}. Replace it yourself in Libraries: nothing was downloaded.`,
+    "err.llm.lib.download": q => `The library was not installed: ${q.why}`,
+    "err.llm.lib.none": q => `No library for ESI${q.ion_mode === "neg" ? "−" : "+"} is installed.`,
     "err.llm.context.budget": () => "The data to send do not fit in the context limit.",
   };
   const prev = F.message;
