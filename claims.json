@@ -1,6 +1,7 @@
 {
   "BLANK-REFERENCE": {
     "branch": "claude/project-thread-m2e00g",
+    "checkout": "7a3a6c4146bb4aaeaf07b908baab7a17",
     "created": 1798562103,
     "expires": 1798572903,
     "lease": 10800,
