@@ -18,6 +18,7 @@ mod instrument_presets;
 mod moiety;
 mod pair;
 mod pillars;
+mod chains;
 mod scheme;
 pub use ident_spectra::table_match;
 pub use moiety::moiety;
@@ -97,6 +98,7 @@ pub fn registry() -> Vec<Step> {
         stats::trend(),
         stats::conditions(),
         pillars::pillars(),
+        chains::chains(),
         scheme::scheme(),
         stats::plausible(),
         detect::ms2_link(),

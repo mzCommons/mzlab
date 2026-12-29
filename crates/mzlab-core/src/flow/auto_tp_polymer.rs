@@ -103,7 +103,8 @@ pub(super) fn polymer_chain(
     }
 }
 
-/// `tp.generate` from the polymer, then the chains as targets (`tps`, `tpu`) measured in the raw files (`tpq`).
+/// `tp.generate` from the polymer, then the chains as targets (`tps`, `tpu`) measured in the raw files (`tpq`)
+/// and listed with their length, ends and reaction (`tpm`).
 fn polymer_steps(
     o: &mut Out,
     req: &TpRequest,
@@ -141,7 +142,20 @@ fn polymer_steps(
         &[("raw", idx), ("targets", "tpu.targets")],
         &[("da", HR_DA.to_string())],
     );
-    ["tpg", "tps", "tpu", "tpq"].map(String::from).to_vec()
+    step(
+        o,
+        "tpm",
+        "tp.chains@1",
+        &[
+            ("hypotheses", "tpg.hypotheses"),
+            ("union", "tpu.union"),
+            ("areas", "tpq.table"),
+        ],
+        &[],
+    );
+    ["tpg", "tps", "tpu", "tpq", "tpm"]
+        .map(String::from)
+        .to_vec()
 }
 
 /// The text of `parent.json` of a polymer: `{"polymer": {name, smiles or unit, n, ends, loss}}`, with the adduct and the profile as for a molecule.

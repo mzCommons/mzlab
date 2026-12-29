@@ -64,7 +64,7 @@ fn the_typed_unit_with_two_open_ends_is_the_polymer_and_the_chain_has_no_parent_
     let g = &a.groups[0];
     assert!(g.problems.is_empty(), "{:?}", g.problems);
     let ids: Vec<&str> = g.plan.steps.iter().map(|s| s.id.as_str()).collect();
-    for id in ["tpg", "tps", "tpu", "tpq"] {
+    for id in ["tpg", "tps", "tpu", "tpq", "tpm"] {
         assert!(ids.contains(&id), "{id} in {ids:?}");
     }
     // no row of the parent is asked for: nothing that links, judges the parent or draws its decay

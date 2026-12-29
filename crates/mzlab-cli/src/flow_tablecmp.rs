@@ -21,6 +21,7 @@ pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("table.conditions", Exec::Made(conditions_job)),
     ("tp.pillars", Exec::File("report", pillars_job)),
     ("tp.scheme", Exec::Made(crate::flow_network::scheme_job)),
+    ("tp.chains", Exec::Made(chains_job)),
 ];
 
 /// The transformation table whose RT directions the pillars read (the one `tp.link` and `tp.network` use).
@@ -38,6 +39,22 @@ fn pillars_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         RULES,
     )?;
     write_made(r, job, text, DataType::Report)
+}
+
+/// `tp.chains`: the registry of a polymer (`hypotheses`), the `union/1` and the areas of `quant.targets`.
+fn chains_job(r: &FileRunner, job: &Job) -> Result<Made> {
+    let (hypotheses, union) = (read_one(r, job, "hypotheses")?, read_one(r, job, "union")?);
+    let areas = read_one(r, job, "areas")?;
+    let made =
+        mzlab_feat::tp_chains::chains_of(&job.resolved.params, &hypotheses.1, &union.1, &areas.1)?;
+    let keep = |end: &str, text: String| {
+        let out = r.work.join(format!("{}.{end}", job.instance.id));
+        crate::flow_out::lock::put(&out, text)?;
+        r.keep(out, DataType::Report)
+    };
+    let mut m = Made::new("table", keep("csv", made.csv)?);
+    m.extra = Some(("chains", keep("json", made.json)?));
+    Ok(m)
 }
 
 fn compare_job(r: &FileRunner, job: &Job) -> Result<Artifact> {

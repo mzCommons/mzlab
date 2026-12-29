@@ -16,7 +16,7 @@ const LONGEST: u32 = 500;
 /// Molecules lost when the row gives no number (`HCl` against `HCl:5`).
 const LOSSES: u32 = 3;
 /// Chain lengths a series needs: two always elute in some order.
-const SHORTEST_SERIES: usize = 3;
+pub(crate) const SHORTEST_SERIES: usize = 3;
 /// The ends of a cut chain, used when the row names none.
 const ENDS: [&str; 5] = ["H", "OH", "alkene", "carbonyl", "acid"];
 
@@ -151,6 +151,28 @@ fn entry(o: Oligomer, formula: &elements::Formula) -> Entry {
     }
 }
 
+/// The oligomer and the reaction path of a label `entry` wrote, with the rules applied after it (`Polyx n=4 (H, OH) −HCl > hydroxylation`).
+pub(crate) fn parse_label(label: &str) -> Option<(Oligomer, &str)> {
+    let at = label.rfind(" n=")?;
+    let (n, rest) = label[at + 3..].split_once(" (")?;
+    let (ends, rest) = rest.split_once(')')?;
+    let (lost, reaction) = rest.split_once(" > ").unwrap_or((rest, ""));
+    let lost = lost.trim().trim_start_matches('\u{2212}');
+    let loss = match lost.split_once(' ') {
+        Some((k, m)) => (m.to_string(), k.parse().ok()?),
+        None => (lost.to_string(), u32::from(!lost.is_empty())),
+    };
+    Some((
+        Oligomer {
+            polymer: label[..at].to_string(),
+            ends: ends.to_string(),
+            loss,
+            n: n.parse().ok()?,
+        },
+        reaction,
+    ))
+}
+
 fn atoms(formula: &str) -> Option<Atoms> {
     let f = mzlab_core::formula_any::parse_formula_any(formula).ok()?;
     (!f.is_empty()).then(|| f.into_iter().map(|(e, k)| (e, k as i64)).collect())
@@ -227,7 +249,7 @@ fn pairs(text: &str) -> std::result::Result<Vec<(String, Atoms)>, String> {
 }
 
 /// A hit of a series: chain length, retention time, row of the table.
-type Member = (u32, f64, usize);
+pub(crate) type Member = (u32, f64, usize);
 
 /// The hits of one kind of oligomer, one per length, whose retention time always rises (or always falls) with the length.
 struct Series {
@@ -242,7 +264,7 @@ struct Series {
 }
 
 /// The longest run of members whose length grows and whose time goes one way.
-fn longest(m: &[Member], rises: bool) -> Vec<Member> {
+pub(crate) fn longest(m: &[Member], rises: bool) -> Vec<Member> {
     let mut best: Vec<(usize, Option<usize>)> = Vec::with_capacity(m.len());
     for (i, b) in m.iter().enumerate() {
         let mut own = (1, None);
