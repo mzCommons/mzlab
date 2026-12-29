@@ -92,6 +92,11 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--precursor", "m/z"),
     ("--loss", "Da or formula"),
     ("--unlink", "unlink"),
+    (
+        "--precursor-tol",
+        "precursor grouping: nom, positive Da or ppm suffix",
+    ),
+    ("--merge-energies", "group scans across collision energies"),
     ("--summary", "numbers only"),
     ("--strict", "check hashes"),
     ("--rules", "rules"),
