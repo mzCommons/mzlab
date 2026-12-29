@@ -418,7 +418,7 @@ fn acquisition_fields(o: &mut Out, v: &Value) {
         for key in ["source_id", "scan_id", "coisolation"] {
             if let Some(value) = v.get(key) {
                 o.raw(",").str(key).raw(":");
-                mzlab_core::json::write_value(&mut o, value);
+                mzlab_core::json::write_value(o, value);
             }
         }
     }
