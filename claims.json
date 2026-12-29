@@ -46,26 +46,5 @@
       "docs/schemi/commands-2.json"
     ],
     "seen": 1798567324
-  },
-  "STARTUP-WEIGHT-4": {
-    "branch": "claude/project-thread-wkd13r",
-    "checkout": "f5e743da48ae48318ce1daa390583983",
-    "created": 1798567153,
-    "expires": 1798577953,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/startup.md",
-      "mzlab/web/carica.js",
-      "mzlab/web/liste-panel.js",
-      "mzlab/web/liste.js",
-      "mzlab/web/shell.js",
-      "tests/test_provenienza.py",
-      "tools/html_sicuro_base.json",
-      "tools/site_packs.py",
-      "tools/soglie_base.json",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1798567153
   }
 }
