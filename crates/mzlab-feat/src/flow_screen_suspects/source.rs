@@ -281,23 +281,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             continue;
         }
         let number = |c: Option<usize>| get(c).parse::<f64>().ok().filter(|v| v.is_finite());
-        let listed = get(cform);
-        let mut formula = if listed.is_empty() {
-            String::new()
-        } else {
-            hill(listed)
-        };
-        let mut mass = number(cmass).or_else(|| {
-            mzlab_core::formula_any::parse_formula_any(listed)
-                .ok()
-                .map(|f| elements::mass(&f))
-        });
-        if listed.is_empty() {
-            if let Some((f, m)) = columns::of_smiles(get(csmiles), mass) {
-                formula = f;
-                mass = mass.or(Some(m));
-            }
-        }
+        let (formula, mass) = weight(get(cform), number(cmass), get(csmiles));
         let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
         let key = key.unwrap_or_default();
         let Some(mass) = mass.filter(|m| *m > 0.0) else {
@@ -322,6 +306,19 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
     }
     in_order(&mut rows);
     Ok((rows, skipped))
+}
+
+/// The formula (Hill text, empty when unknown) and the mass of a row, from what the list gives.
+fn weight(listed: &str, mass: Option<f64>, smiles: &str) -> (String, Option<f64>) {
+    if listed.is_empty() {
+        return match columns::of_smiles(smiles, mass) {
+            Some((f, own)) => (f, mass.or(Some(own))),
+            None => (String::new(), mass),
+        };
+    }
+    let of = |t| mzlab_core::formula_any::parse_formula_any(t).ok();
+    let mass = mass.or_else(|| of(listed).map(|f| elements::mass(&f)));
+    (hill(listed), mass)
 }
 
 /// By mass, the key of the search; the rest makes the order the same whatever the order of the file.
