@@ -72,19 +72,5 @@
       "crates/mzlab-cli/src/msn_lib.rs"
     ],
     "seen": 1798527059
-  },
-  "TOOLBAR-MENU-9080": {
-    "branch": "codex/toolbar-menu-geometry-9080",
-    "checkout": "87c8dd22ea6c4c849ff6f2e1c235613e",
-    "created": 1798526317,
-    "expires": 1798540717,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/app-header.css",
-      "tests_e2e/e2e_barra_fit.py"
-    ],
-    "seen": 1798526317
   }
 }
