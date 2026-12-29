@@ -1,4 +1,20 @@
 {
+  "MANUAL-NAV-9410": {
+    "branch": "codex/manual-navigation-9410",
+    "created": 1798528047,
+    "expires": 1798542447,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "docs/manual/data/method.md",
+      "docs/manual/guides/find-compound.md",
+      "docs/manual/guides/screening-hrms.md",
+      "docs/manual/start/workspace.md",
+      "docs/users/download.md",
+      "docs/users/stored-data.md"
+    ],
+    "seen": 1798528047
+  },
   "MSN-GROUPING-9415": {
     "branch": "codex/msn-grouping-9415",
     "checkout": "8a0c615da42b4dd3acd668977bbd0498",
