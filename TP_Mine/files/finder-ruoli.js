@@ -32,7 +32,8 @@ export async function build(call, names, nb) {
   /** @type {Map<string, Sample>} */ const made = new Map();
   const todo = files.filter(f => !stored.has(f));
   if (todo.length) for (const c of /** @type {Sample[]} */ (JSON.parse(await call("propose", JSON.stringify({ files: todo.map(name => ({ name, sha256: "", kind: "" })) }))).samples)) made.set(c.file, c);
-  return files.map((f, i) => ({ ...(stored.get(f) || made.get(f)), injection_order: i + 1 }));
+  // the list is by name, not in the order of the run: 0 = not known
+  return files.map(f => ({ ...(stored.get(f) || made.get(f)), injection_order: 0 }));
 }
 
 /** warnings of the Rust (`validate`) for the files: codes only, the words are the page's */

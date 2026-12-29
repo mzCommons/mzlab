@@ -2,6 +2,7 @@
 //! roles pair the samples with the files by position, so every step that holds a table calls `order_like` first (`docs/agenti/samples.md`).
 
 use super::json::bad;
+use super::Sample;
 use crate::error::Result;
 use crate::json::{parse, write_value, Out, Value};
 pub(super) use crate::runname::{base, stem};
@@ -68,4 +69,13 @@ pub fn order_like(text: &str, names: &[String]) -> Result<String> {
     let mut o = Out::default();
     write_value(&mut o, &doc);
     Ok(o.0)
+}
+
+impl Sample {
+    /// Whether every file has a place of its own in the run: 0 is a place nobody knows.
+    pub fn in_run_order(list: &[Sample]) -> bool {
+        let mut places: Vec<u32> = list.iter().map(|s| s.order).collect();
+        crate::sortc::slice_ord(&mut places);
+        places.first().is_some_and(|p| *p > 0) && places.windows(2).all(|w| w[0] != w[1])
+    }
 }

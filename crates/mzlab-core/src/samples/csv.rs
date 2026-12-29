@@ -289,7 +289,9 @@ pub(super) fn read_recs(recs: &[Cells], declared: &[Column]) -> Result<Table> {
                 .map(|c| crate::csv_safe::strip_guard(c.0.as_ref()))
                 .unwrap_or("")
         };
-        let mut c = Sample::new("", "", r as u32 + 1);
+        // the order of the rows, unless the table has a column for it: there an empty cell is a place nobody knows
+        let told = heads.iter().any(|h| matches!(h, Ok("injection_order")));
+        let mut c = Sample::new("", "", if told { 0 } else { r as u32 + 1 });
         for (i, h) in heads.iter().enumerate() {
             match h {
                 Ok(f) if !matches!(*f, "time" | "time_unit" | "time_confirmed" | "time_min") => {
@@ -383,6 +385,7 @@ fn fixed(c: &Sample, f: &str) -> String {
         "replicate" => c.replicate.to_string(),
         "concentration" => n(c.conc),
         "concentration_unit" => c.unit.clone().unwrap_or_default(),
+        "injection_order" if c.order == 0 => String::new(),
         "injection_order" => c.order.to_string(),
         "istd" => c.istd.to_string(),
         "note" => c.note.clone(),

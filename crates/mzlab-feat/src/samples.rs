@@ -97,6 +97,14 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
     out
 }
 
+/// Whether every file the samples know has a place of its own in the run (0 = not known).
+pub fn in_run_order<'a>(files: impl IntoIterator<Item = &'a Sample>) -> bool {
+    let known = files.into_iter().filter(|s| s.kind != "other");
+    let mut places: Vec<u32> = known.map(|s| s.order).collect();
+    crate::sortc::by(&mut places, |a, b| a.cmp(b));
+    places.first().is_some_and(|p| *p > 0) && places.windows(2).all(|w| w[0] != w[1])
+}
+
 /// The `samples/1` entry of one sample (a time is written by the user, so confirmed).
 fn core_of(s: &Sample) -> samples::Sample {
     let mut c = samples::Sample::new(&s.file, &s.sha256, s.order);

@@ -1,5 +1,5 @@
-"""Carry-over in the card «Integrations»: with a sample and a wash opened after it, the bars button opens a dialog with the area left in the wash
-in % of the sample, the same number the engine gives (api/samples/carryover); with no blank open the button is grey and says why.
+"""Carry-over in the card «Integrations»: with a sample and a wash opened after it, the bars button opens a dialog that gives no
+carry-over, because the list is not the order of the run (the engine measures it with a written order); with no blank open the button is grey and says why.
 Needs the site and the .wasm (python tools/prepara_sito.py)."""
 # covers: mzlab/web/carryover, mzlab/web/integrazioni-manuali
 import sys, os
@@ -53,17 +53,18 @@ try:
             b.click()
             pg.wait_for_selector("#carry-dlg[open] .carry-tab tbody tr", timeout=60000)
             cells = pg.locator("#carry-dlg .carry-tab tbody tr").first.locator("td").all_inner_texts()
-            assert cells[0] == "wash_1.mzML" and cells[1] == "1" and cells[2] == "C_FullMass-t0.mzML", cells
-            pct = float(cells[5])
-            # the engine's own number for the same tables (the bytes the CLI gives)
-            want = pg.evaluate("""(async () => { const v = JSON.parse(await (await fetch('api/samples/carryover', {method: 'POST', body: JSON.stringify(
-                {samples: SAMPLES_DOC.doc(E.files), table: MANTR.csv()})})).text()); return v.rows[0].carryover_pct; })()""")
-            assert pct == want and 0.05 < pct < 5, (pct, want)
+            # the list of the open files is not the order of the run: no injection before the wash, no percent, and the dialog says why
+            said = pg.locator("#carry-dlg [data-carry-order]").inner_text()
+            assert cells[0] == "wash_1.mzML" and cells[1:3] == ["0", ""] and cells[5] == "–" and "not known" in said, (cells, said)
+            # with an order written in the table the engine measures it, as the CLI does
+            row = pg.evaluate("""(async () => { const v = JSON.parse(await (await fetch('api/samples/carryover', {method: 'POST', body: JSON.stringify(
+                {samples: SAMPLES_DOC.doc(E.files), table: MANTR.csv()})})).text()); return v.rows[0]; })()""")
+            assert row["previous"] == "C_FullMass-t0.mzML" and 0.05 < row["carryover_pct"] < 5, row
             if SHOT:
                 pg.screenshot(path=os.path.join(SHOT, "carryover.png"), full_page=False)
             pg.keyboard.press("Escape")
             pg.wait_for_function("!document.querySelector('#carry-dlg[open]')", timeout=10000)
-        step("the dialog shows the wash after the sample with the engine's percent", dialog)
+        step("the dialog gives no carry-over from the order of the list and says why", dialog)
         def refresh():
             result = pg.evaluate("""async () => {
                 const previous = MANTR.csv(), fetch0 = window.fetch, open0 = CARRYOVER.open;
