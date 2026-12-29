@@ -58,7 +58,7 @@ fn diagnostic_controls_and_class_decoys() {
     }
 }
 
-fn indistinguishable(pol: Polarity, marker: &str) -> Vec<Cand> {
+fn indistinguishable(pol: Polarity, marker: &str, top: usize) -> Vec<Cand> {
     // Shared background gives enough matched peaks for the default profile.
     let mut mz = [marker, "gl_113", "gl_175", "sf_156", "sf_108", "gs_272"].map(reference);
     mz.sort_by(f64::total_cmp);
@@ -83,7 +83,8 @@ fn indistinguishable(pol: Polarity, marker: &str) -> Vec<Cand> {
     });
     let (bytes, _) = build_in_memory(&list, BuildOpts::default()).unwrap();
     let set = LibSet::new(vec![Library::open(bytes, CACHE_BYTES).unwrap()]).unwrap();
-    let request = json!({"prec": PRECURSOR, "pol": mode, "mz": mz, "it": it, "mask": 1, "top": 2});
+    let request =
+        json!({"prec": PRECURSOR, "pol": mode, "mz": mz, "it": it, "mask": 1, "top": top});
     let doc: Value =
         serde_json::from_str(&match_text(&set, &request.to_string()).unwrap()).unwrap();
     doc["compounds"]
@@ -107,33 +108,40 @@ fn indistinguishable(pol: Polarity, marker: &str) -> Vec<Cand> {
 #[test]
 fn tied_isomers_prevent_level_two_in_either_candidate_order() {
     for &(class, pol, marker, _) in PANEL {
-        let mut cands = indistinguishable(pol, marker);
-        assert_eq!(cands.len(), 2, "{class}");
-        assert_ne!(cands[0].ik, cands[1].ik, "{class}");
-        assert_eq!(cands[0].ent, cands[1].ent, "{class}");
-        let evaluate = |cands| {
-            assess(
-                &Evidence {
-                    cands,
-                    n_scans: 1.0,
-                    ..Evidence::default()
-                },
-                "mzlab",
-            )
-            .unwrap()
-        };
-        for _ in 0..2 {
-            assert_eq!(evaluate(vec![cands[0].clone()]).level, "2a", "{class}");
-            let tied = evaluate(cands.clone());
-            assert_eq!(tied.level, "3a", "{class}");
-            let failed: Vec<_> = tied
-                .gates
-                .iter()
-                .filter(|g| !g.ok)
-                .map(|g| (g.id.as_str(), g.value))
-                .collect();
-            assert_eq!(failed, [("distinct", Some(0.0))], "{class}");
-            cands.reverse();
+        // A single requested result must still expose equally ranked alternatives.
+        for top in [1, 2] {
+            let mut cands = indistinguishable(pol, marker, top);
+            assert_eq!(cands.len(), 2, "{class}, top={top}");
+            assert_ne!(cands[0].ik, cands[1].ik, "{class}, top={top}");
+            assert_eq!(cands[0].ent, cands[1].ent, "{class}, top={top}");
+            let evaluate = |cands| {
+                assess(
+                    &Evidence {
+                        cands,
+                        n_scans: 1.0,
+                        ..Evidence::default()
+                    },
+                    "mzlab",
+                )
+                .unwrap()
+            };
+            for _ in 0..2 {
+                assert_eq!(
+                    evaluate(vec![cands[0].clone()]).level,
+                    "2a",
+                    "{class}, top={top}"
+                );
+                let tied = evaluate(cands.clone());
+                assert_eq!(tied.level, "3a", "{class}, top={top}");
+                let failed: Vec<_> = tied
+                    .gates
+                    .iter()
+                    .filter(|g| !g.ok)
+                    .map(|g| (g.id.as_str(), g.value))
+                    .collect();
+                assert_eq!(failed, [("distinct", Some(0.0))], "{class}, top={top}");
+                cands.reverse();
+            }
         }
     }
 }
