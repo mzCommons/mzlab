@@ -123,6 +123,7 @@
   },
   "SPECTRUM-VISIBLE-SORT": {
     "branch": "codex/spectrum-visible-sort-9086",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798517008,
     "expires": 1798531408,
     "lease": 14400,
