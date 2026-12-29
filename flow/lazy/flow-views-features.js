@@ -22,6 +22,11 @@
       return f.path;
     });
   };
+  /** the MGF of the best MS2 of each row of a table (the export of the table, `table spectra` of the CLI), as text */
+  const bestMs2 = async (/** @type {any} */ session, /** @type {string[]} */ names, /** @type {any} */ pol) => {
+    const made = await (await enginePool()).ms2File({ table: session.bytes, samples: session.samples, spec: "", sha: session.sha, pol, kind: "mgf", paths: await F.indexPaths(names) });
+    return typeof made === "string" ? made : (await G.PIPEX.blobOf(made)).text();     // text in the app, a file on the site
+  };
 
   /** the names of the files of a table (stems of its inputs) and the polarity written in its meta (1 when none) @param {any} meta */
   F.featMeta = meta => {
@@ -217,7 +222,7 @@
       const fam = F.familyLoader(session, () => { if (table) table.redraw(); }), hooks = F.familyHooks(fam, { names, pol });
       hooks.extraCols = hooks.extraCols.concat(F.kineticCols(data));
       // the known background ions of the table (table.background): a column, a tab and a chip; the verdict is read once, when the table appears
-      const bg = G.PIPEBG && F.bgTag ? F.bgTag(session) : null, bgh = bg && G.PIPEBG.hooks(bg, (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q));
+      const bg = G.PIPEBG && F.bgTag ? F.bgTag(session, () => bestMs2(session, names, pol)) : null, bgh = bg && G.PIPEBG.hooks(bg, (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q));
       if (bgh) { hooks.extraCols = hooks.extraCols.concat(bgh.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(bgh.extraTabs); }
       // the rows of one RT (features.companions of the run, or `item.companions` picked beside the table or made by the map): a column, a tab and a chip
       const comp = item.companions || await runMade(item, "features.companions", "table").catch(() => null), roots = comp ? F.rtGroups(JSON.parse(comp.text)) : null;

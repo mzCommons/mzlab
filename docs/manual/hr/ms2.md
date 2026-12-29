@@ -2,7 +2,7 @@
 
 ## MS2 scans of one precursor
 
-In a data-dependent file the MS2 scans of the same precursor can be browsed from the MS² panel: the buttons ‹ and ›, "Previous MS² of this precursor" and "Next MS² of this precursor", show the position (i/n) and move along the scans of that precursor. Shift+click moves to the previous or next scan in time, like the arrow keys. The triangles on the spectrum mark the MS2 scans (command "Scan markers on spectrum"), and a click on a marked peak opens its MS² scan (command "Open MS² scan of peak").
+In a data-dependent file the MS2 scans of the same precursor can be browsed from the MS² panel: the buttons ‹ and ›, "Previous MS² of this precursor" and "Next MS² of this precursor", show the position (i/n) and move along the scans of that precursor. Shift+click moves to the previous or next scan in time, like the arrow keys. Above the Full Scan of a data-dependent file, one row of buttons lists the precursors of the scan by m/z; it scrolls sideways, and the button with the count lists them all. A dot marks each precursor on its peak (command "Scan markers on spectrum"). A click on a button, a dot or a marked peak opens the MS² scan (command "Open MS² scan of peak").
 
 ## Compare two MS2 spectra
 

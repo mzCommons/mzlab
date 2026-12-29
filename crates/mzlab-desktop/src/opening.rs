@@ -14,11 +14,11 @@ use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
-/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.h5` a file of any science, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx`, `.jdx` and `.jcamp` mostly infrared and NMR texts of JCAMP, `.spc` the same of GRAMS, `.run` an installer of Linux, `.prm`, `.dat`, `.asc`, `.res`, `.result`, `.bin`, `.pos`, `.im`, `.op`, `.cf`, `.did` and `.scn` files of many programs, `.dxf` a drawing of AutoCAD, `.caf` a sound of Apple): the dialog offers it, the associations do not.
-const NOT_ASSOCIATED: [&str; 34] = [
+/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.h5` a file of any science, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx`, `.jdx` and `.jcamp` mostly infrared and NMR texts of JCAMP, `.spc` the same of GRAMS, `.run` an installer of Linux, `.jsp` mostly a Java web page, `.prm`, `.dat`, `.asc`, `.res`, `.result`, `.bin`, `.pos`, `.im`, `.op`, `.cf`, `.did` and `.scn` files of many programs, `.dxf` a drawing of AutoCAD, `.caf` a sound of Apple): the dialog offers it, the associations do not.
+const NOT_ASSOCIATED: [&str; 35] = [
     ".nc", ".ms", ".ibd", ".h5", ".arw", ".ch", ".uv", ".unt", ".dx", ".bin", ".pos", ".im", ".op",
     ".prm", ".dat", ".asc", ".res", ".result", ".jdx", ".jcamp", ".spc", ".run", ".dxf", ".cf",
-    ".did", ".caf", ".scn", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt",
+    ".did", ".caf", ".scn", ".jsp", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt",
 ];
 /// The SCIEX companion of a `.wiff`: opened through its `.wiff`.
 const WIFF_SCAN: &str = ".wiff.scan";

@@ -279,3 +279,26 @@ fn a_row_lists_its_rivals_and_why_each_is_not_the_name() {
     .unwrap();
     assert!(doc.get("rows").unwrap().arr()[0].get("rivals").is_none());
 }
+
+#[test]
+fn positional_rivals_use_the_unrounded_score_in_either_order() {
+    let a = "PC 16:0/18:1";
+    let b = "PC 18:1/16:0";
+    for (first, second) in [(a, b), (b, a)] {
+        for (score, why) in [(0.95, "tie"), (0.94999, "lower_score")] {
+            let h = cands(
+                "",
+                &[
+                    hit("q", first, A, 0.95, 9, 0.95),
+                    hit("q", second, A, score, 9, 0.95),
+                ],
+            );
+            let text = mzlab_feat::flow_level::level_text(&[h.as_bytes()], &[]).unwrap();
+            let doc = json::parse(text.as_bytes()).unwrap();
+            let row = &doc.get("rows").unwrap().arr()[0];
+            let rival = &row.get("rivals").unwrap().arr()[0];
+            assert_eq!(rival.get("name").and_then(Value::str), Some(second));
+            assert_eq!(rival.get("why").and_then(Value::str), Some(why));
+        }
+    }
+}

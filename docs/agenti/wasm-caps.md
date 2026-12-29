@@ -47,7 +47,7 @@ Every module's cap (`tetto`, bytes after `wasm-opt -O3`) and its last measuremen
 - **`publink`** (`mzlab-publink-wasm`): `file fetch`, a link to a public record; loaded when a link is given; `public-link.md`.
 - **`peptide`** (`mzlab-peptide-wasm`): `ion peptide`, masses and fragments of a peptide; loaded when the «Peptide» window first asks; `peptide.md`.
 - **`peppanel`** (`mzlab-peppanel-wasm`): `quant peptides`, the peptides of a list in SRM and PRM runs; loaded when the «Peptide panel» window first measures; `peptide-panel.md`.
-- **`pepsearch`** (`mzlab-pepsearch-wasm`): `search peptides`; loaded by a worker of its own at the first search and gone with it; `peptide-search.md`.
+- **`pepsearch`** (`mzlab-pepsearch-wasm`): `search peptides` and `search glyco`; loaded by a worker of its own at the first search and gone with it; `peptide-search.md`.
 - **`proteins`** (`mzlab-proteins-wasm`): `quant proteins`; loaded by the same worker as `pepsearch`, at the first study, and gone with it; `proteins.md`.
 - **`filemethod`** (`mzlab-filemethod-wasm`): the method of a file and how it is read: `file_method/1` with its views (`method.md`), the ion-scale values of a method (`raw-access.md`), Agilent `*.m` folders and their check (`method.md`), the correction of a Waters function (`functions.md`), `estimate/1` of several files (`estimate.md`), the methods loaded in the session and the gradients (`Labs`); lazy, loaded at the first of them. Six modules until #7454 (`wasm-join.md`).
 - **`figure`** (`mzlab-figure-wasm`): figure files PDF, SVG, TIFF, PowerPoint (`figure-formats.md`); lazy, loaded by the export worker of `figure-scene.js`; the key `cascadefig` is the SVG of the RT x m/z cascade.
