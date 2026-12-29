@@ -1,6 +1,7 @@
 {
   "FLOW-8586": {
     "branch": "codex/ims-parity-8586",
+    "checkout": "6f6e79db1d88468eb91e06a6a2ebc69c",
     "created": 1798506234,
     "expires": 1798520634,
     "lease": 14400,
