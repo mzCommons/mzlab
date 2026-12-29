@@ -25,6 +25,32 @@
     ],
     "seen": 1798561332
   },
+  "ION-EVIDENCE-8987": {
+    "branch": "claude/project-thread-vrxmhk",
+    "created": 1798561907,
+    "expires": 1798590707,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence_tests.rs",
+      "crates/mzlab-feat/src/chem/tp_structures.rs",
+      "crates/mzlab-feat/src/interp/mod.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/tp-structures-1.json",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-ions.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-ions.js",
+      "tests/data/tp_structures/cases.json",
+      "tests_e2e/e2e_flow_reasons.py"
+    ],
+    "seen": 1798561907
+  },
   "TP-RULES-NITRATE": {
     "branch": "claude/project-thread-qtj540",
     "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
