@@ -7,7 +7,7 @@
 //! (units `s sec secs second(s)`, `min mins minute(s)`, `h hr hrs hour(s) ore`, `d day(s) gg giorno giorni`; `m` only after a `t`), `t=3h`, a day written
 //! before its number `d1` (only when the name has no other time) and hours with minutes `1 h 30`, `1h30`, `1h 30min`. The LAST one wins (`Smp_01_30h_2` is 30 h).
 //! A concentration with a reaction time or reagent suggests a dose. The marker `C0__` alone suggests time zero.
-//! A series `C0` `C2` `C5` is read from the whole set (`letter_times.rs`). A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
+//! A series of bare numbers (`C0` `C2` `C5`) is read from the whole set (`letter_times.rs`). A bare number alone (`Run_5`, `80-20`) is never a time; what is not one of these is no time. The user edits every proposed time.
 
 use super::blank_words::is_blank_name;
 use super::json::role_alias;

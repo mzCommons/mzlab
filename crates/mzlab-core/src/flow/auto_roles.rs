@@ -91,11 +91,12 @@ fn order_note(why: &str, files: &[String]) -> String {
 }
 
 pub(super) fn role_notes(files: &[&Facts], roles: &[Role], notes: &mut Vec<String>) {
-    if roles.iter().any(|r| r.doubtful) {
-        notes.push(
-            "some roles are doubtful: no word of the name decided them, those files are samples"
-                .to_string(),
-        );
+    match roles.iter().filter(|r| r.doubtful).count() {
+        0 => {}
+        1 => notes.push("1 file has no role or time in its name: it is read as a sample".into()),
+        n => notes.push(format!(
+            "{n} files have no role or time in their names: they are read as samples"
+        )),
     }
     for (name, role) in columns(files).iter().zip(roles) {
         if let Some(signs) = samples::dose_signals(name) {
