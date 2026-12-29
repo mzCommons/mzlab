@@ -2,7 +2,7 @@
 
 Before Start the page shows how the parent goes along the time, the total signal of each file and the signals that are new or gone between two times. It reads the indexes of the files and
 the sample table only: nothing is run, nothing is written, Start never waits for it. Issue FLOW-PREVIEW-CHANGES (#9454). The page that owns the box calls `QTOOLS.guided.preview(body, { files, request, doc, plans })`
-after each check of the plan (`flow-button-degradation.js`; the drawings are in `flow-button-degradation-draw.js`); a newer call cancels the older one, and each piece is drawn when its answer arrives.
+after each check of the plan (`flow-button-degradation.js`, with the three drawings at its top); a newer call cancels the older one, and each piece is drawn when its answer arrives.
 
 ## The engine (`flowpreview/1`)
 One module, `mzlab_core::flowpreview`, for the site (`api/flowpreview`, `Engine.flow_preview`), the app (op `flowpreview`) and the CLI (`mzlab-cli flow preview KIND FILE...`). Four questions, all numbers:

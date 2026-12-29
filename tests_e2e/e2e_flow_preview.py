@@ -1,8 +1,8 @@
-"""Flow, the Preview box (flow/lazy/flow-button-degradation.js, -draw.js): on invented Orbitrap-like files (two times, three replicates each, one replicate with ions of its own),
+"""Flow, the Preview box (flow/lazy/flow-button-degradation.js): on invented Orbitrap-like files (two times, three replicates each, one replicate with ions of its own),
 `U.preview` fills a host box with the parent curve, the total signal per file and the map of new and gone signals, each when the engine .wasm answers; the map selector, the tooltip
 (time and m/z) and the arrow keys read the signals one by one; a second call replaces the first. Builds the site and the engine .wasm. Every number is invented.
 Run from the repo root: python3 tests_e2e/e2e_flow_preview.py"""
-# covers: flow/lazy/flow-button-degradation.js, flow/lazy/flow-button-degradation-draw.js
+# covers: flow/lazy/flow-button-degradation.js
 import shutil, socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -39,7 +39,7 @@ errs = []
 NAMES = [f"{n}.mzML" for n in SPEC]
 RUN = """async (arg) => {
   const [names, mz] = arg;
-  await TPLAZY.load("flow-button.js", "flow-button-degradation-draw.js", "flow-button-degradation.js");
+  await TPLAZY.load("flow-button.js", "flow-button-degradation.js");
   document.querySelectorAll("#pvhost").forEach(n => n.remove());
   const host = document.createElement("div"); host.id = "pvhost"; host.style.cssText = "position:fixed;inset:20px;overflow:auto;background:#fff;z-index:99999;padding:16px";
   const body = document.createElement("div"); host.append(body); document.body.append(host);
