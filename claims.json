@@ -99,6 +99,27 @@
     ],
     "seen": 1798548669
   },
+  "LIB-SOURCES-9421": {
+    "branch": "codex/library-sources-9421",
+    "created": 1798549254,
+    "expires": 1798563654,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/doc.rs",
+      "crates/mzlab-cli/src/contract_no_file.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/manual/cli/ref-features.md",
+      "docs/manual/cli/ref-file.md",
+      "docs/manual/cli/ref-peak.md",
+      "docs/manual/cli/ref-quant.md",
+      "docs/manual/cli/ref-raw.md",
+      "docs/manual/cli/ref-trace.md"
+    ],
+    "seen": 1798549254
+  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
