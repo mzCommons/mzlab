@@ -170,3 +170,33 @@ fn isotope_data_keeps_candidate_order() {
     assert!(c_with_iso[0].isotope_fit.unwrap() > c_with_iso[1].isotope_fit.unwrap());
     assert!(c_with_iso[0].total > c_with_iso[1].total);
 }
+
+#[test]
+fn a_product_that_lost_hcl_has_the_pattern_of_the_cl_it_kept() {
+    // an invented parent with three Cl, after one and two losses of HCl
+    let parent = "C14H13Cl3N2O";
+    let fit = |product: &str, seen: &[(f64, f64)]| {
+        let c = candidates(parent, mz_of(product), 1, None, Some(seen));
+        let own = c.iter().find(|x| x.neutral_formula == product);
+        own.unwrap_or_else(|| panic!("{product}: {c:?}"))
+            .isotope_fit
+            .unwrap()
+    };
+    for (product, dechlorinated) in [
+        ("C14H12Cl2N2O", "C14H13ClN2O"),
+        ("C14H11ClN2O", "C14H12N2O"),
+    ] {
+        let right = fit(product, &pattern_of(&format!("{product}H")));
+        assert!(right > 0.95, "{product}: {right}");
+        // the same m/z with the heights of the parent, or of one Cl less, is a worse fit
+        for other in [parent, dechlorinated] {
+            let shift = mz_of(product) - mz_of(other);
+            let moved: Vec<(f64, f64)> = pattern_of(&format!("{other}H"))
+                .iter()
+                .map(|p| (p.0 + shift, p.1))
+                .collect();
+            let wrong = fit(product, &moved);
+            assert!(wrong < right - 0.05, "{product} as {other}: {wrong}");
+        }
+    }
+}

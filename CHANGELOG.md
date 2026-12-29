@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Plastic additives**: the list of known contaminants from plastics has more antioxidants and their breakdown products, light stabilisers, slip agents and plasticisers, and the antistatic agents made from ethoxylated alkylamines. Each entry gives its use and source. Rows of a table that match get a tag and stay in the table. A Flow plan with MS2 spectra also says which published fragments of the alkylamines they show (#9299).
 - **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
 - **Calibration says when a signal is doubtful**: a highest standard that reads low on the line of the others (a saturated detector), a blank over 20% of the lowest standard, and amounts whose ion ratio is outside ±40%. Each has a message and a row in the log; no amount is changed or hidden (#8890).
 - **Carryover and drift lists in Flow**: above the feature table, "Possible carryover" lists the peaks found in blanks with the injection before each blank, and "Areas not corrected" says why the drift correction left some areas as they were. Until now only the CLI showed them (#9152).
@@ -27,6 +28,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Runs of the first JEOL AccuTOF (`MsData.FFC` with `MsData.FFT`) open on the site, in the app and in the CLI. The run has no mass calibration: write two or more known peaks in `MsData.mzcal` to get the spectra, otherwise only the total and base peak traces open (#8729).
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 - **Reopen last session in the app** is under the example files and lists the names of the files. Over 12 files it shows the first ten, and "Show all" shows the others.
+- Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
 
 ### Changed
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
@@ -71,6 +73,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
 
 - Feature table, time-of-flight files: a strong peak that saturates the detector stays one row with its whole area, retention time and MS2. Before, only its tail could be kept, with no warning and often no name (#9440).
+- Feature table: a row that has lost the top of its peak now says so in its warnings ("top of the peak not in the row"), so its area is not read as a whole peak (#9440).
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
