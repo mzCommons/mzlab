@@ -216,7 +216,11 @@ fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) 
         }
         pos += 1;
         // without a known order no blank has an injection before it (position 0)
-        blanks.push(if known { (si, pos, last) } else { (si, 0, None) });
+        blanks.push(if known {
+            (si, pos, last)
+        } else {
+            (si, 0, None)
+        });
     }
     let name = |i: usize| injection(&order[i].file, &order[i].sub);
     let measured = if dry_run { &[][..] } else { t.ids.as_slice() };
