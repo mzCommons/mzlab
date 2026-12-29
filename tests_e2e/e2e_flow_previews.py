@@ -60,6 +60,15 @@ with sync_playwright() as pw:
     expect(cells.nth(1).locator("button svg")).to_have_attribute("data-spec", "S1")
     expect(cells.nth(1).locator("button svg")).to_have_attribute("data-change", "0")
     expect(cells.nth(2).locator("button path")).to_have_count(1)
+    expect(cells.nth(2).locator("button path[stroke-dasharray]")).to_have_count(1)
+    assert page.evaluate("""() => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const drawing = {svg, at:[[0,0],[10,0],[20,0]], unit:4, bonds:[[1,2],[0,1]]};
+      return [[], [0,2], [1,3], [2,0,1]].map(atoms => {
+        QTOOLS.guided.structures.bracket(drawing, atoms);
+        return svg.childElementCount;
+      });
+    }""") == [0, 0, 0, 1]
     expect(cells.nth(2).locator("button")).to_contain_text("×2")
     # unit resolution: the zone on the parent with no count of structures, or nothing
     expect(cells.nth(6).locator("button svg")).to_have_attribute("data-spec", "P")
