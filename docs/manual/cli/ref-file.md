@@ -87,7 +87,7 @@ mzlab-cli file inventory FILE.wiff... [--full]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--full` | bool | all parts + SHA-256 |
+| `--full` | bool | parts, SHA-256 |
 | `--out` | path | output |
 
 Output: JSON.
@@ -132,7 +132,7 @@ mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--no-points` | bool | no points |
+| `--no-points` | bool | no-points |
 | `--out` | path | output |
 
 Output: JSON, schema `items/1`.
@@ -279,7 +279,7 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 |---|---|---|
 | `--out` | path | output |
 | `--part-size` | string | 25MB |
-| `--name` | string | name, or file/sample |
+| `--name` | string | name or sample |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace |
 
@@ -346,7 +346,7 @@ mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output |
-| `--name` | file\|sample | name, or file/sample |
+| `--name` | file\|sample | name or sample |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
@@ -385,7 +385,7 @@ mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]
 | `--out` | path | output |
 | `--force` | bool | replace |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
-| `--name` | file\|sample | name, or file/sample |
+| `--name` | file\|sample | name or sample |
 | `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes |
