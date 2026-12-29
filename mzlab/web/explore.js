@@ -889,7 +889,7 @@ function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({
     const done = (/** @type {string | null} */ v) => { if (sug) sug.detach(); d.close(); Q("#askok").onclick = Q("#askno").onclick = i.onkeydown = null; res(v); };
     Q("#askok").onclick = () => done(i.value.trim());
     Q("#askno").onclick = () => done(null);
-    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
+    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(i.value.trim()); } };
     d.oncancel = () => done(null);
     d.showModal(); i.focus(); const dot = opts.stem ? def.lastIndexOf(".") : -1; if (dot > 0) i.setSelectionRange(0, dot); else i.select();
   });
