@@ -48,7 +48,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables | --facts | --check T] [--samples S.json] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -267,7 +267,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables | --facts | --check T] [--samples S.json] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -486,7 +486,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables | --facts | --check T] [--samples S.json] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -694,7 +694,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables | --facts | --check T] [--samples S.json] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
@@ -720,7 +720,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow missing RUN (--mz M | --formula F)   why ion missing
        mzlab-cli flow signals FILE.mzfeatf [--top N] [--out PATH]   file signals
        mzlab-cli flow defaults STEP[@V] [--json]   parameters
-       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables | --facts | --check T] [--samples S.json] [--out FILE]   report
+       mzlab-cli flow report PATH [--lib F...] [--inclusion ID] [--sheet BOOK.xlsx | --tables] [--samples S.json] [--out FILE]   report
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP

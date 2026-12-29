@@ -82,8 +82,8 @@ struct Show {
     own_first: bool,
 }
 
-/// Commands whose flags `--tol`, `--max`, `--ref` and the like mean something else than the shared table says: the detail form takes their own help.
-const OWN_HELP_FIRST: &[&str] = &["lib edit", "ms2 annotate"];
+/// Commands whose flags `--tol`, `--max`, `--ref`, `--series` and the like mean something else than the shared table says: the detail form takes their own help.
+const OWN_HELP_FIRST: &[&str] = &["flow report", "lib edit", "ms2 annotate", "table qc"];
 
 /// Flags whose unit is the same in every command that has it: the compact listing says it once at the top (`flag_unit`).
 const SHARED_UNITS: &[(&str, &str)] = &[

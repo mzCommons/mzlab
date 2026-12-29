@@ -331,9 +331,12 @@ mzlab-cli table qc TABLE.mzfeat
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--samples` | path | samples/1 file |
-| `--view` | path | what to show |
-| `--out` | path | output |
+| `--samples` | path | a samples/1 document (`sample table`): types and injection order of the files; without it they are proposed from the file names (noted on stderr) |
+| `--view` | path | the output of `table.filter` (`flow run`), or a view spec: only the rows it keeps, with its normalisation |
+| `--out` | path | write there instead of the standard output |
+| `--series` | bool | a short summary file by file instead (series-qc/1), each measure beside its limit |
+| `--control` | string | with --series: the row of the internal standard; without it the one the view normalises on |
+| `--control-change` | string | with --series: the change of its area from the median that is flagged (default 0.5: outside 50 to 150 %) |
 
 Output: JSON, schema `qc/2`.
 
