@@ -1,6 +1,7 @@
 {
   "ASSIST-EVIDENCE": {
     "branch": "claude/project-thread-2ozqd3",
+    "checkout": "dbedc5bc018e4cf0a8c7747d66ec2137",
     "created": 1798538230,
     "expires": 1798545430,
     "lease": 7200,
