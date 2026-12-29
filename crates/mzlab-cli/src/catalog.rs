@@ -94,7 +94,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--loss", "Da or formula"),
     ("--unlink", "unlink"),
     ("--precursor-tol", "nom, Da or ppm"),
-    ("--merge-energies", "join scans of every CE"),
+    ("--merge-energies", "join every CE"),
     ("--summary", "numbers only"),
     ("--strict", "check hashes"),
     ("--rules", "rules"),
