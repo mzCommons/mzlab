@@ -49,6 +49,7 @@
   },
   "MS2-ROW-A1": {
     "branch": "claude/project-thread-iqls5o",
+    "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
     "created": 1798567785,
     "expires": 1798578585,
     "lease": 10800,
