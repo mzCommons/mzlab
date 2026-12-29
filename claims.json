@@ -62,19 +62,6 @@
     ],
     "seen": 1798537165
   },
-  "MANUAL-START-9410": {
-    "branch": "codex/manual-start-9410",
-    "checkout": "8028e9525f95476ab27d7a77f60e2d9b",
-    "created": 1798537487,
-    "expires": 1798551887,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "docs/manual/img/start.png",
-      "docs/manual/start/load.md"
-    ],
-    "seen": 1798537487
-  },
   "SLD-QUIET": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
