@@ -1,4 +1,38 @@
 {
+  "FLOW-PREVIEW-CHANGES": {
+    "branch": "claude/project-thread-hl46tw",
+    "created": 1798543215,
+    "expires": 1798564815,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_preview_cmd.rs",
+      "crates/mzlab-core/src/flowpreview.rs",
+      "crates/mzlab-core/src/flowpreview_tests.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/routes.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/parity_flowpreview.rs",
+      "crates/mzlab-wasm/src/diff.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/flow-preview.md",
+      "docs/agenti/index/flow-preview.md",
+      "docs/schemi/flowpreview-1.json",
+      "flow/lazy/flow-button-degradation-draw.js",
+      "flow/lazy/flow-button-degradation.js",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-preview.js",
+      "mzlab/web/lr-map.js",
+      "mzlab/web/rust-worker.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests/rotte_wasm_node.js",
+      "tests/test_cli_output_safety.py",
+      "tests/test_flow_preview.py",
+      "tests/test_parita_rotte_app.py",
+      "tests_e2e/e2e_flow_preview.py"
+    ],
+    "seen": 1798543215
+  },
   "FLOW-REOPEN-NOTICE-9216": {
     "branch": "codex/9216-preview-notice",
     "checkout": "423fa35bac784e3fa0e4d4d883d36d7b",
