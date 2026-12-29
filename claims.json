@@ -40,6 +40,7 @@
   },
   "PRO-DDA-SEARCH": {
     "branch": "claude/peptide-search-179850440422098",
+    "checkout": "88d3deba25ba4b6da56aceb0e665d550",
     "created": 1798513953,
     "expires": 1798517553,
     "lease": 3600,
