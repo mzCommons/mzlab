@@ -43,4 +43,29 @@ pub(super) fn check_structure_sidecar(dir: &Path) {
         }
     }
     assert!(assessed > 0);
+    check_cache(&plan, &work, &out, &bytes, &table);
+}
+
+fn check_cache(plan: &str, work: &Path, out: &Path, bytes: &[u8], table: &[u8]) {
+    let run = || {
+        let (done, prov) =
+            crate::flow::run_plan_cached(plan.as_bytes(), work, out, 2, None, Some(false)).unwrap();
+        assert!(
+            done.skipped.is_empty() && !prov.contains("\"error\""),
+            "{prov}"
+        );
+        assert_eq!(std::fs::read(out.join("tpl.mzfeat")).unwrap(), table);
+        prov.matches("\"cached\":true").count()
+    };
+    let path = out.join("tp-hypotheses.json");
+    run();
+    let warm = run();
+    assert!(warm > 1);
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(run(), warm - 1);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    std::fs::write(&path, b"{}").unwrap();
+    assert_eq!(run(), warm - 1);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    assert_eq!(run(), warm);
 }
