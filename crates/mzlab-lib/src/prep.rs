@@ -23,7 +23,14 @@ pub fn entropy_from_pairs(a_it: &[f64], b_it: &[f64], pairs: &[(usize, usize)]) 
     }
     let pa = weighted(a_it);
     let ha = entropy(&pa);
-    entropy_with_query(&pa, ha, b_it, pairs, &mut EntropyScratch::default())
+    entropy_with_query(
+        &pa,
+        ha,
+        pa.iter().all(|&v| v == 0.0),
+        b_it,
+        pairs,
+        &mut EntropyScratch::default(),
+    )
 }
 
 /// A query peak below this share of the base peak that no library peak matches counts as noise in `entropy_denoised` (`noise_peak_max` of livelli-1.json).
@@ -53,20 +60,18 @@ pub fn entropy_denoised(q_it: &[f64], lib_it: &[f64], pairs: &[(usize, usize)]) 
 fn entropy_with_query(
     pa: &[f64],
     ha: f64,
+    a_zero: bool,
     b_it: &[f64],
     pairs: &[(usize, usize)],
     s: &mut EntropyScratch,
 ) -> f64 {
-    if pairs.is_empty() {
+    if pairs.is_empty() || a_zero {
         return 0.0;
     }
     weighted_into(b_it, &mut s.pb);
     let pb = &s.pb;
     // a spectrum with no intensity, or no matched probability mass, shares nothing (the formula alone can give 0.5 or rounding dust)
-    if pa.iter().all(|&v| v == 0.0)
-        || pb.iter().all(|&v| v == 0.0)
-        || pairs.iter().all(|&(i, j)| pa[i] == 0.0 || pb[j] == 0.0)
-    {
+    if pb.iter().all(|&v| v == 0.0) || pairs.iter().all(|&(i, j)| pa[i] == 0.0 || pb[j] == 0.0) {
         return 0.0;
     }
     s.ia.clear();
@@ -98,6 +103,7 @@ fn entropy_with_query(
 pub struct Scorer {
     pa: Vec<f64>,
     ha: f64,
+    a_zero: bool,
     sum: f64,
     m: MatchScratch,
     e: EntropyScratch,
@@ -107,9 +113,11 @@ impl Scorer {
     pub fn new(a: &Spec) -> Scorer {
         let pa = weighted(&a.it);
         let ha = entropy(&pa);
+        let a_zero = pa.iter().all(|&v| v == 0.0);
         Scorer {
             pa,
             ha,
+            a_zero,
             sum: a.it.iter().sum(),
             m: MatchScratch::default(),
             e: EntropyScratch::default(),
@@ -125,7 +133,7 @@ impl Scorer {
     pub fn score(&mut self, a: &Spec, b: &Spec, tol: impl Into<FragTol>) -> PairScores {
         match_peaks_into(&a.mz, &a.it, &b.mz, &b.it, tol, &mut self.m);
         let pairs = &self.m.out;
-        let entropy = entropy_with_query(&self.pa, self.ha, &b.it, pairs, &mut self.e);
+        let entropy = entropy_with_query(&self.pa, self.ha, self.a_zero, &b.it, pairs, &mut self.e);
         let cosine = cosine_from_pairs(&a.it, &b.it, pairs);
         let dot: f64 = pairs.iter().map(|&(i, j)| (a.it[i] * b.it[j]).sqrt()).sum();
         let na = self.sum;

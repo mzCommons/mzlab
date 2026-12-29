@@ -149,6 +149,22 @@ fn locate(e: &Ent, n_query: usize, light: &Light) -> Option<(u32, u32)> {
     Some((sp, mz))
 }
 
+/// Spectrum, library peak (1e-5 Da), and record of a staged entry, `None` when out of bounds.
+#[inline]
+fn locate_rec<'a>(e: &Ent, n_query: usize, light: &'a Light) -> Option<(u32, u32, &'a LightRec)> {
+    let sp = e.sp & !NL_BIT;
+    let r = light.recs.get(sp as usize)?;
+    if e.i as usize >= n_query {
+        return None;
+    }
+    let mz = if e.sp & NL_BIT != 0 {
+        r.precq.wrapping_sub(e.mz)
+    } else {
+        e.mz
+    };
+    Some((sp, mz, r))
+}
+
 /// Contribution of a staged entry (as `scores::pair_term`); the caller has checked it with `locate`.
 #[inline]
 fn term_at(e: &Ent, pa: &[f64], pc: &[f64], lq: &[f64], r: &LightRec) -> f64 {
@@ -164,8 +180,7 @@ fn term_at(e: &Ent, pa: &[f64], pc: &[f64], lq: &[f64], r: &LightRec) -> f64 {
 /// `(spectrum, query peak, library peak in 1e-5 Da, contribution)` of a staged entry.
 #[inline]
 fn pair_of(e: &Ent, pa: &[f64], pc: &[f64], light: &Light) -> Option<(u32, u16, u32, f64)> {
-    let (sp, mz) = locate(e, pa.len(), light)?;
-    let r = light.recs.get(sp as usize)?;
+    let (sp, mz, r) = locate_rec(e, pa.len(), light)?;
     Some((sp, e.i, mz, term_at(e, pa, pc, ln_q(), r)))
 }
 
@@ -179,20 +194,19 @@ impl FlashAcc {
         let mut buckets = std::mem::take(&mut self.buckets);
         let mut dones = std::mem::take(&mut self.done);
         let lq = ln_q();
+        let nq = pa.len();
         for (b, done) in buckets.iter().zip(dones.iter_mut()) {
             let fresh = b.get(*done..).unwrap_or_default();
             for e in fresh {
-                if let Some((sp, mz)) = locate(e, pa.len(), light) {
+                if let Some((sp, mz)) = locate(e, nq, light) {
                     self.mark(sp, e.i, mz);
                 }
             }
             for e in fresh {
-                let Some((sp, mz)) = locate(e, pa.len(), light) else {
+                let Some((sp, mz, r)) = locate_rec(e, nq, light) else {
                     continue;
                 };
-                let (Some(s), Some(r)) =
-                    (self.slots.get_mut(sp as usize), light.recs.get(sp as usize))
-                else {
+                let Some(s) = self.slots.get_mut(sp as usize) else {
                     continue;
                 };
                 if s.cnt & CONFLICT == 0 {

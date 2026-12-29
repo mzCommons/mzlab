@@ -69,17 +69,12 @@ impl<S: Source> Library<S> {
                     end = mid;
                 }
             }
-            let rows = mzs
-                .chunks_exact(4)
-                .zip(sps.chunks_exact(4))
-                .zip(qis.chunks_exact(2))
-                .skip(start);
-            for ((m, s), qi) in rows {
-                let mz = le_u32(m, 0);
+            for idx in start..c {
+                let mz = le_u32(mzs, idx * 4);
                 if mz > hi {
                     break;
                 }
-                f(mz, le_u32(s, 0), le_u16(qi, 0));
+                f(mz, le_u32(sps, idx * 4), le_u16(qis, idx * 2));
             }
         }
         Ok(())
