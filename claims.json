@@ -109,6 +109,7 @@
   },
   "RELEASE-CLAIM-BASE": {
     "branch": "claude/project-thread-i6ka2f",
+    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
     "created": 1798578410,
     "expires": 1798592810,
     "lease": 14400,
