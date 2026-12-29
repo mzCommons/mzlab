@@ -98,7 +98,7 @@
         {"id": "pls", "step": "table.plausible@1", "when": "set", "in": {"table": "gap.table"}},
         {"id": "flt", "step": "table.filter@2", "when": "set", "in": {"table": "gap.table", "samples": "@samples"}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "flt.table|gap.table", "samples": "@samples"}},
-        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml", "features": "csv.report"}, "params": {"dia_pseudo": true}},
+        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": "cen.mzml", "features": "flt.table|gap.table"}, "params": {"dia_pseudo": true}},
         {"id": "fms", "step": "formula.ms2@1", "when": "ms2+formulas", "in": {"spectra": "ms2.spectra", "formulas": "frm.formulas"}, "params": {"by_feature": true}},
         {"id": "sus", "step": "screen.suspects@1", "when": "suspects", "in": {"table": "gap.table", "samples": "@samples", "suspects": "@suspects", "spectra": "ms2.spectra", "formulas": "?frm.formulas"}},
         {"id": "mat", "step": "spectra.match@1", "when": "ms2+library", "in": {"query": "ms2.spectra", "library": "@libraries"}},

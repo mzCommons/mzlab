@@ -65,8 +65,8 @@
    * @param {string} id the card @param {any[]} steps the steps of the plans */
   const absent = (id, steps) => id === "align" && steps.some(s => /^features\.mrm(@|$)/.test(s.step)) ? ["flow.step.joined", "flow.step.joined.why"] : ["flow.step.none", "flow.step.none.why"];
 
-  /** @param {boolean} [shut] no panel is open at first */
-  function row(shut) {
+  /** @param {boolean} [shut] no panel is open at first @param {boolean} [setup] the settings: each card also says what its step is for */
+  function row(shut, setup) {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map(), waiting = new Map();
     list.className = "flow-steps";
     list.setAttribute("role", "tablist");
@@ -80,6 +80,7 @@
         panels.get(k).hidden = k !== id;
       }
       if (focus) tabs.get(id).focus();
+      it.onopen?.(id);
       for (const job of waiting.get(id) || []) void job();
       waiting.delete(id);
     }
@@ -90,6 +91,7 @@
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-controls", "flow-panel-" + id);
       tab.append(node("span", I18N.t(NAMES[id])), node("strong"), node("small"));
+      if (setup) tab.append(node("em", I18N.t("flow.setup." + id)));
       tab.onclick = () => open(id);
       panel.id = "flow-panel-" + id;
       panel.className = "flow-panel";
@@ -107,9 +109,10 @@
       e.preventDefault();
       open(STEPS[(to + STEPS.length) % STEPS.length], true);
     };
-    open(shut ? "" : "files");
-    return {
-      box, open,
+    /** @type {any} */ const it = {
+      box, open, list,
+      /** Whether the choice of a step is on its card, in the place of the value. @param {string} id @param {boolean} on */
+      picked(id, on) { tabs.get(id).classList.toggle("picked", on); },
       panel: (/** @type {string} */ id) => panels.get(id),
       /** Work that waits for the first time a panel opens. @param {string} id @param {() => Promise<void>} job */
       whenOpen(id, job) { if (panels.get(id).hidden) waiting.set(id, [...waiting.get(id) || [], job]); else void job(); },
@@ -120,6 +123,8 @@
         n.textContent = note;
       },
     };
+    open(shut ? "" : "files");
+    return it;
   }
 
   /** the text of a value in a `--set` line; null for one that a line cannot hold @param {any} v */
@@ -216,6 +221,12 @@
 
   /** What Identify looks for when asked: the step of the plan and its word on the card. */
   const CARD = [["formula.ms1@", "flow.formulas.card"], ["table.background@", "flow.traits.card.background"], ["table.halogen@", "flow.traits.card.halogen"], ["table.trend@", "flow.course.card.trend"], ["table.plausible@", "flow.course.card.odd"], ["screen.suspects@", "flow.suspects.card"]];
+  /** How many settings of a step the user changed. @param {any[]} all the steps of the plans @param {Map<string, string>} sets @param {string} id the card @param {any} tolerance as in `forms` */
+  function changed(all, sets, id, tolerance) {
+    const ids = new Set(all.filter(s => stage(s.step) === id).map(s => s.id));
+    return [...sets.keys()].filter(k => ids.has(k.split(".")[0]) && !tolerance.repeats(k)).length;
+  }
+  const edits = (/** @type {number} */ n) => count("flow.step.changed.one", "flow.step.changed", n);
   /** The cards before the run.
    * @param {any} view @param {any} preview @param {any[]} plans @param {Map<string, string>} sets @param {number} libraries @param {string} molecule
    * @param {Set<string>} own the groups that run the plan of the canvas @param {any} tolerance as in `forms` */
@@ -231,9 +242,8 @@
       return;
     }
     for (const id of ["find", "align"]) {
-      const mine = all.filter(s => stage(s.step) === id), ids = new Set(mine.map(s => s.id));
-      const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0]) && !tolerance.repeats(k)).length;
-      view.say(id, !mine.length ? I18N.t(absent(id, all)[0]) : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
+      const n = changed(all, sets, id, tolerance);
+      view.say(id, !all.some(s => stage(s.step) === id) ? I18N.t(absent(id, all)[0]) : n ? edits(n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
       [molecule, ...CARD.map(([step, word]) => all.some(s => s.step.startsWith(step)) && I18N.t(word)), all.some(s => s.step.startsWith(U.lists.STEP)) && I18N.t("flow.lists.card")].filter(Boolean).join(", "));
@@ -267,5 +277,5 @@
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : absent(id, plans.flatMap(p => p.plan.steps))[1])));
   }
   U.words = say;
-  U.steps = { row, used, unsearched, noLibrary, forms, plan, found, named, record, stage, word, absent, names: NAMES };
+  U.steps = { row, used, unsearched, noLibrary, forms, plan, changed, edits, found, named, record, stage, word, absent, names: NAMES };
 })();

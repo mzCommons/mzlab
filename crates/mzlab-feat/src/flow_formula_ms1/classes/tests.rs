@@ -103,3 +103,57 @@ fn ten_thousand_rows() {
     let cho = &report.samples[0].classes["CHO"];
     assert_eq!((cho.count, cho.area), (10_000, 20_000.0));
 }
+
+#[test]
+fn display_limit_does_not_turn_a_search_with_alternatives_into_one_assignment() {
+    use crate::flow_formula_ms1::{row_text, Opts};
+    use mzlab_core::isoscore::fine_pattern;
+    use mzlab_core::mzml::{Run, Spectrum};
+
+    let ion = vec![
+        ("C".into(), 12),
+        ("H".into(), 15),
+        ("N".into(), 2),
+        ("O".into(), 4),
+        ("S".into(), 2),
+    ];
+    let mz = fine_pattern(&ion, 1, 0.001).unwrap()[0].mz;
+    let mut run = Run::default();
+    run.spectra.push(Spectrum {
+        index: 0,
+        id: "scan=1".into(),
+        level: 1,
+        rt: 1.0,
+        polarity: 1,
+        profile: false,
+        filter: String::new(),
+        precursor: None,
+        mz: vec![mz],
+        intensity: vec![1000.0],
+        wide: None,
+    });
+    let text = format!("id,mz,rt,datafile:a:area\nx,{mz},1,1000\n");
+    let table = read_table(text.as_bytes()).unwrap();
+    let check = |max_results, elements: &str| {
+        let o = Opts {
+            z: Some(1),
+            tol_ppm: 50.0,
+            max_results,
+            elements: Some(elements.into()),
+            ..Opts::default()
+        };
+        let row = row_text(&o, false, (&table, 0), "a", (&run, &[])).unwrap();
+        let v = json::parse(row.as_bytes()).unwrap();
+        let hits = v.get("result").unwrap().get("candidates").unwrap().arr();
+        assert!(!hits.is_empty() && hits.len() <= max_results);
+        summarize(text.as_bytes(), ms1_join(&[row]).as_bytes()).unwrap()
+    };
+    let broad = "C:0-30,H:0-60,N:0-6,O:0-10,S:0-3";
+    for limit in [50, 1] {
+        let report = check(limit, broad);
+        assert_eq!(report.samples[0].ambiguous, 1, "limit {limit}");
+        assert!(report.samples[0].classes.is_empty());
+    }
+    let unique = check(1, "C:12-12,H:14-15,N:2-2,O:4-4,S:2-2");
+    assert_eq!(unique.samples[0].classes["CHONS"].area, 1000.0);
+}
