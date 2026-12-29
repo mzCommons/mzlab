@@ -3,6 +3,7 @@
   "draw.scheme.group": "Draw scheme control for + Group….",
   "draw.scheme.arrows": "Draw scheme control for Arrows.",
   "draw.scheme.forward": "Draw scheme control for Forward arrow.",
+  "draw.scheme.steps": "Draw scheme control: the arrow for several steps, two arrow heads in line.",
   "draw.scheme.resonance": "Draw scheme control for Resonance arrow.",
   "draw.scheme.equilibrium": "Draw scheme control for Equilibrium arrow.",
   "draw.scheme.bold": "Draw scheme control for Bold line.",

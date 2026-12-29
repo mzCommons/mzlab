@@ -24,6 +24,7 @@ const tools = {
   ],
   "draw.palette.scheme": [
     ["draw.scheme.forward", "[data-scheme-arrow=forward]", "M2 12H22L16 6M22 12L16 18"],
+    ["draw.scheme.steps", "[data-scheme-arrow=steps]", "M1 12H22L17 7M22 12L17 17M6 7L11 12L6 17"],
     ["draw.scheme.equilibrium", "[data-scheme-arrow=equilibrium]", "M2 9H22L17 4M22 15H2L7 20"],
     ["draw.scheme.resonance", "[data-scheme-arrow=resonance]", "M2 12H22L17 7M22 12L17 17M7 7L2 12L7 17"],
     ["draw.scheme.open", "[data-draw-tool=captions]", "M3 19L12 4L21 19Z"]
