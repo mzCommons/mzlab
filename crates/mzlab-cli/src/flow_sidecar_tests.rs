@@ -68,4 +68,31 @@ fn check_cache(plan: &str, work: &Path, out: &Path, bytes: &[u8], table: &[u8]) 
     assert_eq!(run(), warm - 1);
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
     assert_eq!(run(), warm);
+    check_formula_only(work, out, &path);
+}
+
+fn check_formula_only(work: &Path, out: &Path, path: &Path) {
+    use crate::flow_link_tests::{hypotheses, plan, FORMULA};
+    std::fs::write(
+        work.join("parent.json"),
+        format!(r#"{{"formula":"{FORMULA}","rt":1}}"#),
+    )
+    .unwrap();
+    std::fs::write(work.join("hyp.json"), hypotheses()).unwrap();
+    let plan = plan("{}").replace(r#""lnk""#, r#""tpl""#);
+    for attempt in 0..2 {
+        let (done, prov) =
+            crate::flow::run_plan_cached(plan.as_bytes(), work, out, 2, None, Some(false)).unwrap();
+        assert!(
+            done.skipped.is_empty() && !prov.contains("\"error\""),
+            "{prov}"
+        );
+        assert!(!path.exists());
+        if attempt == 1 {
+            assert!(
+                prov.contains("\"cached\":true") && !prov.contains("\"cached\":false"),
+                "{prov}"
+            );
+        }
+    }
 }

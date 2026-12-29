@@ -184,9 +184,11 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     )?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
+    let path = r.work.join(hypothesis_name(&job.instance.id));
     if let Some(text) = document {
-        let name = hypothesis_name(&job.instance.id);
-        crate::flow_out::lock::put(&r.work.join(name), text)?;
+        crate::flow_out::lock::put(&path, text)?;
+    } else {
+        clear_document(&path).map_err(|e| crate::emit::output_error(&path, e))?;
     }
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
     // the `.mzfeat` cannot carry the notes without changing its bytes: they are a document of their own, the same one the page writes
@@ -230,7 +232,7 @@ fn hypothesis_name(id: &str) -> String {
 
 /// Only a missing file means absence. Never accept a link or unreadable document as a cache hit.
 fn hypotheses_digest(work: &Path, id: &str) -> Option<String> {
-    let path = work.join(crate::flow_link::hypothesis_name(id));
+    let path = work.join(hypothesis_name(id));
     match path.symlink_metadata() {
         Ok(meta) if meta.is_file() => crate::flow_hash::file_sha256(&path)
             .ok()
@@ -254,4 +256,26 @@ pub(crate) fn verify_document(work: &Path, job: &Job, expected: Option<&str>) ->
         return None;
     }
     Some(())
+}
+
+/// A formula-only rerun must not inherit the previous structure's rows. Only retire
+/// the native writer's output, refusing unrelated files and symbolic links.
+fn clear_document(path: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind, Read};
+    let meta = match path.symlink_metadata() {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    const HEADER: &[u8] = br#"{"schema":"tp-hypotheses/1","rows":{"#;
+    let mut prefix = [0; HEADER.len()];
+    if meta.is_file() {
+        std::fs::File::open(path)?.read_exact(&mut prefix)?;
+        if prefix == HEADER {
+            return std::fs::remove_file(path);
+        }
+    }
+    Err(Error::new(
+        ErrorKind::AlreadyExists,
+        "unexpected hypothesis output",
+    ))
 }
