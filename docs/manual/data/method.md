@@ -2,7 +2,9 @@
 
 ## Acquisition method
 
-"Method" in the toolbar (or in Search) shows what the instrument measured: experiment type (Q1, EMS, MS², MRM), instrument, polarity, mass range, MRM transitions and the method parameters. With a SCIEX `.dam`, Waters `.EXP` or Shimadzu `.lcm` method loaded next to the data, its settings are compared with what the file holds.
+With a file open, press **Ctrl+K** (**⌘+K** on Mac), type `method` and choose **Acquisition method**. This works even when the toolbar is narrow.
+
+The window shows what the instrument measured, including the experiment type (Q1, EMS, MS², MRM), instrument, polarity, mass range, MRM transitions and the method parameters. With a SCIEX `.dam`, Waters `.EXP` or Shimadzu `.lcm` method loaded next to the data, its settings are compared with what the file holds.
 
 ## Scan header and scan list
 
