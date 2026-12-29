@@ -82,13 +82,15 @@
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      // blank_mean null: the run has no blank; 0: the signal is not in the blank, and there is no ratio
-      r.blank_mean != null && r.sample_max != null && fact(t("sampleMax"), [r.sample_max ? I18N.sciE(r.sample_max) : "0"]),
-      r.blank_mean != null && fact(t("blankMean"), [r.blank_mean ? I18N.sciE(r.blank_mean) : t("notInBlank")]),
-      r.sample_to_blank != null && fact(t("ratio"), [fold(r.sample_to_blank)], t("ratioTip")),
+      ...blankFacts(r),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
+  /** The signal against the blank, in the page and in the card. `blank_mean` null: the run has no blank; 0: the signal is not in the blank, and there is no ratio. @param {any} r */
+  const blankFacts = r => [
+    r.blank_mean != null && r.sample_max != null && fact(t("sampleMax"), [r.sample_max ? I18N.sciE(r.sample_max) : "0"]),
+    r.blank_mean != null && fact(t("blankMean"), [r.blank_mean ? I18N.sciE(r.blank_mean) : t("notInBlank")]),
+    r.sample_to_blank != null && fact(t("ratio"), [fold(r.sample_to_blank)], t("ratioTip"))];
   /** @param {string} title @param {(Node | null | false)[]} beside @param {...Node} body */
   const part = (title, beside, ...body) => el("section", "", el("div", "flow-part", node("h3", title), ...beside), ...body);
   /** The names of the colours of a figure. @param {[string, string | Node][]} items colour or class, name @param {string} [tip] */
@@ -395,5 +397,5 @@
     G.TPLAZY.load(...PARTS, "flow-button-card.js").then(() => U.card.fill(box, r, d, nav), (/** @type {any} */ error) => box.append(node("p", I18N.t("flow.traces.failed") + U.reason(error))));
     return box;
   }
-  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, pointed, toData } };
+  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, blankFacts, pointed, toData } };
 })();
