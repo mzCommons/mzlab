@@ -17,29 +17,6 @@
     ],
     "seen": 1798531660
   },
-  "LIB-SOURCES-9421": {
-    "branch": "codex/library-sources-9421",
-    "checkout": "e1c464eead5245fea7440de5d74eac68",
-    "created": 1798535149,
-    "expires": 1798549549,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/cmd/json_lists.rs",
-      "crates/mzlab-cli/src/lib_default_cmd.rs",
-      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-lib.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/lib-sources-1.json"
-    ],
-    "seen": 1798535149
-  },
   "SAMPLE-TIME-UNIT": {
     "branch": "codex/sample-time-unit-9444",
     "checkout": "7f1bb4c8a352489ab071706c623c970f",
