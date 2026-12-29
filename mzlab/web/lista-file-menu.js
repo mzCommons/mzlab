@@ -69,6 +69,7 @@ async function fileCtx(e, f) {
   m.querySelector(".trace")?.closest("[role=menuitem]")?.appendChild(dot);
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, e.clientX + off, e.clientY + off, e.clientY);
+  m.scrollTop = 0;  // The reused menu may still be scrolled to the last command.
 }
 function fileMenuGroup(/** @type {string} */ group, /** @type {any[]} */ files) {
   // @ts-ignore grpLabel is a classic script global outside the strict project.

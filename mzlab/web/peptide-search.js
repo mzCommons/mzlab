@@ -19,15 +19,20 @@ const PSEA_VIEW = (() => {
   const box = (/** @type {string} */ k, width = "5em", hint = "") => `<input data-s="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:0;width:${width}"${hint ? ` placeholder="${EH(hint)}"` : ""}>`;
   const ROW = "display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0";
 
+  /** the settings of a search, the same in this window and in «Proteins» (protein-quant.js) @param {string} more markup beside the last ones */
+  function settings(more = "") {
+    const enzymes = Object.entries(ENZYMES).map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+    return `<div style="${ROW}">${label("psea.enzyme", `<select data-s="enzyme">${enzymes}</select>`)}${label("psea.fixed", box("fixed", "17em"), "psea.fixed.tip")}${label("psea.variable", box("variable", "22em"), "psea.variable.tip")}</div>
+      <details id="psea-more"><summary>${EH(t("psea.more"))}</summary><div style="${ROW}">${label("psea.missed", box("missed", "3em"), "psea.missed.tip")}${label("psea.maxvar", box("maxvar", "3em"), "psea.maxvar.tip")}${label("psea.prec", box("prec", "6em", t("psea.auto")), "psea.prec.tip")}${label("psea.frag", box("frag", "6em", t("psea.auto")), "psea.frag.tip")}
+      ${label("psea.charges", box("charges", "4em"), "psea.charges.tip")}${label("psea.length", box("length", "5em"), "psea.length.tip")}${label("psea.series", box("series", "4em"), "psea.series.tip")}${label("psea.q", box("q", "4em"), "psea.q.tip")}${more}</div></details>`;
+  }
+
   /** @param {{ name: string, label: string }[]} runs @param {string} run */
   function fields(runs, run) {
     const list = runs.map(r => `<option value="${EH(r.name)}"${r.name === run ? " selected" : ""}>${EH(r.label)}</option>`).join("");
-    const enzymes = Object.entries(ENZYMES).map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
     return `<div style="${ROW}">${label("psea.run", `<select id="psea-run" style="max-width:min(46ch,70vw)">${list}</select>`)}
       <span><button type="button" id="psea-pick" title="${EH(t("psea.fasta.tip"))}">${EH(t("psea.fasta"))}</button> <span id="psea-name" class="muted"></span><input type="file" id="psea-file" accept=".fasta,.fa,.faa,.fas,.gz" hidden></span></div>
-      <div style="${ROW}">${label("psea.enzyme", `<select data-s="enzyme">${enzymes}</select>`)}${label("psea.fixed", box("fixed", "17em"), "psea.fixed.tip")}${label("psea.variable", box("variable", "22em"), "psea.variable.tip")}</div>
-      <details id="psea-more"><summary>${EH(t("psea.more"))}</summary><div style="${ROW}">${label("psea.missed", box("missed", "3em"), "psea.missed.tip")}${label("psea.maxvar", box("maxvar", "3em"), "psea.maxvar.tip")}${label("psea.prec", box("prec", "6em", t("psea.auto")), "psea.prec.tip")}${label("psea.frag", box("frag", "6em", t("psea.auto")), "psea.frag.tip")}
-      ${label("psea.charges", box("charges", "4em"), "psea.charges.tip")}${label("psea.length", box("length", "5em"), "psea.length.tip")}${label("psea.series", box("series", "4em"), "psea.series.tip")}${label("psea.q", box("q", "4em"), "psea.q.tip")}</div></details>
+      ${settings()}
       <div style="${ROW}"><button type="button" id="psea-go" class="pri">${EH(t("psea.go"))}</button><button type="button" id="psea-stop" hidden>${EH(t("psea.stop"))}</button><progress id="psea-bar" aria-label="${EH(t("psea.progress"))}" style="flex:0 1 220px;accent-color:var(--accent)" hidden></progress><span id="psea-say" role="status"></span></div>
       <p id="psea-msg" role="alert" style="color:var(--bad);margin:4px 0"></p><div id="psea-out"></div>`;
   }
@@ -76,7 +81,7 @@ const PSEA_VIEW = (() => {
     return `<p id="psea-facts">${facts(d)}</p><div style="${ROW}"><span class="seg">${tab("peptides")}${tab("spectra")}</span><input type="search" id="psea-find" aria-label="${EH(t("psea.find"))}" placeholder="${EH(t("psea.find"))}" value="${EH(find)}" style="margin:0;flex:0 1 24ch">
       <button type="button" id="psea-csv" title="${EH(t("psea.csv.tip"))}">CSV</button><button type="button" id="psea-json" title="${EH(t("psea.json.tip"))}">JSON</button></div><div id="psea-rows">${table(d, which, find)}</div>`;
   }
-  return { fields, result, table };
+  return { fields, result, table, settings, label, box, ROW, MOST };
 })();
 /** what the window asks of the page and of the engine: the open runs, the settings, a scan on screen, a table */
 const PSEA_ASK = (() => {
@@ -118,11 +123,20 @@ const PSEA_ASK = (() => {
     if (r.info !== undefined) saveBlob(new Blob([r.info], { type: "text/csv" }), `${last.name}-${which}.csv`);
     else if (window.toast) window.toast(failure(r));
   }
-  return { asked, base, engine, runs, query, failure, open, saveCsv };
+  /** the fields of the settings hold what was chosen; Enter starts @param {HTMLElement} box @param {() => void} go */
+  function bind(box, go) {
+    for (const e of box.querySelectorAll("[data-s]")) {
+      const i = /** @type {HTMLInputElement} */ (e), k = i.dataset.s || "";
+      i.value = asked[k];
+      i.oninput = () => { asked[k] = i.value; };
+      i.onkeydown = ev => { if (ev.key === "Enter" && i.tagName === "INPUT") go(); };
+    }
+  }
+  return { asked, base, engine, runs, query, failure, open, saveCsv, bind };
 })();
 const PSEA = (() => {
   const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
-  const { asked, base, engine, runs, query, failure } = PSEA_ASK;
+  const { base, engine, runs, query, failure } = PSEA_ASK;
   /** @type {File | null} */ let fasta = null;
   /** @type {{ text: string, doc: PseaDoc, name: string } | null} */ let last = null;
   /** the search that runs, with what it told last @type {{ step: PseaStep | null } | null} */ let now = null;
@@ -185,12 +199,7 @@ const PSEA = (() => {
   /** @param {HTMLElement} box */
   function bind(box) {
     root = box;
-    for (const e of box.querySelectorAll("[data-s]")) {
-      const i = /** @type {HTMLInputElement} */ (e), k = i.dataset.s || "";
-      i.value = asked[k];
-      i.oninput = () => { asked[k] = i.value; };
-      i.onkeydown = ev => { if (ev.key === "Enter" && i.tagName === "INPUT") go(); };
-    }
+    PSEA_ASK.bind(box, go);
     at("run").onchange = () => { run = at("run").value; state(); };
     at("pick").onclick = () => at("file").click();
     at("file").onchange = () => { fasta = at("file").files[0] || fasta; state(); };

@@ -76,10 +76,11 @@ fn body(p: &Parsed) -> std::result::Result<String, Outcome> {
 }
 
 /// The runs to read and the lines for stderr about their samples.
-fn runs(p: &Parsed) -> Result<(Vec<Picked>, String)> {
+pub(super) fn runs(p: &Parsed, command: &str) -> Result<(Vec<Picked>, String)> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() {
-        return Err(usage("quant peptides needs one or more files"));
+        let why = format!("{command} needs one or more files");
+        return Err(usage(&why));
     }
     if let Some(f) = files.iter().find(|f| !f.exists()) {
         return Err(Error::new("err.session.fileNotFound").with("name", f.display()));
@@ -99,12 +100,7 @@ fn runs(p: &Parsed) -> Result<(Vec<Picked>, String)> {
 fn measure(s: &mut Session, picked: &[Picked]) -> Result<()> {
     let ask = s.request();
     let paths: Vec<PathBuf> = picked.iter().map(|m| m.path.clone()).collect();
-    let names = (picked.iter())
-        .map(|m| match m.column.is_empty() {
-            true => (m.path.file_name()).map_or(String::new(), |n| n.to_string_lossy().into()),
-            false => m.column.clone(),
-        })
-        .collect();
+    let names = picked.iter().map(Picked::name).collect();
     for (m, name) in picked.iter().zip(told_apart(&paths, names)) {
         let traces = extract::with_tmp("panel", |tmp| {
             let mut one = extract::open_sample(&m.path, m.id, tmp)?;
@@ -135,7 +131,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         Err(o) => return o,
     };
     let made = Session::new(&body).and_then(|mut s| {
-        let (picked, said) = runs(&p)?;
+        let (picked, said) = runs(&p, "quant peptides")?;
         measure(&mut s, &picked)?;
         Ok((s.answer(), said))
     });

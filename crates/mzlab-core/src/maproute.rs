@@ -12,7 +12,7 @@ use crate::idxread::ReadAt;
 use crate::iteminfo::group_is_hr;
 use crate::json::Value;
 use crate::jsonb::{floats, opt, text, Obj};
-use crate::mapgrid::{diff_tolerant, map_cells, map_cells_hr, psum32, py_round, rt_groups, session_grid, subtract_constant, Grid, Point};
+use crate::mapgrid::{diff_tolerant_scaled, map_cells, map_cells_hr, psum32, py_round, rt_groups, session_grid, subtract_constant, Grid, Point};
 use crate::originroute::ItemMeta;
 use crate::routes::{Query, Routes};
 
@@ -48,11 +48,7 @@ fn b64(bytes: &[u8]) -> Value {
 }
 
 fn f32s(a: &[f32]) -> Value {
-    let mut bytes = Vec::with_capacity(a.len() * 4);
-    for v in a {
-        bytes.extend_from_slice(&v.to_le_bytes());
-    }
-    b64(&bytes)
+    Value::Str(crate::mapgrid::f32_b64(a))
 }
 
 /// Every file of the session has its index (an item without a route is an MRM file).
@@ -240,7 +236,7 @@ fn map<R: ReadAt>(items: &[ItemMeta], routes: &mut Table<R>, q: &Query) -> Resul
         let fb = norm_factor(rr, &a, &sg, norm)?;
         let Some(r) = route(items, routes, k) else { return Ok(None) };
         let fa = norm_factor(r, &a, &sg, norm)?;
-        m = Arc::new(diff_tolerant(&m.iter().map(|v| v * fa).collect::<Vec<_>>(), &b.iter().map(|v| v * fb).collect::<Vec<_>>(), g.nrt, g.nmz, w, wm));
+        m = Arc::new(diff_tolerant_scaled(&m, fa, &b, fb, (g.nrt, g.nmz), (w, wm)));
         o = o.i("ref", rk).n("rttol", rttol).i("w", w as i64).i("wm", wm as i64);
     }
     Ok(Some(crate::jsonb::write(&o.put("data", f32s(&m)).done())))

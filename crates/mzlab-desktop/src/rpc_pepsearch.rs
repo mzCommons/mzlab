@@ -13,10 +13,28 @@ use crate::engine::State;
 use crate::rpc::{io_error, text, Answer};
 
 #[derive(Default)]
-struct Job {
+pub(crate) struct Job {
     done: AtomicUsize,
     all: AtomicUsize,
     stop: AtomicBool,
+    /// The run that is searched, from 0, and how many there are: for a study of several.
+    run: AtomicUsize,
+    runs: AtomicUsize,
+}
+
+impl Job {
+    pub(crate) fn run(&self, k: usize, runs: usize) {
+        self.all.store(0, Ordering::Relaxed);
+        self.run.store(k, Ordering::Relaxed);
+        self.runs.store(runs, Ordering::Relaxed);
+    }
+
+    /// Whether to go on.
+    pub(crate) fn step(&self, done: usize, all: usize) -> bool {
+        self.done.store(done, Ordering::Relaxed);
+        self.all.store(all, Ordering::Relaxed);
+        !self.stop.load(Ordering::Relaxed)
+    }
 }
 
 /// The search that runs.
@@ -28,7 +46,7 @@ impl Board {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    fn begin(&self) -> Arc<Job> {
+    pub(crate) fn begin(&self) -> Arc<Job> {
         let job = Arc::new(Job::default());
         let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(old) = g.replace(job.clone()) {
@@ -37,7 +55,7 @@ impl Board {
         job
     }
 
-    fn end(&self, job: &Arc<Job>) {
+    pub(crate) fn end(&self, job: &Arc<Job>) {
         let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if g.as_ref().is_some_and(|j| Arc::ptr_eq(j, job)) {
             *g = None;
@@ -50,11 +68,15 @@ impl Board {
         }
     }
 
-    /// `{"done", "all"}` in spectra, `{}` when none runs.
+    /// `{"done", "all"}` in spectra, with `run` and `runs` for a study of several; `{}` when none runs.
     fn json(&self) -> String {
         self.job().map_or("{}".into(), |j| {
             let n = |v: &AtomicUsize| v.load(Ordering::Relaxed);
-            format!("{{\"done\":{},\"all\":{}}}", n(&j.done), n(&j.all))
+            let more = match n(&j.runs) {
+                0 => String::new(),
+                runs => format!(",\"run\":{},\"runs\":{runs}", n(&j.run)),
+            };
+            format!("{{\"done\":{},\"all\":{}{more}}}", n(&j.done), n(&j.all))
         })
     }
 }
@@ -64,6 +86,7 @@ impl State {
     pub(crate) fn pepsearch(&self, op: &str, p: &Value) -> Result<Answer> {
         let word = |key: &str| p[key].as_str().unwrap_or("");
         match op {
+            _ if op.starts_with("lr_proteins") => return self.proteins(op, p),
             "lr_pepsearch_at" => return text(self.peptides.json()),
             "lr_pepsearch_csv" => return text(table::csv(word("body"), word("table"))?),
             "lr_pepsearch_stop" => {
@@ -93,11 +116,7 @@ impl State {
             .map_err(|_| Error::new("err.engine.index").with("name", name))?;
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
         let query = Query::parse(p["query"].as_str().unwrap_or(""));
-        let mut step = |done: usize, all: usize| {
-            job.done.store(done, Ordering::Relaxed);
-            job.all.store(all, Ordering::Relaxed);
-            !job.stop.load(Ordering::Relaxed)
-        };
+        let mut step = |done: usize, all: usize| job.step(done, all);
         text(run.peptide_search(&query, &proteins, threads, &mut step)?)
     }
 }
