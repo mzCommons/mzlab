@@ -9,6 +9,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [1.4.3] - 2026-12-30
 
 ### Fixed
+- **Check again:** the kinetics and the runs in Flow when you set the roles (blank and time zero too) or the times of the files in the Flow page and the files were `.raw`, `.d` or `.wiff`, from 1.3.0 to 1.4.2. mzLab did not save them: the preview, the run and the kinetics did not use them, and nothing said so. Run the study again. The roles and the times typed in "Sample table" were right (#9644).
 - **Desktop app: the menus work again after a component update.** In 1.4.2 and earlier versions, when the app had installed new components, the commands of the menu bar on a Mac, and the same keyboard shortcuts on Windows and Linux, did nothing. An app that already has the problem works again as soon as it runs 1.4.3 (#9630).
 - **Flow packages with compressed members open.** Before, mzLab opened only the packages whose files were stored without compression (#9376).
 
@@ -24,6 +25,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full (#9525).
 - **Desktop app: a folder of Thermo `.raw` files loads faster** from a USB disk. Each file is read once, in order, before its scans are decoded.
 - **Flow: the page no longer stays empty** when you remove files while it is reading them.
+- **Known problem:** roles and times typed in the Flow page for `.raw`, `.d` or `.wiff` files are not used by the run nor by the kinetics. Type them in "Sample table". Corrected in 1.4.3.
 - **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 
 ## [1.4.1] - 2026-12-28
