@@ -142,7 +142,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   peak, blank ratio
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
@@ -162,7 +162,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   ion m/z, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
-       mzlab-cli ion peptide TEXT ...   peptide masses, ions
+       mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -187,14 +187,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol hilite REQ.json|-   evidence colors
        mzlab-cli mol frag-atoms REQ.json|-   atoms of MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
-       mzlab-cli mol sel REQ.json|-   masses, atoms, rings
+       mzlab-cli mol sel REQ.json|-   masses, rings
        mzlab-cli mol link REQ.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   editor text
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]   bond-cut pieces
        mzlab-cli mol mech REQ.json|-   arrow check
-       mzlab-cli mol product REQ.json|-   structures from MS2
+       mzlab-cli mol product REQ.json|-   MS2 structures
        mzlab-cli mol find QUERY [--db FILE]   compounds
        mzlab-cli mol search --sub QUERY TARGET...   substructures
        mzlab-cli db normative build --cache DIR --out DIR   EU, US lists
@@ -367,7 +367,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   peak, blank ratio
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
@@ -387,7 +387,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   ion m/z, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
-       mzlab-cli ion peptide TEXT ...   peptide masses, ions
+       mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -412,14 +412,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol hilite REQ.json|-   evidence colors
        mzlab-cli mol frag-atoms REQ.json|-   atoms of MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
-       mzlab-cli mol sel REQ.json|-   masses, atoms, rings
+       mzlab-cli mol sel REQ.json|-   masses, rings
        mzlab-cli mol link REQ.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   editor text
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]   bond-cut pieces
        mzlab-cli mol mech REQ.json|-   arrow check
-       mzlab-cli mol product REQ.json|-   structures from MS2
+       mzlab-cli mol product REQ.json|-   MS2 structures
        mzlab-cli mol find QUERY [--db FILE]   compounds
        mzlab-cli mol search --sub QUERY TARGET...   substructures
        mzlab-cli db normative build --cache DIR --out DIR   EU, US lists
@@ -592,7 +592,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   peak, blank ratio
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
@@ -612,7 +612,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   ion m/z, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
-       mzlab-cli ion peptide TEXT ...   peptide masses, ions
+       mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -637,14 +637,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol hilite REQ.json|-   evidence colors
        mzlab-cli mol frag-atoms REQ.json|-   atoms of MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
-       mzlab-cli mol sel REQ.json|-   masses, atoms, rings
+       mzlab-cli mol sel REQ.json|-   masses, rings
        mzlab-cli mol link REQ.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...]   drawing formats
        mzlab-cli mol export MOLFILE|-   .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   editor text
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]   bond-cut pieces
        mzlab-cli mol mech REQ.json|-   arrow check
-       mzlab-cli mol product REQ.json|-   structures from MS2
+       mzlab-cli mol product REQ.json|-   MS2 structures
        mzlab-cli mol find QUERY [--db FILE]   compounds
        mzlab-cli mol search --sub QUERY TARGET...   substructures
        mzlab-cli db normative build --cache DIR --out DIR   EU, US lists
