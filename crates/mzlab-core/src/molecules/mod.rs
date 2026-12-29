@@ -2,6 +2,7 @@
 //! shared by the tools of the app. The mass is always computed here from formula and charge. `csv.rs` and `json.rs` read and write the two forms (an error
 //! for every wrong row, canonical JSON), `levels.rs` joins catalogue < imported < user, `search.rs` is the one search, `routes.rs` the bindings.
 
+mod assignments;
 mod csv;
 mod fold;
 mod ion;
