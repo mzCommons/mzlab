@@ -1,22 +1,4 @@
 {
-  "AG-WASM-START": {
-    "branch": "ag/wasm-start",
-    "created": 1798551620,
-    "expires": 1798566020,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-pack-wasm/src/lib.rs",
-      "crates/mzlab-pack-wasm/src/stored_zip.rs",
-      "crates/mzlab-pack-wasm/src/stored_zip/tests.rs",
-      "crates/mzlab-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/zip.rs",
-      "crates/mzlab-wasm/src/zip/tests.rs",
-      "mzlab/web/esporta-dati-worker.js",
-      "tests/test_app_wasm_guard.py"
-    ],
-    "seen": 1798551620
-  },
   "CONT-PLASTIC-ADDITIVES": {
     "branch": "claude/project-thread-difivp",
     "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
