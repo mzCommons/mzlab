@@ -238,6 +238,27 @@ pub fn tabcheck_json<R: ReadAt>(
     tabcheck::to_json(&t, &s, v.as_ref(), &o)
 }
 
+/// The `series-qc/1` of a table under the view `spec` (empty = the whole table): the quality of the series file by file. `asked_json` is empty or
+/// `{"control": row id, "control_change": number}`: the internal standard and the change of its area that is flagged.
+pub fn series_qc_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    spec: &str,
+    asked_json: &str,
+) -> Result<String> {
+    let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
+    let v = view_of(&t, &s, spec)?;
+    let mut asked = tabcheck::quality::Asked::default();
+    if !asked_json.trim().is_empty() {
+        let j = mzlab_core::json::parse(asked_json.as_bytes())?;
+        asked.control = j.get("control").and_then(Value::f64).map(|x| x as u32);
+        asked.control_change = j.get("control_change").and_then(Value::f64);
+    }
+    let o = tabcheck::Options::of_recipe(&recipe);
+    tabcheck::quality::to_json(&t, &s, v.as_ref(), &o, &asked)
+}
+
 /// The `plausible/1` of a table (the values it shows: finite, in range, ppm of the identity columns); `options_json` is empty or the keys of `plausible::Limits::from_json`
 /// (`mz_tol_da`, when given, is the alignment tolerance: 0.1 Da or more is unit resolution and the ppm error is not read; else the recipe of the table says).
 pub fn plausible_json<R: ReadAt>(r: &mut R, size: u64, options_json: &str) -> Result<String> {

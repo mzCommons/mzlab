@@ -165,7 +165,7 @@
       /** @type {Record<string, (a: any) => Promise<any>>} */ tools: {
         table_check: async a => { const c = await checks(a.checks); return c ? good(c) : none(); },
         table_rows: async a => { const last = await lastTable(); return !last ? none() : await ctx.rows() ? rowsOf(last.id, last.item, a) : bad("err.llm.rows.consent"); },
-        ...rowTools(ctx, { lastTable, hasRow, session, none }),
+        ...rowTools(ctx, { lastTable, hasRow, session, none }), ...F.llmQuality(ctx, { lastTable, hasRow, session, none }),
         flow_read_result: async a => {
           const inst = F.instanceOf(S.plan, a.instance), step = inst && S.reg.byId.get(String(inst.step).split("@")[0]);
           if (!inst || !step) return bad("err.llm.tool.args", { field: "instance" });

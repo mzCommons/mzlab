@@ -87,3 +87,22 @@ def test_one_row_and_its_xic_are_read_without_file_names_or_points(page):
     x = o["xic"]["files"]
     assert x[1] == {"points": 3, "apex_rt": 4.5, "height": 100, "area": 3000}, "trapezes in counts x seconds"
     assert x[0]["apex_rt"] is None and '"rt"' not in json.dumps(o["xic"]) and "day 5" not in json.dumps(o["xic"])
+
+
+def test_the_quality_of_the_series_names_the_files_and_the_plots(page):
+    o = page["out"]
+    whole, one, none = o["quality"]
+    assert whole["instance"] == "gap" and whole["files"][0]["file"] == "day 5" and whole["control"] is None
+    assert whole["show"] == {"blanks": [{"show": "show_row", "args": {"table": "gap", "row": 3}}]}
+    assert one["control"] == {"id": 1, "change_limit": 0.3} and one["show"]["control"]["args"]["row"] == 1
+    assert none["bad"]["error_key"] == "err.llm.show.row"
+    assert o["quality_refused"]["bad"]["error_key"] == "err.llm.rows.consent", "a row of the table is asked for by its id"
+
+
+def test_a_methods_text_with_a_number_the_run_does_not_have_is_not_shown(page):
+    o = page["out"]
+    facts, good, wrong = o["methods"]
+    assert facts == {"facts": "- ppm 5"} and good == {"shown": True, "numbers": 1}
+    assert wrong["bad"]["error_key"] == "err.methods.numbers" and wrong["bad"]["params"]["unknown"][0]["value"] == "7"
+    assert "5 ppm" in o["methods_shown"] and "7 ppm" not in o["methods_shown"] and "Save methods text" in o["methods_shown"]
+    assert o["methods_asked"][0] == ["flowtab", "flow_methods_facts", '{"schema":"run-report/2"}', 2], "the record of the run and the roles of its files"

@@ -92,6 +92,7 @@
   "error.copyRanges": "Error: the byte ranges of a partial copy are not ascending, not whole numbers or not inside the file. {file} = file name.",
   "error.fileInUse": "Error: the file has been written by another mzLab tab for more than 2 seconds. {file} = file name.",
   "err.manint.ions": "Error of the manual integrations table for an unknown scan type of the ion scale; {scan_type} = the word given.",
+  "err.methods.numbers": "Error of `flow report --check` and of the assistant for a methods text with numbers the run does not have; {count} = how many, {first} = the first one as written.",
   "err.manint.columns": "Error of the manual integrations table for an unknown optional column group; {column} = name requested.",
   "err.manint.windows": "Error of the integrations table when the windows file is not JSON or has no non-empty list of windows; {file} = the windows file as named.",
   "err.manint.baseline": "Error of the manual integrations table for an unknown baseline; {baseline} = name requested.",

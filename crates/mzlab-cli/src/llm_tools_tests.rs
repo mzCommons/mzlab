@@ -60,7 +60,7 @@ fn branches(c: &Value) -> Vec<(String, BTreeSet<String>, Vec<&Value>)> {
 }
 
 #[test]
-fn the_twenty_two_tools_are_there_in_order() {
+fn the_twenty_four_tools_are_there_in_order() {
     let c = catalog();
     let names: Vec<&str> = c
         .get("tools")
@@ -69,11 +69,11 @@ fn the_twenty_two_tools_are_there_in_order() {
         .iter()
         .map(|t| t.get("name").unwrap().str().unwrap())
         .collect();
-    assert_eq!(names.len(), 22);
+    assert_eq!(names.len(), 24);
     assert_eq!(names[0], "flow_list_steps");
-    assert_eq!(names[21], "ui_show");
+    assert_eq!(names[23], "ui_show");
     assert_eq!(
-        &names[11..20],
+        &names[11..22],
         [
             "data_summary",
             "data_inspect",
@@ -83,6 +83,8 @@ fn the_twenty_two_tools_are_there_in_order() {
             "table_ms2",
             "table_row",
             "table_xic",
+            "series_qc",
+            "methods_text",
             "ask_user"
         ]
     );

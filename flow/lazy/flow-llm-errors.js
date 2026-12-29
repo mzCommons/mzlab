@@ -30,6 +30,7 @@
     "err.llm.tool.args": q => `The assistant asked for something that is not there${q.field ? ` (${q.field})` : ""}.`,
     "err.llm.tool.failed": () => "The action did not work.",
     "err.llm.peaks.consent": () => "You did not agree to send the MS2 peaks of a row: nothing was sent.",
+    "err.methods.numbers": (/** @type {any} */ q) => `A number of the methods text is not in the record of the run (${q.count} in all, the first is ${q.first}): the text was not shown.`,
     "err.llm.rows.consent": () => "You did not agree to send the rows of your tables: nothing was sent.",
     "err.llm.tool.unavailable": () => "The part of the program that reads the results is not loaded. Reload the page.",
     "err.llm.limit.edits": q => `The assistant reached the limit of changes for one request${q.max ? ` (${q.max})` : ""}.`,

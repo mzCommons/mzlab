@@ -283,7 +283,7 @@
       let h = info.base_url || ""; try { h = new URL(h).host; } catch (_) { /* the text is shown as it is */ }
       return cm.askConsent({ provider: p, host: h, model: settings.model, local: !!info.local, cost: cm.costLine(m, T), classes: [cls], T });
     };
-    const results = st.results = F.llmResults.make({ S, runs, csv, peaks: () => agree("peaks"), rows: async () => settings.provider !== DEMO || agree("rows") });
+    const results = st.results = F.llmResults.make({ S, runs, csv, put, peaks: () => agree("peaks"), rows: async () => settings.provider !== DEMO || agree("rows") });
     F.tabcheckSource = results.source;
     st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);
