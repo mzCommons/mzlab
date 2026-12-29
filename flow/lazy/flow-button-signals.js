@@ -128,8 +128,9 @@
     return show;
   }
 
-  /** @param {any} F @param {any} choice what the settings gave: the plans and the request @returns {{ box: HTMLElement, event: (ev: any) => void, end: () => void } | null} */
-  function signals(F, { plans, request }) {
+  /** @param {any} F @param {any} choice what the settings gave: the plans and the request @param {() => void} [more] called when more signals are known
+   * @returns {{ box: HTMLElement, found: () => string, event: (ev: any) => void, end: () => void } | null} */
+  function signals(F, { plans, request }, more) {
     const files = filesOf(plans, request.files), left = new Set(plans.flatMap(p => p.plan.steps.filter(detects).map((/** @type {any} */ s) => p.id + "|" + s.id))), mine = new Set(left);
     if (!files.length) return null;
     const box = node("figure"), words = node("figcaption"), canvas = document.createElement("canvas"), tip = node("output"), most = Math.max(40, Math.floor(DOTS / files.length));
@@ -151,9 +152,10 @@
         if (r.moving) wake();
       });
     };
+    const total = () => files.reduce((n, f) => n + (f.found?.count || 0), 0);
     const say = () => {
       const done = files.filter(f => f.found);
-      words.textContent = I18N.t("flow.wait.signals", { n: done.reduce((n, f) => n + f.found.count, 0).toLocaleString("en"), k: done.length, m: files.length });
+      words.textContent = I18N.t("flow.wait.signals", { n: total().toLocaleString("en"), k: done.length, m: files.length });
       canvas.setAttribute("aria-label", words.textContent);
     };
     /** Asks for the files of a group that have no signals yet, and once more when a file ended meanwhile. @param {string} group */
@@ -169,6 +171,7 @@
       if (over) return;
       if (!left.size && !merge) merge = performance.now() + (calm() ? 0 : SWEEP);
       say();
+      more?.();
       wake();
     }
     // one after the other: the engine of Data serves the user first
@@ -185,6 +188,8 @@
     trace();
     return {
       box,
+      /** The signals of the files read so far, in words. */
+      found: () => { const n = total(); return n ? I18N.t(n === 1 ? "flow.step.signals.one" : "flow.step.signals", { n: n.toLocaleString("en") }) : ""; },
       event(ev) {
         const id = ev.group + "|" + ev.passo;
         if (!mine.has(id)) return;

@@ -1,6 +1,8 @@
 //! Gas-phase evidence for one observed fragment path, independent of TP changes and scoring.
 //! The caller supplies one record per observed ion, not one record per candidate rule.
+mod groups;
 mod observed;
+pub use groups::groups_text;
 pub use observed::{observed_report, source_report, Acquired, Source};
 
 use super::graph::Mol;

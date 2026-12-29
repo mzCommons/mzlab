@@ -25,6 +25,8 @@ pub(super) struct Settings {
     pub(super) states: u8,
     /// Each batch has the line of its own standards (`batches=separate`).
     pub(super) by_batch: bool,
+    /// Spiked samples named in the parameters: (sample, added amount, matrix samples separated by `|`).
+    pub(super) spikes: Vec<(String, f64, String)>,
 }
 
 pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
@@ -191,6 +193,7 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         exclude,
         states,
         by_batch,
+        spikes: super::curve::recovery::spikes(params)?,
     })
 }
 

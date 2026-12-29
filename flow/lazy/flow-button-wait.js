@@ -26,7 +26,7 @@
         const step = item.stage === "products" ? "tp.link" : "features.gapfill";
         const label = [F.nameOf(step)[0], I18N.t(STATES.running), I18N.t("flow.dig.rows", { shown, total: data.rows })];
         head.append(node("th", "#"), node("th", "m/z"), node("th", I18N.t("flow.one.rt")));
-        table.append(node("caption", label.join(" · ")), head);
+        table.append(node("caption", label.join(", ")), head);
         for (let i = 0; i < shown; i++) {
           const row = node("tr");
           row.append(node("th", String(i + 1)), node("td", data.mz[i].toFixed(5)), node("td", data.rt[i].toFixed(2)));
@@ -89,36 +89,40 @@
 
   const counted = (/** @type {any} */ s) => s.of > 1 ? I18N.t("flow.wait.files", { k: s.part, n: s.of }) : "";
 
-  /** The five cards as a list to read, not to open. @param {any} F @param {any} run from `track` @param {number} files */
-  function board(F, run, files) {
-    const list = node("ol"), cards = new Map(), names = U.steps.names;
+  /** The five cards as a list to read, not to open: the cards of the settings, with what each step found. @param {any} F @param {any} run from `track` @param {number} files
+   * @param {(id: string) => string} found what a card found so far, "" when nothing says it */
+  function board(F, run, files, found) {
+    const host = node("div"), row = node("div"), list = node("ol"), cards = new Map(), names = U.steps.names;
     list.className = "flow-steps";
     list.setAttribute("aria-label", I18N.t("flow.step.list"));
     for (const id of Object.keys(names)) {
       const card = node("li"), strip = node("i");
       strip.append(node("b"));
-      strip.hidden = true;
-      card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip);
+      card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip, node("em", I18N.t("flow.setup." + id)));
       cards.set(id, card);
       list.append(card);
     }
     const first = cards.get("files");
     first.children[1].textContent = I18N.t(files === 1 ? "flow.step.count.one" : "flow.step.count", { n: files });
     first.dataset.state = "done";
+    host.className = "flow-setup";
+    row.className = "flow-row";
+    row.append(list);
+    host.append(row);
     cards.delete("files");
     // the bar names the longest step at work: a card names its own only when it is another one
     const draw = () => {
       for (const [id, card] of cards) {
         const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
         card.dataset.state = c.state;
-        value.textContent = I18N.t(STATES[c.state] || run.none(id));
+        value.textContent = c.state !== "waiting" && found(id) || I18N.t(STATES[c.state] || run.none(id));
         note.textContent = busy && c.now !== run.now() ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
-        strip.hidden = c.state !== "running";
-        strip.classList.toggle("uncounted", !c.counted);
-        strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
+        strip.hidden = c.state === "none";
+        strip.classList.toggle("uncounted", c.state === "running" && !c.counted);
+        strip.firstElementChild.style.transform = c.state === "running" ? c.counted ? `scaleX(${c.share})` : "" : `scaleX(${c.state === "done" ? 1 : 0})`;
       }
     };
-    return { list, draw };
+    return { host, draw };
   }
 
   /** Some steps give no count and can work for a minute or more: only a silence well beyond that is worth a word. */
@@ -153,10 +157,10 @@
 
   /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
   function show(guide, F, choice, cancel) {
-    const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
+    const run = track(choice.plans, U.steps.stage), box = node("div"), drawing = U.signals(F, choice, () => cards.draw()), cards = board(F, run, choice.request.files.length, id => id === "find" ? drawing?.found() || "" : "");
     box.className = "flow-wait";
     const sample = preview(F);
-    box.append(cards.list, ...(drawing ? [drawing.box] : []), sample.host);
+    box.append(cards.host, ...(drawing ? [drawing.box] : []), sample.host);
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
     const progress = document.createElement("progress");
@@ -199,8 +203,8 @@
       const [name, , reason] = F.nameOf(now.step), group = U.words.side(now.group, choice.plans);
       say(group ? group + ": " + name : name, counted(now), reason);
     }
-    // One bar: on the page above the cards, over the other pages while the user works there.
-    const place = () => { if (guide.visible()) box.prepend(bar); else document.body.append(bar); };
+    // One bar: on the page under the cards, over the other pages while the user works there.
+    const place = () => { if (guide.visible()) cards.host.after(bar); else document.body.append(bar); };
     draw();
     guide.host.append(box);
     place();

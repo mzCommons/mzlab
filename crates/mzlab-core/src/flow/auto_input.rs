@@ -78,7 +78,7 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
 
 /// The TP option of the dialog (`flow_auto_tp`).
 pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
-    use super::auto_tp::{Candidate, TpRequest};
+    use super::auto_tp::{Candidate, PolymerReq, TpRequest};
     let doc = json::parse(tp_json.as_bytes())?;
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
     let candidates = doc
@@ -98,7 +98,15 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
                 .collect(),
         })
         .collect();
-    if text(&doc, "query").trim().is_empty() {
+    let polymer = doc.get("polymer").map(|p| PolymerReq {
+        name: text(p, "name"),
+        smiles: text(p, "smiles"),
+        unit: text(p, "unit"),
+        n: text(p, "n"),
+        ends: text(p, "ends"),
+        loss: text(p, "loss"),
+    });
+    if polymer.is_none() && text(&doc, "query").trim().is_empty() {
         return Err(Error::new("err.cli.usage").with(
             "message",
             "the TP option needs the molecule: name, synonym, formula or SMILES",
@@ -117,6 +125,7 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
         max_per_generation: max as u32,
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
         profile: profile_of(&doc)?,
+        polymer,
     })
 }
 

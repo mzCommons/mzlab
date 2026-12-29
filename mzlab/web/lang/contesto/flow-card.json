@@ -1,4 +1,12 @@
 {
+  "flow.preview.noScan": "Signal button tooltip explaining a missing structure preview. No MS2 spectrum is available for this signal.",
+  "flow.preview.unassigned": "Signal button tooltip explaining a missing structure preview. The MS2 spectrum is not specific to this signal.",
+  "flow.preview.unsupported": "Signal button tooltip explaining a missing structure preview. The evidence does not locate the change on the structure.",
+  "flow.preview.failed": "Signal button tooltip explaining a missing structure preview. The structure preview could not be loaded.",
+  "flow.preview.possible": "Signal button tooltip explaining a missing structure preview. This formula is only a possible match.",
+  "flow.preview.tentative": "Signal button tooltip explaining a missing structure preview. The assignment is tentative and the MS2 spectrum is not specific to this signal.",
+  "flow.preview.noParent": "Signal button tooltip explaining a missing structure preview. No parent is linked to this signal.",
+  "flow.preview.noFormula": "Signal button tooltip explaining a missing structure preview. This signal has no assigned formula.",
   "flow.card.kc.rows": "Number of features (table rows) the kinetic class step classified; {n} = count.",
   "flow.card.kc.bell": "Name of a kinetic class on the Flow card: the signal rises, peaks inside the series and falls back.",
   "flow.card.kc.rising": "Name of a kinetic class on the Flow card: the signal keeps rising over the series.",

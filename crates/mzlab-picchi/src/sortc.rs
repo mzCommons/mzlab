@@ -180,6 +180,16 @@ pub fn from_total_key(k: i64) -> f64 {
     f64::from_bits((k ^ (((k >> 63) as u64) >> 1) as i64) as u64)
 }
 
+/// True when over half of the steps of `y` are 0 and none is NaN (a trace that is zero between a few peaks): the median of the steps and the MAD are then 0
+/// whatever the rest, which is what `noise_level` answers. A NaN has no median there, so that case goes the long way.
+pub fn mostly_flat(y: &[f64]) -> bool {
+    let (zeros, nan) = y.windows(2).fold((0usize, false), |(z, n), w| {
+        let d = w[1] - w[0];
+        (z + usize::from(d == 0.0), n | d.is_nan())
+    });
+    !nan && 2 * zeros > y.len().saturating_sub(1)
+}
+
 #[cfg(test)]
 mod select_tests {
     use super::*;

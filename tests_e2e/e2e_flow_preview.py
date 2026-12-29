@@ -1,0 +1,104 @@
+"""Flow, the Preview box (flow/lazy/flow-button-degradation.js): on invented Orbitrap-like files (two times, three replicates each, one replicate with ions of its own),
+`U.preview` fills a host box with the parent curve, the total signal per file and the map of new and gone signals, each when the engine .wasm answers; the map selector, the tooltip
+(time and m/z) and the arrow keys read the signals one by one; a second call replaces the first. Builds the site and the engine .wasm. Every number is invented.
+Run from the repo root: python3 tests_e2e/e2e_flow_preview.py"""
+# covers: flow/lazy/flow-button-degradation.js
+import shutil, socket, subprocess, sys, tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib import free_port, wait_for_js, Steps
+if not ((ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists() or (shutil.which("cargo") and shutil.which("wasm-bindgen"))):
+    print("SKIP the engine .wasm is not built (site/static/wasm) and cargo or wasm-bindgen is missing"); sys.exit(0)
+import numpy as np
+import dati_sintetici as d
+
+PARENT, PRODUCT = 301.1234, 417.2222
+PORT = free_port(); step = Steps()
+
+
+def features(parent, product, extra=0.0):
+    """Forty ions in every file, the parent, a product that appears and, in a file that differs, ions of its own."""
+    base = [(150.0 + 17.31 * i, 1.0 + (i % 9) * 0.9, 0.08, 3.0e5 + (i % 5) * 2.0e5) for i in range(40)]
+    return base + [(PARENT, 6.0, 0.08, parent), (PRODUCT, 7.5, 0.08, product)] + [(500.0 + 9.13 * i, 1.0 + (i % 9), 0.08, extra) for i in range(30)]
+
+
+tmp = Path(tempfile.mkdtemp(prefix="flow_preview_")); site = tmp / "site"; files = tmp / "files"; files.mkdir()
+SPEC = {"x-0min-1": features(4.0e6, 0), "x-0min-2": features(4.0e6, 0), "x-0min-3": features(4.0e6, 0),
+        "x-30min-1": features(1.0e6, 3.0e6), "x-30min-2": features(1.0e6, 3.0e6), "x-30min-3": features(1.0e6, 3.0e6, 2.0e6)}
+for i, (name, f) in enumerate(SPEC.items()):
+    d.hr_series(files / f"{name}.mzML", np.random.default_rng(10 + i), f, rt_end=10.0)
+subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(site)], check=True)
+from lib_sito import add_wasm; add_wasm(site)
+srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+for _ in range(2000):
+    try: socket.create_connection(("127.0.0.1", PORT), timeout=1).close(); break
+    except OSError: pass
+errs = []
+NAMES = [f"{n}.mzML" for n in SPEC]
+RUN = """async (arg) => {
+  const [names, mz] = arg;
+  await TPLAZY.load("flow-button.js", "flow-button-degradation.js");
+  document.querySelectorAll("#pvhost").forEach(n => n.remove());
+  const host = document.createElement("div"); host.id = "pvhost"; host.style.cssText = "position:fixed;inset:20px;overflow:auto;background:#fff;z-index:99999;padding:16px";
+  const body = document.createElement("div"); host.append(body); document.body.append(host);
+  const t = n => +n.match(/-(\\d+)min/)[1];
+  const doc = {groups: [{files: names.map(n => ({file: n, role: t(n) === 0 ? "t0" : "sample"})), tp: {expected_mz: mz}}]};
+  const plans = [{samples: {samples: names.map(n => ({file: n, time_min: t(n)}))}}];
+  const shown = await QTOOLS.guided.preview(body, {files: names.map(n => ({name: n, resolution: "hr"})), doc, plans});
+  for (let i = 0; i < 300 && body.querySelector(".flow-pv")?.hasAttribute("aria-busy"); i++) await new Promise(r => setTimeout(r, 100));
+  return shown;
+}"""
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
+        pg.set_default_timeout(120000)
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));}catch(_){}")
+        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
+        pg.set_input_files("#pick", [str(files / n) for n in NAMES])
+        wait_for_js(pg, f"(E.files || []).filter(f => !f._pre && !f.gone).length >= {len(NAMES)}")
+        BOX = "#pvhost .flow-pv"
+
+        def three_panels():
+            assert pg.evaluate(RUN, [NAMES, PARENT]) is True
+            t = pg.inner_text(BOX)
+            assert "Parent peak height" in t and "Total signal per file" in t and "New" in t and "Gone" in t, t
+            assert pg.locator(BOX + "[aria-busy]").count() == 0
+            assert "Preview" not in t   # the title is the page's: the box adds no words of caution
+        step("each piece appears: the parent curve, the signal per file and the map", three_panels)
+
+        def replicates():
+            t = pg.inner_text(BOX)
+            assert "3 replicates per time" in t, t
+            assert "30 min R3 differs" in t, t
+        step("three replicates per time are grouped and the one with ions of its own is named", replicates)
+
+        def map_reads():
+            pick = pg.locator(BOX + " select")
+            assert pick.count() == 1 and "30 min vs 0 min" in pick.inner_text(), pick.inner_text()
+            svg = pg.locator(BOX + " .flow-pv-map svg")
+            svg.focus(); pg.keyboard.press("ArrowRight")
+            tip = pg.locator(BOX + " .flow-pv-tip")
+            wait_for_js(pg, "(() => { const t = document.querySelector('.flow-pv-tip'); return t && /RT [0-9.]+ min, m\\/z [0-9.]+/.test(t.textContent); })()")
+            assert "m/z" in tip.inner_text()
+            pg.keyboard.press("Escape")
+            wait_for_js(pg, "(() => { const t = document.querySelector('.flow-pv-tip'); return !t || t.hidden || !t.textContent; })()")
+        step("the map reads the signals with the arrow keys: RT and m/z in the tooltip, Escape closes it", map_reads)
+
+        def second_call():
+            assert pg.evaluate(RUN, [NAMES[:2] + NAMES[3:5], PARENT]) is True
+            assert pg.locator("#pvhost .flow-pv").count() == 1 and "2 replicates per time" in pg.inner_text(BOX)   # four files: two per time
+        step("a new call replaces the box", second_call)
+
+        def one_time():
+            assert pg.evaluate(RUN, [NAMES[:3], PARENT]) is False   # a single time has nothing to compare: the page keeps its box hidden
+            assert pg.locator("#pvhost .flow-pv").count() == 0
+        step("files of a single time give no box", one_time)
+        b.close()
+finally:
+    srv.kill(); shutil.rmtree(tmp, ignore_errors=True)
+assert not errs, errs
+for n, r in step: print(r if r == "ok" else "FAIL", n, "" if r == "ok" else r)
+sys.exit(any(s != "ok" for _, s in step))
