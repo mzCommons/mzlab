@@ -101,12 +101,14 @@ fn column(j: &mut Out, c: &Column) {
     j.raw("}");
 }
 
-/// `{"schema":"samples/1","columns":[...],"samples":[...]}`; the files are sorted by `injection_order`, then by their own bytes; the ones without a place keep the order given.
+/// `{"schema":"samples/1","columns":[...],"samples":[...]}`; the files are sorted by `injection_order`, then by their own bytes; the ones without a place come last, in the order given.
 pub fn table_to_json(t: &Table) -> String {
     let mut files: Vec<(u32, String)> = t.samples.iter().map(|c| (c.order, one(c))).collect();
-    // the files without a place stay as they were given
+    // the files without a place come after the others, as they were given
     crate::sortc::slice_by(&mut files, |a, b| match (a.0, b.0) {
         (0, 0) => std::cmp::Ordering::Equal,
+        (0, _) => std::cmp::Ordering::Greater,
+        (_, 0) => std::cmp::Ordering::Less,
         _ => a.cmp(b),
     });
     let mut cols: Vec<&Column> = t.columns.iter().collect();

@@ -24,6 +24,6 @@ For each ion of an area table and each blank of a `samples/1`, the area left in 
 Synthetic sequence: S1, B1, B2, S2, W1 (wash) with invented areas.
 
 ## Order of injection of a `samples/1`
-- `injection_order` 0 (`crates/mzlab-core/src/samples/order.rs`) = not known. The names never give it (`propose` writes 0). A document where every file has 0 takes the order from `acquired` when it is read (`Sample::follow_start`), so the site, the app and the CLI number the files with the same code. A place that the user wrote is kept.
+- `injection_order` 0 (`crates/mzlab-core/src/samples/order.rs`) = not known. The names never give it (`propose` writes 0), nor does a CSV without the column. In `samples/1` these files come last, as given. A document where every file has 0 takes the order from `acquired` when it is read (`Sample::follow_start`), so the site, the app and the CLI number the files with the same code. A place that the user wrote is kept.
   - A file without a start time, two equal times, or times with and without a zone: every place stays 0. The plan of Flow then has a note with the files, and carry-over (`presence.carryover`, `carryover/1`, `qc/2.blank_peaks`) and drift (`error.drift.noOrder`) are not computed.
   - A CSV without the column keeps the order of its rows; with the column, an empty cell is 0.

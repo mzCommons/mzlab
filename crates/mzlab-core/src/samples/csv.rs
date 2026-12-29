@@ -289,9 +289,8 @@ pub(super) fn read_recs(recs: &[Cells], declared: &[Column]) -> Result<Table> {
                 .map(|c| crate::csv_safe::strip_guard(c.0.as_ref()))
                 .unwrap_or("")
         };
-        // the order of the rows, unless the table has a column for it: there an empty cell is a place nobody knows
-        let told = heads.iter().any(|h| matches!(h, Ok("injection_order")));
-        let mut c = Sample::new("", "", if told { 0 } else { r as u32 + 1 });
+        // only the column gives a place: where a row stands in the table is not when its file was injected
+        let mut c = Sample::new("", "", 0);
         for (i, h) in heads.iter().enumerate() {
             match h {
                 Ok(f) if !matches!(*f, "time" | "time_unit" | "time_confirmed" | "time_min") => {
