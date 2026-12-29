@@ -1,6 +1,7 @@
 {
   "9287": {
     "branch": "claude/project-thread-e08zsa",
+    "checkout": "9e1678c2ded94ea5825d4f39d6202972",
     "created": 1798574413,
     "expires": 1798588813,
     "lease": 14400,
