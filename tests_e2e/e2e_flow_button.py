@@ -77,7 +77,7 @@ export function field(host, {texts, onPick}){
  const label=document.createElement("label"), input=document.createElement("input");
  label.append(texts.label, input);
  host.append(label);
- window.pickMolecule=onPick;
+ label.pick=onPick; window.pickMolecule=r=>[...document.querySelectorAll('.flow-molecule label')].find(l=>l.pick).pick(r);      // the box in the page: one of a settings window closed meanwhile may come later
  return {input};
 }
 """
@@ -235,6 +235,8 @@ def check_molecule(pg, modal):
     # The set of reactions: the default is not sent (a run without a choice is the run of before), the other one goes in the request.
     modal.get_by_label("Metabolism, phase I and II").check()
     pg.wait_for_function("window.asked.tp.profile === 'metabolism_I_II'")
+    modal.get_by_label("Photolysis with nitrate or nitrite").check()
+    pg.wait_for_function("window.asked.tp.profile === 'nitrate_photolysis'")
     modal.get_by_label("Photocatalysis (default)").check()
     pg.wait_for_function("!('profile' in window.asked.tp)")
     modal.get_by_text("Reset", exact=True).click()

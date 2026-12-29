@@ -18,6 +18,7 @@ use batch::{finish_failed, integrate, FailedFile, Item};
 
 #[path = "quant_targets_read.rs"]
 mod list;
+pub(crate) use list::read as read_list;
 use list::read_targets;
 
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.
@@ -68,7 +69,7 @@ Weak peaks in blanks or matrix counted as detected? Raise --min-sn and add a sha
 the rejected rows stay (state forced, numbers kept) and --log decisions says which check failed.
 Every row is written: area counts x s, height counts, rt min. State: detected (S/N >= --min-sn and an acceptable shape),
 forced (a peak under a threshold, numbers kept and flagged), absent (no peak) or na (not measured). Flags (;-joined, ok when none):
-no_scans (na: no scan of that level and polarity, or the run ended before the middle of the window), no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), in_blank.
+no_scans (na: no scan of that level and polarity, or the run ended before the middle of the window), no_peak, below_threshold (S/N under --min-sn, numbers kept), bad_shape, edge (apex on the first or last scan of the window), saturated (the top is cut by the limit of the detector: the area is too small), in_blank.
 A damaged or cut file keeps its rows: stderr names it, --json lists it in `partial` (file, declared, read, cause) and the exit code is 3.
 Exit codes: 0 ok; 1 with several files, one or more failed (the rest are integrated and written, `failed` lists each with its reason); 2 usage (bad option or parameter, --scan-type or a method value without --ions); 3 a file read only in part; 4 targets table or a single file missing or unreadable; 5 a --sample id the file does not have; 6 --out or --log cannot be written.";
 

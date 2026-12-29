@@ -1,7 +1,7 @@
 //! Recognition of the files by their columns and `build`: from the files of one table (the main table + MS2 + annotations + network) to ONE `Table`.
 
 use super::delim::txt;
-use super::model::{key_of, Table};
+use super::model::{key_of, Table, V};
 use super::{gnps, mgf, msdial, mzmine, mztab, ImportError};
 
 /// A file of the table: its name, its text and the SHA-256 the page computed (kept in the table).
@@ -139,6 +139,9 @@ pub fn build(files: &[InFile], pol: i32, max_features: usize) -> Result<Table, I
         _ => mzmine::read_full(&main.text, &main.name, pol, max_features)?,
     };
     t.sha256 = main.sha256.clone();
+    for r in t.lipid_annotations.iter_mut() {
+        r.set("sha256", V::s(&main.sha256));
+    }
     name_left(&mut t, &main.name);
     t.used.push(main.name.clone());
     for (i, f) in files.iter().enumerate().filter(|(i, _)| *i != mi) {

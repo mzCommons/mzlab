@@ -5,7 +5,7 @@ use std::path::Path;
 use mzlab_core::error::{Error, Result};
 
 /// The bytes of the target list (`-`: the standard input).
-pub(super) fn read(path: &Path) -> Result<Vec<u8>> {
+pub(crate) fn read(path: &Path) -> Result<Vec<u8>> {
     if path.as_os_str() == "-" {
         let input = crate::argv::read_input("-");
         return input.map_err(|e| super::input_error(Path::new("- (standard input)"), e));

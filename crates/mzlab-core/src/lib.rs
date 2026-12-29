@@ -36,6 +36,7 @@ pub mod nominal;
 pub mod pepsearch;
 pub mod peptide;
 pub mod peptide_panel;
+pub mod target_traces;
 pub mod periodic;
 pub mod entropy;
 pub mod score_terms;

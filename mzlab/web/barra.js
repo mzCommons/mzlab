@@ -127,7 +127,7 @@ const BARRA = (() => {
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
     { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },
-    { id: "pep", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("pep") !== false, ic: () => IC('<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>'), run: () => window.QQQRef && QQQRef.open("pep") },
+    { id: "pep", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("pep") !== false, ic: () => IC('<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>'), run: () => window.QQQRef && QQQRef.open("pep") },   { id: "ppan", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("ppan") !== false, ic: () => IC('<path d="M2 13.5h12M3 11.5c1.6 0 1.6-7 3.2-7s1.6 7 3.2 7"/><path d="M7.6 11.5c1.6 0 1.6-4.5 3.2-4.5s1.6 4.5 3.2 4.5" stroke-dasharray="1.6 1.4"/>'), run: () => window.QQQRef && QQQRef.open("ppan") },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
     { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
@@ -670,8 +670,7 @@ const BARRA = (() => {
   function fit() {
     const bar = Q1("#stbar");
     if (!bar || !bar.offsetParent) return;
-    const t0 = performance.now();
-    const active = document.activeElement, focus = bar.contains(active);
+    const t0 = performance.now(), active = document.activeElement, focus = bar.contains(active);
     bar.toggleAttribute("data-bench", isHrMode());
     delete bar.dataset.science;
     _dropped.clear();
@@ -697,15 +696,19 @@ const BARRA = (() => {
     }
     bar.dataset.dropped = [..._dropped.keys()].join(",");
     markGroup();
-    const rov = bar.querySelector(".tb[tabindex='0']");
+    // The trigger may move, or fold into a group while focus is in its menu.
+    const menu = Q1("#stmenu"), anchor = menu && bar.querySelector(".tb[aria-expanded=true]");
+    const folded = anchor?.closest("[hidden]"), restore = folded && menu?.contains(active);
+    if (folded) closeMenu(false);
+    else if (menu && anchor) placeMenu(menu, anchor);
+    const rov = restore ? anchor : bar.querySelector(".tb[tabindex='0']");
     if (!rov || rov.closest("[hidden]")) {
       const id = rov?.closest("[data-cmd]")?.dataset.cmd;
       const next = bar.querySelector(`[data-cmd="${_dropped.get(id)}"]`) || firstItem();
       setRover(next);
-      if (focus) next?.focus({ preventScroll: true });
+      if (focus || restore) next?.focus({ preventScroll: true });
     } else if (focus && active !== document.activeElement) rov.focus({ preventScroll: true });
-    const dt = performance.now() - t0;
-    _fitStats.n++; _fitStats.last = dt; _fitStats.max = Math.max(_fitStats.max, dt);
+    _fitStats.n++; _fitStats.last = performance.now() - t0; _fitStats.max = Math.max(_fitStats.max, _fitStats.last);
   }
 
   // roving tabindex
@@ -757,32 +760,30 @@ const BARRA = (() => {
 
   // ---------------------------------------------------------------- menus (groups)
   function closeMenu(/** @type {boolean} */ restore) {
-    const m = Q1("#stmenu");
-    if (!m) return;
-    const a = /** @type {any} */ (m)._anchor;
-    m.remove();
+    const m = Q1("#stmenu"); if (!m) return;
+    const a = /** @type {any} */ (m)._anchor; m.remove();
     if (a) a.setAttribute("aria-expanded", "false");
     if (restore && a && document.contains(a)) a.focus({ preventScroll: true });
   }
-
+  function placeMenu(/** @type {HTMLElement} */ m, /** @type {HTMLElement} */ anchor) {
+    m.style.left = "";
+    const ar = anchor.getBoundingClientRect(), mw = m.offsetWidth;
+    PLACE.at(m, ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left, ar.bottom + 4, ar.top - 4, 8);
+  }
   function openMenu(/** @type {HTMLElement} */ anchor, /** @type {Bag[]} */ rows) {
-    closeMenu(false);
-    if (!rows.length) return;
-    const m = document.createElement("div");
-    m.id = "stmenu";
+    closeMenu(false); if (!rows.length) return;
+    const m = document.createElement("div"); m.id = "stmenu";
     m.setAttribute("role", "menu");
     m.setAttribute("aria-label", anchor.getAttribute("aria-label") || "");
     /** @type {any} */ (m)._anchor = anchor;
     rows.forEach((/** @type {Bag} */ r) => {
       if (r.sep) { const hr = document.createElement("hr"); hr.setAttribute("role", "separator"); m.appendChild(hr); return; }
       if (r.head) { const h = document.createElement("div"); h.className = "mh"; h.setAttribute("role", "presentation"); h.textContent = r.head; m.appendChild(h); return; }
-      const b = document.createElement("button");
-      b.type = "button";
+      const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1;
       b.setAttribute("role", r.checked != null ? "menuitemradio" : "menuitem");
       if (r.checked != null) b.setAttribute("aria-checked", r.checked ? "true" : "false");
       if (r.dom) b.id = r.dom;
       if (r.id) b.dataset.cmd = r.id;
-      b.tabIndex = -1;
       b.innerHTML = `<span class="mi">${r.ic || ""}</span><span>${EHs(r.label)}</span>`;
       if (r.title) b.title = r.title;
       if (r.dis) { b.className = "dim"; b.setAttribute("aria-description", r.dis); b.setAttribute("aria-disabled", "true"); b.title = r.dis; } else b.onclick = () => { closeMenu(false); r.fn(); };      // what the files cannot do: grey, reachable from the keys, the reason as its tooltip
@@ -790,8 +791,7 @@ const BARRA = (() => {
     });
     document.body.appendChild(m); window.CLOSABLE?.add(m, () => closeMenu(true), anchor, { x: false });
     anchor.setAttribute("aria-expanded", "true");
-    const ar = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-    PLACE.at(m, ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left, ar.bottom + 4, ar.top - 4, 8);
+    placeMenu(m, anchor);
     const btns = [...m.querySelectorAll("button")];
     (m.querySelector("[aria-checked=true]") || btns[0]).focus();
     m.addEventListener("keydown", e => {
@@ -805,7 +805,6 @@ const BARRA = (() => {
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const a = /** @type {any} */ (m)._anchor; closeMenu(true); onBarKey(/** @type {KeyboardEvent} */ (/** @type {unknown} */ ({ target: a, key: e.key, preventDefault() {} }))); }
     });
   }
-
   function groupRows(/** @type {Bag} */ c) {
     return c.items.filter((/** @type {string} */ id) => visible(byId(id))).map((/** @type {string} */ id) => {
       const it = byId(id);

@@ -24,6 +24,10 @@ pub enum Data {
     Blobs(Box<Spectrum>),
 }
 
+/// The zeros at the end of a `fid` that are looked at, and how many times longer they must be than any other row of zeros in it (`Row::ends_blank`).
+const BLANK: usize = 256;
+const LONGER: usize = 16;
+
 /// One spectrum.
 pub struct Row {
     pub data: Data,
@@ -212,6 +216,26 @@ impl Row {
             }
             Data::Blobs(s) => s.params(members, names, limits),
         }
+    }
+
+    /// The end of the `fid` is blank, as in a copy that did not arrive: its last counts are zeros, many more in a row than anywhere else in it. The digitizer
+    /// writes its noise up to the last count; a run without noise has long rows of zeros in other places too.
+    pub fn ends_blank(&self, members: &mut [Member], limits: &Limits) -> bool {
+        let Data::Files { fid, points, .. } = &self.data else {
+            return false;
+        };
+        let mut last = [0u8; BLANK * 4];
+        let from = (*points as u64 * 4).checked_sub(last.len() as u64);
+        let read = from.is_some_and(|at| members[*fid].data.read_at(at, &mut last).is_ok());
+        if !read || last.iter().any(|b| *b != 0) {
+            return false;
+        }
+        let Ok(counts) = self.counts(members, limits) else {
+            return false;
+        };
+        let end = counts.iter().rposition(|v| *v != 0).map_or(0, |i| i + 1);
+        let rows = counts[..end].split(|v| *v != 0).map(<[i32]>::len);
+        counts.len() - end > LONGER * rows.max().unwrap_or(0)
     }
 
     pub fn counts(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<i32>> {

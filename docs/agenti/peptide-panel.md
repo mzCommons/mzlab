@@ -1,14 +1,20 @@
 # Targeted peptide panels
 
-Engine: `crates/mzlab-core/src/peptide_panel.rs` and `peptide_panel/`. It reads a list of transitions, finds one peak for each peptide in an SRM or PRM run, and measures every transition between the same two times. The masses come from the peptide engine (`peptide.md`). No command, page or `.wasm` module uses it yet: they are the next part of #8900.
+Engine: `crates/mzlab-core/src/peptide_panel.rs` and `peptide_panel/`. It reads a list of transitions, finds one peak for each peptide in an SRM or PRM run, and measures every transition between the same two times. The masses come from the peptide engine (`peptide.md`).
+
+`route.rs` answers with `peptide-panel/1` (`docs/schemi/peptide-panel-1.json`) or CSV, the same bytes in `mzlab-cli quant peptides`, its MCP tool, the app (`rpc_lr.rs`) and the site (POST `api/peptide_panel`, op `lr_peptide_panel`). The page is `mzlab/web/peptide-panel.js`, in the reference window, opened from Search.
+
+The work has two halves, so that the engine `.wasm` does not carry the tables of the peptides. `Session::request` lists the precursors and products; `target_traces::answer` reads them in a run and gives the traces as bytes; `Session::add` measures them and keeps only the results. In the site the first half is in the engine and the second in the lazy module `peppanel` (`rust-peptide-panel.js` joins them).
 
 | File | What |
 |---|---|
 | `list.rs` | the list, the light and labelled pairs |
-| `traces.rs`, `prm.rs` | the trace of each transition: from the SRM traces of a run, or built from its MS2 scans |
+| `../target_traces.rs` | the traces of a run: its SRM chromatograms, or built from the MS2 scans |
+| `traces.rs` | the trace of each transition among them |
 | `pick.rs` | the peak of a peptide and its limits |
 | `measure.rs`, `shares.rs` | areas, ratio to the standard, flags |
 | `curve.rs` | ratio to amount with `calib::fit`, and whether it is inside the standards |
+| `route.rs`, `route/out.rs` | the request, the runs, the JSON and the CSV |
 
 ## The list
 CSV with a header. `peptide` (ProForma), `charge` and `ion` (`y7`, `y7^2`, `y7-H3PO4`) are needed. Optional: `rt` and `window` (min, whole width), `quantifier`, `amount` (of the labelled standard), `q1`, `q3` (a shifted value of the method, used only to find the trace). A row that cannot be used is `err.peptidePanel.row` with its line and the reason.

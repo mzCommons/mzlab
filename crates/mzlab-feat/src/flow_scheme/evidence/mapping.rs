@@ -50,8 +50,14 @@ fn mapping(doc: &Value) -> Option<(&str, Vec<usize>)> {
         None
     };
     let mut supported = None;
+    let mut classified = std::collections::BTreeSet::new();
     for class in site.get("classes")?.arr() {
         let indices = atoms(class, size)?;
+        // Symmetry classes partition the candidate atoms. Check excluded
+        // classes too, before discarding them, regardless of input order.
+        if indices.iter().any(|&i| !classified.insert(i)) {
+            return None;
+        }
         let status = class.get("status")?.str()?;
         if status == "excluded" {
             continue;
