@@ -65,6 +65,8 @@ The rule was chosen on one run of PXD001468, two of PXD000279 and two of PXD0018
 | *E. coli* | 2.11 % | 0.13 % | 1,101 to 886 |
 | yeast | 1.34 % | 0.44 % | 2,650 to 2,484 |
 
+On the eight runs of PXD000279 (*E. coli* with UPS, FASTA of *E. coli* and the UPS proteins) the groups are 2,244 against 2,246 of the MaxQuant table (2,284 with one list for all). The limit was 90 %.
+
 The price is in the last column, and it is all groups with one peptide. In the *E. coli* run none of them is left: too many of them are wrong for any to be given at 1 %.
 
 - No protein had a zero: what has no area is `null`.
