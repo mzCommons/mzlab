@@ -5,6 +5,7 @@ use mzlab_core::json::{parse, Out, Value};
 use super::{api_error, json_text, plain, CacheTtl, Ctx, Decoder};
 use crate::conv::{Part, Role};
 use crate::event::{Event, StopReason, Usage};
+use crate::tools::sent_schema;
 
 pub(super) fn body(c: &Ctx) -> String {
     let mut o = Out::default();
@@ -72,7 +73,7 @@ pub(super) fn body(c: &Ctx) -> String {
                 .raw(",\"description\":")
                 .str(t.description)
                 .raw(",\"input_schema\":")
-                .raw(&t.input_schema);
+                .raw(&sent_schema(&t.input_schema));
             if c.opts.strict_tools {
                 o.raw(",\"strict\":true");
             }
@@ -140,6 +141,8 @@ fn part(o: &mut Out, p: &Part) {
 pub(super) struct Dec {
     usage: Usage,
     reason: Option<StopReason>,
+    /// The answer broke its own schema (`schema_enforcement_failed`): it is discarded, and none of its tools may run.
+    broken: bool,
     /// Tool-use blocks that are open, by block index.
     open: Vec<(u64, String)>,
 }
@@ -187,6 +190,11 @@ impl Dec {
             self.usage.output = n as u64;
         }
         self.reason = Some(stop_reason(v));
+        self.broken = v
+            .get("delta")
+            .and_then(|d| d.get("stop_reason"))
+            .and_then(Value::str)
+            == Some("schema_enforcement_failed");
         out.push(Event::Usage(self.usage));
     }
 
@@ -252,6 +260,10 @@ impl Decoder for Dec {
                 }
             }
             Some("message_delta") => self.message_delta(&v, out),
+            Some("message_stop") if self.broken => out.push(Event::error(
+                "err.llm.bad_response",
+                &[("reason", "schema".to_string())],
+            )),
             Some("message_stop") => out.push(Event::Stop(self.reason.unwrap_or(StopReason::End))),
             Some("error") => {
                 let e = v.get("error");

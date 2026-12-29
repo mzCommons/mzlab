@@ -4,7 +4,7 @@ use super::*;
 use crate::agent::Agent;
 use crate::assist::Assist;
 
-const CONV: &str = r#"{"schema":"llm-conv/1","provider":"anthropic","model":"claude-sonnet-5-5","system":"s","messages":[{"role":"user","parts":[{"text":"hi"}]}]}"#;
+const CONV: &str = r#"{"schema":"llm-conv/1","provider":"anthropic","model":"claude-sonnet-5-6","system":"s","messages":[{"role":"user","parts":[{"text":"hi"}]}]}"#;
 
 fn tools() -> String {
     std::fs::read_to_string(concat!(
@@ -53,11 +53,11 @@ fn replay_gives_the_recorded_turn_and_strict_checks_the_request() {
 fn stream_survives_any_split() {
     let sse = "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":3,\"output_tokens\":0}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"hello\"}}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":2}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
     let whole = {
-        let mut s = LlmStream::new("anthropic", "claude-sonnet-5-5").unwrap();
+        let mut s = LlmStream::new("anthropic", "claude-sonnet-5-6").unwrap();
         s.push(sse.as_bytes()) + &s.finish()
     };
     let split = {
-        let mut s = LlmStream::new("anthropic", "claude-sonnet-5-5").unwrap();
+        let mut s = LlmStream::new("anthropic", "claude-sonnet-5-6").unwrap();
         let mut t = String::new();
         for c in sse.as_bytes().chunks(7) {
             t += &s.push(c);
@@ -91,7 +91,7 @@ fn call_id(lines: &str) -> String {
 
 #[test]
 fn agent_runs_a_recorded_turn_and_the_page_answers_the_plan() {
-    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-5", "L0", true).unwrap();
+    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-6", "L0", true).unwrap();
     a.replay_load(&recording("E1.jsonl"), false).unwrap();
     let out = a.user("Find library matches.", "").unwrap();
     // the plan is not checked here: it goes to the page, which answers
@@ -142,7 +142,7 @@ fn agent_counts_plans_the_page_refuses_and_stops_at_three() {
     let reg: String = (0..4)
         .map(|n| mzlab_llm::fake::record_line(n, &req, &events(n as u32)) + "\n")
         .collect();
-    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-5", "L0", true).unwrap();
+    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-6", "L0", true).unwrap();
     a.replay_load(&reg, false).unwrap();
     let mut out = a.user("plan", "").unwrap();
     for _ in 0..3 {
@@ -162,7 +162,7 @@ fn agent_counts_plans_the_page_refuses_and_stops_at_three() {
 
 #[test]
 fn agent_in_the_course_profile_does_nothing() {
-    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-5", "L2", false).unwrap();
+    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-6", "L2", false).unwrap();
     let out = a.user("hello", "").unwrap();
     assert_eq!(
         (out.as_str(), a.outcome().as_str()),
@@ -226,7 +226,7 @@ const GOOD: &str = r#"{"schema":"reading/1","kind":"acquisition","findings":[{"i
 fn assist_asks_a_role_and_gives_the_orchestrator_only_what_passed() {
     let a = assist();
     let r = a.request("metadati", INPUT).unwrap();
-    assert!(r.contains("claude-sonnet-5-5") && r.contains("output_config") && !r.contains("sk-"));
+    assert!(r.contains("claude-sonnet-5-6") && r.contains("output_config") && !r.contains("sk-"));
     assert!(a.digest("metadati").unwrap().len() == 64);
     assert!(a
         .request("nobody", INPUT)
@@ -258,7 +258,7 @@ fn assist_refuses_roles_without_their_prompt() {
 #[test]
 fn the_agent_asks_the_router_then_adds_the_phase_message_and_the_readings() {
     let (roles, prompts) = assist_files();
-    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-5", "L1", true).unwrap();
+    let mut a = Agent::new(&tools(), "anthropic", "claude-sonnet-5-6", "L1", true).unwrap();
     a.enable_assist(&roles, &prompts, "06_piano.md").unwrap();
     a.set_assist_state(r#"{"phase":"table","files_open":7,"plan":false,"pending_questions":[]}"#)
         .unwrap();

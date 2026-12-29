@@ -19,6 +19,7 @@ fn spec(name: &str, ik: &str, pol: i8, prec: f64, peaks: &[(f64, f64)], acc: &st
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

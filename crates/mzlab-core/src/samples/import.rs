@@ -6,7 +6,9 @@ use super::csv::{detect, field_of, sep_of};
 use super::csv_fields::read_fields;
 use super::json::role_alias;
 use super::order::{base, stem};
-use super::{files_of, propose, table_from_value, table_to_json, Sample, Table};
+use super::{
+    files_of, propose, table_from_value, table_to_json, Cell, Column, ColumnType, Sample, Table,
+};
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
 
@@ -19,6 +21,7 @@ struct Row {
     name: String,
     role: String,
     group: String,
+    extra: Vec<(String, Cell)>,
 }
 
 /// `(kind, blank_kind)` of a role word: `wash`, `solvent` and `procedure` are blanks of that kind.
@@ -111,8 +114,49 @@ fn quoted(items: &[String]) -> String {
     o.0
 }
 
+/// An absent field leaves the old value alone. A quoted empty string is
+/// explicit text, just as in the samples table CSV reader.
+fn extras(
+    cells: &super::csv_fields::Cells,
+    columns: &[(usize, &Column)],
+    row: usize,
+) -> Result<Vec<(String, Cell)>> {
+    let mut values = Vec::new();
+    for &(i, column) in columns {
+        let Some((raw, quoted)) = cells.get(i) else {
+            continue;
+        };
+        let text = crate::csv_safe::strip_guard(raw);
+        if text.is_empty() && !quoted {
+            continue;
+        }
+        let invalid = || super::csv::bad(row, &column.name);
+        let value = match column.kind {
+            ColumnType::Number => Cell::Number(super::csv::num(text).ok_or_else(invalid)?),
+            _ => Cell::Text(text.to_string()),
+        };
+        if !column.accepts(&value) {
+            return Err(invalid());
+        }
+        values.push((column.name.clone(), value));
+    }
+    Ok(values)
+}
+
+fn display(value: &Cell) -> String {
+    match value {
+        Cell::Number(n) => n.to_string(),
+        Cell::Text(s) => s.clone(),
+    }
+}
+
 /// Reads the rows and logs the columns that are not used.
-fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec<Row>> {
+fn read_rows(
+    table: &Table,
+    text: &str,
+    sep: Option<char>,
+    log: &mut Vec<String>,
+) -> Result<Vec<Row>> {
     let text = crate::csv_safe::past_sep(text);
     let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
     let head = recs.first().ok_or_else(|| super::csv::bad(1, "file"))?;
@@ -120,7 +164,18 @@ fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let (file, name, role, group) = (at("file"), at("sample_id"), at("kind"), at("group"));
     let file = file.ok_or_else(|| super::csv::bad(1, "file"))?;
+    let mut columns = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
     for (i, (h, _)) in head.iter().enumerate() {
+        if h.trim().is_empty() || (fields[i].is_none() && !seen.insert(h.trim())) {
+            return Err(super::csv::bad(1, h));
+        }
+        if fields[i].is_none()
+            && let Some(column) = table.column(h.trim())
+        {
+            columns.push((i, column));
+            continue;
+        }
         if ![Some(file), name, role, group].contains(&Some(i)) {
             log.push(obj(&[
                 ("what", "ignored_column".into()),
@@ -136,31 +191,38 @@ fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec
             .map_or("", |c| crate::csv_safe::strip_guard(c.0.trim()))
             .to_string()
     };
-    Ok(recs[1..]
+    recs[1..]
         .iter()
         .enumerate()
         .filter(|(_, r)| r.iter().any(|c| !c.0.trim().is_empty()))
-        .map(|(k, r)| Row {
-            n: k + 2,
-            key: r
-                .get(file)
-                .map_or("", |c| crate::csv_safe::strip_guard(&c.0))
-                .to_string(),
-            name: cell(r, name),
-            role: cell(r, role),
-            group: cell(r, group),
+        .map(|(k, r)| {
+            if r.len() > head.len() {
+                return Err(super::csv::bad(k + 2, ""));
+            }
+            Ok(Row {
+                extra: extras(r, &columns, k + 2)?,
+                n: k + 2,
+                key: r
+                    .get(file)
+                    .map_or("", |c| crate::csv_safe::strip_guard(&c.0))
+                    .to_string(),
+                name: cell(r, name),
+                role: cell(r, role),
+                group: cell(r, group),
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// Lays the row `r` over the sample `s`, logging each value it changes; false when the role word is not a role.
 fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
+    let file = s.file.clone();
     let mut change = |what: &str, from: &str, to: &str| {
         if from != to {
             log.push(obj(&[
                 ("what", what.into()),
                 ("row", r.n.to_string()),
-                ("file", s.file.clone()),
+                ("file", file.clone()),
                 ("from", from.into()),
                 ("to", to.into()),
             ]));
@@ -173,6 +235,11 @@ fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
     if !r.group.is_empty() {
         change("group", &s.group, &r.group);
         s.group = r.group.clone();
+    }
+    for (name, value) in &r.extra {
+        let before = s.extra_of(name).map_or_else(String::new, display);
+        change(&format!("extra:{name}"), &before, &display(value));
+        s.set_extra(name, value.clone());
     }
     if r.role.is_empty() {
         return true;
@@ -256,7 +323,7 @@ fn settle(
         let file = table.samples[i].file.clone();
         st.matched += 1;
         if ks.len() > 1 {
-            let key = |k: usize| (&rows[k].name, &rows[k].role, &rows[k].group);
+            let key = |k: usize| (&rows[k].name, &rows[k].role, &rows[k].group, &rows[k].extra);
             let differ = ks.iter().any(|&k| key(k) != key(first));
             st.conflict |= differ;
             let nums: Vec<String> = ks.iter().map(|&k| rows[k].n.to_string()).collect();
@@ -325,7 +392,7 @@ pub fn import(input: &str) -> Result<String> {
     let sep = sep_of(&v)?;
     let mut table = base_table(&v, input)?;
     let mut log = Vec::new();
-    let rows = read_rows(text, sep, &mut log)?;
+    let rows = read_rows(&table, text, sep, &mut log)?;
     let names: Vec<String> = table.samples.iter().map(|s| s.file.clone()).collect();
     let (by_file, unmatched) = match_rows(&rows, &names, &mut log);
     let st = settle(&mut table, &rows, &by_file, &mut log);

@@ -265,7 +265,7 @@ I18N.add("en", {
   "bn.idn.peaksTip": "Matched peaks / peaks of the spectrum",
   "bn.idn.purity": "Precursor share {p} %",
   "bn.idn.chim": "possible co-isolation",
-  "bn.idn.purityTip": "Share of the ion current in the isolation window that lies on the precursor ({n} scans). Under 80 %, another ion shares the window. A window the file does not give is assumed.",
+  "bn.idn.purityTip": "Share of the ion current in the isolation window that lies on the precursor or its isotope peaks ({n} scans). Under 80 %, another ion shares the window. A window the file does not give is assumed.",
   "bn.idn.iso": "Iso {s}",
   "bn.idn.isoTip": "Isotope fit of {f}, 0–1; {n} expected peaks missing",
   "bn.idn.tolTip": "Precursor tolerance; fragments ± {f} Da; precursor and peaks < 1 % left out",

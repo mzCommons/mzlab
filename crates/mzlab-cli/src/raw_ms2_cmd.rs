@@ -19,6 +19,8 @@ use crate::raw_xic_cmd::{choices_of, entry_json};
 use crate::Outcome;
 
 // `raw where` shares the route of `raw ms2` (`op=where`); declared here so that the crate root and `raw_cmd.rs` keep their line counts
+#[path = "raw_ms2_asked.rs"]
+mod asked;
 #[path = "raw_mdf_cmd.rs"]
 pub(crate) mod mdf;
 #[path = "raw_where_cmd.rs"]
@@ -39,7 +41,7 @@ pub const MS2_HELP: &str = "mzlab-cli raw ms2: the product-ion (MS2) scans of a 
 usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 spectrum FILE --precursor P [--rt A,B] [--ce E] [--top N] [--bin nominal|0.1] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 xic FILE --precursor P --product Q[,Q...] --rt A,B [--da D] [--ion M] [--points] [--set NAME=VALUE,...] [--tol DA | --ppm P] [common]
-       mzlab-cli raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--tol DA | --ppm P] [common]
+       mzlab-cli raw ms2 checks FILE --precursor P [--rt A,B] [--formula LIST] [--at RT] [--tol DA | --ppm P] [common]
        mzlab-cli raw ms2 find FILE... [--product LIST] [--loss LIST] [--set min_rel=P] [--rt A,B] [--tol DA | --ppm P] [common]
   common: [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]
 
@@ -47,6 +49,8 @@ usage: mzlab-cli raw ms2 list FILE [--rt A,B] [--tol DA | --ppm P] [common]
   --tol, --ppm  precursor tolerance (for find: the fragment window); default 0.5 Da, or 10 ppm when the analyzer of the scans is high resolution (logged in `tolerance.source`)
   --formula LIST  checks: ion formulas (adduct atoms included, `C10H15N2O,C10H15Cl2N2O`) whose isotope pattern is scored, charge 1 of the polarity
                   a --ppm tolerance says the data are high resolution; without it the analyzer of the MS1 scans decides, and unit resolution answers `low_resolution`
+  --at RT       checks: the scan at RT (min): `isolated` says which isotope peak of the precursor it isolated (0 is M, 1 is M+1) and, when that is not M,
+                `better`, the scan of the same chromatographic peak that isolated M
   --ce E        only the scans at this collision energy (within 0.5)   --top N  bins kept, highest first (default 20; 0 keeps every bin)
   --da D        product window, Da (default 0.5; 10 ppm at high resolution, as raw xic)   --set  min_sn=3, min_points=3, alpha=0.05, side_min=0.3, gap_min=0.05 (as raw xic); find: min_rel=5, the least % of the base peak
   --ion M       xic: the ion whose MS1 trace the products are compared with (default: the precursor)   --points  xic: the points of every trace too
@@ -100,7 +104,7 @@ fn own_flags(op: &str) -> &'static [&'static str] {
             "--tol",
             "--ppm",
         ],
-        "checks" => &["--precursor", "--rt", "--formula", "--tol", "--ppm"],
+        "checks" => &["--precursor", "--rt", "--formula", "--at", "--tol", "--ppm"],
         _ => &["--product", "--loss", "--set", "--rt", "--tol", "--ppm"],
     }
 }
@@ -137,6 +141,7 @@ fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
         ("--ion", "ion"),
         ("--loss", "loss"),
         ("--formula", "formula"),
+        ("--at", "at"),
     ] {
         if let Some(v) = p.get(flag) {
             // `find` looks for the products asked as fragments
@@ -262,39 +267,9 @@ fn params_json(op: &str, p: &Parsed, a: &Ms2Ask) -> String {
         }
         None => o.raw("null"),
     };
-    find_checks_json(&mut o, k);
+    asked::find_checks_json(&mut o, k);
     o.raw(",\"limit\":").int(a.limit as i64).raw("}");
     o.0
-}
-
-/// The `find` and `checks` members of `provenance.params`: the targets of `find`, the ion formulas of `checks`, `null` for the other operations.
-fn find_checks_json(o: &mut Out, k: &Ask) {
-    o.raw(",\"find\":");
-    match &k.find {
-        Some(f) => o
-            .raw("{\"frag\":")
-            .floats(&f.frag)
-            .raw(",\"loss\":")
-            .floats(&f.loss)
-            .raw(",\"min_rel\":")
-            .num(f.min_rel)
-            .raw("}"),
-        None => o.raw("null"),
-    };
-    o.raw(",\"checks\":");
-    match &k.checks {
-        Some(c) => {
-            o.raw("{\"formulas\":[");
-            for (i, f) in c.formulas.iter().enumerate() {
-                if i > 0 {
-                    o.raw(",");
-                }
-                o.str(f);
-            }
-            o.raw("]}")
-        }
-        None => o.raw("null"),
-    };
 }
 
 /// `{"file":..,"sample":..,` in front of the members of `obj` (a JSON object).
@@ -447,6 +422,7 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         "--ion",
         "--loss",
         "--formula",
+        "--at",
         "--set",
         "--polarity",
         "--sample",

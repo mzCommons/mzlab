@@ -53,7 +53,7 @@
     const chips = ctx.demo ? el("div", { class: "flx-llm-chips", role: "group", "aria-label": "Ready questions" }, ...ctx.demo.chips.map((/** @type {string[]} */ [k, text]) => {
       const label = I ? I.t(k) : text, b = btn("chat", label, () => act.chip(text), label); b.dataset.chip = k; return b;
     })) : null;
-    const note = ctx.demo ? el("p", { class: "flx-llm-demo", id: "flx-llm-demo", text: "Free assistant (AI, can be wrong): asks before each edit, file names hidden, spending limit 1.50 USD." }) : null;
+    const note = ctx.demo ? el("p", { class: "flx-llm-demo", id: "flx-llm-demo", text: "Free assistant (AI, can be wrong): asks before each edit, file names hidden, spending limit 1 USD." }) : null;
     const spend = el("span", { class: "flx-llm-cost", id: "flx-llm-spend", hidden: true });
     const panel = el("aside", { class: "flx-llm", id: "flx-llm", "aria-label": "Assistant", hidden: true, tabindex: "-1" },
       el("div", { class: "flx-llm-head" }, el("h3", { text: "Assistant" }), el("span", { class: "flx-llm-level", id: "flx-llm-level", text: level, title: level === "L0" ? "L0: proposes, never edits" : level === "L1" ? "L1: asks before each edit" : "L2: edits by itself within limits" }), closeBtn), note, cost, spend,
@@ -204,6 +204,8 @@
         if (key && st.settings.provider === DEMO && UNAVAILABLE.has(key)) ui.unavailable(key);
         else if (key) kit.say(F.message({ key, params: {} }) || "The assistant stopped: " + key, "err");
         else if (outcome === "stopped") kit.say("Stopped.", "");
+        else if (outcome === "refusal") kit.say("The model declined to answer this. Your plan and results are unchanged: ask in other words, or go on without it.", "err");
+        else if (outcome === "length") kit.say("The answer was cut at its length limit. Ask to go on.", "");
       },
     };
     return host;

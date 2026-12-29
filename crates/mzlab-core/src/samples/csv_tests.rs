@@ -219,3 +219,81 @@ fn a_name_that_starts_like_a_formula_is_guarded_and_reads_back() {
     assert_eq!(back.samples[0].sample_id, "@SUM(A1)");
     assert_eq!(back.samples[0].note, "-1+1");
 }
+
+fn import_study_rows(rows: &str) -> Result<crate::json::Value> {
+    use crate::json::{parse, Out};
+    use crate::samples::{Cell, Column, ColumnType, Sample, Table};
+    let mut sample = Sample::new("run.mzML", "", 1);
+    sample.set_extra("pH", Cell::Number(7.0));
+    sample.set_extra("reactor", Cell::Text("A".into()));
+    sample.set_extra("label", Cell::Text("original".into()));
+    let mut reactor = Column::new("reactor", ColumnType::Category);
+    reactor.values = Some(vec!["A".into(), "B".into()]);
+    let table = Table {
+        samples: vec![sample],
+        columns: vec![
+            Column::new("pH", ColumnType::Number),
+            reactor,
+            Column::new("label", ColumnType::Text),
+        ],
+    };
+    let mut input = Out::default();
+    input
+        .raw(r#"{"samples":"#)
+        .raw(&super::table_to_json(&table))
+        .raw(r#","text":"#)
+        .str(&format!("file,pH,reactor,label\n{rows}"))
+        .raw("}");
+    parse(super::import(&input.0)?.as_bytes())
+}
+
+#[test]
+fn import_honors_declared_types_and_preserves_blank_cells() {
+    use crate::samples::Cell;
+    for (row, ph, reactor, label) in [
+        (r#"run.mzML,0,B,"α, ""quoted""""#, 0.0, "B", "α, \"quoted\""),
+        ("run.mzML,,,", 7.0, "A", "original"),
+    ] {
+        let doc = import_study_rows(row).unwrap();
+        let report = doc.get("report").unwrap();
+        assert_eq!(report.get("status").unwrap().str(), Some("complete"));
+        assert!(report
+            .get("choices")
+            .unwrap()
+            .arr()
+            .iter()
+            .all(|c| c.get("what").and_then(|w| w.str()) != Some("ignored_column")));
+        let table = super::table_from_value(doc.get("samples").unwrap()).unwrap();
+        assert_eq!(table.columns.len(), 3);
+        let s = &table.samples[0];
+        assert_eq!(s.extra_of("pH"), Some(&Cell::Number(ph)));
+        assert_eq!(s.extra_of("reactor"), Some(&Cell::Text(reactor.into())));
+        assert_eq!(s.extra_of("label"), Some(&Cell::Text(label.into())));
+    }
+}
+
+#[test]
+fn import_rejects_invalid_numbers_and_unlisted_categories() {
+    for row in ["run.mzML,abc,A,x", "run.mzML,NaN,A,x", "run.mzML,0,C,x"] {
+        assert_eq!(
+            import_study_rows(row).unwrap_err().key,
+            "error.badCsv",
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn imported_rows_differing_only_in_a_declared_value_conflict() {
+    let doc = import_study_rows("run.mzML,0,A,x\nrun.mzML,1,A,x").unwrap();
+    let report = doc.get("report").unwrap();
+    assert_eq!(report.get("status").unwrap().str(), Some("partial"));
+    let duplicates = report.get("duplicates").unwrap().arr();
+    assert_eq!(duplicates.len(), 1);
+    assert_eq!(duplicates[0].get("conflict").unwrap().bool(), Some(true));
+    let table = super::table_from_value(doc.get("samples").unwrap()).unwrap();
+    assert_eq!(
+        table.samples[0].extra_of("pH"),
+        Some(&super::Cell::Number(0.0))
+    );
+}

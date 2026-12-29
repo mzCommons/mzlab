@@ -48,6 +48,22 @@ impl State {
         Ok((m, chroms, slot))
     }
 
+    /// `lr_peptide_panel`: the peptides of a list in the runs `files` of the session (rust-peptide-panel.js; `mzlab-cli quant peptides`).
+    fn peptide_panel(&self, eng: &mut Eng, body: &str) -> Result<Answer> {
+        let mut session = mzlab_core::peptide_panel::route::Session::new(body)?;
+        let ask = session.request();
+        let doc = json::parse(body.as_bytes())?;
+        for name in doc.get("files").map_or(&[][..], |v| v.arr()).iter().filter_map(|v| v.str()) {
+            let slot = self.open_lr(eng, name)?;
+            let idx = &eng.idx[&slot].idx;
+            let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
+            let mut m = Mzml::new(rd, size);
+            let chroms = idx.layout.chromatograms(&mut m, idx.scans.last().map_or(0, |s| s.end))?;
+            session.add(name, &mzlab_core::target_traces::answer(&mut m, &chroms, &idx.scans, &ask)?)?;
+        }
+        text(session.answer())
+    }
+
     /// `lr_pda_sub`: file `name` minus the DAD of file `ref`: the map, a UV spectrum or a trace, with the report `sub`.
     fn pda_sub(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -362,6 +378,7 @@ impl State {
             }
             "lr_pda_sub" => self.pda_sub(eng, p), "lr_pda_purity" => self.pda_purity(eng, p),
             "lr_pda_peaks" => self.pda_peaks(eng, p), "lr_pda_uv" => self.pda_uv(eng, p),
+            "lr_peptide_panel" => self.peptide_panel(eng, s("body")),
             "lr_delay" => {
                 let name = s("name").split('#').next().unwrap_or("");
                 let slot = self.open_lr(eng, name)?;

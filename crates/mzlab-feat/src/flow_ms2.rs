@@ -5,7 +5,7 @@
 use crate::dia::{pseudo_ms2, DiaParams, DiaScan, Prec};
 use crate::flow_ms2_index::FeatureIndex;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::isolated_ion::isolated_ion_of;
+use mzlab_core::isolated_ion::{isolated_ion_of, isotope_reach};
 use mzlab_core::json::Value;
 use mzlab_core::lockmass::{function, Head, Scans};
 use mzlab_core::mzml::{Run, Spectrum};
@@ -169,6 +169,15 @@ fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |p| p.0)
 }
 
+/// Widest isolation window written with a spectrum (Da): a wider one is a DIA window, whose middle is no ion.
+pub(crate) const WIDEST: f64 = 5.0;
+
+/// The line that tells the library search what the scan isolated, only when the window holds an isotope peak of the precursor (`mzlab_lib::isofold`).
+pub(crate) fn window_line(prec: f64, charge: Option<i64>, w: (f64, f64)) -> Option<String> {
+    isotope_reach(prec, charge, w).filter(|_| w.1 - w.0 <= WIDEST)?;
+    Some(format!("ISOLATION_WINDOW={:.4} {:.4}", w.0, w.1))
+}
+
 fn record(
     out: &mut String,
     (title, id): (&str, &str),
@@ -202,6 +211,13 @@ fn record(
     }
     if !mode.is_empty() {
         out.push_str(&format!("IONMODE={mode}\n"));
+    }
+    if let Some(l) = ion
+        .zip(e.iso)
+        .and_then(|(p, w)| window_line(p, e.charge, w))
+    {
+        out.push_str(&l);
+        out.push('\n');
     }
     for (m, i) in peaks {
         out.push_str(&format!("{m:.5} {i:.1}\n"));
