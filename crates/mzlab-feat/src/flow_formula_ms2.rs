@@ -15,6 +15,7 @@ use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
 
 mod feature;
+mod precursor;
 mod rank;
 use rank::{fit, scores, Evidence};
 
@@ -392,21 +393,16 @@ pub fn ms2_text(
         .raw(",\"spectra\":[");
     for (k, sp) in read_spectra(spectra)?.iter().enumerate() {
         let pol = if sp.pol < 0 { "NEG" } else { "POS" };
-        let (m, y, _) = prep_ms2(&sp.mz, &sp.it, sp.prec, s.rel_min);
-        let near = nearest(&cands, formulas.len(), sp.prec, sp.rt, s.ppm_ion);
+        let linked = precursor::feature_mz(&cands, sp, s.ppm_ion);
+        let prec = linked.unwrap_or(sp.prec);
+        let (m, y, _) = prep_ms2(&sp.mz, &sp.it, prec, s.rel_min);
+        let near = nearest(&cands, formulas.len(), prec, sp.rt, s.ppm_ion);
         let mut found: Vec<(&Cand, Explained)> = cands
             .iter()
             .filter(|c| !m.is_empty() && is_of(c, sp.rt, &near))
             .filter_map(|c| {
-                let mut x = explained(alg, c, sp.prec, pol, (&m, &y), &s)?;
-                add_no_metal(
-                    &mut x,
-                    &parse_formula(&c.formula),
-                    sp.prec,
-                    pol,
-                    (&m, &y),
-                    &s,
-                );
+                let mut x = explained(alg, c, prec, pol, (&m, &y), &s)?;
+                add_no_metal(&mut x, &parse_formula(&c.formula), prec, pol, (&m, &y), &s);
                 Some((c, x))
             })
             .collect();
@@ -425,6 +421,9 @@ pub fn ms2_text(
             .str(&query_id(k, sp))
             .raw(",\"precursor\":")
             .num(sp.prec);
+        if let Some(mz) = linked {
+            out.raw(",\"feature_mz\":").num(mz);
+        }
         out.raw(",\"peaks\":")
             .int(m.len() as i64)
             .raw(",\"candidates\":[");

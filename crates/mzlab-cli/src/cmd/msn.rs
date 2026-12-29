@@ -75,7 +75,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn tree",
-        "mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--out PATH]   precursor acquisition tree",
+        "mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--out PATH]   precursor tree",
         tree::run,
     )
     .schema("msn-tree/1")

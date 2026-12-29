@@ -65,13 +65,33 @@ pub fn blank_fallback(samples: &[Sample], rules: &[Rule], labels: &Labels) -> Op
 }
 
 pub(crate) fn blank_and_samples(samples: &[Sample]) -> (Vec<usize>, Vec<usize>) {
-    let blank = (0..samples.len())
-        .filter(|&k| samples[k].kind == "blank")
-        .collect();
+    let blank = reference_blanks(samples);
     let sample = (0..samples.len())
         .filter(|&k| decides(&samples[k]))
         .collect();
     (blank, sample)
+}
+
+/// The blanks a sample is compared with: the procedural ones when there are any, else those that are not a solvent or a wash, else all of them.
+pub(crate) fn reference_blanks(samples: &[Sample]) -> Vec<usize> {
+    let all = (0..samples.len()).filter(|&k| samples[k].kind == "blank");
+    let all: Vec<usize> = all.collect();
+    let of = |wanted: &dyn Fn(Option<&str>) -> bool| -> Vec<usize> {
+        let kinds = all.iter().copied();
+        kinds
+            .filter(|&k| wanted(samples[k].blank_kind.as_deref()))
+            .collect()
+    };
+    let procedure = of(&|k| k == Some("procedure"));
+    if !procedure.is_empty() {
+        return procedure;
+    }
+    let other = of(&|k| !matches!(k, Some("solvent" | "wash")));
+    if other.is_empty() {
+        all
+    } else {
+        other
+    }
 }
 
 /// What a view adds to the plain rules: the labels of the files and the row of the internal standard.

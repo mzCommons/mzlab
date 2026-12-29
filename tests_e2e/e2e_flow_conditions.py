@@ -78,7 +78,7 @@ try:
         step("the table has the column and the tab, and the record has the step", run)
         def demand():
             marks.first.focus(); expect(tip).to_contain_text(re.compile("^acid: ")); pg.keyboard.press("ArrowRight"); expect(tip).to_contain_text(re.compile("^base: ")); expect(tip).to_contain_text(re.compile("control|not found")); pg.keyboard.press("Escape"); expect(tip).to_have_count(0)
-            rows.first.get_by_role("button").first.click(); expect(review.locator(".flow-facts dt", has_text=re.compile("^Conditions$"))).to_have_count(1); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
+            rows.first.get_by_role("button").first.click(); expect(review.locator(".flow-areas th", has_text=re.compile("^Against the control$"))).to_have_count(1); expect(review.locator(".flow-facts dt", has_text=re.compile("^Conditions$"))).to_have_count(0); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
         step("the ratio to the control is read from the keyboard, and in the page of a compound", demand)
         def sizes():
             for theme in ("light", "dark"):

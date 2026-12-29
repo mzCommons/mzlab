@@ -167,6 +167,10 @@ impl<R: ReadAt> Routes<R> {
         if let Some(ion) = s.isolated_ion().map(at).filter(|m| Some(*m) != prec) {
             o.raw(",\"ion\":").num(ion);
         }
+        // what the trio and the exported figure name the MS2 by, only when the selected ion was not isolated
+        if let Some(named) = s.named_ion().map(at).filter(|m| Some(*m) != prec) {
+            o.raw(",\"named\":").num(named);
+        }
         o.raw(",\"act\":");
         match &s.act {
             Some(a) => o.str(a),
