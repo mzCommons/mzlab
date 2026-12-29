@@ -18,7 +18,7 @@ pub use super::feature::{
     attrib_json, card_docs, card_html, kinetics_json, mobility_json, mobility_split, row_json,
     slots_json, tags_json,
 };
-pub use super::products::{tp_table_cond_json, tp_table_json};
+pub use super::products::{row_evidence_json, tp_table_cond_json, tp_table_json};
 
 /// The `why-missing/1` of an ion the table does not show (`mzlab_feat::why`): the table, and what the run kept of each file through `kept`.
 pub fn why_json<R: ReadAt>(

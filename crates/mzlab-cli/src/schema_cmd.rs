@@ -75,6 +75,7 @@ embed!(
     "kin_series-1.json",
     "qc-2.json",
     "series-qc-1.json",
+    "row-evidence-1.json",
     "features-plan-1.json",
     "features-report-1.json",
     "file_info-1.json",
