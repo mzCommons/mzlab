@@ -24,7 +24,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
        mzlab-cli sample select FILE (--sample LIST | --default [--budget-mb N]) [--json]   (sample select --help)
-       mzlab-cli sample photocatalysis INPUT.json [--json]   report from reactor observations
+       mzlab-cli sample removal INPUT.json [--json]   report from reactor observations
        mzlab-cli sample design propose|validate|canonical ...   the experimental design (design/1)   (sample design --help)
 
   --names FILE|-  one file name per line (default for vars: the NAMEs given, else the standard input; roles needs one of the two)
@@ -441,7 +441,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             }
             ("group_name", Ok(format!("{{\"names\":{}}}", list(&n))))
         }
-        Some("photocatalysis") => {
+        Some("removal") => {
             let paths: Vec<_> = it.filter(|a| a != "--json").collect();
             if paths.iter().any(|a| matches!(a.as_str(), "--help" | "-h")) {
                 return Outcome::ok(format!("{HELP}\n").into_bytes());
@@ -450,11 +450,13 @@ pub fn run(args: Vec<String>) -> Outcome {
                 return Outcome::fail_error(&e);
             }
             let [path] = paths.as_slice() else {
-                return Outcome::fail("sample photocatalysis needs one INPUT.json");
+                return Outcome::fail("sample removal needs one INPUT.json");
             };
             let input = match std::fs::read_to_string(path) {
                 Ok(text) => text,
-                Err(e) => return Outcome::fail(&format!("{path}: {e}")),
+                Err(_) => {
+                    return Outcome::fail_error(&Error::new("err.cli.file").with("path", path))
+                }
             };
             return match mzlab_core::samples::photocatalysis::report_json(&input) {
                 Ok(report) => Outcome::ok((report + "\n").into_bytes()),

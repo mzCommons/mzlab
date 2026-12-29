@@ -494,7 +494,7 @@ fn photocatalysis_matches_the_core_report() {
     let input = r#"{"observations":[{"id":"a","reactor":"R","phase":"initial","measured":100,"unit":"mg/L"}]}"#;
     let path = std::env::temp_dir().join(format!("mzlab-photo-{}.json", std::process::id()));
     std::fs::write(&path, input).unwrap();
-    let (code, out, err) = run(&["sample", "photocatalysis", path.to_str().unwrap(), "--json"]);
+    let (code, out, err) = run(&["sample", "removal", path.to_str().unwrap(), "--json"]);
     std::fs::remove_file(path).unwrap();
     assert_eq!(code, 0, "{err}");
     let report = mzlab_core::samples::photocatalysis::report_json(input).unwrap();
