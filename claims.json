@@ -21,6 +21,7 @@
   },
   "DIALOG-NOTICE-WRAP": {
     "branch": "codex/dialog-visual-9089",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798502643,
     "expires": 1798517043,
     "lease": 14400,
