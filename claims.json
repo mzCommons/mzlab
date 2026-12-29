@@ -42,6 +42,20 @@
     ],
     "seen": 1798552527
   },
+  "FLOW-FAMILY-FORMATE-ISF": {
+    "branch": "claude/family-formate-isf",
+    "created": 1798554430,
+    "expires": 1798568830,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/family/evidence.rs",
+      "crates/mzlab-feat/tests/family_formate.rs",
+      "crates/mzlab-feat/tests/family_parity.rs",
+      "docs/agenti/mzfeat.md"
+    ],
+    "seen": 1798554430
+  },
   "FLOW-FIND-PANEL": {
     "branch": "claude/flow-find-9445",
     "checkout": "285df6dcf33a4d6fb5576dfed706702e",
