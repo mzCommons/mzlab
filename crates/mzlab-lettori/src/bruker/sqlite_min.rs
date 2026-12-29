@@ -95,6 +95,7 @@ impl Sqlite {
             limits: *limits,
             tolerant: false,
             typed: false,
+            short_zero: false,
             skips: (0, 0),
             left_out: Vec::new(),
         };
@@ -134,6 +135,7 @@ impl Sqlite {
         if p1[56..60] != [0, 0, 0, 1] && p1[56..60] != [0, 0, 0, 0] {
             return Err(broken("text encoding"));
         }
+        s.short_zero = p1[44..48] == [0, 0, 0, 4];
         s.read_schema()?;
         Ok(s)
     }
@@ -165,7 +167,7 @@ impl Sqlite {
                     colonne: columns,
                     alias_rowid,
                     ordine: order,
-                    typed: typed(sql),
+                    typed: self.short_zero && typed(sql),
                 });
             }
         }
@@ -390,7 +392,7 @@ pub struct Table {
     pub alias_rowid: Option<usize>,
     /// `WITHOUT ROWID` table: the column stored at each position of the record (the primary key comes first).
     pub ordine: Option<Vec<usize>>,
-    /// Every column has a type (`blank_end`).
+    /// Every column has a type and a whole zero takes no bytes (`blank_end`).
     pub typed: bool,
 }
 
@@ -411,6 +413,8 @@ pub struct Sqlite {
     pub tolerant: bool,
     /// The table in reading has a type for every column.
     typed: bool,
+    /// Schema format 4: before it (SQLite up to 3.7.9 by default) a whole zero was a byte of zero.
+    short_zero: bool,
     /// Pages and records left out since the last `take_skips`.
     skips: (usize, usize),
     /// (table, pages, records) left out in `tolerant` mode, one entry per table (`note_skips`).
