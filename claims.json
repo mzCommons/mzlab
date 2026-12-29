@@ -64,37 +64,6 @@
     ],
     "seen": 1798508566
   },
-  "FLOW-POOL-SHARED": {
-    "branch": "claude/tp-link-speed",
-    "checkout": "8ae411928f374bd6b3cac79ce91988fc",
-    "created": 1798506841,
-    "expires": 1798521241,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/flow_kinclass_tests.rs",
-      "crates/mzlab-cli/src/flow_tablecmp.rs",
-      "crates/mzlab-feat-wasm/src/run_kinclass.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class/falls.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class_cells.rs",
-      "crates/mzlab-feat/src/flow_kinetic_cols.rs",
-      "crates/mzlab-feat/tests/compare_missing.rs",
-      "crates/mzlab-feat/tests/kinetic_class.rs",
-      "docs/agenti/compat-safari.md",
-      "docs/agenti/flow-wait-drawing.md",
-      "docs/agenti/memory-choices.md",
-      "docs/agenti/stat.md",
-      "flow/lazy/flow-button-wait.js",
-      "flow/lazy/flow-web-quant.js",
-      "flow/lazy/flow-web-run.js",
-      "flow/lazy/flow-web-stat.js",
-      "tests/test_feat_pool_budget.py",
-      "tests/test_kinetic_class_wasm.py"
-    ],
-    "seen": 1798506841
-  },
   "LIPID-RIVALS-8938": {
     "branch": "codex/flow-lipid-rivals-8938",
     "checkout": "f9d2d7c420774c6ca03f4eaa294b1643",
