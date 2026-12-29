@@ -1,4 +1,18 @@
 {
+  "AG-LIBSEARCH-SPEED": {
+    "branch": "ag/libsearch-speed",
+    "created": 1798573536,
+    "expires": 1798587936,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-lib/src/flash.rs",
+      "crates/mzlab-lib/src/flash_resolve.rs",
+      "crates/mzlab-lib/src/prep.rs",
+      "crates/mzlab-lib/src/read/entries.rs"
+    ],
+    "seen": 1798573536
+  },
   "C-MCP-9596": {
     "branch": "codex/tied-rival-8938",
     "checkout": "82c37682dfdd44cdad7af5919950e4b8",
