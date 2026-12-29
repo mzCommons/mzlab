@@ -1,1 +1,38 @@
-{}
+{
+  "NIGHT-STABLE": {
+    "branch": "release/1.4",
+    "created": 1798582375,
+    "expires": 1798585975,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-core/src/zip.rs",
+      "crates/mzlab-core/src/zip/deflated.rs",
+      "crates/mzlab-desktop/src/update.rs",
+      "crates/mzlab-desktop/src/update_stamp_tests.rs",
+      "crates/mzlab-desktop/src/update_tests.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-ops/src/flowpkg.rs",
+      "crates/mzlab-ops/src/flowpkg/tests.rs",
+      "docs/agenti/flow-package.md",
+      "docs/agenti/release.md",
+      "docs/biotools.json",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml",
+      "tests/test_flow_package_wasm.py",
+      "tests/test_pre_pr.py",
+      "tools/agent_checkpoint.py",
+      "tools/banco_wasm/Cargo.lock",
+      "tools/pre_pr.py",
+      "tools/verifica_aree.py"
+    ],
+    "seen": 1798582375
+  }
+}
