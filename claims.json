@@ -72,6 +72,17 @@
     ],
     "seen": 1798549717
   },
+  "TABLE-ASSIGNMENT-CHECK": {
+    "branch": "codex/check-assignments-ui-9300",
+    "created": 1798550522,
+    "expires": 1798564922,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/liste.js"
+    ],
+    "seen": 1798550522
+  },
   "TP-POLYMER-PARENT": {
     "branch": "claude/project-thread-qtj540",
     "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
