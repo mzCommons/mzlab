@@ -95,6 +95,7 @@
   },
   "MET-TARGET-PANEL": {
     "branch": "claude/calibration-recovery-view",
+    "checkout": "4f38ba6f711247a4bd0517274998c87a",
     "created": 1798551264,
     "expires": 1798572864,
     "lease": 21600,
