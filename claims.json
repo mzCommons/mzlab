@@ -1,6 +1,7 @@
 {
   "DRAW-POLYMER-ENDS": {
     "branch": "claude/draw-repeat-unit-1798509101",
+    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
     "created": 1798509415,
     "expires": 1798516615,
     "lease": 7200,
