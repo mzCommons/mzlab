@@ -48,3 +48,16 @@ dialog.figure-preview {
   .figure-preview :is(label,button,select), .figure-preview .figure-advanced summary {min-height:44px}
   .figure-preview :is(select,textarea) {font-size:16px}
 }
+.figure-preview .figure-layers:not([hidden]) {
+  display:flex; flex:1 0 100%; flex-wrap:wrap; gap:4px 20px; min-width:0;
+  padding:0; border:0; margin:0;
+}
+.figure-preview .figure-fixed {flex-basis:100%; margin:0; color:var(--muted)}
+/* Open the side column only when the paper can keep its full width. */
+@media (min-width:1280px) {
+  dialog.figure-preview {width:min(1300px,98vw); max-width:98vw}
+  .figure-preview form {display:grid; grid-template-columns:minmax(0,1fr) 230px}
+  .figure-preview :is(header,footer,.figure-advanced) {grid-column:1/-1}
+  .figure-preview .figure-options {flex-direction:column; align-items:stretch; justify-content:center; gap:8px}
+  .figure-preview .figure-options select {margin-inline-start:auto; min-width:0; max-width:64%}
+}

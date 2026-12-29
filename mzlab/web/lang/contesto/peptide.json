@@ -1,0 +1,4 @@
+{
+  "pep.isotopes": "Heading over the isotope table of the Peptide window; {z} = charge of the ion the peaks belong to.",
+  "pep.form": "Label of the list of forms of a peptide whose modification has no known site; {n} = number of forms."
+}

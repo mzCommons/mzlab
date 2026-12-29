@@ -41,6 +41,13 @@ fn described(o: Obj, note: &str) -> Value {
     }
 }
 
+/// The flags that mean the same in most tools, with their whole note: `rpc::INSTRUCTIONS` says it once for all. The same flag with another note keeps it.
+pub(crate) const SAID_ONCE: [(&str, &str); 3] = [
+    ("out", "output [path]"),
+    ("json", "JSON on stdout"),
+    ("dry-run", "check only"),
+];
+
 /// `flags`: an object with one typed property per flag of the command, named without the dashes.
 fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
     let u = usage_of(e);
@@ -70,7 +77,11 @@ fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
         if f.kind == "path" {
             note += " [path]";
         }
-        props = props.put(name, flag_value(f, note.trim()));
+        // a note that is only the name says nothing more than the key, and one of `SAID_ONCE` is in the instructions
+        let note = Some(note.trim())
+            .filter(|n| *n != name && !SAID_ONCE.contains(&(name, *n)))
+            .unwrap_or_default();
+        props = props.put(name, flag_value(f, note));
         if f.required {
             required.push(name.to_string());
         }
@@ -120,7 +131,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
             "description",
             text(&match names.join(" ") {
                 none if none.is_empty() => "none".to_string(),
-                names => format!("positional: {names}"),
+                names => names,
             }),
         );
     if min > 0 {

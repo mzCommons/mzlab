@@ -314,12 +314,38 @@ fn streamed_body_of_exactly_the_declared_size_passes_and_one_more_does_not() {
 }
 
 #[test]
+fn a_gzip_body_is_opened_and_measured_open() {
+    let want = vec![b'y'; 100_000];
+    let zip = |b: &[u8]| {
+        use std::io::Write;
+        let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        z.write_all(b).unwrap();
+        let z = z.finish().unwrap();
+        let head = format!(
+            "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            z.len()
+        );
+        [head.as_bytes(), &z].concat()
+    };
+    let (r, tmp) = apply_served(&want, zip(&want), 1);
+    r.unwrap();
+    assert_eq!(
+        std::fs::read(tmp.path().join("web/static/a.js")).unwrap(),
+        want
+    );
+    // a small body that opens into a big one stops at size + 1
+    let (r, tmp) = apply_served(b"abc", zip(&want), 2);
+    assert!(r.unwrap_err().detail.contains("got 4/"));
+    assert!(nothing_left(&tmp));
+}
+
+#[test]
 fn patch_index_matches_prepare_py() {
     let p = patch_index(INDEX).unwrap();
     assert!(
         p.contains("connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost;")
     );
-    assert!(p.contains("<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/browser.js\"></script>"));
+    assert!(p.contains("<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/desktop-menu.js\"></script>\n<script src=\"static/browser.js\"></script>"));
     assert!(patch_index("<html></html>").is_err());
     // the same two stylesheets as prepare.py, in the same order
     let q = patch_index(&format!(
@@ -335,6 +361,8 @@ fn patch_index_matches_prepare_py() {
 mod apply;
 #[path = "update_order_tests.rs"]
 mod order_tests;
+#[path = "update_ready_tests.rs"]
+mod ready_tests;
 #[path = "update_stamp_tests.rs"]
 mod stamp_tests;
 #[path = "update_trial_tests.rs"]

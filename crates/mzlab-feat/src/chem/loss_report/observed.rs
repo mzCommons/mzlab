@@ -79,7 +79,11 @@ pub fn observed_report(
     candidate: Option<&Mol>,
 ) -> Option<String> {
     let (edge, scan) = measured(graph, tree, &first, 2)?;
-    if scan.parent.is_some()
+    // Scan indices are unique within the source, even across MS levels.
+    // A bad continuation must not erase a valid direct observation.
+    let mut contributors = std::collections::BTreeSet::new();
+    if !scan.scans.iter().all(|&i| contributors.insert(i))
+        || scan.parent.is_some()
         || !graph.radici.contains(&edge.from)
         || graph.ione.as_ref()?.formula != first.ion.precursor
     {
@@ -91,6 +95,7 @@ pub fn observed_report(
         // Require the actual path prefix, including activation and energy.
         (edge.isolamento
             && edge.to == child.from
+            && ms3.scans.iter().all(|&i| contributors.insert(i))
             && ms3.parent == Some(first.spectrum)
             && ms3.key.starts_with(&scan.key)
             && a.ion.adduct == first.ion.adduct)
@@ -107,7 +112,7 @@ pub fn observed_report(
 pub struct Source<'a> {
     pub graph: &'a Graph,
     pub tree: &'a Tree,
-    pub scans: &'a [mzlab_core::idxread::Scan],
+    pub scans: &'a [mzlab_core::msngraph::ScanFacts],
     pub sha256_idx: &'a str,
 }
 

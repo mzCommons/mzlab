@@ -330,12 +330,7 @@ impl State {
                     Some(Err(e)) => return text(format!("E{e}")),
                     Some(Ok(pl)) => pl,
                 };
-                let mut get = |k: u32| -> Result<Option<Tr>> {
-                    match eng.idx.get_mut(&k) {
-                        None => Ok(None),
-                        Some(r) => pl.fetch(k, r),
-                    }
-                };
+                let mut get = |k: u32| -> Result<Option<Tr>> { eng.idx.get_mut(&k).map_or(Ok(None), |r| pl.fetch(k, r)) };
                 let Some(reference) = get(pl.o.reference)? else { return text("") };
                 let mut files = Vec::new();
                 for &k in &pl.ks {
@@ -346,6 +341,7 @@ impl State {
                 }
                 text(pl.finish(&reference, &files))
             }
+            "flowpreview" => text(mzlab_core::flowpreview::route(&mut eng.idx, &q())?),
             "qaqc" => {
                 let pl = match mzlab_core::qaqc::plan(&q()) {
                     None => return text(""),
@@ -392,13 +388,13 @@ impl State {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine
                 let b = self.indexer()?;
-                let stopped = p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).fold(false, |a, n| b.cancel(n) | a);
+                let stopped = p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).fold(false, |a, n| { self.queue.cancel(Some(n)); b.cancel(n) | a });
                 if stopped { crate::job_signal::note_cancel(); }                            // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }
+            "lr_pepsearch" | "lr_pepsearch_at" | "lr_pepsearch_csv" | "lr_pepsearch_stop" | "lr_proteins" | "lr_proteins_csv" | "lr_proteins_file" => return self.pepsearch(op, p),      // the peptides of a FASTA file in a run, the proteins of several (`rpc_pepsearch.rs`): long, it does not hold the engine
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine
-            "lr_warm_claim" => return self.lr_warm_claim(p),
-            "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
+            "lr_warm_claim" => return self.lr_warm_claim(p), "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
             "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
             "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p), "mzpeak" => return self.write_mzpeak(p),

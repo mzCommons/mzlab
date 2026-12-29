@@ -1,7 +1,8 @@
 {
   "flow.traits.card.background": "Card of the step Identify before the run: the run also searches the known contaminants.",
   "flow.traits.card.halogen": "Card of the step Identify before the run: the run also searches the isotope patterns of chlorine and bromine.",
+  "flow.traits.series.both": "First choice of the list of repeating units: the two usual units.",
   "flow.traits.is": "Under the name of a signal: {name} = the contaminant of the list, confirmed by the blank or by other members of its family.",
   "flow.traits.maybe": "Under the name of a signal: only the mass fits {name}.",
-  "flow.traits.unit": "{unit} = the repeating unit, CH2 or CF2."
+  "flow.traits.unit": "{unit} = the repeating unit as a formula, for example CH2."
 }

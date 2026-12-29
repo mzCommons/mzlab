@@ -304,9 +304,3 @@ pub fn answer_notice(c: &mut Config, r: Option<NoticeAnswer>) {
         c.risposta = r;
     }
 }
-
-/// The setting «ask again»: the next opening asks.
-pub fn ask_again(c: &mut Config) {
-    c.risposta = None;
-    c.aperture = 0;
-}

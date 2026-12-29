@@ -2,6 +2,7 @@
 //! the error rate of spectra and peptides by target-decoy competition, and the probability of each modification site.
 //! The masses are those of `peptide`. Everything is in a fixed order and the scores are sums of integers: the same input gives the same bytes.
 
+mod asked;
 mod database;
 mod digest;
 mod fasta;
@@ -10,11 +11,16 @@ mod locate;
 mod masses;
 mod matching;
 mod place;
+pub mod route;
 mod settings;
+mod spectra;
+pub mod table;
 
+pub(crate) use asked::Asked;
 pub use database::{Database, Left};
 pub use digest::Enzyme;
 pub use fasta::{Fasta, Protein};
+pub(crate) use fdr::q_values;
 pub use fdr::{confidence, Confidence, PeptideRow};
 pub use locate::SiteChance;
 pub use matching::{Hit, Spectrum};
@@ -26,5 +32,7 @@ pub const MODEL: &str = "peptide-search/1";
 
 #[cfg(test)]
 mod digest_tests;
+#[cfg(test)]
+mod route_tests;
 #[cfg(test)]
 mod search_tests;

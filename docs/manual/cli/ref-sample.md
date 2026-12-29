@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json sample`. Every command also has `--jso
 
 ## `sample vars`
 
-File names as variables.
+Names as variables.
 
 ```
 mzlab-cli sample vars NAME...
@@ -22,7 +22,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 5 (selector not f
 
 ## `sample group`
 
-File names' group name.
+Name groups.
 
 ```
 mzlab-cli sample group NAME...
@@ -38,7 +38,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 5 (selector not f
 
 ## `sample table`
 
-Table of file names.
+Name table.
 
 ```
 mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample preview`
 
-Fields of names.
+Name fields.
 
 ```
 mzlab-cli sample preview (NAME... | --names FILE|-)
@@ -132,12 +132,12 @@ See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), `tp.di
 Sample pairs, roles.
 
 ```
-mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
+mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SAMPLES.json` | path | yes |
+| `S.json` | path | yes |
 | `FILE...` | path | no |
 
 | Flag | Type | Meaning |
@@ -175,7 +175,7 @@ See also: [`sample select`](#sample-select), `file convert`, `file method`.
 
 ## `sample select`
 
-Samples LIST picks.
+LIST picks.
 
 ```
 mzlab-cli sample select FILE [--sample LIST]
@@ -198,7 +198,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `sample design propose`
 
-Propose a design.
+Propose.
 
 ```
 mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]
@@ -219,15 +219,15 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `sample design validate`
 
-Check a design.
+Check.
 
 ```
-mzlab-cli sample design validate DESIGN.json [--samples S.json]
+mzlab-cli sample design validate D.json [--samples S.json]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `DESIGN.json` | path | yes |
+| `D.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -242,12 +242,12 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 Canonical bytes.
 
 ```
-mzlab-cli sample design canonical DESIGN.json [--out PATH]
+mzlab-cli sample design canonical D.json [--out PATH]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `DESIGN.json` | path | yes |
+| `D.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|

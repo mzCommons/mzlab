@@ -123,6 +123,8 @@ pub(crate) struct About {
     pub(crate) source: Vec<(String, String)>,
     /// (name in the file, value, does it name a person or a place).
     pub(crate) fields: Vec<(String, String, bool)>,
+    /// The file of the settings or of the list of the scans ends before its end (`SETTINGS_CUT`).
+    pub(crate) cut: bool,
 }
 
 /// One sample of the file.
@@ -388,7 +390,9 @@ impl Reader for Open {
                 .with_traces(self.run.layout.damaged_traces().saturating_sub(1)));
         }
         let all = s.scans.len() + s.lost;
-        Ok(Losses::of(all, all - s.short(), TRUNCATED).with_no_times(s.untimed()))
+        Ok(Losses::of(all, all - s.short(), TRUNCATED)
+            .with_settings_cut(s.about.cut)
+            .with_no_times(s.untimed()))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {

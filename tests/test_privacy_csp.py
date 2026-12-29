@@ -56,6 +56,15 @@ def test_assistant_host_with_old_wording_fails():
 def test_kept_assistant_section_matches_the_consent_text():
     page = PRIVACY.read_text(encoding="utf-8")
     assert "<!-- assistant-on:" in page and "## The assistant (only if you turn it on)" in page
-    consent = (ROOT / "mzlab" / "web" / "lang" / "en" / "more-feat-lst.js").read_text(encoding="utf-8")
+    consent = (ROOT / "mzlab" / "web" / "lang" / "en" / "assistant.js").read_text(encoding="utf-8")
     for words in ("relay on Cloudflare", "Anthropic", "does not train", "Raw files never leave your computer", "f1, f2"):
         assert words in consent and words in page, words
+
+
+def test_terms_of_the_assistant_match_the_switch():
+    terms = (ROOT / "docs" / "users" / "assistant-terms.md").read_text(encoding="utf-8")
+    index = (ROOT / "docs" / "users" / "README.md").read_text(encoding="utf-8")
+    on = any("assist" in h for hs in hosts().values() for h in hs)
+    assert ("not switched on yet" in terms) is not on and ("not switched on yet" in index) is not on
+    page = PRIVACY.read_text(encoding="utf-8")
+    assert "(assistant-terms.md)" in page and "18 or over" in terms and page.count("Federico Cristaudo") == 2

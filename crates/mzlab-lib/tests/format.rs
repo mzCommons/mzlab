@@ -209,6 +209,7 @@ fn spectra_without_peaks_after_cleaning_are_counted_not_stored() {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     });
     let (_, info) = build_in_memory(&set, BuildOpts::default()).unwrap();
     assert_eq!((info.n_spectra, info.emptied), (10, 1));

@@ -349,7 +349,7 @@ pub(super) fn drift() -> Step {
             wasm_ceiling_bytes: Some(FEAT_CEILING),
             native: true,
         },
-        errors: vec!["error.badView", "error.drift.tooFewQc", "error.drift.qcNotAtEnds"],
+        errors: vec!["error.badView", "error.drift.noOrder", "error.drift.tooFewQc", "error.drift.qcNotAtEnds"],
         ..Step::core(
             "table.drift",
             "Correct drift",

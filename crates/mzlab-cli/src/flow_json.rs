@@ -372,7 +372,7 @@ pub(crate) fn run_json(
 }
 
 /// One JSONL progress line of a job: `{"job":3,"of":9,"instance":…,"item":2,"status":"ok|cached|error","ms":12.4}`; `item` is the 1-based file of a
-/// per-file step, else null; a failed job adds `error_key`.
+/// per-file step, else null. `item_name` identifies the plan input even on cache hits. A failed job adds `error_key`.
 pub(crate) fn progress_jsonl(
     order: &[String],
     job: &Job,
@@ -392,9 +392,17 @@ pub(crate) fn progress_jsonl(
         .int(total as i64)
         .raw(",\"instance\":")
         .str(&job.instance.id)
+        .raw(",\"step\":")
+        .str(job.step.id)
         .raw(",\"item\":")
         .raw(&job.item.map_or("null".into(), |k| (k + 1).to_string()))
-        .raw(",\"status\":")
+        .raw(",\"item_name\":");
+    if let Some(name) = &job.item_name {
+        o.str(name);
+    } else {
+        o.raw("null");
+    }
+    o.raw(",\"status\":")
         .str(match (err, cached) {
             (Some(_), _) => "error",
             (None, true) => "cached",

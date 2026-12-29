@@ -77,6 +77,7 @@ fn precursor_searches_never_return_an_ei_entry() {
         rt: None,
         ri: ei.then_some(900.0),
         ei,
+        isolation: None,
     };
     let set = vec![mk(0.0, true, "ei"), mk(300.0, false, "lc")];
     let (b, _) = build_in_memory(&set, BuildOpts::default()).unwrap();

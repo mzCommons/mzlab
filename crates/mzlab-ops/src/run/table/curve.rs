@@ -8,6 +8,8 @@
 mod checks;
 #[path = "curve_ratio.rs"]
 pub(super) mod ratio;
+#[path = "curve_recovery.rs"]
+pub(super) mod recovery;
 
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
@@ -27,7 +29,7 @@ const LOD_K: f64 = 3.3;
 const LOQ_K: f64 = 10.0;
 const LOD_SN: f64 = 3.0;
 const LOQ_SN: f64 = 10.0;
-pub const ROLES: [&str; 4] = ["standard", "qc", "sample", "blank"];
+pub const ROLES: [&str; 5] = ["standard", "qc", "sample", "blank", "spike"];
 /// The header of the concentrations CSV.
 pub const CSV_HEAD: &str =
     "analyte,sample,role,level,signal,istd_signal,response,concentration,unit,accuracy_pct,note,state,sn,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\n";
@@ -41,6 +43,7 @@ static UNLISTED: Std = Std {
     role: "sample",
     dilution: 1.0,
     batch: String::new(),
+    unspiked: String::new(),
 };
 
 /// The nominal concentration of a sample in the unit of its line; a unit left empty is that of the line.
@@ -54,7 +57,9 @@ fn nominal(conc: f64, own: &str, unit: &str) -> Option<f64> {
 
 /// The nominal concentration of a standard, QC or blank in the unit of the line, when it is above zero.
 fn known(t: &Std, unit: &str) -> Option<f64> {
-    let conc = t.conc.filter(|c| *c > 0.0 && t.role != "sample")?;
+    let conc = t
+        .conc
+        .filter(|c| *c > 0.0 && !matches!(t.role, "sample" | "spike"))?;
     nominal(conc, &t.unit, unit)
 }
 
@@ -344,7 +349,7 @@ impl<'a> Run<'a> {
         for s in self.here() {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
         }
-        self.write_checks(o, (a, istd), (f, range, &points), first);
+        self.write_checks(o, (a, istd, &unit), (f, range, &points), first);
         o.raw("}");
         Ok(())
     }
@@ -399,7 +404,7 @@ impl<'a> Run<'a> {
             Ok(_) => "ok",
         };
         // a blank under the range or without a peak is what a blank should be
-        self.warn[1] |= note.ends_with("_range") && matches!(t.role, "qc" | "sample");
+        self.warn[1] |= note.ends_with("_range") && matches!(t.role, "qc" | "sample" | "spike");
         self.warn[2] |= matches!(note, "no_response" | "no_istd" | "no_root") && t.role != "blank";
         let conc = back.ok().map(|b| b * t.dilution);
         let acc = (back.ok().zip(known(t, unit))).map(|(b, n)| accuracy(b, n));
@@ -439,7 +444,8 @@ pub fn curve_text(
 ) -> Result<(String, String, Vec<String>)> {
     let mut set = settings(params)?;
     let (resp, skipped) = parse_responses(responses, (set.by_height, set.auto_area), set.states)?;
-    let (stds, missing) = standards_of(standards, &resp)?;
+    let (mut stds, missing) = standards_of(standards, &resp)?;
+    recovery::apply_spikes(&set, &mut stds)?;
     trim_excluded(params, &mut set, &resp, &stds);
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     for s in missing {

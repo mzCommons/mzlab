@@ -6,10 +6,10 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Feature vs reference.
+Vs reference.
 
 ```
-mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
+mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -22,7 +22,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | quantity |
-| `--factor` | string | ratio threshold |
+| `--factor` | string | min ratio |
 | `--pseudocount` | string | rule or number |
 | `--index` | list | .mzidx folder |
 | `--format` | json\|csv | format |
@@ -38,10 +38,10 @@ See also: `table.filter`, `tp.dig_lr`.
 
 ## `table pfas`
 
-PFAS evidence per ion.
+PFAS evidence.
 
 ```
-mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
+mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -63,10 +63,10 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, ions, XICs, MS1, MS2.
+Row, ions, XIC, MS1, MS2.
 
 ```
-mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -95,7 +95,7 @@ See also: [`table compare`](#table-compare), `spectrum get`, `file index`.
 
 ## `table slots`
 
-A feature's slots.
+Slots.
 
 ```
 mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]
@@ -122,7 +122,7 @@ See also: [`table row`](#table-row), `dad spectrum`, `features.ms2_link`, `tp.pi
 
 ## `table card`
 
-Feature HTML card.
+HTML card.
 
 ```
 mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json]
@@ -209,7 +209,7 @@ See also: `trace mobility`, `ion ccs`, [`table row`](#table-row).
 
 ## `table attrib`
 
-Attribution table.
+Attributions.
 
 ```
 mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
@@ -232,7 +232,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--hits` | path | library hits |
 | `--return` | path | SIRIUS or GNPS2 table |
 | `--from-sirius` | bool | ask the open SIRIUS |
-| `--name` | string | name; convert: file/sample |
+| `--name` | string | name or sample |
 | `--port` | int | local port |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
@@ -246,7 +246,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `table spectra`
 
-MS2 for GNPS2, SIRIUS.
+MS2 for GNPS2/SIRIUS.
 
 ```
 mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]
@@ -299,7 +299,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 Transformation products.
 
 ```
-mzlab-cli table products TABLE.mzfeat [--samples FILE.json]
+mzlab-cli table products TABLE.mzfeat [--samples S.json]
 ```
 
 | Argument | Kind | Required |
@@ -317,6 +317,34 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: `tp.link`, `tp.pillars`, `quant.kinetics`, [`table kinetics`](#table-kinetics).
 
+## `table evidence`
+
+Evidence of a row.
+
+```
+mzlab-cli table evidence TABLE.mzfeat [--rows IDS] [--shortlist]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--rows` | string | row ids |
+| `--shortlist` | bool | shortlist |
+| `--candidates` | path | add unvalidated |
+| `--formulas` | path | formula candidates of the rows (formulas/1, `formula.ms1` or `formula.ms2`); it can be repeated |
+| `--samples` | path | samples/1 file |
+| `--out` | path | output |
+| `--keep` | string | rows the shortlist never leaves out |
+
+Output: JSON, schema `row-evidence/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`table products`](#table-products), [`table row`](#table-row), `table.match`.
+
 ## `table qc`
 
 Quality control.
@@ -331,9 +359,12 @@ mzlab-cli table qc TABLE.mzfeat
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--samples` | path | samples/1 file |
-| `--view` | path | what to show |
-| `--out` | path | output |
+| `--samples` | path | a samples/1 document (`sample table`): types and injection order of the files; without it they are proposed from the file names (noted on stderr) |
+| `--view` | path | the output of `table.filter` (`flow run`), or a view spec: only the rows it keeps, with its normalisation |
+| `--out` | path | write there instead of the standard output |
+| `--series` | bool | a short summary file by file instead (series-qc/1), each measure beside its limit |
+| `--control` | string | with --series: the row of the internal standard; without it the one the view normalises on |
+| `--control-change` | string | with --series: the change of its area from the median that is flagged (default 0.5: outside 50 to 150 %) |
 
 Output: JSON, schema `qc/2`.
 
@@ -343,7 +374,7 @@ See also: `table.drift`, `peak qc`, `quant carryover`.
 
 ## `table kinetics`
 
-A feature over time.
+Feature over time.
 
 ```
 mzlab-cli table kinetics TABLE.mzfeat --id N
@@ -367,7 +398,7 @@ See also: [`table slots`](#table-slots), `quant.kinetics`.
 
 ## `table uv`
 
-A row's UV spectrum.
+Row UV spectrum.
 
 ```
 mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
@@ -397,7 +428,7 @@ See also: [`table slots`](#table-slots), `dad spectrum`, `dad delay`, [`table ca
 Polarity pairs.
 
 ```
-mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]
+mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -418,10 +449,10 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 
 ## `table polpair`
 
-Same mass in ESI+/ESI-.
+ESI+/ESI- pairs.
 
 ```
-mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...]
+mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -442,7 +473,7 @@ See also: [`table pair`](#table-pair), [`table row`](#table-row).
 
 ## `table diff`
 
-Two tables, row by row.
+Two tables by row.
 
 ```
 mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]

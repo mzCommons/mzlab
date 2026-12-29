@@ -10,7 +10,7 @@ use crate::mzmlwrite::{Header, MzmlWriter, Options};
 use crate::readers::{ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
 
 /// The header of a time-of-flight instrument.
-fn tof() -> Header {
+pub(super) fn tof() -> Header {
     Header {
         components: vec![(
             "analyzer".into(),

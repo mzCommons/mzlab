@@ -34,3 +34,21 @@ pub fn flow_methods_tables(
     mzlab_feat::methods::sheets::methods_tables(run, samples, registry, products)
         .map_err(crate::js_err)
 }
+
+/// What a methods text of `run` may state (Markdown), the text of `flow report --facts`; `samples` is empty when the plan has none.
+#[wasm_bindgen]
+pub fn flow_methods_facts(run: &[u8], samples: &[u8]) -> std::result::Result<String, JsValue> {
+    let samples = (!samples.is_empty()).then_some(samples);
+    mzlab_feat::methods::check::facts(run, samples).map_err(crate::js_err)
+}
+
+/// The `methods-check/1` of the methods text `written` against `run`, the text of `flow report --check`.
+#[wasm_bindgen]
+pub fn flow_methods_check(
+    run: &[u8],
+    samples: &[u8],
+    written: &str,
+) -> std::result::Result<String, JsValue> {
+    let samples = (!samples.is_empty()).then_some(samples);
+    mzlab_feat::methods::check::check(run, samples, written).map_err(crate::js_err)
+}

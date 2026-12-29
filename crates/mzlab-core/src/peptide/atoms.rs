@@ -83,7 +83,8 @@ impl Atoms {
     }
 
     /// The counts a molecule can have: an isotope written with a negative count (`[12C-2]`) is taken from its element, then every element of
-    /// `isotopes` becomes that isotope; the isotopes already written stay. An element below zero is an error.
+    /// `isotopes` becomes that isotope; the isotopes already written stay. An element below zero is an error, unless a mass written as a number is large
+    /// enough to hold what is missing (the CO an a ion loses from `X[+99.5]`).
     pub(super) fn settle(mut self, isotopes: &[String]) -> Result<Self> {
         let taken: Vec<(String, i64)> = self
             .counts
@@ -101,9 +102,16 @@ impl Atoms {
             }
         }
         self.counts.retain(|_, n| *n != 0);
-        match self.counts.iter().find(|(_, n)| **n < 0) {
-            Some((el, _)) => Err(Error::new("err.peptide.negative").with("element", el)),
-            None => Ok(self),
+        let mut missing = self.counts.iter().filter(|(_, n)| **n < 0);
+        let owed: f64 = missing
+            .clone()
+            .map(|(el, n)| mono(el).unwrap_or(0.0) * -*n as f64)
+            .sum();
+        match missing.next() {
+            Some((el, _)) if owed > self.gap => {
+                Err(Error::new("err.peptide.negative").with("element", el))
+            }
+            _ => Ok(self),
         }
     }
 

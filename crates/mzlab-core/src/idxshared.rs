@@ -4,6 +4,9 @@
 
 use std::sync::Arc;
 
+mod narrow;
+use narrow::Narrow;
+
 use crate::error::{Error, Result};
 use crate::idxcheck::sum;
 use crate::idxread::{index_bytes, Index, ReadAt, Section, BLOCK};
@@ -46,6 +49,8 @@ struct Block {
 pub(crate) struct All {
     sections: Vec<Arc<Shared>>,
     kept: Vec<Block>,
+    /// The arrays stored in 32 bits (`narrow`).
+    pub(crate) narrow: Arc<[Narrow]>,
 }
 
 impl All {
@@ -54,7 +59,13 @@ impl All {
         All {
             sections: self.sections.clone(),
             kept: Vec::new(),
+            narrow: self.narrow.clone(),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn count(&self) -> usize {
+        self.sections.len()
     }
 }
 
@@ -121,7 +132,7 @@ impl<R: ReadAt> Index<R> {
         if (MADE..end).contains(&off) {
             return self.shared.made(&mut self.r, off, buf);
         }
-        index_bytes(&mut self.r, off, buf)
+        narrow::read(&mut self.r, &self.shared.narrow, off, buf)
     }
 
     /// How the section `si` shares the peaks of a table, if it does.
@@ -133,8 +144,9 @@ impl<R: ReadAt> Index<R> {
 
     /// Reads which sections share their peaks (`shared` of the meta), for an index just opened.
     pub(crate) fn find_shared(&mut self, meta: &Value, size: u64) -> Result<()> {
-        let mut start = MADE;
-        let mut found = Vec::new();
+        // the narrowed arrays (`find_narrow`, before this) stay: a shared section reads them from its table
+        self.shared.sections.clear();
+        self.shared.kept.clear();
         for (si, s) in meta
             .get("sections")
             .ok_or_else(bad)?
@@ -151,18 +163,25 @@ impl<R: ReadAt> Index<R> {
             if table.f4 != own.f4 || table.off[7] >= MADE || at.saturating_add(blocks * 8) > size {
                 return Err(bad());
             }
-            let mut counts = vec![0; blocks as usize * 8];
-            index_bytes(&mut self.r, at, &mut counts)?;
-            sum(&[n("crc32").unwrap_or(f64::NAN)], 0, 0, &counts)?;
-            let ids = (self.read_bytes(t, 2)?, self.read_bytes(si, 2)?);
-            let (table, own) = (&self.sections[t], &self.sections[si]);
-            let one = Shared::new(t, table, own, &counts, (&ids.0, &ids.1), start);
-            let one = one.ok_or_else(bad)?;
-            start = one.at[3];
-            self.sections[si].off[7..].copy_from_slice(&one.at[..3]);
-            found.push(Arc::new(one));
+            let crc = n("crc32").unwrap_or(f64::NAN);
+            self.share((si, t, at), crc)?;
         }
-        self.shared.sections = found;
+        Ok(())
+    }
+
+    /// Makes the section `si` take its peaks from the table of `t`; its counts are at `at`, with the sum `crc` (NaN: none). Sections in turn.
+    pub(crate) fn share(&mut self, (si, t, at): (usize, usize, u64), crc: f64) -> Result<()> {
+        let blocks = self.sections[t].n_peaks.div_ceil(BLOCK);
+        let mut counts = vec![0; blocks as usize * 8];
+        index_bytes(&mut self.r, at, &mut counts)?;
+        sum(&[crc], 0, 0, &counts)?;
+        let ids = (self.read_bytes(t, 2)?, self.read_bytes(si, 2)?);
+        let (table, own) = (&self.sections[t], &self.sections[si]);
+        let start = self.shared.sections.last().map_or(MADE, |s| s.at[3]);
+        let one = Shared::new(t, table, own, &counts, (&ids.0, &ids.1), start);
+        let one = one.ok_or_else(bad)?;
+        self.sections[si].off[7..].copy_from_slice(&one.at[..3]);
+        self.shared.sections.push(Arc::new(one));
         Ok(())
     }
 }
@@ -189,6 +208,7 @@ impl All {
             let n = ((s.before[k + 1] - peak) as usize).min(rest.len() / w);
             let (now, later) = rest.split_at_mut(n * w);
             (rest, peak) = (later, peak + n as u64);
+            let narrow = self.narrow.clone();
             let b = self.block(r, s, (i, k))?;
             if array == 2 {
                 now.copy_from_slice(b.pos[skip..skip + n].as_flattened());
@@ -199,7 +219,7 @@ impl All {
             let first = peaks[0] as usize;
             work.resize((peaks[n - 1] as usize + 1 - first) * w, 0);
             let at = s.real[array] + (k as u64 * BLOCK + first as u64) * w as u64;
-            index_bytes(r, at, &mut work)?;
+            narrow::read(r, &narrow, at, &mut work)?;
             if w == 4 {
                 pick::<4>(now, &work, peaks);
             } else {

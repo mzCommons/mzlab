@@ -3,7 +3,7 @@ the MS2 transition select (a swatch strip beside it and a square on each option)
 a swatch has the colour and line width of its trace, read from the one `p._look` (or the one line function of dad-mrm.js) the drawing uses, hollow and dimmed while the trace is off, and
 hover or focus of a swatch fades the other traces; the first (tallest) row of the chromatogram hover tooltip is tinted in its trace colour. Needs the site (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_trace_key_panels.py"""
 # covers: tests_e2e/trace_tip.py, mzlab/web/grafici.js, mzlab/web/pannelli.js, mzlab/web/dad-mrm.js, mzlab/web/sim-ui.js, mzlab/web/canali.css, tools/wiff_dad_mrm.py
-import subprocess, sys, os, tempfile
+import re, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -200,7 +200,13 @@ try:
             pg3.evaluate("(() => { const p = %s; p.overlay = null; draw(p); })()" % MR); frames(pg3, 4)
             # one file, one trace on the selected panel: the reading is in the panel bar and the box stays hidden (grafici.js putHover); on a panel that is not the selected one the box stays
             n = pg3.evaluate("(() => { const o = E.panels.find(q => q !== %s && q.el); if (o) setActive(o); return !!o; })()" % MR); assert n, "a second panel to select"
-            top_row(pg3, MR, "MRM")
+            pg3.evaluate("%s.cv.scrollIntoView({ block: 'center' })" % MR); frames(pg3, 2)
+            x, y = pg3.evaluate("(() => { const p = %s, q = p.cv.getBoundingClientRect(), a = p._a; return [q.left + a.X((a.x0 + a.x1) / 2), q.top + a.H / 2]; })()" % MR)
+            pg3.mouse.move(x - 9, y); pg3.mouse.move(x, y); wait_for_js(pg3, "!%s.tip.hidden" % MR, timeout=10000)
+            t = pg3.evaluate("%s.tip.innerText.trim()" % MR); need(re.fullmatch(r"\d+\.\d\d min", t), "one file, one trace: the box holds the time alone, not %r" % t)
+            # five files ticked: the box names them, the tallest first
+            pg4.set_viewport_size({"width": 1400, "height": 1000}); pg4.evaluate("(() => { const p = %s; p.overlay = null; draw(p); })()" % M4); frames(pg4, 4)
+            top_row(pg4, M4, "MRM")
         step("MRM hover tooltip: the tallest series row is highlighted, no trace changes width, tint and text are readable", mrm_tip)
         step("no page error", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
     r.close()

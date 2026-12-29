@@ -343,7 +343,7 @@ fn series_of_a_repeating_unit_and_the_kendrick_numbers() {
     assert_eq!(args2.get("unit").and_then(Value::str), Some("CH2"));
     assert!((args2.get("mz").and_then(Value::f64).unwrap() - 300.25).abs() < 1e-6);
     // the engine of the Statistics panel gives the same numbers
-    let u = crate::kendrick::unit_by_id("CF2");
+    let u = crate::kendrick::units()[0].clone();
     let (km, _, d) = crate::kendrick::kendrick(412.9664, &u);
     assert_eq!(
         (fixed(km, 4), fixed(d, 4)),

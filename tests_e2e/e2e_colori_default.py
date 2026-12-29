@@ -18,7 +18,7 @@ try:
         def same_for_every_tint():       # the tint colours the interface only: the colours of the files are the same for all of them
             pg.evaluate("UIP.palAuto = true; paintFiles()")
             want = pg.evaluate("PALS.file.cat.slice(0, 2)")
-            for tone in ("day", "paper", "sage", "lavender", "slate", "graphite", "sky"):
+            for tone in ("day", "paper", "sage", "lavender", "slate", "graphite"):
                 got = pg.evaluate("t => { UIP.tone = t; uipApply(); paintFiles(); return [E.files.map(f => f.color), UIP.pal, UIP.palAuto]; }", tone)
                 assert got[1] == "file" and got[2] is True and got[0] == want, (tone, got, want)
         step("the file colours are the same for every tint", same_for_every_tint)

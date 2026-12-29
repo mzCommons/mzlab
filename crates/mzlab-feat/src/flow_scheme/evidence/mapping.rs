@@ -26,10 +26,16 @@ fn atoms(v: &Value, size: usize) -> Option<Vec<usize>> {
     (!seen.is_empty()).then(|| seen.into_iter().collect())
 }
 
+// A rounded or fractional observation count cannot justify an overlay.
+fn positive_count(value: &Value) -> Option<bool> {
+    let count = value.f64()?;
+    Some(count >= 1.0 && count.fract() == 0.0)
+}
+
 fn mapping(doc: &Value) -> Option<(&str, Vec<usize>)> {
     let site = doc.get("site")?;
     let kind = site.get("confidence")?.str()?;
-    if !matches!(kind, "site" | "region") || site.get("informative")?.f64()? < 1.0 {
+    if !matches!(kind, "site" | "region") || !positive_count(site.get("informative")?)? {
         return None;
     }
     // Older rows have no graph bound. Keep their evidence but omit the overlay.
@@ -50,8 +56,14 @@ fn mapping(doc: &Value) -> Option<(&str, Vec<usize>)> {
         None
     };
     let mut supported = None;
+    let mut classified = std::collections::BTreeSet::new();
     for class in site.get("classes")?.arr() {
         let indices = atoms(class, size)?;
+        // Symmetry classes partition the candidate atoms. Check excluded
+        // classes too, before discarding them, regardless of input order.
+        if indices.iter().any(|&i| !classified.insert(i)) {
+            return None;
+        }
         let status = class.get("status")?.str()?;
         if status == "excluded" {
             continue;
@@ -67,7 +79,7 @@ fn mapping(doc: &Value) -> Option<(&str, Vec<usize>)> {
         }
         match status {
             "supported"
-                if class.get("n_support")?.f64()? >= 1.0
+                if positive_count(class.get("n_support")?)?
                     && class.get("n_against")?.f64()? == 0.0 =>
             {
                 supported = Some(indices)

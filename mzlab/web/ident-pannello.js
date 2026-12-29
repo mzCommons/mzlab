@@ -13,6 +13,7 @@ import { assignHtml, wireAssign, isAssigned } from "./ident-assign.js";
 import { featureSpectrum } from "./ident-campagna.js";
 import { flagsRequest, flagsHtml } from "./ident-flags.js";
 import { mountTrend } from "./ident-trend.js";
+import { measuredText } from "./libreria-misurato.js";
 import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 import { EI_FRAG, eiQuery, eiFields, eiHeads, eiHint, eiLine, hasEi, riFor, riOf, riRow, wireRi } from "./ident-ei.js";
 
@@ -77,7 +78,7 @@ function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} 
     for (const s of c.spectra) {
       const pairs = /** @type {number[][]} */ (s.pairs.map((/** @type {any} */ p) => [at(qm, p.query_mz), at(s.library_mz, p.library_mz), p.kind === "shifted" ? 1 : 0, p.frag_df ?? null]).filter((/** @type {number[]} */ p) => p[0] >= 0 && p[1] >= 0));
       g.push(none.results.push({ name: s.name || c.name, ik: s.inchikey, ik14: c.inchikey14, formula: c.formula, smiles: s.smiles, scope: s.evidence_scope, type: s.adduct, libId: none.ids[s.library], lib: doc.libraries[s.library]?.name || "", inst: s.instrument, ce: s.ce, accession: s.accession,
-        ent: s.entropy, cos: s.cosine, ...(q.ei ? { score: s.score, rev: s.reverse, ri: s.ri } : {}), shared: s.matched, dm: s.delta_mz, df: s.delta_formula || "", dprec: q.ei || !(q.prec > 0) ? null : unit === "ppm" ? s.delta_ppm : s.delta_mz, nlib: s.library_mz.length, explained: s.explained, entDn: s.entropy_denoised, version: doc.libraries[s.library]?.version, license: s.licence, zq: s.query_charge, zl: s.library_charge, zoff: s.charge_check === "mismatch", prec: s.library_prec, pairs, spec: s.specific ?? null, mz: s.library_mz, it: s.library_it, env: c.envelope, cont: c.contaminant, drt: s.drt, hint: doc.libraries[s.library]?.rt_hint }) - 1);
+        ent: s.entropy, cos: s.cosine, measured: s.measured && { ent: s.measured.entropy, cos: s.measured.cosine }, ...(q.ei ? { score: s.score, rev: s.reverse, ri: s.ri } : {}), shared: s.matched, dm: s.delta_mz, df: s.delta_formula || "", dprec: q.ei || !(q.prec > 0) ? null : unit === "ppm" ? s.delta_ppm : s.delta_mz, nlib: s.library_mz.length, explained: s.explained, entDn: s.entropy_denoised, version: doc.libraries[s.library]?.version, license: s.licence, zq: s.query_charge, zl: s.library_charge, zoff: s.charge_check === "mismatch", prec: s.library_prec, pairs, spec: s.specific ?? null, mz: s.library_mz, it: s.library_it, env: c.envelope, cont: c.contaminant, drt: s.drt, hint: doc.libraries[s.library]?.rt_hint }) - 1);
     }
     none.groups.push(g);
   }
@@ -157,7 +158,7 @@ function tableOf(/** @type {any[]} */ installed, /** @type {any} */ res, /** @ty
   const groups = res.groups.slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
-    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${raw(head && cmpable(keyOf(r)) ? h`<input type="checkbox" data-cmp="${keyOf(r)}" ${raw(cmpChecked(keyOf(r)) ? "checked" : "")} ${raw(cmpFull(keyOf(r)) ? "disabled" : "")} aria-label="${I18N.t("bn.idn.cmpPick", { name: bare(r.name) })}" title="${I18N.t("bn.idn.cmpPickTip")}"> ` : "")}${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub" title="${source(r)?.file || r.lib || ""}">${[head ? sub(r, g) : subOf(r), an || r.dprec == null ? "" : `Δ ${dp(r.dprec)} ${unit}`, r.zoff ? I18N.t("lw.charge.different", { file: r.zq, library: r.zl }) : "", res.ei ? riOf(r) : rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${(res.ei ? r.score : r.ent).toFixed(2)}</td><td class="num">${(res.ei ? r.rev : r.cos).toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
+    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${raw(head && cmpable(keyOf(r)) ? h`<input type="checkbox" data-cmp="${keyOf(r)}" ${raw(cmpChecked(keyOf(r)) ? "checked" : "")} ${raw(cmpFull(keyOf(r)) ? "disabled" : "")} aria-label="${I18N.t("bn.idn.cmpPick", { name: bare(r.name) })}" title="${I18N.t("bn.idn.cmpPickTip")}"> ` : "")}${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub" title="${source(r)?.file || r.lib || ""}">${[head ? sub(r, g) : subOf(r), an || r.dprec == null ? "" : `Δ ${dp(r.dprec)} ${unit}`, r.zoff ? I18N.t("lw.charge.different", { file: r.zq, library: r.zl }) : "", res.ei ? riOf(r) : rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num" title="${measuredText(r)}">${(res.ei ? r.score : r.ent).toFixed(2)}</td><td class="num" title="${measuredText(r)}">${(res.ei ? r.rev : r.cos).toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
   return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}${raw(res.ei ? eiHeads() : h`<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th>`)}<th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div>${raw(flagsHtml(res.flags, bare(res.results[res.groups[0] ? res.groups[0][0] : 0]?.name || "")))}<div class="sm muted" id="idn-mirh" title="${source(res.results[S.pick])?.file || ""}">${mirHead({ ...res.results[S.pick], lib: title(res.results[S.pick]) }, an)}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss, !res.ei))}<div class="sm muted" id="idn-env"></div><div class="sm idn-cmp" id="idn-cmp"></div><div class="sm idn-mute" id="idn-mute"></div>${raw(assignHtml(res, S.pick, camp))}`;
 }
@@ -255,6 +256,16 @@ function wireRows(/** @type {HTMLElement} */ b, /** @type {() => void} */ draw) 
   });
 }
 
+function libraryTrigger(/** @type {HTMLElement} */ b) {
+  const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
+  const setPop = (/** @type {boolean} */ o) => { S.pop = o; if (!o) S.cat = false; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
+  add.onclick = e => {
+    setPop(pop.hidden);
+    if (!pop.hidden && !e.detail) pop.querySelector("button")?.focus();
+  };
+  return setPop;
+}
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale, /** @type {any} */ camp = null) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
   const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? (sp._q || searched(LIBS.queryOf(sp))) : await eiQuery(sp, LIBS); if (stale()) return; fileChrom(q); if (q && q.ei) riFor(keyOfQ(q));
@@ -275,12 +286,9 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
       <div id="idn-res" aria-busy="${S.busy}">${raw(skippedHtml(S.res))}${raw(tableOf(libs, S.res, prof.unit, camp))}</div></div>`;
     b.querySelectorAll("input[data-id]").forEach(c => { const i = /** @type {HTMLInputElement} */ (c); i.onchange = () => { S.ticks.set(String(i.dataset.id), i.checked); draw(); }; }); wireRi(b, () => (S.res || S.busy ? run(false) : draw())); const ch = /** @type {HTMLInputElement | null} */ (b.querySelector("#idn-chrom")); if (ch) ch.onchange = () => { S.chrom = ch.value.trim(); S.res || S.busy ? run(false) : draw(); };
     const ig = b.querySelector("#idn-ign"); if (ig) ig.addEventListener("click", () => { S.open = !S.open; draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector("#idn-ign")); if (nb) nb.focus(); });
-    const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); }); wireModes(b, LIBS, q, draw, run);
+    /** @type {HTMLElement} */ (b.querySelector("#idn-pur-slot")).onclick = e => { const x = /** @type {HTMLElement} */ (e.target).closest("[data-better]"); if (x && sp) /** @type {any} */ (window).DDA.selectMs2(sp, Number(/** @type {HTMLElement} */ (x).dataset.better), { zoom: false }); }; const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); }); wireModes(b, LIBS, q, draw, run);
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
-    const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
-    const setPop = (/** @type {boolean} */ o) => { S.pop = o; if (!o) S.cat = false; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
-    add.onclick = () => setPop(pop.hidden);
-    pop.onkeydown = e => { if (e.key === "Escape" && !pop.hidden && !(/** @type {HTMLElement} */ (e.target)).closest(".cat-box")) { setPop(false); add.focus(); e.stopPropagation(); } };
+    const setPop = libraryTrigger(b);
     const fin = /** @type {HTMLInputElement} */ (b.querySelector("#idn-fin")), din = /** @type {HTMLInputElement} */ (b.querySelector("#idn-din"));
     /** @type {HTMLElement} */ (b.querySelector("#idn-file")).onclick = () => { setPop(false); fin.click(); }; /** @type {HTMLElement} */ (b.querySelector("#idn-dir")).onclick = () => { setPop(false); din.click(); };
     fin.onchange = () => { load([...(fin.files || [])]); fin.value = ""; }; din.onchange = () => { load([...(din.files || [])]); din.value = ""; };

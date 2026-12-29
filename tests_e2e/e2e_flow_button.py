@@ -8,13 +8,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
-from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_files import check_cancelled_reading, check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -77,7 +78,7 @@ export function field(host, {texts, onPick}){
  const label=document.createElement("label"), input=document.createElement("input");
  label.append(texts.label, input);
  host.append(label);
- window.pickMolecule=onPick;
+ label.pick=onPick; window.pickMolecule=r=>[...document.querySelectorAll('.flow-molecule label')].find(l=>l.pick).pick(r);      // the box in the page: one of a settings window closed meanwhile may come later
  return {input};
 }
 """
@@ -212,12 +213,12 @@ def check_molecule(pg, modal):
     field.fill("Twin")
     field.press("Tab")
     said.get_by_role("button", name="Twin, C7H8O").click()
-    expect(said).to_contain_text("Twin, C7H8OSearched from")
+    expect(said).to_contain_text("TwinC7H8O[M+H]+")
     assert said.locator("sub").all_inner_texts()[:2] == ["7", "8"], "the numbers of a formula are subscripts"
     assert pg.evaluate("window.asked.tp.candidates.map(c => c.id)") == ["3"]
     field.fill("Testamol")
     field.press("Enter")
-    expect(said).to_contain_text("Searched from m/z 123.4568, [M+H]+")
+    expect(said).to_contain_text("TestamolC5H9NO2[M+H]+")
     expect(card).to_contain_text("Testamol")
     assert pg.evaluate("window.asked.tp") == {"query": "Testamol", "adduct": "", "confirmed": False, "candidates": [
         {"id": "1", "name": "Testamol", "formula": "C5H9NO2", "smiles": "C", "synonyms": ["Testamol"]}]}
@@ -232,11 +233,7 @@ def check_molecule(pg, modal):
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
     assert pg.evaluate("window.asked.tp.confirmed")
-    # The set of reactions: the default is not sent (a run without a choice is the run of before), the other one goes in the request.
-    modal.get_by_label("Metabolism, phase I and II").check()
-    pg.wait_for_function("window.asked.tp.profile === 'metabolism_I_II'")
-    modal.get_by_label("Photocatalysis (default)").check()
-    pg.wait_for_function("!('profile' in window.asked.tp)")
+    check_reactions(pg, modal)
     modal.get_by_text("Reset", exact=True).click()
     expect(field).to_have_value("")
     expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
@@ -249,13 +246,13 @@ def check_molecule(pg, modal):
     expect(said).to_contain_text("Products are predicted from a formula")
     assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
-    expect(said).to_contain_text("Twin, C6H6O")
+    expect(said).to_contain_text("TwinC6H6O")
     # A file more or less is no new answer: the molecule stays.
     for use in ("false", "true"):
         pg.evaluate("ST.files[1].use = " + use + "; window.asked = null; document.dispatchEvent(new Event('change'))")
         pg.wait_for_function("window.asked?.tp")
         expect(field).to_have_value("Twin")
-        expect(said).to_contain_text("Twin, C6H6O")
+        expect(said).to_contain_text("TwinC6H6O")
     modal.get_by_text("Reset", exact=True).click()
     expect(card).not_to_contain_text("Twin")
 
@@ -378,8 +375,10 @@ def check_run(pg, page, modal, start, desktop):
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
-    expect(steps.nth(1)).to_have_text("Find signalsRunning…")      # what the bar says is not said twice
+    expect(steps.nth(1)).to_have_text("Find signals2,400 signals")      # the count so far; what the bar says is not said twice
     expect(steps.nth(2)).to_contain_text("Not in this plan")
+    expect(steps.first.locator("i")).to_be_visible()      # a strip on every card of the plan, full once the step is done
+    expect(steps.nth(2).locator("i")).to_be_hidden()
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
@@ -387,15 +386,13 @@ def check_run(pg, page, modal, start, desktop):
     expect(running.locator("output")).to_have_text("20 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)
-    pg.evaluate("setView('data')")
-    pg.evaluate("window.finish()")
+    pg.evaluate("setView('data'); window.finish()")
     expect(running).to_contain_text("Flow has finished")
     expect(page).to_be_hidden()
     running.get_by_role("button", name="Show the results").click()
     expect(running).to_have_count(0)
     expect(pg.locator("#flow-review-title")).to_be_focused()
-    # Going to Data and back keeps the results.
-    pg.evaluate("setView('data')")
+    pg.evaluate("setView('data')")  # Going to Data and back keeps the results.
     pg.locator("#flow-start").click()
     check_results(modal)
     check_kept(pg, modal)
@@ -406,13 +403,15 @@ def check_run(pg, page, modal, start, desktop):
     expect(pg.locator("#flow-review-title")).to_be_focused()
     modal.get_by_text("All (101)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_text("Show more", exact=True).press("Enter")
+    expect(modal.locator("tbody tr")).to_have_count(101)
+    expect(modal.locator('tr[data-uid="uid100"] button').first).to_be_focused()
     assert pg.evaluate("window.tableRead").endswith("demo")
     # At unit resolution m/z has one decimal; a transition shows Q1 and Q3.
     assert [numbers(modal, i)[0] for i in (1, 2)] == ["101.1", "102.1 → 50.1"]
     modal.get_by_role("button", name="New run").click()
     expect(start).to_be_visible()
-    # With a molecule the table is the one of tp.link: the same rows with their role.
-    study(modal)
+    study(modal)  # With a molecule the table shows the tp.link rows with their role.
     start.click()
     expect(tab(modal, "Identify")).to_contain_text("1 product")
     assert pg.evaluate("window.tableRead") == "one/run/tpl.mzfeat"
@@ -441,7 +440,7 @@ def check(browser, desktop, flag, width, height):
     <script>window.{engine}=true;window.E={{files:[]}};window.nice=(a,b)=>[a,b];</script>
     <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
     window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>
-    <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
+    <script src="/flow-button.js?labels"></script><script src="/kmd-calc.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):
         name = route.request.url.split("?")[0].split("/")[-1]
@@ -484,6 +483,7 @@ def check(browser, desktop, flag, width, height):
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
     boxes, files = check_files(pg, modal, none, trigger)
+    check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()
     check_molecule(pg, modal)
@@ -497,7 +497,8 @@ def check(browser, desktop, flag, width, height):
     }""")
     expect(boxes).to_have_count(1)
     start = modal.get_by_role("button", name="Start")
-    files.click()
+    if not boxes.is_visible():
+        files.click()
     boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()

@@ -19,7 +19,7 @@ use crate::policy::{decide, Counters, Decision, Level, Profile};
 use crate::provider::{request, Provider};
 use crate::router::Route;
 use crate::text::quoted;
-use crate::tools::{value, Class, Tool};
+use crate::tools::{args_problem, value, Class, Tool};
 
 /// The system text, English, versioned by its SHA-256 in the log: the file `assist-roles-1.json` names as `orchestrator.prompt`.
 pub const SYSTEM: &str = include_str!("../data/assist/01_sistema.md");
@@ -379,7 +379,20 @@ fn dispatch(s: &mut State, c: Call, out: &mut Vec<Output>) {
             reject(s, &c, key);
             fail(s, out, key);
         }
-        Decision::Deny { key } => reject(s, &c, key),
+        Decision::Deny { key } => {
+            // the schema the model got is the short one: it reads here what the whole one refused
+            let why = args_problem(&tool.input_schema, &c.args).unwrap_or_default();
+            let text = format!(
+                "{{\"error_key\":{},\"problem\":{}}}",
+                quoted(key),
+                quoted(&why)
+            );
+            if why.is_empty() {
+                reject(s, &c, key);
+            } else {
+                answer(s, &c, false, text);
+            }
+        }
     }
 }
 
@@ -421,6 +434,11 @@ fn result(s: &mut State, id: &str, ok: bool, content: Value, out: &mut Vec<Outpu
         return;
     }
     let call = s.waiting.take();
+    // «Apply» of a proposed plan is the yes of this request
+    let applied = matches!(content.get("applied"), Some(Value::Bool(true)));
+    if ok && applied && call.as_ref().is_some_and(|c| c.name == "flow_propose_plan") {
+        s.counters.agreed = true;
+    }
     let content = hidden(s, content);
     s.results.push(Part::ToolResult {
         id: id.to_string(),
@@ -455,7 +473,10 @@ fn confirm(s: &mut State, id: &str, yes: bool, out: &mut Vec<Output>) {
     );
     let tool = s.tools.iter().find(|t| t.name == c.name).cloned();
     match (yes, tool) {
-        (true, Some(t)) => run_call(s, c, &t, out),
+        (true, Some(t)) => {
+            s.counters.agreed = true;
+            run_call(s, c, &t, out)
+        }
         _ => reject(s, &c, "err.llm.tool.declined"),
     }
     advance(s, out);

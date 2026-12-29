@@ -110,12 +110,12 @@ try:
                 other = names.index(name.replace(" all", " half")); picks.nth(other).click()   # the same spectrum with half of its peaks
                 expect(card.locator("h4")).to_have_text(names[other])
                 expect(card.locator('[role="img"] svg')).to_be_visible()
-                card.get_by_role("button", name="Inspect library match").click()
+                card.get_by_role("button", name="Inspect match").click()
                 expect(pg.locator("#lw-detail h4")).to_have_text(names[other], timeout=15000)
                 expect(pg.locator("#lw-mol svg")).to_be_visible()
                 pg.locator("#lw-x").click()
                 if k == 0:
-                    inspect = card.get_by_role("button", name="Inspect library match")
+                    inspect = card.get_by_role("button", name="Inspect match")
                     dialog = pg.locator("#libwhat")
                     for width, height in ((1440, 900), (768, 1024), (390, 844)):
                         pg.set_viewport_size({"width": width, "height": height})

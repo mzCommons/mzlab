@@ -1,6 +1,6 @@
 # `mzlab-cli mcp`: mzLab as MCP tools for Claude Desktop and other clients
 
-A stdio server inside the CLI binary, for assistants that have no shell. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root. The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit). The desktop app has it: its program is also the CLI (`mzlab cli ...`).
+A stdio server inside the CLI binary, for assistants that have no shell. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root (`--connect`, below, is the exception). The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit). The desktop app has it: its program is also the CLI (`mzlab cli ...`).
 
 **Rule.** Each function of the site or app behaves the same in the CLI (`--json`) and in MCP. The tools come from the CLI catalog, so a function with no CLI command is incomplete for MCP too. Declared exceptions: `--root` and `--share` (set at start), vendor files that `read_output` cannot read, `--events`.
 
@@ -14,6 +14,14 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 
 `mzlab-cli mcp --config desktop|code --root FOLDER [--share ...] [--json]` prints that block, or the `claude mcp add` line of Claude Code, with the path of the running program (`mcp-config/1` with `--json`); it starts nothing. `--share` and `--root` are set here only; no tool changes them. `mzlab-cli mcp --list-tools --json` prints the tools without starting a server.
 
+## Register it in an AI app (`--apps`, `--connect`, `--disconnect`)
+- `mcp --apps [--json]` lists the AI apps (`mcp-apps/1`); `mcp --connect claude|codex|lmstudio --root FOLDER [--share ...] [--peaks] [--dry-run] [--json]` registers this program, `mcp --disconnect codex|lmstudio` takes it out (`mcp-connect/1`). Command line and app only, never a tool: these are the only commands of `mcp` that write outside the root.
+- `codex`: `~/.codex/config.toml`, one file for the ChatGPT desktop app, the Codex CLI and its editor extension. `lmstudio`: `~/.lmstudio/mcp.json`. Only the `mzlab` entry changes; the file as it was is kept once in `FILE.before-mzlab`; a file that cannot be read is an error and stays as it is. An app whose folder is missing is not found, and no folder is made for it.
+- `claude`: writes `mzLab.mcpb`, an extension that starts the installed program; Claude Desktop asks the person before it installs it, and removes it (Settings, Extensions). Its settings file is not edited, because the Windows Store version reads another place. So `connected` is `null` and there is no `--disconnect claude`.
+- `last_used` is the time of the last line of `mcp-log.jsonl` in the work folder.
+- The app: Settings, Assistant, «Use mzLab in an AI app…» (`mzlab/web/ai-apps.js`, Tauri commands in `crates/mzlab-desktop/src/mcp_cmd.rs`, same functions). The site shows the button grey: a page cannot start a program (technical limit).
+- Tested: the files against copies made up for the tests (`mcp::apps::tests`), the window with a simulated app (`e2e_ai_apps.py`); by hand on Linux, 29 Dec 2026: `codex mcp list` (codex-cli 0.180.0) shows the entry as enabled, and `mcpb validate` accepts the manifest. **Not tried with the real apps**: that Claude Desktop accepts an extension whose program is outside the bundle, LM Studio, the ChatGPT app, and that each app shows the tools after a restart.
+
 ## From the desktop app (nothing else to install)
 - The app program runs the same CLI with no window: `mzlab cli mcp --root FOLDER`, `mzlab cli commands --json`, any command of the table. `cli_mode.rs` in `crates/mzlab-desktop/src` calls `mzlab_cli::entry::run_os`: same bytes and exit codes as `mzlab-cli`.
 - `mzlab cli --mcp-config --root FOLDER [--share none|summary|tables]` prints the block for `claude_desktop_config.json` with the path of the running program (`command` = the app, `args` = `cli mcp ...`). Paste it as above.
@@ -26,6 +34,7 @@ A stdio server inside the CLI binary, for assistants that have no shell. It runs
 
 ## Tools
 - `tools/list` (under 100 KB, a test pins it) gives every tool an input schema read from the catalog, not written by hand: `args` (positional strings, `minItems` when one is required) and `flags` with one typed property per flag (string, number, integer, boolean, enum, a list for a repeated flag; `required` where the usage line requires it, absent when nothing is). The flags of the table line have a description; those that only the command's own help names follow with their type alone (`catalog::full::flags`), so the list stays under its cap. `flags: {"help": true}` gives the help of any tool.
+- `out`, `json` and `dry-run` with their usual meaning have no description: the instructions of `initialize` say it once (`SAID_ONCE` in `schema.rs`).
 - The description of a tool is the summary and the usage line without the words of the command: they are the name of the tool, and `initialize` says so once. What every tool repeats goes there, not in the list.
 - One per command of the table, named by its path (`flow_check`, `quant_targets`), generated: a new command appears with no edit of the server. Input: `args` (positional strings) and `flags` (`{"out": "x.csv", "set": ["a.b=1", "c.d=2"], "dry-run": true}`; a list repeats the flag). `--json` is added where the command has it.
 - A wrong shape is an `error/1` that says the right one: a key beside `args` and `flags`, `args` as a string, a switch with a value, a list for a flag that takes one value.

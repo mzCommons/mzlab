@@ -3,11 +3,15 @@
 //! made here once so the CLI and the page give the same text. A match is a candidate with its evidence: no word here says a sample contains or breaks anything.
 
 use crate::json::{write_value, Out, Value};
+use crate::specwrite::fixed;
 
 /// The disclaimer under the table, in the report and in the panel footer.
 pub const DISCLAIMER: &str = "A match means that a candidate for this feature has the mass, formula or structure of a substance named in a regulatory list. It is not an identification, it says nothing about concentration, and it is not an assessment of compliance with any law. Lists are reproduced from the official texts named above; only the official publications are authentic. Confirm candidates with reference standards before any regulatory use.";
 /// The column of the table.
 pub const COLUMN: &str = "Listed in";
+
+/// The column of the comparison with the blanks, only when the run gave the roles of its files.
+pub const BLANKS_COLUMN: &str = "Blanks";
 
 /// What the run folder says of the regulatory lists.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -18,6 +22,8 @@ pub struct Regulatory {
     pub rows: Vec<String>,
     /// Name and SHA-256 of each list file the user imported from an official file, each once.
     pub imported: Vec<(String, String)>,
+    /// The `roles` of the files (samples, blanks, unknown), when a step was given them.
+    pub roles: Option<Value>,
 }
 
 fn text<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -63,6 +69,48 @@ fn line(lists: &[Value], m: &Value) -> String {
     s
 }
 
+/// How the row of a candidate compares with the blanks: the words of the page of a compound (`flow.suspects.blank`). Empty when no blank measured the row.
+fn blanks(presence: &Value) -> String {
+    if let Some(fold) = presence.get("blank_fold").and_then(Value::f64) {
+        let digits = if fold < 10.0 { 1 } else { 0 };
+        return format!("{} times the blanks", fixed(fold, digits));
+    }
+    let n = |k: &str| {
+        let seen = presence.get("blanks").and_then(|b| b.get(k));
+        seen.and_then(Value::f64).unwrap_or(0.0)
+    };
+    if n("files") > n("not_measured") {
+        "not in the blanks".into()
+    } else {
+        String::new()
+    }
+}
+
+/// The `presence` of a hit or a row as its step measured it, and its words.
+fn write_presence(o: &mut Out, v: &Value) {
+    let Some(p) = v.get("presence") else { return };
+    o.raw(",\"blanks\":").str(&blanks(p)).raw(",\"presence\":");
+    write_value(o, p);
+}
+
+/// What the column of the blanks compares, with how many files.
+fn blanks_note(roles: &Value) -> String {
+    let n = |k: &str| roles.get(k).and_then(Value::f64).unwrap_or(0.0) as i64;
+    let files = |n: i64| format!("{n} file{}", if n == 1 { "" } else { "s" });
+    let mut s = if n("blanks") == 0 {
+        "Blanks: no file of this run is a blank, so there is no comparison.".to_string()
+    } else {
+        format!("Blanks: the best area in the samples ({}) divided by the mean area in the blanks ({}). It removes no candidate and changes no level.", files(n("samples")), files(n("blanks")))
+    };
+    if n("blanks") > 0 && roles.get("sequence") == Some(&Value::Bool(false)) {
+        s.push_str(" Carry-over: not computed, because the order of the injections is not known.");
+    }
+    if n("unknown") > 0 {
+        s.push_str(&format!(" Without a role: {}.", files(n("unknown"))));
+    }
+    s
+}
+
 fn screen_row(lists: &[Value], h: &Value) -> Option<String> {
     let cands: Vec<&Value> = h
         .get("candidates")
@@ -100,7 +148,9 @@ fn screen_row(lists: &[Value], h: &Value) -> Option<String> {
             .collect();
         candidate(&mut o, k, text(c, "name"), text(c, "inchikey"), &lines);
     }
-    o.raw("]}");
+    o.raw("]");
+    write_presence(&mut o, h);
+    o.raw("}");
     Some(o.0)
 }
 
@@ -127,7 +177,9 @@ fn annot_row(lists: &[Value], r: &Value) -> Option<String> {
         .map(|m| line(lists, m))
         .collect();
     candidate(&mut o, 0, text(r, "name"), text(r, "entry"), &lines);
-    o.raw("]}");
+    o.raw("]");
+    write_presence(&mut o, r);
+    o.raw("}");
     Some(o.0)
 }
 
@@ -245,6 +297,10 @@ fn read_into(reg: &mut Regulatory, v: &Value) {
             reg.imported.push(one);
         }
     }
+    let roles = v.get("roles").or(block.and_then(|r| r.get("roles")));
+    if reg.roles.is_none() {
+        reg.roles = roles.cloned();
+    }
     let lists = screened
         .iter()
         .chain(from_annot)
@@ -289,7 +345,14 @@ fn write_into(reg: &Regulatory, o: &mut Out) {
         .str(COLUMN)
         .raw(",\"rows\":[")
         .raw(&reg.rows.join(","));
-    o.raw("],\"disclaimer\":").str(DISCLAIMER).raw("}");
+    o.raw("]");
+    if let Some(roles) = &reg.roles {
+        o.raw(",\"blanks_column\":")
+            .str(BLANKS_COLUMN)
+            .raw(",\"blanks_note\":")
+            .str(&blanks_note(roles));
+    }
+    o.raw(",\"disclaimer\":").str(DISCLAIMER).raw("}");
 }
 
 impl Regulatory {

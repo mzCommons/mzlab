@@ -57,3 +57,49 @@ fn only_observations_can_stop_a_series() {
     );
     assert_eq!(super::resolve(&bytes, t.mz[0], Some(4.), &r).unwrap(), 4.);
 }
+
+/// Two rows of the same mass, apart in time, with these areas at time zero and one treated file.
+fn rivals(first: f64, second: f64) -> (Aligned, TpRoles) {
+    let mut t = Aligned::with_capacity(2, 2);
+    for (rt, start, end) in [(5.0, first, first / 4.0), (7.5, second, second * 3.0)] {
+        t.mz.push(100.0);
+        t.rt.push(rt);
+        t.area.extend([start, end]);
+        t.state.extend([CELL_DETECTED; 2]);
+    }
+    let r = TpRoles {
+        t0: vec![0],
+        treated: vec![1],
+        minutes: vec![0., 10.],
+        ..Default::default()
+    };
+    (t, r)
+}
+
+#[test]
+fn a_trace_of_the_same_mass_does_not_stop_the_search() {
+    for (first, second, rt) in [(1000., 100., 5.0), (3., 1000., 7.5)] {
+        let (t, r) = rivals(first, second);
+        for unit in [false, true] {
+            assert_eq!(check(&t, 100.0, 0.001, None, &r, unit).unwrap(), rt);
+        }
+    }
+}
+
+#[test]
+fn comparable_rows_are_deferred_with_their_times() {
+    let (t, r) = rivals(1000., 101.);
+    let e = check(&t, 100.0, 0.001, None, &r, false).unwrap_err();
+    assert_eq!(e.key, "err.flow.link.parentAmbiguous");
+    assert!(e.params.contains(&("rts", "5.00, 7.50".to_string())));
+    assert_eq!(check(&t, 100.0, 0.001, Some(7.4), &r, false).unwrap(), 7.4);
+}
+
+#[test]
+fn rows_absent_from_time_zero_are_never_dominant() {
+    let (mut t, r) = rivals(1000., 1.);
+    t.state[0] = CELL_FILLED;
+    t.state[2] = CELL_FILLED;
+    let e = check(&t, 100.0, 0.001, None, &r, false).unwrap_err();
+    assert_eq!(e.key, "err.flow.link.parentAmbiguous");
+}

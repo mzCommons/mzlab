@@ -1,6 +1,7 @@
 //! The peak of a peptide: where most of its transitions have their top together, those of the labelled standard first. Each transition brings the
 //! logarithm of its signal over noise, up to a limit, so one very tall foreign peak cannot win over several transitions that agree.
 
+use super::chance::Chance;
 use super::median;
 use crate::peakq_lrauto::{level_and_noise, lr_auto_integrate, LrAutoParams, LrAutoPeak};
 use crate::srm::Trace;
@@ -37,6 +38,7 @@ pub(super) struct Read<'a> {
     pub peaks: Vec<LrAutoPeak>,
     pub level: Vec<f64>,
     pub noise: f64,
+    pub chance: Chance,
     /// Time between two points.
     pub step: f64,
 }
@@ -62,6 +64,7 @@ impl<'a> Read<'a> {
             peaks,
             level: y.iter().zip(above).map(|(y, a)| y - a).collect(),
             noise,
+            chance: Chance::of(trace, noise),
             step,
         })
     }

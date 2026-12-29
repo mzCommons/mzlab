@@ -2,23 +2,23 @@
 //! Every transition of a peptide, light and labelled, is integrated between the same two times. The areas give the ratio to the labelled standard,
 //! and the share of each transition tells an interference from a real difference. Nothing is dropped: what looks wrong carries a flag.
 
+mod chance;
 mod curve;
 mod list;
 mod measure;
 mod pick;
-mod prm;
 mod result;
+pub mod route;
 mod shares;
 mod traces;
 
 pub use curve::{Curve, Range, Reading};
 pub use list::{Channel, Group, Panel, Transition};
-pub use measure::measure;
+pub use measure::{compare, measure};
 pub use pick::Peak;
-pub use prm::Collector;
 pub use result::{ChannelResult, GroupFlag, GroupResult, IonFlag, Measured, Ratio, State};
 pub use shares::Shares;
-pub use traces::{assign, Assigned};
+pub use traces::{assign, place, Assigned};
 
 /// The thresholds of a measure, all of them written in the result of a command.
 #[derive(Debug, Clone, Copy, PartialEq)]

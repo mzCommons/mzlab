@@ -65,6 +65,8 @@ NEEDS: dict[str, set[str]] = {
     "e2e_draw_drop_late": {"sito"},  # holds back the editor and a script of the built site
     "e2e_draw_input": {"wasm"},
     "e2e_draw_sidebar": {"wasm"},  # the active molecule panel loads molkit
+    "e2e_draw_steps_arrow": {"wasm"},  # the mass difference over the pair comes from the drawing engine molkit
+    "e2e_draw_open_ends": {"wasm"},  # an open chain has no formula: the formulas come from the drawing engine molkit
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine molkit
     "e2e_drop_libreria": {"sito"},
     "e2e_early_files": {"sito"},
@@ -83,6 +85,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_neg_lr": {"wasm"},
     "e2e_flow_parent": {"wasm"},  # builds the engine itself with wasm-bindgen
     "e2e_flow_parent_card": {"wasm"},
+    "e2e_flow_preview": {"wasm"},  # the engine .wasm of the CI, or built here when cargo is there
     "e2e_flow_report_live": {"sito"},
     "e2e_flow_transitions": {"sito"},
     "e2e_flow_web": {"sito"},
@@ -143,6 +146,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_ion_image": {"sito"},
     "e2e_tic_ion": {"sito"},
     "e2e_modulo_irraggiungibile": {"sito"},
+    "e2e_glycan": {"wasm"},  # the dialog asks the lazy spectrum module
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
     "e2e_ms2links_slot_page": {"wasm"},
     "e2e_msn_un_clic": {"wasm"},

@@ -78,6 +78,10 @@ fn the_usage_forms_are_the_lines_of_the_command_only() {
         !forms.is_empty() && forms.iter().all(|f| f.starts_with("msn graph ")),
         "{forms:?}"
     );
+    for option in ["--precursor-tol", "--merge-energies"] {
+        assert!(e.help.contains(option));
+        assert!(forms.iter().all(|form| form.contains(option)));
+    }
     let e = entries().find(|e| e.name == "raw ms2").unwrap();
     // the `common: [...]` line of the help belongs to the forms
     assert!(

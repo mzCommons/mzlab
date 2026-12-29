@@ -1,8 +1,8 @@
 uscita = "wasm-feat/spectrum"
 pacchetto = "mzlab-spectrum-wasm"
-chiavi = { isofit = 34, specdeconv = 29, ms2annot = 6, querychk = 18 }
+chiavi = { isofit = 34, specdeconv = 29, ms2annot = 6, glycan = 39, querychk = 18 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 290816
-misura = 274193
-nota = "the answers about one spectrum: isotope fit, deconvolution, MS2 formulas, checks of a query; lazy, one instance for the four; WASM-JOIN-2: four modules in one (195,551, 100,564, 148,202 and 91,151 B apart), 274,193 B, cap = measurement x 1.05, 4 KiB"
+tetto = 348160
+misura = 337306
+nota = "the answers about one spectrum: isotope fit, deconvolution, MS2 formulas, glycan compositions, checks of a query; lazy, one instance for all; WASM-JOIN-2: four modules in one (195,551, 100,564, 148,202 and 91,151 B apart), 274,193 B; with glycan 326,073 B, 2 % over the cap of + 10 %; #9420 synthetic isotope simulation shares the fit module, 322,041 to 337,306 B, target +8.97 %"

@@ -53,12 +53,14 @@ fn check_strata(
         }
         _ => {}
     }
-    match (a.polarity, b.polarity) {
+    let polarity = |m: &SpectrumMeta| m.polarity.filter(|v| matches!(v, -1 | 1));
+    match (polarity(a), polarity(b)) {
         (None, _) | (_, None) => unknown.push(Reason::MissingPolarity),
         (Some(pa), Some(pb)) if pa != pb => hard.push(Reason::PolarityMismatch),
         _ => {}
     }
-    match (a.precursor_charge, b.precursor_charge) {
+    let charge = |m: &SpectrumMeta| m.precursor_charge.filter(|v| *v > 0);
+    match (charge(a), charge(b)) {
         (None, _) | (_, None) => unknown.push(Reason::MissingCharge),
         (Some(ca), Some(cb)) if ca != cb => hard.push(Reason::ChargeMismatch),
         _ => {}
@@ -324,7 +326,8 @@ fn same_parent_fragment(
 }
 
 /// Summarize one parent fragment `(parent_mz, parent_charge)` across distinct comparable TP replicates.
-/// Incomparable/unassessable acquisitions and duplicate `tp_scan_id` entries never contribute.
+/// Ignore incomparable acquisitions. Count each TP scan once per evidence type so
+/// repeated reports cannot inflate support or hide contradictory observations.
 /// Consistent diagnostic absence requires at least `params.min_replicates` (minimum 2) distinct comparable scans.
 pub fn replicate_consensus(
     reports: &[PairReport],
@@ -333,32 +336,33 @@ pub fn replicate_consensus(
     params: &CompareParams,
 ) -> ReplicateConsensus {
     let min_reps = params.min_replicates.max(2);
-    let mut seen_scans = BTreeSet::new();
-    let (mut obs, mut diag_abs) = (0usize, 0usize);
+    let mut observed = BTreeSet::new();
+    let mut absent = BTreeSet::new();
     for r in reports {
-        if r.comparability != Comparability::Comparable || !non_empty(&r.tp_scan_id) {
+        let scan = r.tp_scan_id.trim();
+        if r.comparability != Comparability::Comparable || scan.is_empty() {
             continue;
         }
-        if !seen_scans.insert(r.tp_scan_id.trim()) {
-            continue;
-        }
-        let Some(o) = r
+        for outcome in r
             .outcomes
             .iter()
-            .find(|o| same_parent_fragment(o, parent_mz, parent_charge, params.tol_ppm))
-        else {
-            continue;
-        };
-        match o {
-            FragmentOutcome::Retained { .. } | FragmentOutcome::Shifted { .. } => obs += 1,
-            FragmentOutcome::Unobserved {
-                cause: AbsenceCause::DiagnosticAbsent,
-                ..
-            } => diag_abs += 1,
-            _ => {}
+            .filter(|o| same_parent_fragment(o, parent_mz, parent_charge, params.tol_ppm))
+        {
+            match outcome {
+                FragmentOutcome::Retained { .. } | FragmentOutcome::Shifted { .. } => {
+                    observed.insert(scan);
+                }
+                FragmentOutcome::Unobserved {
+                    cause: AbsenceCause::DiagnosticAbsent,
+                    ..
+                } => {
+                    absent.insert(scan);
+                }
+                _ => {}
+            }
         }
     }
-    match (obs, diag_abs) {
+    match (observed.len(), absent.len()) {
         (0, 0) => ReplicateConsensus::Unassessable,
         (o, 0) if o > 0 => ReplicateConsensus::ConsistentObserved,
         (0, a) if a >= min_reps => ReplicateConsensus::ConsistentDiagnosticAbsent,

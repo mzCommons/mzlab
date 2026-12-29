@@ -12,7 +12,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
 use mzlab_core::pace::Pace;
 use mzlab_feat::interp::ms2link::LinkParams;
-use mzlab_feat::interp::run::run_to_with;
+use mzlab_feat::interp::run::run_observed;
 use mzlab_feat::parent::parent_of;
 use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
@@ -76,7 +76,7 @@ fn link_bytes(
     series: &Series,
     files: [&[u8]; 4],
     rules: Option<&[u8]>,
-) -> Result<Vec<u8>> {
+) -> Result<(Vec<u8>, Option<String>)> {
     let [table, samples, parent, hypotheses] = files;
     let (lin, ixs) = (&series.lineage, &series.indexes);
     let mut recipe = rebuild_fixed(lin, ixs)?;
@@ -132,7 +132,8 @@ fn link_bytes(
     part.set(Part::Interpretation);
     let mut infusion = made.infusion.map(|k| ixs.get(k)).transpose()?;
     let mut out = Vec::new();
-    run_to_with(
+    let mut document = None;
+    run_observed(
         &mut Slice(&made.with_tp),
         made.with_tp.len() as u64,
         (&made.parent, &made.registry, made.polarity),
@@ -140,11 +141,15 @@ fn link_bytes(
         &mut reopen,
         infusion.as_mut(),
         &mut out,
+        |input, output| {
+            document = mzlab_feat::row::hypotheses::document(input, output, &mut ix)?;
+            Ok(())
+        },
     )?;
     if let [hypo, evidence] = laps[..] {
         report_phases(hypo, evidence, clock.elapsed());
     }
-    Ok(out)
+    Ok((out, document))
 }
 
 /// `tp.link`: the `.mzfeat` with `tp/2` and `interp/1` of the series and the `tp-pairing/1` of its samples; no t0 among the samples adds `warn.flow.link.noT0` to the run.
@@ -170,7 +175,7 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     ];
     let roles = TpRoles::for_table(&String::from_utf8_lossy(files[1]), files[0])?;
     crate::flow_digl::pairnotes::print(&roles.notes);
-    let bytes = link_bytes(
+    let (bytes, document) = link_bytes(
         r,
         job,
         &series,
@@ -179,6 +184,14 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     )?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
+    if let Some(text) = document {
+        let name = if job.instance.id == "tpl" {
+            "tp-hypotheses.json".to_owned()
+        } else {
+            format!("{}.tp-hypotheses.json", job.instance.id)
+        };
+        crate::flow_out::lock::put(&r.work.join(name), text)?;
+    }
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
     // the `.mzfeat` cannot carry the notes without changing its bytes: they are a document of their own, the same one the page writes
     let notes = r.work.join(format!("{}.pairing.json", job.instance.id));

@@ -17,6 +17,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
     &["table", "qc", "/nonexistent/t.mzfeat"],
     &["flow", "missing", "/nonexistent/run", "--mz", "100"],
+    &["flow", "preview", "signal", "/no/x.mzML"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
     &["lib", "edit", "/no/lib.msp"],
@@ -40,6 +41,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
     &["table", "products", "/no/t.mzfeat"],
+    &["table", "evidence", "/no/t.mzfeat", "--rows", "1"],
     &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "attrib", "/no/t.mzfeat"],
     &["table", "long", "/no/t.json", "--kind", "areas"],
@@ -48,8 +50,10 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "uv", "/no/t", "--id", "1", "--pda", "/no/x"],
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
+    &["quant", "peptides", "--targets", "/no/p.csv", "/no/x.mzML"],
     &["quant", "carryover", "/no/t.csv", "--samples", "/no/s.json"],
     &["quant", "semi", "/no/t.mzfeat", "--standards", "/no/s.csv"],
+    &["quant", "lipids", "/no/t.csv", "--standards", "/no/s.csv"],
     &["quant", "ion-ratio", "/no/x.mzML", "--standards", "x.mzML"],
     &["file", "convert", "/nonexistent/x.mzML", "--out", "/tmp"],
     &["file", "mzpeak", "/nonexistent/x.mzML", "--out", "/tmp"],
@@ -171,8 +175,10 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["ion", "match", "1", "--tables", "/nonexistent/t.json"],
     &["search", "18", "--table", "/nonexistent/t.json"],
     &["ion", "formula", "1", "--spectrum", "/nonexistent/s.txt"],
+    &["ion", "glycan", "600.2", "--spectrum", "/nonexistent/s.txt"],
     &["search", "commands", "x", "--items", "/no/c.json"],
     &["msn", "graph", "/nonexistent/g.json"],
+    &["msn", "tree", "/nonexistent/tree.mzML"],
     &["msn", "lib", "export", "/nonexistent/lib.json"],
     &["msn", "rules", "sum", "/nonexistent/lines.json"],
     &[
@@ -306,39 +312,13 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "parent", "/nonexistent/p.mol"],
     &["mol", "biot", "/nonexistent/out.csv"],
     &["serve", "/nonexistent/site"],
+    &["search", "peptides", "/nonexistent/r", "--fasta", "/x"],
+    &["quant", "proteins", "/nonexistent/r", "--fasta", "/x"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];
-/// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
-const NO_FILE: &[&str] = &[
-    "sirius status",
-    "file fetch", // reads a public record, no file of the user
-    "licenses",
-    "report",
-    "spectrum link",
-    "ion elements",
-    "flow recipe",
-    "sample vars",
-    "sample group",
-    "sample table",
-    "llm tools",
-    "db normative build",
-    "ion pattern",
-    "ion mz",
-    "ion ccs",
-    "ion read",
-    "mol search",
-    "mol find",
-    "help-md",
-    "mcp",
-    "commands",
-    "schema",
-    "completions bash",
-    "completions zsh",
-    "completions fish",
-    "flow steps",
-    "flow defaults",
-    "file pair",
-];
+#[path = "contract_no_file.rs"]
+mod no_file;
+use no_file::NO_FILE;
 #[path = "contract_schema_tests.rs"]
 mod schema_keys;
 pub(crate) fn run(a: &[&str]) -> Outcome {

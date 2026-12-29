@@ -1,4 +1,7 @@
-use mzlab_core::{kendrick::units, statroute::stat_route};
+use mzlab_core::{
+    kendrick::{common_ids, units},
+    statroute::stat_route,
+};
 use serde_json::{json, Value};
 
 fn routes(options: Value) -> Result<Value, Value> {
@@ -21,7 +24,7 @@ fn only_omitted_options_take_defaults() {
     );
     for u in units() {
         let result = routes(json!({"unit":u.id,"tol_mda":0,"min_members":2})).unwrap();
-        assert_eq!(result["unit"]["id"], u.id);
+        assert_eq!(result["unit"]["id"], *u.id);
         assert_eq!(result["tolMDa"], 0);
         assert_eq!(result["minMembers"], 2);
     }
@@ -30,7 +33,9 @@ fn only_omitted_options_take_defaults() {
 #[test]
 fn invalid_unit_lists_available_choices() {
     for unit in [
-        json!("C2H4O"),
+        json!("PEG"),
+        json!("C2H4O-x"),
+        json!("Xx2"),
         json!(""),
         json!(null),
         json!(5),
@@ -38,7 +43,8 @@ fn invalid_unit_lists_available_choices() {
     ] {
         let err = routes(json!({"unit":unit})).unwrap_err();
         assert_eq!(err["error_key"], "err.stat.kmd.unit");
-        assert_eq!(err["params"]["allowed"], units().map(|u| u.id).join(", "));
+        assert_eq!(err["params"]["allowed"], common_ids().join(", "));
+        assert_eq!(err["params"]["unit"], unit.as_str().unwrap_or(""));
     }
 }
 
@@ -63,5 +69,25 @@ fn invalid_numbers_are_never_clamped_truncated_or_defaulted() {
             assert_eq!(err["error_key"], "err.stat.kmd.tolerance");
         }
         assert_eq!(routes(json!({(name):1.5})).unwrap()["tolMDa"], 1.5);
+    }
+}
+
+/// The page shows the mass of each common unit (`kmd-calc.js`): the same as the engine's, to the last digit written.
+#[test]
+fn the_list_of_the_page_has_the_masses_of_the_engine() {
+    let page = include_str!("../../../mzlab/web/kmd-calc.js");
+    for u in mzlab_core::kendrick::common_units() {
+        let id = format!("id: \"{}\", mass: ", u.id);
+        let rest = page
+            .split(&id)
+            .nth(1)
+            .expect("a common unit is in the page");
+        let (mass, nominal) = rest.split_once(", nominal: ").unwrap();
+        assert!(
+            (mass.parse::<f64>().unwrap() - u.mass).abs() < 1e-7,
+            "{}",
+            u.id
+        );
+        assert!(nominal.starts_with(&format!("{} ", u.nominal)), "{}", u.id);
     }
 }

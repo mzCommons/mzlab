@@ -6,8 +6,8 @@
 export function mountTint(d) {
   const st = d.createElement("style");
   const selected = 'button[class*="ActionButton-module_selected"]:enabled,#tp-bar button.tp-sel:enabled';
-  st.textContent = '.active,[class*="ActionButton-module_selected"]{background-color:var(--k-tint,#d6ecef)!important;color:var(--k-acc,#1f5f6d)!important}' +
-    '.active svg,[class*="ActionButton-module_selected"] svg{color:var(--k-acc,#1f5f6d)!important}' +
+  st.textContent = '.active,[class*="ActionButton-module_selected"]{background-color:var(--k-tint,#d6ecef)!important;color:var(--k-acc,#157171)!important}' +
+    '.active svg,[class*="ActionButton-module_selected"] svg{color:var(--k-acc,#157171)!important}' +
     // Keep the toolbar footprint, including when its groups wrap on a tablet.
     '[class*="App-module_top"]{--k-divider:color-mix(in srgb,var(--k-muted) 65%,transparent)}' +
     '[class*="App-module_top"] hr{border-color:var(--k-divider);background:var(--k-divider);opacity:1}' +
@@ -17,13 +17,13 @@ export function mountTint(d) {
     selected + '{box-shadow:inset 0 0 0 2px var(--k-acc)}' +
     '@media(forced-colors:active){' + selected + '{outline:2px solid Highlight;outline-offset:-3px}}' +
     // hover and press: the same grey-slate as the page (Ketcher's own hover is teal #188794 on the icon and on the selected button)
-    '[class*="ActionButton-module_button"]:hover{color:var(--k-acc,#1f5f6d)!important;background-color:var(--k-tint,#d6ecef)!important}' +
-    '[class*="ActionButton-module_selected"]:hover,[class*="ActionButton-module_button"]:active:hover{color:var(--k-acc,#1f5f6d)!important;background-color:var(--k-tint,#d6ecef)!important}' +
-    '[class*="ToggleButtonGroup-module_button"]:hover,[class*="TextButton-module_isActive"]:hover,[class*="SpecialSymbolsButton-module_activeTextButton"]:hover{color:var(--k-acc,#1f5f6d)!important;background-color:var(--k-tint,#d6ecef)!important}' +
+    '[class*="ActionButton-module_button"]:hover{color:var(--k-acc,#157171)!important;background-color:var(--k-tint,#d6ecef)!important}' +
+    '[class*="ActionButton-module_selected"]:hover,[class*="ActionButton-module_button"]:active:hover{color:var(--k-acc,#157171)!important;background-color:var(--k-tint,#d6ecef)!important}' +
+    '[class*="ToggleButtonGroup-module_button"]:hover,[class*="TextButton-module_isActive"]:hover,[class*="SpecialSymbolsButton-module_activeTextButton"]:hover{color:var(--k-acc,#157171)!important;background-color:var(--k-tint,#d6ecef)!important}' +
     // the teal tokens of Ketcher (icon hover, active menu, links, tab hover, primary button) become the accent
-    ':root,.Ketcher-polymer-editor-root{--color-icon-hover:var(--k-acc,#1f5f6d)!important;--color-icon-activeMenu:var(--k-acc,#1f5f6d)!important;--color-text-secondary:var(--k-acc,#1f5f6d)!important;' +
-    '--color-link-hover:var(--k-acc,#1f5f6d)!important;--color-link-active:var(--k-acc,#1f5f6d)!important;--color-tab-hover:var(--k-acc,#1f5f6d)!important;' +
-    '--color-button-primary-hover:var(--k-acc,#1f5f6d)!important;--color-button-primary-active:var(--k-acc,#1f5f6d)!important;--color-button-group-active:var(--k-acc,#1f5f6d)!important}';
+    ':root,.Ketcher-polymer-editor-root{--color-icon-hover:var(--k-acc,#157171)!important;--color-icon-activeMenu:var(--k-acc,#157171)!important;--color-text-secondary:var(--k-acc,#157171)!important;' +
+    '--color-link-hover:var(--k-acc,#157171)!important;--color-link-active:var(--k-acc,#157171)!important;--color-tab-hover:var(--k-acc,#157171)!important;' +
+    '--color-button-primary-hover:var(--k-acc,#157171)!important;--color-button-primary-active:var(--k-acc,#157171)!important;--color-button-group-active:var(--k-acc,#157171)!important}';
   d.head.appendChild(st);
   const copy = () => {
     const cs = getComputedStyle(document.documentElement), r = d.documentElement.style;

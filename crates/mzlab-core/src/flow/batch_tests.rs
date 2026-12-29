@@ -40,6 +40,7 @@ fn file(name: &str, acquisition: &str) -> Facts {
         role: String::new(),
         time_min: None,
         polarity_from: String::new(),
+        acquired: String::new(),
     }
 }
 

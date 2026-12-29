@@ -30,8 +30,7 @@ def check_files(pg, modal, none, trigger):
     expect(none).to_be_hidden()
     expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
     expect(files).to_have_text("All 2 open files")
-    expect(boxes.first).to_be_hidden()
-    files.click()
+    expect(boxes.first).to_be_visible()
     kind = modal.get_by_label("Full scan, high resolution, positive")
     boxes.first.uncheck()
     expect(files).to_have_text("1 of 2 open files")
@@ -39,6 +38,24 @@ def check_files(pg, modal, none, trigger):
     kind.check()
     expect(files).to_have_text("All 2 open files")
     return boxes, files
+
+
+def check_cancelled_reading(pg, modal, boxes):
+    """Files leave the run while the page is still reading them: the page says it is reading and starts again from the new list, it never stays blank."""
+    pg.evaluate("""() => { window.real = F.batch.fromData; window.held = 0;
+      F.batch.fromData = () => (window.held++, new Promise(() => {}));      // a reading that never ends
+      window.pickB = use => { ST.files[1].use = use; document.dispatchEvent(new Event("change")); };
+      pickB(false); }""")
+    reading = modal.get_by_text("Reading the selected files")
+    expect(reading).to_be_visible()
+    pg.wait_for_function("() => window.held === 1")
+    pg.evaluate("pickB(true)")
+    pg.wait_for_function("() => window.held === 2")
+    expect(reading).to_be_visible()
+    pg.evaluate("F.batch.fromData = window.real; pickB(false)")
+    expect(boxes).to_have_count(1)
+    pg.evaluate("pickB(true)")
+    expect(boxes).to_have_count(2)
 
 
 def check_ends(pg, modal, start, study):

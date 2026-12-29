@@ -21,12 +21,18 @@ function colorFile(f, ev) {
   const cur = String(f.color).toLowerCase();
   // the swatches are real buttons: h`` returns a plain string, so a nested h`` would be escaped as text; wrap it in raw()
   d.innerHTML = h`<div class="sm" style="margin-bottom:4px">${raw(I18N.t("files.color.of", { label: EH(f.label) }))}</div><div class="sw">${raw(OKABE.map(c => h`<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${I18N.t("files.color.swatch", { c })}" aria-pressed="${c.toLowerCase() === cur}"></button>`).join(""))}</div><label class="sm">${raw(I18N.t("files.color.custom"))} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#1f77b4"}"></label>`;
-  const set = c => { fileViewDo(() => (oneRow(f) ? sibsOf(f).filter(oneRow) : [f]).forEach(g => { g.color = c; g.colorSet = true; })); d.remove(); renderFileList(); renderNav(); redrawAll(); uiSave(); };
+  const close = () => {
+    const back = ev.kbd && d.contains(document.activeElement);
+    d.remove();
+    // Applying a colour rebuilds the file list, including the original checkbox.
+    if (back) Q(`#flst .fl:not(.pr) > input[data-k="${f.k}"]`)?.focus();
+  };
+  const set = c => { fileViewDo(() => (oneRow(f) ? sibsOf(f).filter(oneRow) : [f]).forEach(g => { g.color = c; g.colorSet = true; })); renderFileList(); renderNav(); redrawAll(); uiSave(); close(); };
   d.querySelectorAll("[data-c]").forEach(b => b.onclick = () => set(b.dataset.c));
   d.querySelector("input").onchange = e => set(e.target.value);
-  d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); d.remove(); } });
+  d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
   document.body.appendChild(d); (d.querySelector("[aria-pressed=true]") || d.querySelector("button"))?.focus(); PLACE.at(d, ev.clientX, ev.clientY, ev.clientY, COLOR_MARGIN);
-  closeOutside(d); window.CLOSABLE?.add(d, () => d.remove());
+  closeOutside(d); window.CLOSABLE?.add(d, close);
 }
 async function fileCtx(e, f) {
   if (!f) return; e.stopPropagation(); e.preventDefault();
@@ -63,6 +69,7 @@ async function fileCtx(e, f) {
   m.querySelector(".trace")?.closest("[role=menuitem]")?.appendChild(dot);
   const off = document.documentElement.classList.contains("touch") ? 16 : 0;
   PLACE.at(m, e.clientX + off, e.clientY + off, e.clientY);
+  m.scrollTop = 0;  // The reused menu may still be scrolled to the last command.
 }
 function fileMenuGroup(/** @type {string} */ group, /** @type {any[]} */ files) {
   // @ts-ignore grpLabel is a classic script global outside the strict project.
@@ -72,15 +79,19 @@ function fileMenuGroup(/** @type {string} */ group, /** @type {any[]} */ files) 
 function fileMenu(btn) {
   const old = /** @type {any} */ (Q("#fpop")), pnl = btn.closest(".pnl");
   if (old) { old._close(false); if (old._pnl === pnl) return; }      // the chip again closes its own list
+  const source = E.panels.find((/** @type {Pannello} */ p) => p.el === pnl);
   const d = document.createElement("div"); d.id = "fpop";
   const paint = () => {
     const gs = []; tabFiles().forEach(f => { const g = grpOf(f); let G = gs.find(x => x.g === g); if (!G) gs.push(G = { g, fs: [] }); G.fs.push(f); });
     d.innerHTML = h`<div class="fpb"><button data-all="1">${raw(I18N.t("files.pop.all"))}</button><button data-all="0">${raw(I18N.t("files.pop.none"))}</button></div>` + gs.map(G => h`<div class="fgh"><span>${fileMenuGroup(G.g, G.fs)}</span></div>${raw(G.fs.map(f => h`<label><input type="checkbox" data-k="${f.k}" ${raw(f.vis ? "checked" : "")}><i style="background:${f.color}"></i><span class="fn" data-k="${f.k}">${f.label}</span></label>`).join(""))}`).join("");
-    const done = () => { renderFileList(); renderNav(); redrawAll(); uiSave(); };
-    d.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { fileTicks(() => withParts(tabFiles()).forEach(f => f.vis = b.dataset.all === "1")); if (b.dataset.all === "0") cleanupOrphanPanels(); paint(); done(); });
+    // Keep the focused control and the Close button mounted when visibility changes.
+    const done = () => {
+      d.querySelectorAll("input").forEach(i => { i.checked = E.files[Number(i.dataset.k)].vis; });
+      renderFileList(); renderNav(); redrawAll(); uiSave();
+    };
+    d.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { fileTicks(() => withParts(tabFiles()).forEach(f => f.vis = b.dataset.all === "1")); if (b.dataset.all === "0") cleanupOrphanPanels(); done(); });
     d.querySelectorAll("input").forEach(i => i.onchange = () => { fileTicks(() => { sibsOf(E.files[+i.dataset.k]).forEach(f => { f.vis = i.checked; }); }); if (!i.checked) cleanupOrphanPanels(); done(); });
-    d.querySelectorAll(".fn").forEach(n => n.onclick = e => { e.preventDefault(); fileTicks(() => { const own = sibsOf(E.files[+n.dataset.k]); withParts(tabFiles()).forEach(f => { f.vis = own.includes(f); }); }); cleanupOrphanPanels(); paint(); done(); });
-    if (d.isConnected) place();      // the list changed height (a group opened, a name went): keep it inside the viewport
+    d.querySelectorAll(".fn").forEach(n => n.onclick = e => { e.preventDefault(); fileTicks(() => { const own = sibsOf(E.files[+n.dataset.k]); withParts(tabFiles()).forEach(f => { f.vis = own.includes(f); }); }); cleanupOrphanPanels(); done(); });
   };
   // The list lives on <body> above every panel (panels stack at E.z, which only grows): it opens under the chip, or above it when there is more room there,
   // stays inside the viewport and scrolls inside when long; Esc or a tap outside closes it and the focus goes back to the chip of the same panel.
@@ -98,7 +109,18 @@ function fileMenu(btn) {
   };
   const close = (/** @type {boolean} */ back = false) => {
     d.remove(); removeEventListener("resize", onResize); document.removeEventListener("keydown", esc, true);
-    const b = back && pnl?.isConnected ? /** @type {HTMLButtonElement | null} */ (pnl.querySelector('[data-o="fpop"]')) : null; if (b && !b.disabled) b.focus();
+    window.CLOSABLE?.remove(d);
+    if (!back) return;
+    // None removes empty panels. All can rebuild the layout with new elements.
+    let target = pnl;
+    if (!target?.isConnected && source) {
+      const matches = E.panels.filter((/** @type {Pannello} */ p) => p.type === source.type && p.el?.isConnected);
+      target = matches.length === 1 ? matches[0].el : null;
+    }
+    const chip = target?.querySelector('[data-o="fpop"]:not(:disabled)');
+    // With no visible files the panel is gone. Files lets the user show one again.
+    const files = Q("#stbar [data-cmd=file]:not(:disabled)");
+    (chip || (files?.offsetWidth ? files : Q("#sb-toggle")))?.focus();
   };
   const onResize = () => close(false), esc = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(true); } };
   Object.assign(d, { _close: close, _pnl: pnl });

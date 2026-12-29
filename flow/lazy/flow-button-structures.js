@@ -40,20 +40,31 @@
     return (await engine)(request);
   }
 
-  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent. At unit resolution no structure is proposed: only the `zone` of the parent that changed, when the engine says one.
+  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent. At unit resolution no structure is proposed: only the `zone` of the parent that changed, when the engine says one. A unit-resolution run has no `sites/1` (`tp.position` is a high-resolution step), so there the reason is `unit`, not a parent without structure.
    * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
     if (r.tp === "parent") return null;
-    const never = !d.sites?.parent ? "parent" : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
+    const never = !d.sites?.parent ? (d.digits <= 1 ? "unit" : "parent") : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true })));
     if (said.answer === "none") return { why: said.reason };
     if (!said.spectra.product.length) return { why: "peaks" };
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
     return { said, positive, raw: [doc.ms2, parent] };
+  }
+
+  /** Use the same one-based labels as the drawing. @param {number[]} atoms */
+  const atomText = atoms => t("atoms", { ids: atoms.map(i => i + 1).join(", ") });
+
+  /** A tie has several leading zones. Unranked lists are in atom order only. @param {any} h */
+  function tier(h) {
+    if (h?.tier === "answer" && h.zone?.length) return t("answer") + ", " + atomText(h.zone);
+    if (h?.tier !== "hypothesis" || !h.ordered) return t("noZone");
+    const first = h.zones.filter((/** @type {any} */ z) => z.rank === 1);
+    return first.length ? t("hypothesis") + ", " + first.map((/** @type {any} */ z) => atomText(z.atoms)).join(" / ") : t("noZone");
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */
@@ -82,9 +93,37 @@
     // under the bonds, over the white ground the engine draws first
     const ground = svg.querySelector("rect");
     if (ground && ground.parentNode === svg) ground.after(halo, edit); else svg.prepend(halo, edit);
-    return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
+    return { svg, at, unit, bonds: doc.bonds, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
   }
 
+  /** @param {any} drawing @param {number[]} atoms */
+  function bracket({ svg, at, unit, bonds }, atoms) {
+    if (!atoms.length || !(unit > 0 && Number.isFinite(unit))) return;
+    if (atoms.some(i => !Number.isInteger(i) || !Number.isFinite(at[i]?.[0]) || !Number.isFinite(at[i]?.[1]))) return;
+    // Never span disjoint alternatives with a single bracket.
+    const remaining = new Set(atoms), stack = [atoms[0]];
+    while (stack.length) {
+      const i = stack.pop();
+      if (i === undefined || !remaining.delete(i)) continue;
+      for (const [a, b] of bonds || []) {
+        if (a === i && remaining.has(b)) stack.push(b);
+        if (b === i && remaining.has(a)) stack.push(a);
+      }
+    }
+    if (remaining.size) return;
+    const xs = atoms.map(i => at[i][0]), ys = atoms.map(i => at[i][1]);
+    const pad = unit * .55, x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+    const right = Math.max(...xs) + pad, bottom = Math.max(...ys) + pad;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M${x + pad} ${y}H${x}V${bottom}h${pad} M${right - pad} ${y}H${right}V${bottom}h${-pad}`);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#924400");
+    path.setAttribute("stroke-width", String(unit * .1));
+    path.setAttribute("stroke-dasharray", unit * .25 + " " + unit * .15);
+    path.setAttribute("pointer-events", "none");
+    path.setAttribute("aria-hidden", "true");
+    svg.append(path);
+  }
   U.productPicture = picture;
   /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
   function table(sides, digits, charge, light, unexplained) {
@@ -307,5 +346,5 @@
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, part, contrary, parentDrawing };
+  U.structures = { answer, tier, part, contrary, parentDrawing, bracket };
 })();

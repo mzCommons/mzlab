@@ -37,7 +37,7 @@ mzLab finds the copy at the next start. This copy does not update itself: replac
 
 ## Older PCs
 Windows 7, Windows 8.1 and old Linux systems cannot run the app.
-- **Windows 7 and 8.1**: use the [site](https://mzcommons.github.io/mzlab/) in Firefox 115 ESR, the last Firefox for these systems. Chrome and Edge stop at version 109 there: some colours are missing. The command line program does not start on Windows 7, so the steps below do not work there. A package for a Windows 7 PC with no internet is [in preparation](https://github.com/mzCommons/mzlab/issues/8711).
+- **Windows 7 and 8.1**: use the [site](https://mzcommons.github.io/mzlab/) in Firefox 115 ESR, the last Firefox for these systems. Chrome and Edge stop at version 109 there: some colours are missing. For a PC with no internet use the [trial package](#windows-7-with-no-internet-trial). The steps for the stick below do not work on Windows 7.
 - **Old Linux**: use the site, or the command line program, which has no dependencies.
 
 To run the site from the stick with no internet:
@@ -46,5 +46,14 @@ To run the site from the stick with no internet:
 3. Use mzLab in the browser at that address. Press Ctrl+C in the window to stop.
 
 The server answers only to this PC and writes nothing. The browser must be recent (Chrome or Edge 111, Firefox 111, Safari 16.4).
+
+### Windows 7 with no internet (trial)
+This package is not tried yet on a real Windows 7 PC. We tested it only in a program that imitates Windows 7. It needs a release newer than 1.4.1.
+1. Download `mzLab-<version>-Windows7-trial.zip` from the [Releases](https://github.com/mzCommons/mzlab/releases) page and unzip it.
+2. Download [Firefox 115 ESR](https://download.mozilla.org/?product=firefox-esr115-latest-ssl&os=win&lang=en-US) and put the file in the folder `mzLab`. It is only unpacked there, not installed.
+3. Copy the folder to the Windows 7 PC and start `mzLab.cmd`. The first start takes about a minute. If Firefox asks to save data, choose **Allow**. Close Firefox to stop.
+4. To remove mzLab start `remove.cmd`, then delete the folder.
+
+You do not need administrator rights. Please [tell us how it goes](https://github.com/mzCommons/mzlab/issues/8711) and add the file `report.txt` from the folder.
 
 Not tested on a real stick yet. If something is written outside the stick, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose).

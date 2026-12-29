@@ -1,6 +1,6 @@
 # Peptide search (`peptide-search/1`)
 
-Engine: `crates/mzlab-core/src/pepsearch.rs` and `pepsearch/`. It finds the peptides of a FASTA file in the MS2 spectra of a data-dependent run, and says how often it is wrong. No command, page or `.wasm` module uses it yet: they are the next part of #8901, after the peptide command of #8899. The masses come from `peptide` ([peptide.md](peptide.md)); nothing is written twice.
+Engine: `crates/mzlab-core/src/pepsearch.rs` and `pepsearch/`. It finds the peptides of a FASTA file in the MS2 spectra of a data-dependent run, and says how often it is wrong. The command is `search peptides`, the window «Peptide search». The masses come from `peptide` ([peptide.md](peptide.md)); nothing is written twice.
 
 | File | What |
 |---|---|
@@ -10,8 +10,20 @@ Engine: `crates/mzlab-core/src/pepsearch.rs` and `pepsearch/`. It finds the pept
 | `matching.rs` | the best match of each spectrum |
 | `fdr.rs` | error rates of spectra and of peptides |
 | `locate.rs` | the chance of each modification site |
+| `spectra.rs` | the MS2 scans of an index: which are searched, profile to centroids, resolution |
+| `asked.rs`, `route.rs` | the request, its defaults, the answer `peptide-search/1` (`docs/schemi/peptide-search-1.json`) |
+| `table.rs` | the two CSV tables, always made from the JSON: a page saves them without another search |
 
 Use: `Fasta::read`, `Database::new`, `Database::search(spectra, threads)`, `confidence(hits)`, `Database::site_chances`. `MODEL` names the rules below. Change it when a rule, a default or the score changes, and save it with each result together with the `Settings`.
+
+## Where it runs
+- CLI and MCP: `search peptides FILE --fasta F` (`peptide_search_cmd.rs`). Progress on stderr. Fewer threads give the same bytes.
+- App: `lr_pepsearch` {name, fid, query} (`rpc_pepsearch.rs`), with a reader of its own, so the engine goes on answering. `_at` says how far it is, `_stop` ends it, `_csv` makes a table.
+- Site: `pepsearch` `.wasm`, in a worker of its own for each search (`rust-pepsearch.js` starts it, `pepsearch-worker.js` runs it): a search takes minutes and hundreds of MB, and both go away with the worker. One thread.
+- Page: `peptide-search.js`, a tab of `#refdlg` (`QQQRef.open("psea")`), keys `psea.*`. A closed window does not stop the search. It draws 500 rows; the CSV has all.
+- One search at a time: a new one stops the one before (`err.load.cancelled`).
+- Tests: `route_tests.rs`, `parity_pepsearch.rs` (app = core), `tests/test_pepsearch_wasm.py` (site = CLI), `e2e_peptide_search.py`. The run is invented: `tests/pepsearch_data.py` writes it.
+- Request: `enzyme`, `missed`, `length`, `fixed`, `variable`, `maxvar`, `prec`, `frag`, `isotopes`, `charges`, `series`, `depth`, `minions`, `q`, `decoys`, `format`, `table`. A tolerance that is not given follows the resolution of the run and has `auto: true` in the answer. A run without survey scans (a conversion with MS2 only) takes the resolution of its MS2 scans for the precursor too: give `prec` when the survey was sharper.
 
 ## Rules
 - FASTA: the accession is the first word. `*` ends a chain. An entry with a character that is not a residue, or with no residue, is left out and named in `damaged`. Entries that are already decoys (`DECOY`, `REV_`, `XXX_`...) are left out and counted: the search makes its own.
@@ -25,7 +37,7 @@ Use: `Fasta::read`, `Database::new`, `Database::search(spectra, threads)`, `conf
 - Sites told apart: one ion met by chance is enough to bring the chance to 0.999, so a way the spectrum does not separate from the best one gets the same chance: two sites at 0.5 mean "one of these two". Separated means three ions or more for the best way among those that differ, at least one of them with the modification, plus one for each heavier ion of the other way.
 - The lighter ions alone are no proof: an ion that lost its phosphate as HPO3 has the same mass. Two sites side by side differ by two ions only, so they are always a group.
 
-Not covered: half-specific and free digestion, open search, neutral losses of the fragments, two peptides in one spectrum, protein inference and the error rate of proteins, z' ions until #8899 is on main. Labelled residues with a, c, x or z ions are refused (`err.pepsearch.setting`, `series`).
+Not covered: half-specific and free digestion, open search, neutral losses of the fragments, two peptides in one spectrum. Proteins, their error rate and their amounts: [proteins.md](proteins.md). Labelled residues with a, c, x or z ions are refused (`err.pepsearch.setting`, `series`).
 
 ## How it was checked
 Public runs, read outside the repository. The numbers are totals. Other programs: Comet 2024.01 (E-value) and Sage 0.14.7, same FASTA and same settings, error rate computed with the same formula.

@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json peak`. Every command also has `--json`
 HR peaks.
 
 ```
-mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]
+mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -35,7 +35,7 @@ See also: `features`, `features.detect`, [`peak auto-lr`](#peak-auto-lr).
 SIM/MRM peaks.
 
 ```
-mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]
+mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -61,7 +61,7 @@ See also: `quant targets`, [`peak table`](#peak-table), `chrom.transitions`.
 Noise floor, S/N.
 
 ```
-mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]
+mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set N=V...] [--ions] [--scan-type K]
 ```
 
 | Argument | Kind | Required |
@@ -86,7 +86,7 @@ See also: `trace xic`, `raw xic`, [`peak table`](#peak-table).
 Real-elution peaks.
 
 ```
-mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
+mzlab-cli peak candidates TRACE.csv|- [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -142,7 +142,7 @@ See also: [`peak table`](#peak-table), `raw masscal`, `quant targets`.
 Peak limits.
 
 ```
-mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]
+mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -165,10 +165,10 @@ See also: [`peak area`](#peak-area), [`peak auto-lr`](#peak-auto-lr), [`peak tab
 
 ## `peak area`
 
-One peak, blank ratio.
+One peak.
 
 ```
-mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
+mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -262,8 +262,8 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--windows` | path | JSON |
 | `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
-| `--max-shift` | number | shift, min |
-| `--rt-ref` | string | RT reference |
+| `--max-shift` | number | shift |
+| `--rt-ref` | string | rt-ref |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | roles |

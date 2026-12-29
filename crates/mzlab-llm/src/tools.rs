@@ -2,11 +2,14 @@
 //! step or parameter reaches the catalog without a line written here: `flow_add_step.step` is the enum of every `id@version`, `flow_set_param` has one
 //! branch per step with the names `--set` accepts (algorithm and preset included) and the value schema of each parameter.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 use mzlab_core::step::{Kind, Param, Step};
+
+use crate::schema::validate;
 #[path = "tools_pretty.rs"]
 mod pretty;
 use pretty::spread;
@@ -253,26 +256,12 @@ fn set_param_schema(steps: &[&Step]) -> String {
     o.0
 }
 
-fn ui_schema(ui: &[UiTool]) -> String {
-    let mut o = Out::default();
-    o.raw("{\"oneOf\":[");
-    for (i, t) in ui.iter().enumerate() {
-        if i > 0 {
-            o.raw(",");
-        }
-        let props: Vec<(&str, String)> = t.args.iter().map(|(k, v)| (*k, v.to_string())).collect();
-        let req: Vec<&str> = t.args.iter().map(|(k, _)| *k).collect();
-        o.raw("{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"show\":{\"const\":");
-        o.str(t.name).raw("},\"args\":").raw(&object(&props, &req));
-        o.raw("},\"required\":[\"show\",\"args\"],\"description\":")
-            .str(t.description);
-        o.raw(",\"x-action\":").str(t.action).raw("}");
-    }
-    o.raw("]}");
-    o.0
-}
-
-fn tool(name: &'static str, class: Class, description: &'static str, input_schema: String) -> Tool {
+pub(crate) fn tool(
+    name: &'static str,
+    class: Class,
+    description: &'static str,
+    input_schema: String,
+) -> Tool {
     Tool {
         name,
         class,
@@ -289,6 +278,73 @@ pub(crate) fn quote(t: &str) -> String {
     let mut o = Out::default();
     o.str(t);
     o.0
+}
+
+/// The schema of a tool as a provider gets it. A `oneOf` at the root is refused by the vendors (Anthropic answers 400) and `flow_set_param` would repeat every
+/// parameter of every step (110 KB in each request), so the root keeps only its plain properties: the branches of `flow_set_param` go away (the model reads
+/// them with `flow_describe_step`) and those of `ui_show` move inside `args`. The policy still checks every call against the whole schema.
+pub fn sent_schema(full: &str) -> Cow<'_, str> {
+    if !full.contains("\"oneOf\"") {
+        return Cow::Borrowed(full);
+    }
+    let Ok(v) = parse(full.as_bytes()) else {
+        return Cow::Borrowed(full);
+    };
+    let Some(branches) = v.get("oneOf").map(Value::arr) else {
+        return Cow::Borrowed(full);
+    };
+    let text = |v: &Value| {
+        let mut o = Out::default();
+        value(&mut o, v);
+        o.0
+    };
+    if let Some(props) = v.get("properties") {
+        let required: Vec<String> = match props {
+            Value::Obj(m) => m.iter().map(|(k, _)| k.to_string()).collect(),
+            _ => Vec::new(),
+        };
+        return Cow::Owned(format!(
+            "{OBJ},\"properties\":{},\"required\":{}}}",
+            text(props),
+            strs(required)
+        ));
+    }
+    let of = |b: &Value, k: &str| b.get("properties").and_then(|p| p.get(k)).cloned();
+    let names = branches
+        .iter()
+        .filter_map(|b| Some(of(b, "show")?.get("const")?.str()?.to_string()));
+    let args = branches.iter().filter_map(|b| {
+        let shape = text(&of(b, "args")?);
+        let name = of(b, "show")?.get("const")?.str()?.to_string();
+        let about = b.get("description").and_then(Value::str).unwrap_or("");
+        let head = shape.strip_suffix('}')?;
+        Some(format!(
+            "{head},\"description\":{}}}",
+            quote(&format!("{name}: {about}"))
+        ))
+    });
+    let shapes = args.collect::<Vec<_>>().join(",");
+    Cow::Owned(object(
+        &[
+            ("show", format!("{{\"enum\":{}}}", strs(names))),
+            ("args", format!("{{\"anyOf\":[{shapes}]}}")),
+        ],
+        &["show", "args"],
+    ))
+}
+
+/// What is wrong with `args`, in the words of the validator: with a root `oneOf`, the problem of the branch the call names (`step` or `show`).
+pub fn args_problem(full: &str, args: &Value) -> Option<String> {
+    let v = parse(full.as_bytes()).ok()?;
+    let first = validate(&v, args).err()?;
+    let own = v.get("oneOf").map_or(&[][..], Value::arr).iter().find(|b| {
+        ["step", "show"].iter().any(|k| {
+            let want = b.get("properties").and_then(|p| p.get(k));
+            let want = want.and_then(|p| p.get("const")).and_then(Value::str);
+            want.is_some() && want == args.get(k).and_then(Value::str)
+        })
+    });
+    Some(own.and_then(|b| validate(b, args).err()).unwrap_or(first))
 }
 
 /// The tools of the catalog, in a fixed order. `executable` says whether a step id has a native executor.
@@ -347,14 +403,13 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         tool("flow_check", Read, "Check a proposed plan and return its problems.", object(&[plan("A plan mzflow/2.")], &["plan"])),
         tool("flow_propose_plan", Propose, "Propose a whole plan, shown to the user as a proposal.", object(&[plan("A plan mzflow/2."), ("note", s("Why this plan."))], &["plan"])),
         tool("flow_add_step", Edit, "Add a step to the plan; its inputs are wired automatically.", add),
-        tool("flow_set_param", Edit, "Set a parameter of a step instance; the value follows the schema of the parameter.", set_param_schema(steps)),
+        tool("flow_set_param", Edit, "Set a parameter of a step instance. The names, types and limits are those flow_describe_step gives for its step: read it first.", set_param_schema(steps)),
         tool("flow_remove_step", Edit, "Remove a step from the plan (undoable; no data is touched).", object(&[("instance", INSTANCE.to_string())], &["instance"])),
         tool("flow_run", Run, "Run the current plan and return the state of each step. Refused while the plan has problems: read them with flow_get_plan first.", run),
         tool("flow_status", Read, "State of the current run.", none.clone()),
         tool("flow_read_result", Read, "Summary of one output of a run, at most 50 rows.", read),
         tool("data_summary", Read, "Summary of the files open in the Data view.", none),
         tool("chart_make", Propose, "Propose a chart from data of the session.", chart),
-        tool("ui_show", Ui, "Show something in the interface; view-only actions.", ui_schema(ui)),
     ];
     // after data_summary, so the order of the older tools holds
     let at = all
@@ -362,6 +417,8 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         .position(|t| t.name == "data_summary")
         .map_or(all.len(), |i| i + 1);
     all.splice(at..at, crate::tools_assist::tools(steps));
+    all.extend(crate::tools_library::tools());
+    all.extend(crate::tools_ui::tools(ui));
     all
 }
 

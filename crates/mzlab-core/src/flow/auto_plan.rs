@@ -360,7 +360,7 @@ pub(super) fn group(
     tp: Option<&Parent>,
     reg: &[Step],
 ) -> Result<Group> {
-    let (list, roles_list) = roles(members);
+    let (list, roles_list, no_order) = roles(members);
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
     let chain = chain_of(tp, opts, members, pol, &list);
@@ -388,6 +388,7 @@ pub(super) fn group(
         .collect();
     notes.extend(given_notes(&plan, def, members, opts));
     super::auto_roles::role_notes(members, &roles_list, &mut notes);
+    notes.extend(no_order);
     if let Some(f) = members
         .iter()
         .find(|f| f.samples > 1 && !f.name.contains('@'))

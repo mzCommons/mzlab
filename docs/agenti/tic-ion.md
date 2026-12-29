@@ -6,7 +6,7 @@ Passing over a TIC or BPC shades the XIC of the ion that makes the current rise 
 - **Why not the base peak**: a background ion can be the strongest one all along the run. The rule and its limits were fixed before the check on other files; the study is in the private repository (title "Passing over the TIC: which ion to show").
 - **Speed**: a flat TIC stops before any trace. The ions are taken from the strongest, and the search ends when no remaining ion is tall enough to win.
 - **`hr=0`**: nominal masses, window from -0.2 to +0.8. High resolution uses 10 ppm, at least 1 mDa.
-- **Page**: `mzlab/web/tic-ion.js` (`window.TICION`, loaded at the first pass over a chromatogram). It asks for the ion, then its trace (`xicBin`). It keeps 2000 answers and 64 traces, with one request in flight. The shade is an overlay canvas, so the chromatogram is not drawn again.
-- **Keys and touch**: with ← → or a finger the shade follows the cursor line (`cursorLine` in `scroll.js`). Esc takes it away. The handle of the cursor line says the ion in `aria-valuetext`.
+- **Page**: `mzlab/web/tic-ion.js` (`window.TICION`, loaded at the first pass over a chromatogram). It asks for the ion, then its trace (`xicBin`). It keeps 2000 answers and 64 traces, with one request in flight. Under the pointer the m/z is not written: the box holds the time alone (owner, 28 Dec 2026). The shade is an overlay canvas, so the chromatogram is not drawn again.
+- **Keys and touch**: with ← → or a finger the shade follows the cursor line (`cursorLine` in `scroll.js`) and its m/z is written beside it. Esc takes it away. The handle of the cursor line says the ion in `aria-valuetext`.
 - **Where it is off**: log or normalised scale, cascade, a TIC of an m/z range or with a filter, traces without spectra.
 - **Tests**: `tic_ion_tests.rs`, `tic_ion_cmd_tests.rs`, `parity_routes.rs`, `tests_e2e/e2e_tic_ion.py`.

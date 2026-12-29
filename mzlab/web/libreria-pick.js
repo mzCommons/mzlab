@@ -18,7 +18,7 @@ export async function countsOf() {
 }
 
 /** The pick for the open files and the packages still to download. */
-async function planOf(/** @type {any} */ avail, /** @type {(cmd: string, p?: any) => Promise<any>} */ call) {
+export async function planOf(/** @type {any} */ avail, /** @type {(cmd: string, p?: any) => Promise<any>} */ call) {
   const counts = await countsOf();
   const r = JSON.parse((await call("pick", { catalog: JSON.stringify(avail.cat), counts: JSON.stringify(counts) })).text);
   const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));

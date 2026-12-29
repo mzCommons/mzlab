@@ -75,7 +75,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `file inventory`
 
-WIFF pair contents.
+WIFF contents.
 
 ```
 mzlab-cli file inventory FILE.wiff... [--full]
@@ -87,7 +87,7 @@ mzlab-cli file inventory FILE.wiff... [--full]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--full` | bool | all parts + SHA-256 |
+| `--full` | bool | parts, SHA-256 |
 | `--out` | path | output |
 
 Output: JSON.
@@ -98,7 +98,7 @@ See also: [`file list`](#file-list), `sample list`.
 
 ## `file verify`
 
-Output equals sources?.
+Equals sources?.
 
 ```
 mzlab-cli file verify OUT.wiff --against SRC.wiff...
@@ -119,7 +119,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file items`
 
-Page view of a file.
+Page view.
 
 ```
 mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
@@ -132,7 +132,7 @@ mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--no-points` | bool | omit MS2 points |
+| `--no-points` | bool | no-points |
 | `--out` | path | output |
 
 Output: JSON, schema `items/1`.
@@ -155,6 +155,7 @@ mzlab-cli file method FILE [--sample LIST] [--out PATH]
 |---|---|---|
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--out` | path | output |
+| `--sequence` | path | add run_order (run_order/1): the row of this run (by file name) in a Thermo sequence, the nearest blank and standard before and after it (roles from the row names), and the injection volume or instrument method the row plans differently from what the run recorded |
 
 Output: JSON, schema `file_method/1`.
 
@@ -164,7 +165,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 
 ## `file sequence`
 
-Thermo sequence rows.
+Thermo sequence.
 
 ```
 mzlab-cli file sequence FILE.sld [--out PATH]
@@ -210,7 +211,7 @@ See also: [`file items`](#file-items), [`file channels`](#file-channels), `flow 
 
 ## `file channels`
 
-Channels JSON.
+Channels.
 
 ```
 mzlab-cli file channels FILE [--sample LIST] [--out PATH]
@@ -233,7 +234,7 @@ See also: `trace chrom`, `peak table`.
 
 ## `file pair`
 
-SCIEX companion file.
+SCIEX companion.
 
 ```
 mzlab-cli file pair FILE...
@@ -278,8 +279,8 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output |
-| `--part-size` | string | e.g. 25MB |
-| `--name` | string | name; convert: file/sample |
+| `--part-size` | string | 25MB |
+| `--name` | string | name or sample |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace |
 
@@ -332,10 +333,10 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file convert`
 
-Vendor files to mzML.
+Files to mzML.
 
 ```
-mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
+mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]
 ```
 
 | Argument | Kind | Required |
@@ -346,7 +347,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output |
-| `--name` | file\|sample | name; convert: file/sample |
+| `--name` | file\|sample | name or sample |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
@@ -372,7 +373,7 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 Files to mzPeak.
 
 ```
-mzlab-cli file mzpeak INPUT... --out FOLDER [--force] [...]
+mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]
 ```
 
 | Argument | Kind | Required |
@@ -385,7 +386,7 @@ mzlab-cli file mzpeak INPUT... --out FOLDER [--force] [...]
 | `--out` | path | output |
 | `--force` | bool | replace |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
-| `--name` | file\|sample | name; convert: file/sample |
+| `--name` | file\|sample | name or sample |
 | `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes |
@@ -401,7 +402,7 @@ See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`
 
 ## `file figure`
 
-Frozen figure file.
+Frozen figure.
 
 ```
 mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]
@@ -427,7 +428,7 @@ See also: `spectrum export`, `trace chrom`.
 
 ## `file unzip`
 
-MS files of a .zip.
+Unzip MS files.
 
 ```
 mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]

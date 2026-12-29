@@ -1,7 +1,7 @@
 //! Alternative F1 evidence for review. The stored row flags and filters stay unchanged.
 
 use super::{summarize, Window, WINDOW_PPM};
-use crate::quality::REASON_BROAD;
+use crate::quality::REASON_NOTES;
 use crate::table::{Aligned, FileFeatures};
 use mzlab_core::error::Result;
 
@@ -35,8 +35,19 @@ pub struct Observation {
     pub reasons: u8,
 }
 
+/// A distinct diagnostic on a matched detection, including controls and broad peaks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Warning {
+    pub experiment: usize,
+    pub file: usize,
+    pub reasons: u8,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Comparison {
+    /// Sorted by experiment, file and original mask. Repeated identical observations
+    /// do not create extra warnings or combine unrelated reasons.
+    pub warnings: Vec<Warning>,
     pub original_flags: u8,
     pub aggregate_fails: bool,
     pub supported_files: Vec<usize>,
@@ -46,10 +57,17 @@ pub struct Comparison {
 /// Compare the existing OR with any supported treated file and two
 /// consistent treatment times. A lone detection remains available for review.
 pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
-    let flags = cells.iter().fold(0, |a, c| a | c.reasons);
+    let mut warnings = Vec::new();
     let mut supported = Vec::new();
     for c in cells {
-        if c.reasons & !REASON_BROAD != 0 || !c.retention.is_finite() {
+        if c.reasons != 0 {
+            warnings.push(Warning {
+                experiment: c.experiment,
+                file: c.file,
+                reasons: c.reasons,
+            });
+        }
+        if c.reasons & !REASON_NOTES != 0 || !c.retention.is_finite() {
             continue;
         }
         if let Some(time) = c.minutes.filter(|t| t.is_finite() && *t > 0.0) {
@@ -68,9 +86,13 @@ pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
     let mut supported_files: Vec<_> = supported.iter().map(|(c, _)| c.file).collect();
     crate::sortc::ord(&mut supported_files);
     supported_files.dedup();
+    crate::sortc::ord(&mut warnings);
+    warnings.dedup();
+    let flags = warnings.iter().fold(0, |a, warning| a | warning.reasons);
     Comparison {
+        warnings,
         original_flags: flags,
-        aggregate_fails: flags & !REASON_BROAD != 0,
+        aggregate_fails: flags & !REASON_NOTES != 0,
         supported_files,
         distinct_times,
     }

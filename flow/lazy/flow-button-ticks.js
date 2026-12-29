@@ -14,6 +14,9 @@
   const list = () => document.getElementById("flst");
   const nameOf = (/** @type {HTMLInputElement} */ box) => String(/** @type {any} */ (E.files[Number(box.dataset.k)])?.file || "").split("#")[0];
 
+  /** A file as Data has it, its first level when it has two; undefined when Data does not have it @param {string} name @returns {any} */
+  const dataFile = name => typeof E === "undefined" ? undefined : E.files.find((/** @type {any} */ f) => !f.gone && String(f.file).split("#")[0] === inData(name));
+
   function paint() {
     if (!inFlow() || typeof E === "undefined") return;
     painted = true;
@@ -50,6 +53,8 @@
   U.ticks = {
     /** Whether a file goes into the run @param {string} name */
     has: name => !out.has(inData(name)),
+    colour: name => dataFile(name)?.color || "",
+    file: dataFile,
     /** @param {string[]} yes the files of the run @param {string[]} no the others */
     set(yes, no) { write(yes.map(inData), no.map(inData)); },
     /** Runs `f` after each change, until it answers false. @param {() => boolean} f */

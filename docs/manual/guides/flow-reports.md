@@ -37,6 +37,14 @@ One report that cannot run does not stop the others.
 
 Occurrence, coverage and campaigns need calibrated quantities with approved limits. An area alone never gives a detection rate. Every saved report lists the injections it left out, with the reason.
 
+## Check a methods text against the run
+
+The command `mzlab-cli flow report RUN --facts` lists the parameters, versions and libraries of a run. Write your methods text from this list.
+
+Then use `mzlab-cli flow report RUN --check methods.md`. It names each number of your text that the run does not have, with its line. Check yourself that each number stands beside the right parameter.
+
+The assistant in Flow does the same check. It shows a methods text only when every number is in the run. Select "Save .md" to keep the text.
+
 ## Save an inclusion list from the follow-up plan
 
 Follow-up lists the injections that answer the most open questions. A second table lists the other candidates, each with its reason.

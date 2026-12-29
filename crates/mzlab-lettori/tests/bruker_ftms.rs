@@ -144,6 +144,54 @@ fn a_signal_cut_short_is_told() {
     assert_eq!(l.losses(0).unwrap().cause, TRUNCATED);
 }
 
+/// The method or the list of the scans without its end: the spectra are read as before and the read says that something is missing.
+#[test]
+fn a_method_or_a_list_that_stops_is_told() {
+    let whole = folder("x.d", 2);
+    let same = open(whole.clone()).unwrap().scan(0, 0).unwrap();
+    // the list after its first line, and the method after the values the masses need
+    for (file, after) in [(1, "</scan>"), (3, "</paramlist>")] {
+        let b = &whole[file].1;
+        let at = String::from_utf8_lossy(b).find(after).unwrap() + after.len();
+        for zeros in [0, b.len() - at] {
+            let mut files = whole.clone();
+            files[file].1.truncate(at);
+            files[file].1.resize(at + zeros, 0);
+            let mut l = open(files).unwrap();
+            let losses = l.losses(0).unwrap();
+            assert_eq!((losses.lost(), losses.cause), (0, "warn.file.settingsCut"));
+            assert!(losses.partial());
+            let s = l.scan(0, 0).unwrap();
+            assert_eq!(
+                (s.mz, s.intensity),
+                (same.mz.clone(), same.intensity.clone())
+            );
+        }
+    }
+}
+
+/// A copy with the right length and zeros at its end gives what the same copy cut there gives.
+#[test]
+fn signals_that_end_with_zeros_are_as_cut() {
+    let whole = folder("x.d", 3);
+    let len = whole[0].1.len();
+    for (at, scans, lost) in [(len * 5 / 6, 3, 1), (len / 3, 1, 2), (len * 7 / 20, 1, 2)] {
+        for zeros in [0, len - at] {
+            let mut files = whole.clone();
+            files[0].1.truncate(at / 4 * 4);
+            files[0].1.resize(at / 4 * 4 + zeros, 0);
+            let mut l = open(files).unwrap();
+            let losses = l.losses(0).unwrap();
+            assert_eq!(
+                (l.index(0).unwrap().len(), losses.lost()),
+                (scans, lost),
+                "{at} {zeros}"
+            );
+            assert_eq!(losses.cause, TRUNCATED);
+        }
+    }
+}
+
 #[test]
 fn settings_that_do_not_serve_are_refused() {
     let e = open(one(method_with("Narrowband", "3", "0", "")))

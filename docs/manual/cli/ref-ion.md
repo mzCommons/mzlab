@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json ion`. Every command also has `--json` 
 
 ## `ion mz`
 
-M/z of an ion, shift.
+Ion m/z, shift.
 
 ```
 mzlab-cli ion mz TEXT [--adduct A]
@@ -46,6 +46,31 @@ Output: Text, schema `ccs/1`.
 
 Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
 
+## `ion peptide`
+
+Peptide ions.
+
+```
+mzlab-cli ion peptide TEXT ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TEXT` | value | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--format` | json\|csv | format |
+| `--out` | path | output |
+
+Output: JSON, schema `peptide/1`.
+
+Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
+
+See also: [`ion pattern`](#ion-pattern), `spectrum get`, [`ion match`](#ion-match).
+
 ## `ion pattern`
 
 Isotope pattern.
@@ -75,7 +100,7 @@ See also: `features.group`, [`ion mz`](#ion-mz).
 Pattern vs spectrum.
 
 ```
-mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]
+mzlab-cli ion fit SPEC.json|- [--set N=V,...]
 ```
 
 | Argument | Kind | Required |
@@ -117,12 +142,37 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
 
+## `ion glycan`
+
+Glycans of an m/z.
+
+```
+mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MZ` | value | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--spectrum` | path | peaks file |
+| `--set` | set | NAME=VALUE |
+| `--request` | string | JSON |
+| `--out` | path | output |
+
+Output: JSON, schema `glycan/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`ion formula`](#ion-formula), `ms2 annotate`.
+
 ## `ion read`
 
 Reads text or rows.
 
 ```
-mzlab-cli ion read TEXT [--set NAME=VALUE...]
+mzlab-cli ion read TEXT [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -133,7 +183,7 @@ mzlab-cli ion read TEXT [--set NAME=VALUE...]
 |---|---|---|
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
-| `--rows` | path | TEXT filters the rows of this table (CSV, TSV or `;`, first line = names; - = standard input), as the filter fields of the page do |
+| `--rows` | path | row ids |
 | `--format` | json\|csv | format |
 
 Output: JSON, schema `read/1`.

@@ -8,10 +8,10 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 |---|---|---|
 | `--json` | bool | JSON on stdout |
 | `--cache` | path | index cache (MZLAB_CACHE); not db normative |
-| `--max-runtime` | string | time limit: 90s, 20m |
+| `--max-runtime` | string | limit: 90s, 20m |
 | `--function` | string | Waters: 2=lock\|ms1\|ms2 |
 | `--lock-mass` | string | off: measured m/z |
-| `--help` | bool | usage, exit 0 |
+| `--help` | bool | usage |
 
 ## Exit codes
 
@@ -33,8 +33,8 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Family | Commands | What for |
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
-| [`table`](ref-table.md) | 17 | Work on feature tables. |
-| [`quant`](ref-quant.md) | 5 | Target lists integrated over a series of files. |
+| [`table`](ref-table.md) | 18 | Work on feature tables. |
+| [`quant`](ref-quant.md) | 8 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
 | [`file`](ref-file.md) | 20 | Open, describe, convert and check files. |
@@ -43,14 +43,14 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`trace`](ref-trace.md) | 7 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
 | [`spectrum`](ref-spectrum.md) | 11 | Single spectra, their comparison and export. |
-| [`lib`](ref-lib.md) | 4 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
+| [`lib`](ref-lib.md) | 5 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
 | [`peak`](ref-peak.md) | 10 | Peak detection, limits, areas and signal-to-noise. |
-| [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
-| [`ion`](ref-ion.md) | 8 | Masses, isotope patterns and formulas. |
+| [`msn`](ref-msn.md) | 11 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
+| [`ion`](ref-ion.md) | 10 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |
-| [`search`](ref-search.md) | 2 | What a typed text is compatible with, as the search box answers it. |
+| [`search`](ref-search.md) | 3 | What a typed text is compatible with, as the search box answers it. |
 | [`mol`](ref-mol.md) | 22 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`sirius`](ref-sirius.md) | 2 | Spectra handed to the SIRIUS that is open on this computer. |

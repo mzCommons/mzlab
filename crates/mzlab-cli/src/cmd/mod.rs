@@ -15,7 +15,7 @@ mod json_lists;
 mod layout;
 mod licenses;
 mod mapview;
-pub(crate) mod mcp;
+pub mod mcp;
 mod method;
 mod msn;
 mod peak;

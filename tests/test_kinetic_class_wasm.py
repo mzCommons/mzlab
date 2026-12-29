@@ -96,6 +96,28 @@ def test_the_same_error_key_in_the_wasm_and_the_flow(work):
     assert "err.kinclass.noTreated" in e.value.stdout + e.value.stderr, (e.value.stdout, e.value.stderr)
 
 
+# as the page fits them (F.webQuant.shares): the falls of each share, the last share first, joined in order
+NODE_SHARES = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
+const [dir, quant, params, name, table, samples] = process.argv.slice(1);
+globalThis.FLOW = {}; require(quant);
+const tab = fs.readFileSync(table), smp = fs.readFileSync(samples), cut = FLOW.webQuant.shares(w.flow_kinetic_needed(params, name, tab, smp), 3);
+if (!cut.length) throw new Error("no fall to fit");
+const falls = Float64Array.from(cut.slice().reverse().map(s => [...w.flow_kinetic_falls(s)]).reverse().flat());
+process.stdout.write(w.flow_kinetic_class(params, name, tab, smp, falls));"""
+
+
+def test_the_falls_fitted_in_shares_give_the_same_bytes(work):
+    quant = ROOT / "flow" / "lazy" / "flow-web-quant.js"
+    # the file with the compounds first, then two without: the rows fall, over the three times a fall needs (no T0: a row at 0 in every treated file is background)
+    doc = json.loads((work / "samples.json").read_text(encoding="utf-8"))
+    for k, time in enumerate([20.0, 10.0, 5.0]):
+        doc["samples"][k].update(kind="sample", series="A", time=time, time_min=time)
+    (work / "falling.json").write_text(json.dumps(doc), encoding="utf-8")
+    args = ["{}", "gap.mzfeat", str(work / "run" / "gap.mzfeat"), str(work / "falling.json")]
+    whole = run("node", "-e", NODE, str(work / "pkg"), *args).stdout
+    assert run("node", "-e", NODE_SHARES, str(work / "pkg"), str(quant), *args).stdout == whole
+
+
 # as the browser does it: one call makes the block, another writes the table from it
 NODE_TABLE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
 const [dir, params, name, table, samples, out] = process.argv.slice(1);

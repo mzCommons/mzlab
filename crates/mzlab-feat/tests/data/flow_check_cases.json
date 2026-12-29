@@ -1107,5 +1107,99 @@
       },
       "steps": []
     }
+  },
+  {
+    "expect": [
+      "k3||err.flow.param.unit|param=unit,unit=C2H4O?",
+      "k4||err.flow.param.type|param=unit",
+      "h3||err.flow.param.unit|param=series,unit=none"
+    ],
+    "name": "a repeating unit is a word of the list or a formula",
+    "plan": {
+      "format": "mzflow/2",
+      "inputs": [
+        {
+          "name": "t.mzfeat",
+          "sha256": "",
+          "type": "table"
+        }
+      ],
+      "program": {
+        "name": "mzLab",
+        "version": "1"
+      },
+      "steps": [
+        {
+          "id": "k1",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "unit": "C2H4O"
+          },
+          "step": "table.kmd@1"
+        },
+        {
+          "id": "k2",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "unit": "all"
+          },
+          "step": "table.kmd@1"
+        },
+        {
+          "id": "k3",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "unit": "C2H4O?"
+          },
+          "step": "table.kmd@1"
+        },
+        {
+          "id": "k4",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "unit": 5
+          },
+          "step": "table.kmd@1"
+        },
+        {
+          "id": "h1",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "series": "both"
+          },
+          "step": "table.halogen@1"
+        },
+        {
+          "id": "h2",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "series": "(CH2)2O"
+          },
+          "step": "table.halogen@1"
+        },
+        {
+          "id": "h3",
+          "in": {
+            "table": "file:t.mzfeat"
+          },
+          "params": {
+            "series": "none"
+          },
+          "step": "table.halogen@1"
+        }
+      ]
+    }
   }
 ]

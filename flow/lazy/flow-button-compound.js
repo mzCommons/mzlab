@@ -7,6 +7,8 @@
   const { node, chem } = U;
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.one.${key}`, params);
   const NB = "\u00a0";
+  /** `32.0×`; from 100 up a whole number, never `3.20e+3` @param {number} v */
+  const fold = v => (v < 99.95 ? v.toPrecision(3) : String(Math.round(v))) + "×";
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   /** @param {string} tag @param {string} cls @param {...(Node | string | null | false | undefined)} kids */
   function el(tag, cls, ...kids) {
@@ -31,18 +33,29 @@
     return el("span", "flow-copier", b, said);
   }
 
-  /** The files of the row in the order of the series, each with its name on this page (its time, else its role or its file) and its colour in Data. @param {any} d */
+  /** More files than this, and a legend would hide the figure. */
+  const MANY = 8;
+  /** What names the colours of the chromatogram: each file, or for a long list only the blanks, which share one. @param {any[]} files @returns {[string, string][]} */
+  function keys(files) {
+    if (files.length <= MANY) return files.map(s => [s.colour, s.name]);
+    const blanks = files.filter(s => s.blank);
+    return blanks.length ? [[blanks[0].colour, t("blanks", { n: blanks.length })]] : [];
+  }
+
+  /** The files of the row in the order of the series, each with the name and the colour it has in the file list; a study over time (two times or more, one for every sample, and a molecule to follow or no time that is only a guess from a name) calls them by their time. @param {any} d */
   function samples(d) {
-    const of = new Map((d.samples && JSON.parse(d.samples).samples || []).map((/** @type {any} */ s) => [s.file, s])), at = U.times(d.samples), times = new Map();
+    const of = new Map((d.samples && JSON.parse(d.samples).samples || []).map((/** @type {any} */ s) => [s.file, s])), at = U.times(d.samples);
     const list = d.order.map((/** @type {number} */ i) => {
-      const { file } = d.doc.files[i], s = of.get(file) || {}, time = at.of.get(file) ?? null, blank = /^(blank|dark)/i.test(s.kind || "");
-      const name = blank ? U.words.role(s.kind) : time != null ? time + NB + at.unit : file.replace(/\.[^.]+$/, "");
-      times.set(name, (times.get(name) || 0) + 1);
-      const open = U.evidence.find(file).file;
-      return { i, file, time: blank ? null : time, name, colour: open?.color || (typeof PAL === "undefined" ? "var(--accent)" : PAL[i % PAL.length]) };
+      const { file } = d.doc.files[i], s = of.get(file) || {}, blank = /^(blank|dark)/i.test(s.kind || ""), open = U.evidence.find(file).file;
+      return { i, file, blank, time: blank ? null : at.of.get(file) ?? null, name: open?.label || file.replace(/\.[^.]+$/, ""), colour: open?.color || (typeof PAL === "undefined" ? "var(--accent)" : PAL[i % PAL.length]) };
     });
-    const seen = new Map();       // the replicates of one time get a number
-    for (const s of list) if (times.get(s.name) > 1) { const n = (seen.get(s.name) || 0) + 1; seen.set(s.name, n); s.name += " (" + n + ")"; }
+    const timed = list.filter((/** @type {any} */ s) => !s.blank), followed = !!d.parent || timed.every((/** @type {any} */ s) => of.get(s.file)?.time_confirmed !== false), trend = followed && timed.every((/** @type {any} */ s) => s.time != null) && new Set(timed.map((/** @type {any} */ s) => s.time)).size > 1, seen = new Map();
+    if (!trend) return list.map((/** @type {any} */ s) => ({ ...s, time: null }));
+    for (const s of list) if (!s.blank) {       // the replicates of one time get a number
+      const n = (seen.get(s.time) || 0) + 1;
+      seen.set(s.time, n);
+      s.name = s.time + NB + at.unit + (timed.filter((/** @type {any} */ x) => x.time === s.time).length > 1 ? " (" + n + ")" : "");
+    }
     return list;
   }
   /** @param {string} name @param {(Node | string | null | false)[]} value @param {string} [tip] */
@@ -69,7 +82,7 @@
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
+      r.sample_to_blank != null && fact(t("blank"), [fold(r.sample_to_blank)]),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
@@ -79,23 +92,52 @@
   const legend = (items, tip = "") => Object.assign(el("span", "flow-keys", ...items.map(([colour, name]) => { const i = el("i", colour.startsWith("key-") ? colour : ""); if (!i.className) i.style.background = colour; return el("span", "", i, name); })), { title: tip });
   const picture = (/** @type {HTMLElement} */ box) => copy(t("copy", { what: t("figure") }), () => ({ "image/png": U.figures.png(/** @type {any} */ (box.querySelector("svg"))) }));
 
-  /** @param {number} part of the largest */
-  const bar = part => { const b = el("i", ""); b.style.width = (part || 0) * 100 + "%"; return el("td", "bar", b); };
-  /** The area of the row in each sample. @param {any} m @param {boolean} shares */
-  function areas(m, shares) {
-    const table = el("table", "flow-areas"), untimed = m.files.length > 2 && m.files.every((/** @type {any} */ s) => s.time == null), most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), el("th", "num", t("area")), shares && el("th", "num", t("share")), untimed && el("td", "")));
+  /** A bar as long as its share of the largest, with a line from the least to the most for a mean. @param {number} part @param {string} colour @param {[number, number]} [range] */
+  function bar(part, colour, range) {
+    const fill = el("i", ""), span = range && el("b", "");
+    Object.assign(fill.style, { width: (part || 0) * 100 + "%", background: colour });
+    if (span) Object.assign(span.style, { insetInlineStart: range[0] * 100 + "%", width: (range[1] - range[0]) * 100 + "%" });
+    return el("td", "flow-bar", el("span", "", fill, span));
+  }
+  /** One row for all the blanks: their mean, the least and the most. It opens their own rows. @param {HTMLElement[]} rows @param {any[]} blanks @param {any} m @param {number} most @param {number} columns the cells between the area and the bar */
+  function together(rows, blanks, m, most, columns) {
+    const all = blanks.map(s => m.cells[s.i]?.area ?? 0), mean = all.reduce((a, b) => a + b, 0) / all.length, range = /** @type {[number, number]} */ ([Math.min(...all), Math.max(...all)]);
+    const key = el("i", ""), open = U.button(t("blanks", { n: blanks.length }), () => {
+      const shown = open.getAttribute("aria-expanded") !== "true";
+      open.setAttribute("aria-expanded", String(shown));
+      for (const tr of rows) tr.hidden = !shown;
+    });
+    key.style.background = blanks[0].colour;
+    open.setAttribute("aria-expanded", "false");
+    const tr = el("tr", "flow-blanks", el("td", "", key, open), bar(mean / most, blanks[0].colour, [range[0] / most, range[1] / most]), el("td", "num", mean ? I18N.sciE(mean) : "0"), ...Array.from({ length: columns }, () => el("td", "")));
+    tr.title = t("blanksTip", { min: I18N.sciE(range[0]), max: I18N.sciE(range[1]) });
+    return tr;
+  }
+  /** The area of each treated file against the control of its condition (`conditions/1`). @param {any} d @param {any} r @returns {Map<string, number>} */
+  function againstControl(d, r) {
+    const of = new Map(), x = d?.conditions?.of(r);
+    for (const [k, c] of x ? d.conditions.doc.conditions.entries() : []) if (x.cells[k]?.ratio != null) for (const file of c.treated) of.set(file, x.cells[k].ratio);
+    return of;
+  }
+  /** The area of the row in each sample, the blanks last. @param {any} m @param {boolean} shares @param {Map<string, number>} [ratios] against the control */
+  function areas(m, shares, ratios = new Map()) {
+    const table = el("table", "flow-areas"), several = m.files.length > 2, most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), several && el("td", "flow-bar"), el("th", "num", t("area")), shares && el("th", "num", t("share")), ratios.size > 0 && el("th", "num", t("control"))));
     for (const th of head.querySelectorAll("th")) th.scope = "col";
-    if (shares) /** @type {HTMLElement} */ (head.children[2]).title = t("shareTip");
-    for (const s of m.files) {
-      const c = m.cells[s.i], area = c?.area ?? 0, key = el("i", ""), said = c?.state && !["detected", "absent"].includes(c.state) ? c.state.replace(/_/g, " ") : "", share = shares && !(said && !area) ? (area ? (area / m.parentTop * 100).toFixed(1) + "%" : "0") : "";
+    table.classList.toggle("bars", several);
+    if (shares) /** @type {HTMLElement} */ (head.children[several ? 3 : 2]).title = t("shareTip");
+    const blanks = m.files.filter((/** @type {any} */ s) => s.blank), grouped = several && blanks.length > 1, own = /** @type {HTMLElement[]} */ ([]);
+    for (const s of [...m.files].sort((a, b) => Number(a.blank) - Number(b.blank))) {
+      const times = ratios.has(s.file) ? Number(ratios.get(s.file)).toPrecision(3) + "×" : "", c = m.cells[s.i], area = c?.area ?? 0, key = el("i", ""), said = c?.state && !["detected", "absent"].includes(c.state) ? c.state.replace(/_/g, " ") : "", share = shares && !(said && !area) ? (area ? (area / m.parentTop * 100).toFixed(1) + "%" : "0") : "";
       key.style.background = s.colour;
-      const tr = el("tr", "", el("td", "", key, s.name), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), untimed && bar(area / most));
+      const tr = el("tr", "", el("td", "", key, s.name), several && bar(area / most, s.colour), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), ratios.size > 0 && el("td", "num", times));
       tr.title = s.file;
       if (area && area === most) tr.className = "most";
+      if (grouped && s.blank) { tr.hidden = true; own.push(tr); }
       table.append(tr);
-      rows.push([s.name, String(area), share]);
+      rows.push([s.name, String(area), ...(shares ? [share] : []), ...(ratios.size ? [times] : [])]);
     }
-    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : [])], ...rows.map(r => shares ? r : r.slice(0, 2))].map(r => r.join("\t")).join("\n");
+    if (grouped) table.insertBefore(together(own, blanks, m, most, Number(shares) + Number(ratios.size > 0)), own[0]);
+    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : []), ...(ratios.size ? [t("control")] : [])], ...rows].map(r => r.join("\t")).join("\n");
     return part(t("areas"), [copy(t("copy", { what: t("table") }), () => ({ "text/plain": text() }))], table);
   }
   /** A closed part, when there is something in it. @param {HTMLElement} host @param {string} title @param {number} n @param {Node[]} body */
@@ -140,6 +182,14 @@
     if (!atoms.length) return null;
     const box = el("div", "flow-zone");
     const draw = async () => {
+      if (said) {
+        const drawing = await U.productPicture(d.sites.parent, atoms);
+        U.structures.bracket(drawing, atoms);
+        drawing.svg.setAttribute("role", "img");
+        drawing.svg.setAttribute("aria-label", t("zone"));
+        box.append(drawing.svg);
+        return;
+      }
       const { ask } = await import(/* webpackIgnore: true */ new URL("disegno-verifica.js", G.QTOOLS.ctx?.base || document.baseURI).href);
       const text = await ask(JSON.stringify({ spec: d.sites.parent, format: "svg", cip: "off", highlight: atoms.join(",") + "@blue" }), "draw"), svg = document.importNode(new DOMParser().parseFromString(text, "image/svg+xml").documentElement, true);
       if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${parseFloat(svg.getAttribute("width") || "300")} ${parseFloat(svg.getAttribute("height") || "200")}`);
@@ -245,9 +295,13 @@
       if (got.away) { at.zone(); at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
       const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
+      const scan = U.scan.create(traces.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, file: m.files[i].file, area: m.cells[m.files[i].i]?.area ?? 0 })), r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);
-      at.signal.firstElementChild.append(legend(m.files.map((/** @type {any} */ s) => [s.colour, s.name])), picture(box));
+      box.after(scan.section);
+      scan.listen(box);
+      at.signal.querySelector("h3").title = scan.hint;
+      at.signal.firstElementChild.append(legend(keys(m.files)), picture(box));
       const own = got.doc.ms2?.own !== false;
       await Promise.all([isotopes(at.isotopes, r, d, got.doc).catch(() => {}), spectra(at, r, d, got.doc).catch(() => at.zone())]);
       if (got.doc.ms2 && own) await U.traces.compared(at.library, d.F, d.o, got.doc, [{ name: r.name }, ...d.info.rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry));
@@ -274,7 +328,8 @@
     const cells = d.measures.get(r.id) || [], files = samples(d), parentCells = d.parent && d.measures.get(d.parent.id), points = U.course.series(files, cells, r.tp === "parent" ? undefined : parentCells);
     const parentTop = parentCells ? Math.max(0, ...parentCells.map((/** @type {any} */ c) => c.area ?? 0)) : 0, best = [...files].sort((a, b) => (cells[b.i]?.area ?? 0) - (cells[a.i]?.area ?? 0))[0], top = cells[best?.i]?.area ? best : null;
     const m = { files, cells, parentTop, top }, name = d.name(r), shares = r.tp !== "parent" && r.tp !== "none" && parentTop > 0;
-    const title = node("h2", name.name), back = U.button(t("back"), nav.back), move = (/** @type {number} */ by, /** @type {string} */ key) => { const b = U.button(by < 0 ? "‹" : "›", () => nav.step(by)); b.dataset.go = String(by); b.setAttribute("aria-label", t(key)); b.title = t(key); b.disabled = nav.n + by < 0 || nav.n + by >= nav.of; return b; };
+    const unnamed = name.name === I18N.t("flow.start.signal") + " " + r.id && r.mz != null && r.rt != null;
+    const title = node("h2", unnamed ? "m/z " + d.mass(r) + ", " + r.rt.toFixed(2) + NB + "min" : name.name), back = U.button(t("back"), nav.back), move = (/** @type {number} */ by, /** @type {string} */ key) => { const b = U.button(by < 0 ? "‹" : "›", () => nav.step(by)); b.dataset.go = String(by); b.setAttribute("aria-label", t(key)); b.title = t(key); b.disabled = nav.n + by < 0 || nav.n + by >= nav.of; return b; };
     title.tabIndex = -1;
     title.setAttribute("aria-level", "1");
     back.className = "flow-back";
@@ -282,15 +337,18 @@
     at.said.setAttribute("role", "status");
     at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
     // drawn once, when it is known that nothing else says it
-    const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && points.some((/** @type {any} */ p) => p.area != null);
+    const where = node("div"), area = areas(m, shares, againstControl(d, r)), rest = el("div", "flow-more"), curve = points.length > 1 && files.some((/** @type {any} */ s) => s.time != null) && points.some((/** @type {any} */ p) => p.area != null);
     if (r.tp === "tp") { const detail = d.controls?.(r); if (detail) area.append(detail); }
     rest.hidden = true;
     const course = curve && d.course(r).course;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    const under = files.length <= MANY && !!d.o?.libraries?.length;      // under a short table of areas when the structure of a library stands beside it
+    const product = r.tp === "tp" && !!d.sites?.parent;      // its proposed structures come before the figures
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name, r.tp !== "parent" && r.proposal?.tentative ? [[t("tentative"), r.proposal.formula]] : []) }), t("copyAll")), !d.imported && at.data),
-      r.tp === "tp" && d.sites?.parent ? el("div", "tp-context", U.structures.parentDrawing(d.sites.parent), facts(r, d, m)) : facts(r, d, m), at.structures,
-      el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
+      r.tp === "tp" && d.sites?.parent ? el("div", "tp-context", U.structures.parentDrawing(d.sites.parent), facts(r, d, m)) : facts(r, d, m),
+      el("div", "flow-cols flow-main", el("div", "", area, under && at.signal, at.fragments, at.library, time, rest), el("div", "", el("div", "flow-id"), where, !under && at.signal)), at.isotopes);
+    box.insertBefore(at.structures, /** @type {Node} */ (box.querySelector(product ? ".flow-main" : ":scope > :last-child")));
     /** @type {HTMLElement} */ let place = where;
     at.zone = (shown = true, said = null) => { const next = (shown && zone(r, d, said)) || node("div"); place.replaceWith(next); place = next; };
     closed(rest, r, d);
@@ -300,7 +358,7 @@
 
   /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
   async function open(from, rows, at, known) {
-    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js");
+    await G.TPLAZY.load(...PARTS);
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
     const back = () => {
@@ -322,5 +380,13 @@
     show(at, 0);
     scroller.scrollTop = 0;
   }
-  U.compound = { open };
+  const PARTS = ["flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js", "flow-button-scan.js"];
+  /** The card of a row, for the side of the table: the element is there at once and fills when its parts have loaded.
+   * @param {any} r @param {any} d what the table knows @param {{ back: () => void, step: (by: number) => void, n: number, of: number, details?: () => void }} nav */
+  function card(r, d, nav) {
+    const box = el("article", "flow-one flow-card");
+    G.TPLAZY.load(...PARTS, "flow-button-card.js").then(() => U.card.fill(box, r, d, nav), (/** @type {any} */ error) => box.append(node("p", I18N.t("flow.traces.failed") + U.reason(error))));
+    return box;
+  }
+  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, pointed, toData } };
 })();

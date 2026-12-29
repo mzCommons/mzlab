@@ -30,6 +30,7 @@ fn ei(name: &str, key: &str, p: &([f64; 5], [f64; 5]), ri: Option<f64>) -> Spect
         rt: None,
         ri,
         ei: true,
+        isolation: None,
     }
 }
 

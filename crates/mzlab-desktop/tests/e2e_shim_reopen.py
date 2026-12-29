@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 FILES = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("FullScan-10min.mzML", "FullScan-30min.mzML")]
-PAGE_PORT, ENGINE_PORT = 8868, 8869
+ENGINE_PORT = lib.free_port()
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -29,7 +29,8 @@ for line in eng.stdout:
     if line.startswith("READY"): break
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PAGE_PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 def native(route):
     u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT}")
@@ -76,9 +77,9 @@ try:
             assert pg.evaluate("[E.files.length, localStorage.getItem('mzlab.map')]") == [0, None], "the app starts empty"
             assert pg.evaluate(LIST, False) and "mine" in (pg.evaluate("localStorage.getItem('mzlab.contaminants')") or ""), "the lists of the user stay"
             pg.wait_for_selector("#last-session button", timeout=30000)
-            assert pg.inner_text("#last-session").strip() == "Reopen last session (2 files)"
+            assert pg.inner_text("#last-session").split() == "Reopen last session 2".split()
             assert pg.get_attribute("#last-session button", "title") is None
-        step("the next run starts empty, keeps the user lists and shows only the reopen button", empty)
+        step("the next run starts empty, keeps the user lists and shows the reopen button", empty)
         def back():
             new_run()                                        # a run with no file in between does not lose it
             reopen(); assert pg.evaluate(WORK) == work["a"], (pg.evaluate(WORK), work["a"])

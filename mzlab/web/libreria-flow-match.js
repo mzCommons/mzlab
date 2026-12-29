@@ -3,7 +3,6 @@
 // Keep each spectrum tied to its source, including when names repeat.
 import { showQuery } from "./libreria-finestra.js";
 import { candidateFields } from "./libreria-copia.js";
-import { molecule, intensity } from "./libreria-revisione.js";
 import { structureController } from "./libreria-struttura.js";
 
 /** @param {any} doc @param {any} c @param {any} s */
@@ -15,7 +14,7 @@ function hit(doc, c, s) {
   return { name: s.name || c.name, ik: s.inchikey, smiles: s.smiles ?? (single ? c.smiles : ""), formula: s.formula ?? c.formula,
     lib: lib.name, version: lib.version, accession: s.accession, license: s.licence, inst: s.instrument, ce: s.ce,
     type: s.adduct, prec: s.library_prec, shared: s.matched, spec: s.specific, explained: s.explained, nlib: mz.length,
-    ent: s.entropy, entDn: s.entropy_denoised, cos: s.cosine, dprec: s.delta_ppm, charge_check: s.charge_check,
+    measured: s.measured && { ent: s.measured.entropy, cos: s.measured.cosine }, ent: s.entropy, entDn: s.entropy_denoised, cos: s.cosine, dprec: s.delta_ppm, charge_check: s.charge_check,
     zq: s.query_charge, zl: s.library_charge, pairs, mz, it, source: s.library, index: s.index,
     matched: s.matched, shifted: s.shifted, delta: s.delta_mz, mcos: s.score, qa: doc.query, la: { mz, it } };
 }
@@ -42,25 +41,43 @@ function inspect(doc, request, search, selected, traces) {
     f: { label }, rt: traces.ms2.rt ?? null }, { flow });
 }
 
-/** @param {HTMLElement} box @param {any} doc @param {any} s @param {any} request @param {any} search @param {any} traces */
+/** The reference of the chosen library spectrum: each datum once, the numbers in two columns. @param {HTMLElement} box @param {any} doc @param {any} s @param {any} request @param {any} search @param {any} traces */
 export function flowMatch(box, doc, s, request, search, traces) {
-  const r = hit(doc, s.compound, s);
-  const title = document.createElement("h4"), source = document.createElement("div"), meta = document.createElement("div");
-  const mol = document.createElement("div"), review = document.createElement("button");
-  title.textContent = r.name;
-  source.textContent = [r.lib, r.accession].filter(Boolean).join(" · ");
-  source.className = "sm muted";
-  meta.className = "lw-meta";
-  meta.append(title, source);
+  const r = hit(doc, s.compound, s), t = I18N.t.bind(I18N), chem = /** @type {any} */ (window).QTOOLS.guided.chem;
+  const el = (/** @type {string} */ tag, /** @type {string} */ cls = "", /** @type {string} */ text = "") => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const head = el("h3", "", t("flow.traces.structure")), mol = el("div"), meta = el("div", "lw-meta"), title = el("h4", "", r.name), numbers = el("dl", "flow-ref"), links = el("div", "flow-links");
+  // the page is already called by this name
+  title.hidden = box.closest(".flow-one")?.querySelector("h2")?.textContent === r.name;
+  meta.append(title, el("div", "sm muted", [r.lib, r.accession].filter(Boolean).join(", ")));
   mol.setAttribute("role", "img");
-  mol.setAttribute("aria-label", I18N.t("lw.mol.aria", { name: r.name }));
-  review.type = "button";
-  review.textContent = I18N.t("flow.traces.inspect");
+  mol.setAttribute("aria-label", t("lw.mol.aria", { name: r.name }));
+  const review = el("button", "", t("flow.traces.inspect"));
+  /** @type {HTMLButtonElement} */ (review).type = "button";
   review.onclick = () => inspect(doc, request, search, r, traces);
-  box.replaceChildren(mol, meta, review);
-  const $ = (/** @type {string} */ key) => key === "#lw-mol" ? mol : box.querySelector(key);
-  const d = { get open() { return box.isConnected; }, close() { box.closest("dialog")?.close(); } };
+  box.replaceChildren(head, mol, meta, numbers, links);
   candidateFields(meta, r, () => meta.isConnected);
-  intensity({ $, st: { sel: { k: request.mode === "analog" ? "an" : "id" } } }, r);
-  molecule({ $, d }, r, structureController, null);
+  const fields = meta.querySelector(".lw-fields"), ion = [...fields?.childNodes || []].find(x => x.nodeType === 3);
+  if (ion) { const written = el("span"); chem(written, r.type, { ions: [r.type] }); ion.replaceWith(written); }
+  const ids = meta.querySelector('[data-lw-copy="smiles"]')?.parentElement;
+  links.append(...ids?.querySelectorAll("button") || []);
+  ids?.remove();
+  links.append(review);
+  let drawn = false;
+  const panel = structureController((/** @type {any} */ p) => {
+    if (!mol.isConnected) return;
+    const a = p.calculated, e = p.estimates, two = (/** @type {number|null|undefined} */ v, /** @type {number} */ digits, unit = "") => v == null ? null : v.toFixed(digits) + unit;
+    numbers.replaceChildren(...[[t("lw.view.intensity"), Number.isFinite(r.explained) ? two(100 * r.explained, 1, "%") : null], [t("flow.traces.mass"), two(a?.neutralExactMassDa, 5, " Da")],
+      ["TPSA", two(a?.tpsaA2, 0, " \u00c5\u00b2")], ["logP", two(e?.logP, 2)], ["logS (mol/L)", e?.logSImpossible ? "\u2013" : two(e?.logSMolPerL, 2)]]
+      .filter(x => x[1] != null).map(([name, value]) => { const row = el("div"); row.append(el("dt", "", String(name)), el("dd", "", String(value))); return row; }));
+    if (!p.svg) { mol.hidden = true; return; }
+    mol.hidden = false;
+    mol.innerHTML = p.svg;
+    if (drawn || typeof setView !== "function" || !(/** @type {any} */ (window).TPDraw?.load)) return;
+    drawn = true;
+    const open = /** @type {HTMLButtonElement} */ (el("button", "", t("flow.traces.draw")));
+    open.type = "button";
+    open.onclick = async () => { if (await panel.openDraw() && mol.isConnected) { box.closest("dialog")?.close(); setView("draw"); } };
+    links.insertBefore(open, review);
+  });
+  panel.select(r, []);
 }

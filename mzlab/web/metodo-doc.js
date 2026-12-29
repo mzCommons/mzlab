@@ -66,8 +66,14 @@ const METODO_DOC = (() => {
   }
 
 
+  /** Where the run sits in a sequence loaded with the files (the module of the order column, only when there is one). */
+  async function order(/** @type {any} */ f, /** @type {any} */ sample) {
+    if (!(/** @type {any} */ (window).SEQUENCES?.held.size)) return "";
+    return loadScript("m:columns-order.js").then(async () => (await /** @type {any} */ (window).ORDER.runRows(f, sample)).map((/** @type {[string, string]} */ r) => rowOf(r[0], r[1])).join(""), () => "");
+  }
+
   /** The section for the open item `f`. */
-  async function html(/** @type {{ k: number, dda?: any }} */ f, /** @type {string} [seg] the tandem-MS table already made from the same document */ seg) {
+  async function html(/** @type {{ k: number, file: string, dda?: any }} */ f, /** @type {string} [seg] the tandem-MS table already made from the same document */ seg) {
     const title = `<h4>${EH(T("method.doc.title"))}</h4>`;
     let d;
     try { d = ((await J("api/metodo?k=" + f.k)) || {}).method; } catch (_) { d = null; }
@@ -75,7 +81,7 @@ const METODO_DOC = (() => {
     const pmax = (d.lc || {}).pressure_max;
     if ((d.log || []).length) await loadScript("m:metodo-registro.js").catch(() => 0);   // lazy: the table of the timed error log (a click on a time moves the cursor)
     const org = await loadScript("m:metodo-origine.js").then(() => /** @type {any} */ (window).METODO_ORIGIN.rows(d.origin), () => "");   // lazy: acquired and original location
-    const rows = head(d, org) + ms(d) + rowOf(T("method.doc.pmax"), pmax ? withUnit(pmax) : "");
+    const rows = head(d, org) + ms(d) + rowOf(T("method.doc.pmax"), pmax ? withUnit(pmax) : "") + await order(f, d.sample);
     // the parameters by segment (file_method/1): a lazy module, never a reason to lose the rest of the section
     if (seg == null) seg = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.html(f), () => "");
     return `<section class="msec">${title}${notes(d)}${seg}${METODO_INCL.html(d, f)}${rows ? `<table>${rows}</table>` : ""}${detectors(d)}${all(d, f)}</section>`;

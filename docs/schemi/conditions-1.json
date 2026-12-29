@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conditions/1",
+  "title": "conditions/1: in which conditions of a study each feature is",
+  "description": "The output of the Flow step `table.conditions@1` (run it with `mzlab-cli flow run`, `flow auto` or `flow batch`, `--set INSTANCE.NAME=VALUE` for the parameters), byte for byte what the browser writes. For studies without sampling times: each condition has its treated files and its controls (for each role its own, else the ones no condition owns); each feature gets a state per condition, the mean area and its ratio to the largest area in the controls. There is no test and no probability. Nothing is removed and the rows keep the order of the table. Every default taken is in `choices`, with the rule text. The port `sheet` has the same as a CSV. Code: crates/mzlab-feat/src/flow_conditions.rs.",
+  "type": "object",
+  "required": ["schema", "table", "params", "choices", "conditions", "treated_only", "rows"],
+  "properties": {
+    "schema": {"const": "conditions/1"},
+    "table": {
+      "type": "object",
+      "description": "The table read: the file name as given (no folder), the SHA-256 of its bytes, its rows (features) and files (columns).",
+      "required": ["name", "sha256", "rows", "files"],
+      "properties": {"name": {"type": "string"}, "sha256": {"type": "string"}, "rows": {"type": "integer"}, "files": {"type": "integer"}}
+    },
+    "params": {
+      "type": "object",
+      "description": "The values used.",
+      "required": ["quantity", "factor", "min_share", "proposed"],
+      "properties": {
+        "quantity": {"enum": ["area", "height"]},
+        "factor": {"type": "number", "description": "Ratio to the control level from which a feature is not in the control (default 3)."},
+        "min_share": {"type": "number", "description": "Share of the files of a condition that must have found the feature (default 0.5)."},
+        "proposed": {"type": "boolean", "description": "true: the conditions come from the names of the files and nobody confirmed them."}
+      }
+    },
+    "choices": {
+      "type": "array",
+      "description": "Every automatic choice, with the reason.",
+      "items": {"type": "object", "required": ["key", "value", "reason"], "properties": {"key": {"type": "string"}, "value": {}, "reason": {"type": "string"}}}
+    },
+    "conditions": {
+      "type": "array",
+      "description": "One entry per condition, in the order of `cells`.",
+      "items": {
+        "type": "object",
+        "required": ["name", "treated", "controls", "blank", "counts"],
+        "properties": {
+          "name": {"type": "string", "description": "Empty when the study has one condition without a name."},
+          "treated": {"type": "array", "items": {"type": "string"}},
+          "controls": {"type": "array", "items": {"type": "string"}},
+          "blank": {"type": "boolean", "description": "Every control is a blank: `control` is their mean."},
+          "counts": {
+            "type": "object",
+            "description": "Rows in each state.",
+            "required": ["treated_only", "present", "in_control", "control_not_measured", "absent", "not_measured"],
+            "additionalProperties": {"type": "integer"}
+          }
+        }
+      }
+    },
+    "treated_only": {"type": ["integer", "null"], "description": "Rows that are treated_only in one condition or more; null when no condition has a control."},
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "mz", "rt_min", "treated_only", "n_present", "cells"],
+        "properties": {
+          "id": {"type": "string"},
+          "mz": {"type": ["number", "null"]},
+          "rt_min": {"type": ["number", "null"]},
+          "treated_only": {"type": ["boolean", "null"], "description": "In one condition or more and not in its controls; null when no condition has a control."},
+          "n_present": {"type": "integer", "description": "Conditions the feature is in, also the ones whose control has it."},
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["state", "n_found", "n", "mean", "control", "ratio"],
+              "properties": {
+                "state": {"enum": ["treated_only", "present", "in_control", "control_not_measured", "absent", "not_measured"], "description": "treated_only: present and not in the controls; present: the condition has no control; in_control: present, under `factor` times the control; control_not_measured: present, no control measured it; absent; not_measured: no treated file measured it."},
+                "n_found": {"type": "integer", "description": "Files with a detected peak; a filled cell is no find."},
+                "n": {"type": "integer", "description": "Files that measured it."},
+                "mean": {"type": ["number", "null"]},
+                "control": {"type": ["number", "null"], "description": "Level of the controls: the mean of the blanks when they are all blanks (a blank without a peak counts as 0), else the largest area; 0 when they measured it and it is absent."},
+                "ratio": {"type": ["number", "null"], "description": "mean / control; null without a control above 0."}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

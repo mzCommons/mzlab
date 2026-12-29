@@ -6,10 +6,10 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 
 ## `msn graph`
 
-MSn fragment graph.
+Fragment graph.
 
 ```
-mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
+mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]
 ```
 
 | Argument | Kind | Required |
@@ -20,6 +20,8 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
+| `--precursor-tol` | string | nom, Da or Nppm |
+| `--merge-energies` | bool | join the energies |
 | `--summary` | bool | numbers only |
 | `--out` | path | output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
@@ -32,7 +34,7 @@ See also: [`msn rules`](#msn-rules), `ion match`.
 
 ## `msn complete`
 
-Adds missing nodes.
+Add nodes.
 
 ```
 mzlab-cli msn complete GRAPH.json ...
@@ -49,7 +51,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn compare`
 
-Two graphs compared.
+Compare graphs.
 
 ```
 mzlab-cli msn compare GRAPH.json GRAPH.json ...
@@ -108,7 +110,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib build`
 
-Build a library.
+Build.
 
 ```
 mzlab-cli msn lib build MANIFEST.tsv [--dry-run]
@@ -130,7 +132,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib export`
 
-Library spectra.
+Spectra.
 
 ```
 mzlab-cli msn lib export LIB.json
@@ -154,7 +156,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Tree library search.
+Tree search.
 
 ```
 mzlab-cli msn lib search ...
@@ -217,3 +219,28 @@ mzlab-cli msn rules sum DOC...
 Output: JSON, schema `msn-rules-sum/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `msn tree`
+
+Precursor tree.
+
+```
+mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--precursor-tol` | string | nom, Da or Nppm |
+| `--merge-energies` | bool | join the energies |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output |
+
+Output: JSON, schema `msn-tree/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `spectrum list`, [`msn graph`](#msn-graph).

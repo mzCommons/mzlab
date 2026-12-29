@@ -1,7 +1,7 @@
 //! `flowpkg/1` and the long files: round trip, refusals, units, quotes, empty cells and zeros. Invented values only.
 
 use super::*;
-use mzlab_core::zip::zip_stored;
+use mzlab_core::zip::{unzip_stored, zip_stored};
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[],"steps":[]}"#;
 

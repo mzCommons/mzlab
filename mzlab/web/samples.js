@@ -151,6 +151,75 @@ function sampleRepLabel(key) {
   return (series ? series + " · " : "") + (kind === "file" ? "#" : "") + parts.join(" ");
 }
 
+// TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), badTime (unknown time unit), conc, cunit, bad (unknown concentration unit), rep}], cols: [names in the header], warnings: [text]}
+function parseSampleTable(text, types) {
+  const lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+  const skip = (/** @type {string} */ l) => !l.trim() || l.startsWith("#") || /^sep=[,;\t]\s*$/.test(l);
+  const warn = [];
+  const first = lines.findIndex(l => !skip(l));
+  if (first < 0) return { rows: [], cols: [], warnings: ["empty"] };
+  const header = lines[first];
+  const sep = header.includes("\t") ? "\t" : header.includes(";") ? ";" : ",";
+  const head = tableCells(header, sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  // Never turn a keyed import into a name-only match.
+  if (!head.includes("sha256") && !head.includes("sub_sample")) {
+    for (const [i, h] of head.entries()) if (h === "file" || h === "file_name") head[i] = "filename";
+  }
+  const seen = new Map();
+  for (const [i, name] of head.entries()) {
+    if (!name || seen.has(name)) {
+      const columns = name ? [seen.get(name), i + 1] : [i + 1];
+      return { rows: [], cols: head, warnings: [], headerError: columns.join(", ") };
+    }
+    seen.set(name, i + 1);
+  }
+  const col = n => head.indexOf(n);
+  if (col("filename") < 0) return { rows: [], cols: head, warnings: ["filename"] };
+  const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
+  const rows = [];
+  // Only skip comments and blank lines between records, never inside a quoted field.
+  const records = [];
+  let start = first + 1, quoted = false;
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
+    if (!quoted && skip(line)) { start = i + 1; continue; }
+    let fieldStart = !quoted;
+    for (let j = 0; j < line.length; j++) {
+      if (line[j] === '"' && (quoted || fieldStart)) {
+        if (quoted && line[j + 1] === '"') j++;
+        else quoted = !quoted;
+      }
+      fieldStart = !quoted && line[j] === sep;
+    }
+    if (!quoted) {
+      records.push(tableCells(lines.slice(start, i + 1).join("\n"), sep));
+      start = i + 1;
+    }
+  }
+  if (quoted) return { rows: [], cols: head, warnings: [], widthError: records.length + 1 };
+  const broken = records.findIndex(cells => cells.length !== head.length);
+  if (broken >= 0) return { rows: [], cols: head, warnings: [], widthError: broken + 1 };
+  records.forEach((raw, i) => {
+    const c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
+    if (!g("filename")) return;
+    const ty = g("sample_type").toLowerCase();
+    let type = null;
+    if (ty === "t0") type = "sample";
+    else if (ty) { if (types.includes(ty)) type = ty; else warn.push(`${g("filename")}: ${ty}`); }
+    const tu = g("time_unit").toLowerCase() || "min";
+    let time = num(g("time"), type === "dark");
+    if (ty === "t0" && time == null) time = 0;
+    const badTime = time != null && !Object.hasOwn(TIME_UNITS, tu);
+    if (badTime) { warn.push(`${g("filename")}: ${tu}`); time = null; }
+    else if (time != null) time = timeStored(time, tu);
+    const cu = g("concentration_unit"), cc = concRead(num(g("concentration")), cu), bad = cc.conc != null && cu && concFactor(cu) == null && molarFactor(cu) == null;
+    if (bad) warn.push(`${g("filename")}: ${cc.conc} ${cu}`);
+    const tc = g("time_confirmed").toLowerCase();
+    rows.push({ filename: raw[col("filename")], type, time, badTime, conc: bad ? null : cc.conc, cunit: bad ? null : cc.cunit, bad: !!bad, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
+  });
+  return { rows, cols: head, warnings: warn };
+}
+
 const SAMPLES = (() => {
   // sample_type of the table (an old export may say «t0»: a sample at 0 minutes)
   const TYPES = ["sample", "blank", "qc", "standard", "dark", "infusion"];
@@ -169,36 +238,7 @@ const SAMPLES = (() => {
     rows.forEach(r => out.push([r.filename, r.type, r.time ?? "", r.time == null ? "" : tunit, r.conc ?? "", r.conc == null ? "" : (r.cunit || ""), r.rep || "", r.time == null || r.tconf == null ? "" : r.tconf ? "yes" : "no"].map(clean).join("\t")));
     return out.join("\n") + "\n";
   }
-  // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, bad (its unit is not known), rep}], cols: [names in the header], warnings: [text]}
-  function parseTsv(text) {
-    // «# mzLab ...» = provenance line of our own exports
-    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim() !== "" && !l.startsWith("#") && !/^sep=[,;\t]\s*$/.test(l));      // «sep=;» = a line some spreadsheets write
-    const warn = [];
-    if (!lines.length) return { rows: [], cols: [], warnings: ["empty"] };
-    const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-    const head = tableCells(lines[0], sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
-    const col = n => head.indexOf(n);
-    if (col("filename") < 0) return { rows: [], cols: head, warnings: ["filename"] };
-    const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
-    const rows = [];
-    lines.slice(1).forEach((ln, i) => {
-      const raw = tableCells(ln, sep), c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
-      if (!g("filename")) return;
-      const ty = g("sample_type").toLowerCase();
-      let type = null;
-      if (ty === "t0") type = "sample";
-      else if (ty) { if (TYPES.includes(ty)) type = ty; else warn.push(`${g("filename")}: ${ty}`); }
-      const tu = g("time_unit").toLowerCase() || "min";
-      let time = num(g("time"), type === "dark");
-      if (ty === "t0" && time == null) time = 0;
-      if (time != null) { if (TIME_UNITS[tu]) time = timeStored(time, tu); else { warn.push(`${g("filename")}: ${tu}`); time = null; } }
-      const cu = g("concentration_unit"), cc = concRead(num(g("concentration")), cu), bad = cc.conc != null && cu && concFactor(cu) == null && molarFactor(cu) == null;
-      if (bad) warn.push(`${g("filename")}: ${cc.conc} ${cu}`);
-      const tc = g("time_confirmed").toLowerCase();
-      rows.push({ filename: raw[col("filename")], type, time, conc: bad ? null : cc.conc, cunit: bad ? null : cc.cunit, bad: !!bad, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
-    });
-    return { rows, cols: head, warnings: warn };
-  }
+  const parseTsv = text => parseSampleTable(text, TYPES);
   // name of a file without folder and extension, lower case: how the table and the files are matched
   const baseName = runLabel;
   // replicate group of a file: the one typed, else files of the same type, time and concentration (a file with neither is alone)
@@ -281,6 +321,7 @@ const SAMPLES = (() => {
   // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings, bare: [units given to numbers without one]}. A concentration with a unit the program does not know is left out. An empty cell empties its field, a column the table does not have leaves it alone
   function importTsv(text) {
     const p = parseTsv(text);
+    if (p.headerError || p.widthError) return { changed: 0, unknown: [], bare: [], ...p };
     const open = files();
     const { matches, ambiguous } = matchTableFiles(open.map(f => f.file), p.rows.map(r => r.filename));
     if (ambiguous.length) return { changed: 0, unknown: [], warnings: p.warnings, ambiguous };
@@ -289,7 +330,7 @@ const SAMPLES = (() => {
       const f = open[matches[i]];
       if (!f) { unknown.push(r.filename); return; }
       const e = { file: f.file };
-      if (p.cols.includes("time") || r.time != null) e.time = r.time;      // «t0» has a time without the column
+      if (!r.badTime && (p.cols.includes("time") || r.time != null)) e.time = r.time;      // «t0» has a time without the column
       if (p.cols.includes("concentration") && !r.bad) e.conc = r.conc;
       if (p.cols.includes("replicate")) e.rep = r.rep;
       if (r.type) e.role = r.type;

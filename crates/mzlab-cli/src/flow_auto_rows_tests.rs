@@ -182,3 +182,55 @@ fn the_trend_needs_two_times_and_the_check_of_the_values_needs_nothing() {
         .iter()
         .any(|s| s.id == "trd" || s.id == "pls"));
 }
+
+/// The parameters of the comparison of the conditions, and whether a note says that they are a proposal.
+fn conditions(names: &[&str], res: &str, sets: &[&str]) -> (Option<String>, bool) {
+    let r = asked(&series("full", res, 1, names), sets).unwrap();
+    let g = &r.groups[0];
+    assert!(g.problems.is_empty(), "{:?}", g.problems);
+    let step = g.plan.steps.iter().find(|s| s.id == "cnd");
+    let one = |(k, v): &(String, Value)| format!("{k}={}", v.str().unwrap_or("true"));
+    let said = g.notes.iter().any(|n| n.starts_with("proposed from"));
+    (
+        step.map(|s| s.params.iter().map(one).collect::<Vec<_>>().join(" | ")),
+        said,
+    )
+}
+
+#[test]
+fn a_study_without_times_compares_its_conditions_and_a_timed_one_does_not() {
+    let study = ["blank_1.mzML", "acid_1.mzML", "acid_2.mzML", "base_1.mzML"];
+    for res in ["hr", "lr"] {
+        let want = "conditions=acid=acid_1.mzML,acid_2.mzML;base=base_1.mzML | proposed=true";
+        assert_eq!(conditions(&study, res, &[]), (Some(want.into()), true));
+        assert_eq!(conditions(FULL, res, &[]), (None, false));
+    }
+    // what the user writes is no proposal, and nothing is added to it
+    let set = ["cnd.conditions=a=acid*;b=base*"];
+    let want = "conditions=a=acid*;b=base*";
+    assert_eq!(conditions(&study, "hr", &set), (Some(want.into()), false));
+}
+
+#[test]
+fn formulas_asked_of_files_with_ms2_are_ordered_with_the_spectra_too() {
+    let ids = |acq: &str, sets: &[&str]| {
+        let r = asked(&series(acq, "hr", 1, FULL), sets).unwrap();
+        let g = &r.groups[0];
+        assert!(g.problems.is_empty(), "{:?}", g.problems);
+        let ids = g.plan.steps.iter().map(|s| s.id.clone());
+        ids.filter(|i| ["ms2", "fms"].contains(&i.as_str()))
+            .collect::<Vec<_>>()
+    };
+    for acq in ["dda", "ms2-targeted"] {
+        assert_eq!(ids(acq, &["frm.tol_ppm=5"]), ["ms2", "fms"]);
+        assert!(ids(acq, &[]).is_empty());
+    }
+    // without valid isolation windows a DIA file is planned on MS1 only
+    assert!(ids("dia", &["frm.tol_ppm=5"]).is_empty());
+    assert!(ids("full", &["frm.tol_ppm=5"]).is_empty());
+    let mut dia = series("dia", "hr", 1, FULL);
+    dia.iter_mut().for_each(|f| f.windows_ok = true);
+    let r = asked(&dia, &["frm.tol_ppm=5"]).unwrap();
+    let has = |id: &str| r.groups[0].plan.steps.iter().any(|s| s.id == id);
+    assert!(has("ms2") && has("fms"), "{:?}", r.groups[0].notes);
+}

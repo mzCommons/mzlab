@@ -140,7 +140,7 @@ fn page(level: Level, replay: Option<Replay>, turns: Vec<Vec<Event>>) -> Page {
     let tools = catalog(&steps(), UI_TOOLS, &executable);
     let mut s = State::new(
         p,
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         tools,
         steps(),
         level,

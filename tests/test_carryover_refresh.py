@@ -11,7 +11,7 @@ const document = new EventTarget();
 let opened = 0;
 document.getElementById = () => ({querySelector: () => ({addEventListener() {}}), showModal() { opened++; }});
 Object.assign(globalThis, {
-  window: globalThis, document, h: String.raw, raw: s => s, I18N: {t: k => k},
+  window: globalThis, document, h: String.raw, raw: s => s, I18N: {t: k => k}, fileBase: s => s, COLS: {started: async () => null},
   E: {files: [{file:"A"}, {file:"B"}, {file:"W", role:"blank"}]},
   fetch: async () => ({ok:true, text:async () => '{"rows":[]}'})
 });

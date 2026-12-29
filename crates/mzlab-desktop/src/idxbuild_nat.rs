@@ -24,7 +24,12 @@ impl IdxBuilder {
         let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat, stop)?;
             let opener = || open_nat(nat, files());
-            let l = early_then_open(p, nat.c, files(), opener)?;
+            let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
+            let mut turn = None;
+            let l = early_then_open(p, nat.c, files(), || {
+                turn = crate::read_ahead::ahead(&nat.members, cap.cap() as u64, stop)?;
+                opener()
+            })?;
             let mut par = mzidx_par::parallel_reader(l.format(), nat.shape.centroid).then(|| {
                 mzidx_par::Par {
                     open: &opener,
@@ -42,11 +47,11 @@ impl IdxBuilder {
             let mut pace = mzlab_core::pace::Pace::new(&mut step);
             let mut l = mzlab_cli::flow_pace::Scans::new(l, nat.c, &mut pace);
             // an index that would not fit the budget of this machine is refused in order before a scan is decoded (`error.memoryBudget`)
-            let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
             let _slot =
                 mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), Some(stop))?;
+            drop(turn);
             // the fingerprints taken, the source of the sample is opened beside the scans still decoded, ready for `lr_entry`
             let taken = |v: &[upload::Fingerprint]| {
                 let sha1: Vec<_> = v.iter().map(|f| (f.dim, f.sha1.clone())).collect();

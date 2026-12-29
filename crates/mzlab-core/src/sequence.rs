@@ -446,6 +446,10 @@ pub fn to_json(s: &Sequence) -> String {
     write(&doc)
 }
 
+#[path = "sequence_run.rs"]
+mod run;
+pub use run::run_order;
+
 #[cfg(test)]
 #[path = "sequence_tests.rs"]
 mod tests;

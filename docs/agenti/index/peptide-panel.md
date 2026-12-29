@@ -1,1 +1,1 @@
-| targeted peptide panels (SRM, PRM): transition list, light and labelled pairs, shared peak, ratios, interference flags, calibrated range | `docs/agenti/peptide-panel.md` |
+| targeted peptide panels (SRM, PRM): transition list, light and labelled pairs, shared peak, ratios, interference flags, calibrated range; `quant peptides`, `peptide-panel/1`, the «Peptide panel» window | `docs/agenti/peptide-panel.md` |

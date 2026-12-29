@@ -8,7 +8,9 @@ use crate::exchange::broken;
 use crate::exchange::run::{base, About, Isolated, Layout, One, Points, Run, Scan};
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::readers::{
+    text_end, Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO,
+};
 use mzlab_core::runfolder::CONTAINERS;
 use settings::{Line, Settings};
 
@@ -72,6 +74,31 @@ fn whole(fs: &mut FileSet, i: usize, limits: &Limits) -> Result<Vec<u8>> {
 
 /// Bytes of a value of the signal.
 const WORD: u64 = 4;
+
+/// A signal is never 0 for as many values as these: the longest run in a real one is of tens.
+const SILENT: u64 = 128;
+
+/// The bytes of the file of the signals up to the last that is not 0, when what follows is longer than a signal can be silent: a copy that stopped can
+/// have the right length and zeros at its end.
+fn written(file: &mut Member) -> Result<u64> {
+    let mut end = file.dim;
+    let mut b = vec![0u8; 1 << 16];
+    while end > 0 {
+        let part = &mut b[..end.min(1 << 16) as usize];
+        let from = end - part.len() as u64;
+        file.data.read_at(from, part)?;
+        if let Some(i) = part.iter().rposition(|v| *v != 0) {
+            end = (from + i as u64 + 1).next_multiple_of(WORD).min(file.dim);
+            break;
+        }
+        end = from;
+    }
+    Ok(if file.dim - end >= SILENT * WORD {
+        end
+    } else {
+        file.dim
+    })
+}
 
 struct Signals {
     settings: Settings,
@@ -167,24 +194,31 @@ impl Layout for Signals {
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = method(&fs).ok_or_else(|| fs.not_accepted())?;
-    let settings = Settings::read(whole(&mut fs, i, limits)?, limits)?;
+    let method = whole(&mut fs, i, limits)?;
+    let mut stops = text_end::stops(&method);
+    let settings = Settings::read(method, limits)?;
     let acquired = match called(&fs, SAMPLE) {
         Some(i) => settings::acquired(whole(&mut fs, i, limits)?, limits),
         None => settings.saved.clone(),
     };
     let list = LISTS.iter().find_map(|n| called(&fs, n));
     let list = list.map(|i| whole(&mut fs, i, limits)).transpose()?;
+    stops |= list.as_ref().is_some_and(|b| text_end::stops(b));
     let list = list.map_or_else(Vec::new, |b| settings::lines(b, limits));
     let lc = Lc::take(&mut fs, limits);
     let i = signals(&fs).ok_or_else(|| fs.not_accepted())?;
     let mut file = fs.members.swap_remove(i);
     let mut signals = Signals {
-        length: file.dim,
+        length: written(&mut file)?,
         settings,
         reduced: false,
         last: None,
     };
-    let (full, rest) = (file.dim / signals.bytes(), file.dim % signals.bytes());
+    let (full, rest) = (
+        signals.length / signals.bytes(),
+        signals.length % signals.bytes(),
+    );
+    let declared = usize::try_from(file.dim.div_ceil(signals.bytes())).unwrap_or(usize::MAX);
     // of a signal cut short a quarter still makes a spectrum
     let cut = rest >= signals.bytes() / 4;
     let count = usize::try_from(full).unwrap_or(usize::MAX);
@@ -213,8 +247,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         scans,
         traces: lc.all(),
         dad: lc.dad(),
-        lost: list.len().saturating_sub(count) + usize::from(rest > 0 && !cut),
-        about: about(&signals, acquired),
+        lost: list.len().max(declared).saturating_sub(count),
+        about: About {
+            cut: stops,
+            ..about(&signals, acquired)
+        },
     };
     Ok(Run {
         id: ENTRY.id,

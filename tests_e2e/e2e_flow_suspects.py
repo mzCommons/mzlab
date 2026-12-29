@@ -65,6 +65,15 @@ try:
                 candidates: [{ name: "Alpha", fragments_listed: 0 }], presence: { blanks: { files: 2, not_measured }, blank_fold } }).textContent.split("ppm")[1])""")
             assert said == [", 1.2 times the blanks", ", 32 times the blanks", ", not in the blanks", ""], said
         step("a suspect says what the blanks have of it, and nothing when no blank measured it", blanks)
+        def polymer():
+            said = pg.evaluate("""() => {
+                const hit = (feature, n) => ({ feature, mz: 100 * feature, rt: feature, formula: `C${2 * n}H${4 * n + 2}O`, adduct: "[M+H]+", delta_ppm: 0, level: 5, candidates: [{ name: `Polyx n=${n} (H, OH)`, fragments_listed: 0 }] });
+                const doc = { hits: [hit(1, 3), hit(2, 4), hit(3, 6), hit(4, 9)], series: [{ polymer: "Polyx", adduct: "[M+H]+", rt: "rises", members: [{ n: 3, feature: 1 }, { n: 4, feature: 2 }, { n: 6, feature: 3 }] }] };
+                const found = QTOOLS.guided.suspects.found([{ name: "sus.json", text: JSON.stringify(doc) }]);
+                return [2, 4].map(k => QTOOLS.guided.suspects.one(found({ mz: 100 * k, rt: k })[0]).textContent.split("ppm")[1]);
+            }""")
+            assert said == [", in a series, n = 3, 4, 6, later as n grows", ""], said
+        step("an oligomer of a series says the lengths of the chains, and one alone does not", polymer)
         def off():
             again.first.click(); card.click(); expect(card).to_contain_text("suspects"); assert pick.evaluate("p => p.files[0].name") == "list.csv"
             review.get_by_role("button", name="Reset").click(); expect(card).not_to_contain_text("suspects"); expect(start).to_be_enabled()

@@ -206,6 +206,7 @@ const OUTPUT_KEYS: &[&str] = &[
     "format",
     "regulatory",
     "suspect_files",
+    "roles",
     "hits",
     "rows",
 ];

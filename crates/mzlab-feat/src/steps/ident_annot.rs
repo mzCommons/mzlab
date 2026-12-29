@@ -141,6 +141,14 @@ pub(super) fn regulatory() -> Step {
                 optional: true,
                 ..Port::new("imported_lists", DataType::Library, "Regulatory lists you imported from an official file: .mzsus files (Library, Import an official file); each is compared whole, apart from the package, and a list never raises a level by itself").many()
             },
+            Port {
+                optional: true,
+                ..Port::new("table", DataType::Table, "Feature table of the rows, with samples: each listed row then says how it compares with the blanks")
+            },
+            Port {
+                optional: true,
+                ..Port::new("samples", DataType::Samples, "Roles of the files, with table")
+            },
         ],
         outs: vec![Port::new("annot", DataType::Annot, "Rows with the list memberships")],
         params: vec![
@@ -153,7 +161,7 @@ pub(super) fn regulatory() -> Step {
         algorithms: vec![list_membership(), suspect_screen(), ms2_confirm()],
         default_algorithm: Some("list_membership"),
         per_item: true,
-        errors: vec!["err.flow.regulatory.package", "err.flow.regulatory.annot", "err.flow.regulatory.list", "err.flow.regulatory.include", "err.flow.regulatory.imported", "err.flow.regulatory.algorithm"],
+        errors: vec!["err.flow.regulatory.package", "err.flow.regulatory.annot", "err.flow.regulatory.list", "err.flow.regulatory.include", "err.flow.regulatory.imported", "err.flow.regulatory.algorithm", "err.flow.port.missing", "error.badMzfeat", "error.badSamples"],
         ..attributio_step(
             "annot.regulatory",
             "Regulatory lists",

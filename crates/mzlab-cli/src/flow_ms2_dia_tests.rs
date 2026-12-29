@@ -301,6 +301,7 @@ fn the_dia_preset_names_the_rows_from_the_library() {
         role: String::new(),
         time_min: None,
         polarity_from: String::new(),
+        acquired: String::new(),
     };
     let opts = Options {
         preset: "auto".into(),

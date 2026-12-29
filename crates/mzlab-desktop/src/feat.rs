@@ -202,7 +202,7 @@ impl State {
         a
     }
 
-    /// `feat/table`: the table held by the last `feat/align` or `feat/evidence`, or one the page holds with `hold` (`feat_held.rs`). `kind` = `view`, `report`, `qc`, `check` (`tabcheck/1`; `polarity`, `options`), `plausible` (`plausible/1`; `options`), `samples`, `export` (`export_kind`; written to a file the page reads with `export_bytes` and drops with `export_drop`, `feat_export.rs`), `ms2`
+    /// `feat/table`: the table held by the last `feat/align` or `feat/evidence`, or one the page holds with `hold` (`feat_held.rs`). `kind` = `view`, `report`, `qc`, `series_qc` (`series-qc/1`; `options`), `check` (`tabcheck/1`; `polarity`, `options`), `plausible` (`plausible/1`; `options`), `samples`, `export` (`export_kind`; written to a file the page reads with `export_bytes` and drops with `export_drop`, `feat_export.rs`), `ms2`
     /// (`export_kind`, the indexes of `names`) as the Pipeline panel asks of `mzlab-feat-table-wasm`; `bytes` = a piece (`off`, `len`) of the `.mzfeat`.
     fn feat_table(&self, p: &Value) -> Result<Answer> {
         use mzlab_ops::run::table::core as t;
@@ -243,7 +243,9 @@ impl State {
             "view" => t::view_json(&mut at, size, s("samples"), s("spec"))?,
             "report" => t::report_json(&mut at, size, s("samples"), s("spec"), &sha)?,
             "qc" => t::qc_json(&mut at, size, s("samples"), s("spec"))?,
+            "series_qc" => t::series_qc_json(&mut at, size, s("samples"), s("spec"), s("options"))?,
             "tp_table" => t::tp_table_json(&mut at, size, s("samples"), s("spec"))?,
+            "row_evidence" => t::row_evidence_json(&mut at, size, s("samples"), s("options"))?,
             "diff" => crate::feat_held::diff(table, step, held, p)?,
             "background" => crate::feat_background::text(table, p)?,
             "check" | "plausible" => Self::check_text(kind, &mut at, size, p, pol)?,

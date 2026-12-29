@@ -17,6 +17,7 @@ mod run;
 mod targets;
 mod text;
 mod trace;
+mod wire;
 
 pub use ions::HEADER_IONS;
 pub use outcome::{IonRatio, Outcome};

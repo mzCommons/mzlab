@@ -20,7 +20,7 @@ function isoFormHtml(iso, hr, list) {
   const hrOnly = hr ? `<h2>${T("bn.iso.output")}</h2>
       <div class="row"><label>${sel("st", [["centroidi", T("bn.iso.sticks")], ["profilo", T("bn.iso.profile")]], iso.style === "profilo" ? "profilo" : "centroidi", T("bn.iso.output"))}</label><label title="${T("bn.iso.ptsTitle")}">${T("bn.iso.pts")} <input data-k="pts" data-num="3: i" value="${iso.pts || 10}" style="width:36px"></label></div>
       <h2>${T("bn.iso.resolution")}</h2>
-      <div class="row"><label>${sel("rm", [["R", T("bn.iso.rm.R")], ["da", T("bn.iso.rm.da")], ["ppm", T("bn.iso.rm.ppm")]], fw.mode || "R", T("bn.iso.resolution"))} <input data-k="r" data-num=">0 v" placeholder="${T("bn.iso.auto")}" value="${fw.v != null ? fw.v : iso.R != null ? iso.R : ""}" style="width:72px"></label>
+      <div class="row"><label>${sel("rm", [["R", T("bn.iso.rm.R")], ["da", T("bn.iso.rm.da")], ["ppm", T("bn.iso.rm.ppm")]], fw.mode || "R", T("bn.iso.resolution"))} <input data-k="r" aria-label="${T("bn.iso.resValue")}" data-num=">0 v" placeholder="${T("bn.iso.auto")}" value="${fw.v != null ? fw.v : iso.R != null ? iso.R : ""}" style="width:72px"></label>
         <label title="${T("bn.iso.defTitle")}">${T("bn.iso.defAs")} ${sel("df", [["fwhm", T("bn.iso.fwhm")], ["10", T("bn.iso.v10")], ["5", T("bn.iso.v5")]], iso.def || "fwhm")}</label></div>
       <h2>${T("bn.iso.cd")}</h2>
       <div class="row"><label title="${T("bn.iso.cdTitle")}">${T("bn.iso.z0")} <input data-k="z0" data-num="1:60 v" value="${cd.z0 ?? ""}" placeholder="1" style="width:52px"></label><label>${T("bn.iso.hw")} <input data-k="hw" data-num="0:60 v" value="${cd.hw ?? ""}" placeholder="0" style="width:52px"></label></div>

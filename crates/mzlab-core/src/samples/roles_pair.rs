@@ -82,7 +82,7 @@ fn pair_roles<F: Fn(&str) -> Option<Hit>>(text: &str, names: &[String], word: F)
         // the role and the minutes of the name alone: the series and the replicate stay empty, so the file is shared by every condition
         let name = base(&names[i]);
         let (role, minutes) = role_and_minutes(name);
-        let mut s = Sample::new(name, "", i as u32 + 1);
+        let mut s = Sample::new(name, "", 0);
         s.kind = role.into();
         s.set_time(minutes, "min");
         let hit = word(name);
