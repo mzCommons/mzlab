@@ -314,6 +314,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "biot", "/nonexistent/out.csv"],
     &["serve", "/nonexistent/site"],
     &["search", "peptides", "/nonexistent/r", "--fasta", "/x"],
+    &["search", "glyco", "/nonexistent/r", "--fasta", "/x"],
     &["quant", "proteins", "/nonexistent/r", "--fasta", "/x"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];

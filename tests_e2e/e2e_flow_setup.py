@@ -47,7 +47,7 @@ try:
         pg.wait_for_function("!window.asked.sets.length")
         expect(gap).to_have_value("0.1")
 
-        # Find signals: by hand opens the settings of the step; Automatic takes the edits away
+        # Find peaks: by hand opens the settings of the step; Automatic takes the edits away
         find.select_option("hand")
         panel = review.locator("#flow-panel-find")
         expect(panel).to_be_visible()
