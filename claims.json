@@ -46,6 +46,7 @@
   },
   "NITRO-LOSS-TIP": {
     "branch": "claude/nitro-loss-note",
+    "checkout": "2fde72113521482fba0411cdbbd51090",
     "created": 1798558717,
     "expires": 1798601917,
     "lease": 43200,
