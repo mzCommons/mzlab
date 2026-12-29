@@ -8,7 +8,7 @@ use crate::formula_any::{parse_formula_any, plain_counts};
 use crate::ionpattern::ion_counts;
 use crate::json::{round, Out, Value};
 use crate::search_box::smiles::formula_of;
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 fn number(text: &str) -> Option<f64> {
     text.replace(',', ".")
@@ -218,7 +218,7 @@ pub(super) fn report(v: &Value) -> Result<String> {
     let mut rows = super::table(csv).into_iter();
     let missing = || Error::new("error.molecules.noColumn");
     let (_, head) = rows.next().ok_or_else(missing)?;
-    let mut columns = BTreeMap::new();
+    let mut columns = HashMap::new();
     for (i, h) in head.iter().enumerate() {
         let key = header(h);
         if matches!(
@@ -242,7 +242,7 @@ pub(super) fn report(v: &Value) -> Result<String> {
         .raw(",\"header\":");
     strings(&mut out, &head);
     out.raw(",\"rows\":[");
-    let mut first = BTreeMap::new();
+    let mut first = HashMap::new();
     for (i, (line, cells)) in rows.enumerate() {
         let cell = |s: &str| {
             columns
