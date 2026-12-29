@@ -74,6 +74,7 @@
   },
   "TABLE-ASSIGNMENT-CHECK": {
     "branch": "codex/check-assignments-ui-9300",
+    "checkout": "bb89db44e4e044f5b3c657de42aed5a4",
     "created": 1798550522,
     "expires": 1798564922,
     "lease": 14400,
