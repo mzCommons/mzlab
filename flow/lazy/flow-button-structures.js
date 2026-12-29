@@ -61,10 +61,10 @@
 
   /** A tie has several leading zones. Unranked lists are in atom order only. @param {any} h */
   function tier(h) {
-    if (h?.tier === "answer" && h.zone?.length) return t("answer") + " · " + atomText(h.zone);
+    if (h?.tier === "answer" && h.zone?.length) return t("answer") + ", " + atomText(h.zone);
     if (h?.tier !== "hypothesis" || !h.ordered) return t("noZone");
     const first = h.zones.filter((/** @type {any} */ z) => z.rank === 1);
-    return first.length ? t("hypothesis") + " · " + first.map((/** @type {any} */ z) => atomText(z.atoms)).join(" / ") : t("noZone");
+    return first.length ? t("hypothesis") + ", " + first.map((/** @type {any} */ z) => atomText(z.atoms)).join(" / ") : t("noZone");
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */

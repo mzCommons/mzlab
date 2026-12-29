@@ -79,9 +79,9 @@ with sync_playwright() as pw:
     for i in (3, 4, 5, 7):
         expect(cells.nth(i)).to_be_empty()
     zones = page.locator("td.tp-preview + td")
-    expect(zones.nth(1)).to_have_text("flow.tps.answer · flow.tps.atoms2")
+    expect(zones.nth(1)).to_have_text("flow.tps.answer, flow.tps.atoms2")
     expect(zones.nth(3)).to_have_text("flow.tps.noSpectrum")
-    expect(zones.nth(5)).to_have_text("flow.tps.hypothesis · flow.tps.atoms1 / flow.tps.atoms3")
+    expect(zones.nth(5)).to_have_text("flow.tps.hypothesis, flow.tps.atoms1 / flow.tps.atoms3")
     zones.nth(5).locator("button").press("Enter")
     assert page.evaluate("opened") == 5
     assert page.evaluate("""() => {
