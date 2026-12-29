@@ -71,6 +71,3 @@
 .flow-one .flow-figure polyline.lit{stroke-width:2.6}
 .flow-one .flow-id:empty{display:none}
 .flow-one .flow-id{max-width:44rem}
-.flow-one .flow-areas.many :is(td,th){padding-block:.1rem;line-height:1.25}
-.flow-one .flow-areas.bars :is(td,th):not(:last-child){width:1%;white-space:nowrap}
-.flow-one .flow-areas.bars td.bar{width:auto}

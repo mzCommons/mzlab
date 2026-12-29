@@ -271,7 +271,7 @@ export function molecule(V, r, controller, delta) {
       if (!values.length) return;
       const line = document.createElement("div");
       if (why) line.title = why;
-      line.textContent = t(key) + "  " + values.join(" · "); info.append(line);
+      line.textContent = t(key) + "  " + values.join(", "); info.append(line);
     }
     const a = p.calculated, e = p.estimates;
     for (const value of p.reported) add("lw.view.reported", [value.key + " " + value.value, value.unit, value.source, value.conditions]);
@@ -396,5 +396,5 @@ export function intensity(V, r) {
     text = t("lw.view.intensity") + " " + (100 * r.explained).toFixed(1) + "%";
   }
   const row = $(".lw-meta h4").nextElementSibling;
-  row.append(" · ", text);
+  row.append(", ", text);
 }

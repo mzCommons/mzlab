@@ -61,6 +61,7 @@ I18N.add("en", {
   "flow.one.cardDetails": "All details",
   "flow.one.cardImported": "An imported table has no signal to draw.",
   "flow.one.blanks": "Blanks ({n})",
+  "flow.one.blanksTip": "Mean of the blanks, from {min} to {max}",
   "flow.one.control": "Against the control",
   "flow.one.zone": "Where it changed",
   "flow.one.zoneHere": "Fits here",
