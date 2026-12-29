@@ -120,7 +120,7 @@ https://github.com/mzCommons/mzlab/issues/8711
 1. Copy this folder to the disk.
 2. On a PC with internet download Firefox 115 ESR and put the file in this folder. It is only unpacked here, not installed.
    {FIREFOX}
-3. Double-click mzLab.cmd. Close Firefox to stop.
+3. Double-click mzLab.cmd. If Firefox asks to save data, choose Allow. Close Firefox to stop.
 
 No internet and no administrator rights. To remove mzLab start remove.cmd, then delete the folder.
 """

@@ -51,7 +51,7 @@ The server answers only to this PC and writes nothing. The browser must be recen
 This package is not tried yet on a real Windows 7 PC. We tested it only in a program that imitates Windows 7. It needs a release newer than 1.4.1.
 1. Download `mzLab-<version>-Windows7-trial.zip` from the [Releases](https://github.com/mzCommons/mzlab/releases) page and unzip it.
 2. Download [Firefox 115 ESR](https://download.mozilla.org/?product=firefox-esr115-latest-ssl&os=win&lang=en-US) and put the file in the folder `mzLab`. It is only unpacked there, not installed.
-3. Copy the folder to the Windows 7 PC and start `mzLab.cmd`. The first start takes about a minute. Close Firefox to stop.
+3. Copy the folder to the Windows 7 PC and start `mzLab.cmd`. The first start takes about a minute. If Firefox asks to save data, choose **Allow**. Close Firefox to stop.
 4. To remove mzLab start `remove.cmd`, then delete the folder.
 
 You do not need administrator rights. Please [tell us how it goes](https://github.com/mzCommons/mzlab/issues/8711) and add the file `report.txt` from the folder.
