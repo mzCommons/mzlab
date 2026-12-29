@@ -60,11 +60,11 @@ mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--a-rt` | string | A: min or A,B |
-| `--a-scan` | string | A: scan no |
+| `--a-scan` | string | a-scan |
 | `--b-rt` | string | B: min or A,B |
-| `--b-scan` | string | B: scan no |
-| `--a-precursor` | string | A: precursor |
-| `--b-precursor` | string | B: precursor |
+| `--b-scan` | string | b-scan |
+| `--a-precursor` | string | a-precursor |
+| `--b-precursor` | string | b-precursor |
 | `--a-mz-offset` | string | A: DA\|auto:MZ |
 | `--b-mz-offset` | string | B: DA\|auto:MZ |
 | `--set` | set | NAME=VALUE |
@@ -95,11 +95,11 @@ mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt
 | Flag | Type | Meaning |
 |---|---|---|
 | `--a-rt` | string | A: min or A,B |
-| `--a-scan` | string | A: scan no |
+| `--a-scan` | string | a-scan |
 | `--b-rt` | string | B: min or A,B |
-| `--b-scan` | string | B: scan no |
-| `--a-precursor` | string | A: precursor |
-| `--b-precursor` | string | B: precursor |
+| `--b-scan` | string | b-scan |
+| `--a-precursor` | string | a-precursor |
+| `--b-precursor` | string | b-precursor |
 | `--set` | set | NAME=VALUE |
 | `--a-mz-offset` | string | A: DA\|auto:MZ |
 | `--b-mz-offset` | string | B: DA\|auto:MZ |
@@ -180,7 +180,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Scan list.
 
 ```
-mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]
+mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -191,6 +191,9 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--form
 |---|---|---|
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
+| `--node` | string | full MSn path |
+| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
+| `--merge-energies` | bool | group scans across collision energies |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
