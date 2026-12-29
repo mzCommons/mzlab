@@ -18,6 +18,8 @@ if not (manifest.is_file() and '"feat"' in manifest.read_text(encoding="utf-8"))
 
 # the file of the field with the focus, its value, whether the whole value is selected
 AT = """(() => { const a = document.activeElement; return [a.getAttribute('aria-label'), a.value, a.selectionStart === 0 && a.selectionEnd === a.value.length]; })()"""
+# after the timer that draws the table again (queued at the change) and a frame
+SETTLED = "new Promise(done => setTimeout(() => requestAnimationFrame(done), 0))"
 
 r = Run(port=free_port(), wd="/tmp/wd_cell_keys")
 try:
@@ -40,7 +42,7 @@ try:
 
         def reach(key, name, value):
             pg.keyboard.press(key)
-            pg.wait_for_timeout(150)      # the table draws itself again after a committed edit
+            pg.evaluate(SETTLED)      # the table draws itself again after a committed edit
             assert at() == (name, value, True), (key, at())
 
         # the rows are sorted by time, so the typed times keep their order
@@ -57,7 +59,7 @@ try:
         reach("Enter", "b", "2.6")
         reach("Enter", "c", "7")
         pg.keyboard.press("Enter")      # the last row keeps the focus
-        pg.wait_for_timeout(150)
+        pg.evaluate(SETTLED)
         assert at()[:2] == ("c", "7"), at()
         pg.wait_for_function("ST.files.map(f => f.time).sort((a, b) => a - b).join() === '1.2,2.6,7'")
         print("sample table passed")
