@@ -16,27 +16,9 @@ pub(super) fn double_zero(s: &[char]) -> Option<Time> {
     })
 }
 
-/// Words right before a number that count files or places, never minutes.
-const COUNTERS: [&str; 14] = [
-    "run",
-    "inj",
-    "injection",
-    "rep",
-    "repl",
-    "replicate",
-    "vial",
-    "well",
-    "plate",
-    "batch",
-    "lot",
-    "pos",
-    "ph",
-    "mz",
-];
-/// Words right after a number that make it an amount, never minutes.
-const AMOUNTS: [&str; 11] = [
-    "ppm", "ppb", "ppt", "ug", "µg", "mg", "ng", "um", "µm", "mm", "nm",
-];
+/// Words right before a number that count files or places, and right after it that make it an amount: never minutes.
+const COUNTERS: &str = "run inj injection rep repl replicate vial well plate batch lot pos ph mz";
+const AMOUNTS: &str = "ppm ppb ppt ug µg mg ng um µm mm nm";
 
 /// A number of a stem that can be a time, and the text around it.
 struct Number {
@@ -47,27 +29,41 @@ struct Number {
     end: usize,
     value: u32,
     /// The text before the number with every other number as `#`, and the letters after it.
-    before: String,
-    after: String,
-    /// The stem without the time: what names the series.
-    rest: String,
+    before: Vec<char>,
+    after: Vec<char>,
 }
 
-/// The last word of `s`.
-fn word_before(s: &[char]) -> String {
-    let w = s.split(|c| !c.is_alphabetic()).rfind(|w| !w.is_empty());
-    w.map_or_else(String::new, |w| w.iter().collect())
+/// Whether `word` is one of the words of `list`.
+fn listed(word: &[char], list: &str) -> bool {
+    list.split(' ').any(|w| w.chars().eq(word.iter().copied()))
 }
 
-/// The word that follows at once, past the separators: the unit of a number.
-fn unit_after(s: &[char]) -> String {
-    let word = s.iter().skip_while(|&&c| is_sep(c));
-    word.take_while(|c| c.is_alphabetic()).collect()
+/// The word right before or right after a number, past the separators.
+fn beside(s: &[char], before: bool) -> &[char] {
+    let mut a = if before { s.len() } else { 0 };
+    let mut b = a;
+    if before {
+        while a > 0 && is_sep(s[a - 1]) {
+            (a, b) = (a - 1, b - 1);
+        }
+        while a > 0 && s[a - 1].is_alphabetic() {
+            a -= 1;
+        }
+    } else {
+        while b < s.len() && is_sep(s[b]) {
+            (a, b) = (a + 1, b + 1);
+        }
+        while b < s.len() && s[b].is_alphabetic() {
+            b += 1;
+        }
+    }
+    &s[a..b]
 }
 
 fn numbers(file: usize, s: &[char], out: &mut Vec<Number>) {
-    let digit = |i: usize| s.get(i).is_some_and(char::is_ascii_digit);
-    let point = |i: usize| matches!(s.get(i), Some('.' | ','));
+    let at = |i: usize| s.get(i).copied().unwrap_or(' ');
+    let digit = |i: usize| at(i).is_ascii_digit();
+    let point = |i: usize| matches!(at(i), '.' | ',');
     let mut i = 0;
     while i < s.len() {
         if !digit(i) {
@@ -75,77 +71,85 @@ fn numbers(file: usize, s: &[char], out: &mut Vec<Number>) {
             continue;
         }
         let from = i;
+        let mut value = 0u32;
         while digit(i) {
+            value = value.wrapping_mul(10) + (at(i) as u32 - '0' as u32);
             i += 1;
         }
-        let ends = s
-            .get(i)
-            .is_none_or(|&c| is_sep(c) || matches!(c, '(' | ')'));
         // a part of a decimal number (`0.5`, `7,5`) is not read
         let decimal =
             (point(i) && digit(i + 1)) || (from >= 2 && point(from - 1) && digit(from - 2));
-        if !ends || decimal || i - from > 4 {
+        let ends = is_sep(at(i)) || matches!(at(i), '(' | ')');
+        if !ends
+            || decimal
+            || i - from > 4
+            || listed(beside(&s[..from], true), COUNTERS)
+            || listed(beside(&s[i..], false), AMOUNTS)
+        {
             continue;
         }
-        let counter = word_before(&s[..from]);
-        if COUNTERS.contains(&counter.as_str()) || AMOUNTS.contains(&unit_after(&s[i..]).as_str()) {
-            continue;
-        }
-        let mark =
-            from >= 1 && s[from - 1].is_alphabetic() && (from == 1 || !s[from - 2].is_alphabetic());
-        let start = from - usize::from(mark);
-        let mut before = String::new();
+        let mark = from >= 1
+            && at(from - 1).is_alphabetic()
+            && (from == 1 || !at(from - 2).is_alphabetic());
+        let mut before = Vec::new();
         for &c in &s[..from] {
             if !c.is_ascii_digit() {
                 before.push(c);
-            } else if !before.ends_with('#') {
+            } else if before.last() != Some(&'#') {
                 before.push('#');
             }
         }
-        let text: String = s[from..i].iter().collect();
-        let Ok(value) = text.parse() else { continue };
         out.push(Number {
             file,
-            start,
+            start: from - usize::from(mark),
             end: i,
             value,
             before,
-            after: s[i..].iter().filter(|c| c.is_alphabetic()).collect(),
-            rest: s[..start]
+            after: s[i..]
                 .iter()
-                .chain(&s[i..])
-                .collect::<String>()
-                .trim_matches(is_sep)
-                .to_string(),
+                .copied()
+                .filter(|c| c.is_alphabetic())
+                .collect(),
         });
     }
 }
 
-/// Three different numbers or more, a zero among them, and not the plain count.
-fn is_series<'a>(set: impl Iterator<Item = &'a Number>) -> Option<usize> {
-    let mut seen: Vec<u32> = Vec::new();
-    for n in set {
-        if !seen.contains(&n.value) {
-            seen.push(n.value);
+/// The count of different numbers of a series: three or more, a zero among them, and not the plain count. 0: not a series.
+fn series_len(set: &[&Number]) -> usize {
+    let (mut len, mut top, mut zero) = (0, 0, false);
+    for (i, n) in set.iter().enumerate() {
+        if !set[..i].iter().any(|m| m.value == n.value) {
+            len += 1;
+            top = top.max(n.value as usize);
+            zero |= n.value == 0;
         }
     }
-    let top = seen.iter().max().map_or(0, |&m| m as usize);
-    (seen.len() >= 3 && seen.contains(&0) && top + 1 != seen.len()).then_some(seen.len())
+    if len >= 3 && zero && top + 1 != len {
+        len
+    } else {
+        0
+    }
 }
 
 /// Whether a name outside a series has its number in the same place: the text before ends the same way and the letters after hold those of the series.
-fn same_place(n: &Number, before: &str, after: &str) -> bool {
-    let start = n.before == before
-        || (!before.is_empty()
-            && n.before
-                .strip_suffix(before)
-                .is_some_and(|more| more.ends_with(is_sep)));
-    let end = if after.is_empty() {
+fn same_place(n: &Number, of: &Number) -> bool {
+    let start = n.before == of.before
+        || (!of.before.is_empty()
+            && n.before.ends_with(&of.before)
+            && is_sep(n.before[n.before.len() - of.before.len() - 1]));
+    let end = if of.after.is_empty() {
         n.after.is_empty()
     } else {
-        n.after.contains(after)
+        n.after.windows(of.after.len()).any(|w| w == of.after)
     };
     start && end
+}
+
+/// The stem without the time: what names the series.
+fn rest(stems: &[Option<Vec<char>>], n: &Number) -> String {
+    let s = stems[n.file].as_deref().unwrap_or_default();
+    let text: String = s[..n.start].iter().chain(&s[n.end..]).collect();
+    text.trim_matches(is_sep).to_string()
 }
 
 /// The time of each stem (None: a name to leave alone) that is part of such a set, in minutes, with the rest of its name: what names the series.
@@ -156,34 +160,46 @@ pub(super) fn letter_times(stems: &[Option<Vec<char>>]) -> Vec<Option<(Time, Str
             numbers(i, s, &mut all);
         }
     }
-    let mut sets: Vec<(&str, &str, Vec<&Number>)> = Vec::new();
-    for n in &all {
-        match sets.iter_mut().find(|x| x.0 == n.before && x.1 == n.after) {
-            Some(x) => x.2.push(n),
-            None => sets.push((&n.before, &n.after, vec![n])),
+    let exact = |a: &Number, b: &Number| a.before == b.before && a.after == b.after;
+    // each series with its first number; the one with the most different times speaks first
+    let mut series: Vec<(usize, &Number)> = Vec::new();
+    for (i, n) in all.iter().enumerate() {
+        if all[..i].iter().any(|m| exact(m, n)) {
+            continue;
+        }
+        let set: Vec<&Number> = all.iter().filter(|m| exact(m, n)).collect();
+        let len = series_len(&set);
+        if len > 0 {
+            let at = series
+                .iter()
+                .position(|x| x.0 < len)
+                .unwrap_or(series.len());
+            series.insert(at, (len, n));
         }
     }
-    // the set with the most different times speaks first
-    let mut series: Vec<_> = sets
-        .iter()
-        .filter_map(|x| is_series(x.2.iter().copied()).map(|len| (len, x)))
-        .collect();
-    crate::sortc::slice_by_key(&mut series, |x| usize::MAX - x.0);
     let mut out: Vec<Option<(Time, String)>> = stems.iter().map(|_| None).collect();
-    for (_, (before, after, set)) in series {
-        let joined = all.iter().filter(|n| {
-            !(n.before == *before && n.after == *after) && same_place(n, before, after)
-        });
-        let members: Vec<&Number> = set.iter().copied().chain(joined).collect();
-        // two experiments with a zero each stay apart; anything else (copies, repeats) is one series under the shortest name
-        let own = |rest: &str| is_series(members.iter().copied().filter(|n| n.rest == rest));
-        let shortest = members
+    for (_, first) in series {
+        let members: Vec<(&Number, String)> = all
             .iter()
-            .map(|n| n.rest.as_str())
-            .min_by_key(|r| (own(r).is_none(), r.len()))
-            .unwrap_or_default()
-            .to_string();
-        for n in &members {
+            .filter(|n| exact(n, first) || same_place(n, first))
+            .map(|n| (n, rest(stems, n)))
+            .collect();
+        // two experiments with a zero each stay apart; anything else (copies, repeats) is one series under the shortest name
+        let own: Vec<bool> = members
+            .iter()
+            .map(|x| {
+                let set: Vec<&Number> =
+                    members.iter().filter(|y| y.1 == x.1).map(|y| y.0).collect();
+                series_len(&set) > 0
+            })
+            .collect();
+        let mut shortest: Option<usize> = None;
+        for (i, x) in members.iter().enumerate() {
+            if shortest.is_none_or(|k| (!own[i], x.1.len()) < (!own[k], members[k].1.len())) {
+                shortest = Some(i);
+            }
+        }
+        for (i, (n, name)) in members.iter().enumerate() {
             if out[n.file].is_some() {
                 continue;
             }
@@ -193,12 +209,9 @@ pub(super) fn letter_times(stems: &[Option<Vec<char>>]) -> Vec<Option<(Time, Str
                 start: n.start,
                 end: n.end,
             };
-            let name = if own(&n.rest).is_some() {
-                n.rest.clone()
-            } else {
-                shortest.clone()
-            };
-            out[n.file] = Some((time, name));
+            let k = if own[i] { i } else { shortest.unwrap_or(i) };
+            let name = if own[i] { name } else { &members[k].1 };
+            out[n.file] = Some((time, name.clone()));
         }
     }
     out
