@@ -27,20 +27,6 @@
     ],
     "seen": 1798567524
   },
-  "LIP-TIE-8938": {
-    "branch": "codex/tied-rival-8938",
-    "checkout": "82c37682dfdd44cdad7af5919950e4b8",
-    "created": 1798566768,
-    "expires": 1798581168,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/flow_level/rivals.rs",
-      "crates/mzlab-feat/tests/flow_level_states.rs",
-      "docs/agenti/levels.md"
-    ],
-    "seen": 1798566768
-  },
   "PRO-LABEL-QUANT": {
     "branch": "claude/project-thread-iuefqr",
     "checkout": "e95f61d6d1414bca8ec02e35f4fb84a2",
