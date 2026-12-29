@@ -214,6 +214,7 @@
   },
   "TP-POLYMER-PARENT": {
     "branch": "claude/tp-polymer-parent-9298",
+    "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
     "created": 1798505385,
     "expires": 1798548585,
     "lease": 43200,
