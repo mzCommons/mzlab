@@ -158,6 +158,20 @@
     ],
     "seen": 1798553881
   },
+  "SMILES-NITRO": {
+    "branch": "claude/smiles-nitro",
+    "created": 1798555656,
+    "expires": 1798598856,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/flow/auto_tp_tests.rs",
+      "crates/mzlab-core/src/search_box/smiles.rs",
+      "crates/mzlab-core/src/search_box/smiles_tests.rs"
+    ],
+    "seen": 1798555656
+  },
   "UI-ROW-REMOVE": {
     "branch": "claude/project-thread-d1ng6a",
     "checkout": "6131769987bc4758b7129eaa1e26b69e",
