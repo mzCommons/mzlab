@@ -28,7 +28,8 @@ impl Sqlite {
             .collect();
         let alias = t.alias_rowid.filter(|_| t.ordine.is_none());
         let mut out: Vec<Val> = Vec::with_capacity(columns.len());
-        self.walk_with(t.radice, Some(&masked), |rowid, v| {
+        self.typed = t.typed;
+        let read = self.walk_with(t.radice, Some(&masked), |rowid, v| {
             out.clear();
             for (j, p) in pos.iter().enumerate() {
                 out.push(match p.and_then(|p| v.get_mut(p).map(|x| (p, x))) {
@@ -39,8 +40,34 @@ impl Sqlite {
                 });
             }
             f(&out)
-        })
+        });
+        self.typed = false;
+        read
     }
+}
+
+/// Whether the last number of the record `b`, of a table with a type for every column, is made of bytes of zero: a zero is a value of no bytes there, so these
+/// bytes were never written.
+pub(super) fn blank_end(b: &[u8]) -> bool {
+    if b.last() != Some(&0) {
+        return false;
+    }
+    let Some((end, mut at)) = varint(b) else {
+        return false;
+    };
+    let mut last = 0;
+    while (at as u64) < end {
+        let Some((t, k)) = b.get(at..).and_then(varint) else {
+            return false;
+        };
+        if !matches!(t, 0 | 8 | 9) {
+            last = t;
+        }
+        at += k;
+    }
+    // the size of a number by its serial type; a text or a blob may end with zeros
+    let size = [0, 1, 2, 3, 4, 6, 8, 8].get(last as usize);
+    size.is_some_and(|&n| n > 0 && b.iter().rev().take(n).all(|x| *x == 0))
 }
 
 /// `record` into `out` (cleared first). With `voglio`, only the positions it marks `true` are decoded (text and blobs are not copied for the others, which are `Val::Null`); the whole record
