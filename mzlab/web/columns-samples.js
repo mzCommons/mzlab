@@ -40,7 +40,8 @@ window.COLS = (() => {
 
   const n = () => active().length;
   // the «Order» column (columns-order.js): after the file name, filled from a sequence or from the acquisition times
-  const ordered = () => !!window.ORDER && window.ORDER.shown();
+  const orderCol = () => /** @type {any} */ (window).ORDER;
+  const ordered = () => !!orderCol() && orderCol().shown();
   /** `h` with `add` put after its `nth` closing tag `end` */
   const after = (/** @type {string} */ h, /** @type {string} */ end, /** @type {number} */ nth, /** @type {string} */ add) => {
     let at = 0;
@@ -79,7 +80,7 @@ window.COLS = (() => {
       return direction * (a.time - b.time);
     });
   }
-  /** the header cells, put before the last (empty) one @param {string} head */
+  /** the header cells, put before the last (empty) one @param {string} plain */
   const head = plain => {
     const head = ordered() ? after(plain, "</th>", 2, orderHead()) : plain;
     const cols = active(), at = head.lastIndexOf("<th></th></tr>");
@@ -91,7 +92,7 @@ window.COLS = (() => {
     return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}${c.id === "acq" && sortOn(c.id) ? ` aria-sort="${sorted.dir}"` : ""} style="white-space:normal">${name(c)} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
-  const row = (f, h) => cells(f, ordered() ? after(h, "</td>", 2, window.ORDER.cell(f.name)) : h);
+  const row = (f, h) => cells(f, ordered() ? after(h, "</td>", 2, orderCol().cell(f.name)) : h);
   /** @param {{ name: string }} f @param {string} h */
   const cells = (f, h) => {
     const cols = active();
@@ -243,9 +244,9 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       return;
     }
     await Promise.all(ST.files.map((/** @type {{ name: string }} */ x) => readOne(x.name)));      // a file still unread would go last
-    if (id === "order") await window.ORDER.refresh();
+    if (id === "order") await orderCol().refresh();
     const dir = sortOn(id) && sorted.dir === "ascending" ? "descending" : "ascending", f = dir === "ascending" ? 1 : -1;
-    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: id === "order" ? window.ORDER.value(x.name) : acqOf(x.name) }));
+    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: id === "order" ? orderCol().value(x.name) : acqOf(x.name) }));
     rows.sort((a, b) => (a.v === "") !== (b.v === "") ? (a.v === "" ? 1 : -1) : f * col.compare(a.v, b.v));
     const order = rows.map(x => x.n);
     fileViewDo(() => {
@@ -283,7 +284,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     active().forEach((c, i) => { const col = /** @type {HTMLElement | undefined} */ (el.querySelectorAll("col.c-x")[i]); if (col && c.id === "acq") col.style.width = "216px"; });
     el.querySelectorAll("[data-colsort]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => sortBy(b.dataset.colsort)));
     readFiles();
-    if (window.ORDER) window.ORDER.refresh();
+    if (orderCol()) orderCol().refresh();
     else if (ST.files.length > 1 || window.SEQUENCES?.held.size) loadScript("m:columns-order.js").then(redraw);
     if (window.CMATCH) CMATCH.paint();
     el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
@@ -313,7 +314,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     return lines.map((l, i) => {
       if (!l || l.startsWith("#")) return l;
       const name = l.split("\t")[0];
-      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "order" ? window.ORDER.value(name) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
+      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "order" ? orderCol().value(name) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
   const api = { st, save, values, redraw, def };
