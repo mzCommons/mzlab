@@ -28,19 +28,6 @@
     ],
     "seen": 1798550376
   },
-  "FLOW-TP-PEAK-EVIDENCE-B": {
-    "branch": "codex/flow-production-traces-9009",
-    "checkout": "fe7322670be04659b0c690c61ff0fd32",
-    "created": 1798551180,
-    "expires": 1798565580,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-ops/src/run/feat/run_evid.rs",
-      "crates/mzlab-ops/src/run/feat/run_local.rs"
-    ],
-    "seen": 1798551180
-  },
   "LOSS-GROUPS-8986": {
     "branch": "claude/project-thread-vrxmhk",
     "checkout": "d9936bf8ec094ff8ae20df406793f3df",
