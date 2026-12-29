@@ -1,16 +1,4 @@
 {
-  "AG-FEATURES-MEM": {
-    "branch": "ag/features-mem",
-    "created": 1798548335,
-    "expires": 1798562735,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/features_series.rs",
-      "crates/mzlab-cli/src/par.rs"
-    ],
-    "seen": 1798548335
-  },
   "GLY-PEPTIDE": {
     "branch": "claude/project-thread-yi8e4q",
     "checkout": "2bae60a9cc3e4ac59a489c1b36df6577",
