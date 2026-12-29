@@ -58,15 +58,6 @@
 .flow-one .flow-figure .grid{stroke:var(--line);opacity:.6}
 .flow-one .flow-figure .axis{stroke:var(--line)}
 .flow-one .flow-figure .line{stroke-width:1.5;stroke-linejoin:round}
-.flow-one .flow-figure.flow-pick{cursor:crosshair;border-radius:4px;touch-action:manipulation}
-.flow-one .flow-figure .flow-cursor{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
-.flow-one .flow-figure .flow-cursor.picked{stroke:var(--ink);stroke-dasharray:none}
-.flow-one .flow-scan canvas{display:block;width:100%;height:260px;touch-action:pan-y;cursor:crosshair;border-radius:4px}
-.flow-one .flow-scan .flow-part{padding-inline-end:0}
-.flow-one .flow-picks{display:flex;flex-wrap:wrap;gap:.25rem}
-.flow-one .flow-picks i{display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-inline-end:.35em}
-.flow-one .flow-picks [aria-pressed="true"]{border-color:var(--accent);font-weight:600}
-.flow-one .flow-picks:empty,.flow-one .flow-scan>p:empty{display:none}
 .flow-one .flow-figure .band{fill:var(--accent);opacity:.08}
 .flow-one .flow-figure .quiet{opacity:.55}
 .flow-one .flow-figure .seen{fill:var(--accent)}
