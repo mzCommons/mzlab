@@ -71,6 +71,7 @@
   },
   "TP-RULES-NITRATE": {
     "branch": "claude/project-thread-ed8g3b",
+    "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
     "created": 1798503003,
     "expires": 1798546203,
     "lease": 43200,
