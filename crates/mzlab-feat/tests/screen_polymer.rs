@@ -35,7 +35,15 @@ fn table(rows: &[(f64, f64)]) -> Vec<u8> {
 }
 
 fn screen(csv: &str, rows: &[(f64, f64)]) -> Result<Value, mzlab_core::error::Error> {
-    let p = Params::from_params(&[("adducts".into(), Value::Str("[M+H]+".into()))]);
+    screen_as("[M+H]+", csv, rows)
+}
+
+fn screen_as(
+    adducts: &str,
+    csv: &str,
+    rows: &[(f64, f64)],
+) -> Result<Value, mzlab_core::error::Error> {
+    let p = Params::from_params(&[("adducts".into(), Value::Str(adducts.into()))]);
     let list = [("list.csv", csv.as_bytes())];
     let text = screen_text(&p, &table(rows), (&list, &[]), None, &[])?;
     Ok(parse(text.as_bytes()).unwrap())
@@ -201,4 +209,31 @@ fn a_list_of_compounds_has_no_series_and_a_row_with_stars_and_a_formula_stays_a_
     let v = screen(csv, &[(ion("C10H14O2"), 4.0)]).unwrap();
     assert_eq!(names(&v), ["Cut"]);
     assert!(v.get("series").is_none());
+}
+
+/// Lengths 5 and 6 are seen only with sodium: 5 at its place in the series, 6 far from it. Only 6 is missing.
+#[test]
+fn a_length_another_adduct_gives_is_not_missing() {
+    let sodium = 22.989_218 - PROTON;
+    let unit = |n: u32| ion(&format!("C{}H{}Cl{n}O{}", 3 * n, 5 * n + 2, n + 1));
+    let mut rows: Vec<_> = [3u32, 4, 7, 8]
+        .iter()
+        .map(|&n| (unit(n), 2.0 + f64::from(n)))
+        .collect();
+    rows.extend([(unit(5) + sodium, 7.1), (unit(6) + sodium, 14.0)]);
+    let csv = "name,smiles,n,ends\nPolyx,*CC(CCl)O*,3-8,H/OH\n";
+    let v = screen_as("[M+H]+,[M+Na]+", csv, &rows).unwrap();
+    let s = &v.get("series").unwrap().arr()[0];
+    let int = |v: &Value, k: &str| v.get(k).unwrap().f64().unwrap();
+    assert_eq!(series(&v)[0].0, [3, 4, 7, 8]);
+    assert_eq!(series(&v)[0].1, [6]);
+    let there = s.get("elsewhere").unwrap().arr();
+    assert_eq!((there.len(), int(&there[0], "n")), (1, 5.0));
+    assert_eq!(there[0].get("adduct").unwrap().str(), Some("[M+Na]+"));
+    // with one adduct the text is the one of before
+    let one = screen(csv, &rows).unwrap();
+    assert_eq!(series(&one)[0].1, [5, 6]);
+    assert!(one.get("series").unwrap().arr()[0]
+        .get("elsewhere")
+        .is_none());
 }

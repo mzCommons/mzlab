@@ -224,6 +224,8 @@ struct Series {
     /// Every pair of ends and loss that explains these same rows.
     kinds: Vec<(String, (String, u32))>,
     members: Vec<Member>,
+    /// Lengths the series lacks that another adduct of the same oligomer gives, at a time between the neighbours (`elsewhere`).
+    elsewhere: Vec<(&'static str, Member)>,
     rises: bool,
 }
 
@@ -250,8 +252,26 @@ fn longest(m: &[Member], rises: bool) -> Vec<Member> {
     out
 }
 
+type Kinds = BTreeMap<(Oligomer, &'static str), Vec<Member>>;
+
+/// For each length `members` skips, a hit of the same oligomer with another adduct whose time is between the two neighbours: a short chain often gives
+/// `[M+H]+` and a long one `[M+NH4]+` or `[M+Na]+`, and a table of families has one row for all of them.
+fn elsewhere(kinds: &Kinds, of: &Oligomer, members: &[Member]) -> Vec<(&'static str, Member)> {
+    let mut out = Vec::new();
+    for w in members.windows(2) {
+        let (low, high) = (w[0].1.min(w[1].1), w[0].1.max(w[1].1));
+        for n in w[0].0 + 1..w[1].0 {
+            let hit = (kinds.iter().filter(|(k, _)| k.0 == *of))
+                .flat_map(|((_, adduct), m)| m.iter().map(|m| (*adduct, *m)))
+                .find(|(_, m)| m.0 == n && (low..=high).contains(&m.1));
+            out.extend(hit);
+        }
+    }
+    out
+}
+
 fn series(groups: &[Group], rts: &[f64]) -> Vec<Series> {
-    let mut kinds: BTreeMap<(Oligomer, &'static str), Vec<Member>> = BTreeMap::new();
+    let mut kinds: Kinds = BTreeMap::new();
     for g in groups {
         for o in g.cands.iter().filter_map(|c| c.entry.oligomer.as_deref()) {
             let key = Oligomer { n: 0, ..o.clone() };
@@ -260,27 +280,30 @@ fn series(groups: &[Group], rts: &[f64]) -> Vec<Series> {
         }
     }
     let mut out: Vec<Series> = Vec::new();
-    for ((o, adduct), mut m) in kinds {
-        crate::sortc::any_by(&mut m, |a, b| {
+    for m in kinds.values_mut() {
+        crate::sortc::any_by(m, |a, b| {
             (a.0.cmp(&b.0))
                 .then(a.1.total_cmp(&b.1))
                 .then(a.2.cmp(&b.2))
         });
-        let (up, down) = (longest(&m, true), longest(&m, false));
+    }
+    for ((o, adduct), m) in &kinds {
+        let (up, down) = (longest(m, true), longest(m, false));
         let rises = up.len() >= down.len();
         let members = if rises { up } else { down };
         if members.len() < SHORTEST_SERIES {
             continue;
         }
-        let kind = (o.ends, o.loss);
+        let kind = (o.ends.clone(), o.loss.clone());
         let same =
-            |s: &&mut Series| s.polymer == o.polymer && s.adduct == adduct && s.members == members;
+            |s: &&mut Series| s.polymer == o.polymer && s.adduct == *adduct && s.members == members;
         match out.iter_mut().find(same) {
             Some(s) => s.kinds.push(kind),
             None => out.push(Series {
-                polymer: o.polymer,
+                polymer: o.polymer.clone(),
                 adduct,
                 kinds: vec![kind],
+                elsewhere: elsewhere(&kinds, o, &members),
                 members,
                 rises,
             }),
@@ -330,8 +353,10 @@ pub(super) fn write(o: &mut Out, groups: &[Group], rts: &[f64]) {
                 .raw("}");
         }
         o.raw("],\"missing\":[");
-        let seen: BTreeSet<u32> = s.members.iter().map(|m| m.0).collect();
-        let span = (seen.first().copied(), seen.last().copied());
+        let own: BTreeSet<u32> = s.members.iter().map(|m| m.0).collect();
+        let span = (own.first().copied(), own.last().copied());
+        let there = s.elsewhere.iter().map(|e| e.1 .0);
+        let seen: BTreeSet<u32> = own.iter().copied().chain(there).collect();
         let holes = match span {
             (Some(a), Some(b)) => (a..b).filter(|n| !seen.contains(n)).collect(),
             _ => Vec::new(),
@@ -339,7 +364,28 @@ pub(super) fn write(o: &mut Out, groups: &[Group], rts: &[f64]) {
         for (j, n) in holes.iter().enumerate() {
             o.raw(if j > 0 { "," } else { "" }).int(i64::from(*n));
         }
-        o.raw("]}");
+        o.raw("]");
+        if !s.elsewhere.is_empty() {
+            write_elsewhere(o, &s.elsewhere);
+        }
+        o.raw("}");
+    }
+    o.raw("]");
+}
+
+fn write_elsewhere(o: &mut Out, hits: &[(&'static str, Member)]) {
+    o.raw(",\"elsewhere\":[");
+    for (j, (adduct, (n, rt, feature))) in hits.iter().enumerate() {
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("{\"n\":")
+            .int(i64::from(*n))
+            .raw(",\"adduct\":")
+            .str(adduct)
+            .raw(",\"feature\":")
+            .int(*feature as i64)
+            .raw(",\"rt\":")
+            .num(round(*rt, 4))
+            .raw("}");
     }
     o.raw("]");
 }
