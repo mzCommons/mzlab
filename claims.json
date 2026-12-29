@@ -32,5 +32,21 @@
       "crates/mzlab-feat/src/row_evidence.rs"
     ],
     "seen": 1798571033
+  },
+  "FLOW-STUDY-REUSE": {
+    "branch": "claude/project-thread-1cs9as",
+    "created": 1798571333,
+    "expires": 1798600133,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_cache_tests.rs",
+      "crates/mzlab-cli/src/flow_json.rs",
+      "crates/mzlab-cli/src/flow_out.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md"
+    ],
+    "seen": 1798571333
   }
 }
