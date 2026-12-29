@@ -13,13 +13,13 @@ use crate::exit;
 /// Even for a single command the synopsis already names the flag. Index its
 /// help by that name instead of repeating it in a separate flag object.
 /// Command-specific help with no table entry stays with the flag.
-fn shared_help() -> BTreeMap<String, &'static str> {
+fn shared_help(all: &[(&Entry, Usage)]) -> BTreeMap<String, &'static str> {
     let mut help = BTreeMap::new();
-    for e in entries() {
-        for f in usage_of(e).flags {
+    for (_, u) in all {
+        for f in &u.flags {
             let h = help_of(&f.name);
             if !h.is_empty() && !is_name(&f.name, h) {
-                help.insert(f.name, h);
+                help.insert(f.name.clone(), h);
             }
         }
     }
@@ -32,15 +32,11 @@ fn is_name(flag: &str, help: &str) -> bool {
 }
 
 /// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) when every command that carries it gives the same type: said once at the top of the compact listing (`flag_type`).
-fn shared_types() -> BTreeMap<String, &'static str> {
+fn shared_types(all: &[(&Entry, Usage)]) -> BTreeMap<String, &'static str> {
     let mut seen: BTreeMap<String, Option<&'static str>> = BTreeMap::new();
-    for e in entries() {
-        for f in usage_of(e)
-            .flags
-            .into_iter()
-            .filter(|f| f.kind != f.value_kind)
-        {
-            let s = seen.entry(f.name).or_insert(Some(f.kind));
+    for (_, u) in all {
+        for f in u.flags.iter().filter(|f| f.kind != f.value_kind) {
+            let s = seen.entry(f.name.clone()).or_insert(Some(f.kind));
             if *s != Some(f.kind) {
                 *s = None;
             }
@@ -297,10 +293,10 @@ fn flags_json(
     types: &BTreeMap<String, &'static str>,
 ) -> Vec<Value> {
     // the detail form adds the flags the command's own `--help` names beyond its table line (`full.rs`); the exit codes stay those of the table line
-    let all = if compact {
-        u.flags.clone()
+    let all: std::borrow::Cow<'_, [Flag]> = if compact {
+        std::borrow::Cow::Borrowed(&u.flags)
     } else {
-        super::full::flags(e, u)
+        std::borrow::Cow::Owned(super::full::flags(e, u))
     };
     all.iter()
         .filter(|f| !(compact && implied(f)))
@@ -334,16 +330,16 @@ fn flags_json(
 /// the derived exit codes, a skeleton example, a stdout of JSON without a schema).
 fn command_json(
     e: &Entry,
+    u: &Usage,
     compact: bool,
     help: &BTreeMap<String, &'static str>,
     types: &BTreeMap<String, &'static str>,
 ) -> Value {
-    let u = usage_of(e);
-    let exits = exits_of(e, &u);
-    let examples: Vec<String> = if e.examples.is_empty() {
-        vec![skeleton(&u)]
+    let exits = exits_of(e, u);
+    let skel = if e.examples.is_empty() || compact {
+        skeleton(u)
     } else {
-        e.examples.iter().map(|x| x.to_string()).collect()
+        String::new()
     };
     let mut o = Obj::new();
     if !(compact && path_in_synopsis(&u.synopsis) == e.name) {
@@ -353,10 +349,10 @@ fn command_json(
         "summary",
         text(&super::find::summary_of(e, u.summary.clone())),
     );
-    let flags = flags_json(e, &u, compact, help, types);
+    let flags = flags_json(e, u, compact, help, types);
     // the whole listing leaves the arguments to the synopsis: its operand words, the kind from the name (`flag_help_note`)
     if !compact {
-        o = o.put("args", Value::Arr(args_json(&u)));
+        o = o.put("args", Value::Arr(args_json(u)));
     }
     if !(compact && flags.is_empty()) {
         o = o.put("flags", Value::Arr(flags));
@@ -368,7 +364,7 @@ fn command_json(
     if u.stdin && !compact {
         o = o.b("stdin", true);
     }
-    if !compact || exits != noted_exits(e, &u) {
+    if !compact || exits != noted_exits(e, u) {
         // the compact listing writes the codes as one string of digits (`exit_codes_note`): every code is 0-9
         let v = if compact {
             text(&exits.iter().map(|c| c.to_string()).collect::<String>())
@@ -380,11 +376,14 @@ fn command_json(
     if !compact {
         o = related(o, e.name);
     }
-    if !compact || examples != [skeleton(&u)] {
-        o = o.put(
-            "examples",
-            Value::Arr(examples.iter().map(|x| text(x)).collect()),
-        );
+    let same_skel = e.examples.is_empty() || (e.examples.len() == 1 && e.examples[0] == skel);
+    if !compact || !same_skel {
+        let ex = if e.examples.is_empty() {
+            vec![text(&skel)]
+        } else {
+            e.examples.iter().map(|x| text(x)).collect()
+        };
+        o = o.put("examples", Value::Arr(ex));
     }
     o.done()
 }
@@ -405,8 +404,8 @@ fn related(mut o: Obj, name: &str) -> Obj {
 
 /// Whether the words `path` are the start of the name of `e`.
 pub(super) fn under(e: &Entry, path: &[String]) -> bool {
-    let words: Vec<&str> = e.name.split(' ').collect();
-    path.len() <= words.len() && path.iter().zip(&words).all(|(p, w)| p == w)
+    let mut words = e.name.split(' ');
+    path.iter().all(|p| words.next() == Some(p.as_str()))
 }
 
 /// The `commands/2` document for the entries under `path`: all of them, compact, when `path` is empty; else each one in full.
@@ -441,15 +440,17 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             )
         })
         .collect();
+    let all: Vec<(&Entry, Usage)> = entries().map(|e| (e, usage_of(e))).collect();
     let help = if compact {
-        shared_help()
+        shared_help(&all)
     } else {
         BTreeMap::new()
     };
-    let types = shared_types();
-    let commands: Vec<Value> = entries()
-        .filter(|e| under(e, path))
-        .map(|e| command_json(e, compact, &help, &types))
+    let types = shared_types(&all);
+    let commands: Vec<Value> = all
+        .iter()
+        .filter(|(e, _)| under(e, path))
+        .map(|(e, u)| command_json(e, u, compact, &help, &types))
         .collect();
     let mut doc = Obj::new()
         .put("schema", text("commands/2"))
