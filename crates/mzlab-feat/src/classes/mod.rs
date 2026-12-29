@@ -119,6 +119,11 @@ fn parse_rule(r: &Value, class: usize, restricted: bool) -> Result<Rule> {
         "both" if kind == Kind::Loss => None,
         _ => return Err(bad(format!("{id}: polarity"))),
     };
+    if let Value::Obj(fields) = r
+        && fields.iter().filter(|(key, _)| key == "adduct").count() > 1
+    {
+        return Err(bad(format!("{id}: duplicate adduct")));
+    }
     let adduct = match r.get("adduct") {
         None => None,
         Some(v) => {
