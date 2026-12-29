@@ -125,6 +125,18 @@ pub(super) fn write(o: &mut Out, d: &Detail, delta: f64) {
     if let Some(w) = why {
         o.raw(",\"reason\":").str(w);
     }
+    zone(o, d, a, level);
+    o.raw(",\"structure\":");
+    if a.says == "structure" {
+        o.str(&d.list[a.best].smiles);
+    } else {
+        o.raw("null");
+    }
+    alternatives(o, d, a);
+}
+
+/// `,"zone":...` by level: the atoms of the answer, the zones that tie for first under a hypothesis, null for none.
+fn zone(o: &mut Out, d: &Detail, a: &Answer, level: &str) {
     o.raw(",\"zone\":");
     match level {
         "answer" => {
@@ -144,12 +156,10 @@ pub(super) fn write(o: &mut Out, d: &Detail, delta: f64) {
             o.raw("null");
         }
     }
-    o.raw(",\"structure\":");
-    if a.says == "structure" {
-        o.str(&d.list[a.best].smiles);
-    } else {
-        o.raw("null");
-    }
+}
+
+/// `,"alternatives":[...]` and `,"more"`: the structures kept first, then those left out, as many as `LEFT_OUT` of them.
+fn alternatives(o: &mut Out, d: &Detail, a: &Answer) {
     o.raw(",\"alternatives\":[");
     // the order says nothing unless the answer is a structure: then it is the one of the probabilities
     let mut all: Vec<usize> = (0..d.list.len()).collect();
