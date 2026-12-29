@@ -1,31 +1,4 @@
 {
-  "FLOW-FORMULA-MS2": {
-    "branch": "claude/project-thread-axgk9g",
-    "checkout": "21c421126fde40acb8b51d395f45d592",
-    "created": 1798542136,
-    "expires": 1798556536,
-    "lease": 14400,
-    "owner": "claude-ms2-formula",
-    "paths": [
-      "crates/mzlab-cli/src/flow_auto_rows_tests.rs",
-      "crates/mzlab-core/data/flow-presets-1.json",
-      "crates/mzlab-core/src/flow/auto_rows.rs",
-      "crates/mzlab-feat/src/attributio/review/explain.rs",
-      "crates/mzlab-feat/src/flow_export_annot.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/feature_tests.rs",
-      "crates/mzlab-feat/src/steps/ident_formula.rs",
-      "docs/agenti/attributio-ms2.md",
-      "docs/schemi/steps-attributio-1.json",
-      "docs/schemi/tools-1.json",
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-rows.js",
-      "flow/lazy/flow-web-prov.js",
-      "tests_e2e/e2e_flow_web_ident2.py"
-    ],
-    "seen": 1798542136
-  },
   "FLOW-LR-WEAK": {
     "branch": "codex/lr-control-8837",
     "checkout": "7c0f5df492e24683bc3fd77a0689fcab",
