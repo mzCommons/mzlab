@@ -110,7 +110,11 @@ try:
             pg.wait_for_function("document.body.innerText.includes('Sequence: synthetic-v66.sld')")
             assert pg.evaluate("window.__UP") == [], "a sequence is no data file"
             pg.context.close()
-        step("a sequence file opens the Sequence window", sequences)
+            pg = window(); uploads(pg); drop(pg, sequence.name, data.name)
+            pg.wait_for_function("window.__UP.length > 0 && !document.getElementById('seqtab').hidden")
+            assert pg.evaluate("window.__UP") == [data.name] and pg.locator("#bigdlg[open]").count() == 0, "with a run the sequence opens no window"
+            pg.context.close()
+        step("a sequence file opens the Sequence window only when it comes alone", sequences)
         def missing():
             pg = window(); pg.evaluate("() => { window.upload = files => { window.__UP = files.map(f => [f.name, f.mzlabZipError]); }; }"); drop(pg, "gone.flowpkg")
             pg.wait_for_function("!!window.__UP"); name, why = pg.evaluate("window.__UP[0]")
