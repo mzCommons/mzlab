@@ -134,6 +134,19 @@
     ],
     "seen": 1798553197
   },
+  "RAW-READ-PLAIN": {
+    "branch": "claude/load-speed",
+    "created": 1798553881,
+    "expires": 1798568281,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
+      "crates/mzlab-desktop/src/read_ahead.rs"
+    ],
+    "seen": 1798553881
+  },
   "STARTUP-WEIGHT-3": {
     "branch": "claude/project-thread-wkd13r",
     "checkout": "f5e743da48ae48318ce1daa390583983",
