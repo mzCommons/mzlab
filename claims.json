@@ -98,6 +98,7 @@
   },
   "MS2-MARK-TRUTH": {
     "branch": "claude/project-thread-iqls5o",
+    "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
     "created": 1798553197,
     "expires": 1798567597,
     "lease": 14400,
