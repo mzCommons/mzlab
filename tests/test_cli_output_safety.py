@@ -76,6 +76,7 @@ CASES = {
     "raw ms2": "list msn.mzML",
     "llm tools": "--json",
     "msn lib build": "",
+    "msn tree": "msn.mzML",
     "file convert": "",
     "table compare": "tablediff/a.mzfeat --ref s1",
     "quant semi": "tablediff/a.mzfeat --standards standards.csv",
