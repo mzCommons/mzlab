@@ -404,7 +404,8 @@ fn hits_of_row(
 ) -> Result<(Vec<Cand>, RtDeltas)> {
     let terms = flag(job, "score_terms", |v| v.bool() == Some(true));
     let (mut c, mut deltas) = (Vec::new(), RtDeltas::new());
-    for k in ions.iter().map(|i| i.query) {
+    for ion in ions {
+        let k = ion.query;
         let Some(q) = &queries[k] else {
             continue;
         };
@@ -414,6 +415,7 @@ fn hits_of_row(
         if alg == "modified_cosine" {
             mine.extend(analogues(lib, q, job, terms, &keep)?);
         }
+        mine.retain(|h| ion.admits(lib, h, frag_tol(job)));
         let found = filters.apply(lib, &mut mine, rt);
         deltas.extend(found.into_iter().map(|((l, i), d)| ((k, l, i), d)));
         mine.iter_mut().for_each(|h| h.query = k);
@@ -467,7 +469,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
         None
     };
     let mut first = true;
-    for (qid, ions) in ion::rows(job.step, &spectra) {
+    for (qid, ions) in ion::rows(&spectra) {
         let (mut c, rt_delta) = hits_of_row(&lib, &spectra, &queries, &ions, job, &alg, &filters)?;
         if decoys {
             // the decoys are scored to count the errors, never listed

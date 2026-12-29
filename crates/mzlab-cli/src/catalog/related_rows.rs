@@ -125,6 +125,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("ion glycan", "glycan oligosaccharide monosaccharide sugar composition candidates hexose sialic acid fucose oxonium marker ions permethylated wurcs", &["ion formula", "ms2 annotate"]),
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
     r("msn graph", "fragmentation tree fragment graph neutral loss infusion", &["msn rules", "ion match"]),
+    r("msn tree", "precursor acquisition paths scan counts infusion", &["spectrum list", "msn graph"]),
     r("search", "what is this number search box formula ion jump feature id name of the lists palette compatible", &["ion match", "ion mz", "ion pattern"])
         .ex("mzlab-cli search 18.0106 --set res=hr"),
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])

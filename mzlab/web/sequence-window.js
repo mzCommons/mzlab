@@ -35,19 +35,20 @@ function table(/** @type {any} */ d, /** @type {Set<string>} */ open, /** @type 
   const rows = /** @type {any[]} */ (d.rows || []);
   const heads = ["seq.h.row", "seq.h.vial", "seq.h.id", "seq.h.raw", "seq.h.method", "seq.h.inj", "seq.h.dil", "seq.h.labels", "seq.h.comment"];
   const num = new Set(["seq.h.row", "seq.h.inj", "seq.h.dil"]);
+  /** the method by its file name; the whole path is in the tooltip */
+  const method = (/** @type {any} */ m) => (m ? `<span title="${EH(String(m))}">${EH(String(m).split(/[\\/]/).pop())}</span>` : "");
   const th = heads.map(h => `<th scope="col"${num.has(h) ? ' class="num"' : ""}>${EH(t(h))}</th>`).join("");
   const tr = rows.slice(0, MAX_ROWS).map(r => {
     const here = r.raw_file && open.has(stem(r.raw_file));
     const raw = `${cell(r.raw_file)}${here ? ` <span class="muted sm" title="${EH(t("seq.open.tip"))}">${EH(t("seq.open"))}</span>` : ""}`;
-    const labels = (r.user_labels || []).filter((/** @type {string} */ x) => x).join(" · ");
-    return `<tr><td class="num">${cell(r.row)}</td><td>${cell(r.vial)}</td><td>${cell(r.sample_id)}</td><td>${raw}</td><td><code style="overflow-wrap:anywhere">${cell(r.instrument_method)}</code></td>`
+    const labels = (r.user_labels || []).filter((/** @type {string} */ x) => x).join(", ");
+    return `<tr><td class="num">${cell(r.row)}</td><td>${cell(r.vial)}</td><td>${cell(r.sample_id)}</td><td>${raw}</td><td style="overflow-wrap:anywhere">${method(r.instrument_method)}</td>`
       + `<td class="num">${cell(r.injection_volume)}</td><td class="num">${cell(r.dilution)}</td><td>${cell(labels)}</td><td>${cell(r.comment)}</td></tr>`;
   }).join("");
   const more = rows.length > MAX_ROWS ? `<p class="muted sm">${EH(t("seq.more", { n: MAX_ROWS, total: rows.length }))}</p>` : "";
   const r = d.read || {}, cut = r.rows_declared != null && r.rows_read < r.rows_declared ? `<p role="status">${EH(t("seq.cut", { read: r.rows_read, declared: r.rows_declared }))}</p>` : "";
-  const warn = (d.warnings || []).length ? `<p class="muted sm" role="status">${EH(t("seq.warn", { n: d.warnings.length }))}</p>` : "";
-  const head = `<p role="status">${EH(t("seq.counts", { n: rows.length, version: (d.origin || {}).version ?? "?" }))}</p>`;
-  return head + cut + warn + `<div style="overflow:auto;max-height:60vh" tabindex="0" role="region" aria-label="${EH(t("seq.caption", { name }))}"><table class="qq-tab" id="seq-table"><caption class="sm muted" style="text-align:left">${EH(t("seq.caption", { name }))}</caption><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>` + more;
+  const head = `<p role="status">${EH(t("seq.counts", { n: rows.length }))}</p>`;
+  return head + cut + `<div style="overflow:auto;max-height:60vh" tabindex="0" role="region" aria-label="${EH(t("seq.caption", { name }))}"><table class="qq-tab" id="seq-table"><caption class="sr-only">${EH(t("seq.caption", { name }))}</caption><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>` + more;
 }
 
 const SEQUENCE = {

@@ -103,15 +103,15 @@
   /** @param {any} q */
   const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign }) {
+  function keep(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign, picks }) {
     U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, settings: settings.value, sets: [...sets],
-      libs: [...libs.files], suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
+      libs: [...libs.files], suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(), picks: picks.keep(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, sign }) {
+  function recall(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, sign, picks }) {
     if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
@@ -124,6 +124,7 @@
     regulatory.restore(last.regulatory);
     installed.restore(last.installed);
     molecule.restore(last.molecule);
+    picks.restore(last.picks);
     choices.set(dialog, new Set(last.reports));
   }
   /** The bar of the main buttons, above the settings. @param {HTMLElement} body @param {HTMLElement[]} buttons */
@@ -158,6 +159,45 @@
       checked(ok) { const now = go && ok; go = false; if (now) start.click(); },
     };
   }
+  /** Two columns in the panels about a molecule: their settings and, beside them, the molecule. There is one box of it, in the panel that is open.
+   * @param {any} view @param {Record<string, HTMLElement[]>} parts @param {HTMLElement} molecule */
+  function split(view, parts, molecule) {
+    const sides = Object.fromEntries(Object.entries(parts).map(([id, mine]) => {
+      const main = node("div"), side = node("div"), panel = view.panel(id);
+      main.append(...mine);
+      panel.classList.add("flow-two");
+      panel.prepend(main, side);
+      return [id, side];
+    }));
+    view.onopen = (/** @type {string} */ id) => sides[id]?.append(molecule);
+    sides.files.append(molecule);
+  }
+  /** The place under the settings for a first look at the files (`U.preview`): it shows when there is something to show, and Start never waits for it. */
+  function glance() {
+    const host = node("section"), box = node("div");
+    let turn = 0;
+    host.id = "flow-preview";
+    host.className = "flow-preview";
+    host.hidden = true;
+    host.append(node("h3", I18N.t("flow.setup.preview")), box);
+    return {
+      host,
+      /** @param {{ files: any[], request: any, doc: any, plans: any[] }} what */
+      async show(what) {
+        const mine = ++turn;
+        let some = false;
+        try { some = !!await U.preview?.(box, what); } catch (error) { console.error(error); }
+        if (mine === turn) host.hidden = !some;
+      },
+    };
+  }
+  /** The libraries and the lists of the run; none without Identify. @param {any} form @param {any[]} files @param {boolean} on */
+  async function given({ libs, suspects, installed, regulatory, preset, sets }, files, on) {
+    if (!on) return { named: [], libraries: [], official: { lines: [], lists: [] } };
+    const masses = await suspects.ask(), own = await Promise.all(Array.from(libs.files || [], library)), named = [...own, ...await installed.ask(files, own.length)];
+    const official = await regulatory.ask(files, preset.value, named.length, sets);
+    return { named, official, libraries: [...named, ...masses, ...official.lists] };
+  }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, F, lists, q) {
@@ -168,25 +208,20 @@
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
       advanced.append(node("summary", I18N.t("flow.start.advanced")), options);
-      const view = U.steps.row();
+      const view = U.steps.row(false, true);
       const status = node("section");
       status.setAttribute("aria-live", "polite");
       let revision = 0;
       const { start, checking, checked } = starter();
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
-        link.clear();
-        sets.clear();
+        for (const part of [link, sets]) part.clear();
         settings.value = libs.value = sign.choice.value = "";
-        suspects.reset();
-        regulatory.reset();
-        installed.reset();
-        molecule.reset();
+        for (const part of [suspects, regulatory, installed, molecule, picks, list]) part.reset();
         preset.value = "auto";
-        list.reset();
         update();
       });
-      view.panel("files").append(list.box, pick, sign.box, status);
+      list.head.append(pick);
       const molecule = U.molecule(q.files, () => {
         for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
         update();
@@ -196,12 +231,17 @@
       view.panel("find").append(tolerance.box); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
+      view.box.className = "flow-setup";
+      const picks = U.picks(F, F.registry(lists).steps, view, molecule, sets, tolerance);
+      split(view, { files: [list.box, sign.box, status], identify: [...view.panel("identify").children] }, molecule.box);
       const need = U.need();
-      view.box.prepend(molecule.box, need.box, notice);
+      view.panel("files").before(need.box, notice);
+      const { host: early, show: look } = glance();
+      view.box.append(early);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
-      const form = { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign };
+      const form = { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign, picks };
       recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
@@ -212,11 +252,9 @@
         try {
           await new Promise(done => setTimeout(done));      // an edit ended by Tab: the focus moves first, so the new forms keep it
           if (turn !== revision || !dialog.open) return;
-          const files = sign.given(q.files.filter(list.on)), masses = await suspects.ask();
-          const own = await Promise.all(Array.from(libs.files || [], library)), named = [...own, ...await installed.ask(files, own.length)];
-          const official = await regulatory.ask(files, preset.value, named.length, sets), libraries = [...named, ...masses, ...official.lists];
-          const lines = [...official.lines, ...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
-          const tp = await molecule.ask();
+          const files = sign.given(q.files.filter(list.on)), on = picks.on(), { named, libraries, official } = await given(form, files, on);
+          const lines = [...official.lines, ...picks.lines([...sets]).map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
+          const tp = on ? await molecule.ask() : undefined;
           const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}), plans: link.plans() };
           if (turn !== revision || !dialog.open) return;
           const preview = await F.batch.preflight(request);
@@ -227,8 +265,10 @@
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
-          U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc, tp), mine, tolerance);
+          U.steps.plan(view, preview, plans, sets, named.length, on ? molecule.show(preview.doc, tp) : "", mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
+          picks.show(plans.filter(p => !mine.has(p.id)));
+          look({ files, request, doc: preview.doc, plans });
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
           checked(true);
