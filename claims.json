@@ -12,6 +12,28 @@
     ],
     "seen": 1798549225
   },
+  "CONT-PLASTIC-ADDITIVES": {
+    "branch": "claude/project-thread-difivp",
+    "created": 1798550127,
+    "expires": 1798571727,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_background.rs",
+      "crates/mzlab-cli/src/flow_background_tests.rs",
+      "crates/mzlab-feat-wasm/src/run_stat.rs",
+      "crates/mzlab-feat/src/background/fragments.rs",
+      "crates/mzlab-feat/src/background/mod.rs",
+      "crates/mzlab-feat/src/background/text.rs",
+      "crates/mzlab-feat/src/steps/background.rs",
+      "flow/lazy/flow-web-stat.js",
+      "mzlab/chem/contaminants.py",
+      "mzlab/chem/contaminants_more.json",
+      "mzlab/web/contaminanti.json",
+      "tests/test_contaminanti.py"
+    ],
+    "seen": 1798550127
+  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
