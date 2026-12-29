@@ -55,9 +55,10 @@
   const place = (at, x, m) => ({ x: at.X(m.rt), y: Math.max(at.ceiling + 8, at.Y(x.y[near(x.rt, m.rt)] || 0) - 3) });
   /** The line of a time, with its minutes. @param {Element} layer @param {any} at @param {number} time @param {string} cls @param {string} [name] of the curve pointed at */
   function line(layer, at, time, cls, name) {
-    const x = at.X(Math.min(at.to, Math.max(at.from, time))), right = x > at.X(at.to) - 62;
+    const x = at.X(Math.min(at.to, Math.max(at.from, time))), said = (name ? name + ", " : "") + time.toFixed(2) + NB + "min";
+    const right = x > at.X(at.to) - Math.max(62, said.length * 6.5);      // about 6.5 px a character: a name must not run off the figure
     layer.append(svgEl("line", { x1: x, x2: x, y1: at.ceiling, y2: at.floor, class: "flow-cursor " + cls }),
-      svgEl("text", { x: right ? x - 4 : x + 4, y: at.ceiling + 10, "text-anchor": right ? "end" : "start", class: "said" }, (name ? name + ", " : "") + time.toFixed(2) + NB + "min"));
+      svgEl("text", { x: right ? x - 4 : x + 4, y: at.ceiling + 10, "text-anchor": right ? "end" : "start", class: "said" }, said));
   }
   /** The curve nearest the pointer at its time, when there is more than a couple to tell apart. @param {View} v @param {{ time: number, y: number } | null} p @param {any} at */
   function curve(v, p, at) {

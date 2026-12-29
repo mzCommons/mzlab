@@ -82,10 +82,15 @@
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      r.sample_to_blank != null && fact(t("blank"), [fold(r.sample_to_blank)]),
+      ...blankFacts(r),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
+  /** The signal against the blank, in the page and in the card. `blank_mean` null: the run has no blank; 0: the signal is not in the blank, and there is no ratio. @param {any} r */
+  const blankFacts = r => [
+    r.blank_mean != null && r.sample_max != null && fact(t("sampleMax"), [r.sample_max ? I18N.sciE(r.sample_max) : "0"]),
+    r.blank_mean != null && fact(t("blankMean"), [r.blank_mean ? I18N.sciE(r.blank_mean) : t("notInBlank")]),
+    r.sample_to_blank != null && fact(t("ratio"), [fold(r.sample_to_blank)], t("ratioTip"))];
   /** @param {string} title @param {(Node | null | false)[]} beside @param {...Node} body */
   const part = (title, beside, ...body) => el("section", "", el("div", "flow-part", node("h3", title), ...beside), ...body);
   /** The names of the colours of a figure. @param {[string, string | Node][]} items colour or class, name @param {string} [tip] */
@@ -117,11 +122,15 @@
   function againstControl(d, r) {
     const of = new Map(), x = d?.conditions?.of(r);
     for (const [k, c] of x ? d.conditions.doc.conditions.entries() : []) if (x.cells[k]?.ratio != null) for (const file of c.treated) of.set(file, x.cells[k].ratio);
-    return of;
+    // a condition whose controls are all blank files says so: the column then reads "blank", not "control"
+    const used = x ? x.cells.filter((/** @type {any} */ c) => c.ratio != null) : [];
+    return Object.assign(of, { blank: used.length > 0 && used.every((/** @type {any} */ c) => c.blank) });
   }
   /** The area of the row in each sample, the blanks last. @param {any} m @param {boolean} shares @param {Map<string, number>} [ratios] against the control */
   function areas(m, shares, ratios = new Map()) {
-    const table = el("table", "flow-areas"), several = m.files.length > 2, most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), several && el("td", "flow-bar"), el("th", "num", t("area")), shares && el("th", "num", t("share")), ratios.size > 0 && el("th", "num", t("control"))));
+    const against = t(/** @type {any} */ (ratios).blank ? "controlBlank" : "control");
+    const timed = m.files.some((/** @type {any} */ s) => m.cells[s.i]?.to_blank != null), xBlank = (/** @type {any} */ c) => c?.to_blank != null ? fold(c.to_blank) : "";
+    const table = el("table", "flow-areas"), several = m.files.length > 2, most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), several && el("td", "flow-bar"), el("th", "num", t("area")), shares && el("th", "num", t("share")), timed && el("th", "num", t("toBlank")), ratios.size > 0 && el("th", "num", against)));
     for (const th of head.querySelectorAll("th")) th.scope = "col";
     table.classList.toggle("bars", several);
     if (shares) /** @type {HTMLElement} */ (head.children[several ? 3 : 2]).title = t("shareTip");
@@ -129,15 +138,15 @@
     for (const s of [...m.files].sort((a, b) => Number(a.blank) - Number(b.blank))) {
       const times = ratios.has(s.file) ? Number(ratios.get(s.file)).toPrecision(3) + "×" : "", c = m.cells[s.i], area = c?.area ?? 0, key = el("i", ""), said = c?.state && !["detected", "absent"].includes(c.state) ? c.state.replace(/_/g, " ") : "", share = shares && !(said && !area) ? (area ? (area / m.parentTop * 100).toFixed(1) + "%" : "0") : "";
       key.style.background = s.colour;
-      const tr = el("tr", "", el("td", "", key, s.name), several && bar(area / most, s.colour), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), ratios.size > 0 && el("td", "num", times));
+      const tr = el("tr", "", el("td", "", key, s.name), several && bar(area / most, s.colour), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), timed && el("td", "num", xBlank(c)), ratios.size > 0 && el("td", "num", times));
       tr.title = s.file;
       if (area && area === most) tr.className = "most";
       if (grouped && s.blank) { tr.hidden = true; own.push(tr); }
       table.append(tr);
-      rows.push([s.name, String(area), ...(shares ? [share] : []), ...(ratios.size ? [times] : [])]);
+      rows.push([s.name, String(area), ...(shares ? [share] : []), ...(timed ? [xBlank(c)] : []), ...(ratios.size ? [times] : [])]);
     }
-    if (grouped) table.insertBefore(together(own, blanks, m, most, Number(shares) + Number(ratios.size > 0)), own[0]);
-    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : []), ...(ratios.size ? [t("control")] : [])], ...rows].map(r => r.join("\t")).join("\n");
+    if (grouped) table.insertBefore(together(own, blanks, m, most, Number(shares) + Number(timed) + Number(ratios.size > 0)), own[0]);
+    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : []), ...(timed ? [t("toBlank")] : []), ...(ratios.size ? [against] : [])], ...rows].map(r => r.join("\t")).join("\n");
     return part(t("areas"), [copy(t("copy", { what: t("table") }), () => ({ "text/plain": text() }))], table);
   }
   /** A closed part, when there is something in it. @param {HTMLElement} host @param {string} title @param {number} n @param {Node[]} body */
@@ -388,5 +397,5 @@
     G.TPLAZY.load(...PARTS, "flow-button-card.js").then(() => U.card.fill(box, r, d, nav), (/** @type {any} */ error) => box.append(node("p", I18N.t("flow.traces.failed") + U.reason(error))));
     return box;
   }
-  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, pointed, toData } };
+  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, blankFacts, pointed, toData } };
 })();
