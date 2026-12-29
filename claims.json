@@ -1,16 +1,4 @@
 {
-  "AG-ODD-PATHS": {
-    "branch": "ag/odd-paths",
-    "created": 1798536349,
-    "expires": 1798550749,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/emit.rs",
-      "crates/mzlab-cli/src/emit_tests.rs"
-    ],
-    "seen": 1798536349
-  },
   "FEAT-WASM-SIZE": {
     "branch": "claude/project-thread-qkkzgf",
     "checkout": "b5754e15822f4457a357cec880d6b890",
