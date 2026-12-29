@@ -62,6 +62,7 @@
           "structure.render",
           "table.background",
           "table.compare",
+          "table.conditions",
           "table.drift",
           "table.filter",
           "table.halogen",
@@ -147,6 +148,7 @@
               "structure.render@1",
               "table.background@1",
               "table.compare@1",
+              "table.conditions@1",
               "table.drift@1",
               "table.filter@2",
               "table.halogen@1",
@@ -266,6 +268,7 @@
               "structure.render@1",
               "table.background@1",
               "table.compare@1",
+              "table.conditions@1",
               "table.drift@1",
               "table.filter@2",
               "table.halogen@1",
@@ -3258,6 +3261,48 @@
           },
           {
             "properties":{
+              "step":{"const":"table.conditions@1"},
+              "name":{"enum":["conditions","controls","factor","min_share","quantity","proposed"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"string",
+                    "description":"NAME=file,file;NAME=file, with * and ? in the names; a control named in a condition belongs to it, the others to every condition; left empty: the series of the samples file"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of files that are controls whatever their role says, for example light without the reagent; * and ? work"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"A feature of a condition passes when its mean area is at least this many times the largest area in the controls"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"Share of the files of a condition that must have found the feature; a filled cell is not a find"
+                  },
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"The report repeats it: the conditions come from the names of the files and nobody confirmed them"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.drift@1"},
               "name":{"enum":["method","span"]},
               "value":{
@@ -4558,6 +4603,7 @@
                 "structure.render@1",
                 "table.background@1",
                 "table.compare@1",
+                "table.conditions@1",
                 "table.drift@1",
                 "table.filter@2",
                 "table.halogen@1",
