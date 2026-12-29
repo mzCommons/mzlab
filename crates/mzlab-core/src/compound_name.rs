@@ -63,19 +63,8 @@ pub fn name_key(name: &str) -> String {
     n
 }
 
-/// Shorthand preserving the resolution of a lipid hypothesis, without an adduct.
-pub fn lipid(name: &str) -> Option<String> {
-    use crate::sortc::SortC;
-    if !name.contains(':') {
-        return None;
-    }
-    let mut words: Vec<_> = name.split_whitespace().collect();
-    if words.last().is_some_and(|w| is_adduct_word(w)) {
-        words.pop();
-    }
-    let text = words.join(" ").to_ascii_uppercase();
-    let (class, tail) = text.split_at(text.find([' ', '('])?);
-    if !matches!(
+fn lipid_class(class: &str) -> bool {
+    matches!(
         class,
         "FA" | "CAR"
             | "CE"
@@ -106,7 +95,22 @@ pub fn lipid(name: &str) -> Option<String> {
             | "HEX3CER"
             | "SHEXCER"
             | "SM"
-    ) {
+    )
+}
+
+/// Shorthand preserving the resolution of a lipid hypothesis, without an adduct.
+pub fn lipid(name: &str) -> Option<String> {
+    use crate::sortc::SortC;
+    if !name.contains(':') {
+        return None;
+    }
+    let mut words: Vec<_> = name.split_whitespace().collect();
+    if words.last().is_some_and(|w| is_adduct_word(w)) {
+        words.pop();
+    }
+    let text = words.join(" ").to_ascii_uppercase();
+    let (class, tail) = text.split_at(text.find([' ', '('])?);
+    if !lipid_class(class) {
         return None;
     }
     let tail = tail.replace(' ', "");
