@@ -799,14 +799,14 @@ const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.bo
 function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
   if (!auto) sideAuto.byPerson(hidden);
   sideSlide(Q("#v-draw"), hidden, auto, K, () => { if (kFit) kFit(); }, () => fitZoom(/** @type {DrawKet} */ (K), Q("#kframe")));
-  const b = Q("#side-toggle"); Q("#side-toggle .tl").textContent = I18N.t(hidden ? "draw.side.show" : "draw.side.hide"); b.setAttribute("aria-label", Q("#side-toggle .tl").textContent);
+  const b = Q("#side-toggle"), tl = Q("#side-toggle .tl"), word = hidden ? "draw.side.show" : "draw.side.hide"; tl.setAttribute("data-i18n", word); tl.textContent = I18N.t(word); b.setAttribute("aria-label", tl.textContent);      // the key follows the state: the page translated again keeps the word
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
   const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
   if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
 }
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));
 const sideAuto = sideAutoHide(() => Q("#v-draw").classList.contains("noside"), sideApply);
-try { if (localStorage.getItem(SKEY) === "0") { Q("#v-draw").classList.add("noside"); Q("#side-toggle .tl").textContent = I18N.t("draw.side.show"); Q("#side-toggle").setAttribute("aria-label", I18N.t("draw.side.show")); Q("#side-corner").appendChild(Q("#side-toggle")); } } catch (_) { /* default: visible */ }
+try { if (localStorage.getItem(SKEY) === "0") { Q("#v-draw").classList.add("noside"); Q("#side-toggle .tl").setAttribute("data-i18n", "draw.side.show"); Q("#side-toggle .tl").textContent = I18N.t("draw.side.show"); Q("#side-toggle").setAttribute("aria-label", I18N.t("draw.side.show")); Q("#side-corner").appendChild(Q("#side-toggle")); } } catch (_) { /* default: visible */ }
 everReady.then(() => sideAuto.start());       // after the first good start: the catalog is complete, the button texts are real
 // ------------------------------------------------------------------ trackpad: a two-finger swipe sideways moves the drawing; it must not go back in the page history
 function frameExtras(/** @type {HTMLIFrameElement} */ fr) {

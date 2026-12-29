@@ -37,8 +37,8 @@ pub struct Left {
 
 pub struct Database {
     settings: Settings,
-    pub(super) masses: Masses,
-    pub(super) loads: Vec<Load>,
+    pub(crate) masses: Masses,
+    pub(crate) loads: Vec<Load>,
     proteins: Vec<Protein>,
     /// All the sequences one after the other, `*` between two.
     residues: Vec<u8>,
@@ -67,7 +67,7 @@ fn hash(bytes: impl Iterator<Item = u8>) -> u64 {
 }
 
 /// How many other orders are tried when the reversed peptide is a peptide of the list.
-const SHUFFLES: u8 = 30;
+pub(crate) const SHUFFLES: u8 = 30;
 
 /// For each residue of the decoy, the one of the peptide it is. The residue of the cut stays where it is, so a decoy looks like a product of the enzyme.
 fn order(length: usize, cut_first: bool, shuffle: u8, seed: u64) -> Vec<usize> {
@@ -94,6 +94,12 @@ fn order(length: usize, cut_first: bool, shuffle: u8, seed: u64) -> Vec<usize> {
         moved.swap(i, (z % (i as u64 + 1)) as usize);
     }
     out
+}
+
+/// The order of the residues of a decoy for a chain that ends with the residue of the cut: 0 is reversed, else the number of a shuffle.
+pub(crate) fn shuffled(letters: &[u8], shuffle: u8) -> Vec<usize> {
+    let seed = hash(letters.iter().map(|b| alike(*b)));
+    order(letters.len(), false, shuffle, seed)
 }
 
 impl Database {
@@ -287,12 +293,12 @@ impl Database {
     }
 
     /// The peptides from one mass to another.
-    pub(super) fn between(&self, from: f64, to: f64) -> std::ops::Range<usize> {
+    pub(crate) fn between(&self, from: f64, to: f64) -> std::ops::Range<usize> {
         let a = self.entries.partition_point(|e| e.mass < from);
         a..a + self.entries[a..].partition_point(|e| e.mass <= to)
     }
 
-    pub(super) fn candidate(&self, peptide: usize) -> Candidate<'_> {
+    pub(crate) fn candidate(&self, peptide: usize) -> Candidate<'_> {
         let e = &self.entries[peptide];
         let sequence = self.sequence_of(e);
         Candidate {
@@ -304,7 +310,7 @@ impl Database {
     }
 
     /// The sites of the rules `load` names; none when they are too few for it.
-    pub(super) fn sites_for(&self, peptide: usize, load: &Load) -> Option<Vec<Vec<Site>>> {
+    pub(crate) fn sites_for(&self, peptide: usize, load: &Load) -> Option<Vec<Vec<Site>>> {
         let e = &self.entries[peptide];
         let mut out = vec![vec![]; self.settings.variable.len()];
         for (k, rule) in load.rules.iter().enumerate() {
@@ -462,14 +468,14 @@ impl Database {
 
 /// The masses along a chain.
 #[derive(Debug, Clone, Default)]
-pub(super) struct Parts {
+pub(crate) struct Parts {
     pub first: f64,
     pub residues: Vec<f64>,
     pub last: f64,
 }
 
 /// A peptide as the matching needs it.
-pub(super) struct Candidate<'a> {
+pub(crate) struct Candidate<'a> {
     pub sequence: &'a [u8],
     pub mass: f64,
     pub parts: Parts,

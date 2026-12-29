@@ -250,6 +250,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("mass of a peptide with oxidation", "ion peptide"),
     ("light to heavy ratio of peptides in srm runs", "quant peptides"),
     ("prm peptide panel with a calibration curve", "quant peptides"),
+    ("peptides of a swath run with a spectral library", "quant dia"),
     ("search a fasta database of proteins", "search peptides"),
     ("identify peptides in a dda run", "search peptides"),
     ("identify n-glycopeptides and their site", "search glyco"),
