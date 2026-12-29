@@ -20,6 +20,7 @@
     "dad"
   ],
   "properties": {
+    "run_order": {"description": "Only with --sequence (run_order/1, also the answer of the `sequence` route with `run`). The row of the run (by file name), the nearest blank and standard before and after it (roles from the row names) and what the row plans differently from what the run recorded. A run no row names has only the first five keys. Code: crates/mzlab-core/src/sequence_run.rs.", "type": "object", "additionalProperties": false, "required": ["schema", "sequence", "run", "found", "rows"], "properties": {"schema": {"const": "run_order/1"}, "sequence": {"type": "string"}, "run": {"type": "string"}, "found": {"type": "boolean"}, "rows": {"type": "integer", "minimum": 0}, "position": {"type": "integer", "minimum": 1}, "matches": {"type": "integer", "minimum": 1}, "around": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["where", "role", "position", "name"], "properties": {"where": {"enum": ["before", "after"]}, "role": {"enum": ["blank", "standard"]}, "position": {"type": "integer", "minimum": 1}, "name": {"type": "string"}, "conc": {"type": "number"}, "unit": {"type": "string"}}}}, "differences": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["key", "sequence", "run"], "properties": {"key": {"enum": ["injection_uL", "method_file"]}, "sequence": {"type": ["number", "string"]}, "run": {"type": ["number", "string"]}}}}}},
     "schema": {
       "const": "file_method/1"
     },

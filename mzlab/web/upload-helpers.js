@@ -74,3 +74,10 @@ function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ 
     return CartCarica.renamed(f,n)})}
 // the members of a file without their names, for the diagnosis: ".wiff 1.2 MB + .wiff.scan 57.0 MB"
 const memDesc=(/** @type {{ name: string, size: number }[]} */ fs)=>fs.map(b=>`${(String(b.name).match(/\.[^./\\]+(\.scan)?$/i)||["?"])[0]} ${(b.size/1048576).toFixed(1)} MB`).join(" + ");
+
+// true once after × on a loading row (upload-rows.js); the file can be given again
+function removedWhileLoading(/** @type {FileCarica} */ f) { if (!CONVROWS.skip.delete(f.name)) return false; INFLIGHT.delete(fkey(f)); return true; }
+// read all the same: out of the engine
+const unload = (/** @type {string} */ name) => freeRemoved(() => post("api/remove", { name }).then((/** @type {any} */ j) => mergeFiles(j.files || [])).catch((/** @type {any} */ e) => console.warn("remove", name, e)));
+// given again after ×: a file still queued gets its row back
+function regiven(/** @type {FileCarica[]} */ files) { for (const f of files) if (CONVROWS.skip.delete(f.name) && INFLIGHT.has(fkey(f))) { OPENNOW.release(f.name); CONVROWS.add(f.name, "wait"); } }
