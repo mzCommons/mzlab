@@ -59,6 +59,7 @@
   },
   "LOSS-GROUPS-8986": {
     "branch": "claude/project-thread-vrxmhk",
+    "checkout": "d9936bf8ec094ff8ae20df406793f3df",
     "created": 1798551591,
     "expires": 1798580391,
     "lease": 28800,
