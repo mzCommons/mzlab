@@ -12,6 +12,7 @@ Steps: code map, size limits, i18n, JS syntax (only when `mzlab/web/` differs fr
 build, the ones most red pull requests fail; a red found here costs a minute, in the CI a whole round), Rust format, clippy and machete (only when the Rust paths of the CI differ from origin/main), e2e of the changed files.
 Every step prints its name before it starts, so a long one is never silent. Exit 0 = green; with --fast (also the cloud default) the e2e and clippy are not run and the output says the CI will run them. With --full, e2e skipped for lack of a browser give exit 2.
 Merge `origin/main` first (`git merge origin/main`): the checks compare with the files as the merge leaves them.
+On a release/* branch the changed files (claim check included) are those of the new push (agent_checkpoint.base_ref).
 """
 from __future__ import annotations
 
@@ -38,8 +39,8 @@ JS_SYNTAX = [PY, "-c", "import sys; sys.path.insert(0, 'tools'); import verifica
 
 
 def changed(*prefixes: str) -> bool:
-    """True when something under a `prefisso` differs from origin/main (committed, staged or not); True too when origin/main is unknown (better a check too many)."""
-    r = subprocess.run(["git", "diff", "--name-only", "origin/main", "--", *prefixes], cwd=ROOT, capture_output=True, text=True)
+    """True when something under a `prefisso` differs from the base (committed, staged or not); True too when the base is unknown (better a check too many)."""
+    r = subprocess.run(["git", "diff", "--name-only", agent_checkpoint.base_ref(ROOT), "--", *prefixes], cwd=ROOT, capture_output=True, text=True)
     return r.returncode != 0 or bool(r.stdout.strip())
 
 
@@ -64,8 +65,8 @@ def in_cloud() -> bool:
 
 
 def files_cambiati() -> list[str]:
-    """Paths that differ from origin/main (committed, staged, unstaged or untracked); empty when origin/main is unknown."""
-    d = subprocess.run(["git", "diff", "--name-only", "--no-renames", "origin/main"], cwd=ROOT, capture_output=True, text=True)
+    """Paths that differ from the base (committed, staged, unstaged or untracked); empty when the base is unknown."""
+    d = subprocess.run(["git", "diff", "--name-only", "--no-renames", agent_checkpoint.base_ref(ROOT)], cwd=ROOT, capture_output=True, text=True)
     u = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True)
     return [f for f in (d.stdout + u.stdout).split("\n") if f] if d.returncode == 0 else []
 
@@ -111,7 +112,7 @@ def ui_selection(args: list[str]) -> list[str]:
         return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
 
     try:
-        base = git("merge-base", "origin/main", "HEAD").strip()
+        base = git("merge-base", agent_checkpoint.base_ref(ROOT), "HEAD").strip()
         # A local revert must not hide a committed or staged core change.
         tracked = "".join(git("diff", "--name-only", "--no-renames", "-z", *refs, "--")
                           for refs in ((base, "HEAD"), ("--cached", "HEAD"), ()))

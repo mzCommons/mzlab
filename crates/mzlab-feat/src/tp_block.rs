@@ -49,6 +49,8 @@ pub const VIA_NETWORK: u8 = 16;
 pub const VIA_FORMULA: u8 = 32;
 /// The row was a member of the family of another row (an in-source fragment, a co-eluting molecule, an undetermined ion) and is a row of its own for the products; its role is the one of its member.
 pub const VIA_FAMILY: u8 = 64;
+/// Review reason only, never positive evidence of a product.
+pub const VIA_NO_PROMINENCE: u8 = 128;
 
 /// Kinship with the parent (`TpBlock::kinship`).
 pub const KIN_NONE: u8 = 0;
@@ -136,6 +138,41 @@ pub struct NetworkLink {
 }
 
 impl TpBlock {
+    pub(crate) fn clear_review(&mut self) {
+        for bits in &mut self.via {
+            *bits &= !VIA_NO_PROMINENCE;
+        }
+    }
+
+    pub(crate) fn has_review(&self) -> bool {
+        self.via.iter().any(|v| v & VIA_NO_PROMINENCE != 0)
+    }
+
+    pub(crate) fn review_reason(&self, row: usize) -> &'static str {
+        if self.no_prominence(row) {
+            "no_local_prominence"
+        } else {
+            ""
+        }
+    }
+
+    pub(crate) fn write_csv_status(&self, out: &mut String, row: usize, review: bool) {
+        if let Some(&status) = self.status.get(row) {
+            out.push(',');
+            out.push_str(status_word(status));
+            if review {
+                out.push(',');
+                out.push_str(self.review_reason(row));
+            }
+        }
+    }
+
+    pub(crate) fn no_prominence(&self, row: usize) -> bool {
+        self.via
+            .get(row)
+            .is_some_and(|v| v & VIA_NO_PROMINENCE != 0)
+    }
+
     pub fn len(&self) -> usize {
         self.status.len()
     }

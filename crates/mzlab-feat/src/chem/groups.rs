@@ -108,7 +108,7 @@ impl Mol {
                 self.alkyl_kind(*j, i, g);
             }
         };
-        if nb.iter().filter(|(j, _)| self.el(*j) == "O").count() >= 2 {
+        if self.is_nitro(i) {
             g.insert("nitro");
         } else if self.n_amine(i) {
             g.insert(match a.h {
@@ -128,6 +128,21 @@ impl Mol {
         } else if a.arom && nb.iter().any(|(j, _)| self.atoms[*j].arom) {
             g.insert("heteroaromatic");
         }
+    }
+
+    /// Nitro: an N bonded to one C (or N) and to two terminal O. Nitrite and nitrate esters (an O bridging to C) and nitrate salts are not.
+    fn is_nitro(&self, i: usize) -> bool {
+        let nb = &self.adj[i];
+        let terminal_o = nb
+            .iter()
+            .filter(|(j, _)| self.el(*j) == "O" && self.heavy(*j) == 1)
+            .count();
+        let others: Vec<&str> = nb
+            .iter()
+            .filter(|(j, _)| !(self.el(*j) == "O" && self.heavy(*j) == 1))
+            .map(|(j, _)| self.el(*j))
+            .collect();
+        terminal_o == 2 && others.len() == 1 && matches!(others[0], "C" | "N")
     }
 
     fn groups_o(&self, i: usize, g: &mut BTreeSet<&'static str>) {
