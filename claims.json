@@ -44,6 +44,7 @@
   },
   "FLOW-FIND-PANEL": {
     "branch": "claude/flow-find-9445",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798553141,
     "expires": 1798567541,
     "lease": 14400,
