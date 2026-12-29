@@ -129,6 +129,7 @@ pub(super) fn ms2() -> Step {
             Param::boolean("by_feature", "One order per feature")
                 .default_bool(false)
                 .doc("Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order")
+                .tip("Orders the candidates of each feature with its MS2 spectrum too.")
                 .advanced(),
         ],
         algorithms: vec![subformula(), h_rearrangement()],
