@@ -18,6 +18,11 @@ fn read(v: &Value) -> Result<Observation<'_>> {
         _ => Err(bad()),
     };
     let flag = |k: &str| v.get(k).map_or(Ok(false), |x| x.bool().ok_or_else(bad));
+    if v.get("phase_confirmed")
+        .is_some_and(|f| f.bool() != Some(true))
+    {
+        return Err(bad());
+    }
     let phase = match text("phase")? {
         "initial" => Phase::Initial,
         "adsorption" => Phase::Adsorption,
@@ -66,6 +71,51 @@ fn ratio(out: &mut Out, value: Option<Removal<'_>>, amounts: &BTreeMap<&str, Opt
     out.raw("}");
 }
 
+/// Only measured concentration series with a unique irradiation baseline
+/// support a physical fit. Keep the exact contributing IDs in clock order.
+fn write_fits(out: &mut Out, rows: &[Observation<'_>]) {
+    let mut groups = BTreeMap::new();
+    for &row in rows {
+        groups.entry(row.reactor).or_insert_with(Vec::new).push(row);
+    }
+    out.raw(r#","irradiation_fits":["#);
+    let mut first = true;
+    for (reactor, group) in groups {
+        let Some(points) = super::irradiation_series(&group, reactor) else {
+            continue;
+        };
+        let times: Vec<_> = points.iter().map(|p| p.minutes).collect();
+        // The series starts at zero. Two distinct positive times are
+        // needed to leave a residual after fitting amplitude and rate.
+        if times[1] == times[times.len() - 1] {
+            continue;
+        }
+        let values: Vec<_> = points.iter().map(|p| p.concentration).collect();
+        let decay = crate::kinetics::fit_decay(&times, &values, 120, 0);
+        if !first {
+            out.raw(",");
+        }
+        first = false;
+        out.raw(r#"{"reactor":"#)
+            .str(reactor)
+            .raw(r#","baseline":"#)
+            .str(points[0].id)
+            .raw(r#","unit":"#)
+            .str(points[0].unit)
+            .raw(r#","time_unit":"min","ids":["#);
+        for (i, point) in points.iter().enumerate() {
+            if i > 0 {
+                out.raw(",");
+            }
+            out.str(point.id);
+        }
+        out.raw(r#"],"decay":"#);
+        write_value(out, &decay);
+        out.raw("}");
+    }
+    out.raw("]");
+}
+
 /// Report removal for one analyte. Preserve the input order and source observations
 /// so exported percentages can be traced to the original clocks and measurements.
 pub fn report_json(input: &str) -> Result<String> {
@@ -96,6 +146,12 @@ pub fn report_json(input: &str) -> Result<String> {
         ratio(&mut out, r.total_removal, &amounts);
         out.raw("}");
     }
-    out.raw("]}");
+    out.raw("]");
+    match doc.get("fit_irradiation") {
+        Some(Value::Bool(true)) => write_fits(&mut out, &rows),
+        None | Some(Value::Bool(false)) => {}
+        _ => return Err(bad()),
+    }
+    out.raw("}");
     Ok(out.0)
 }
