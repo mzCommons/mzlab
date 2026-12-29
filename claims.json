@@ -109,6 +109,24 @@
     ],
     "seen": 1798571033
   },
+  "FLOW-STUDY-REUSE": {
+    "branch": "claude/project-thread-1cs9as",
+    "created": 1798572158,
+    "expires": 1798600958,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_json.rs",
+      "crates/mzlab-cli/src/flow_out.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/src/flow_run_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli-flow.md",
+      "docs/schemi/flowdry-1.json"
+    ],
+    "seen": 1798572158
+  },
   "MIXED-PATHS-9422": {
     "branch": "codex/mixed-paths-9422",
     "checkout": "6b6519471d414024b621d237591aea56",
