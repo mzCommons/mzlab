@@ -338,7 +338,7 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
     run,
 ), Entry::new(
     "table compare",
-    "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference",
+    "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference",
     crate::table_compare_cmd::run,
 )
 .schema("compare/1")
@@ -385,7 +385,7 @@ Entry::new(
 )
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
-Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   same mass ESI+/ESI-", table_polpair_cmd::run).schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
+Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs", table_polpair_cmd::run).schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
 Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
     "quant targets",
@@ -403,7 +403,7 @@ Entry::new(
 .exits(&[0, 2, 3, 4, 6]),
 Entry::new(
     "estimate",
-    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data",
+    "mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters",
     crate::estimate_cmd::run,
 )
 .schema("estimate/1")

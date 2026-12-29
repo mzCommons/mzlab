@@ -1,10 +1,11 @@
 // @ts-check
 // @ts-strict
-// Worker of one peptide search (docs/agenti/peptide-search.md): the .wasm `pepsearch` of wasm-feat/manifest.json over the .mzidx of a run and a FASTA file. Started and ended by
-// rust-pepsearch.js, so that a search of minutes neither stops the page nor keeps its memory. In: { index, fasta, query }. Out: { done, all } while it runs, then { text } or { error }.
+// Worker of one peptide search (docs/agenti/peptide-search.md) or of one protein study (docs/agenti/proteins.md): the .wasm `pepsearch` or `proteins` of wasm-feat/manifest.json over
+// the .mzidx of the runs and a FASTA file. Started and ended by rust-pepsearch.js, so that minutes of work neither stop the page nor keep their memory.
+// In: { index, fasta, query }, or { runs, fasta, query }. Out: { done, all } while it runs, then { text }, with { files } for a study, or { error }.
 import { featModule } from "./feat-manifesto.js";
 
-/** @typedef {{ index: Blob, fasta: File, query: string }} PepSearchJob */
+/** @typedef {{ index?: Blob, runs?: { name: string, index: Blob }[], fasta: File, query: string }} PepSearchJob */
 
 /** what went wrong as the JSON string of the engine @param {unknown} e */
 function said(e) {
@@ -16,12 +17,23 @@ function said(e) {
 }
 
 onmessage = async (/** @type {MessageEvent<PepSearchJob>} */ ev) => {
-  const { index, fasta, query } = ev.data;
+  const { index, runs, fasta, query } = ev.data;
   try {
-    const mod = await featModule(new URL("./wasm-feat/", import.meta.url), "pepsearch");
+    const mod = await featModule(new URL("./wasm-feat/", import.meta.url), runs ? "proteins" : "pepsearch");
     const file = new FileReaderSync();
-    const read = (/** @type {number} */ offset, /** @type {number} */ length) => new Uint8Array(file.readAsArrayBuffer(index.slice(offset, offset + length)));
+    /** @param {Blob} b @returns {(offset: number, length: number) => Uint8Array} */
+    const reader = b => (offset, length) => new Uint8Array(file.readAsArrayBuffer(b.slice(offset, offset + length)));
     const proteins = new Uint8Array(await fasta.arrayBuffer());
-    postMessage({ text: mod.peptide_search(index.size, read, query, fasta.name, proteins, (/** @type {number} */ done, /** @type {number} */ all) => postMessage({ done, all })) });
+    if (index) postMessage({ text: mod.peptide_search(index.size, reader(index), query, fasta.name, proteins, (/** @type {number} */ done, /** @type {number} */ all) => postMessage({ done, all })) });
+    if (!runs) return;
+    const study = new mod.ProteinStudy(query, fasta.name, proteins);
+    runs.forEach((r, run) => {
+      postMessage({ done: 0, all: 0, run, runs: runs.length });
+      study.add(r.name, r.index.size, reader(r.index), (/** @type {number} */ done, /** @type {number} */ all) => postMessage({ done, all, run, runs: runs.length }));
+    });
+    const found = study.finish();
+    /** an export, gathered in pieces @param {"mzid" | "mztab"} name */
+    const whole = name => { const parts = /** @type {any[]} */ ([]); found[name]((/** @type {Uint8Array} */ b) => parts.push(new Blob([/** @type {any} */ (b)]))); return new Blob(parts); };
+    postMessage({ text: found.json(), files: { mzid: whole("mzid"), mztab: whole("mztab") } });
   } catch (e) { postMessage({ error: said(e) }); }
 };

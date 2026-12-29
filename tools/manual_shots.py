@@ -100,11 +100,15 @@ def shot_tools(pg) -> None:
     pg.wait_for_timeout(500)
     pg.screenshot(path=str(OUT / "periodic-table.png"))
     pg.keyboard.press("Escape")
+
+
+def shot_search(pg) -> None:
+    """Show both commands available before opening a file."""
     pg.keyboard.press("Control+k")
-    pg.wait_for_timeout(500)
-    pg.keyboard.type("panel")
-    pg.wait_for_timeout(500)
-    pg.screenshot(path=str(OUT / "search.png"))
+    pg.wait_for_selector("#pal-in:focus")
+    pg.fill("#pal-in", "peptide")
+    pg.locator("#pal-l .pal-t").get_by_text("Peptide panel", exact=True).wait_for()
+    pg.locator("#paletta .pal-b").screenshot(path=str(OUT / "search.png"))
 
 
 def side(pg, tab: str, name: str) -> None:
@@ -121,6 +125,21 @@ def shot_side(pg) -> None:
     click_at_rt(pg, apex(pg))
     side(pg, "lists", "contaminants.png")
     side(pg, "addloss", "calculator.png")
+
+
+def shot_formulas_menu(pg) -> None:
+    load(pg, HR[:1])
+    pg.locator("#stbar [data-cmd=form]:visible .tb-car").click()
+    menu = pg.locator('[role="menu"]:visible').filter(has_text="Peptide search")
+    menu.screenshot(path=str(OUT / "formulas-menu.png"))
+
+
+def shot_scan_menu(pg) -> None:
+    load(pg, HR[:1])
+    scan = pg.locator("#stbar .tb-split:visible").filter(has_text="Scan")
+    scan.locator(".tb-car").click()
+    menu = pg.locator('[role="menu"]:visible').filter(has_text="Precursor tree")
+    menu.screenshot(path=str(OUT / "scan-menu.png"))
 
 
 def shot_scans(pg) -> None:
@@ -176,7 +195,7 @@ def shot_draw(pg) -> None:
     pg.screenshot(path=str(OUT / "draw.png"))
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
+SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "search": shot_search, "side": shot_side, "scans": shot_scans, "scan-menu": shot_scan_menu, "formulas-menu": shot_formulas_menu, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
 
 
 def main(names: list[str]) -> int:
