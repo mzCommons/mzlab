@@ -14,6 +14,21 @@
     ],
     "seen": 1798558819
   },
+  "FLOW-CADS-REPORT-B": {
+    "branch": "codex/flow-cads-report-9067",
+    "created": 1798559417,
+    "expires": 1798573817,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-cli/src/samples_cmd_tests.rs",
+      "crates/mzlab-core/src/samples/photocatalysis.rs",
+      "crates/mzlab-core/src/samples/photocatalysis_json.rs",
+      "crates/mzlab-core/src/samples/photocatalysis_tests.rs"
+    ],
+    "seen": 1798559417
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
