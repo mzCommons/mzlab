@@ -76,7 +76,7 @@
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (net || shift != null) && fact(t("change"), [net && change(net), shift != null && (net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && !p.tentative && p.change && fact(t("reaction"), [p.change]),
-      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t("lossTip")),
+      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t(/NO/.test(p.loss) ? "lossNitrogenTip" : "lossTip")),
       course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
       course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
