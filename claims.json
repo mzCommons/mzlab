@@ -113,6 +113,19 @@
     ],
     "seen": 1798538007
   },
+  "RAW-READ-AHEAD": {
+    "branch": "claude/raw-read-ahead",
+    "created": 1798538571,
+    "expires": 1798552971,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
+      "crates/mzlab-desktop/src/read_ahead.rs"
+    ],
+    "seen": 1798538571
+  },
   "SLD-QUIET": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
