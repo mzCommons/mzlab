@@ -228,7 +228,11 @@ pub fn set_one(ext: &str, class: &str, exe: &str, on: bool) -> Result<(), String
         put(&format!("{key}\\OpenWithProgids"), class, "")?;
     } else if now == class {
         match get(&key, &backup).filter(|b| !b.is_empty() && b != class) {
-            Some(b) => put(&key, "", &b)?,
+            Some(b) => {
+                put(&key, "", &b)?;
+                // mzLab stays in "Open with": the owner must be in that list too, or Windows may find nobody for the type
+                put(&format!("{key}\\OpenWithProgids"), &b, "")?;
+            }
             None => remove(&key, ""), // an empty value would hide the program of the whole machine
         }
     }

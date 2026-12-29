@@ -117,7 +117,7 @@ try:
             stuck("win", False, "predef.left.win.off"); pg.click(B("predef.done")); gone()
         step("Windows wants the user to confirm: the window opens its settings and is up to date when the user comes back", windows)
         def others():
-            for a in (("mac", True, "predef.left.mac"), ("mac", False, "predef.left.off"), ("linux", True, "predef.left.linux"), ("linux", False, "predef.left.off")):
+            for a in (("mac", True, "predef.left.mac"), ("mac", False, "predef.left.mac.off"), ("linux", True, "predef.left.linux"), ("linux", False, "predef.left.off")):
                 stuck(*a); pg.click(B("predef.done")); gone()
             ask(); assert t("predef.photo") not in pg.inner_text("#predefdlg"), "Linux tells a photo by its content"
             pg.keyboard.press("Escape"); gone(); pg.evaluate("() => { window.__sys = 'win'; }")

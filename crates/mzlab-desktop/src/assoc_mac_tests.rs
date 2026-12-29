@@ -1,7 +1,9 @@
-//! The real Launch Services with two invented programs, registered and removed here. On a Mac of the CI they declare the types of the real `Info.plist` and every
-//! kind goes on and off; on any other Mac only an invented type is touched, so that a test never changes what opens the files of a person.
+//! The real Launch Services with two invented programs, registered and removed here. On a Mac of the CI the first declares the types of the real `Info.plist`,
+//! and must open every kind that no other program opens; any other Mac sees only an invented type. From macOS 26.4 a change waits for the user, so there the
+//! test proves that the system takes the request, not that it carries it out.
 
 use super::*;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -43,7 +45,7 @@ fn app(id: &str, types: &str, exts: &[String]) -> App {
 <key>CFBundleTypeExtensions</key><array>{exts}</array>
 <key>CFBundleTypeName</key><string>check</string>
 <key>CFBundleTypeRole</key><string>Viewer</string>
-<key>LSHandlerRank</key><string>Alternate</string>
+<key>LSHandlerRank</key><string>Default</string>
 </dict></array>
 </dict></plist>"#
     );
@@ -71,45 +73,59 @@ fn declared() -> String {
 #[test]
 fn a_declared_type_goes_to_a_program_and_to_another() {
     let ci = std::env::var_os("GITHUB_ACTIONS").is_some();
-    let mut types = "<dict><key>UTTypeIdentifier</key><string>test.mzlabcheck.data</string><key>UTTypeConformsTo</key><array><string>public.data</string></array>\
+    let invented = "<dict><key>UTTypeIdentifier</key><string>test.mzlabcheck.data</string><key>UTTypeConformsTo</key><array><string>public.data</string></array>\
         <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzlabcheck</string></array></dict></dict>"
         .to_string();
+    let mut types = invented.clone();
     let mut exts = vec!["mzlabcheck".to_string()];
     if ci {
         types += &declared();
         exts.extend(KINDS.iter().map(Kind::ext));
     }
-    let _apps = [app(ONE, &types, &exts), app(TWO, &types, &exts)];
+    let one = app(ONE, &types, &exts);
     // Launch Services takes the declarations in on its own time
+    let known =
+        |e: &String| uti_of(e).is_some_and(|u| !u.starts_with("dyn.") && handler_of(&u).is_some());
     for _ in 0..100 {
-        if exts
-            .iter()
-            .all(|e| uti_of(e).is_some_and(|u| !u.starts_with("dyn.")))
-        {
+        if exts.iter().all(known) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    let types: Vec<_> = exts.iter().map(|e| (e, uti_of(e).unwrap())).collect();
-    assert!(types.iter().all(|t| !t.1.starts_with("dyn.")), "{types:?}");
-
-    let uti = &types[0].1;
-    for id in [ONE, TWO] {
-        assert!(set_handler(uti, id), "{uti} to {id}");
-        settled(uti, id);
-        assert_eq!(handler_of(uti).unwrap_or_default().to_lowercase(), id);
-    }
+    let types: Vec<_> = exts.iter().map(|e| (e, uti_of(e))).collect();
+    assert!(exts.iter().all(known), "{types:?}");
     assert_eq!(name_of(ONE).as_deref(), Some(ONE));
     if ci {
-        let (kinds, mut before) = (KINDS.iter().collect::<Vec<_>>(), BTreeMap::new());
-        let mut left = |on: bool| {
-            set(ONE, &kinds, on, &mut before);
-            let of = seen(ONE).into_iter().zip(&KINDS);
-            of.filter(|(s, _)| s.ours != on)
-                .map(|(s, k)| format!("{} {:?} {:?}", k.label, s.by, uti_of(&k.ext())))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(left(true), Vec::<String>::new(), "turned on");
-        assert_eq!(left(false), Vec::<String>::new(), "turned off");
+        let others: Vec<_> = seen(ONE)
+            .into_iter()
+            .zip(&KINDS)
+            .filter(|(s, _)| !s.ours)
+            .map(|(s, k)| (k.label, s.by, uti_of(&k.ext())))
+            .collect();
+        // straight to the log: which kinds another program of a new Mac opens
+        let _ = writeln!(std::io::stderr(), "assoc_mac: not free: {others:?}");
+        assert!(others.iter().all(|o| o.1.is_some()), "{others:?}");
+        assert!(!others.iter().any(|o| [".mzML", ".wiff"].contains(&o.0)));
     }
+
+    let uti = uti_of("mzlabcheck").unwrap();
+    let two = app(TWO, &invented, &exts[..1]);
+    let to = if handler_of(&uti).is_some_and(|h| h.eq_ignore_ascii_case(ONE)) {
+        TWO
+    } else {
+        ONE
+    };
+    assert!(set_handler(&uti, to), "refused");
+    settled(&[(uti.clone(), to.to_string())]);
+    let now = handler_of(&uti).unwrap_or_default();
+    assert!(now.eq_ignore_ascii_case(to) || asks_the_user(), "{now}");
+    drop((one, two));
+}
+
+/// macOS 26.4 and later.
+fn asks_the_user() -> bool {
+    let out = Command::new("sw_vers").arg("-productVersion").output();
+    let text = String::from_utf8(out.unwrap().stdout).unwrap();
+    let mut n = text.trim().split('.').map(|p| p.parse::<u32>().unwrap());
+    (n.next(), n.next()) >= (Some(26), Some(4))
 }

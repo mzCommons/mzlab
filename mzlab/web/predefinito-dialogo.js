@@ -36,7 +36,7 @@ window.DESKDEFDLG = (() => {
     g.id === "thermo" && t.system !== "linux" ? I18N.t("predef.photo") : ""].filter(Boolean).join(" ");
 
   /** What the system did not do, and why. */
-  const leftText = (/** @type {DefTable} */ t, /** @type {boolean} */ on) => I18N.t(t.system === "win" ? (on ? "predef.left.win" : "predef.left.win.off") : !on ? "predef.left.off" : t.system === "mac" ? "predef.left.mac" : "predef.left.linux", { types: t.left.join(", ") });
+  const leftText = (/** @type {DefTable} */ t, /** @type {boolean} */ on) => I18N.t(t.system === "win" ? (on ? "predef.left.win" : "predef.left.win.off") : t.system === "mac" ? (on ? "predef.left.mac" : "predef.left.mac.off") : on ? "predef.left.linux" : "predef.left.off", { types: t.left.join(", ") });
   const errorText = (/** @type {string} */ e) => e === "old" ? I18N.t("predef.old") : /mzlab\.desktop/.test(e) ? I18N.t("predef.cannot") : I18N.t("predef.error", { detail: e });
 
   /** The window; `question`: the app asks, the user did not open it. */

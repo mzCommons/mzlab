@@ -1,7 +1,7 @@
 //! macOS: the program that opens a kind of file, through Launch Services (the call the Finder uses for «Change All…»). The only `unsafe` of the feature on a
 //! Mac: system calls and the release of what they hand back. The Finder sees only the last extension, and a type can cover more than data: macOS itself
 //! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so). A type that nobody declares (`dyn.…`) cannot be
-//! given to a program: `Info.plist` declares the ones of mzLab.
+//! given to a program: `Info.plist` declares the ones of mzLab, and those that no other program opens are then of mzLab without any change.
 
 use crate::assoc::{Kind, Seen, KINDS};
 use std::collections::BTreeMap;
@@ -144,6 +144,7 @@ pub fn seen(app_id: &str) -> Vec<Seen> {
 
 /// Turns `kinds` on or off. Off gives a type to the program in `before`, else to another one that opens it; without any, mzLab keeps it (the page says so).
 pub fn set(app_id: &str, kinds: &[&Kind], on: bool, before: &mut BTreeMap<String, String>) {
+    let mut asked = Vec::new();
     for k in kinds {
         let ext = k.ext();
         let Some(uti) = uti_of(&ext) else {
@@ -161,25 +162,32 @@ pub fn set(app_id: &str, kinds: &[&Kind], on: bool, before: &mut BTreeMap<String
             Some(app_id.to_string())
         } else {
             let others = || handlers_of(&uti).into_iter().find(|b| !ours(b));
+            // kept in `before`: the user can still say no to the system
             before
-                .remove(&ext)
+                .get(&ext)
+                .cloned()
                 .filter(|b| name_of(b).is_some())
                 .or_else(others)
         };
         if let Some(to) = to.filter(|to| set_handler(&uti, to)) {
-            settled(&uti, &to);
+            asked.push((uti, to));
         }
     }
+    settled(&asked);
 }
 
-/// The system can answer with the old program for a moment: waits for the new one, at most half a second.
-fn settled(uti: &str, bundle: &str) {
-    for _ in 0..10 {
-        if handler_of(uti).is_some_and(|h| h.eq_ignore_ascii_case(bundle)) {
-            return;
+/// The system can answer with the old program for a moment: waits for the new one of every type, at most a second and a half in all. From macOS 26.4 the user
+/// must confirm each change in a window of the system: then the answer comes later, and the page reads it when it has the focus again.
+fn settled(asked: &[(String, String)]) {
+    let done = |(uti, bundle): &(String, String)| {
+        handler_of(uti).is_some_and(|h| h.eq_ignore_ascii_case(bundle))
+    };
+    (0..15).any(|i| {
+        if i > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
+        asked.iter().all(done)
+    });
 }
 
 #[cfg(test)]
