@@ -200,6 +200,22 @@
     ],
     "seen": 1798538571
   },
+  "SLD-COPIES": {
+    "branch": "claude/project-thread-85l8by",
+    "created": 1798540452,
+    "expires": 1798554852,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/cartella-carica.js",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/shell.js",
+      "tests/test_cartella_carica.py",
+      "tests_e2e/e2e_sequence.py"
+    ],
+    "seen": 1798540452
+  },
   "TP-REACTIONS-DEGRADATION": {
     "branch": "claude/project-thread-aprfq5",
     "checkout": "791c0878dc3543b9ac5ed6084398c672",
