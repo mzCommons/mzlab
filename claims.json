@@ -75,5 +75,18 @@
       "docs/agenti/flow-quality.md"
     ],
     "seen": 1798573329
+  },
+  "NITRO-LOSS-TIP-3": {
+    "branch": "claude/nitro-loss-tip",
+    "created": 1798573353,
+    "expires": 1798580553,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-compound.js",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/en/flow-compound.js"
+    ],
+    "seen": 1798573353
   }
 }
