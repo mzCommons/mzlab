@@ -28,6 +28,7 @@
   },
   "FORMULA-CLASSES": {
     "branch": "codex/formula-classes-9288",
+    "checkout": "a3edac6822b245aead8a2b9fbdd49fba",
     "created": 1798512605,
     "expires": 1798527005,
     "lease": 14400,
