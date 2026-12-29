@@ -4,6 +4,7 @@
 //! A cell is `detected`, `targeted`, `filled`, `absent` or `not acquired`; a filled cell is never a detection and a measured zero stays zero.
 //! `error` and `not processed` are in `STATES` for the run record that will carry them; the table itself never holds them.
 
+mod against;
 pub mod decide;
 mod from_annot;
 pub(crate) use from_annot::MAX_ALTERNATIVES;
@@ -17,12 +18,12 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::Out;
 
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
-use crate::filters_blank::{blank_level, covers, BlankOpts};
 use crate::filters_nts::reference_blanks;
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
 use crate::tp_block::status_word;
 use crate::view::Order;
+use against::found_area;
 use decide::Decisions;
 
 pub const SCHEMA: &str = "attrib/1";
@@ -66,17 +67,6 @@ pub(crate) struct Rival {
     pub(crate) score: Option<f64>,
     pub(crate) failed: Vec<String>,
     pub(crate) why: String,
-}
-
-/// The area of a peak the detection found: nothing for a filled or an empty cell.
-fn found_area(t: &Aligned, r: usize, f: usize) -> Option<f64> {
-    let c = t.cell(r, f);
-    (!no_peak(t.state[c]) && t.state[c] != CELL_FILLED).then(|| t.area[c])
-}
-
-fn mean_area(t: &Aligned, r: usize, files: &[usize]) -> Option<f64> {
-    let v: Vec<f64> = files.iter().filter_map(|&f| found_area(t, r, f)).collect();
-    (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
 }
 
 /// The text a decision is tied to: what the chemist sees of a row besides its position. A change of any of it drops the decision.
@@ -156,19 +146,6 @@ struct Views<'a> {
 }
 
 impl Views<'_> {
-    /// The mean of a row over some files as the blank filter takes it: a file without a peak counts as 0. `None` when no file measured the row.
-    fn mean_level(&self, r: usize, files: &[usize]) -> Option<f64> {
-        if !files.iter().any(|&f| covers(self.t, r, f)) {
-            return None;
-        }
-        let opts = BlankOpts {
-            detected_only: true,
-            ..BlankOpts::default()
-        };
-        // no factor is read in area, so this cannot fail
-        blank_level(self.t, None, &opts, r, files).ok()
-    }
-
     fn ident_of(&self, r: usize) -> Ident {
         let id = self.t.id(r);
         self.who
@@ -186,16 +163,6 @@ impl Views<'_> {
             let (d, ta, fi) = t.state_counts(r);
             let cell = t.cell(r, self.active.min(t.n_files.saturating_sub(1)));
             let shown = t.n_files > 0 && !no_peak(t.state[cell]);
-            // `blank_ratio` is mean blank over mean sample; `sample_to_blank` is the number a reader sees: the largest sample over the blank
-            let br = match (mean_area(t, r, &self.blanks), mean_area(t, r, &self.real)) {
-                (Some(b), Some(s)) if s > 0.0 => Some(b / s),
-                _ => None,
-            };
-            let blank = self.mean_level(r, &self.blanks);
-            let found = self.real.iter().filter_map(|&f| found_area(t, r, f));
-            let sb = blank
-                .filter(|&b| b > 0.0)
-                .and_then(|b| Some(found.reduce(f64::max)? / b));
             o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
@@ -245,17 +212,9 @@ impl Views<'_> {
                 .int(i64::from(ta))
                 .raw(",\"filled\":")
                 .int(i64::from(fi));
-            o.raw(",\"files\":")
-                .int(t.n_files as i64)
-                .raw(",\"blank_ratio\":")
-                .opt(br)
-                .raw(",\"sample_mean\":")
-                .opt(self.mean_level(r, &self.real))
-                .raw(",\"blank_mean\":")
-                .opt(blank)
-                .raw(",\"sample_to_blank\":")
-                .opt(sb)
-                .raw(",\"ms2\":");
+            o.raw(",\"files\":").int(t.n_files as i64);
+            self.against_blank(o, r);
+            o.raw(",\"ms2\":");
             ms2_of(t, r, o);
             o.raw(",\"tp\":")
                 .str(t.tp.status.get(r).map_or("none", |&c| status_word(c)))
