@@ -23,6 +23,7 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.pepdia.column",
     "err.pepsearch.fasta",
     "err.pepsearch.glycan",
     "err.iso.fit.input",
@@ -162,6 +163,8 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
+    "err.pepdia.empty",
+    "err.pepdia.noDia",
     "err.pepsearch.noMs2",
     "err.pepsearch.empty",
     "error.tpNoBlock",

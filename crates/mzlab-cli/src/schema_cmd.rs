@@ -20,6 +20,7 @@ embed!(
     "bp4nta-1.json",
     "ccs-1.json",
     "peptide-1.json",
+    "peptide-dia-1.json",
     "peptide-panel-1.json",
     "peptide-search-1.json",
     "glycopeptide-search-1.json",
