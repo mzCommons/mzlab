@@ -310,6 +310,7 @@ I18N.add("en", {
   "lst.th.err": "Error",
   "lst.contSigns.title": "Diamonds on HR spectrum peaks matching these lists",
   "files.drop.zone": "Drop the files here to add them",
+  "files.copies": "Converted mzML copies skipped: {n}.",
   "files.samples.btn": "Sample table",
   "files.sequence.btn": "Sequence",
   "files.drop.nothing": "No spectrum and no SIM or MRM trace could be read, so the file is not opened. If it should hold them, the copy is damaged or cut short: copy it again.",
