@@ -1,6 +1,7 @@
 {
   "LIST-SCOPE-9086": {
     "branch": "codex/spectrum-visible-sort-9086",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798519932,
     "expires": 1798534332,
     "lease": 14400,
