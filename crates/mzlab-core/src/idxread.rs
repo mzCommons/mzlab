@@ -347,35 +347,14 @@ impl<R: ReadAt> Index<R> {
             _ => return Err(bad()),
         };
         crate::idxcheck::check(&sections, &keys, size)?;
-        let n = sections.len();
         let source: Value = meta.get("source").cloned().unwrap_or(Value::Null);
         let layout = crate::layout::Layout::of_index(&source, &scans);
         let run = meta.get("run").cloned().unwrap_or(Value::Null);
         layout.seed(&run, nativo).ok_or_else(bad)?;
-        let mut index = Index {
-            r,
-            scans: std::sync::Arc::new(scans),
-            keys,
-            sections,
-            version: u32::from_le_bytes(head.h[8..12].try_into().unwrap()),
-            source,
-            run,
-            cache: Vec::new(),
-            arrays: vec![None; n],
-            arrays_tick: vec![0; n],
-            fences: vec![None; n],
-            surveys: Vec::new(),
-            only: None,
-            cycles: Vec::new(),
-            traced: Vec::new(),
-            crcs,
-            layout,
-            label: None,
-            bin: None,
-            joined: None,
-            part: None,
-            shared: Default::default(),
-        };
+        let version = u32::from_le_bytes(head.h[8..12].try_into().unwrap());
+        let tables = (std::sync::Arc::new(scans), keys, sections);
+        let mut index = Self::of_tables(r, tables, version, (source, run), layout);
+        index.crcs = crcs;
         index.find_shared(&meta, size)?;
         Ok(index)
     }

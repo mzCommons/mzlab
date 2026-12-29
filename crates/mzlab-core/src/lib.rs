@@ -92,6 +92,7 @@ pub mod idx_newer;
 pub mod blocks;
 mod idxcheck;
 mod idxshared;
+mod idxtables;
 pub mod idxread;
 mod idxrows;
 mod idxsample;
@@ -115,6 +116,7 @@ pub mod isofit_svg;
 pub mod isofit_table;
 pub mod isofit_xlsx;
 pub mod isoscore;
+pub mod isosim;
 #[cfg(feature = "isotopi-tutti")]
 pub mod isotable;
 pub mod nuclides;

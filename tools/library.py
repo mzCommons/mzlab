@@ -166,8 +166,16 @@ def assets(max_age: float = 0) -> dict[str, dict]:
 
 def download(asset: dict, dst: Path) -> None:
     tmp = dst.with_name(f"{dst.name}.{os.getpid()}.part")  # two fetches at once each keep their own
-    with open(tmp, "wb") as f:
-        gh("api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{asset['id']}", stdout=f)
+    call = ("api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{asset['id']}")
+    raw = "--allow-escape-sequences"
+    try:
+        with open(tmp, "wb") as f:
+            gh(*call, stdout=f)
+    except Fail as e:
+        if raw not in str(e):
+            raise
+        with open(tmp, "wb") as f:  # a recent gh takes some binary files for a text and asks for this option, which the older ones do not know
+            gh(*call, raw, stdout=f)
     if tmp.stat().st_size != asset["size"]:
         raise Fail(f"{asset['name']}: {tmp.stat().st_size} bytes instead of {asset['size']}")
     tmp.rename(dst)
