@@ -1,6 +1,7 @@
 {
   "FILE-MENU-REOPEN-9504": {
     "branch": "codex/9504-file-menu-reopen",
+    "checkout": "83eb19c25f3b4ebb9af961ff9e2183f1",
     "created": 1798547007,
     "expires": 1798561407,
     "lease": 14400,
