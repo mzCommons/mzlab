@@ -64,19 +64,6 @@
     ],
     "seen": 1798505847
   },
-  "FLOW-8986": {
-    "branch": "codex/flow-loss-8986",
-    "checkout": "8b3ae2c1ff594b5a9720e40780a9916c",
-    "created": 1798505334,
-    "expires": 1798519734,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/chem/loss_report/observed.rs",
-      "crates/mzlab-feat/tests/chem_rules.rs"
-    ],
-    "seen": 1798505334
-  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
