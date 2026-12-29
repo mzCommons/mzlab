@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **JEOL `.jsp`**: the spectra that MassCenter of JEOL saves as `.jsp` open like its `.jpf`, on the site, in the app and in the CLI (#9513).
 - **N-glycopeptides** in the "Peptide search" window (site and app) and `search glyco`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
 - **Where a run sits in a sequence**: with a Thermo sequence (.sld) loaded with the runs, the Method window shows the row of the run, the blank and the standard injected before and after it, and any injection volume or instrument method the sequence planned differently. The CLI does the same with `file method FILE --sequence X.sld`.
