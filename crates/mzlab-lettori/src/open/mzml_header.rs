@@ -1,10 +1,9 @@
 //! The scanner of tags and the reader of the header of the original mzML for `mzml_numpress.rs` (the parameters of a spectrum: `mzml_extra.rs`).
 
+use crate::term_today::current_name;
 use mzlab_core::error::Result;
 use mzlab_core::mzmlwrite::{generic_term, generic_user_name, Header};
 use mzlab_core::readers::Limits;
-
-use super::mzml_terms::current_name;
 
 /// `custom unreleased software tool`.
 const UNREGISTERED: &str = "MS:1000799";

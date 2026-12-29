@@ -1,5 +1,7 @@
 //! Initial disappearance rate of a probe with a known starting concentration.
 
+pub mod curve;
+
 use super::{at_slowest, fit_decay, rate_grid, Value};
 
 /// Rate and conditional 95% residual bootstrap interval in concentration per time unit.

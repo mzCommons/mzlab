@@ -15,7 +15,7 @@ The address is `#/flow`: a reload, Back and Forward open the page again (`stato.
 
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
-The page takes every open file. The list under the Files card (`flow-button-files.js`, `U.files`) has the same ticks as that list and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
+The page takes every open file. The list under the Files card (`flow-button-files.js`, `U.files`) has the same ticks as that list and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The names in that list select files for one role or time (`U.several`): one step to undo, apart from the ticks. The page follows the open files until Start;
 after that the run and the results stay, also when the user goes to Data and back. The page loads the flow-button scripts on demand.
 `#flow-review` is a `<dialog>` that is never modal: it is part of the page, and the settings and the results read its `open`, `close()` and `close` event.
 `close()` ends the visit: after a run it drops the results. To leave the page use `setView`, not `close()`.

@@ -24,7 +24,7 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--offset` | string | m/z offset |
 | `--blank-pattern` | string | blank globs |
 | `--standards` | string | CSV id,conc or names |
-| `--rt-ref` | string | RT reference |
+| `--rt-ref` | string | rt-ref |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--log` | path | log |
