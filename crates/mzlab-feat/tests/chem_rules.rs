@@ -1,6 +1,8 @@
 //! The structure side of the rules of `fragrules/1`: each group and site on a small synthetic molecule, the products of the rules that compute one,
 //! and the counterexamples where a rule must stay silent. Synthetic structures only.
 
+mod common;
+use common::gas_path_fixture;
 use mzlab_core::msngraph::{tabella_regole, Expectation};
 use mzlab_feat::chem::graph::Mol;
 use mzlab_feat::chem::rules::{attese, unknown_names};
@@ -285,43 +287,6 @@ fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
     }
 }
 
-fn gas_path_fixture(
-    a: &str,
-    b: &str,
-    c: &str,
-) -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) {
-    use mzlab_core::elements::{mass, parse_formula, ELECTRON};
-    use mzlab_core::msngraph::{build, Input, Options, Spettro};
-    use mzlab_core::msntree_build::{tree_of, Grouping};
-    let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
-    let path = [
-        (ion(a), "HCD".to_owned(), 25.0),
-        (ion(b), "CID".to_owned(), 30.0),
-    ];
-    let tree = tree_of(
-        [(1, None), (2, Some(&path[..1])), (3, Some(&path[..]))],
-        &Grouping::default(),
-    );
-    let peak = |f| Spettro {
-        mz: vec![ion(f)],
-        rel: vec![100.0],
-    };
-    let graph = build(
-        &Input {
-            tree: &tree,
-            ms1: Some(&peak(a)),
-            spettri: &[peak(b), peak(c)],
-            widths: &[],
-            polarita: 1,
-        },
-        &Options {
-            formula: Some("C3H7NO+H".into()),
-            ..Options::default()
-        },
-    );
-    (graph, tree)
-}
-
 fn has_linked_evidence(text: &str) -> bool {
     use mzlab_core::json::parse;
     let doc = parse(text.as_bytes()).unwrap();
@@ -480,54 +445,4 @@ fn gas_path_checks_the_source_and_each_contributing_scan() {
     scans[1] = scan(2);
     scans[1].polarity = 0;
     assert!(run(&scans, &sha, &sha).is_none());
-}
-
-#[test]
-fn loss_groups_report_only_independent_formulas_with_a_named_adduct() {
-    use mzlab_core::json::parse;
-    use mzlab_core::msngraph::{Kept, Options, ScanFacts as Scan};
-    use mzlab_feat::chem::loss_report::groups_text;
-    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
-    let (mut graph, tree) = gas_path_fixture(a, b, c);
-    let scan = |level| Scan {
-        level,
-        polarity: 1,
-        charge: None,
-    };
-    graph.kept = Some(Box::new(Kept {
-        tree,
-        scans: vec![scan(1), scan(2), scan(3)],
-        sha256_idx: "a".repeat(64),
-    }));
-    let named = Options {
-        formula: Some("C3H7NO+H".into()),
-        ..Options::default()
-    };
-    let items = |text: &str| {
-        let doc = parse(text.as_bytes()).unwrap();
-        let set = doc.get("loss_groups").unwrap().clone();
-        let n = set.get("items").unwrap().arr().len();
-        (set.get("skipped").and_then(|s| s.str().map(String::from)), n)
-    };
-    let text = groups_text("{\"schema\":\"msn-graph/1\"}", &graph, &named).unwrap();
-    // the arc of the MS2 scan, and the same arc followed into the MS3 scan
-    assert_eq!(items(&text), (None, 2));
-    assert!(text.contains(r#""via":{"to":"n2""#));
-    // the report of one arc is the one the engine writes for its ions
-    let doc = parse(text.as_bytes()).unwrap();
-    let first = &doc.get("loss_groups").unwrap().get("items").unwrap().arr()[0];
-    assert_eq!(
-        first.get("report").unwrap().get("schema").unwrap().str(),
-        Some("gas-loss/1")
-    );
-    // a charge alone names no adduct, and no source means nothing to check
-    let unnamed = Options {
-        formula: Some("C3H8NO+".into()),
-        ..Options::default()
-    };
-    let text = groups_text("{\"schema\":\"msn-graph/1\"}", &graph, &unnamed).unwrap();
-    assert_eq!(items(&text), (Some("no_adduct".into()), 0));
-    graph.kept = None;
-    let text = groups_text("{\"schema\":\"msn-graph/1\"}", &graph, &named).unwrap();
-    assert_eq!(items(&text), (Some("no_source".into()), 0));
 }
