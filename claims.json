@@ -79,20 +79,6 @@
     ],
     "seen": 1798511562
   },
-  "TP-FILTER-HALOGEN-LOSS": {
-    "branch": "claude/tp-halogen-loss-9324",
-    "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
-    "created": 1798510909,
-    "expires": 1798554109,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/hypo/filter.rs",
-      "crates/mzlab-feat/tests/hypo.rs",
-      "docs/agenti/mzfeat-tp.md"
-    ],
-    "seen": 1798510909
-  },
   "UI-IDENT-KEYS-9080": {
     "branch": "codex/ident-keys-9080",
     "checkout": "2b3ca96e9a284aa096eab4a1a61e2054",
