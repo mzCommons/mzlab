@@ -6,6 +6,10 @@ App: rpc op `sequence` (`crates/mzlab-desktop/src/rpc_sequence.rs`, parity test 
 Site and app (`shim/own-files.js`): a `.sld` dropped on the page is no sample (`SEQUENCES` in `drop-unico.js`): alone it opens the Sequence window (`mzlab/web/sequence-window.js`); with other files or in a folder it is only kept, behind the «Sequence» button of the Files panel. The window reads it through `api/sequence` (lazy .wasm `search`, `crates/mzlab-search-wasm`, `rust-sequence.js`); tests `tests/test_sequence_wasm.py`, `tests_e2e/e2e_sequence.py`.
 Study: Thermo sequence and method files (private).
 
+## Run order (`run_order/1`)
+`sequence::run_order` (`sequence_run.rs`, schema `docs/schemi/run_order-1.json`): the row of one run by file name, the nearest blank and standard before and after (roles from the row names; the `.sld` has no decoded sample type), and the injection volume or instrument method the row plans differently from the run's `method/1` (the run is what happened).
+CLI: `file method FILE --sequence X.sld` (key `run_order`). Site and app: op `sequence` with `run`; the Method window shows it when a sequence came with the files (`SEQUENCE.runRows`).
+
 ## Layout (versions 63, 64, 66)
 - 1356-byte header as in a `.raw`: magic `01 A1`, `Finnigan`, version u32 at 36, two 112-byte audit tags, a 1028-byte UTF-16 tag.
 - Table: row count (u32), 96 bytes of column description (**not decoded**), five names (Study, Client, Laboratory, Company, Phone), sixteen table strings, the row count again (the two counts must agree), then the rows. The file ends with the last row.

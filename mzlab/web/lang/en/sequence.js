@@ -17,5 +17,17 @@ I18N.add("en", {
   "seq.h.inj": "Injection (µL)",
   "seq.h.dil": "Dilution",
   "seq.h.labels": "Labels",
-  "seq.h.comment": "Comment"
+  "seq.h.comment": "Comment",
+  "seq.m.row": "Sequence",
+  "seq.m.rowOf": "Row {n} of {total}, {file}",
+  "seq.m.matches": "{n} rows name this run; the first one is shown",
+  "seq.m.blankBefore": "Blank before",
+  "seq.m.blankAfter": "Blank after",
+  "seq.m.stdBefore": "Standard before",
+  "seq.m.stdAfter": "Standard after",
+  "seq.m.near": "{name} (row {n})",
+  "seq.m.withConc": "{name}, {conc} {unit}",
+  "seq.m.injPlanned": "Volume planned in sequence",
+  "seq.m.methodPlanned": "Method planned in sequence",
+  "seq.m.uL": "{v} µL"
 });

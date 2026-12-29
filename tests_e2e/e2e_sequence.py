@@ -1,4 +1,4 @@
-# e2e_sequence: a Thermo sequence file (.sld) dropped on the page opens the Sequence window with its rows (from the lazy .wasm `sequence`), makes no sample row, loads only
+# e2e_sequence: a Thermo sequence file (.sld) dropped on the page opens the Sequence window with its rows (from the lazy .wasm `sequence`), makes no sample row, says in the Method window where a run sits, loads only
 # the module `sequence` of the wasm families, misses no engine route, and a file that is not a sequence says so in the window. Needs the site: tools/prepara_sito.py
 import base64, os, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -12,6 +12,8 @@ FOLDER.mkdir()
 (FOLDER / SLD.name).write_bytes(SLD.read_bytes())
 RUN = next((ROOT / "mzlab" / "web" / "esempi").glob("FullScan-0min*.mzML*"))
 (FOLDER / RUN.name).write_bytes(RUN.read_bytes())
+NAMED = Path(fixture.name) / "sample_a.mzML"
+NAMED.write_bytes(RUN.read_bytes())
 STD = FOLDER / "mix_200ppb.mzML"
 STD.write_bytes(RUN.read_bytes())
 def drop(pg, path):
@@ -75,6 +77,16 @@ try:
             wait_for_js(pg, "!UPBUSY && E.files.some(f => !f.gone && f.file.startsWith('mix_200ppb'))")
             assert pg.evaluate("E.files.filter(f => !f.gone && f.file.startsWith('mix_200ppb')).map(f => f.conc)")[0] == 0.2
         step("a standard named with its concentration comes with it, also outside MRM", standard)
+        def order():
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#bigdlg[open]')")
+            pg.evaluate("removeAllFiles(); SEQUENCES.clear()")
+            pg.set_input_files("#pick", [str(SLD), str(NAMED)])
+            wait_for_js(pg, "ST.files.length > 0 && !UPBUSY && E.files.some(f => !f.gone && f.file.startsWith('sample_a'))")
+            pg.click("#np-method")
+            pg.wait_for_selector("#bigdlg[open] #bigbody th:text-is('Sequence')", timeout=90000)
+            t = pg.inner_text("#bigbody")
+            assert "Row 3 of 3, synthetic-v66.sld" in t and "blank_001 (row 1)" in t and "std_010 (row 2)" in t, t[-1500:]
+        step("the Method window says where the run sits in the sequence", order)
 finally:
     fixture.cleanup()
     r.close(); r.report()

@@ -73,7 +73,7 @@ export async function statRoute(path, body, { rpc }) {
   // the whole answer of the search box (search/1): groups of rows with their action verbs
   if (path === "/api/search") return { status: 200, text: (await rpc({ op: "lr_search", body })).info };
   // the rows of a Thermo sequence file (sequence/1): the body is {name, data} with the bytes in base64 (lazy .wasm `sequence`, op `sequence` of the app; SLD-SURFACES)
-  if (path === "/api/sequence") { const b = JSON.parse(body); return { status: 200, text: (await rpc({ op: "sequence", name: String(b.name || ""), data: String(b.data || "") })).info }; }
+  if (path === "/api/sequence") { const b = JSON.parse(body); return { status: 200, text: (await rpc({ op: "sequence", name: String(b.name || ""), data: String(b.data || ""), run: b.run || null })).info }; }
   // masses, isotopes and fragments of a peptide in ProForma (peptide/1)
   if (path === "/api/peptide") return { status: 200, text: (await rpc({ op: "lr_peptide", body })).info };
   // the peptides of a list measured in the SRM or PRM runs `files` of the session (peptide-panel/1)

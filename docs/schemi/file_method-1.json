@@ -20,6 +20,7 @@
     "dad"
   ],
   "properties": {
+    "run_order": { "type": "object", "description": "Only with --sequence: run_order/1 (docs/schemi/run_order-1.json)." },
     "schema": {
       "const": "file_method/1"
     },

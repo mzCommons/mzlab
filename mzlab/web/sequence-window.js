@@ -21,10 +21,10 @@ async function base64(/** @type {File} */ f) {
   return btoa(s);
 }
 
-/** the `sequence/1` document of a file; an engine error is thrown with its message from the catalog */
-async function read(/** @type {File} */ f) {
+/** the `sequence/1` document of a file, or with `run` where that run sits in it (`run_order/1`); an engine error is thrown with its message from the catalog */
+async function read(/** @type {File} */ f, /** @type {any} */ run = null) {
   if (f.size > MAX_BYTES) throw new Error(t("seq.tooBig", { name: f.name }));
-  const r = await fetch("api/sequence", { method: "POST", body: JSON.stringify({ name: f.name, data: await base64(f) }) });
+  const r = await fetch("api/sequence", { method: "POST", body: JSON.stringify({ name: f.name, data: await base64(f), run }) });
   const j = JSON.parse(await r.text());
   if (!r.ok || j.error_key) throw I18N.err(j);
   return j;
@@ -51,7 +51,39 @@ function table(/** @type {any} */ d, /** @type {Set<string>} */ open, /** @type 
   return head + cut + `<div style="overflow:auto;max-height:60vh" tabindex="0" role="region" aria-label="${EH(t("seq.caption", { name }))}"><table class="qq-tab" id="seq-table"><caption class="sr-only">${EH(t("seq.caption", { name }))}</caption><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>` + more;
 }
 
+/** one side and role of `around` in `run_order/1`: the text of its row */
+const NEAR = /** @type {Record<string, () => string>} */ ({ "before blank": () => t("seq.m.blankBefore"), "after blank": () => t("seq.m.blankAfter"),
+  "before standard": () => t("seq.m.stdBefore"), "after standard": () => t("seq.m.stdAfter") });
+
+/** `run_order/1` as label and text pairs for the Method window */
+function orderRows(/** @type {any} */ o) {
+  const out = /** @type {[string, string][]} */ ([[t("seq.m.row"), t("seq.m.rowOf", { n: o.position, total: o.rows, file: o.sequence })]]);
+  if (o.matches > 1) out.push([t("seq.m.row"), t("seq.m.matches", { n: o.matches })]);
+  for (const a of o.around || []) {
+    const name = a.conc != null ? t("seq.m.withConc", { name: a.name, conc: a.conc, unit: a.unit }) : a.name;
+    out.push([NEAR[`${a.where} ${a.role}`](), t("seq.m.near", { name, n: a.position })]);
+  }
+  // only what the sequence plans differently: the run's own values are already in the window
+  for (const d of o.differences || []) {
+    if (d.key === "injection_uL") out.push([t("seq.m.injPlanned"), t("seq.m.uL", { v: METODO_DOC.shown(d.sequence) })]);
+    else out.push([t("seq.m.methodPlanned"), String(d.sequence)]);
+  }
+  return out;
+}
+
 const SEQUENCE = {
+  /** the rows that say where the run of the item `f` sits in the first of the `files` that names it; none when no file does, or a file cannot be read.
+   * `sample` is what the run recorded (`method/1`). */
+  async runRows(/** @type {File[]} */ files, /** @type {{ file: string }} */ f, /** @type {any} */ sample = {}) {
+    for (const file of files) {
+      try {
+        const o = await read(file, { name: f.file.replace(/#.*$/, ""), injection_uL: sample.injection_uL, method_file: sample.method_file });
+        if (o.found) return orderRows(o);
+      } catch (_) { /* the Sequence window says why the file cannot be read */ }
+    }
+    return [];
+  },
+
   /** shows each sequence file in the window of the page, the last one on top; `files` are File objects */
   async open(/** @type {File[]} */ files) {
     if (typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;       // the engine answers api/sequence once it is ready
