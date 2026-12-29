@@ -342,6 +342,8 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     helpers_src = (WEB / "upload-helpers.js").read_text(encoding="utf-8")
     d = re.search(r"const readInPart=[\s\S]*?function dropDups\([\s\S]*?\n  return files\.filter\(f=>!dups\.includes\(f\)\)\}", helpers_src)
     assert d is not None, "Could not extract dropDups from upload-helpers.js"
+    g = re.search(r"function regiven\(.*", helpers_src)
+    assert g is not None, "Could not extract regiven from upload-helpers.js"
 
     code = f"""
     const AVVIO = require('{(WEB / "avvio-progressivo.js").as_posix()}');
@@ -377,6 +379,7 @@ def test_duplicate_file_while_waiting_real_upload_drop_dups():
     }}
 
     {d.group(0)}
+    {g.group(0)}
     {m.group(0)}
 
     AVVIO._resetTest('pending');

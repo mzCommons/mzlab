@@ -378,6 +378,8 @@ pub(crate) struct SampleRequest {
     pub file: PathBuf,
     pub sample: Option<Vec<u32>>,
     pub out: Option<PathBuf>,
+    /// The `.sld` whose row of this run goes into the answer (`file method`).
+    pub sequence: Option<PathBuf>,
 }
 
 /// The arguments of the two commands that read one file and answer per sample (`cmd` names the command in the messages; `json` accepts `--json`);
@@ -387,13 +389,18 @@ pub(crate) fn sample_request(
     cmd: &str,
     json: bool,
 ) -> std::result::Result<Option<SampleRequest>, String> {
-    let (mut file, mut out, mut sample) = (None, None, None);
+    let (mut file, mut out, mut sample, mut sequence) = (None, None, None, None);
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--help" | "-h" => return Ok(None),
             "--json" if json => {}
             "--out" => out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
+            "--sequence" if cmd == "method" => {
+                sequence = Some(PathBuf::from(
+                    it.next().ok_or("--sequence needs a .sld file")?,
+                ))
+            }
             "--sample" => {
                 let v = it.next().ok_or("--sample needs a sample id or list")?;
                 sample = Some(
@@ -415,6 +422,7 @@ pub(crate) fn sample_request(
         file: file.ok_or(format!("{cmd} needs a file"))?,
         sample,
         out,
+        sequence,
     }))
 }
 
