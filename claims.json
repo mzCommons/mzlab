@@ -1,25 +1,4 @@
 {
-  "C-MCP-9594": {
-    "branch": "codex/phase-confirm-9067",
-    "checkout": "396cb1aea1274df4b87e3fb917afb55f",
-    "created": 1798571890,
-    "expires": 1798586290,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/samples-doc.js",
-      "mzlab/web/samples-phase.js",
-      "mzlab/web/samples-table.js",
-      "mzlab/web/samples.js",
-      "tests_e2e/e2e_samples_phase.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798571890
-  },
   "C-MCP-9596": {
     "branch": "codex/tied-rival-8938",
     "checkout": "82c37682dfdd44cdad7af5919950e4b8",
