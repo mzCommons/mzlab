@@ -1,6 +1,7 @@
 //! `/api/pepsearch` and `mzlab-cli search peptides`: the peptides of a FASTA file in one run, as `peptide-search/1` or as a CSV. The site, the app and
 //! the CLI answer with these bytes; the number of threads does not change them.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::io::Read;
 
@@ -30,24 +31,24 @@ pub struct Proteins<'a> {
     pub bytes: &'a [u8],
 }
 
-impl Proteins<'_> {
-    /// UniProt gives its files as `.fasta.gz`: they are read as they are.
-    fn read(&self) -> Result<Fasta> {
-        if !self.bytes.starts_with(&[0x1f, 0x8b]) {
-            return Fasta::read(self.bytes);
-        }
-        let most = gunzip::most(self.bytes.len() as u64);
-        let mut text = vec![];
-        let mut members = gunzip::Members::new(self.bytes).take(most);
-        members
-            .read_to_end(&mut text)
-            .map_err(|e| Error::new("err.file.zlib").with("detail", e.to_string()))?;
-        Fasta::read(&text)
+/// The text of a file that may be gzip: UniProt gives its files as `.fasta.gz`.
+pub(crate) fn unpacked(bytes: &[u8]) -> Result<Cow<'_, [u8]>> {
+    if !bytes.starts_with(&[0x1f, 0x8b]) {
+        return Ok(Cow::Borrowed(bytes));
     }
+    let most = gunzip::most(bytes.len() as u64);
+    let mut text = vec![];
+    let mut members = gunzip::Members::new(bytes).take(most);
+    members
+        .read_to_end(&mut text)
+        .map_err(|e| Error::new("err.file.zlib").with("detail", e.to_string()))?;
+    Ok(Cow::Owned(text))
+}
 
+impl Proteins<'_> {
     /// The proteins, and what the answer says of their file.
     pub(crate) fn facts(&self) -> Result<(Fasta, Facts)> {
-        let fasta = self.read()?;
+        let fasta = Fasta::read(&unpacked(self.bytes)?)?;
         let facts = Facts {
             name: self.name.to_string(),
             sha256: crate::budget::sha256_hex(self.bytes),

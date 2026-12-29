@@ -16,7 +16,7 @@ mod terms;
 pub use areas::{Area, Wanted};
 pub use groups::{infer, Evidence, Explained, Group, Inference};
 
-pub use study::{Results, Run, Study};
+pub use study::{Choices, Results, Run, Study};
 
 /// The rules a result was computed with: goes in every saved result, and changes when a rule or a default changes.
 pub const MODEL: &str = "protein-quant/2";

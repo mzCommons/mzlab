@@ -180,6 +180,10 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 
 The quantitation steps (QUANT-STEPS-ONCE), 10 HR DDA files and tens of thousands of targets, `cli` profile, 4 vCPU, each step alone: `quant.targets` 26 → 11.5 s (targets with the same trace share its peaks, no sort to refuse the quantum), `quant.kinetics` 5.4 → 3.2 s (point rows written without a tree). Same bytes. Tried without gain: `solve_band` with rolling rows (its time is the divisions).
 
+## Record of a browser run (FLOW-RUN-TAIL)
+Chromium, 3 workers in the pool, 4 vCPU, public 13-file DDA series, one molecule, a TP plan, the published `.wasm` of main 4717655bd on both sides. The record (`prov/1`, `run-report/2`, the plan) took 8.1 to 8.8 s after the last step. The SHA-256 of each index, detection and product file, and the facts of each detection, are now asked when the job ends.
+The tail is 5.9 to 6.5 s. `prov.json`, `report.json` and `plan.json` are the same text (the commit field apart); the 32 files of the run have the same SHA-256. Left in the tail: the facts of the alignment and of the gap filling, which are asked in a second wave, and the writing of the texts.
+
 ## Kinetic fit by blocks of four rows (FLOW-STUDY-REUSE)
 `FormBank` fit and resampling (`mzlab-feat`), 100 synthetic profiles of eight points (a few with a missing point, four shapes), 32 bootstrap draws, seed 9072, `release` profile, 4 vCPU, 5 alternated runs of 40 repeats, median. Before = `main` eab3e025. Fit of the 100 profiles 2284 → 1374 µs (−40 %), fit and 32 draws of each 73.1 → 51.8 ms (−29 %). Same bits: a hash of every form, rate, scale and sum of squares is equal, and a test compares the blocks with one row at a time on random banks.
 The search over the bank is bound by the chain of a row (eight dependent sums, then divisions), not by the number of operations. Four rows now run side by side, each sum in the same order as before, and the scale is solved for the winning row of a group only. Taking the scale out of the loop alone gave no gain. Not measured: the browser (WebAssembly, no SIMD in the build), where the same four chains should help too.

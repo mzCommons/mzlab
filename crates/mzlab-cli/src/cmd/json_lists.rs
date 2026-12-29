@@ -35,6 +35,7 @@ pub(super) const JSON_FLAG: &[&str] = &[
     "quant targets",
     "quant union",
     "quant carryover",
+    "quant dia",
     "quant peptides",
     "quant proteins",
     "quant semi",
