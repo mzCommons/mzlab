@@ -96,3 +96,40 @@ def check_normalization(listing, spec):
     unit = listing.evaluate("() => I18N.t('axis.intensity')")
     expected = [visible, whole, whole, visible]
     assert [label for _, label in snapshots] == [f"{unit} · {label}" for label in expected], snapshots
+
+
+def check_filter_scope(pg, spec):
+    """Copy list settings only on request. Undo restores the target, not the source."""
+    pg.evaluate(f"""async () => {{
+        const p = {spec};
+        window.peer = addPanel('spec', {{tab:p.tab, k:p.k, level:p.level, r0:p.r0, r1:p.r1,
+            si:p.si ?? p._a.data[0].d.i0, full:true, h:300, w:hostWidth(), x:0, y:999}});
+        relayout();
+        await draw(peer);
+    }}""")
+    pg.wait_for_function("peer._spectrumList && peer._a?.data?.length")
+    pg.evaluate(f"setActive({spec}); TABPICCHI.open({spec})")
+    pop = pg.locator(".tp-pop")
+    limit = pop.locator('[data-f="max"]')
+    initial = limit.input_value()
+    target = pop.get_by_label("Copy filters to…")
+    apply = pop.get_by_role("button", name="Apply filters")
+    assert apply.is_disabled()
+    before = pg.evaluate("TABPICCHI.filters(TABPICCHI.state(peer))")
+    limit.fill("8")
+    target.select_option(pg.evaluate("String(peer.id)"))
+    assert pg.evaluate("TABPICCHI.filters(peer._tp)") == before
+    apply.press("Enter")
+    assert pg.evaluate("peer._tp.max") == 8
+    pg.evaluate("HISTORY.undo()")
+    assert pg.evaluate("TABPICCHI.filters(peer._tp)") == before
+    assert limit.input_value() == "8"
+    pg.evaluate("HISTORY.redo()")
+    assert pg.evaluate("peer._tp.max") == 8
+    pop.get_by_role("button", name="Reset filters").press("Enter")
+    assert limit.input_value() == initial and pg.evaluate("peer._tp.max") == 8
+    pg.evaluate("HISTORY.undo()")
+    assert limit.input_value() == "8"
+    pg.evaluate("HISTORY.redo()")
+    pg.keyboard.press("Escape")
+    pg.evaluate("closePanel(peer); delete window.peer; relayout()")
