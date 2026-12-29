@@ -39,22 +39,5 @@
       "crates/mzlab-core/src/search_box/smiles_tests.rs"
     ],
     "seen": 1798561228
-  },
-  "UI-ROW-REMOVE": {
-    "branch": "claude/project-thread-d1ng6a",
-    "checkout": "6131769987bc4758b7129eaa1e26b69e",
-    "created": 1798561205,
-    "expires": 1798568405,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "mzlab/web/conversione.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/upload-helpers.js",
-      "mzlab/web/upload-rows.js",
-      "tests_e2e/e2e_remove_while_loading.py"
-    ],
-    "seen": 1798561205
   }
 }
