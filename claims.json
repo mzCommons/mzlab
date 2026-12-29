@@ -37,6 +37,7 @@
   },
   "LIP-CLIENT-8894": {
     "branch": "codex/linked-survey-8894",
+    "checkout": "782a6ecb339c424e9212c821266084b9",
     "created": 1798514929,
     "expires": 1798529329,
     "lease": 14400,
