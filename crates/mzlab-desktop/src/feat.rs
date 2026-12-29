@@ -245,6 +245,7 @@ impl State {
             "qc" => t::qc_json(&mut at, size, s("samples"), s("spec"))?,
             "series_qc" => t::series_qc_json(&mut at, size, s("samples"), s("spec"), s("options"))?,
             "tp_table" => t::tp_table_json(&mut at, size, s("samples"), s("spec"))?,
+            "row_evidence" => t::row_evidence_json(&mut at, size, s("samples"), s("options"))?,
             "diff" => crate::feat_held::diff(table, step, held, p)?,
             "background" => crate::feat_background::text(table, p)?,
             "check" | "plausible" => Self::check_text(kind, &mut at, size, p, pol)?,

@@ -37,7 +37,7 @@ With two or more series `time_series` names the series of each time and `groups`
 Exit codes: 0 ok; 1 the table has no products; 2 usage; 4 table or samples missing or unreadable; 6 --out cannot be written.";
 
 /// The `samples/1` the names of the files propose, with their series: a product has a course in each.
-fn proposed_of(table: &[u8]) -> Result<String> {
+pub(super) fn proposed_of(table: &[u8]) -> Result<String> {
     let names = table_names(&mut table.to_vec(), table.len() as u64)?;
     let files: Vec<_> = names
         .into_iter()
@@ -83,4 +83,4 @@ fn run(args: Vec<String>) -> Outcome {
 
 #[cfg(test)]
 #[path = "table_products_cmd_tests.rs"]
-mod tests;
+pub(super) mod tests;
