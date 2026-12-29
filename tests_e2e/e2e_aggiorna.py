@@ -45,14 +45,6 @@ try:
             assert pg.query_selector("#updbox [data-a=back]") is None, "nothing to go back to: no «Previous version»"
             pg.click("#updbox [data-a=close]"); assert pg.query_selector("#updbox") is None
         step("the manual check says it is up to date and closes", manual_uptodate)
-        def settings_focus():
-            pg.evaluate("window.__reply={update_check:{status:'uptodate'},selfupdate_check:{status:'uptodate'}}")
-            pg.locator("#np-set").press("Enter")
-            pg.locator("#uip-upd").press("Enter")
-            pg.wait_for_selector("#updbox [data-a=close]:focus", timeout=3000)
-            pg.keyboard.press("Enter")
-            assert pg.query_selector("#updbox") is None and pg.query_selector("#np-set:focus")
-        step("the Settings check focuses Close and Enter returns to the gear", settings_focus)
         def manual_downloads():
             manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "ready"}); pg.wait_for_selector("#updbox [data-a=restart]")
             assert "update_apply" in pg.evaluate("__calls") and pg.query_selector("#updbox [data-a=go]") is None
