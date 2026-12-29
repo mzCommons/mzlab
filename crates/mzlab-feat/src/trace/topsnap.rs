@@ -67,21 +67,29 @@ fn pick<T: Copy>(v: &[T], order: &[u32]) -> Result<Vec<T>> {
     Ok(out)
 }
 
-/// The new m/z of the points of the peaks with a clipped top, strongest peaks first; each point is looked at once.
-fn moves(slab: &Slab, p: &Params) -> Result<Vec<(u32, f64)>> {
-    let least = STRONG * p.min_height;
+fn collect_seeds(it: &[f64], least: f64) -> Result<Vec<u32>> {
     let mut seeds: Vec<u32> = Vec::new();
-    for (i, &y) in slab.it.iter().enumerate() {
+    for (i, &y) in it.iter().enumerate() {
         if y >= least {
-            reserve(&mut seeds, 1)?;
+            if seeds.len() == seeds.capacity() {
+                let extra = seeds.capacity().max(64);
+                reserve(&mut seeds, extra)?;
+            }
             seeds.push(i as u32);
         }
     }
     sortc::by(&mut seeds, |&a, &b| {
-        slab.it[b as usize]
-            .total_cmp(&slab.it[a as usize])
-            .then(a.cmp(&b))
+        it[b as usize].total_cmp(&it[a as usize]).then(a.cmp(&b))
     });
+    Ok(seeds)
+}
+
+/// The new m/z of the points of the peaks with a clipped top, strongest peaks first; each point is looked at once.
+fn moves(slab: &Slab, p: &Params) -> Result<Vec<(u32, f64)>> {
+    let seeds = collect_seeds(&slab.it, STRONG * p.min_height)?;
+    if seeds.is_empty() {
+        return Ok(Vec::new());
+    }
     let mut used = filled(slab.it.len(), false)?;
     let mut near: Vec<u32> = Vec::new();
     let mut out = Vec::new();
@@ -141,7 +149,10 @@ fn moves(slab: &Slab, p: &Params) -> Result<Vec<(u32, f64)>> {
         }
         // the whole peak, so that no flank is left in a channel of its own
         for &i in &peak {
-            reserve(&mut out, 1)?;
+            if out.len() == out.capacity() {
+                let extra = out.capacity().max(64);
+                reserve(&mut out, extra)?;
+            }
             out.push((i as u32, mz));
         }
     }

@@ -25,26 +25,40 @@ pub(crate) struct Seg {
 // (a, last, tot, mzw, n, mx, apexI, apex): the segment being grown.
 type OpenSeg = (u32, u32, f64, f64, u32, f64, f64, u32);
 
-/// The channels that can make a run, as (first peak, end) of their block of the table.
-fn find_channels(lmz: &[f64], it: &[f64], shift: f64, keep_floor: f64) -> Result<Vec<(u32, u32)>> {
+/// The channels that can make a run, as (first peak, end, bin) of their block of the table.
+fn find_channels(
+    lmz: &[f64],
+    it: &[f64],
+    shift: f64,
+    keep_floor: f64,
+) -> Result<Vec<(u32, u32, i32)>> {
     let n = lmz.len();
-    let mut chans: Vec<(u32, u32)> = Vec::new();
+    let mut chans: Vec<(u32, u32, i32)> = Vec::new();
+    if n == 0 {
+        return Ok(chans);
+    }
     let mut s = 0;
+    let mut b = libm::floor(lmz[0] + shift) as i32;
     while s < n {
-        let b = libm::floor(lmz[s] + shift) as i32;
         let mut e = s + 1;
-        while e < n && libm::floor(lmz[e] + shift) as i32 == b {
+        let mut next_b = b;
+        while e < n {
+            next_b = libm::floor(lmz[e] + shift) as i32;
+            if next_b != b {
+                break;
+            }
             e += 1;
         }
-        let cmax = it[s..e]
-            .iter()
-            .fold(f64::MIN, |m, &y| if y > m { y } else { m });
         // A lone peak cannot make a run of 2 points.
-        if e - s >= 2 && cmax >= keep_floor {
-            reserve(&mut chans, 1)?;
-            chans.push((s as u32, e as u32));
+        if e - s >= 2 && it[s..e].iter().any(|&y| y >= keep_floor) {
+            if chans.len() == chans.capacity() {
+                let extra = chans.capacity().max(64);
+                reserve(&mut chans, extra)?;
+            }
+            chans.push((s as u32, e as u32, b));
         }
         s = e;
+        b = next_b;
     }
     Ok(chans)
 }
@@ -116,10 +130,12 @@ pub(crate) fn segments(
     out: &mut Vec<Seg>,
 ) -> Result<()> {
     let chans = find_channels(lmz, it, shift, p.min_height / 4.0)?;
+    if chans.is_empty() {
+        return Ok(());
+    }
     let mut cells = Cells::new(pos)?;
-    for &(s, e) in &chans {
+    for &(s, e, b) in &chans {
         let (s, e) = (s as usize, e as usize);
-        let b = libm::floor(lmz[s] + shift) as i32;
         cells.add(&mz[s..e], &it[s..e], &pos[s..e]);
         // current segment
         let mut cur: Option<OpenSeg> = None; // (a, last, tot, mzw, n, mx, apexI, apex)
@@ -165,7 +181,10 @@ fn push_seg(
         p.min_height
     };
     if n >= 2 && mx >= least {
-        reserve(out, 1)?;
+        if out.len() == out.capacity() {
+            let extra = out.capacity().max(64);
+            reserve(out, extra)?;
+        }
         out.push(Seg {
             chan,
             mzc: mzw / tot,
@@ -222,7 +241,7 @@ fn link(segs: &[Seg], p: &Params, parent: &mut [u32]) {
     for i in 0..m {
         let c = segs[i].chan;
         if next.0 != c {
-            let lo = segs.partition_point(|s| s.chan < c + 1);
+            let lo = i + segs[i..].partition_point(|s| s.chan < c + 1);
             next = (c, lo, lo + segs[lo..].partition_point(|s| s.chan <= c + 1));
         }
         let (lo, hi) = (next.1, next.2);
