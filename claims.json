@@ -1,4 +1,15 @@
 {
+  "FLOW-8586": {
+    "branch": "codex/ims-parity-8586",
+    "created": 1798506234,
+    "expires": 1798520634,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_mobility_map.py"
+    ],
+    "seen": 1798506234
+  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
