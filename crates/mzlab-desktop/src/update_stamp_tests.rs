@@ -93,6 +93,23 @@ fn a_folder_made_for_another_binary_is_set_aside_once() {
 }
 
 #[test]
+fn a_page_saved_without_the_menu_script_goes_with_the_next_program() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = tmp.path();
+    // what 1.4.2 leaves after an update: its mark, and a downloaded page that loads the shim only
+    recover_for(data, "0.1.0", b"embedded-1.4.2");
+    let web = make(data, 1);
+    let old = "<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/browser.js\"></script>";
+    fs::write(web.join("index.html"), old).unwrap();
+    write_check(&web).unwrap();
+    recover_for(data, "0.1.0", b"embedded-1.4.2");
+    assert!(web.is_dir() && data.join("web.stamp").exists());
+    // the first start of the next program shows its own pages, stamp or not
+    recover_for(data, "0.1.0", b"embedded-1.4.3");
+    assert!(!web.exists() && !data.join("web.stamp").exists());
+}
+
+#[test]
 fn an_update_under_trial_without_the_mark_is_kept() {
     let tmp = tempfile::tempdir().unwrap();
     let data = tmp.path();
