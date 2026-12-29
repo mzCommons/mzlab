@@ -39,6 +39,7 @@ SETUP = """async () => {
 tmp = Path(tempfile.mkdtemp())
 subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", str(tmp / "site")], check=True)
 from lib_sito import add_wasm; add_wasm(tmp / "site")
+from lib import build_feat; build_feat(tmp / "site" / "static")   # the `llm` .wasm of the conversation: like the other tests of the assistant, it runs where the lazy modules are built
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(tmp / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(2000):
     try: socket.create_connection(("127.0.0.1", PORT), timeout=1).close(); break
