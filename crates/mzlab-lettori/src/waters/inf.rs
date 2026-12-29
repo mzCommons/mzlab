@@ -154,6 +154,8 @@ pub(super) struct Extern {
     pub(super) polarita: Option<i8>,
     /// Pushes of the flight tube added in one drift bin.
     pub(super) pushes: Option<f64>,
+    /// The text stops inside a line: MassLynx ends each one, the last too.
+    pub(super) cut: bool,
 }
 
 fn yes(v: &str) -> bool {
@@ -253,7 +255,10 @@ fn settle(e: &mut Extern, ramps: Ramps) {
 }
 
 pub(super) fn extern_inf(t: &str) -> Extern {
-    let mut e = Extern::default();
+    let mut e = Extern {
+        cut: !t.is_empty() && (!t.ends_with('\n') || t.contains('\0')),
+        ..Extern::default()
+    };
     let (mut sezione, mut funz) = (String::new(), None::<u32>);
     let mut ramps = Ramps::new();
     for row in t.lines() {

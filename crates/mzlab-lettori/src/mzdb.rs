@@ -117,6 +117,9 @@ impl Blocks {
                         return Err(broken("a block shorter than its points"));
                     };
                     let (x, y) = way.points(points);
+                    if x.iter().any(|m| *m <= 0.0) {
+                        return Err(broken("points that were never written"));
+                    }
                     let all = out.entry(id).or_default();
                     all.0.extend(x);
                     all.1.extend(y);
@@ -321,6 +324,7 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     // a block starts with the number of its first spectrum
     let of: HashMap<i64, u8> = places.iter().map(|p| (p.id, p.level)).collect();
     let mut rows: BTreeMap<Key, Vec<Range>> = BTreeMap::new();
+    let mut stray = false;
     let gaps = db.starts(t.radice, (column, 4), |row, b| {
         if let Some((id, &level)) = u32_at(b, 0).and_then(|id| Some((id, of.get(&id)?))) {
             let ranges = rows.entry((level, id)).or_default();
@@ -328,13 +332,16 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
                 Some(r) if r.1.checked_add(1) == Some(row) => r.1 = row,
                 _ => ranges.push((row, row)),
             }
+        } else {
+            // the block of a spectrum the file does not list, or one that was never written
+            stray = true;
         }
         Ok(())
     })?;
     let about = about(&mut db)?;
     let lost = usize::from(db.take_skips() != (0, 0));
     let mut blocks = Blocks {
-        damaged: lost > 0 || !gaps.is_empty() || db.short(),
+        damaged: stray || lost > 0 || !gaps.is_empty() || db.short(),
         db,
         root: t.radice,
         data: column,

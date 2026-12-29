@@ -10,7 +10,8 @@ usage: mzlab-cli mol product REQUEST.json|- [--out PATH]
   REQUEST.json  {\"smiles\": the parent, \"change\": \"+O\" (or \"-CH2\", \"-2H\", \"Cl->OH\", ...) or \"product\": its formula,
                 \"ms2\": [[MZ, INTENSITY], ...] of the product, \"parent_ms2\": the same of the parent, \"positive\": true|false,
                 \"resolution\": \"high\"|\"unit\"}: only smiles and the change are needed; [M+H]+ or [M-H]- precursors;
-                \"pieces\": true adds which piece of each structure kept explains each peak; - reads the standard input
+                \"pieces\": true adds which piece of each structure kept explains each peak; \"hypothesis\": true adds the hypothesis
+                (below); - reads the standard input
   --out PATH    write there instead of the standard output
 
 The answer is {\"schema\": \"tp-structures/1\", \"product\", \"positive\", \"resolution\", \"peaks\", \"answer\", \"zone\", \"structures\", \"evidence\",
@@ -25,6 +26,9 @@ With pieces: spectra lists the peaks used; the first 12 structures kept also hav
 (the share of the signal of the product no piece explains) and explains
 ({of, peak, log_odds over the average of the other structures} and, when a piece explains the peak, formula, error, hydrogens, cuts,
 atoms, as 0-based positions in its smiles).
+With hypothesis: hypothesis says in tier whether the spectra decide (answer, with zone), only order the zones (hypothesis: zones in order, each with
+rank, atoms, structures and the peaks for and against it) or do not (none, with reason: no_ms2, nothing_separates, change_not_ordered). The answer
+is the same with or without it. It is a hypothesis, not a probability: with none the zones have no rank.
 Exact positions on one ring (ortho, meta, para) are rarely told apart by MS2: they stay together in the list.";
 
 pub fn run(args: Vec<String>) -> Outcome {

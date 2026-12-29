@@ -74,7 +74,8 @@ impl Reader for WatersReader {
             self.all_chromatograms(c)?;
         }
         let damaged = self.bad + self.unlisted;
-        Ok(super::counts::losses(&self.funs, c, n, damaged))
+        let cut = self.ext.cut || self.funs.iter().any(|f| f.side_lost);
+        Ok(super::counts::losses(&self.funs, c, n, damaged).with_settings_cut(cut))
     }
 
     fn samples(&self) -> &[Sample] {

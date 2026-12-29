@@ -1,9 +1,14 @@
 //! The column names of a `CREATE TABLE` text.
 
-/// The names of the columns of a `CREATE TABLE` text, and which one is an `INTEGER PRIMARY KEY` (the alias of the rowid). Table constraints are skipped.
-pub(super) fn columns_of(sql: &str) -> (Vec<String>, Option<usize>, Option<Vec<usize>>) {
+/// Whether every column of a `CREATE TABLE` text has a type: SQLite then writes a zero as a value of no bytes, never as bytes of zero.
+pub(super) fn typed(sql: &str) -> bool {
+    parts(sql).iter().all(|p| p.split_whitespace().count() > 1)
+}
+
+/// The columns and the constraints between the parentheses of a `CREATE TABLE` text.
+fn parts(sql: &str) -> Vec<String> {
     let Some(ap) = sql.find('(') else {
-        return (Vec::new(), None, None);
+        return Vec::new();
     };
     let mut parts: Vec<String> = Vec::new();
     let (mut prof, mut cur) = (0usize, String::new());
@@ -39,6 +44,15 @@ pub(super) fn columns_of(sql: &str) -> (Vec<String>, Option<usize>, Option<Vec<u
         }
     }
     parts.push(cur);
+    parts
+}
+
+/// The names of the columns of a `CREATE TABLE` text, and which one is an `INTEGER PRIMARY KEY` (the alias of the rowid). Table constraints are skipped.
+pub(super) fn columns_of(sql: &str) -> (Vec<String>, Option<usize>, Option<Vec<usize>>) {
+    let parts = parts(sql);
+    if parts.is_empty() {
+        return (Vec::new(), None, None);
+    }
     let mut names: Vec<String> = Vec::new();
     let mut alias = None;
     let mut key: Vec<String> = Vec::new();
@@ -105,6 +119,10 @@ mod prove {
         );
         assert_eq!(c, ["Id", "Time", "Polarity"]);
         assert_eq!(a, Some(0));
+        assert!(typed(
+            "CREATE TABLE T (Id INTEGER PRIMARY KEY, \"C0\" REAL)"
+        ));
+        assert!(!typed("CREATE TABLE T (Id INTEGER, C0, C1)"));
     }
 }
 

@@ -11,6 +11,7 @@ use super::fragment_tree::MAX_ATOMS;
 use super::fragments::{apply_delta, parse_delta};
 use super::graph::Mol;
 use super::tp_explain::{write_explained, write_spectra};
+use super::tp_hypothesis::write_hypothesis;
 use super::tp_next::{write_next, write_same_mass};
 use super::tp_products::{kinds_of, products, Product};
 use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
@@ -30,6 +31,7 @@ struct Request {
     positive: bool,
     resolution: Resolution,
     pieces: bool,
+    hypothesis: bool,
 }
 
 fn bad() -> Error {
@@ -85,6 +87,7 @@ fn request(text: &str) -> Result<Request> {
         parent_ms2: peaks(v.get("parent_ms2"))?,
         positive: flag("positive", true)?,
         pieces: flag("pieces", false)?,
+        hypothesis: flag("hypothesis", false)?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
             "unit" => Resolution::Unit,
@@ -95,7 +98,7 @@ fn request(text: &str) -> Result<Request> {
     })
 }
 
-/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces"}`; only the SMILES and the
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis"}`; only the SMILES and the
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
@@ -149,6 +152,25 @@ pub fn structures_json(text: &str) -> Result<String> {
         }
     }
     write_same_mass(&mut o, &r.parent, &r.graph, &r.product, &spectra);
+    if r.hypothesis {
+        match &said {
+            Some(a) => write_hypothesis(
+                &mut o,
+                &list,
+                &r.graph,
+                &reading,
+                a,
+                r.resolution,
+                &r.product,
+            ),
+            None => {
+                let why = if kinds.is_none() { "change" } else { "site" };
+                o.raw(",\"hypothesis\":{\"tier\":\"none\",\"reason\":")
+                    .str(why)
+                    .raw("}");
+            }
+        }
+    }
     o.raw("}");
     Ok(o.0)
 }

@@ -64,8 +64,10 @@ window.COLS = (() => {
       const group = groups.get(a.ugrp || "") - groups.get(b.ugrp || "");
       if (group) return group;
       if (ranks.get(a) !== ranks.get(b)) return ranks.get(a) - ranks.get(b);
+      const phase = Number(b.role === "dark") - Number(a.role === "dark");
+      if (phase) return phase;
       if (a.time == null || b.time == null) return Number(a.time == null) - Number(b.time == null);
-      return Number(b.role === "dark") - Number(a.role === "dark") || direction * (a.time - b.time);
+      return direction * (a.time - b.time);
     });
   }
   /** the header cells, put before the last (empty) one @param {string} head */
