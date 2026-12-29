@@ -1,5 +1,5 @@
 """File colours with many two-part files: a DDA file (Full Scan and MS2) has one colour, eight files have eight colours, the same in the list and in the chart; a colour stays
-with its file when others are removed or added and after a reload; replicates of a time share a colour; from the ninth file on the plot line is thicker and only the checkbox carries the colour in the list. Synthetic DDA files, no laboratory data."""
+with its file when others are removed or added and after a reload; replicates of a time share a colour; from the ninth file on the colours are shades of the eight, the plot line is thicker and only the checkbox carries the colour in the list; no two of forty files share both. Synthetic DDA files, no laboratory data."""
 # covers: mzlab/web/sfumature.js, mzlab/web/file-tones.js, mzlab/web/lista-file.js, mzlab/web/app-files-panel.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shutil, tempfile
@@ -45,7 +45,7 @@ try:
         def ninth():
             before = pg.evaluate(ROWS); pg.set_input_files("#pick", FILES[9:]); now = rows(pg, 9); j = now["j"]
             assert all(now[k]["list"] == before[k]["list"] and now[k]["w"] == 1 for k in before), now
-            assert j["list"] == pg.evaluate("PAL[0]") and j["w"] > 1, j
+            assert j["list"] not in pg.evaluate("[...PAL]") and j["w"] > 1, j
             assert not any(x["mark"] for x in now.values()), now
             pg.evaluate("E.files.forEach(f => { f.vis = f.kind === 'full'; }); renderFileList(); redrawAll()")
             wait_for_js(pg, "E.panels.some(q => q._a?.sr?.length === 9)")
@@ -56,7 +56,13 @@ try:
                 pg.evaluate("(() => { E.files.forEach(f => { f.vis = f.kind === 'full' && !f.gone; }); renderFileList(); redrawAll(); })()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine.png")
                 pg.evaluate("UIP.theme = 'dark'; uipApply(); paintFiles(); renderFileList(); redrawAll()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine-dark.png")
                 pg.evaluate("UIP.theme = 'light'; uipApply(); paintFiles(); renderFileList(); redrawAll()")
-        step("the ninth file: the first colour again, a thicker trace without a second sidebar mark", ninth)
+        step("the ninth file: a colour of its own, a thicker trace without a second sidebar mark", ninth)
+        def many():
+            for theme in ("dark", "light"):
+                pairs, colours = pg.evaluate("""t => { UIP.theme = t; uipApply(); paintFiles(); const n = [...Array(40).keys()];
+                  return [new Set(n.map(i => palAt(i) + fwidth({ place: i }))).size, new Set(n.map(palAt)).size]; }""", theme)
+                assert (pairs, colours) == (40, 24), (theme, pairs, colours)
+        step("forty files: no two share both the colour and the width", many)
         def grouped():
             pg.evaluate("E.files.forEach(f => { if (!f.gone) f.ugrp = 'Series'; }); renderFileList()")
             assert pg.locator('#flst .fgh[data-ug="Series"]').count() == 1

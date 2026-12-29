@@ -159,6 +159,13 @@ fn stdout_json(e: &Entry, compact: bool) -> Value {
     // like every other member, a schema that is not there is left out
     let schema = (!e.schema.is_empty()).then_some(e.schema);
     if compact {
+        // the schema that has the name of the command is only its version
+        let own = e.name.replace(' ', "-");
+        let schema = schema.map(|s| {
+            s.strip_prefix(own.as_str())
+                .filter(|v| v.starts_with('/'))
+                .unwrap_or(s)
+        });
         // one string of words, told apart by their form: a format has no `/`, a schema has one, `--json` stands for `json_flag`
         let words: Vec<&str> = [format, schema, json_flag.then_some("--json")]
             .into_iter()
@@ -480,7 +487,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("flag_help_note", text("path:leading a-z0-9-; help:flag_help|name; type:flag_type|value (none bool,a|b enum,LIST list,= set,FILE PATH DIR FOLDER .json .wiff path,else string); required outside [] (); ... repeats; unit:flag_unit; args:path if contains FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff,else value,... rest; stdin:NAME|-; bare flags:synopsis"))
             .put("exit_codes_note", text("012 +3 flow/VERDICT(!raw)/partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/raw/msn graph +6 --out/mol/msn/raw/table"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
-            .put("stdout_note", text("format,schema (/),--json if read; no format:json or text with --json; absent:schemaless json"));
+            .put("stdout_note", text("format,schema (/; bare /N:path with -),--json if read; no format:json or text with --json; absent:schemaless json"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }
