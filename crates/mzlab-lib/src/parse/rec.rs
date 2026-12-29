@@ -163,23 +163,20 @@ impl Rec {
                     .nth(1)
                     .is_some_and(|w| w.contains(':'))
             {
-                let pairs = seg.split_whitespace().map_while(|w| {
-                    let (m, i) = w.split_once(':')?;
-                    m.parse().ok().zip(i.parse().ok())
-                });
-                pairs.for_each(|(m, i)| self.peak(m, i));
+                let (pairs, half) = super::num::colon_peaks(seg);
+                pairs.into_iter().for_each(|(m, i)| self.peak(m, i));
+                self.half_peaks += usize::from(half);
                 continue;
             }
             self.further_pairs(seg);
-            // «100,5 10,2» or «100.5 1,234.5»: clean 2-token comma segments use CommaMode; everything else falls back to main's reader.
             if let Some((m, i)) = comma_peak_pair(seg, mode, ev, stats) {
                 self.pairs += 1;
                 self.peak(m, i);
                 continue;
             }
-            let b = seg.as_bytes();
-            let mut pos = 0;
-            let comma = seg.split_whitespace().count() == 2 && decimal_comma(b);
+            let (b, mut pos, ws) = (seg.as_bytes(), 0, seg.split_whitespace().count());
+            let cut_dec = super::num::is_cut_decimal_peak(seg, mode, ev);
+            let comma = (ws == 2 && decimal_comma(b)) || cut_dec;
             match (
                 find_number_c(b, &mut pos, comma),
                 find_number_c(b, &mut pos, comma),
@@ -189,9 +186,8 @@ impl Rec {
                     self.peak(m, i);
                 }
                 (Some(_), None)
-                    // Only count a clean single-number segment (e.g. a record cut mid-peak «150.2»).
-                    if seg.split_whitespace().count() == 1
-                        && seg.trim().trim_end_matches(')').parse::<f64>().is_ok() =>
+                    if ws == 1
+                        && (seg.trim().trim_end_matches(')').parse::<f64>().is_ok() || cut_dec) =>
                 {
                     self.half_peaks += 1;
                 }

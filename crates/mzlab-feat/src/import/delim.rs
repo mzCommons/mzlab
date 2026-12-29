@@ -173,6 +173,30 @@ fn open_quote(line: &str, d: u8) -> bool {
 /// A test of the cells of a candidate header row.
 pub type HeaderTest<'a> = Option<&'a dyn Fn(&[String]) -> bool>;
 
+fn feed_row<S>(
+    state: &mut Option<S>,
+    on_header: &mut Option<impl FnOnce(&[String]) -> Result<S, ImportError>>,
+    on_row: &mut impl FnMut(&mut S, &[String], usize) -> Result<(), ImportError>,
+    is_header: HeaderTest,
+    cells: &[String],
+    no: &mut usize,
+) -> Result<(), ImportError> {
+    match state.as_mut() {
+        None => {
+            if is_header.is_some_and(|f| !f(cells)) {
+                return Ok(());
+            }
+            let h: Vec<String> = cells.iter().map(|c| jstrim(c).to_string()).collect();
+            *state = Some((on_header.take().expect("one header"))(&h)?);
+        }
+        Some(s) => {
+            *no += 1;
+            on_row(s, cells, *no)?;
+        }
+    }
+    Ok(())
+}
+
 /// `eachRow`: `on_header(names)` runs for the first row (or the first one `is_header` accepts) and gives the state of the reader (the columns it found);
 /// `on_row(state, cells, row number)` runs for each following one. Quoted newlines are joined, empty lines after the header are skipped.
 /// Returns the state, or `None` when the text has no header.
@@ -208,19 +232,49 @@ pub fn each_row<S>(
         } else {
             line.split(d as char).map(String::from).collect()
         };
-        match state.as_mut() {
-            None => {
-                if is_header.is_some_and(|f| !f(&cells)) {
-                    continue;
-                }
-                let h: Vec<String> = cells.iter().map(|c| jstrim(c).to_string()).collect();
-                state = Some((on_header.take().expect("one header"))(&h)?);
-            }
-            Some(s) => {
-                no += 1;
-                on_row(s, &cells, no)?;
-            }
-        }
+        feed_row(
+            &mut state,
+            &mut on_header,
+            &mut on_row,
+            is_header,
+            &cells,
+            &mut no,
+        )?;
+    }
+    if !pend.is_empty() {
+        let cells = split_quoted(&pend, d);
+        feed_row(
+            &mut state,
+            &mut on_header,
+            &mut on_row,
+            is_header,
+            &cells,
+            &mut no,
+        )?;
     }
     Ok(state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cut_quoted_row_at_eof_is_flushed_not_dropped() {
+        let mut rows: Vec<Vec<String>> = Vec::new();
+        let header = each_row(
+            "id,mz,rt,name\n1,200.5,1.2,\"alpha\"\n2,300.5,2.4,\"beta cut",
+            b',',
+            None,
+            |h| Ok(h.to_vec()),
+            |_, r, _| {
+                rows.push(r.to_vec());
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(header.unwrap(), ["id", "mz", "rt", "name"]);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1], ["2", "300.5", "2.4", "beta cut"]);
+    }
 }

@@ -386,3 +386,39 @@ pub(super) fn scan_range(isolated: Option<&str>, recorded: Option<&str>) -> Opti
     };
     (r != ScanRange::default()).then_some(r)
 }
+
+/// Parses `70:12 71:5 ...` colon-separated peak segments; returns `(pairs, cut_mid_peak)`.
+pub(super) fn colon_peaks(seg: &str) -> (Vec<(f64, f64)>, bool) {
+    let mut out = Vec::new();
+    let total = seg.split_whitespace().count();
+    let mut half = false;
+    for w in seg.split_whitespace() {
+        if let Some((m, i)) = w
+            .split_once(':')
+            .and_then(|(m, i)| m.parse().ok().zip(i.parse().ok()))
+        {
+            out.push((m, i));
+        } else {
+            let head = w.split_once(':').map_or(w, |(m, _)| m);
+            if !out.is_empty()
+                && head.parse::<f64>().is_ok_and(f64::is_finite)
+                && (w.contains(':') || total == out.len() + 1)
+            {
+                half = true;
+            }
+            break;
+        }
+    }
+    (out, half)
+}
+
+/// True when a single-token segment like `150,2` is a cut decimal-comma m/z in a file with unambiguous decimal commas.
+pub(super) fn is_cut_decimal_peak(seg: &str, mode: CommaMode, ev: &CommaEvidence) -> bool {
+    let tok = seg.trim().trim_end_matches(')');
+    seg.split_whitespace().count() == 1
+        && !tok.contains('.')
+        && mode == CommaMode::Decimal
+        && ev.saw_dec
+        && decimal_comma(tok.as_bytes())
+        && parse_float_with(tok, mode).0.is_finite()
+}

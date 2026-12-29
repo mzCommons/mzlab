@@ -58,3 +58,30 @@ fn text_formats_cut_at_every_byte() {
         assert!(!full.is_empty(), "{fmt:?}");
     }
 }
+
+#[test]
+fn cut_colon_and_decimal_comma_peaks_keep_valid_data_and_warn() {
+    let colon = b"Name: ColonCut\nPrecursorMZ: 250.0\nNum Peaks: 3\n70:12 71:5 72:\n";
+    let (out, st) = parse_all(Format::Msp, colon);
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].mz, [70.0, 71.0]);
+    assert_eq!((st.half_peak, st.count_mismatch), (1, 1));
+    let ws = mzlab_lib::parse::parse_warnings(Format::Msp, colon);
+    assert!(ws.iter().any(|w| w.contains("cut mid-peak")), "{ws:?}");
+
+    let comma = b"Name: CommaCut\nPrecursorMZ: 250,5\nNum Peaks: 2\n100,25 50\n150,2\n";
+    let (out, st) = parse_all(Format::Msp, comma);
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].mz, [100.25]);
+    assert_eq!((st.half_peak, st.count_mismatch), (1, 1));
+    let ws = mzlab_lib::parse::parse_warnings(Format::Msp, comma);
+    assert!(ws.iter().any(|w| w.contains("cut mid-peak")), "{ws:?}");
+
+    let mgf = b"END IONS\nBEGIN IONS\nTITLE=A\nPEPMASS=200.5\n100.0 50\nBEGIN IONS\nTITLE=B\nPEPMASS=300.5\n150.0 80\n";
+    let (out, st) = parse_all(Format::Mgf, mgf);
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].mz, [150.0]);
+    assert!(st.broken >= 2, "{st:?}");
+    let ws = mzlab_lib::parse::parse_warnings(Format::Mgf, mgf);
+    assert!(ws.iter().any(|w| w.contains("broken record")), "{ws:?}");
+}
