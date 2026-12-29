@@ -46,7 +46,6 @@ fn partial_json(list: &Value) -> String {
 struct Found {
     file: usize,
     tr: usize,
-    key: Key,
     a: f64,
     b: f64,
     apex: f64,
@@ -192,13 +191,71 @@ fn same_split(runs: &mut [&mut Run], tol: f64) {
         }
     }
     // from the last one: a cut moves only the peaks after it
+    let mut smoothed: Vec<Option<Vec<f64>>> = vec![None; runs.len()];
     for (n, k, goal, reach) in cuts.into_iter().rev() {
         let Run { tr, r, split, .. } = &mut *runs[n];
-        let ys = smooth(&tr.y, 3);
-        let i = dip(&tr.t, &ys, goal, reach);
-        if r.cut(&tr.t, &tr.y, &ys, k, i) {
-            split.insert(0, tr.t[i]);
+        let ys = smoothed[n].get_or_insert_with(|| smooth(&tr.y, 3));
+        let i = dip(&tr.t, ys, goal, reach);
+        if r.cut(&tr.t, &tr.y, ys, k, i) {
+            split.push(tr.t[i]);
         }
+    }
+    for (n, ys) in smoothed.into_iter().enumerate() {
+        if ys.is_some() {
+            runs[n].split.reverse();
+        }
+    }
+}
+
+fn collect_runs<'a>(
+    samples: &'a [super::Sample],
+    key_idx: &std::collections::HashMap<Key, usize>,
+    n_keys: usize,
+    lr: LrAutoParams,
+) -> (Vec<Run<'a>>, Vec<Vec<usize>>, Vec<usize>) {
+    let mut runs = Vec::new();
+    let mut by_key = vec![Vec::new(); n_keys];
+    let mut held = vec![0usize; n_keys];
+    for (file, (_, trs, _, _, _)) in samples.iter().enumerate() {
+        let mut seen = std::collections::HashSet::new();
+        for tr in trs {
+            let Some(&ch) = key_idx.get(&key_of(tr)) else {
+                continue;
+            };
+            if seen.insert(ch) {
+                held[ch] += 1;
+            }
+            if tr.t.len() >= 2 {
+                let r = lr_auto_integrate(&tr.t, &tr.y, tr.t[0], tr.t[tr.t.len() - 1], lr);
+                by_key[ch].push(runs.len());
+                runs.push(Run {
+                    file,
+                    tr,
+                    r,
+                    split: Vec::new(),
+                });
+            }
+        }
+    }
+    (runs, by_key, held)
+}
+
+fn split_channels(runs: &mut [Run], runs_by_key: &[Vec<usize>], tol: f64) {
+    let mut wanted = vec![false; runs.len()];
+    for indices in runs_by_key {
+        if indices.len() < 2 {
+            continue;
+        }
+        wanted.fill(false);
+        for &i in indices {
+            wanted[i] = true;
+        }
+        let mut same: Vec<&mut Run> = runs
+            .iter_mut()
+            .enumerate()
+            .filter_map(|(i, r)| wanted[i].then_some(r))
+            .collect();
+        same_split(&mut same, tol);
     }
 }
 
@@ -210,42 +267,31 @@ fn same_split(runs: &mut [&mut Run], tol: f64) {
 pub fn auto_text(files: &str, params: &str) -> Result<String> {
     let list = parse(files.as_bytes())?;
     let (samples, keys) = samples_and_keys_of(&list)?;
-    let (lr, tol, gates) = params_of(&parse(
-        if params.trim().is_empty() {
-            "{}"
-        } else {
-            params
-        }
-        .as_bytes(),
-    )?)?;
-    let mut runs: Vec<Run> = Vec::new();
-    for (file, (_, trs, _, _, _)) in samples.iter().enumerate() {
-        for tr in trs.iter().filter(|t| t.t.len() >= 2) {
-            let last = tr.t[tr.t.len() - 1];
-            let r = lr_auto_integrate(&tr.t, &tr.y, tr.t[0], last, lr);
-            runs.push(Run {
-                file,
-                tr,
-                r,
-                split: Vec::new(),
-            });
-        }
-    }
-    for (k, _, _) in &keys {
-        let mut same: Vec<&mut Run> = runs.iter_mut().filter(|r| key_of(r.tr) == *k).collect();
-        same_split(&mut same, tol);
-    }
-    let mut found: Vec<Found> = Vec::new();
-    let mut log: Vec<String> = Vec::new();
+    let key_idx: std::collections::HashMap<Key, usize> = keys
+        .iter()
+        .enumerate()
+        .map(|(i, (k, _, _))| (k.clone(), i))
+        .collect();
+    let ptext = if params.trim().is_empty() {
+        "{}"
+    } else {
+        params
+    };
+    let (lr, tol, gates) = params_of(&parse(ptext.as_bytes())?)?;
+    let (mut runs, runs_by_key, held_by_key) = collect_runs(&samples, &key_idx, keys.len(), lr);
+    split_channels(&mut runs, &runs_by_key, tol);
+    let mut found_by_key: Vec<Vec<Found>> = (0..keys.len()).map(|_| Vec::new()).collect();
+    let mut log: Vec<String> = Vec::with_capacity(runs.len());
     for run in &runs {
         log.push(run.log());
         let Run { file, tr, r, .. } = run;
-        let checks = gates.lr_checks(&tr.t, &tr.y, r);
-        for (p, checks) in r.peaks.iter().zip(checks) {
-            found.push(Found {
+        let Some(&ch) = key_idx.get(&key_of(tr)) else {
+            continue;
+        };
+        for (p, checks) in r.peaks.iter().zip(gates.lr_checks(&tr.t, &tr.y, r)) {
+            found_by_key[ch].push(Found {
                 file: *file,
                 tr: tr.pos,
-                key: key_of(tr),
                 a: tr.t[p.lo],
                 b: tr.t[p.hi],
                 apex: tr.t[p.apex],
@@ -258,16 +304,13 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
     }
     let mut out: Vec<String> = Vec::new();
     let (mut n_groups, mut n_alone) = (0, 0);
-    for (k, _, _) in &keys {
-        let mut mine: Vec<Found> = found.iter().filter(|f| f.key == *k).map(copy).collect();
-        let held = samples
-            .iter()
-            .filter(|s| s.1.iter().any(|t| key_of(t) == *k))
-            .count();
+    for (ch, mut mine) in found_by_key.into_iter().enumerate() {
         let means = group(&mut mine, tol);
         n_groups += means.len();
+        let mut sizes = vec![0usize; means.len()];
+        mine.iter().for_each(|f| sizes[f.group] += 1);
         for f in &mine {
-            let alone = held > 1 && mine.iter().filter(|g| g.group == f.group).count() == 1;
+            let alone = held_by_key[ch] > 1 && sizes[f.group] == 1;
             n_alone += usize::from(alone);
             out.push(window(f, means[f.group], alone, gates.on()));
         }
@@ -299,12 +342,4 @@ fn window(f: &Found, grp: f64, alone: bool, gated: bool) -> String {
         "{{\"file\":{},\"tr\":{},\"a\":{},\"b\":{},\"baseline\":\"line\",\"line\":[{},{},{},{}],\"grp\":{grp},\"origin\":\"{origin}\",\"sn\":{},\"state\":\"{state}\"{checks}}}",
         f.file, f.tr, f.a, f.b, f.line[0], f.line[1], f.line[2], f.line[3], f.sn
     )
-}
-
-fn copy(f: &Found) -> Found {
-    Found {
-        key: f.key.clone(),
-        checks: f.checks.clone(),
-        ..*f
-    }
 }

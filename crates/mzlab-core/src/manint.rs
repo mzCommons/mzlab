@@ -173,10 +173,12 @@ fn samples_and_keys_of(list: &Value) -> Result<(Vec<Sample>, Vec<Channel>)> {
     }
     trace::split_polarities(&mut samples);
     let mut keys: Vec<Channel> = Vec::new();
+    let mut key_idx: std::collections::HashMap<Key, usize> = std::collections::HashMap::new();
     for (_, trs, _, _, _) in &samples {
         for tr in trs {
             let k = key_of(tr);
-            if !keys.iter().any(|(x, _, _)| *x == k) {
+            if !key_idx.contains_key(&k) {
+                key_idx.insert(k.clone(), keys.len());
                 keys.push((k, label_of(tr), tr.name.clone()));
             }
         }
@@ -237,15 +239,12 @@ fn measure(
     w: &Value,
     label: usize,
     samples: &[Sample],
-    keys: &[Channel],
+    key_idx: &std::collections::HashMap<Key, usize>,
 ) -> Result<Vec<(usize, Row)>> {
     let (file, tr, a, b) = (it.file, &samples[it.file].1[it.tr], it.a, it.b);
     let (base, cut) = follow::base_and_cut(it, w, samples)?;
     let (bl, zone) = fig::inputs(base, w, it.file);
-    let ch = keys
-        .iter()
-        .position(|(k, _, _)| *k == key_of(tr))
-        .unwrap_or(0);
+    let ch = key_idx.get(&key_of(tr)).copied().unwrap_or(0);
     let row =
         |a: f64, b: f64, apex: f64, area: f64, height: f64, pv: Option<f64>, drop: bool| Row {
             tr: it.tr,
@@ -367,10 +366,15 @@ fn measure_all(
     samples: &[Sample],
     keys: &[Channel],
 ) -> Result<Measured> {
-    let mut rows: Vec<(usize, Row)> = Vec::new();
-    let mut labels: Vec<String> = Vec::new();
+    let key_idx: std::collections::HashMap<Key, usize> = keys
+        .iter()
+        .enumerate()
+        .map(|(i, (k, _, _))| (k.clone(), i))
+        .collect();
+    let mut rows: Vec<(usize, Row)> = Vec::with_capacity(items.len());
+    let mut labels: Vec<String> = Vec::with_capacity(items.len());
     // the correction note of each window, by the same place as its name
-    let mut corrs: Vec<String> = Vec::new();
+    let mut corrs: Vec<String> = Vec::with_capacity(items.len());
     for it in items {
         let w = &list.arr()[it.w];
         // the name of the window, or the one given for this sample alone (`names`: {"<sample>": name})
@@ -383,7 +387,7 @@ fn measure_all(
         corrs.push(clean_label(
             w.get("corr").and_then(Value::str).unwrap_or(""),
         ));
-        rows.extend(measure(it, w, labels.len() - 1, samples, keys)?);
+        rows.extend(measure(it, w, labels.len() - 1, samples, &key_idx)?);
     }
     Ok((rows, labels, corrs))
 }
