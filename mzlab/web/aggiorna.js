@@ -57,7 +57,16 @@ window.DESKUPD = (() => {
     box.querySelectorAll("button").forEach(b => { b.onclick = () => ACT[b.dataset.a](); });
     if (box.querySelector("[data-a=copy]")) {
       const again = document.createElement("button"); again.type = "button"; again.textContent = I18N.t("update.panel.retry");
-      again.onclick = () => check(false); box.lastElementChild.prepend(again);
+      again.onclick = () => check(false);
+      const actions = /** @type {HTMLElement} */ (box.lastElementChild);
+      actions.prepend(again);
+      // Only the error actions handle Escape. A retry replaces the whole row.
+      actions.onkeydown = e => {
+        if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      };
     }
     // Follow the manual check through redraws only while focus remains here.
     if (hadFocus) focusNotice();

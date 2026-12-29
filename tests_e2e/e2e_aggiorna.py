@@ -53,6 +53,18 @@ try:
             pg.keyboard.press("Enter")
             assert pg.query_selector("#updbox") is None and pg.query_selector("#np-set:focus")
         step("the Settings check focuses Close and Enter returns to the gear", settings_focus)
+        def offline_escape():
+            pg.evaluate("window.__reply={update_check:{status:'error',error_key:'update.error.offline'},selfupdate_check:{status:'none'}}")
+            pg.locator("#np-set").press("Enter")
+            pg.locator("#uip-upd").press("Enter")
+            pg.wait_for_selector("#updbox [data-a=close]:focus", timeout=3000)
+            copy = pg.locator("#updbox [data-a=copy]")
+            copy.focus()
+            copy.dispatch_event("keydown", {"key": "Escape", "isComposing": True})
+            assert pg.query_selector("#updbox [data-a=copy]:focus")
+            pg.keyboard.press("Escape")
+            assert pg.query_selector("#updbox") is None and pg.query_selector("#np-set:focus")
+        step("Escape dismisses an offline check and returns to Settings after composition", offline_escape)
         def manual_downloads():
             manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "ready"}); pg.wait_for_selector("#updbox [data-a=restart]")
             assert "update_apply" in pg.evaluate("__calls") and pg.query_selector("#updbox [data-a=go]") is None
