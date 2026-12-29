@@ -95,6 +95,33 @@ try:
             pg.click('#nav button[data-v="flow"]')
             pg.wait_for_function("window.FLOW && FLOW.live && FLOW.runners && FLOW.runners.web && document.querySelector('.flx-list') && document.querySelector('.flx-list').__flow", timeout=120000)
 
+        def rejected_input():
+            pg = page()
+            pg.evaluate(PUT, names[:2])
+            pg.evaluate("""name => {
+                window.__bad = name.replace(/\\.mzidx$/, '') + '.mzML';
+                window.MZLAB_LOADFAIL.add(window.__bad);
+            }""", names[0])
+            open_flow(pg)
+            until(pg, "name => FLOW.live.state()?.items.length === 1 && FLOW.live.state().items[0].idx?.name === name", names[1])
+            pg.evaluate("""() => {
+                const send = (type, name) => dispatchEvent(new CustomEvent(type, {detail:{name, frac:0.2}}));
+                send('mzlab-index', 'pending.mzML');
+                send('mzlab-index', 'damaged.mzML');
+                window.MZLAB_LOADFAIL.add('damaged.mzML');
+                send('mzlab-load-failed', 'damaged.mzML');
+                send('mzlab-index', 'damaged.mzML');
+            }""")
+            until(pg, "() => FLOW.live.state().items.some(i => i.stem === 'pending')")
+            assert pg.evaluate("FLOW.live.state().items.length === 2 && !FLOW.live.state().loading.has('damaged')")
+            pg.evaluate("""() => {
+                window.MZLAB_LOADFAIL.delete(window.__bad);
+                dispatchEvent(new CustomEvent('mzlab-index', {detail:{name:window.__bad, frac:1}}));
+            }""")
+            until(pg, "name => FLOW.live.state().items.some(i => i.idx?.name === name)", names[0])
+            pg.context.close()
+        step("a rejected index stays out of a mixed batch until retry", rejected_input)
+
         # --- A. the detections start by themselves, and the table is made, with no click on Run
         pg = page(); pg.evaluate(PUT, names)
         t0 = {}

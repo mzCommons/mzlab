@@ -41,7 +41,15 @@
     out.sort((a, b) => (a.name < b.name ? -1 : 1));
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : [];
     const held = out.filter(f => open.some((/** @type {string} */ n) => n && (f.name === n + ".mzidx" || f.name === n.replace(/\.[^.]+$/, "") + ".mzidx")));
-    return held.length ? held : out;
+    // A rejected upload may leave an index even before Flow opens. Keep
+    // standalone indexes, excluding both naming forms of failed sources.
+    if (held.length || !G.MZLAB_LOADFAIL?.size) return held.length ? held : out;
+    const rejected = new Set();
+    for (const name of G.MZLAB_LOADFAIL) {
+      rejected.add(name + ".mzidx");
+      rejected.add(name.replace(/\.[^.]+$/, "") + ".mzidx");
+    }
+    return out.filter(f => !rejected.has(f.name));
   };
 
   /** the context of the Tabui package once it holds the data files: the Flow tab runs from the early scripts, before the loader has filled `ctx.files`, so a run started at once would find the rules and the worker missing @param {string} name a file that must be there */
@@ -187,6 +195,12 @@
   const preflight = async S => (!available() || !F.live ? null : F.live.preflight(S));
 
   /** the pieces the live session uses: the pool of workers, the list of the indexes, the estimates, the recipe */
+  window.addEventListener?.("mzlab-load-failed", (/** @type {any} */ e) => {
+    const name = e.detail?.name, x = F.live?.state();
+    if (!x || !name) return;
+    x.loading.delete(name.replace(/\.[^.]+$/, ""));
+    F.live.change();
+  });
   const kit = { getPool, listIdx, ask, inTurn, safeMb, stima, stimaDetect, originalOf, recipeOf, highMb, KNOWN, poolIfAny: () => pool };
   F.runners.web = { name: "This browser", available, run, preflight, small, highMb, recipeOf, kit };
 })();

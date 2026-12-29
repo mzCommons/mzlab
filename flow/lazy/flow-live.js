@@ -505,7 +505,7 @@
   // the index Data builds: the watching job shows its progress, and the file is found when it is in OPFS
   window.addEventListener("mzlab-index", (/** @type {any} */ e) => {
     const d = e.detail || {}, stem = String(d.name || "").replace(/\.[^.]+$/, "");
-    if (!x || !stem) return;
+    if (!x || !stem || G.MZLAB_LOADFAIL?.has(d.name)) return;
     const was = x.loading.has(stem);
     x.loading.set(stem, d.frac || 0);
     for (const [key, spec] of x.observing) { const it = x.item(spec.item); if (it && it.stem === stem) progress(x, key, Math.min(0.99, d.frac || 0)); }
