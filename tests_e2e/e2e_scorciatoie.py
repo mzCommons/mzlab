@@ -1,5 +1,5 @@
 """Shortcuts of the registry actions/1: one keydown runs the field `shortcut` of the actions. Letters only with the focus on a chart (X, the one XIC entry, anywhere in the Data view) and never in a text field;
-Ctrl/⌘ and Alt+1-2 anywhere; the panel «Shortcuts» (key ?) lists the registry (axe clean); the keys of the registry in the palette."""
+Ctrl/⌘ and Alt+1-3 anywhere; the panel «Shortcuts» (key ?) lists the registry (axe clean); the keys of the registry in the palette."""
 # covers: mzlab/web/azioni.js, mzlab/web/azioni-tasti.js, mzlab/web/azioni-esc.js, mzlab/web/paletta.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -73,7 +73,7 @@ try:
         def mac_tips():
             c, q = page_mac(CHROME)
             try:
-                key_tip(q, '#nav [data-v="draw"]', "⌥2")
+                key_tip(q, '#nav [data-v="draw"]', "⌥3")
             finally:
                 c.close()
         step("Mac shortcut on Drawing", mac_tips)
@@ -197,12 +197,13 @@ try:
         step("Backspace: whole view (key of the registry)", whole_view)
         def views():
             pg.evaluate("document.activeElement && document.activeElement.blur()")
-            pg.keyboard.press("Alt+Digit2"); wait_for_js(pg, "S.view === 'draw'")
+            pg.keyboard.press("Alt+Digit2"); wait_for_js(pg, "S.view === 'flow'")
+            pg.keyboard.press("Alt+Digit3"); wait_for_js(pg, "S.view === 'draw'")
             pg.keyboard.press("Alt+Digit1"); wait_for_js(pg, "S.view === 'data'")
             wait_for_js(pg, "TPDraw.ready()", 120000)      # the Draw editor finishes loading before the next steps, not in the middle of one (it takes the focus then)
-        step("Alt+1-2 change view (by code)", views)
+        step("Alt+1-3 change view (by code)", views)
         def open_files():
-            assert not pg.evaluate("!!document.querySelector('dialog[open]')"), "a dialog is still open"
+            assert not pg.evaluate("!!document.querySelector('dialog[open]:not([data-page])')"), "a dialog is still open"
             for tries in range(4):      # the Draw editor (Ketcher iframe) of the previous step can take the focus when it finishes loading, late on a slow runner: the key then goes to the iframe; blur again and retry
                 pg.evaluate("document.activeElement && document.activeElement.blur()")
                 try:

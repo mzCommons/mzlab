@@ -85,6 +85,7 @@ try:
           q._a.data[0].d.mz[0] = 634.2189;
           _ask(q, 0);
         }""")
+        pg.locator('#ctx [data-azione="menu.more"]').press("Enter")      # a rare command: the submenu of a long menu
         pg.locator('#ctx [data-azione="spec.glycan"]').evaluate("e => e.click()")
         dlg.wait_for()
         assert not dlg.locator("[name=ms2_tol]").is_visible()

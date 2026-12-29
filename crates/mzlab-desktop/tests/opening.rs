@@ -2,7 +2,7 @@
 
 use mzlab_desktop::libraries::{read_config, write_config, Config};
 use mzlab_desktop::opening::{
-    answer_notice, ask_again, paths_from_args, record_launch, record_opening, NoticeAnswer, Pending,
+    answer_notice, paths_from_args, record_launch, record_opening, NoticeAnswer, Pending,
 };
 
 fn s(x: &std::path::Path) -> String {
@@ -97,9 +97,7 @@ fn notice_comes_every_other_opening_until_a_final_answer() {
     // «Don't ask again» stops for good, and so does «Yes»
     answer_notice(&mut c, Some(NoticeAnswer::Never));
     assert!((0..5).all(|_| !record_opening(&mut c)));
-    ask_again(&mut c);
-    assert_eq!((c.aperture, c.risposta), (0, None));
-    assert!(record_opening(&mut c));
+    // turning a type on in the settings ends the question too
     answer_notice(&mut c, Some(NoticeAnswer::Yes));
     assert!((0..5).all(|_| !record_opening(&mut c)));
 }

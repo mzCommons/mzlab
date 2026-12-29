@@ -51,6 +51,9 @@ pub struct Config {
     /// starts of the app so far: the question is also asked at a start, not only after a file opened from outside (`opening::record_launch`)
     #[serde(default)]
     pub launches: u32,
+    /// file types turned on (`assoc_os.rs`): extension and the program that had it, to give it back
+    #[serde(default)]
+    pub opened_by: std::collections::BTreeMap<String, String>,
 }
 
 pub fn read_config(data_dir: &Path) -> Config {

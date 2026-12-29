@@ -39,6 +39,14 @@
     return x.items.map((/** @type {any} */ it) => ({ name: it.input, src: x.source(it) })).filter((/** @type {any} */ f) => f.src);
   };
 
+  /** the falls behind the half-lives of table.kinetic_class (nearly all its time), each share a job of the pool, joined in order @param {any} x @param {any} job @param {any} p @param {Record<string, any>} m */
+  const falls = async (x, job, p, m) => {
+    const { points } = await p.ident("flowtab", "flow_kinetic_needed", m, true);
+    /** @type {{ falls: Float64Array }[]} */
+    const made = await F.webQuant.inShares(x, job, p, points, (/** @type {Float64Array} */ share, /** @type {any} */ step) => p.ident("flowtab", "flow_kinetic_falls", { share }, true, step));
+    return Float64Array.from(made.flatMap(r => Array.from(r.falls)));
+  };
+
   /** table.stats | table.pca | table.kmd | table.compare | table.kinetic_class | table.trend @param {any} x @param {any} spec @param {any} inst */
   const run = async (x, spec, inst) => {
     const [fn, ports] = OPS[base(inst)], j = J().job(spec), p = await kit().getPool();
@@ -74,6 +82,7 @@
           const noise = await p.ident("proofs", "flow_row_noise", { kind: fn === "flow_kinetic_class" ? "kinetic_class" : "compare", params, name: tab.name, table: m.table, samples: m.samples || new Uint8Array(0), names: JSON.stringify(idx.map((/** @type {any} */ f) => f.name)), paths: idx.map((/** @type {any} */ f) => f.src.path) });
           if (noise) m.params = JSON.stringify({ ...JSON.parse(params), row_noise: noise });
         }
+        if (fn === "flow_kinetic_class") m.falls = await falls(x, j, p, m);
         text = await p.ident("flowtab", fn, m);
       } catch (e) { throw asError(e); }
       if (cols) { await p.fs.write(tpath, (await p.ident("flowtab", "flow_table_with_kin", { table: m.table, kin: (await p.ident("flowtab", "flow_kinetic_block", m, true)).bytes }, true)).bytes.slice()); keepTable(); }

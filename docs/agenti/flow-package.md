@@ -48,7 +48,10 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 - Checked on the 17 examples of version 2 in the repository of the format: every m/z, RT and abundance equal to a reader written apart.
 - `loss` is shown before saving (`--dry-run`, `report` of the route). Each item: `code` (stable), `count`, `kept` (true = in `import.json`, no column for it in the table; false = lost), `names` (the columns not read, the files not used).
 - Raw files have no SHA-256 in these tables: the traces do not open.
-- Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Page: `flow-button-import.js`, below. mzLab does not write the SME yet.
+- Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`), `lipids` or `lipids.csv` (the body also holds the member `lipids/standards.csv`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Page: `flow-button-import.js`, below. mzLab does not write the SME yet.
+- **Lipid amounts by class** (`import/lipid_amounts.rs`, `lipid_standards.rs`; #8895, first part): `lipid-amounts/1` from the table and a CSV of internal standards. CLI `quant lipids`, op `lipids`, page `flow-button-lipids.js` (shown when the report has the loss `lipid_evidence`). For people: `docs/users/lipid-amounts.md`.
+  The key is `shorthand` (`lipid_structure.rs`); a feature is counted once whatever its number of names. `result` is `absolute` only with a standard of the class in a convertible unit.
+  Tests: `tests/lipid_amounts.rs` (invented mixture), `tests/test_flow_import_wasm.py` (site = CLI). Missing: isotope overlap (#8894), uncertainty and calibration per batch (#8890), a real sample.
 
 ## In the page
 `flow/lazy/flow-button-package.js`, on demand; the work is in `worker-flow-package.js`. The app shows the same page with the same `.wasm`.

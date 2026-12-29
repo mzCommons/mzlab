@@ -9,6 +9,7 @@ from urllib.parse import quote
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import waters_sintetico
+from dia_fixture import make_dia
 
 D = Path(tempfile.mkdtemp(prefix="mobility_"))
 CV = '<cvParam cvRef="MS" accession="{}" name="{}" value="{}"/>'
@@ -95,7 +96,7 @@ def calibrated(page, key, get):
     page.click(".im-pop [data-f=no]")
 
 
-def ms2_band(page, key, file):
+def ms2_band(page, key, file, get):
     """Open the MS2 map from the toolbar, then select a band on the fragment ramp."""
     sp = "E.panels.find(q => q.type === 'spec')"
     page.evaluate(f"""async k => {{
@@ -107,7 +108,10 @@ def ms2_band(page, key, file):
     page.click("#pbar [data-a=imob]:not([aria-disabled=true])")
     page.wait_for_function(f"{sp}._ims?.map?.level === 2")
     args = ["--ms-level", "2", "--polarity", "+", "--rt", "0,0.02"]
-    expected = json.loads(cli(*args, f=file))
+    query = f"api/mobility?k={key}&level=2&rt0=0&rt1=0.02"
+    status, text = page.evaluate(get, query)
+    assert status == 200 and text == cli(*args, f=file), (file.name, status)
+    expected = json.loads(text)
     assert page.evaluate(f"{sp}._ims.map.data") == expected["data"]
     lo, hi = expected["mob"][0], expected["mob"][len(expected["mob"]) // 2]
     page.fill(".im-pop [data-f=lo]", str(lo))
@@ -115,7 +119,10 @@ def ms2_band(page, key, file):
     page.press(".im-pop [data-f=hi]", "Tab")
     page.wait_for_function(f"v => {sp}._ims.low?.data?.mob1 === v", arg=hi)
     got = page.evaluate(f"{sp}._ims.low.data")
-    assert got["mz"] and got == json.loads(cli(*args, "--band", f"{lo},{hi}", "--mz-range", f"{expected['mz0']},{expected['mz1']}", f=file))
+    left, right = expected["mz0"], expected["mz1"]
+    status, text = page.evaluate(get, f"{query}&of=spectrum&mob0={lo}&mob1={hi}&mz0={left}&mz1={right}")
+    assert status == 200 and text == cli(*args, "--band", f"{lo},{hi}", "--mz-range", f"{left},{right}", f=file), (file.name, status)
+    assert got["mz"] and got == json.loads(text)
     page.click(".im-pop [data-f=no]")
 
 
@@ -238,11 +245,16 @@ try:
         written = hr.evaluate("""async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), out = [];
             for await (const [n, c] of d.entries()) if (n === 'conv') for await (const k of c.keys()) out.push(k); return out; }""")
         assert not written, f"an mzML was written to read the mobility: {written}"
+        # Keep the fixed windows and also exercise the desktop parity fixture.
+        shared = D / "desktop" / "ramp.d"
+        make_dia(shared)
+        subprocess.run([str(CLI), "file", "convert", str(shared), "--out", str(D)], check=True)
+        ramp = (D / "ramp.mzML").rename(D / "rampconverted.mzML")
         dia = dia_folder()
         subprocess.run([str(CLI), "file", "convert", str(dia), "--out", str(D)], check=True)
         converted = (D / "dia.mzML").rename(D / "converted.mzML")
-        for source in (dia, converted):
-            ms2_band(hr, as_the_cli(hr, source, (2,)), source)
+        for source in (dia, converted, shared, ramp):
+            ms2_band(hr, as_the_cli(hr, source, (2,)), source, get)
         print("OK  MS2 maps and band spectra from diaPASEF and its mzML agree with the CLI")
         hr.close()
         print("OK  a gz mzML, an mzPeak and a timsTOF folder have the map of mzlab-cli, and no mzML is written for it")

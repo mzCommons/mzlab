@@ -13,15 +13,49 @@ fn ids_and_keys_are_unique() {
     assert_eq!(set.len(), keys.len(), "a key is used twice");
 }
 
+/// The views have the order and the numbers of the buttons in the header.
 #[test]
-fn no_flow_entry() {
+fn the_views_are_one_two_three() {
+    let keys: Vec<_> = items()
+        .iter()
+        .filter(|i| ["view.data", "view.flow", "view.draw"].contains(&i.id))
+        .map(|i| (i.id, i.accel.unwrap_or("")))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            ("view.data", "CmdOrCtrl+1"),
+            ("view.flow", "CmdOrCtrl+2"),
+            ("view.draw", "CmdOrCtrl+3")
+        ]
+    );
+}
+
+/// `cmd.<id>` is a command of the page: the one list of the toolbar and Search has it, so the menu cannot drift from them.
+#[test]
+fn every_command_entry_is_a_command_of_the_page() {
+    // each file by its whole path: a folder here would make every web change run the Rust tests (tools/ci_inputs.py)
+    let js: String = [
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../mzlab/web/barra.js"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../mzlab/web/search-commands.js"
+        ),
+    ]
+    .iter()
+    .map(|f| std::fs::read_to_string(f).expect(f))
+    .collect();
+    let mut n = 0;
     for i in items() {
-        assert!(
-            !i.id.contains("flow") && !i.label.to_lowercase().contains("flow"),
-            "{}",
-            i.id
-        );
+        if let Some(id) = i.id.strip_prefix("cmd.") {
+            n += 1;
+            assert!(
+                js.contains(&format!("    {{ id: \"{id}\", ")),
+                "no command {id} in the page"
+            );
+        }
     }
+    assert!(n > 20, "{n}");
 }
 
 /// Every item the page must answer has its line in the shim, and the shim has no line that the menu never sends.
@@ -36,7 +70,7 @@ fn page_items_match_the_shim() {
         .collect();
     let page: HashSet<String> = items()
         .iter()
-        .filter(|i| i.run == Run::Page)
+        .filter(|i| i.run == Run::Page && !i.id.starts_with("cmd.")) // those run by their command
         .map(|i| i.id.to_string())
         .collect();
     assert_eq!(page, in_shim);
