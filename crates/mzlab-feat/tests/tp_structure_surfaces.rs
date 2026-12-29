@@ -113,14 +113,17 @@ fn file(sites: &[String]) -> Vec<u8> {
     out
 }
 
-/// The invented cases, one per kind of answer the engine gives: (name, site text, confidence, atoms of the overlay, `uncertainty` of the drawing).
-fn cases() -> Vec<(
+/// One case: (name, site text, confidence, atoms of the overlay, `uncertainty` of the drawing).
+type Case = (
     &'static str,
     String,
     &'static str,
     Option<Vec<usize>>,
     &'static str,
-)> {
+);
+
+/// The invented cases, one per kind of answer the engine gives.
+fn cases() -> Vec<Case> {
     let none = Facts { scans: 0, ..FACTS };
     let (p1, p3) = (peaks(&[1]), peaks(&[3]));
     let mix = |k: usize| {
@@ -177,8 +180,8 @@ fn atoms_of(v: &Value) -> Vec<usize> {
     v.arr().iter().map(|a| a.f64().unwrap() as usize).collect()
 }
 
-#[test]
-fn every_route_keeps_the_alternatives_and_says_a_position_only_when_declared() {
+/// The cases and what each route writes for them: the rows of `tp-evidence/1` and the drawings of `redraw`.
+fn trip() -> (Vec<Case>, Value, Value) {
     let mut all = cases();
     all.push((
         "two live classes",
@@ -189,9 +192,17 @@ fn every_route_keeps_the_alternatives_and_says_a_position_only_when_declared() {
     ));
     let texts: Vec<String> = all.iter().map(|c| c.1.clone()).collect();
     let evidence = evidence_json(&file(&texts)).unwrap();
-    let evidence = parse(evidence.as_bytes()).unwrap();
     let drawings = render_text(sites_doc(&texts).as_bytes(), PHENOL.as_bytes()).unwrap();
-    let drawings = parse(drawings.as_bytes()).unwrap();
+    (
+        all,
+        parse(evidence.as_bytes()).unwrap(),
+        parse(drawings.as_bytes()).unwrap(),
+    )
+}
+
+#[test]
+fn every_route_keeps_the_alternatives_and_says_a_position_only_when_declared() {
+    let (all, evidence, drawings) = trip();
     let (rows, pictures) = (
         evidence.get("rows").unwrap().arr(),
         drawings.get("rows").unwrap().arr(),
@@ -231,7 +242,13 @@ fn every_route_keeps_the_alternatives_and_says_a_position_only_when_declared() {
             "{name}: drawing"
         );
     }
-    // the schema served by `mzlab-cli schema tp-evidence/1` names the keys of every row
+}
+
+#[test]
+fn a_row_has_the_keys_of_the_schema_and_keeps_its_excluded_classes_and_reasons() {
+    let (_, evidence, _) = trip();
+    let rows = evidence.get("rows").unwrap().arr();
+    // the schema of `tp-evidence/1` names the keys of every row
     let schema =
         parse(include_bytes!("../../../docs/schemi/tp-evidence-1.json").as_slice()).unwrap();
     let required: Vec<&str> = schema
