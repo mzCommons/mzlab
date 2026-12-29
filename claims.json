@@ -86,6 +86,20 @@
     ],
     "seen": 1798586898
   },
+  "FLOW-COPY-WASM": {
+    "branch": "claude/project-thread-sbf0ia",
+    "created": 1798587036,
+    "expires": 1798601436,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/letter_times.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/flowplan.toml",
+      "tools/moduli/table.toml"
+    ],
+    "seen": 1798587036
+  },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
     "checkout": "6cb247620bf1443daccec50d4cdd27e4",
