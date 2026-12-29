@@ -35,6 +35,7 @@ fn samples_of(cs: &[samples::Sample]) -> Vec<Sample> {
             condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            blank_kind: None,
         })
         .collect()
 }
