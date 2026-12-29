@@ -108,21 +108,6 @@
     ],
     "seen": 1798585993
   },
-  "FLOW-RUN-TAIL-2": {
-    "branch": "claude/flow-run-tail-2",
-    "checkout": "ea79e70a976944a78f283a39771d7b00",
-    "created": 1798585847,
-    "expires": 1798600247,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-core/src/flow/run_report_tests.rs",
-      "docs/agenti/measurements-rust.md",
-      "flow/lazy/flow-web-prov.js",
-      "tests/test_flow_record_steps.py"
-    ],
-    "seen": 1798585847
-  },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
     "checkout": "6cb247620bf1443daccec50d4cdd27e4",
