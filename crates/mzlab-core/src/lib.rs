@@ -384,6 +384,7 @@ pub mod similarity;
 pub mod ratio;
 pub mod pca;
 pub mod flowpreview;
+pub mod flowpreview_plan;
 pub mod qaqc;
 #[cfg(feature = "ms2annot")]
 pub mod glycan;

@@ -45,22 +45,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     }
 }
 
-fn answer(p: &Parsed) -> Result<Outcome, Outcome> {
+/// The query of the question from the kind, the number of files and the flags; a usage error when they do not fit.
+fn question(p: &Parsed, kind: &str, files: &[PathBuf]) -> Result<String, Outcome> {
     let usage = |e: String| Outcome::fail(&e);
-    let failed = |e: mzlab_core::error::Error| crate::sample_select::fail(&e);
-    let Some((kind, files)) = p.pos.split_first() else {
-        return Err(usage(
-            "flow preview needs a kind and files (see --help)".into(),
-        ));
-    };
-    if !KINDS.contains(&kind.as_str()) {
-        return Err(usage(format!(
-            "unknown kind {kind}; it is one of {}",
-            KINDS.join(", ")
-        )));
-    }
-    let files: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
-    let count = match kind.as_str() {
+    let count = match kind {
         "changes" => files.len() == 2,
         "group" => files.len() >= 3,
         _ => !files.is_empty(),
@@ -68,7 +56,7 @@ fn answer(p: &Parsed) -> Result<Outcome, Outcome> {
     if !count {
         return Err(usage(format!(
             "flow preview {kind} needs {} (see --help)",
-            match kind.as_str() {
+            match kind {
                 "changes" => "two files",
                 "group" => "three or more files",
                 _ => "a file",
@@ -101,6 +89,25 @@ fn answer(p: &Parsed) -> Result<Outcome, Outcome> {
     if kind == "parent" && p.get("--mz").is_none() {
         return Err(usage("flow preview parent needs --mz M".into()));
     }
+    Ok(query)
+}
+
+fn answer(p: &Parsed) -> Result<Outcome, Outcome> {
+    let usage = |e: String| Outcome::fail(&e);
+    let failed = |e: mzlab_core::error::Error| crate::sample_select::fail(&e);
+    let Some((kind, files)) = p.pos.split_first() else {
+        return Err(usage(
+            "flow preview needs a kind and files (see --help)".into(),
+        ));
+    };
+    if !KINDS.contains(&kind.as_str()) {
+        return Err(usage(format!(
+            "unknown kind {kind}; it is one of {}",
+            KINDS.join(", ")
+        )));
+    }
+    let files: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
+    let query = question(p, kind, &files)?;
     if let Some(e) = missing(&files) {
         return Err(failed(e));
     }

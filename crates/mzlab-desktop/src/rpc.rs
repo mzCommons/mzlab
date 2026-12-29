@@ -330,12 +330,7 @@ impl State {
                     Some(Err(e)) => return text(format!("E{e}")),
                     Some(Ok(pl)) => pl,
                 };
-                let mut get = |k: u32| -> Result<Option<Tr>> {
-                    match eng.idx.get_mut(&k) {
-                        None => Ok(None),
-                        Some(r) => pl.fetch(k, r),
-                    }
-                };
+                let mut get = |k: u32| -> Result<Option<Tr>> { eng.idx.get_mut(&k).map_or(Ok(None), |r| pl.fetch(k, r)) };
                 let Some(reference) = get(pl.o.reference)? else { return text("") };
                 let mut files = Vec::new();
                 for &k in &pl.ks {
