@@ -37,6 +37,7 @@
   },
   "FLOW-INJECTION-ORDER": {
     "branch": "claude/injection-order-9232",
+    "checkout": "6bb041c0b5774f25985c71e68884e311",
     "created": 1798514963,
     "expires": 1798529363,
     "lease": 14400,
