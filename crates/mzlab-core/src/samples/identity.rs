@@ -44,10 +44,52 @@ pub fn resolve_samples(keys: &[Sample], targets: &[Sample]) -> Result<Vec<usize>
     Ok(result)
 }
 
+/// The browser and native routes take two samples/1 documents in display
+/// order. Return zero-based target indices in key order, never injection order.
+pub(super) fn route(input: &str) -> Result<String> {
+    let v = crate::json::parse(input.as_bytes())?;
+    let read = |name: &str| {
+        let doc = v.get(name).ok_or_else(bad)?;
+        if !matches!(doc.get("samples"), Some(crate::json::Value::Arr(_))) {
+            return Err(bad());
+        }
+        super::from_value(doc)
+    };
+    let indices = resolve_samples(&read("keys")?, &read("targets")?)?;
+    Ok(format!(
+        "[{}]",
+        indices
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::samples::{from_json, to_json};
+
+    #[test]
+    fn browser_route_keeps_request_order_and_rejects_bad_documents() {
+        let a = Sample::new("first", "aa", 1);
+        let b = Sample::new("second", "bb", 2);
+        let targets = to_json(&[a.clone(), b.clone()]);
+        let keys = to_json(&[b.clone()]);
+        let run = |keys: &str| {
+            super::super::route_all(
+                "resolve_samples",
+                &format!(r#"{{"keys":{keys},"targets":{targets}}}"#),
+            )
+        };
+        assert_eq!(run(&keys).unwrap(), "[1]");
+        let mut first = a;
+        first.order = 3;
+        assert_eq!(run(&to_json(&[b.clone(), first])).unwrap(), "[1,0]");
+        assert!(run(&to_json(&[b.clone(), b])).is_err());
+        assert!(run(r#"{"schema":"samples/1","samples":false}"#).is_err());
+    }
 
     #[test]
     fn study_keys_survive_reordering_and_renaming() {

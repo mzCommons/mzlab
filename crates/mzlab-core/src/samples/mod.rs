@@ -285,6 +285,7 @@ fn number_replicates_pairwise(cs: &mut [Sample]) {
 /// (a `samples/1`) or `relink` (`{"samples","file":[{"path","sha256"}]}`); JSON in, JSON out. The desktop app serves all of them; the `table` .wasm links only `route_finder`.
 pub fn route(op: &str, input: &str) -> Result<String> {
     match op {
+        "resolve_samples" => identity::route(input),
         "propose_explained" => {
             let files = files_of(input)?;
             Ok(proposals_json(&propose_explained(&files)))
