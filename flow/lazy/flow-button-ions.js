@@ -28,9 +28,9 @@
     if (!read) return null;
     const count = (/** @type {string} */ k) => e.ions.filter((/** @type {any} */ i) => i.outcome === k).length;
     const whole = document.createElement("details"), head = document.createElement("summary"), say = document.createElement("p"), table = document.createElement("table");
-    whole.className = "tp-ions";
+    whole.className = "tp-ions flow-conditions";
     head.textContent = t("title", { kept: count("retained"), shifted: count("shifted"), lost: count("unobserved") });
-    say.className = "tp-ions-status";
+    say.className = "tp-said tp-ions-status";
     say.textContent = read.line;
     table.className = "tp-peaks";
     const top = table.createTHead().insertRow();

@@ -126,9 +126,6 @@
 .flow-one .tp-peaks tbody tr:not(.tp-group){cursor:pointer}
 #flow-review .flow-one .tp-peaks button{min-height:26px;padding:0 .3rem;border-color:transparent;background:none;font-variant-numeric:tabular-nums}
 #flow-review .flow-one .tp-peaks button[aria-pressed=true]{border-color:var(--accent);box-shadow:none}
-.flow-one .tp-ions{margin-top:.5rem}
-.flow-one .tp-ions summary{width:fit-content;color:var(--muted);font-weight:400;white-space:normal}
-.flow-one .tp-ions .tp-ions-status{margin:.2rem 0 .4rem;color:var(--muted);font-size:.8125rem}
 .flow-one .tp-key{display:inline-block;box-sizing:border-box;width:10px;height:10px;margin-inline-end:6px;vertical-align:-1px;border-radius:50%;background:var(--accent)}
 .flow-one .tp-key.fits{border-radius:2px;width:3px;margin-inline:3px 10px}
 .flow-one .tp-key.against{border-radius:0;background:linear-gradient(45deg,transparent 42%,var(--flow-moved) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--flow-moved) 42% 58%,transparent 58%)}
