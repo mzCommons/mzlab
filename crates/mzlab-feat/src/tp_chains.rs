@@ -180,10 +180,10 @@ fn targets_of(union: &[u8]) -> Result<Vec<(f64, String)>> {
     for t in list(&v, "targets") {
         let id = text(&t, "id").ok_or_else(|| input("union"))?;
         for m in list(&t, "members") {
-            if text(&m, "series").as_deref() == Some(first.as_str()) {
-                if let Some(mz) = m.get("mz").and_then(Value::f64) {
-                    out.push((mz, id.clone()));
-                }
+            if text(&m, "series").as_deref() == Some(first.as_str())
+                && let Some(mz) = m.get("mz").and_then(Value::f64)
+            {
+                out.push((mz, id.clone()));
             }
         }
     }
