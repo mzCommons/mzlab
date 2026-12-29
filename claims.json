@@ -1,6 +1,7 @@
 {
   "APP-MAC-MENU-FULL": {
     "branch": "claude/project-thread-79lmmz",
+    "checkout": "c7a1fe80dc064350ad4adbe2860baa29",
     "created": 1798505401,
     "expires": 1798512601,
     "lease": 7200,
