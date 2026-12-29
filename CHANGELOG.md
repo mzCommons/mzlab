@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
 - **Where a run sits in a sequence**: with a Thermo sequence (.sld) loaded with the runs, the Method window shows the row of the run, the blank and the standard injected before and after it, and any injection volume or instrument method the sequence planned differently. The CLI does the same with `file method FILE --sequence X.sld`.
 - **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
 - **Calibration says when a signal is doubtful**: a highest standard that reads low on the line of the others (a saturated detector), a blank over 20% of the lowest standard, and amounts whose ion ratio is outside ±40%. Each has a message and a row in the log; no amount is changed or hidden (#8890).

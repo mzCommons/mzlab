@@ -111,7 +111,7 @@ try:
             assert pg.evaluate("window.__UP") == [], "a sequence is no data file"
             pg.context.close()
             pg = window(); uploads(pg); drop(pg, sequence.name, data.name)
-            pg.wait_for_function("window.__UP.length > 0 && !document.getElementById('seqtab').hidden")
+            pg.wait_for_function("window.__UP.length > 0 && window.SEQUENCES.held.size > 0")
             assert pg.evaluate("window.__UP") == [data.name] and pg.locator("#bigdlg[open]").count() == 0, "with a run the sequence opens no window"
             pg.context.close()
         step("a sequence file opens the Sequence window only when it comes alone", sequences)

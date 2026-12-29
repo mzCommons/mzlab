@@ -66,11 +66,10 @@ const METODO_DOC = (() => {
   }
 
 
-  /** Where the run sits in a sequence loaded with the files (the Sequence window module, only when there is one). */
+  /** Where the run sits in a sequence loaded with the files (the module of the order column, only when there is one). */
   async function order(/** @type {any} */ f, /** @type {any} */ sample) {
-    const held = /** @type {any} */ (window).SEQUENCES?.held;
-    if (!held?.size) return "";
-    return loadScript("m:sequence-window.js").then(async () => (await /** @type {any} */ (window).SEQUENCE.runRows([...held.values()], f, sample)).map((/** @type {[string, string]} */ r) => rowOf(r[0], r[1])).join(""), () => "");
+    if (!(/** @type {any} */ (window).SEQUENCES?.held.size)) return "";
+    return loadScript("m:columns-order.js").then(async () => (await /** @type {any} */ (window).ORDER.runRows(f, sample)).map((/** @type {[string, string]} */ r) => rowOf(r[0], r[1])).join(""), () => "");
   }
 
   /** The section for the open item `f`. */
