@@ -440,16 +440,8 @@ async function drawSpec(p, snapped) {
       const [a0, a1] = spanOf(mz, x0, x1);
       for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || y[j] <= 0) continue; g.beginPath(); g.arc(X(m), Y(y[j]), r, 0, 6.2832); g.fill(); }
     } else if (lineOf(x)) {                                                     // profile: continuous line with a light fill under it
-      const [pm, py] = /** @type {number[][]} */ (profOf(x)); let on = false;
-      let curX = -999, minY = 0, maxY = 0, firstY = 0, lastY = 0, minFirst = true;
-      const flush = (/** @type {number} */ cx) => { if (curX === -999) return; if (!on) { g.moveTo(cx, firstY); on = true; } else g.lineTo(cx, firstY); if (minFirst) { g.lineTo(cx, minY); g.lineTo(cx, maxY); } else { g.lineTo(cx, maxY); g.lineTo(cx, minY); } g.lineTo(cx, lastY); };
-      const [a0, a1] = spanOf(pm, x0 - 0.5, x1 + 0.5);
-      for (let j = a0; j < a1; j++) { const m = pm[j]; if (m < x0 - 0.5 || m > x1 + 0.5) continue; const px = Math.round(X(m)), pvy = Y(py[j]);
-        if (px !== curX) { flush(curX); curX = px; minY = maxY = firstY = lastY = pvy; minFirst = true; }
-        else { if (pvy < minY) { minY = pvy; if (maxY === firstY) minFirst = true; } if (pvy > maxY) { maxY = pvy; if (minY === firstY) minFirst = false; } lastY = pvy; }
-      }
-      flush(curX);
-      g.stroke(); if (on) { g.save(); g.lineTo(X(Math.min(x1 + 0.5, pm[pm.length - 1])), Y(0)); g.lineTo(X(Math.max(x0 - 0.5, pm[0])), Y(0)); g.closePath(); g.globalAlpha = sty === "line" ? 0 : sty === "fill" ? 0.3 : 0.12; g.fillStyle = color; g.fill(); g.restore(); }
+      const [pm, py] = /** @type {number[][]} */ (profOf(x));
+      profileLine(g, pm, py, { X, Y, x0, x1, color, fill: sty === "line" ? 0 : sty === "fill" ? 0.3 : 0.12 });
       g.beginPath(); if (p.pv === "both" && window.PROFVIEW) PROFVIEW.sticks(g, x, X, Y, x0, x1, color);
     } else if (x.d.diff) {                                             // difference: orange up (higher in the sample), blue down (higher in the reference)
       [[1, ecss("--diff-pos")], [-1, ecss("--diff-neg")]].forEach(([sg, col]) => { g.strokeStyle = col; g.beginPath(); for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] * sg <= 0) continue; g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke(); });

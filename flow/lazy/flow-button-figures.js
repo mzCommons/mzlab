@@ -60,8 +60,9 @@
       svg.append(clip, mark);
     }
     svg.append(lines);
-    for (const t of all) { const drawn = line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour); drawn.append(el("title", {}, t.name)); lines.append(drawn); }
-    return svg;
+    for (const t of all) lines.append(line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour));
+    // the places, for what listens to the pointer (flow-button-scan.js)
+    return Object.assign(svg, { at: { X, Y, from, to, floor: h - BOTTOM, ceiling: GAP } });
   }
 
   /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
