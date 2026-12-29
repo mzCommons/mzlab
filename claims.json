@@ -109,6 +109,19 @@
     ],
     "seen": 1798504168
   },
+  "LIB-ASSET-NAMES": {
+    "branch": "claude/project-thread-64dks2",
+    "created": 1798504196,
+    "expires": 1798518596,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reference-library.md",
+      "tests/test_library.py",
+      "tools/library.py"
+    ],
+    "seen": 1798504196
+  },
   "TP-RULES-NITRATE": {
     "branch": "claude/project-thread-ed8g3b",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
