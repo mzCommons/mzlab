@@ -79,18 +79,6 @@
     ],
     "seen": 1798578242
   },
-  "MANUAL-FLOW-9410": {
-    "branch": "codex/manual-flow-9410",
-    "checkout": "4ef1ebcd24484a6898970f21bb468095",
-    "created": 1798580872,
-    "expires": 1798595272,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "docs/manual/guides/first-look.md"
-    ],
-    "seen": 1798580872
-  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-7feezn",
     "checkout": "b36d817249024b1690f6e77f50b72f90",
