@@ -38,6 +38,7 @@
   },
   "FLOW-CENTROID-COPY": {
     "branch": "claude/project-thread-863uh5",
+    "checkout": "6dc48b6561484961b3f72f8bf4fc51be",
     "created": 1798516162,
     "expires": 1798544962,
     "lease": 28800,
