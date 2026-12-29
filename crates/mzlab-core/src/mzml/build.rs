@@ -8,24 +8,22 @@ use crate::numarray::Num;
 use crate::spechead::{self, ArrayHead, Head, RtUnit, Stage, Term};
 
 /// The level of the spectra read so far, by id, newest last. A `spectrumRef` names a recent scan (the MS1 of its cycle), so the lookup walks back
-/// from the newest over at most `LOOKBACK` of them; one further back falls to the last listed precursor. A list, not a hash map: a few KB less in
-/// every `.wasm` that reads mzML.
+/// from the newest over at most `LOOKBACK` of them; one further back falls to the last listed precursor. Kept bounded so large files do not retain
+/// every spectrum id.
 #[derive(Default)]
-pub(super) struct Levels(Vec<(String, u8)>);
+pub(super) struct Levels(std::collections::VecDeque<(String, u8)>);
 
 const LOOKBACK: usize = 4096;
 
 impl Levels {
     pub(super) fn push(&mut self, id: String, level: u8) {
-        self.0.push((id, level));
+        if self.0.len() == LOOKBACK {
+            self.0.pop_front();
+        }
+        self.0.push_back((id, level));
     }
     fn get(&self, id: &str) -> Option<u8> {
-        self.0
-            .iter()
-            .rev()
-            .take(LOOKBACK)
-            .find(|(k, _)| k == id)
-            .map(|&(_, l)| l)
+        self.0.iter().rev().find(|(k, _)| k == id).map(|&(_, l)| l)
     }
 }
 

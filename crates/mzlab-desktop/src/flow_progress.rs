@@ -69,6 +69,8 @@ impl State {
                         ..Reports::default()
                     };
                 }
+                // what each report misses, without running one
+                Some(Some("ready")) => return text(mzlab_feat::flow_reports::run(body)?),
                 Some(Some("map")) => return text(mzlab_feat::flow_reports::emerging_map(body)?),
                 _ => return Err(invalid()),
             }
