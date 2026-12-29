@@ -232,12 +232,24 @@ def check_molecule(pg, modal):
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
     assert pg.evaluate("window.asked.tp.confirmed")
-    for label, profile in [("Metabolism, phase I and II", "metabolism_I_II"),
-                           ("Photolysis with nitrate or nitrite", "nitrate_photolysis"),
-                           ("Chlorination (possible bromide)", "chlorination"), ("Ozonation", "ozonation")]:
+    # Two choices: degradation (the default), with what the water held added to it, and metabolism, on its own.
+    water = modal.locator(".flow-water")
+    for label, profile in [("Nitrate or nitrite", "photocatalysis+nitrate_photolysis"),
+                           ("Chlorine or bromide", "photocatalysis+nitrate_photolysis+chlorination"),
+                           ("Ozone", "photocatalysis+nitrate_photolysis+chlorination+ozonation")]:
         modal.get_by_label(label).check()
         pg.wait_for_function("p => window.asked.tp.profile === p", arg=profile)
-    modal.get_by_label("Photocatalysis (default)").check()
+    modal.get_by_label("Nitrate or nitrite").uncheck()
+    pg.wait_for_function("p => window.asked.tp.profile === p", arg="photocatalysis+chlorination+ozonation")
+    modal.get_by_label("Metabolism", exact=True).check()
+    pg.wait_for_function("p => window.asked.tp.profile === p", arg="metabolism_I_II")
+    expect(water.get_by_label("Ozone")).to_be_disabled()
+    assert water.get_attribute("title") == "Only for a degradation."
+    modal.get_by_label("Degradation (default)").check()
+    expect(water.get_by_label("Ozone")).to_be_enabled()
+    pg.wait_for_function("p => window.asked.tp.profile === p", arg="photocatalysis+chlorination+ozonation")
+    modal.get_by_label("Chlorine or bromide").uncheck()
+    modal.get_by_label("Ozone").uncheck()
     pg.wait_for_function("!('profile' in window.asked.tp)")
     modal.get_by_text("Reset", exact=True).click()
     expect(field).to_have_value("")
