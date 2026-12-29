@@ -133,5 +133,21 @@
       "tools/site_packs.py"
     ],
     "seen": 1798552972
+  },
+  "UI-ROW-REMOVE": {
+    "branch": "claude/project-thread-d1ng6a",
+    "created": 1798553736,
+    "expires": 1798568136,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "mzlab/web/upload-rows.js",
+      "tests_e2e/e2e_remove_while_loading.py"
+    ],
+    "seen": 1798553736
   }
 }
