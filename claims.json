@@ -13,6 +13,7 @@
   },
   "FEAT-WASM-SIZE": {
     "branch": "claude/project-thread-qkkzgf",
+    "checkout": "b5754e15822f4457a357cec880d6b890",
     "created": 1798536019,
     "expires": 1798564819,
     "lease": 28800,
