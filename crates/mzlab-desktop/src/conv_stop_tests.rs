@@ -83,5 +83,5 @@ fn removing_a_file_or_clearing_everything_empties_the_queue() {
     rpc("lr_clear", serde_json::json!({}));
     assert_eq!(st.queue.pending(), 0);
     drop(busy);
-    assert_eq!(st.busy_jobs().total(), 0); // a quit asks nothing
+    assert_eq!(st.busy_jobs().convert, 0); // a quit asks nothing of them; the other counts are shared by the tests
 }
