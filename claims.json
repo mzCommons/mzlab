@@ -1,6 +1,7 @@
 {
   "FLOW-9413": {
     "branch": "codex/flow-native-parity-9413",
+    "checkout": "6fda65de37cf43f7b8bf923591f771b1",
     "created": 1798526130,
     "expires": 1798540530,
     "lease": 14400,
