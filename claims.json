@@ -311,6 +311,7 @@
   },
   "PRO-TARGET-PANEL": {
     "branch": "claude/peptide-panel-cli",
+    "checkout": "0b873ddcce2c417e9cf562cf2dc930b0",
     "created": 1798504761,
     "expires": 1798511961,
     "lease": 7200,
