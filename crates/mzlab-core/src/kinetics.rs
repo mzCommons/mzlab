@@ -8,6 +8,7 @@ use crate::rng::Pcg64;
 use crate::stats::{kendall_tau, perm_pvalue, psum, theil_sen, wspearman, Stat};
 use crate::tracestat::{argmin, geomspace, percentile};
 
+pub mod probe;
 pub mod tmax;
 
 fn sum_sq(a: impl Iterator<Item = f64>) -> f64 {

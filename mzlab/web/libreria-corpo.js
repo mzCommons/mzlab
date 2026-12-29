@@ -381,8 +381,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       A.set(m.total ? (part.slice(0, k).reduce((a, x) => a + x.size, 0) + got * p.size) / sum : null,
         m.phase ? I18N.t(m.phase === "unpack" ? "lib.avail.unpack" : "lib.avail.index") : I18N.t(m.waiting ? "lib.avail.wait" : "lib.avail.progress", { mb: mb(m.bytes), total: mb(m.total) }));
     };
-    let off = null; const fails = []; let done = 0;
-    try {
+    let off = /** @type {any} */ (null); const fails = []; let done = 0;
+    try { await (await prendi()).turn(async () => {      // after a download of the assistant that is going: the engine has one «cancel» for all
       const bus = window.__TAURI__ && window.__TAURI__.event;      // beside `core`, not inside it
       if (bus) off = await bus.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
       if (ids.length) {
@@ -393,7 +393,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         try { await nativeJson("lib_download_external", { id }); done++; const e = avail.cat.external.find((/** @type {Bag} */ x) => x.id === id); await refresh(); await indexOne(`${e.id}.${e.format}`); }
         catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(`${name(id)}: ${e.message}`); }
       }
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(e.message); }
+    }); } catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(e.message); }
     finally { if (off) off(); lockRows(false); busy = false; cn.hidden = true; }
     fails.forEach(f => A.fail("", f)); for (let i = 0; i < done; i++) A.ok();
     A.end(done ? { head: I18N.t("lib.avail.done", { n: done }) } : undefined);
@@ -499,5 +499,10 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   }
   // the notice for a file whose polarity has no package yet (libreria-pick.js)
   const nudge = () => import("./libreria-pick.js").then(m => m.nudge(call, open));
-  return { open, addFiles, call, searchFrom, scansOf, engine, ensureCss, nudge };
+  // the packages without the window (libreria-prendi.js): the assistant lists and downloads them
+  const prendi = () => import("./libreria-prendi.js");
+  const offer = async () => (await prendi()).offer({ call, T: T() });
+  const counts = async () => (await import("./libreria-pick.js")).countsOf();
+  const take = async (/** @type {string[]} */ ids, /** @type {Bag} */ o) => (await prendi()).take(ids, { ...o, call, T: T() });
+  return { open, addFiles, call, searchFrom, scansOf, engine, ensureCss, nudge, offer, take, counts };
 };

@@ -33,7 +33,7 @@
 @media (max-width:900px){.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.flx .flx-llm,.flx .flx-llm *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 `;
-  const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan"]);
+  const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan", "library_use"]);
   const DEMO = "mzlab-demo";
   /** the ends of a demo turn after which the proxy is not usable (spent, off, closed, unreachable): one notice, then rules only, no retry */
   const UNAVAILABLE = new Set(["err.llm.proxy.off", "err.llm.proxy.budget", "err.llm.proxy.closed", "err.llm.proxy.origin", "err.llm.proxy.region", "err.llm.limit.spend", "err.llm.network"]);
@@ -42,6 +42,7 @@
   const WORDS = {
     flow_add_step: a => `Add the step ${String(a.step).split("@")[0]} to the plan`, flow_remove_step: a => `Remove ${a.instance} from the plan`, flow_run: () => "Run the plan",
     flow_set_param: a => `Set ${a.name} of ${a.instance} to ${JSON.stringify(a.value)}`, ui_run: a => F.llmCommandName(a.id, a.panel), ui_show: () => "Show a part of the data",
+    library_download: () => "Download spectral libraries", library_use: a => `Search the installed libraries in ${a.instance}`,
   };
   const words = (/** @type {string} */ name, /** @type {any} */ a) => (WORDS[name] ? WORDS[name](a || {}).slice(0, 200) : name.replace(/_/g, " "));
 
@@ -196,20 +197,20 @@
         st.money();
       },
       // the name a user gave to a file in the list may be on screen (the title of a panel) without its file name
-      names: async () => { const n = await F.llmFacts.names(st.S), own = typeof E === "undefined" ? [] : E.files.map((/** @type {any} */ f) => String(f.label || "")).filter(Boolean); return { ...n, inputs: [...n.inputs, ...own, ...(st.results ? st.results.names() : [])] }; },
+      names: async () => { const n = await F.llmFacts.names(st.S), own = typeof E === "undefined" ? [] : E.files.map((/** @type {any} */ f) => String(f.label || "")).filter(Boolean); return { ...n, inputs: [...n.inputs, ...own, ...(st.results ? st.results.names() : []), ...F.llmLibraryNames] }; },
       readerInput: (/** @type {string} */ role) => (F.llmFacts ? F.llmFacts.readerInput(st.S, role, st.agent.hideNames) : null),
       readerStage: (/** @type {string} */ role, /** @type {string} */ stage) => { host.cur = null; if (stage === "queued") rd.queued(role); else rd.stage(role, stage); },
       reader: (/** @type {any} */ info) => { host.cur = null; rd.verdict(info); },
       call: async (/** @type {string} */ _id, /** @type {string} */ name, /** @type {any} */ args) => {
         host.cur = null;
         if (EDITS.has(name) && name !== "flow_propose_plan" && st.level === "L2" && ++st.edits > st.l2max) return { ok: false, content: { error_key: "err.llm.limit.edits", params: { max: st.l2max } } };
-        if (!/^(flow_(list|describe|get|check|status|read)|ui_(state|commands)|data_|table_)/.test(name)) ui.away.say("Assistant: " + words(name, args));
+        if (!/^(flow_(list|describe|get|check|status|read)|ui_(state|commands)|data_|table_|library_list)/.test(name)) ui.away.say("Assistant: " + words(name, args));
         const r = await st.tools.call(name, args);
         if (name === "flow_propose_plan" && !r.ok && r.content && r.content.problems) {
           kit.put(el("div", { class: "flx-llm-card bad", role: "group", "aria-label": "The proposed plan has problems" }, el("strong", { text: "The proposed plan has problems and cannot be applied" }),
             el("ul", {}, ...r.content.problems.map((/** @type {any} */ p) => el("li", { text: F.message({ key: p.error_key, params: p.params, instance: p.instance }) })))));
         }
-        if (!r.ok && !(r.content && r.content.problems)) kit.say(`${name} failed: ${F.message({ key: r.content && r.content.error_key, params: r.content && r.content.params }) || r.content && r.content.error_key} ${JSON.stringify(r.content && r.content.params || {})}`, "err");
+        if (!r.ok && !(r.content && (r.content.problems || r.content.shown))) kit.say(`${name} failed: ${F.message({ key: r.content && r.content.error_key, params: r.content && r.content.params }) || r.content && r.content.error_key} ${JSON.stringify(r.content && r.content.params || {})}`, "err");
         return r;
       },
       ask: async (/** @type {string} */ _id, /** @type {string} */ summary, /** @type {string} */ name, /** @type {any} */ args) => {
@@ -313,7 +314,7 @@
     };
     const results = st.results = F.llmResults.make({ S, runs, csv, put, peaks: () => agree("peaks"), rows: async () => settings.provider !== DEMO || agree("rows") });
     F.tabcheckSource = results.source;
-    st.tools = F.llmTools({ S, runs, select: ctx.select, propose: F.llmInFront(propose), edited, did, confirm: F.llmMay(card), stopped: () => !!(st.agent && st.agent.stopped), askUser: F.llmInFront(kit.questions), results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
+    st.tools = F.llmTools({ S, runs, put, select: ctx.select, propose: F.llmInFront(propose), edited, did, confirm: F.llmMay(card), stopped: () => !!(st.agent && st.agent.stopped), askUser: F.llmInFront(kit.questions), results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);
 
     const { unavailable, onSpend } = demoKit({ panel, input, send, chips, spend }, kit, st, mod.DEMO_WORDS);

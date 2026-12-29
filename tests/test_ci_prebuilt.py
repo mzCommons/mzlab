@@ -85,6 +85,31 @@ def test_a_listed_build_is_installed_and_an_unlisted_one_is_recorded(prebuilt, t
     assert (tmp_path / "misses.txt").read_text().split() == ["host|mzlab-cli|||"]
 
 
+def test_prebuilt_cli_survives_a_stale_cargo_family_mirror(prebuilt, tmp_path, monkeypatch):
+    """Another worker can mirror its cached CLI between choosing a path and executing it."""
+    monkeypatch.setattr(cu, "_cli_copy", None)
+    d = tmp_path / "pre"
+    key = "host|mzlab-cli|||"
+    artifact = d / cp.stored(key)
+    artifact.parent.mkdir(parents=True)
+    artifact.write_bytes(b"current")
+    (d / "manifest-native.json").write_text(json.dumps({key: cp.stored(key)}))
+
+    argv = cu.cli_argv("flow", "report", "--facts")
+    assert argv[1:] == ["flow", "report", "--facts"]
+    binary = cu.cli_bin()
+    shared = prebuilt / "target/release/mzlab-cli"
+    shared.parent.mkdir(parents=True, exist_ok=True)
+    stale = tmp_path / "cached-cli"
+    stale.write_bytes(b"stale")
+    stale.replace(shared)
+
+    assert Path(argv[0]).read_bytes() == b"current"
+    assert binary.read_bytes() == b"current"
+    assert Path(cu.cli_argv("table", "diff")[0]).read_bytes() == b"current"
+    assert cu.cli_bin().read_bytes() == b"current"
+
+
 def test_without_the_variable_nothing_is_installed(prebuilt, monkeypatch):
     monkeypatch.delenv("MZLAB_PREBUILT")
     assert not cu.installed("--target", W, "-p", "mzlab-wasm")

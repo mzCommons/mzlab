@@ -120,7 +120,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
        mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
-       mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scan list
+       mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]   scan list
        mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   FIA injections
        mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean ions
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   scan header
@@ -143,7 +143,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
-       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
        mzlab-cli msn figure GRAPH.json ...   graph figure
@@ -342,7 +342,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
        mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
-       mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scan list
+       mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]   scan list
        mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   FIA injections
        mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean ions
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   scan header
@@ -365,7 +365,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
-       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
        mzlab-cli msn figure GRAPH.json ...   graph figure
@@ -564,7 +564,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
        mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
-       mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scan list
+       mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]   scan list
        mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   FIA injections
        mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean ions
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   scan header
@@ -587,7 +587,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
-       mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
        mzlab-cli msn figure GRAPH.json ...   graph figure
@@ -826,8 +826,8 @@ exit 0
 --- stdout
 mzlab-cli msn graph: the fragmentation graph (msn-graph/1) of an MSn infusion (mzML or a vendor file such as a Thermo .raw).
 
-usage: mzlab-cli msn graph FILE.mzML [--formula ION] [options] [--out PATH]
-       mzlab-cli msn graph FILE.mzML [--formula ION] --summary [--truth TRUTH.json]
+usage: mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [options] [--out PATH]
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] --summary [--truth TRUTH.json]
        mzlab-cli msn compare A.json B.json [--out PATH]
        mzlab-cli msn complete IN.json [--out PATH]
        mzlab-cli msn figure IN.json [--figure svg,html,png] [--view tree|radial] [--out STEM]
@@ -853,6 +853,8 @@ usage: mzlab-cli msn graph FILE.mzML [--formula ION] [options] [--out PATH]
   --ppm-formula N      window of the sub-formulas, ppm (10) (param ppm_formula)
   --low-mz N           below this m/z the window may widen (150) (param low_mz)
   --wide-ppm N         the wider window, ppm (20), for a candidate with --min-evidence evidences (1) (params wide_ppm, min_evidence)
+  --precursor-tol T    group precursor paths by nom (default), a positive tolerance in Da or a value ending in ppm
+  --merge-energies     group scans across collision energies (default: separate)
   --activation A       only the spectra of this activation (cid, hcd, ...) (param activation)
   --isotopes           keep the M+1 peaks as nodes (param isotopes)
   --pick MZ=ION        the formula chosen for the node at MZ (repeatable) (param pick)

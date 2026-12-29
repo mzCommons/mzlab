@@ -65,6 +65,7 @@ CALLS = {      # one call or more of every tool of the catalog (checked below)
     "flow_set_param": [], "flow_remove_step": [], "flow_run": [{}], "flow_status": [{}], "flow_read_result": [], "data_summary": [{}], "data_inspect": [{"files": ["f1", "f3"]}],
     "params_propose": [{"steps": ["features.detect@3"]}], "table_check": [{}], "table_rows": [{}], "table_ms2": [{"id": 1}], "table_row": [{"id": 1}], "table_xic": [{"id": 1}], "series_qc": [{}], "methods_text": [{}, {"text": "The files were read with mzLab."}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
     "code_export": [{"language": "python", "goal": "f1"}], "ui_show": [{"show": "select_node", "args": {"instance": "INDEX"}}], "flow_check": [], "flow_propose_plan": [],
+    "library_list": [{}], "library_download": [{}], "library_use": [],
     "ui_state": [{}], "ui_commands": [{}], "ui_run": [{"id": "view.data"}, {"id": "view.flow"}]}
 
 def leaks(texts, typed="\0"):
@@ -114,6 +115,7 @@ try:
             calls = json.loads(json.dumps(CALLS).replace("INDEX", ids["index.mzidx"]))
             calls["flow_read_result"] = [{"instance": ids["index.mzidx"], "port": "index"}]
             calls["flow_set_param"] = [{"instance": ids["table.compare"], "step": "table.compare@1", "name": "blank", "value": "f2_stem"}]
+            calls["library_use"] = [{"instance": ids["table.compare"]}]
             calls["ask_user"] = [{"questions": [{"id": "q1", "text": "Is f1 a blank?", "options": ["yes", "no"]}]}]
             wrong = {"format": "mzflow/2", "program": {"name": "mzLab", "version": "1"}, "inputs": [{"name": "f1", "sha256": ""}], "steps": [{"id": "x", "step": "table.compare@1", "in": {"table": "file:f1"}, "params": {"ref": "f1"}}]}
             calls["flow_check"] = [{"plan": wrong}]; calls["flow_propose_plan"] = [{"plan": wrong}]

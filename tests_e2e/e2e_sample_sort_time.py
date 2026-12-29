@@ -1,5 +1,5 @@
 """Time sorts the sample view only. Original indices, groups and acquisition order survive."""
-# covers: mzlab/web/columns-samples.js, mzlab/web/shell.js
+# covers: mzlab/web/columns-samples.js, mzlab/web/shell.js, mzlab/web/groups-tab.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -109,6 +109,40 @@ try:
                     return rows.map(({f}) => f.name[0]).join("");
                   } finally { E.files = files; }
                 }""") == expected
+        # Missing times sort last within their own phase, including dark controls.
+        pg.evaluate("""() => {
+          ST.files.find(f => f.name === "C.mzML").role = "dark";
+          E.files.find(f => f.file === "C.mzML").role = "dark";
+          renderFiles();
+        }""")
+        saved = snapshot(pg)
+        for key, expected in (("Enter", "ECABDGF"), ("Space", "ECABDFG"), ("Enter", unsorted)):
+            button.press(key)
+            expect(button).to_be_focused()
+            assert order(pg) == list(expected), order(pg)
+            assert snapshot(pg) == saved
+        picker = pg.get_by_role("combobox", name="Filter by sample series")
+        expect(picker).to_be_visible()
+        visible = pg.locator("#flist tr[data-nm]:visible")
+        picker.focus()
+        picker.press("ArrowDown")
+        expect(picker).to_have_value("one")
+        expect(visible).to_have_count(3)
+        expect(pg.locator("#flist .tg-head:visible")).to_have_count(1)
+        button.press("Enter")
+        expect(button).to_be_focused()
+        expect(picker).to_have_value("one")
+        assert visible.evaluate_all("rows => rows.map(r => r.dataset.nm[0])") == list("ECA")
+        fold = pg.locator('#flist [data-fold="First"]')
+        fold.click()
+        expect(fold).to_be_visible()
+        picker.select_option("two")
+        expect(visible).to_have_count(2)
+        picker.select_option("")
+        expect(visible).to_have_count(2)
+        fold.click()
+        expect(visible).to_have_count(7)
+        assert snapshot(pg) == saved
         print("Time sorting preserves groups, ties, missing values, units and underlying order.")
 finally:
     r.close()

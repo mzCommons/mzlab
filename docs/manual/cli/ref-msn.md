@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 Fragment graph.
 
 ```
-mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
+mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]
 ```
 
 | Argument | Kind | Required |
@@ -20,6 +20,8 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
+| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
+| `--merge-energies` | bool | group scans across collision energies |
 | `--summary` | bool | numbers only |
 | `--out` | path | output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |

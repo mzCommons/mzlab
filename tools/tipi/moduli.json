@@ -153,6 +153,7 @@
     "../../mzlab/web/libreria-editor.js",
     "../../mzlab/web/libreria-msp.js",
     "../../mzlab/web/libreria-pick.js",
+    "../../mzlab/web/libreria-prendi.js",
     "../../mzlab/web/libreria-tip.js",
     "../../mzlab/web/libreria-zip.js",
     "../../mzlab/web/libreria-finestra-css.js",

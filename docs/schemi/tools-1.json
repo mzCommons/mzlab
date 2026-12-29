@@ -4827,6 +4827,44 @@
       }
     },
     {
+      "name":"library_list",
+      "class":"read",
+      "description":"Spectral libraries: the packages the program recommends for the MS2 of the open files, with size, licence and caution, the others, and those installed. no_ms2 = a library is of no use for these files.",
+      "input_schema":{"type":"object","additionalProperties":false,"properties":{},"required":[]}
+    },
+    {
+      "name":"library_download",
+      "class":"ui",
+      "description":"Download and install library packages. The user sees size, licence and progress and can stop it. Refused when the open files have no MS2.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "ids":{
+            "type":"array",
+            "maxItems":16,
+            "items":{"type":"string","description":"Id of a package."},
+            "description":"Ids of library_list; without it the recommended packages."
+          }
+        },
+        "required":[]
+      }
+    },
+    {
+      "name":"library_use",
+      "class":"edit",
+      "description":"Search the installed libraries of an ion mode in a step spectra.match or table.match of the plan.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "instance":{"type":"string","description":"Id of the step in the plan."},
+          "ion_mode":{"enum":["pos","neg"],"description":"Needed only when the files have both."}
+        },
+        "required":["instance"]
+      }
+    },
+    {
       "name":"ui_show",
       "class":"ui",
       "description":"Show something in the interface; view-only actions.",

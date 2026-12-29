@@ -7,7 +7,7 @@ mod tree;
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "msn graph",
-        "mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph",
+        "mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph",
         |a| crate::msn_graph::cmd(a.into_iter()),
     )
     .schema("msn-graph/1")
