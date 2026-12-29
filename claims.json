@@ -30,19 +30,5 @@
       "crates/mzlab-core/src/lib.rs"
     ],
     "seen": 1798532566
-  },
-  "SAMPLE-PHASE-9063": {
-    "branch": "codex/sample-phase-9063",
-    "checkout": "530a88d6e7004ed69dbfcdd9e876f248",
-    "created": 1798533215,
-    "expires": 1798547615,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/groups-tab.js",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_sample_sort_time.py"
-    ],
-    "seen": 1798533215
   }
 }
