@@ -2583,6 +2583,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-pepdia-wasm"
+version = "1.4.1"
+dependencies = [
+ "js-sys",
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-peppanel-wasm"
 version = "1.4.2"
 dependencies = [
