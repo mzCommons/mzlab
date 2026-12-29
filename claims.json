@@ -28,6 +28,19 @@
     ],
     "seen": 1798586353
   },
+  "CI-LOCK-GUARD": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798586445,
+    "expires": 1798600845,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_cargo_lock.py",
+      "tests/test_ci_prebuilt.py",
+      "tools/ci_prebuilt.py"
+    ],
+    "seen": 1798586445
+  },
   "FLOW-REJECTED-FILE": {
     "branch": "claude/project-thread-oqjung",
     "checkout": "abcc38c5a0df44a9a81fce4e1f25fffc",
