@@ -28,6 +28,20 @@
     ],
     "seen": 1798552693
   },
+  "BLANK-RATIO-SHOWN": {
+    "branch": "claude/project-thread-m2e00g",
+    "created": 1798553163,
+    "expires": 1798567563,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/attrib/mod.rs",
+      "crates/mzlab-feat/tests/attrib_blank.rs",
+      "docs/agenti/attrib.md",
+      "flow/lazy/flow-button-compound.js"
+    ],
+    "seen": 1798553163
+  },
   "FLOW-BLANK": {
     "branch": "claude/project-thread-bwv1a7",
     "checkout": "793df216ee4c480ab710bbc14758ca50",
