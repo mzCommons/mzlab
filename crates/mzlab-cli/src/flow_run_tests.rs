@@ -261,24 +261,16 @@ fn the_broad_band_pass_is_one_switch_of_the_wavelet_model() {
 }
 
 #[test]
-fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
-    let (dir, _) = fixture("dry");
+fn dry_run_with_out_says_what_the_run_folder_gives_back() {
+    let (dir, _) = fixture("dry_reuse");
     let plan = dir.join("plan.json");
     let data = dir.join("data");
-    // --dry-run: the steps in order with their parameters, no folder
-    let dry = dir.join("dry");
-    let o = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&dry), "--dry-run"]);
-    let text = String::from_utf8(o.stdout).unwrap();
-    assert_eq!(o.code, 0, "{}", o.stderr);
-    assert!(
-        text.contains("[2/4] features.detect@3 (det)") && text.contains("s_t030.mzML"),
-        "{text}"
-    );
-    assert!(text.contains("0 steps reused, 4 to compute"), "{text}");
-    assert!(!dry.exists());
-
     // after a run, --dry-run --out says what the folder gives back, and leaves its index as it is
     let out = dir.join("out");
+    let none = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&out), "--dry-run"]);
+    let none = String::from_utf8(none.stdout).unwrap();
+    assert!(none.contains("0 steps reused, 4 to compute"), "{none}");
+    assert!(!out.exists());
     let args = [p(&plan), "--in", p(&data), "--out", p(&out)];
     let run = flow_run(&args);
     assert_eq!(run.code, 0, "{}", run.stderr);
@@ -297,6 +289,24 @@ fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
         std::fs::read(out.join("cache").join("index.json")).unwrap(),
         index
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
+    let (dir, _) = fixture("dry");
+    let plan = dir.join("plan.json");
+    let data = dir.join("data");
+    // --dry-run: the steps in order with their parameters, no folder
+    let dry = dir.join("dry");
+    let o = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&dry), "--dry-run"]);
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(
+        text.contains("[2/4] features.detect@3 (det)") && text.contains("s_t030.mzML"),
+        "{text}"
+    );
+    assert!(!dry.exists());
 
     // the exit codes: usage 2, plan 3, inputs 4
     let code = |args: &[&str]| flow_run(args).code;
