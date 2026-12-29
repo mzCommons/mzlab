@@ -13,6 +13,7 @@
   },
   "APP-DELETE-ALL-2": {
     "branch": "claude/project-thread-uwyrmo",
+    "checkout": "2651948b57b44bc49c0f641da5e843c9",
     "created": 1798586353,
     "expires": 1798600753,
     "lease": 14400,
