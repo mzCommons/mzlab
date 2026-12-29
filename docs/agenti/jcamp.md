@@ -1,6 +1,8 @@
 # Labelled text reader (JEOL `.jpf` and `.jsp`, JCAMP-DX)
 
-`crates/mzlab-lettori/src/jcamp/` (feature `jcamp`, in the `.wasm` module `misc`, the small formats rarely met: with it `aperti` went over its cap). Registry entry `jcamp`, extensions `.jpf`, `.jsp`, `.jdx`, `.dx`, `.jcamp`. JCAMP-DX is the open format of IUPAC (Lampen et al., Appl. Spectrosc. 1994, 48, 1545 for mass spectrometry). `.jpf` and `.jsp` are what MassCenter of JEOL exports: the same lines, with labels of its own. `.jsp` is also the ending of Java Server Pages: a file so named that begins with a tag is refused as a web page (`refusal.rs`). The desktop app does not offer to open `.jsp` with a double click, for the same reason. No code of another reader is used.
+`crates/mzlab-lettori/src/jcamp/` (feature `jcamp`, in the `.wasm` module `misc`, the small formats rarely met: with it `aperti` went over its cap). Registry entry `jcamp`, extensions `.jpf`, `.jsp`, `.jdx`, `.dx`, `.jcamp`. JCAMP-DX is the open format of IUPAC (Lampen et al., Appl. Spectrosc. 1994, 48, 1545 for mass spectrometry). `.jpf` and `.jsp` are what MassCenter of JEOL exports: the same lines, with labels of its own.
+
+`.jsp` is also the ending of Java Server Pages: a file so named that begins with a tag is refused as a web page (`refusal.rs`). The desktop app does not offer to open `.jsp` with a double click, for the same reason. No code of another reader is used.
 
 `.dx` is also the ending of other files, first of all of OpenLab, so on the site the module `agilent` reads a `.dx` of both. A file is taken only when its first label is `TITLE`, `JCAMP-DX` or `JEOL-DX`.
 
