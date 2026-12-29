@@ -227,11 +227,29 @@ struct Array {
     text: String,
 }
 
+/// Attributes of one XML element: up to 8 inline on the stack (no heap allocation for `<cvParam>`, `<spectrum>`, `<binary>`, etc.), heap fallback beyond 8.
+#[allow(clippy::large_enum_variant)]
+enum Attrs<'a> {
+    Stack([(&'a str, Cow<'a, str>); 8], usize),
+    Heap(Vec<(&'a str, Cow<'a, str>)>),
+}
+
+impl<'a> Attrs<'a> {
+    fn as_slice(&self) -> &[(&'a str, Cow<'a, str>)] {
+        match self {
+            Attrs::Stack(buf, n) => buf.get(..*n).unwrap_or(&[]),
+            Attrs::Heap(v) => v.as_slice(),
+        }
+    }
+}
+
 /// The attributes of an element as borrowed text (no allocation when the value has no escapes). With them whether some text is no
 /// attribute (a lost quote or `=`): what the tag says is not all known. A repeated attribute is no error.
-#[allow(clippy::type_complexity)]
-fn attrs<'a>(e: &'a BytesStart) -> (Vec<(&'a str, Cow<'a, str>)>, bool) {
-    let (mut out, mut bad) = (Vec::with_capacity(8), false);
+fn attrs<'a>(e: &'a BytesStart) -> (Attrs<'a>, bool) {
+    let mut stack = [const { ("", Cow::Borrowed("")) }; 8];
+    let mut n = 0usize;
+    let mut heap: Option<Vec<(&'a str, Cow<'a, str>)>> = None;
+    let mut bad = false;
     for a in e.attributes().with_checks(false) {
         let Ok(a) = a else {
             bad = true;
@@ -242,8 +260,22 @@ fn attrs<'a>(e: &'a BytesStart) -> (Vec<(&'a str, Cow<'a, str>)>, bool) {
             .unwrap_or_default();
         // `Attribute::key` borrows the element's buffer, not the temporary `a`
         let key = local(a.key.into_inner());
-        out.push((key, v));
+        if let Some(vec) = &mut heap {
+            vec.push((key, v));
+        } else if let Some(slot) = stack.get_mut(n) {
+            *slot = (key, v);
+            n += 1;
+        } else {
+            let mut vec = Vec::with_capacity(16);
+            vec.extend_from_slice(&stack);
+            vec.push((key, v));
+            heap = Some(vec);
+        }
     }
+    let out = match heap {
+        Some(v) => Attrs::Heap(v),
+        None => Attrs::Stack(stack, n),
+    };
     (out, bad)
 }
 
