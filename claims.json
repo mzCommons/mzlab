@@ -25,6 +25,17 @@
     ],
     "seen": 1798561332
   },
+  "TP-RULES-NITRATE": {
+    "branch": "claude/project-thread-qtj540",
+    "created": 1798561841,
+    "expires": 1798576241,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/tests/hypo_halogen.rs"
+    ],
+    "seen": 1798561841
+  },
   "UI-ROW-REMOVE": {
     "branch": "claude/project-thread-d1ng6a",
     "checkout": "6131769987bc4758b7129eaa1e26b69e",
