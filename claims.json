@@ -1,6 +1,7 @@
 {
   "FLOW-9009": {
     "branch": "codex/trace-input-9009",
+    "checkout": "7bcda5a88ad149e4ab7b6919f7e40db0",
     "created": 1798519749,
     "expires": 1798534149,
     "lease": 14400,
