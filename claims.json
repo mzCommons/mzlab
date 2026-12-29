@@ -1,18 +1,4 @@
 {
-  "BLANK-REFERENCE-MAX": {
-    "branch": "claude/project-thread-m2e00g",
-    "checkout": "7a3a6c4146bb4aaeaf07b908baab7a17",
-    "created": 1798562197,
-    "expires": 1798569397,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/attrib/against.rs",
-      "crates/mzlab-feat/tests/attrib_blank.rs",
-      "docs/agenti/attrib.md"
-    ],
-    "seen": 1798562197
-  },
   "C-BASE-9501": {
     "branch": "codex/parent-endpoint-9068",
     "checkout": "d8ad38664ad44f08b06ae7e430d73f34",
