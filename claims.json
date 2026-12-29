@@ -109,6 +109,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/bruker-zero-end",
+    "checkout": "f89135a642244e5a9e5a82026d687669",
     "created": 1798544687,
     "expires": 1798548287,
     "lease": 3600,
