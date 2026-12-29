@@ -1,17 +1,4 @@
 {
-  "FLOW-9064": {
-    "branch": "codex/study-key-9064",
-    "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
-    "created": 1798509740,
-    "expires": 1798524140,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/tests/samples3/import_edges.rs"
-    ],
-    "seen": 1798509740
-  },
   "LIP-COISOLATION-8894": {
     "branch": "codex/linked-survey-8894",
     "checkout": "782a6ecb339c424e9212c821266084b9",
