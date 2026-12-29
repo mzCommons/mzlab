@@ -12,19 +12,6 @@
     ],
     "seen": 1798520569
   },
-  "LIST-HEIGHT-9086": {
-    "branch": "codex/spectrum-visible-sort-9086",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798522405,
-    "expires": 1798536805,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/peak-table.js",
-      "mzlab/web/spectrum-list.css"
-    ],
-    "seen": 1798522405
-  },
   "SAMPLE-SERIES-VIEW-9063": {
     "branch": "codex/show-series-9063",
     "checkout": "7b5944ec55dd4479851588acf1134119",
