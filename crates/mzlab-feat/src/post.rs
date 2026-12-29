@@ -27,6 +27,13 @@ pub(crate) struct Row {
     pub(crate) grid: u8,
 }
 
+/// Whether `s` has no top of its own beside `t`: its highest scan is its edge on the side of the apex of `t`, which is `HEADLESS` times higher.
+fn is_slope(s: &Row, t: &Row) -> bool {
+    const HEADLESS: f64 = 2.0;
+    let faces = (s.apex == s.lo && s.apex > t.apex) || (s.apex == s.hi && s.apex < t.apex);
+    faces && t.height >= HEADLESS * s.height
+}
+
 /// Rows of the features seen on both grids: the one with more points stays (`_merge_grids`); with `overlap` > 0 also two traces whose scans overlap by that share of the shorter one. Returns the keep mask.
 pub(crate) fn merge_grids(
     f: &[Row],
@@ -70,11 +77,12 @@ pub(crate) fn merge_grids(
                 || inside
                 || (overlap > 0.0 && shared >= overlap * short)
             {
-                if x.n <= y.n {
-                    keep[xi] = false;
-                } else {
-                    keep[yi] = false;
+                let (mut stays, mut goes) = if x.n <= y.n { (yi, xi) } else { (xi, yi) };
+                // the longer of the two may be only the slope of the other: the one that holds the top stays
+                if !axis.is_da() && is_slope(&f[stays], &f[goes]) {
+                    (stays, goes) = (goes, stays);
                 }
+                keep[goes] = false;
             }
         }
     }

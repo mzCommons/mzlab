@@ -114,7 +114,7 @@ try:
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
         assert "Step 3 of 7 · Your data" in hd, hd
-        assert ttl == "The TIC: all the signal over time", ttl
+        assert ttl == "The total ion chromatogram (TIC)", ttl
         # Screenshot step 3 (light theme)
         pg.screenshot(path=str(HERE / "shots" / "tour_passo3.png"))
 
@@ -221,7 +221,7 @@ try:
         wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 4 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
         assert "Step 4 of 8 · Tools and moving around" in hd, hd
-        assert pg.inner_text("#tour-dialog h3") == "Place charts side by side"
+        assert pg.inner_text("#tour-dialog h3") == "Put two plots side by side"
 
         # Step 5: panel
         pg.click("#tour-btn-next")
@@ -348,7 +348,7 @@ try:
             hd = pg.inner_text("#tour-dialog .tour-hd")
             ttl = pg.inner_text("#tour-dialog h3")
             assert f"Step 1 of {count} · Your data" in hd, hd
-            assert ttl == "Pick the samples here", ttl
+            assert ttl == "Choose your samples", ttl
             assert pg.evaluate("E.files.length") == 1, f"expected 1 file, got {pg.evaluate('E.files.length')}"
             assert pg.is_visible("#flst .fl[data-k]") == files_open
             pg.click("#tour-btn-skip")

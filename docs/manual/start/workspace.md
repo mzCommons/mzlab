@@ -45,7 +45,7 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. [What is validated](https://github.com/mzCommons/mzlab/blob/main/docs/users/validation.md) says how its feature tables were tested.
 
 1. Open the files in Data and keep the tick on the ones to use.
-2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.
+2. Open Flow. The page shows five steps: "Files", "Find peaks", "Align", "Identify" and "Export". Click a step to see its settings.
 3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
 4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
 5. In "Identify" you can add your own library, an `.msp` or `.mgf` file, under "Local spectral libraries". To look for the transformation products of one molecule, type its name or formula in "Molecule to study".

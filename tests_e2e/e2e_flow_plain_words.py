@@ -116,9 +116,9 @@ try:
 
         def in_da():
             pg = page([ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML"]); review = pg.locator("#flow-review"); panel = review.get_by_role("tabpanel")
-            for name in ("Find signals", "Align"):
+            for name in ("Find peaks", "Align"):
                 review.get_by_role("tab", name=re.compile("^" + name)).click(); expect(panel.locator(".fl-form:visible").first).to_be_visible(); expect(panel.locator("label:visible", has_text="(ppm)")).to_have_count(0)
-            review.get_by_role("tab", name=re.compile("^Find signals")).click(); one = panel.get_by_label("m/z tolerance", exact=True); expect(one).to_have_attribute("placeholder", "0.5"); expect(one).to_have_accessible_description("Da"); pg.context.close()
+            review.get_by_role("tab", name=re.compile("^Find peaks")).click(); one = panel.get_by_label("m/z tolerance", exact=True); expect(one).to_have_attribute("placeholder", "0.5"); expect(one).to_have_accessible_description("Da"); pg.context.close()
         step("unit-resolution files have their tolerance in Da: the engine refuses one in ppm", in_da)
 
         def trend():

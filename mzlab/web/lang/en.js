@@ -47,6 +47,7 @@
     "flow-import",
     "flow-kin",
     "flow-lists",
+    "flow-map",
     "flow-methods",
     "flow-ms2links",
     "flow-order",
