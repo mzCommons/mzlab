@@ -40,13 +40,16 @@ impl Views<'_> {
         };
         let blank = self.mean_level(r, &self.blanks);
         let found = self.real.iter().filter_map(|&f| found_area(t, r, f));
-        let sb = blank
-            .filter(|&b| b > 0.0)
-            .and_then(|b| Some(found.reduce(f64::max)? / b));
+        let top = found.reduce(f64::max);
+        let sb = blank.filter(|&b| b > 0.0).and_then(|b| Some(top? / b));
+        // the highest sample as the reader sees it: 0 when the samples were measured and none shows the signal
+        let measured = self.real.iter().any(|&f| covers(t, r, f));
         o.raw(",\"blank_ratio\":")
             .opt(br)
             .raw(",\"sample_mean\":")
             .opt(self.mean_level(r, &self.real))
+            .raw(",\"sample_max\":")
+            .opt(measured.then(|| top.unwrap_or(0.0)))
             .raw(",\"blank_mean\":")
             .opt(blank)
             .raw(",\"sample_to_blank\":")

@@ -50,6 +50,7 @@ fn sample_to_blank_is_the_sample_over_the_blank() {
     assert_eq!(num(&r[0], "sample_to_blank"), Some(34.0));
     assert_eq!(num(&r[0], "blank_ratio"), Some(0.03125));
     assert_eq!(num(&r[0], "sample_mean"), Some(3.2e6));
+    assert_eq!(num(&r[0], "sample_max"), Some(3.4e6));
     assert_eq!(num(&r[0], "blank_mean"), Some(1.0e5));
     // the blank is there and the signal is not in it: 0, not missing
     assert_eq!(num(&r[1], "blank_mean"), Some(0.0));
