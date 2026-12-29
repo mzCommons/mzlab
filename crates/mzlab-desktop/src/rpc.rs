@@ -392,7 +392,7 @@ impl State {
                 if stopped { crate::job_signal::note_cancel(); }                            // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }
-            "lr_pepsearch" | "lr_pepsearch_at" | "lr_pepsearch_csv" | "lr_pepsearch_stop" | "lr_proteins" | "lr_proteins_csv" | "lr_proteins_file" => return self.pepsearch(op, p),      // the peptides of a FASTA file in a run, the proteins of several (`rpc_pepsearch.rs`): long, it does not hold the engine
+            "lr_pepsearch" | "lr_pepsearch_at" | "lr_pepsearch_csv" | "lr_pepsearch_stop" | "lr_proteins" | "lr_proteins_csv" | "lr_proteins_file" | "lr_dia" | "lr_dia_csv" => return self.pepsearch(op, p),      // the peptides of a FASTA file in a run, the proteins of several, the peptides of DIA runs (`rpc_pepsearch.rs`): long, it does not hold the engine
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine
             "lr_warm_claim" => return self.lr_warm_claim(p), "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read

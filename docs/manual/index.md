@@ -48,7 +48,9 @@ Your files never leave your computer. The site sends them to no server: the brow
 - [Peptides](tools/peptide.md): masses, isotopes and fragments of a peptide with its modifications.
 - [Peptide panels](tools/peptide-panel.md): peptides measured in SRM and PRM runs, against labelled standards.
 - [Peptide search](tools/peptide-search.md): the peptides of a FASTA file in the MS2 spectra of a run, with error rates.
+- [Glycopeptide search](tools/glycopeptide-search.md): N-glycopeptides, with the peptide, the composition and the site each judged on its own.
 - [Proteins](tools/proteins.md): the proteins of several runs and how much of each there is in every one, without labels.
+- [Peptides from DIA runs](tools/peptide-dia.md): the peptides of a spectral library or of a FASTA file in DIA and SWATH runs, with their areas.
 - [Draw molecules](tools/draw.md): the Ketcher editor with formula and mass under each structure and Δm on each arrow.
 - [Flow](start/workspace.md#flow): one table of signals from a series of files, or your own chain of steps.
 - [Draw tools and side panel](tools/draw.md): [check and CIP](tools/draw-check.md), [substructure search](tools/draw-search.md), [cuts and mechanism](tools/draw-pieces.md), [reactivity](tools/draw-reactivity.md).

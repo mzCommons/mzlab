@@ -275,7 +275,11 @@ pub(crate) fn read<'a>(got: &'a Got, mut missing: BTreeMap<usize, String>) -> Re
 fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<String> {
     let (got, missing) = by_file(t.n_files, answers)?;
     let a = read(&got, missing)?;
-    let found = a.rows.iter().map(|r| (r.1, r.2)).collect();
+    // Insert directly to avoid a temporary sorted copy in the table WASM.
+    let mut found = BTreeMap::new();
+    for row in &a.rows {
+        found.insert(row.1, row.2);
+    }
     Ok(document(t, samples, z0, &a, &found, ""))
 }
 

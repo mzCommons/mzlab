@@ -63,6 +63,12 @@ pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
     }
 }
 
+/// The first character, after a byte order mark and blanks, opens a tag.
+fn starts_as_markup(head: &[u8]) -> bool {
+    let head = head.strip_prefix(b"\xef\xbb\xbf").unwrap_or(head);
+    head.iter().find(|c| !c.is_ascii_whitespace()) == Some(&b'<')
+}
+
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
 /// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read, or a .zip); `err.file.atomHits` for the raw words of an atom probe, which hold no mass (docs/agenti/rare.md); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
 pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
@@ -72,7 +78,8 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
         return Error::new("err.file.atomHits").with("name", short(&name));
     }
     for i in 0..fs.members.len() {
-        let kind = open_kind(&fs.testa(i, 4096));
+        let head = fs.testa(i, 4096);
+        let kind = open_kind(&head);
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         if let Some(e) = crate::axima_alone::refusal(&mut fs.members, i) {
             return e;
@@ -108,6 +115,12 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
         if crate::peaktext::reader::named_so(&n) {
             use crate::peaktext::reader::NOT_SPECTRUM;
             return Error::new(NOT_SPECTRUM).with("name", short(&m.name));
+        }
+        // `.jsp` is also the ending of a web page (Java Server Pages): name it, a copy of a JEOL file is not the only reason
+        if *e == ".jsp" && starts_as_markup(&head) {
+            return Error::new("err.file.notMass")
+                .with("name", short(&m.name))
+                .with("kind", "a web page");
         }
         if ONLY_HERE.contains(e) {
             // a `.wiff.scan` has no signature of its own: its pair is refused for the `.wiff` beside it, which is the file to name (only a build with

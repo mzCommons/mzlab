@@ -62,3 +62,75 @@ fn temporary(dir: &Path, target: &std::ffi::OsStr) -> Result<(Temporary, File)> 
         }
     }
 }
+
+/// Source is the zero-based input argument. Duplicate positions index the full
+/// returned list, including skipped files. Only a new archive has a destination.
+#[derive(Debug)]
+pub struct PathReport {
+    pub source: usize,
+    /// Authorized local path for diagnostics. Clients decide which name to display.
+    pub input: PathBuf,
+    pub destination: Option<PathBuf>,
+    pub result: Result<Report>,
+}
+
+/// Expand folders in name order, preserving argument order. Authorize the full
+/// list before publishing anything. The caller must supply stable input trees,
+/// a trusted existing output directory and a policy covering canonical paths.
+/// This routine never follows a discovered symlink and reads one file at a time.
+pub fn publish_paths(
+    inputs: &[PathBuf],
+    output: &Path,
+    allowed: impl Fn(&Path) -> bool,
+) -> Result<Vec<PathReport>> {
+    if !allowed(output) || !output.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+        return Err(io_error());
+    }
+    let mut pending: Vec<_> = inputs.iter().cloned().enumerate().rev().collect();
+    let mut files = Vec::new();
+    while let Some((source, path)) = pending.pop() {
+        if !allowed(&path) {
+            return Err(io_error());
+        }
+        let meta = path.symlink_metadata();
+        if meta.as_ref().is_ok_and(|m| m.is_dir())
+            && let Ok(children) = children(&path)
+        {
+            pending.extend(children.into_iter().rev().map(|p| (source, p)));
+            continue;
+        }
+        let dest = output.join(format!("library-{:06}.mzlib", files.len() + 1));
+        if !allowed(&dest) {
+            return Err(io_error());
+        }
+        files.push((source, path, dest, meta.is_ok_and(|m| m.is_file())));
+    }
+    let mut batch = Batch::default();
+    let mut reports = Vec::with_capacity(files.len());
+    for (source, path, dest, regular) in files {
+        let bytes = if regular { fs::read(&path).ok() } else { None };
+        let result = match (path.file_name().and_then(|n| n.to_str()), bytes) {
+            (Some(name), Some(data)) => batch.publish(name, &data, &dest),
+            _ => {
+                batch.next += 1;
+                Err(io_error())
+            }
+        };
+        reports.push(PathReport {
+            source,
+            input: path,
+            destination: matches!(result, Ok(Report::Imported { .. })).then_some(dest),
+            result,
+        });
+    }
+    Ok(reports)
+}
+
+fn children(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    use mzlab_picchi::sortc::SortC;
+    let mut paths = fs::read_dir(dir)?
+        .map(|item| item.map(|entry| entry.path()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    paths.sortc_by(|a, b| a.cmp(b));
+    Ok(paths)
+}

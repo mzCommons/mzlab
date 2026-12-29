@@ -213,7 +213,7 @@
     let closed = false;
     return {
       /** @param {any} item */
-      stage(item) { if (!closed && !stop.disabled) void sample.stage(item); },
+      stage(item) { if (!closed && !stop.disabled) void (drawing ? drawing.stage(item) : sample.stage(item)); },
       /** @param {any} ev */
       event(ev) { if (!closed && !stop.disabled) { run.event(ev); clock.report(); draw(); drawing?.event(ev); } },
       /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.

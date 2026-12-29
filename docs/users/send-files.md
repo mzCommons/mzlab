@@ -33,7 +33,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.datx`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Advion expression CMS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 | JEOL | `MsData.FFC` with `MsData.FFT` | first AccuTOF, with a FastFlight digitizer |
-| JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
+| JEOL | `.jpf` and `.jsp`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV, JMS-T100LC, JMS-T100LP |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
 | Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
 | G.A.S. | `.mea`, `.mea.gz` | FlavourSpec GC-IMS: chromatograms |

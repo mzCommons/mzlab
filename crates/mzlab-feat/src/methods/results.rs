@@ -128,7 +128,13 @@ fn product_row(row: &Value) -> Vec<Cell> {
         changed(row, "neutral_formula"),
         changed(row, "ion_formula"),
         changed(row, "ppm"),
-        word(status_of(whole(row, "status"))),
+        word(
+            if whole(row, "via") & crate::tp_block::VIA_NO_PROMINENCE != 0 {
+                "unexplained (no local prominence)"
+            } else {
+                status_of(whole(row, "status"))
+            },
+        ),
         word(kinship_of(whole(row, "kinship"))),
         word(&via_of(whole(row, "via"))),
         num(number(row, "n_det"), usize::MAX),

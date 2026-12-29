@@ -13,7 +13,7 @@
 /** the markup: the fields and the three tables */
 const PROT_VIEW = (() => {
   const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
-  const { label, box, settings, ROW, MOST } = PSEA_VIEW;
+  const { label, box, settings, names, rate, ROW, MOST } = PSEA_VIEW;
 
   /** @param {{ name: string, label: string }[]} runs @param {Set<string>} out the runs not ticked */
   function fields(runs, out) {
@@ -27,10 +27,8 @@ const PROT_VIEW = (() => {
       <p id="prot-msg" role="alert" style="color:var(--bad);margin:4px 0"></p><div id="prot-out"></div>`;
   }
 
-  const rate = (/** @type {number} */ q) => (100 * q).toFixed(2);
   /** three figures; a missing amount is not a zero @param {number | null} v */
   const amount = v => v === null ? `<span class="muted" title="${EH(t("prot.missing"))}">${EH(t("prot.absent"))}</span>` : v.toExponential(2).replace("e+", "e");
-  const names = (/** @type {string[]} */ p) => `<span title="${EH(p.join("\n"))}">${EH(p.slice(0, 2).join(", "))}${p.length > 2 ? ` +${p.length - 2}` : ""}</span>`;
   const short = (/** @type {string} */ s) => `<span title="${EH(s)}" style="display:block;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${EH(s)}</span>`;
   /** the head of a column that has the name of a run @param {ProtDoc} d @param {(i: number) => (r: any) => string} cell @returns {[string, boolean, (r: any) => string, string][]} */
   const byRun = (d, cell) => d.runs.map((r, i) => [r.name, true, cell(i), r.name]);
@@ -80,7 +78,7 @@ async function saveProteins(what, from, which) {
 }
 const PROT = (() => {
   const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
-  const { asked, engine, runs, query, failure } = PSEA_ASK;
+  const { engine, runs, query, failure } = PSEA_ASK, asked = PSEA_ASK.asked.peptides;
   asked.protq ||= "1"; asked.common ||= "1";
   /** @type {File | null} */ let fasta = null;
   /** @type {{ text: string, doc: ProtDoc } | null} */ let last = null;
