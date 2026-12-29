@@ -80,6 +80,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/release-pause-1.4.2",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798512627,
     "expires": 1798516227,
     "lease": 3600,
