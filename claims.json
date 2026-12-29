@@ -99,6 +99,17 @@
     ],
     "seen": 1798560159
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-save-open",
+    "created": 1798560358,
+    "expires": 1798563958,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_save_open.py"
+    ],
+    "seen": 1798560358
+  },
   "SLD-RUN-ORDER": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
