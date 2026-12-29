@@ -368,3 +368,10 @@ pub(super) fn comma_peak_pair(
     }
     Some((m, i))
 }
+
+/// `ISOLATION_WINDOW=LO HI`, the m/z range the scan isolated; the Flow writes it, always with a point.
+pub(super) fn range(s: &str) -> Option<(f64, f64)> {
+    let (lo, hi) = s.trim().split_once(' ')?;
+    let (lo, hi) = (lo.parse::<f64>().ok()?, hi.trim().parse::<f64>().ok()?);
+    (lo > 0.0 && hi > lo && hi.is_finite()).then_some((lo, hi))
+}

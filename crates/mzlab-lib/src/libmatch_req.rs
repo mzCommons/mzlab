@@ -8,6 +8,7 @@
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
+use crate::isofold::Isolation;
 use crate::libset::LibSet;
 use crate::matchres::{match_ei, match_query, EiParams, MatchParams, MatchResult};
 use crate::search::{Query, Tol};
@@ -155,6 +156,7 @@ fn isolation_query(v: &mut Value) -> Result<Option<Value>> {
     ))
 }
 
+/// One request. `mode`: "exact" (the identity window, the default) or "analog" (only the shifted spectra, ranked by the modified cosine).
 fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     let ei = v.get("ei").and_then(Value::as_bool).unwrap_or(false);
     // electron ionisation has no precursor: the entries with none are searched by fragments and retention index
@@ -216,7 +218,6 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
-    // `mode`: "exact" (the identity window, the default) or "analog" (only the shifted spectra, ranked by the modified cosine)
     match v.get("mode").and_then(Value::as_str) {
         None | Some("exact") => {}
         Some("analog") => {
@@ -226,8 +227,9 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
         Some(_) => return Err(bad("mode")),
     }
     p.lib_names = lib_names(&v);
-    let Some(q) = Query::within(prec, exact.window(prec), pol, &mz, &it) else {
-        return Ok(crate::matchres::MatchResult::empty(&p).to_json());
+    let scan = scan_window(&v, observed)?;
+    let Some(q) = Query::of_scan(prec, exact.window(prec), pol, (&mz, &it), (scan, frag)) else {
+        return Ok(MatchResult::empty(&p).to_json());
     };
     let mut r = match_query(set, &q, &p)?;
     r.check_charge(num(&v, "charge", 0.0)?, pol);
@@ -236,6 +238,20 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     }
     extras(&mut r, &v, p.identity, frag, (ion, pol, exact))?;
     Ok(r.to_json())
+}
+
+/// The isolation window of the scan when the request states one and a precursor in it (`isolation_query` has checked its numbers).
+fn scan_window(v: &Value, prec: f64) -> Result<Option<Isolation>> {
+    if v["acquisition"].is_null() || v["window_only"] == true {
+        return Ok(None);
+    }
+    let charge = num(v, "charge", 0.0)?.abs().min(100.0) as u32;
+    Ok(Some(Isolation {
+        prec,
+        lo: num(v, "window_lo", 0.0)?,
+        hi: num(v, "window_hi", 0.0)?,
+        charge,
+    }))
 }
 
 /// The flags the request asks for on top of the search: contaminants, a polymer series and the peaks that tell the `compare` compounds apart.

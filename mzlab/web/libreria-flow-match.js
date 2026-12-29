@@ -15,7 +15,7 @@ function hit(doc, c, s) {
   return { name: s.name || c.name, ik: s.inchikey, smiles: s.smiles ?? (single ? c.smiles : ""), formula: s.formula ?? c.formula,
     lib: lib.name, version: lib.version, accession: s.accession, license: s.licence, inst: s.instrument, ce: s.ce,
     type: s.adduct, prec: s.library_prec, shared: s.matched, spec: s.specific, explained: s.explained, nlib: mz.length,
-    ent: s.entropy, entDn: s.entropy_denoised, cos: s.cosine, dprec: s.delta_ppm, charge_check: s.charge_check,
+    measured: s.measured && { ent: s.measured.entropy, cos: s.measured.cosine }, ent: s.entropy, entDn: s.entropy_denoised, cos: s.cosine, dprec: s.delta_ppm, charge_check: s.charge_check,
     zq: s.query_charge, zl: s.library_charge, pairs, mz, it, source: s.library, index: s.index,
     matched: s.matched, shifted: s.shifted, delta: s.delta_mz, mcos: s.score, qa: doc.query, la: { mz, it } };
 }
