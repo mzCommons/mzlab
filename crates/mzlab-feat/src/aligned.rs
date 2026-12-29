@@ -222,7 +222,11 @@ impl Aligned {
         self.mz.capacity() * 8
             + self.rt.capacity() * 8
             + self.area.capacity() * 8
-            + (self.height.capacity() + self.apex_rt.capacity() + self.width.capacity() + self.left.capacity()) * 4
+            + (self.height.capacity()
+                + self.apex_rt.capacity()
+                + self.width.capacity()
+                + self.left.capacity())
+                * 4
             + self.state.capacity()
             + self.q3.capacity() * 8
             + self.member_start.capacity() * 4
