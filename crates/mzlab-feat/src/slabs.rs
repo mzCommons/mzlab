@@ -190,6 +190,7 @@ pub fn align_and_fill_progress<R: ReadAt>(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn align_inner<R: ReadAt>(
     src: &mut dyn Stored,
     budget: &MemBudget,

@@ -3,6 +3,7 @@
 
 use js_sys::{Array, Function, Uint8Array};
 use mzlab_core::budget::MemBudget;
+#[cfg(target_family = "wasm")]
 use mzlab_core::idxread::Index;
 use mzlab_feat::slabs::split::fill_cells;
 use mzlab_ops::run::feat::run::split::{align_begin, Held};
@@ -80,8 +81,15 @@ impl AlignHeld {
     }
 
     /// Applies the cells (`cells[k]` = `align_fill_cells` of file `k`) and writes the `.mzfeat` to `write(offset, bytes)`: `{"bytes", "sha256"}`.
-    pub fn finish(&mut self, cells: Array, write: Function) -> std::result::Result<String, JsValue> {
-        let held = self.held.take().ok_or_else(|| JsValue::from_str("error.badIndex"))?;
+    pub fn finish(
+        &mut self,
+        cells: Array,
+        write: Function,
+    ) -> std::result::Result<String, JsValue> {
+        let held = self
+            .held
+            .take()
+            .ok_or_else(|| JsValue::from_str("error.badIndex"))?;
         let cells: Vec<Vec<u8>> = cells.iter().map(|c| Uint8Array::new(&c).to_vec()).collect();
         to_sink(write, |sink| held.finish(&mut self.src, &cells, sink))
     }
