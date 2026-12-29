@@ -330,6 +330,7 @@
     "../../mzlab/web/rust-ticfondo.js",
     "../../mzlab/web/rust-mobility.js",
     "../../mzlab/web/rust-dad.js",
+    "../../mzlab/web/rust-peptide-panel.js",
     "../../mzlab/web/rust-raw.js",
     "../../mzlab/web/rust-pack.js",
     "../../mzlab/web/tic-fondo-ui.js",

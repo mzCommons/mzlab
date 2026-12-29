@@ -46,8 +46,9 @@ impl Curve {
     pub fn read(&self, ratio: f64) -> Option<Reading> {
         let amount = self.fit.inverse_on(ratio, self.lo, self.hi)?;
         let range = match amount {
-            a if a < self.lo => Range::Below,
-            a if a > self.hi => Range::Above,
+            // the lowest and the highest standard are inside whatever the rounding of the fit
+            a if a < self.lo * (1.0 - 1e-9) => Range::Below,
+            a if a > self.hi * (1.0 + 1e-9) => Range::Above,
             _ => Range::Inside,
         };
         Some(Reading { amount, range })
