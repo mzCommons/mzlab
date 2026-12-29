@@ -98,6 +98,7 @@
   },
   "FLOW-ZERO-DIGEST-B": {
     "branch": "codex/flow-table-digests-9064",
+    "checkout": "f93635530daa47cc83e08bc5dc8049b2",
     "created": 1798572749,
     "expires": 1798587149,
     "lease": 14400,
