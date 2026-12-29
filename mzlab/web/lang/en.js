@@ -5,6 +5,7 @@
   const base = /** @type {HTMLScriptElement} */ (document.currentScript).src.replace(/[^/]*$/, "") + "en/";
   // One file per line, so two changes that each add a file merge without a conflict.
   document.write([
+    "assistant",
     "background",
     "bn",
     "calcqui",
