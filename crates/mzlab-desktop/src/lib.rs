@@ -104,6 +104,7 @@ mod rpc_nat;
 mod rpc_peaks;
 mod rpc_pepsearch;
 mod rpc_pfas;
+mod rpc_proteins;
 mod rpc_sequence;
 mod rpc_source;
 mod rpc_upload;
