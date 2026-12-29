@@ -87,21 +87,6 @@
     ],
     "seen": 1798582785
   },
-  "FLOW-PREVIEW-TRIM": {
-    "branch": "claude/project-thread-e0cixv",
-    "checkout": "5d560a04cda3420c81e0270c308670f2",
-    "created": 1798581613,
-    "expires": 1798596013,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "docs/agenti/flow-preview.md",
-      "docs/agenti/index/flow-preview.md",
-      "flow/lazy/flow-button-degradation.js",
-      "tests_e2e/e2e_flow_preview.py"
-    ],
-    "seen": 1798581613
-  },
   "FLOW-REJECTED-FILE": {
     "branch": "codex/flow-rejected-9625",
     "checkout": "91284ecc652f4333b7e1268ce6e0114a",
