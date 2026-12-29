@@ -102,7 +102,7 @@
     const x = (/** @type {number} */ v) => L + 8 + (v - r0) / (r1 - r0 || 1) * (W - L - R - 16), y = (/** @type {number} */ v) => T + 6 + (1 - (v - m0) / (m1 - m0 || 1)) * (H - T - B - 12);
     const s = svg(W, H, I18N.t("flow.pv.map.label", { new: change.new.length, gone: change.gone.length }));
     s.setAttribute("tabindex", "0");
-    for (const v of [m0, (m0 + m1) / 2, m1]) s.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "flow-pv-grid" }), el("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end", class: "flow-pv-tick" }, I18N.num(v, 0)));
+    for (const v of [m0, Math.round((m0 + m1) / 50) * 25, m1]) s.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "flow-pv-grid" }), el("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end", class: "flow-pv-tick" }, I18N.num(v, 0)));
     for (const v of [r0, (r0 + r1) / 2, r1]) s.append(el("text", { x: x(v), y: H - 14, "text-anchor": "middle", class: "flow-pv-tick" }, I18N.num(v, v % 1 ? 1 : 0)));
     s.append(el("text", { x: (L + W - R) / 2, y: H - 2, "text-anchor": "middle", class: "flow-pv-tick" }, I18N.t("flow.pv.rt")));
     const top = Math.max(...dots.map(d => d.height), 1), marks = dots.map(d => {
