@@ -305,7 +305,12 @@ try:
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]
-            pg.focus("#cat-b"); redraw = "IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"
+            redraw = "IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"
+            link = pg.locator("#cat-box a").nth(1)
+            link.focus()
+            pg.evaluate(redraw)
+            assert link.evaluate("a => a === document.activeElement"), "catalog redraw lost link focus"
+            pg.focus("#cat-b")
             pg.evaluate(redraw); assert pg.evaluate("document.activeElement.id") == "cat-b", "a redraw took the focus from the button"      # else Escape goes to the page and the list stays open
             pg.fill("#idn-chrom", "typed, not confirmed"); pg.evaluate(redraw)
             assert pg.evaluate("[document.activeElement.id, document.activeElement.value]") == ["idn-chrom", "typed, not confirmed"], "a redraw lost the text the user was typing"
@@ -317,7 +322,11 @@ try:
             pg.locator("#idn-add").press("Escape")
             for width in (820, 390, 1500):
                 pg.set_viewport_size({"width": width, "height": 1000})
+                # setTab replaces the old controls on the next frame. Exercise the new menu.
+                previous = pg.query_selector("#idn-add")
                 pg.evaluate("BARRA.setTab('idn')")
+                if previous:
+                    pg.wait_for_function("old => !old.isConnected", arg=previous)
                 pg.locator("#idn-add").press("ArrowDown")
                 for key, target in [("End", "idn-dir"), ("ArrowUp", "idn-file"), ("Home", "cat-b")]:
                     pg.keyboard.press(key)
