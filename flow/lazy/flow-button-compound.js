@@ -180,10 +180,14 @@
     place.replaceWith(whole);
     return true;
   }
-  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own. @param {any} r @param {any} d @returns {number[]} */
+  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own, and only where the engine declared a position (`site`: its supported class, `region`: its zone).
+   * `uncertain` and `cannot_say` point nowhere, whatever the classes say: the alternatives stay in the inspector and in `tp-evidence/1`, none is drawn as the answer (#8984).
+   * @param {any} r @param {any} d @returns {number[]} */
   function pointed(r, d) {
     const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site;
-    return [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+    if (site?.confidence === "region") return [...new Set(site.region?.atoms || [])];
+    if (site?.confidence !== "site") return [];
+    return [...new Set((site.classes || []).filter((/** @type {any} */ c) => c.status === "supported" && !c.n_against).flatMap((/** @type {any} */ c) => c.atoms))];
   }
   /** Where the molecule changed. @param {any} r @param {any} d @param {{ atoms: number[], probability: number } | null} [said] what the engine of the structures says, at unit resolution */
   function zone(r, d, said) {
