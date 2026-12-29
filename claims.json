@@ -1,1 +1,20 @@
-{}
+{
+  "LIST-SCOPE-9086": {
+    "branch": "codex/spectrum-visible-sort-9086",
+    "created": 1798519932,
+    "expires": 1798534332,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/commands.js",
+      "mzlab/web/lang/en/peaktable.js",
+      "mzlab/web/peak-table.js",
+      "mzlab/web/spectrum-list.css",
+      "mzlab/web/spectrum-list.js",
+      "mzlab/web/tabella-picchi.js",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tests_e2e/spectrum_list_filters.py"
+    ],
+    "seen": 1798519932
+  }
+}
