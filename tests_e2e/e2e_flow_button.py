@@ -77,7 +77,7 @@ export function field(host, {texts, onPick}){
  const label=document.createElement("label"), input=document.createElement("input");
  label.append(texts.label, input);
  host.append(label);
- window.pickMolecule=onPick;
+ label.pick=onPick; window.pickMolecule=r=>[...document.querySelectorAll('.flow-molecule label')].find(l=>l.pick).pick(r);      // the box in the page: one of a settings window closed meanwhile may come later
  return {input};
 }
 """

@@ -76,9 +76,9 @@ try:
             assert pg.evaluate("[E.files.length, localStorage.getItem('mzlab.map')]") == [0, None], "the app starts empty"
             assert pg.evaluate(LIST, False) and "mine" in (pg.evaluate("localStorage.getItem('mzlab.contaminants')") or ""), "the lists of the user stay"
             pg.wait_for_selector("#last-session button", timeout=30000)
-            assert pg.inner_text("#last-session").strip() == "Reopen last session (2 files)"
+            assert pg.inner_text("#last-session").split() == "Reopen last session 2".split()
             assert pg.get_attribute("#last-session button", "title") is None
-        step("the next run starts empty, keeps the user lists and shows only the reopen button", empty)
+        step("the next run starts empty, keeps the user lists and shows the reopen button", empty)
         def back():
             new_run()                                        # a run with no file in between does not lose it
             reopen(); assert pg.evaluate(WORK) == work["a"], (pg.evaluate(WORK), work["a"])

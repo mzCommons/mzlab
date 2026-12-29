@@ -42,6 +42,23 @@ try:
             pg.keyboard.press("Escape")
             wait_for_js(pg, "document.activeElement===E.active.cv")
         step("Shift+P focuses the bar, arrows move, Esc returns to the chart of the selected panel", keys)
+        def disabled_focus():
+            select(pg, KIND.index("chrom"))
+            pg.keyboard.press("Shift+P")
+            pg.keyboard.press("Home")
+            for _ in range(pg.evaluate(f"{VIS}.length")):
+                if pg.evaluate("document.activeElement.dataset.a === 'ionimg'"):
+                    break
+                pg.keyboard.press("ArrowRight")
+            try:
+                assert pg.evaluate("""() => {
+                  const b = document.activeElement, s = getComputedStyle(b);
+                  return b.matches('#pbar [data-a=ionimg][aria-disabled=true]:focus-visible') &&
+                    s.outlineStyle !== 'none' && s.opacity === '1' && Number(getComputedStyle(b.querySelector('svg')).opacity) < 1;
+                }"""), "only the unavailable icon dims, never its keyboard focus ring"
+            finally:
+                pg.keyboard.press("Escape")
+        step("keyboard focus remains clear on an unavailable panel action", disabled_focus)
         def act():
             select(pg, 0); pg.keyboard.press("Shift+P")
             pg.focus("#pbar [data-a=smooth]")

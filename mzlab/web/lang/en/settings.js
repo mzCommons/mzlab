@@ -72,7 +72,6 @@ I18N.add("en", {
   "settings.tone.lavender": "Lavender",
   "settings.tone.slate": "Slate",
   "settings.tone.graphite": "Graphite",
-  "settings.tone.sky": "Sky",
   "settings.theme.auto": "System",
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",

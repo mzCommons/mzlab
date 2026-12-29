@@ -58,7 +58,8 @@ def check(page, home, width, height):
     page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
     button = page.locator("button[data-help=header]")
     button.click()
-    expect(page.locator('a[href$="/tutorial-mrm.md"]')).to_have_count(1)
+    expect(page.locator('#helppop a[data-docs]')).to_have_count(1)
+    expect(page.locator('#helppop a[href$="/tutorial-mrm.md"]')).to_have_count(0)  # one guide among many: the manual links it
     page.locator("#helppop a[data-docs]").click()
     panel = page.locator("#docs-panel")
     expect(panel).to_be_visible()
