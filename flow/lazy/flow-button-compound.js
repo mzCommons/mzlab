@@ -40,14 +40,14 @@
     return blanks.length ? [[blanks[0].colour, t("blanks", { n: blanks.length })]] : [];
   }
 
-  /** The files of the row in the order of the series, each with the name and the colour it has in the file list; a study over time (two times or more, one for every sample, and a molecule to follow or times the user confirmed) calls them by their time. @param {any} d */
+  /** The files of the row in the order of the series, each with the name and the colour it has in the file list; a study over time (two times or more, one for every sample, and a molecule to follow or no time that is only a guess from a name) calls them by their time. @param {any} d */
   function samples(d) {
     const of = new Map((d.samples && JSON.parse(d.samples).samples || []).map((/** @type {any} */ s) => [s.file, s])), at = U.times(d.samples);
     const list = d.order.map((/** @type {number} */ i) => {
       const { file } = d.doc.files[i], s = of.get(file) || {}, blank = /^(blank|dark)/i.test(s.kind || ""), open = U.evidence.find(file).file;
       return { i, file, blank, time: blank ? null : at.of.get(file) ?? null, name: open?.label || file.replace(/\.[^.]+$/, ""), colour: open?.color || (typeof PAL === "undefined" ? "var(--accent)" : PAL[i % PAL.length]) };
     });
-    const timed = list.filter((/** @type {any} */ s) => !s.blank), followed = !!d.parent || timed.every((/** @type {any} */ s) => of.get(s.file)?.time_confirmed), trend = followed && timed.every((/** @type {any} */ s) => s.time != null) && new Set(timed.map((/** @type {any} */ s) => s.time)).size > 1, seen = new Map();
+    const timed = list.filter((/** @type {any} */ s) => !s.blank), followed = !!d.parent || timed.every((/** @type {any} */ s) => of.get(s.file)?.time_confirmed !== false), trend = followed && timed.every((/** @type {any} */ s) => s.time != null) && new Set(timed.map((/** @type {any} */ s) => s.time)).size > 1, seen = new Map();
     if (!trend) return list.map((/** @type {any} */ s) => ({ ...s, time: null }));
     for (const s of list) if (!s.blank) {       // the replicates of one time get a number
       const n = (seen.get(s.time) || 0) + 1;
