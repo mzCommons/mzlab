@@ -502,7 +502,7 @@ function backToWork(){if(!WORKBACK.on())return;const y=_addY;STATO.aggiunta(fals
 const WORKBACK={on:()=>!!(S.sess&&S.view==="data"&&!S.opening&&typeof E!=="undefined"&&E.files.some((/** @type {FileAperto} */ f)=>!f.gone)&&["add","landing"].includes($("#v-workspace").dataset.work||""))};
 $("#backwork").onclick=backToWork;
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||e.defaultPrevented||!WORKBACK.on())return;const a=document.activeElement;
-  if(a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.querySelector("dialog[open],#colpop,#fpop,#ctx:not([hidden])"))return;e.preventDefault();backToWork()});
+  if(a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.querySelector("dialog[open]:not([data-page]),#colpop,#fpop,#ctx:not([hidden])"))return;e.preventDefault();backToWork()});
 // New session: QQRESET.ask (reset.js) asks once, then clears everything the app keeps in this browser and reloads
 $("#newrun").onclick=()=>QQRESET.ask();
 document.querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=QICON.get(e.dataset.ic,16);

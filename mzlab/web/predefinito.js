@@ -29,7 +29,7 @@ window.DESKDEF = (() => {
     if (!live()) return;
     let due = false;
     try { due = !!((await T().core.invoke("assoc_get", { start: true })) || {}).due; } catch (_) { return; }
-    if (due && !document.getElementById("predefdlg") && !document.querySelector("dialog[open]")) ask();
+    if (due && !document.getElementById("predefdlg") && !document.querySelector("dialog[open]:not([data-page])")) ask();
   }
 
   /** The dialog (lazy: `predefinito-dialogo.js`, shown rarely): Yes does the setting, Not now, Don't ask again. */
