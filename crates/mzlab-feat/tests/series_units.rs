@@ -186,8 +186,8 @@ fn a_series_belongs_to_its_charge() {
     // at charge 1 every second doubly charged ion is a unit apart: three rows make a candidate
     assert_eq!(kmd(1.0), [one.clone(), vec![4, 6, 8]]);
     assert_eq!(hal(1.0), kmd(1.0));
-    assert_eq!(kmd(2.0), [two.clone()]);
-    assert_eq!(hal(2.0), [two]);
+    assert_eq!(kmd(2.0), [two]);
+    assert_eq!(hal(2.0), kmd(2.0));
     let gap = [
         ("series", s("CF2")),
         ("series_charge", z(2.0)),

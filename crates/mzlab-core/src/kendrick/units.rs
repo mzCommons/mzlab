@@ -101,7 +101,7 @@ pub fn contained(sets: &[&[usize]]) -> Vec<bool> {
         .iter()
         .map(|s| {
             let mut v = s.to_vec();
-            v.sort_unstable();
+            crate::sortc::by(&mut v, |a, b| a.cmp(b));
             v
         })
         .collect();

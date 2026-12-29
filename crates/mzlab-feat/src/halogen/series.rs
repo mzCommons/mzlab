@@ -105,8 +105,8 @@ impl Links<'_> {
                 }
             }
         }
-        for i in 0..n {
-            if let Some(l) = next[i].filter(|l| prev[l.2].is_some_and(|b| b.2 == i)) {
+        for (i, link) in next.into_iter().enumerate() {
+            if let Some(l) = link.filter(|l| prev[l.2].is_some_and(|b| b.2 == i)) {
                 self.next[i] = Some((l, k));
                 self.has_prev[l.2] = true;
             }
