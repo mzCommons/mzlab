@@ -125,6 +125,7 @@
   },
   "MENU-AVG-MS2-BURIED": {
     "branch": "codex/avg-ms2-menu-9325",
+    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
     "created": 1798504264,
     "expires": 1798518664,
     "lease": 14400,
