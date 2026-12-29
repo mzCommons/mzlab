@@ -46,5 +46,31 @@
       "docs/schemi/commands-2.json"
     ],
     "seen": 1798567324
+  },
+  "MS2-ROW-A1": {
+    "branch": "claude/project-thread-iqls5o",
+    "created": 1798567785,
+    "expires": 1798578585,
+    "lease": 10800,
+    "owner": "claude-ms2-row",
+    "paths": [
+      "docs/manual/hr/files.md",
+      "docs/manual/hr/ms2.md",
+      "docs/manual/tools/search.md",
+      "mzlab/web/app-spectrum.css",
+      "mzlab/web/dda-elenco.js",
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/dda.js",
+      "mzlab/web/lang/contesto/ctl.json",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/ctl.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/lang/en/tour.js",
+      "tests_e2e/e2e_dda_flag_merge.py",
+      "tests_e2e/e2e_dda_mark_truth.py",
+      "tests_e2e/e2e_dda_ms2_row.py",
+      "tools/safari_api_ammesse.txt"
+    ],
+    "seen": 1798567785
   }
 }
