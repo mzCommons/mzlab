@@ -68,21 +68,6 @@
     ],
     "seen": 1798539302
   },
-  "FORMULA-TRUNCATION-9288": {
-    "branch": "codex/class-truncation-9288",
-    "checkout": "9ba7b54d432d406f974c34faf8133dd8",
-    "created": 1798539645,
-    "expires": 1798554045,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms1.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1/classes.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1/classes/tests.rs",
-      "crates/mzlab-feat/src/untargeted/formula_id.rs"
-    ],
-    "seen": 1798539645
-  },
   "RAW-READ-AHEAD": {
     "branch": "claude/raw-read-ahead",
     "checkout": "5f521297034d44a38ebc4afbca05c075",
