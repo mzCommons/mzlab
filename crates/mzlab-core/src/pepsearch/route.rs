@@ -17,7 +17,7 @@ use crate::peptide::Site;
 use crate::routes::{Query, Routes};
 
 /// Spectra searched between two calls of `step`.
-const BATCH: usize = 512;
+pub(crate) const BATCH: usize = 512;
 /// Damaged entries named in the answer; all are counted.
 const NAMED: usize = 20;
 
@@ -42,6 +42,18 @@ impl Proteins<'_> {
             .map_err(|e| Error::new("err.file.zlib").with("detail", e.to_string()))?;
         Fasta::read(&text)
     }
+
+    pub(crate) fn facts(&self) -> Result<(Fasta, Facts)> {
+        let fasta = self.read()?;
+        let facts = Facts {
+            name: self.name.to_string(),
+            sha256: crate::budget::sha256_hex(self.bytes),
+            proteins: fasta.proteins.len(),
+            decoys: fasta.decoys,
+            damaged: fasta.damaged.clone(),
+        };
+        Ok((fasta, facts))
+    }
 }
 
 /// How far a search is: spectra done, of how many. `false` stops it.
@@ -58,19 +70,20 @@ struct Found {
     source: Option<String>,
 }
 
-struct Facts {
-    name: String,
-    sha256: String,
-    proteins: usize,
-    decoys: usize,
-    damaged: Vec<String>,
+/// What the answer says of the FASTA file.
+pub(crate) struct Facts {
+    pub name: String,
+    pub sha256: String,
+    pub proteins: usize,
+    pub decoys: usize,
+    pub damaged: Vec<String>,
 }
 
-fn count(n: usize) -> i64 {
+pub(crate) fn count(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
 
-fn yes(b: bool) -> &'static str {
+pub(crate) fn yes(b: bool) -> &'static str {
     if b {
         "true"
     } else {
@@ -78,7 +91,11 @@ fn yes(b: bool) -> &'static str {
     }
 }
 
-fn list<T>(o: &mut Out, items: impl IntoIterator<Item = T>, mut one: impl FnMut(&mut Out, T)) {
+pub(crate) fn list<T>(
+    o: &mut Out,
+    items: impl IntoIterator<Item = T>,
+    mut one: impl FnMut(&mut Out, T),
+) {
     o.raw("[");
     for (i, item) in items.into_iter().enumerate() {
         if i > 0 {
@@ -113,14 +130,7 @@ impl<R: ReadAt> Routes<R> {
         if !step(0, all) {
             return Err(stopped());
         }
-        let fasta = proteins.read()?;
-        let facts = Facts {
-            name: proteins.name.to_string(),
-            sha256: crate::budget::sha256_hex(proteins.bytes),
-            proteins: fasta.proteins.len(),
-            decoys: fasta.decoys,
-            damaged: fasta.damaged.clone(),
-        };
+        let (fasta, facts) = proteins.facts()?;
         let db = Database::new(fasta, &asked.settings)?;
         let mut hits: Vec<Hit> = vec![];
         for (k, part) in run.spectra.chunks(BATCH).enumerate() {
@@ -153,12 +163,72 @@ impl<R: ReadAt> Routes<R> {
 }
 
 /// Place of a site, from 1: 0 is the start of the chain, one more than the last residue its end.
-fn place(site: Site, residues: usize) -> usize {
+pub(crate) fn place(site: Site, residues: usize) -> usize {
     match site {
         Site::NTerm => 0,
         Site::Residue(i) => i + 1,
         Site::CTerm => residues + 1,
     }
+}
+
+/// The FASTA file, and what of it was left out.
+pub(crate) fn fasta_json(o: &mut Out, f: &Facts, db: &Database) {
+    let left = &db.left;
+    o.raw("{\"name\":").str(&f.name);
+    o.raw(",\"sha256\":").str(&f.sha256);
+    o.raw(",\"proteins\":").int(count(f.proteins));
+    o.raw(",\"peptides\":").int(count(db.len()));
+    o.raw(",\"left\":{\"decoys\":").int(count(f.decoys));
+    o.raw(",\"damaged\":").int(count(f.damaged.len()));
+    o.raw(",\"damaged_names\":");
+    list(o, f.damaged.iter().take(NAMED), |o, n| {
+        o.str(n);
+    });
+    o.raw(",\"unknown_residue\":").int(count(left.unknown));
+    o.raw(",\"no_decoy\":").int(count(left.no_decoy)).raw("}}");
+}
+
+/// The settings of a search.
+pub(crate) fn settings_json(o: &mut Out, a: &Asked) {
+    let s = &a.settings;
+    o.raw("{\"enzyme\":").str(s.enzyme.name());
+    o.raw(",\"missed\":").int(count(s.missed));
+    o.raw(",\"length\":");
+    list(o, [s.length.0, s.length.1], |o, n| {
+        o.int(count(n));
+    });
+    for (name, rules) in [("fixed", &a.rules[0]), ("variable", &a.rules[1])] {
+        o.raw(",\"").raw(name).raw("\":");
+        list(o, rules, |o, t| {
+            o.str(t);
+        });
+    }
+    o.raw(",\"max_variable\":").int(count(s.max_variable));
+    for (name, t, auto) in [
+        ("precursor", s.precursor, a.chosen[0]),
+        ("fragment", s.fragment, a.chosen[1]),
+    ] {
+        let (v, unit) = match t {
+            Tolerance::Ppm(v) => (v, "ppm"),
+            Tolerance::Da(v) => (v, "Da"),
+        };
+        o.raw(",\"").raw(name).raw("\":{\"tol\":").num(v);
+        o.raw(",\"unit\":").str(unit);
+        o.raw(",\"auto\":").raw(yes(auto)).raw("}");
+    }
+    o.raw(",\"isotopes\":").int(i64::from(s.isotopes));
+    o.raw(",\"charges\":");
+    list(o, [s.charges.0, s.charges.1], |o, z| {
+        o.int(i64::from(z));
+    });
+    o.raw(",\"series\":");
+    list(o, &s.series, |o, s| {
+        o.str(s.name());
+    });
+    o.raw(",\"depth\":").int(count(s.depth));
+    o.raw(",\"min_ions\":").int(count(s.min_ions));
+    o.raw(",\"q\":").num(a.q).raw(",\"decoys\":");
+    o.raw(yes(a.decoys)).raw("}");
 }
 
 impl Found {
@@ -224,9 +294,9 @@ impl Found {
             None => o.raw("null"),
         };
         o.raw("},\"fasta\":");
-        self.fasta_json(&mut o);
+        fasta_json(&mut o, &self.fasta, &self.db);
         o.raw(",\"settings\":");
-        self.settings_json(&mut o);
+        settings_json(&mut o, &self.asked);
         o.raw(",\"spectra\":");
         self.counts_json(&mut o);
         o.raw(",\"peptides\":");
@@ -241,64 +311,6 @@ impl Found {
         });
         o.raw("}");
         o.0
-    }
-
-    fn fasta_json(&self, o: &mut Out) {
-        let (f, left) = (&self.fasta, &self.db.left);
-        o.raw("{\"name\":").str(&f.name);
-        o.raw(",\"sha256\":").str(&f.sha256);
-        o.raw(",\"proteins\":").int(count(f.proteins));
-        o.raw(",\"peptides\":").int(count(self.db.len()));
-        o.raw(",\"left\":{\"decoys\":").int(count(f.decoys));
-        o.raw(",\"damaged\":").int(count(f.damaged.len()));
-        o.raw(",\"damaged_names\":");
-        list(o, f.damaged.iter().take(NAMED), |o, n| {
-            o.str(n);
-        });
-        o.raw(",\"unknown_residue\":").int(count(left.unknown));
-        o.raw(",\"no_decoy\":").int(count(left.no_decoy)).raw("}}");
-    }
-
-    fn settings_json(&self, o: &mut Out) {
-        let (a, s) = (&self.asked, &self.asked.settings);
-        o.raw("{\"enzyme\":").str(s.enzyme.name());
-        o.raw(",\"missed\":").int(count(s.missed));
-        o.raw(",\"length\":");
-        list(o, [s.length.0, s.length.1], |o, n| {
-            o.int(count(n));
-        });
-        for (name, rules) in [("fixed", &a.rules[0]), ("variable", &a.rules[1])] {
-            o.raw(",\"").raw(name).raw("\":");
-            list(o, rules, |o, t| {
-                o.str(t);
-            });
-        }
-        o.raw(",\"max_variable\":").int(count(s.max_variable));
-        for (name, t, auto) in [
-            ("precursor", s.precursor, a.chosen[0]),
-            ("fragment", s.fragment, a.chosen[1]),
-        ] {
-            let (v, unit) = match t {
-                Tolerance::Ppm(v) => (v, "ppm"),
-                Tolerance::Da(v) => (v, "Da"),
-            };
-            o.raw(",\"").raw(name).raw("\":{\"tol\":").num(v);
-            o.raw(",\"unit\":").str(unit);
-            o.raw(",\"auto\":").raw(yes(auto)).raw("}");
-        }
-        o.raw(",\"isotopes\":").int(i64::from(s.isotopes));
-        o.raw(",\"charges\":");
-        list(o, [s.charges.0, s.charges.1], |o, z| {
-            o.int(i64::from(z));
-        });
-        o.raw(",\"series\":");
-        list(o, &s.series, |o, s| {
-            o.str(s.name());
-        });
-        o.raw(",\"depth\":").int(count(s.depth));
-        o.raw(",\"min_ions\":").int(count(s.min_ions));
-        o.raw(",\"q\":").num(a.q).raw(",\"decoys\":");
-        o.raw(yes(a.decoys)).raw("}");
     }
 
     fn counts_json(&self, o: &mut Out) {

@@ -1,4 +1,11 @@
 {
+  "flow.one.cardClose": "Tooltip of the button that closes the card of one compound beside the results table.",
+  "flow.one.cardProposed": "Under the drawing of a structure in the card of a compound.",
+  "flow.one.cardRegion": "Under the drawing with a highlighted zone of the molecule.",
+  "flow.one.cardAreasByFile": "Closed part of the card: the peak area in each file.",
+  "flow.one.cardFiles": "Number of files beside that title; {n} = number.",
+  "flow.one.cardDetails": "Button of the card: opens the full page of the compound.",
+  "flow.one.cardImported": "In the card when the table was imported from another program.",
   "flow.one.back": "Button of the page of one compound in the Flow results: back to the table.",
   "flow.one.place": "Place of the compound among the rows of the table; {n}, {of} = numbers.",
   "flow.one.copyAll": "Button: copies the facts of the compound as text.",

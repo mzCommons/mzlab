@@ -19,7 +19,7 @@ pub(super) struct Qc<'a> {
 }
 
 /// The same concentration, whatever unit it was converted from.
-fn same(a: f64, b: f64) -> bool {
+pub(super) fn same(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
 }
 
@@ -36,7 +36,7 @@ fn within(back: f64, x: f64, tol: f64) -> bool {
     (accuracy(back, x) - 100.0).abs() <= tol + 1e-9
 }
 
-fn mean(v: &[f64]) -> Option<f64> {
+pub(super) fn mean(v: &[f64]) -> Option<f64> {
     (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
 }
 
@@ -47,7 +47,7 @@ fn squares(v: &[f64]) -> f64 {
 }
 
 /// The coefficient of variation in percent (n − 1), from two values on.
-fn cv(v: &[f64]) -> Option<f64> {
+pub(super) fn cv(v: &[f64]) -> Option<f64> {
     let m = mean(v).filter(|m| *m > 0.0 && v.len() > 1)?;
     Some(100.0 * (squares(v) / (v.len() - 1) as f64).sqrt() / m)
 }
@@ -82,7 +82,7 @@ fn precision(groups: &[Vec<f64>]) -> (Option<f64>, Option<f64>) {
 
 impl<'a> Run<'a> {
     /// The batch of a sample: the first one its rows of the standards table give, empty when none does.
-    fn batch_of(&self, s: &str) -> &'a str {
+    pub(super) fn batch_of(&self, s: &str) -> &'a str {
         let stds = self.stds;
         let mut rows = stds.iter().filter(|t| t.sample == s);
         rows.find(|t| !t.batch.is_empty())
@@ -225,7 +225,7 @@ impl<'a> Run<'a> {
     pub(super) fn write_checks(
         &mut self,
         o: &mut Out,
-        (a, istd): (&str, Option<&str>),
+        (a, istd, unit): (&str, Option<&str>, &str),
         (f, range, points): (Option<&Fit>, (f64, f64), &[Point]),
         first: usize,
     ) {
@@ -274,6 +274,7 @@ impl<'a> Run<'a> {
         } else {
             o.raw("null");
         }
+        self.write_recovery(o, (a, istd), unit, (f, range));
         o.raw("}");
         for (s, v) in loud {
             self.note(a, s, "kept", "blank_high", &format!("{v}"));

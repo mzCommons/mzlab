@@ -468,7 +468,7 @@ fn files_and_parameters_that_cannot_be_read_fail() {
     let bool_zero = vec![("zero".to_string(), Value::Bool(true))];
     assert!(curve_text(&bool_zero, r.as_bytes(), s.as_bytes()).is_ok());
     assert_eq!(
-        fails(&[], &r, &s.replace("u1;;;;sample", "u1;;;;spike")),
+        fails(&[], &r, &s.replace("u1;;;;sample", "u1;;;;matrix")),
         "err.flow.curve.role"
     );
     assert_eq!(

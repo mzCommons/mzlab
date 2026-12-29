@@ -165,7 +165,7 @@ See also: [`peak area`](#peak-area), [`peak auto-lr`](#peak-auto-lr), [`peak tab
 
 ## `peak area`
 
-One peak, blank ratio.
+One peak.
 
 ```
 mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]
@@ -262,8 +262,8 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--windows` | path | JSON |
 | `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
-| `--max-shift` | number | shift, min |
-| `--rt-ref` | string | RT reference |
+| `--max-shift` | number | shift |
+| `--rt-ref` | string | rt-ref |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | roles |

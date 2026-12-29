@@ -2618,6 +2618,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-proteins-wasm"
+version = "1.4.1"
+dependencies = [
+ "js-sys",
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-publink-wasm"
 version = "1.4.1"
 dependencies = [

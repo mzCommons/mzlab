@@ -174,7 +174,7 @@ try:
 
         def no_library(size):
             pg = page(RAW, viewport=size); review = pg.locator("#flow-review"); tab = lambda name: review.get_by_role("tab", name=re.compile("^" + name))
-            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); expect(review.get_by_role("heading", name="High resolution, MS1 and DDA")).to_be_visible(); expect(review).to_contain_text("The files are")
+            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); kind = review.get_by_role("heading", name="High resolution, MS1 and DDA"); expect(kind).to_be_visible(); expect(kind).to_have_attribute("title", re.compile("^The files are"))
             for raw in ("hrms", "hr resolution", "Budget", "no library given"): expect(review).not_to_contain_text(raw)
             review.get_by_role("button", name="Choose a library").click(); expect(tab("Identify")).to_have_attribute("aria-selected", "true"); expect(tab("Identify")).to_be_focused()
             review.get_by_role("button", name="Start", exact=True).click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
