@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **N-glycopeptides** in the "Peptide search" window (site and app) and `search glycopeptides`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
 - **Calibration says when a signal is doubtful**: a highest standard that reads low on the line of the others (a saturated detector), a blank over 20% of the lowest standard, and amounts whose ion ratio is outside ±40%. Each has a message and a row in the log; no amount is changed or hidden (#8890).
 - **Carryover and drift lists in Flow**: above the feature table, "Possible carryover" lists the peaks found in blanks with the injection before each blank, and "Areas not corrected" says why the drift correction left some areas as they were. Until now only the CLI showed them (#9152).

@@ -68,6 +68,21 @@ def ions(peptide, oxidised):
     return sum(masses) + WATER, b, y
 
 
+def document(spectra):
+    """The mzML of these scans."""
+    head = ('<?xml version="1.0" encoding="utf-8"?>\n<mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="2">'
+            '<cv id="MS" fullName="PSI-MS" version="4.1.0" URI="https://purl.obolibrary.org/obo/ms.obo"/>'
+            '<cv id="UO" fullName="Unit Ontology" URI="https://purl.obolibrary.org/obo/uo.obo"/></cvList>'
+            f'<fileDescription><fileContent>{cv("MS:1000580", "MSn spectrum")}</fileContent></fileDescription>'
+            f'<softwareList count="1"><software id="s" version="1">{cv("MS:1000799", "custom unreleased software tool", "invented")}</software></softwareList>'
+            '<instrumentConfigurationList count="1"><instrumentConfiguration id="IC1">'
+            f'{cv("MS:1000031", "instrument model")}</instrumentConfiguration></instrumentConfigurationList>'
+            f'<dataProcessingList count="1"><dataProcessing id="d"><processingMethod order="0" softwareRef="s">{cv("MS:1000544", "Conversion to mzML")}'
+            '</processingMethod></dataProcessing></dataProcessingList>'
+            f'<run id="invented" defaultInstrumentConfigurationRef="IC1"><spectrumList count="{len(spectra)}" defaultDataProcessingRef="d">\n')
+    return head + "\n".join(spectra) + "\n</spectrumList></run></mzML>\n"
+
+
 def main():
     rng = random.Random(8901)
     letters = "AACDEEFGGHKLLLLMNPQRSSTTVVWY"
@@ -99,17 +114,7 @@ def main():
     i += 1
     spectra.append(scan(i, 2, noise(30), 612.5, half=12.5))
     HERE.mkdir(parents=True, exist_ok=True)
-    head = ('<?xml version="1.0" encoding="utf-8"?>\n<mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="2">'
-            '<cv id="MS" fullName="PSI-MS" version="4.1.0" URI="https://purl.obolibrary.org/obo/ms.obo"/>'
-            '<cv id="UO" fullName="Unit Ontology" URI="https://purl.obolibrary.org/obo/uo.obo"/></cvList>'
-            f'<fileDescription><fileContent>{cv("MS:1000580", "MSn spectrum")}</fileContent></fileDescription>'
-            f'<softwareList count="1"><software id="s" version="1">{cv("MS:1000799", "custom unreleased software tool", "invented")}</software></softwareList>'
-            '<instrumentConfigurationList count="1"><instrumentConfiguration id="IC1">'
-            f'{cv("MS:1000031", "instrument model")}</instrumentConfiguration></instrumentConfigurationList>'
-            f'<dataProcessingList count="1"><dataProcessing id="d"><processingMethod order="0" softwareRef="s">{cv("MS:1000544", "Conversion to mzML")}'
-            '</processingMethod></dataProcessing></dataProcessingList>'
-            f'<run id="invented" defaultInstrumentConfigurationRef="IC1"><spectrumList count="{len(spectra)}" defaultDataProcessingRef="d">\n')
-    (HERE / "run.mzML").write_text(head + "\n".join(spectra) + "\n</spectrumList></run></mzML>\n", encoding="utf-8", newline="\n")
+    (HERE / "run.mzML").write_text(document(spectra), encoding="utf-8", newline="\n")
     fasta = "".join(f">{n} invented protein\n" + "".join(s[k:k + 60] + "\n" for k in range(0, len(s), 60)) for n, s in proteins)
     (HERE / "proteins.fasta").write_text(fasta + ">DECOY_INV01 left out\nMAAAKAAAR\n>INV99 damaged\nMAA1KAAAR\n", encoding="utf-8", newline="\n")
 

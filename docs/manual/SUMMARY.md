@@ -46,6 +46,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Peptides](tools/peptide.md)
 - [Peptide panels](tools/peptide-panel.md)
 - [Peptide search](tools/peptide-search.md)
+- [Glycopeptide search](tools/glycopeptide-search.md)
 - [Draw molecules](tools/draw.md)
 - [Drawing check and stereodescriptors](tools/draw-check.md)
 - [Substructure search and evidence colors](tools/draw-search.md)

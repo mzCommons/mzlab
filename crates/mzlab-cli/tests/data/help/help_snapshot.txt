@@ -170,6 +170,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2
+       mzlab-cli search glycopeptides FILE --fasta F ...   N-glycopeptides in MS2
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
        mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
@@ -391,6 +392,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2
+       mzlab-cli search glycopeptides FILE --fasta F ...   N-glycopeptides in MS2
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
        mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
@@ -612,6 +614,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2
+       mzlab-cli search glycopeptides FILE --fasta F ...   N-glycopeptides in MS2
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
        mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
