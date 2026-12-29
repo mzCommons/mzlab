@@ -1,17 +1,4 @@
 {
-  "AG-FORMULA-SPEED": {
-    "branch": "ag/formula-speed",
-    "created": 1798580817,
-    "expires": 1798595217,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/composition/grid.rs",
-      "crates/mzlab-core/src/composition/score.rs",
-      "crates/mzlab-core/src/composition/search.rs"
-    ],
-    "seen": 1798580817
-  },
   "APP-UPDATE-MENU": {
     "branch": "claude/project-thread-66tj12",
     "checkout": "ba47b40b2ce44cab9b21782fe4995d7d",
