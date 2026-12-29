@@ -1,6 +1,7 @@
 {
   "ASSIST-SETTINGS-SIMPLE": {
     "branch": "claude/project-thread-fqoaey",
+    "checkout": "22ff13a48f4b4832ba4a95572093b75a",
     "created": 1798508566,
     "expires": 1798537366,
     "lease": 28800,
