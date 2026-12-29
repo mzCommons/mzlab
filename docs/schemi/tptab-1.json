@@ -29,6 +29,11 @@
    },
    "description": "the time of each treated file, the axis of `series`"
   },
+  "untimed": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "number of treated files with no time; absent when every one has a time"
+  },
   "controls": {
    "type": "object",
    "required": [
@@ -132,7 +137,7 @@
        "number",
        "null"
       ],
-      "description": "time of the largest area among the treated files"
+      "description": "time of the largest area among the treated files; null when that file has no time"
      },
      "tmax_over_half_life": {
       "oneOf": [
@@ -184,6 +189,16 @@
        "null"
       ],
       "description": "why a row has no modification"
+     },
+     "untimed_areas": {
+      "type": "array",
+      "items": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "description": "areas in the treated files with no time, in the order of the table; absent when every one has a time. 0 and null as in `series`"
      },
      "series": {
       "type": "array",

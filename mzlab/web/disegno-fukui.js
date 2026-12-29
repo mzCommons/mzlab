@@ -4,7 +4,7 @@
 // nothing is computed again. Only the first 3D request needs a volume. The user's own 3D file can take the place of the shape that mzLab builds.
 import { ask } from "./disegno-verifica.js";
 import { fukuiView, cancelFukui, closeFukui } from "./reactivity.js";
-import { INDICES, pictureSvg, scaleOf, scaleCss, highest, covered, signed } from "./disegno-fukui-map.js";
+import { INDICES, pictureSvg, scaleOf, scaleCss, highest, covered, signed, nameValue } from "./disegno-fukui-map.js";
 import { shownPiece } from "./disegno-riepilogo.js";
 import { copyNow } from "./compat.js";
 
@@ -57,9 +57,12 @@ function setModeRadio() {
   /** @type {HTMLInputElement} */ ($(`input[name=fk-mode][value=${mode}]`)).checked = true;
 }
 
+/** what a screen reader says of the picture @param {View} v */
+const spoken = v => t("draw.fukui.picture", { index: SIGN[S.index], atoms: highest(v, S.index).map(a => nameValue(a, S.index, 3)).join(", ") });
+
 function redraw() {
   if (!renderer || !spatial || !in3d) return;
-  const svg = renderer.volumeSvg(spatial, S.index, SIGN[S.index] + " " + t("draw.fukui.volume"));
+  const svg = renderer.volumeSvg(spatial, S.index, spoken(spatial));
   if (svg) $("#fk-pic").innerHTML = svg;
   else { in3d = false; setModeRadio(); say(t("draw.fukui.noVolume")); paint(); }
 }
@@ -105,7 +108,7 @@ function build(/** @type {HTMLElement} */ host) {
     + `<div id="fk-name" class="fk-name"></div><div id="fk-state" class="sm" role="status" aria-live="polite"></div>`
     + `<div class="fk-row"><button type="button" id="fk-run" hidden>${esc(t("draw.fukui.run"))}</button><button type="button" id="fk-cancel" hidden>${esc(t("draw.fukui.cancel"))}</button></div>`
     + `<div id="fk-out" hidden><div id="fk-pic"></div><div class="fk-scale" aria-hidden="true"><i id="fk-ramp"></i><span id="fk-low"></span><span id="fk-zero">0</span><span id="fk-top"></span></div>`
-    + segment("fk-mode", t("draw.fukui.view"), [["density", esc(t("draw.fukui.density")), t("draw.fukui.densityTip")], ["atoms", esc(t("draw.fukui.atoms")), t("draw.fukui.atomsTip")], ["volume", esc(t("draw.fukui.volume")), t("draw.fukui.rotate")]], S.mode)
+    + segment("fk-mode", t("draw.fukui.view"), [["atoms", esc(t("draw.fukui.atoms")), t("draw.fukui.atomsTip")], ["volume", esc(t("draw.fukui.volume")), t("draw.fukui.volumeTip")], ["density", esc(t("draw.fukui.density")), t("draw.fukui.densityTip")]], S.mode)
     + `<div id="fk-camera" class="fk-row" hidden><button type="button" id="fk-zoom-out" aria-label="${esc(t("draw.fukui.zoomOut"))}">−</button><button type="button" id="fk-zoom-in" aria-label="${esc(t("draw.fukui.zoomIn"))}">+</button><button type="button" id="fk-reset">${esc(t("draw.fukui.reset"))}</button></div>`
     + `<table class="fk-high"><caption>${esc(t("draw.fukui.highest"))}</caption><tbody id="fk-high"></tbody></table>`
     + `<div class="fk-row"><button type="button" id="fk-copy">${esc(t("draw.fukui.copy"))}</button><button type="button" data-fk="png">PNG</button><button type="button" data-fk="svg">SVG</button><button type="button" data-fk="csv">CSV</button></div></div>`
@@ -168,7 +171,8 @@ export async function layoutAtoms(v) {
     }
     if (points.size !== atoms.length) return null;
     if (expected.size) return null;
-    return { ...v, atoms: atoms.map(a => ({ ...a, x: scene.atoms[a.i].x_a, y: scene.atoms[a.i].y_a })) };
+    // the alternating bonds of the scene read as an ordinary drawing
+    return { ...v, bonds: scene.bonds.map((/** @type {{ a: number, b: number, o: number }} */ e) => /** @type {[number, number, number]} */ ([e.a, e.b, e.o])), atoms: atoms.map(a => ({ ...a, x: scene.atoms[a.i].x_a, y: scene.atoms[a.i].y_a })) };
   } catch { return null; }
 }
 
@@ -180,13 +184,10 @@ function paint() {
   $("#fk-out").hidden = !v;
   $("#fk-water").textContent = t(S.water ? "draw.fukui.useGas" : "draw.fukui.useWater");
   $("#fk-own").textContent = t(S.own ? "draw.fukui.useDrawing" : "draw.fukui.useFile");
-  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", v !== S.flat && covered(v) ? t("draw.fukui.covered") : "", S.index !== "f_minus" && unbound(v) ? t("draw.fukui.unbound") : ""].filter(Boolean).join(" ") : "";
+  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", in3d ? t("draw.fukui.noCH") : v !== S.flat && covered(v) ? t("draw.fukui.covered") : "", S.index !== "f_minus" && unbound(v) ? t("draw.fukui.unbound") : ""].filter(Boolean).join(" ") : "";
   if (!v) return;
-  const label = $("#fk-grp input[value=atoms] + span");
-  label.textContent = t(S.flat ? "draw.fukui.flat" : "draw.fukui.atoms");
   const pic = $("#fk-pic");
   $("#fk-camera").hidden = !in3d;
-  $(".fk-scale").hidden = in3d;
   if (in3d) {
     pic.tabIndex = 0;
     pic.setAttribute("aria-label", t("draw.fukui.rotate"));
@@ -196,14 +197,13 @@ function paint() {
   }
   const top = highest(v, S.index);
   $("#fk-high").innerHTML = top.map(a => h`<tr><th scope="row">${a.el}${a.i + 1}</th><td>${signed(a[S.index], 3)}</td></tr>`).join("");
-  if (in3d) { redraw(); return; }
-  const scale = scaleOf(v, S.mode), css = scaleCss(scale);
-  const atoms = top.map(a => `${a.el}${a.i + 1} ${signed(a[S.index], 3)}`).join(", ");
-  $("#fk-pic").innerHTML = pictureSvg(v, S.index, S.mode, { label: t("draw.fukui.picture", { index: SIGN[S.index], atoms }) });
+  const mode = in3d ? "atoms" : S.mode, scale = scaleOf(v, mode, S.index), css = scaleCss(scale);
   $("#fk-ramp").style.background = css.css;
   $("#fk-low").textContent = signed(-scale.low, 2);
   $("#fk-zero").style.left = css.zero + "%";
-  $("#fk-top").textContent = signed(scale.top, 2) + (S.mode === "density" ? " e/\u00C5\u00B2" : "");
+  $("#fk-top").textContent = signed(scale.top, 2) + (mode === "density" ? " e/\u00C5\u00B2" : "");
+  if (in3d) redraw();
+  else pic.innerHTML = pictureSvg(v, S.index, S.mode, { label: spoken(v) });
 }
 
 /** Shows the molecule of the summary (or the user's file). @param {boolean} [asked] the user asked for this run, so a large molecule starts too */
@@ -230,8 +230,8 @@ async function run(asked = false) {
 
 /** The picture with its title, scale and method, to leave the page. @param {"png" | "svg"} kind @returns {Promise<Blob>} */
 async function picture(kind) {
-  const v = /** @type {View} */ (displayed()), name = `${SIGN[S.index]} \u00B7 ${t(in3d ? "draw.fukui.volume" : S.mode === "density" ? "draw.fukui.density" : S.flat ? "draw.fukui.flat" : "draw.fukui.atoms")}`;
-  const note = `${phase(v)} ${shapeText(v)}`;
+  const v = /** @type {View} */ (displayed()), name = `${SIGN[S.index]}: ${t(SITES[S.index])}${!in3d && S.mode === "density" ? `, ${t("draw.fukui.density")}` : ""}`;
+  const note = `${phase(v)} ${shapeText(v)}${in3d ? "\n" + t("draw.fukui.noCH") : ""}`;
   const image = in3d && renderer && spatial ? renderer.volumeSvg(spatial, S.index, name, note)
     : pictureSvg(v, S.index, S.mode, { w: 480, label: name, bar: name, note });
   const { softwareFields, svgMetadata, pngWithMeta } = await import("./png-meta.js"), fields = [["Title", name], ...softwareFields()];

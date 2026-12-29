@@ -135,14 +135,19 @@ try:
                         render([], {an:[['press',{id:'Pump A',unit:'bar'}]]}), render([]),
                         render([tic,{...ms,n_points:3}], {hasScan:true}),
                         render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}),
-                        render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}, ['ms|1'])];
+                        render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}, ['ms|1']),
+                        render([], {an:[['press',{id:'Pump A',unit:'bar',kind:'pressure'}],['an:Pump B',{id:'Pump B',unit:'bar',kind:'pressure'}]]}),
+                        render([tic,{...ms,label:'MS²',ms_level:2},{...ms,id:'ms:nl',group:'ms|nl',label:'MS² NL',ms_level:2,code:'NL'}], {hasScan:true}),
+                        render([], {regTemps:[{id:'status:a/Oven',name:'Oven',group:'a',unit:'°C'},{id:'status:a/Tray',name:'Tray',group:'a',unit:'°C'}]}),
+                        render([], {regTemps:[{id:'status:a/Oven',name:'Oven',group:'a',unit:'°C'}]})];
               } finally { data.channels = saved; }
             }""")
-            mrm, mixed, uv, temp, pressure, empty, ms1only, same, sameSaved = cases
+            mrm, mixed, uv, temp, pressure, empty, ms1only, same, sameSaved, pumps, kinds, closed, lone = cases
             assert mrm["heads"] == ["Channel", "Points"] and mrm["rows"][0][2] == "", mrm
             assert mrm["rows"][1][1:] == ["123>55", "0", "0 points"], mrm
             assert mixed["heads"] == ["Channel", "Acquisition mode", "Scans"], mixed
-            assert [r[:2] for r in mixed["rows"][1:]] == [["1", "TIC · MS¹ (+) only"], ["2", "TIC · MS² 125 (+) only"], ["1", "TIC · MS¹ (−) only"]], mixed
+            assert [r[:2] for r in mixed["rows"][2:]] == [["2", "TIC, MS² 125 (+)"], ["1", "TIC, MS¹ full scans (−)"], ["1", "TIC, MS¹ + MS²"]], mixed
+            assert [r[:2] for r in mixed["rows"][:2]] == [["1", "TIC, all MS¹ full scans"], ["1", "TIC, MS¹ full scans (+)"]], mixed      # two polarities: the plain TIC is the sum of their MS¹ scans
             assert mixed["titles"][1:3] == ["TIC of the MS¹ scans only", "TIC of the MS² 125 scans only"], mixed["titles"]
             assert uv["groups"] == ["UV/Vis"] and not uv["heads"], uv
             assert temp["groups"] == ["Instrument"] and temp["rows"][0][3] == "CC_Temp · °C", temp
@@ -150,10 +155,17 @@ try:
             assert not any(empty.values()), empty
             # MS¹ only: the aggregate row and the MS¹ row stay apart (nothing proves them equal here), each with its own count; no mode, so no empty «Acquisition mode» column
             assert ms1only["heads"] == ["Channel", "Scans"] and ms1only["groups"] == ["Mass spectrometry"], ms1only
-            assert [r[1] for r in ms1only["rows"]] == ["TIC · all scans", "TIC · MS¹ (+) only"] and ms1only["rows"][1][2] == "3", ms1only
+            assert [r[1] for r in ms1only["rows"]] == ["TIC, MS¹ full scans (+)", "TIC, all scans"] and ms1only["rows"][0][2] == "3", ms1only
             # one level that is the whole of TIC (same points, same span): the TIC row stands alone, plain «TIC», and the row of that level is not listed twice; a saved choice of it keeps it listed
             assert [r[1] for r in same["rows"]] == ["TIC"] and same["rows"][0][2] == "3", same
-            assert [r[1] for r in sameSaved["rows"]] == ["TIC", "TIC · MS¹ (+) only"], sameSaved
+            assert [r[1] for r in sameSaved["rows"]] == ["TIC, MS¹ full scans (+)", "TIC"], sameSaved
+            # two pumps say which is which; one pump is plain «Pump pressure»
+            assert [r[1] for r in pumps["rows"]] == ["Pump pressure, Pump A", "Pump pressure, Pump B"] and pressure["rows"][0][1] == "Pump pressure", pumps
+            # a fragment level, a neutral loss level (no «fragment scans»)
+            assert [r[1] for r in kinds["rows"]] == ["TIC, MS² fragment scans (+)", "TIC, MS² (+)", "TIC, all scans"], kinds
+            # several temperatures of the status log: one closed row, open when one of them is plotted
+            assert [r[1] for r in closed["rows"]] == ["Temperatures"] and closed["rows"][0][3] == "2 readings", closed
+            assert [r[1] for r in lone["rows"]] == ["Oven"], lone
         def saved_choice():
             # a saved channel that the files shown do not have: the button never shows its engine id, and the saved list is kept
             v = pg.evaluate("""() => {
@@ -180,6 +192,25 @@ try:
             assert button.is_visible() and pg.locator(".can-pop .can-row:visible").count() > 0
             assert pg.evaluate(f"{CH}.el.querySelector('.can-pop').getBoundingClientRect().right <= innerWidth")
         step("an open picker does not push itself into hidden panel options on refit", fit_picker)
+        def levels():
+            # a DDA file: every row draws the scans it names (the plain TIC of the panel is the MS¹ one, never listed as the sum of the levels)
+            H = D / "DDA.mzML"; ds.hr_dda(H, np.random.default_rng(5))
+            q = r.page(p); q.set_input_files("#pick", [str(H)]); q.wait_for_selector("#pick", state="attached"); q.click("text=Load data"); ready(q)
+            wait_for_js(q, f"{CH}._a?.sr?.length && CANALI.cached(0)")
+            n = {g: c for g, c in q.evaluate("CANALI.cached(0).channels.map(c => [c.group, c.n_points])")}; ms1 = next(g for g in n if g.startswith("ms|1"))
+            state = lambda: q.evaluate(f"[{CH}.kind, {CH}.channels ?? null, {CH}._a.sr.map(s => s.x.length)]")
+            assert state() == ["tic", None, [n[ms1]]] and 0 < n[ms1] < n["tic"], (state(), n)
+            q.click(".pnl.chrom [data-o=kind]"); wait_for_js(q, "document.querySelector('.can-pop:not([hidden]) .can-row')")
+            listed = lambda: q.evaluate("[...document.querySelectorAll('.can-pop:not([hidden]) .can-row[data-group]')].map(e => [e.querySelector('.can-et').textContent, e.getAttribute('aria-selected')])")
+            got = listed(); assert got[:3] == [["TIC, MS¹ + MS²", "false"], ["Base Peak, MS¹", "false"], ["TIC, MS¹ full scans (+)", "true"]] and all(on == "false" for _, on in got[3:]), got
+            def click(g): q.click(f'.can-pop:not([hidden]) .can-row[data-group="{g}"]'); ready(q); frames(q, 6)
+            click("tic"); assert sorted(state()[2]) == [n[ms1], n["tic"]] and sorted(state()[1]) == [ms1, "tic"], state()
+            click(ms1); assert state() == ["tic", ["tic"], [n["tic"]]], state()
+            assert q.evaluate(f"{CH}.el.querySelector('[data-o=kind] .can-bt').textContent") == "TIC, MS¹ + MS²"
+            click("bpc"); assert state()[2] == [n["tic"], n[ms1]], state()
+            click("tic"); assert state() == ["bpc", None, [n[ms1]]], state()
+            click(ms1); click("bpc"); assert state() == ["tic", None, [n[ms1]]], state()
+        step("in a DDA file every row draws the scans it names", levels)
         def miss():
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0, pg.evaluate("window.MZLAB_LR_MISS")
         step("no request left unanswered", miss)

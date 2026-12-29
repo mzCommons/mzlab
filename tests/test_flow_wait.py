@@ -64,7 +64,7 @@ def test_the_steps_weigh_as_the_time_they_take():
     """Measured on DDA series: the areas of the targets, the links and the kinetics take most of a run, the CSV almost nothing."""
     ends = [ev(step, "done") for step in ("cen", "csv", "tpl", "tpk", "tpq")]
     steps = {"cen": "spectra.centroid@1", "csv": "export.table_csv@1", "tpl": "tp.link@2", "tpk": "quant.kinetics@1", "tpq": "quant.targets@1"}
-    assert [g[0] for g in track([13], ends, steps)] == [2, 3, 33, 64, 99]
+    assert [g[0] for g in track([13], ends, steps)] == [3, 3, 39, 57, 99]
 
 
 def test_a_step_that_counts_is_named_before_one_that_waits():

@@ -31,8 +31,7 @@ export function about() {
     <p class="intro">${I18N.t("help.header.body")}</p>
     <section>
       <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>
-      ${SITO_PUBBLICO.docs ? link("book", I18N.t("help.header.docs"), "https://mzcommons.github.io/mzlab/docs/") +
-        link("file", I18N.t("help.header.mrmGuide"), repo + "/blob/main/docs/users/tutorial-mrm.md") : ""}
+      ${SITO_PUBBLICO.docs ? link("book", I18N.t("help.header.docs"), "https://mzcommons.github.io/mzlab/docs/") : ""}
       <details class="hp-contact"><summary class="ir">${ico("chat")}${I18N.t("help.header.contact")}${ico("down")}</summary>
         <div class="answers">
           ${link("chat", I18N.t("help.header.community"), repo+"/discussions", I18N.t("help.header.public"))}

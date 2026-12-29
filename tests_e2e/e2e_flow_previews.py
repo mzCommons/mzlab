@@ -16,6 +16,7 @@ with sync_playwright() as pw:
       window.I18N = { t: key => key };
       window.TPLAZY = {load: async () => {}};
       window.QTOOLS = {guided: {
+        chem: (node, text) => Object.assign(node, {textContent:text}),
         node: (tag, text) => Object.assign(document.createElement(tag), {textContent:text}),
         button: (text, onclick) => Object.assign(document.createElement('button'), {onclick, textContent:text})
       }};
@@ -59,6 +60,15 @@ with sync_playwright() as pw:
     expect(cells.nth(1).locator("button svg")).to_have_attribute("data-spec", "S1")
     expect(cells.nth(1).locator("button svg")).to_have_attribute("data-change", "0")
     expect(cells.nth(2).locator("button path")).to_have_count(1)
+    expect(cells.nth(2).locator("button path[stroke-dasharray]")).to_have_count(1)
+    assert page.evaluate("""() => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const drawing = {svg, at:[[0,0],[10,0],[20,0]], unit:4, bonds:[[1,2],[0,1]]};
+      return [[], [0,2], [1,3], [2,0,1]].map(atoms => {
+        QTOOLS.guided.structures.bracket(drawing, atoms);
+        return svg.childElementCount;
+      });
+    }""") == [0, 0, 0, 1]
     expect(cells.nth(2).locator("button")).to_contain_text("×2")
     # unit resolution: the zone on the parent with no count of structures, or nothing
     expect(cells.nth(6).locator("button svg")).to_have_attribute("data-spec", "P")
@@ -71,6 +81,46 @@ with sync_playwright() as pw:
     page.evaluate("fill([2,1,0])")
     expect(cells.nth(2).locator("button svg")).to_have_attribute("data-spec", "P")
     assert page.evaluate("calls.filter(x=>x==='S1').length") == 1
+    page.evaluate("""() => {
+      const u = QTOOLS.guided, previews = u.productPreviews();
+      const parent = {tp:'parent', proposal:{formula:'C3H6'}};
+      const body = document.querySelector('tbody');
+      body.replaceChildren();
+      const cell = previews.begin(document.querySelector('tr'));
+      window.originalRead = u.traces.read; window.reads = 0;
+      u.traces.read = async (F,o,r) => {
+        if (r.proposal.net) reads++;
+        if (r.id === 3) throw Error('load');
+        return {doc:{ms2:{own:false}}};
+      };
+      const rows = ['−H2','−H2 +O','−CH2 +O','—','+O','+O','−H2'].map((net,id) => ({
+        id, tp:'tp', ms2:id!==0, proposal:{formula:['C3H4','C3H4O','C2H4O','C3H6','C3H6O','C3H6O','C3H4'][id],
+          net, tentative:id===4, possible:id===5}
+      }));
+      window.redraw = () => {
+        body.replaceChildren();
+        for (const r of rows) {
+          const row = body.insertRow(), show = u.button(String(r.id), () => window.opened = r.id);
+          row.insertCell().append(show);
+          cell(row.insertCell(), r, {parent,sites:{parent:"P"}}, show);
+        }
+        rows.reverse();
+      };
+      redraw();
+    }""")
+    for i, net in enumerate(("−H2", "−H2 +O", "−CH2 +O", "0")):
+        expect(cells.nth(i).locator("button")).to_have_text(net)
+    for i in (4, 5):
+        expect(cells.nth(i)).to_be_empty()
+    expect(cells.nth(6).locator("button")).to_have_text("−H2")
+    assert page.evaluate("reads") == 5
+    page.evaluate("redraw()")
+    cells.first.locator("button").press("Enter")
+    assert page.evaluate("opened") == 6
+    assert page.evaluate("reads") == 5
+    expect(cells.locator("svg")).to_have_count(0)
+    page.evaluate("QTOOLS.guided.traces.read = originalRead")
+    page.evaluate("fill([2,1,0])")
     for theme in ("dark", "light"):
         page.emulate_media(color_scheme=theme)
         page.evaluate("document.documentElement.style.zoom='125%'")

@@ -140,6 +140,14 @@
     if (!atoms.length) return null;
     const box = el("div", "flow-zone");
     const draw = async () => {
+      if (said) {
+        const drawing = await U.productPicture(d.sites.parent, atoms);
+        U.structures.bracket(drawing, atoms);
+        drawing.svg.setAttribute("role", "img");
+        drawing.svg.setAttribute("aria-label", t("zone"));
+        box.append(drawing.svg);
+        return;
+      }
       const { ask } = await import(/* webpackIgnore: true */ new URL("disegno-verifica.js", G.QTOOLS.ctx?.base || document.baseURI).href);
       const text = await ask(JSON.stringify({ spec: d.sites.parent, format: "svg", cip: "off", highlight: atoms.join(",") + "@blue" }), "draw"), svg = document.importNode(new DOMParser().parseFromString(text, "image/svg+xml").documentElement, true);
       if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${parseFloat(svg.getAttribute("width") || "300")} ${parseFloat(svg.getAttribute("height") || "200")}`);

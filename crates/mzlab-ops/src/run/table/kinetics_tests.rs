@@ -1,7 +1,8 @@
 //! `quant.kinetics@1` on a synthetic series with known rates (two conditions sharing one t0, invented injection factors): the UV reference gives the rate
 //! back, the same series without it does not, and every automatic choice and warning is in the output.
 
-use super::kinetics::kinetics_text;
+use super::kinetics::{kinetics_text, prepare};
+use super::kinetics_fits;
 use mzlab_core::json::{parse, Value};
 
 const TIMES: [f64; 6] = [5.0, 10.0, 20.0, 30.0, 45.0, 60.0];
@@ -312,4 +313,60 @@ fn a_window_without_a_peak_is_not_a_point_of_the_series() {
         k_of(&parse(text.as_bytes()).unwrap(), "Fe")
     };
     assert_eq!(k(table(true)), k(table(false)));
+}
+
+/// The text made as the page makes it: the points cut in shares of `size` series, each fitted on its own.
+fn in_shares(p: &str, a: &str, size: usize) -> Result<(String, Vec<String>), String> {
+    let (p, u) = (params(p), series(false).1);
+    let job = || prepare(&p, a.as_bytes(), &samples(), u.as_bytes()).unwrap();
+    let fits: Vec<String> = job()
+        .needed()
+        .chunks(size)
+        .map(|c| kinetics_fits::fit_packed(&p, &kinetics_fits::pack(c), &mut |_, _| {}).unwrap())
+        .collect();
+    let fits = kinetics_fits::joined(&fits).map_err(|e| e.key.to_string())?;
+    job().finish(fits).map_err(|e| e.key.to_string())
+}
+
+#[test]
+fn fits_made_in_shares_give_the_same_text() {
+    let mut a = series(false).0;
+    // a second ion that reads the peaks of the parent, and one of its own
+    for l in series(false).0.lines().skip(1) {
+        if l.contains(",parent,") {
+            a += &format!("{}\n", l.replace("parent", "twin"));
+            a += &format!("{}\n", l.replace("parent", "other").replace(",5", ",7"));
+        }
+    }
+    for l in names().iter().enumerate() {
+        a += &format!("{},late,{},9,detected\n", l.1 .0, 1000 + l.0 * l.0 * 37);
+    }
+    for p in [
+        "{}",
+        r#"{"boot":50,"seed":7,"use_t0":false}"#,
+        r#"{"missing":"zero","uv_mode":"check"}"#,
+        r#"{"products":"late","parent":"parent","boot":50}"#,
+        r#"{"products":"late;other","k1":0.03,"boot":50}"#,
+    ] {
+        let (u, s) = (series(false).1, samples());
+        let whole = kinetics_text(&params(p), a.as_bytes(), &s, u.as_bytes()).unwrap();
+        for size in [1, 3, 100] {
+            assert_eq!(in_shares(p, &a, size).unwrap(), whole, "{p} {size}");
+        }
+    }
+    let job = prepare(&params("{}"), a.as_bytes(), &samples(), b"").unwrap();
+    // parent, twin, other and late in two series: the twin has the points of the parent; the ghost has none
+    let n = job.needed().len();
+    assert!((4..=6).contains(&n), "{n}");
+}
+
+#[test]
+fn shares_that_do_not_match_the_points_are_an_error() {
+    let a = series(false).0;
+    let job = || prepare(&params("{}"), a.as_bytes(), &samples(), b"").unwrap();
+    assert_eq!(job().finish(Vec::new()).unwrap_err().key, "error.io");
+    let mut cut = kinetics_fits::pack(&job().needed());
+    cut.pop();
+    assert!(kinetics_fits::fit_packed(&[], &cut, &mut |_, _| {}).is_err());
+    assert!(kinetics_fits::joined(&["{}".to_string()]).is_err());
 }

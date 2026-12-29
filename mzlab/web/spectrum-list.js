@@ -69,6 +69,8 @@ function buildList(layout, options) {
   scroll.tabIndex = 0;
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", t("measured"));
+  const reference = add(scroll, "div");
+  reference.className = "sl-reference";
   const table = add(scroll, "table");
   add(table, "caption", t("measured")).className = "sr-only";
   const headers = add(add(table, "thead"), "tr");
@@ -76,8 +78,6 @@ function buildList(layout, options) {
   const footer = add(list, "footer");
   const count = add(footer, "span");
   count.setAttribute("role", "status");
-  const reference = add(footer, "span");
-  reference.className = "sr-only";      // what 100 % means (whole spectrum or the visible range): for screen readers, not a line of the footer
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
@@ -195,8 +195,9 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
   return {update, restore};
 }
 
-function bindSelection(p, state, {list, body, scroll, headers}) {
-  bindListMenu(p, body, state);
+function bindSelection(p, state, ui, copies) {
+  const {list, body, scroll, headers} = ui;
+  bindListMenu(p, ui, state, copies);
   const {rows} = state;
   function select(source, j, reveal = true) {
     if (state.mode === "plot") return;
@@ -222,6 +223,8 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
   // mouseover, not pointerover: Chrome sends the pointer events first, so coming from the plot the plot's mouseleave
   // (which clears its peak marker) would run after the row had marked its peak and wipe it.
   body.onmouseover = e => {
+    // Closing a table command can uncover a row under a stationary pointer.
+    if (e.relatedTarget?.closest?.("#ctx")) return;
     const tr = e.target.closest("tr");
     if (tr && !tr.contains(e.relatedTarget)) mark(tr);
   };
@@ -371,7 +374,12 @@ function restoreRowState(p, state, body, same, key, focusKey) {
 }
 
 // A table row is not a canvas coordinate. Offer only actions for the entire spectrum.
-function bindListMenu(p, body, state) {
+function bindListMenu(p, ui, state, copies) {
+  const {body, footer} = ui;
+  const trigger = button(footer, "⋯", open);
+  trigger.style.justifySelf = "start";
+  trigger.setAttribute("aria-label", t("commands"));
+  trigger.setAttribute("aria-haspopup", "dialog");
   async function open(e) {
     const key = e.type === "keydown";
     if (key && !(e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) return;
@@ -381,14 +389,15 @@ function bindListMenu(p, body, state) {
     e.preventDefault();
     e.stopPropagation();
     target.focus({preventScroll:true});
+    const {listMenu} = await import("./spectrum-list-menu.js");
     if (!window.PANELMENU) await loadScript("panel-menu.js");
     if (!target.isConnected || document.activeElement !== target || state.mode !== "list") return;
     const a = p._a;
     if (!a?.data?.length) return;
     const r = target.getBoundingClientRect();
-    const ev = {preventDefault() {}, kbd:true, clientX:key ? r.left : e.clientX, clientY:key ? r.bottom : e.clientY};
+    const ev = {preventDefault() {}, kbd:true, clientX:key || target === trigger ? r.left : e.clientX, clientY:key || target === trigger ? r.bottom : e.clientY};
     const items = AZIONI.forContext({view:"spec", panelOnly:true, p, a, e:ev, has:false, m:null, lab:"…", pol:a.data[0].f?.polarity});
-    menu(ev, items);
+    listMenu(ev, items, ui, copies, t);
   }
   body.addEventListener("contextmenu", open);
   body.addEventListener("keydown", open);
@@ -421,7 +430,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   const {rows} = state;
   const {copy, copyList, copyAll} = bindCopy(p, state, ui);
   const columns = bindColumns(p, state, ui);
-  const select = bindSelection(p, state, ui);
+  const select = bindSelection(p, state, ui, [copyList, copyAll]);
 
   let previous;
   function sync() {
@@ -449,7 +458,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     copyAll.disabled = !state.data?.mz.length;
     count.textContent = rows.size ? I18N.t("tabp.rows",{n:rows.size}) : t("none");
     const inView = p.zoom && p.nrm !== "scan" && p.nrm !== "all";
-    reference.textContent = rows.size ? t(inView ? "zoom" : "all") : "";
+    reference.textContent = rows.size ? I18N.t("axis.intensity") + " · " + t(inView ? "zoom" : "all") : "";
     if (key !== null) select(state.data,key);
     restoreFocus(state, focusKey, scroll);
   }

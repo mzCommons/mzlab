@@ -215,6 +215,7 @@ impl Externals for Ibd {
             ends.push(own..places.len());
         }
         self.starts = overlap(&places);
+        self.size = self.written(&places, &ends)?;
         let mut k = ends.into_iter();
         rows.retain(|_| {
             let own = &places[k.next().unwrap_or_default()];
@@ -222,6 +223,21 @@ impl Externals for Ibd {
         });
         Ok(rows.len() < before)
     }
+}
+
+/// Where the zeros at the end of `data` start.
+fn last_byte(data: &mut dyn ReadAt, mut to: u64) -> Result<u64> {
+    let mut b = vec![0u8; 1 << 16];
+    while to > 0 {
+        let n = to.min(b.len() as u64);
+        let part = &mut b[..n as usize];
+        data.read_at(to - n, part)?;
+        if let Some(i) = part.iter().rposition(|v| *v != 0) {
+            return Ok(to - n + i as u64 + 1);
+        }
+        to -= n;
+    }
+    Ok(0)
 }
 
 /// How much XML `leave_out` reads at once.
@@ -293,6 +309,16 @@ fn corrected(xml: Vec<u8>, n: u64, said: u64) -> Vec<u8> {
 }
 
 impl Ibd {
+    /// Where the `.ibd` ends: before the zeros at its end when all the arrays of a spectrum lie in them. One of the arrays is its m/z, which are never all zero,
+    /// so the copy did not arrive whole. Zeros over intensities alone say nothing: a pixel can be empty.
+    fn written(&mut self, places: &[Place], spectra: &[std::ops::Range<usize>]) -> Result<u64> {
+        let from = last_byte(&mut *self.data, self.size)?;
+        let blank =
+            |own: &[Place]| own.len() > 1 && own.iter().all(|a| a.count > 1 && a.offset >= from);
+        let blank = spectra.iter().any(|r| blank(&places[r.clone()]));
+        Ok(if blank { from } else { self.size })
+    }
+
     /// The values the arrays `own` of a spectrum have room for in a file whose lengths are wrong, when all have room for as many: that is their true length.
     fn room(&self, own: &[Place]) -> Option<u64> {
         if self.starts.is_empty() {
