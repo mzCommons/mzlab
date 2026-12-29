@@ -120,9 +120,9 @@ fn both_paths_say_how_a_candidate_compares_with_the_blanks() {
             .map(|r| r.get("blanks").and_then(Value::str).unwrap())
             .collect();
         assert_eq!(said, want);
-        // the measures of the step are in the row as they were, but for the carry-over
-        let first = presence("1.25", 0).replace(r#""carryover":{"pct":5},"#, "");
-        let first = parse(first.as_bytes()).unwrap();
+        assert!(!note.contains("Carry-over"), "{note}");
+        // the measures of the step are in the row as they were
+        let first = parse(presence("1.25", 0).as_bytes()).unwrap();
         assert_eq!(rows[0].get("presence"), Some(&first));
     }
 }
@@ -144,4 +144,23 @@ fn a_run_without_blanks_or_roles_says_no_comparison() {
     );
     let old = section(&file(""));
     assert!(old.get("blanks_note").is_none() && old.get("blanks_column").is_none());
+}
+
+#[test]
+fn an_unknown_order_of_the_injections_is_said_with_the_blanks() {
+    let note = |blanks: u32| {
+        let file = format!(
+            r#"{{"format":"screen/1","suspect_files":[{{"name":"n","lists":{LISTS}}}],"roles":{{"samples":3,"blanks":{blanks},"unknown":0,"sequence":false}},"hits":[]}}"#
+        );
+        let v = section(&file);
+        v.get("blanks_note")
+            .and_then(Value::str)
+            .unwrap()
+            .to_string()
+    };
+    assert!(note(1).ends_with("the order of the injections is not known."));
+    assert!(
+        !note(0).contains("Carry-over"),
+        "there is no blank to look at"
+    );
 }

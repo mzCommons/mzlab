@@ -31,6 +31,7 @@ fn facts(name: &str, bytes: &[u8]) -> Facts {
         role: String::new(),
         time_min: None,
         polarity_from: String::new(),
+        acquired: String::new(),
     }
 }
 

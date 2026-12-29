@@ -86,17 +86,11 @@ fn blanks(presence: &Value) -> String {
     }
 }
 
-/// The `presence` of a hit or a row as its step measured it, and its words. Without the carry-over: it needs the true injection order, and an automatic sample
-/// table has only the order of the files.
+/// The `presence` of a hit or a row as its step measured it, and its words.
 fn write_presence(o: &mut Out, v: &Value) {
     let Some(p) = v.get("presence") else { return };
-    o.raw(",\"blanks\":").str(&blanks(p)).raw(",\"presence\":{");
-    let kept = p.entries().iter().filter(|(k, _)| k != "carryover");
-    for (n, (k, x)) in kept.enumerate() {
-        o.raw(if n > 0 { "," } else { "" }).str(k).raw(":");
-        write_value(o, x);
-    }
-    o.raw("}");
+    o.raw(",\"blanks\":").str(&blanks(p)).raw(",\"presence\":");
+    write_value(o, p);
 }
 
 /// What the column of the blanks compares, with how many files.
@@ -108,6 +102,9 @@ fn blanks_note(roles: &Value) -> String {
     } else {
         format!("Blanks: the best area in the samples ({}) divided by the mean area in the blanks ({}). It removes no candidate and changes no level.", files(n("samples")), files(n("blanks")))
     };
+    if n("blanks") > 0 && roles.get("sequence") == Some(&Value::Bool(false)) {
+        s.push_str(" Carry-over: not computed, because the order of the injections is not known.");
+    }
     if n("unknown") > 0 {
         s.push_str(&format!(" Without a role: {}.", files(n("unknown"))));
     }

@@ -79,6 +79,8 @@ fn a_plain_list_is_a_table_without_columns() {
 fn rich() -> Table {
     let mut t = table(&["A1_pos_t005", "A1_neg_t005", "B2_pos_t005", "B2_neg_t005"]);
     for (i, c) in t.samples.iter_mut().enumerate() {
+        // a place the user wrote: files without one keep the order they are given in
+        c.order = i as u32 + 1;
         c.sample_id = ["A1", "A1", "B2", "B2"][i].into();
         c.polarity = Some(if i % 2 == 0 { 1 } else { -1 });
         c.matrix = "water".into();

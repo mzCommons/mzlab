@@ -32,6 +32,7 @@ impl Case {
         let mut sheet = mzlab_core::samples::propose(&list);
         sheet[0].kind = "sample".into();
         sheet[1].kind = "blank".into();
+        (sheet[0].order, sheet[1].order) = (1, 2);
         let samples = mzlab_core::samples::to_json(&sheet);
         std::fs::write(dir.join("t.mzfeat"), &table).unwrap();
         std::fs::write(dir.join("samples.json"), &samples).unwrap();

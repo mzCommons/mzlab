@@ -25,10 +25,17 @@
     });
   };
 
-  /** the document of the files open in the Data tab, or null when none is open */
+  /** the document of the files open in the Data tab, or null when none is open. The order of the list is not the one of the injections: 0 = not known (`F.samplesSet` asks the files) */
   F.samplesFromData = () => {
-    const files = F.openFiles();
-    return files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
+    const files = F.openFiles(), doc = files.length && G.SAMPLES_DOC ? G.SAMPLES_DOC.doc(files) : null;
+    for (const s of doc?.samples || []) s.injection_order = 0;
+    return doc;
+  };
+
+  /** when the run of a file open in Data started (ISO 8601), null when nobody says it @param {string} name @returns {Promise<string | null>} */
+  F.startOf = async name => {
+    if (!G.COLS) await G.loadScript("columns-samples.js");
+    return G.COLS.started(name);
   };
 
   /** what the files open in Data say of themselves: the polarity of all of them (±1, null for a mix or none) and the resolution of their MS1 scans ("hr", "lr", null for a mix or when unknown)
@@ -125,13 +132,16 @@
   /** keeps `doc` as the content of the sample list `input` and its SHA-256 on the input; resolves when the hash is set @param {any} S @param {any} input @param {any} doc */
   F.samplesSet = async (S, input, doc) => {
     S.samples = S.samples || {}; S.samples[input.name] = doc;
+    // no file has a place in the run: the Rust numbers them by the start times
+    const rows = doc.samples || [];
+    if (rows.every((/** @type {any} */ s) => !s.injection_order)) await Promise.all(rows.map(async (/** @type {any} */ s) => { if (!s.acquired && s.file) s.acquired = await F.startOf(F.inData(s.file)); }));
     const c = G.SAMPLES_DOC ? await G.SAMPLES_DOC.canonical(doc) : null;
     if (c && /^[0-9a-f]{64}$/.test(c.sha256)) { input.sha256 = c.sha256; S.samplesJson = S.samplesJson || {}; S.samplesJson[input.name] = c.json; }
     else input.sha256 = "";
   };
 
-  /** an empty entry of the table @param {number} i */
-  const blank = F.sampleBlank = i => ({ compound: "", concentration: null, file: "", istd: false, note: "", injection_order: i + 1, replicate: 1, series: "", sha256: "", time: null, time_confirmed: false, time_min: null, kind: "sample", blank_kind: null, concentration_unit: null, time_unit: "min" });
+  /** an empty entry of the table */
+  const blank = F.sampleBlank = () => ({ compound: "", concentration: null, file: "", istd: false, note: "", injection_order: 0, replicate: 1, series: "", sha256: "", time: null, time_confirmed: false, time_min: null, kind: "sample", blank_kind: null, concentration_unit: null, time_unit: "min" });
 
   /** the pairing that tp.dig_lr, tp.link and tp.network make of a sample list with the scan files of the plan to run, shown before the run: the op `pair` (the Rust of
    * `mzlab-cli sample pair --json`, sample-pair/1; on the site the lazy .wasm `search`). No role words, as the steps use none @param {any} S @param {any} doc @returns {Promise<HTMLElement>} */

@@ -233,6 +233,13 @@ fn a_blank_peak_names_the_injection_before_it() {
         assert!(b.get(key).unwrap().is_null(), "{key}");
     }
 
+    // the order of the run is not known: the blank peak is listed, with no injection before it
+    let mut unknown = s.clone();
+    unknown.iter_mut().for_each(|s| s.order = 0);
+    let b = &blank_peaks(&t, &unknown, None)[0];
+    assert_eq!((num(b, "blank_n"), num(b, "position")), (2.0, 0.0));
+    assert!(b.get("previous_column").unwrap().is_null());
+
     // only the rows of the view; nothing without blanks
     let mut v = view::build(&t, &s, &Method::None, &[]).unwrap();
     v.rows = vec![0, 1];

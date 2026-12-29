@@ -208,6 +208,9 @@ pub(super) fn qc_intensity(e: &Env) -> Check {
     if e.qcs.len() < 2 {
         return Check::missing("qc_intensity", "qc");
     }
+    if !crate::samples::in_run_order(e.qcs.iter().map(|&k| &e.s[k])) {
+        return Check::missing("qc_intensity", "injection_order");
+    }
     let common: Vec<usize> = e
         .rows
         .iter()
