@@ -118,5 +118,19 @@
       "crates/mzlab-desktop/src/read_ahead.rs"
     ],
     "seen": 1798538571
+  },
+  "WIFF-SCAN-4GB": {
+    "branch": "claude/project-thread-idg436",
+    "created": 1798543811,
+    "expires": 1798554611,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/wiff/idx.rs",
+      "crates/mzlab-core/src/wiff/listing.rs",
+      "docs/agenti/wiff-full-spec.md"
+    ],
+    "seen": 1798543811
   }
 }
