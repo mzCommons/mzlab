@@ -28,6 +28,27 @@
     ],
     "seen": 1798575235
   },
+  "FLOW-TRACE-REASON-B": {
+    "branch": "codex/flow-production-traces-9009",
+    "created": 1798575487,
+    "expires": 1798589887,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/export.rs",
+      "crates/mzlab-feat/src/methods/results.rs",
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_panel_tests.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "crates/mzlab-feat/src/why/rows.rs",
+      "crates/mzlab-feat/src/why/say.rs",
+      "docs/schemi/tp-2.json",
+      "docs/schemi/tptab-1.json",
+      "flow/lazy/flow-views-tabui.js",
+      "tests/flow_viste_tabui.js"
+    ],
+    "seen": 1798575487
+  },
   "FLOWPKG-DEFLATE": {
     "branch": "claude/project-thread-erdl73",
     "checkout": "dc9b8cf1a08c41c18c19bfb352fcfc39",
