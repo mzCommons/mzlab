@@ -116,3 +116,65 @@ fn a_stronger_isobar_outside_the_window_cannot_override_the_parent_blank() {
         }
     }
 }
+
+#[test]
+fn parent_panel_tracks_identity_across_control_and_retention_changes() {
+    use crate::table::{ROLE_ISF, ROLE_M};
+
+    // Twenty unique matches, each challenged again with an observed background.
+    for hidden in [false, true] {
+        for parent in [0, 1] {
+            for blank in [
+                CELL_ABSENT,
+                CELL_NA,
+                CELL_FILLED,
+                CELL_TARGETED,
+                CELL_DETECTED,
+            ] {
+                let (mut t, roles) = series(2, [CELL_DETECTED; 4], [80., 8., 40., 20.]);
+                let ion = t.mz[parent];
+                let other = 1 - parent;
+                t.rt[other] = 3.;
+                if hidden {
+                    t.mz[parent] *= 0.9;
+                    t.member_start = vec![0];
+                    for row in 0..2 {
+                        t.member_mz.push(t.mz[row]);
+                        t.member_rt.push(t.rt[row] as f32);
+                        t.member_role
+                            .push(if row == parent { ROLE_ISF } else { ROLE_M });
+                        if row == parent {
+                            t.member_mz.push(ion);
+                            t.member_rt.push(t.rt[row] as f32);
+                            t.member_role.push(ROLE_M);
+                        }
+                        t.member_start.push(t.member_mz.len() as u32);
+                    }
+                }
+                let inspect = |table: &Aligned| assess(table, &roles, ion, 0.001, 1., 0.5);
+                let control = parent * 4 + 1;
+                t.state[control] = blank;
+                if blank != CELL_DETECTED {
+                    t.area[control] = t.area[control - 1] * 2.;
+                }
+                let found = inspect(&t);
+                assert_eq!(found.rows, [parent]);
+                assert_eq!(found.decision, Decision::Decline);
+
+                t.state[control] = CELL_DETECTED;
+                t.area[control] = t.area[control - 1];
+                assert_eq!(inspect(&t).decision, Decision::BlankDominated);
+
+                // Ten pairs of equally plausible reference ions. A cleaner
+                // blank on one row must not resolve an identity conflict.
+                if !hidden {
+                    t.rt[other] = t.rt[parent];
+                    let conflict = inspect(&t);
+                    assert_eq!(conflict.decision, Decision::Ambiguous);
+                    assert_eq!(conflict.rows, [0, 1]);
+                    assert!(conflict.treated.is_empty());
+                }
+            }
+        }
+    }
+}
