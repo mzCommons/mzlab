@@ -1599,6 +1599,69 @@
          "direct",
          "sequential"
         ]
+       },
+       "support": {
+        "type": "array",
+        "description": "Only on a direct arc (not on one followed into MS3). For each functional group that a cited rule of this loss names: the rules of this arc that name it, whether all of them are losses of water, ammonia or carbon dioxide (weak_only: never a basis for a group alone), whether the entered structure has the group (null without one), and the other ions of the same MS2 scan, each once, that a rule other than those three also explains with the group. Evidence on demand, never a score or a site.",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "group",
+          "own_rules",
+          "weak_only",
+          "in_structure",
+          "ions"
+         ],
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "own_rules": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "weak_only": {
+           "type": "boolean"
+          },
+          "in_structure": {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          },
+          "ions": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "to",
+             "loss",
+             "rules"
+            ],
+            "properties": {
+             "to": {
+              "type": "string",
+              "description": "Node id of the supporting ion"
+             },
+             "loss": {
+              "type": "string",
+              "description": "Formula of its loss from the same precursor"
+             },
+             "rules": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
        }
       }
      }

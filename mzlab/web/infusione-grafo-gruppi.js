@@ -22,6 +22,16 @@ function ruleLine(/** @type {any} */ x) {
   return h`<li>${prettyFormula(r.loss, "")}: ${needs(r)} <span class="ig-weak">${I18N.t(/** @type {any} */ (SUPPORT[/** @type {keyof typeof SUPPORT} */ (x.support)] || SUPPORT.unchecked))}</span> <span class="muted">${src}</span></li>`;
 }
 
+/** One group the loss may come from: what the entered structure says and which other ions of the same scan a rule with that group also explains. Water, ammonia and CO2 alone never name a group. */
+function supportLine(/** @type {any} */ g) {
+  const name = g.group.replace(/_/g, " ");
+  const own = g.in_structure === null ? "" : ` <span class="ig-weak">${I18N.t(g.in_structure ? "msngrafo.lg.sup.has" : "msngrafo.lg.sup.lacks")}</span>`;
+  const weak = g.weak_only ? ` <span class="ig-weak">${I18N.t("msngrafo.lg.sup.weak")}</span>` : "";
+  const ions = g.ions.map((/** @type {any} */ x) => h`${prettyFormula(x.loss, "")}`).join(", ");
+  const n = g.ions.length;
+  return h`<li>${name}:${raw(own)}${raw(weak)} ${n ? I18N.t("msngrafo.lg.sup.ions", { n }) : I18N.t("msngrafo.lg.sup.alone")}${n ? raw(` ${ions}`) : ""}</li>`;
+}
+
 /** The block of the panel; empty when the graph has no `loss_groups` or the node has no arc measured in an MS2 scan of the root. */
 export function lossGroupsPanel(/** @type {any} */ n) {
   const set = G.j && G.j.loss_groups; if (!set || n.level < 2) return "";
@@ -31,7 +41,8 @@ export function lossGroupsPanel(/** @type {any} */ n) {
   const blocks = items.map((/** @type {any} */ i) => {
     const rules = i.report.direct.length ? h`<ul class="sm">${i.report.direct.map((/** @type {any} */ x) => raw(ruleLine(x)))}</ul>` : h`<p class="sm muted">${I18N.t("msngrafo.lg.none")}</p>`;
     const path = i.via ? I18N.t("msngrafo.lg.ms3", { act: i.activation.toUpperCase() }) : I18N.t("msngrafo.lg.ms2", { act: i.activation.toUpperCase() });
-    return h`<p class="sm"><b>${path}</b></p>${raw(rules)}`;
+    const sup = i.support && i.support.length ? h`<p class="sm muted">${I18N.t("msngrafo.lg.sup.title")}</p><ul class="sm">${i.support.map((/** @type {any} */ g) => raw(supportLine(g)))}</ul>` : "";
+    return h`<p class="sm"><b>${path}</b></p>${raw(rules)}${raw(sup)}`;
   });
   return h`<details class="ig-lg"><summary class="sm">${I18N.t("msngrafo.lg.title", { n: items.length })}</summary>${blocks.map((/** @type {string} */ b) => raw(b))}<p class="muted sm">${I18N.t("msngrafo.lg.caveat")}</p></details>`;
 }
