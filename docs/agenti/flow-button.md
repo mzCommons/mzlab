@@ -15,7 +15,7 @@ The address is `#/flow`: a reload, Back and Forward open the page again (`stato.
 
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
-The page takes every open file. The closed list under the Files card (`flow-button-files.js`, `U.files`) has the same ticks as that list and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
+The page takes every open file. The list under the Files card (`flow-button-files.js`, `U.files`) has the same ticks as that list and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
 after that the run and the results stay, also when the user goes to Data and back. The page loads the flow-button scripts on demand.
 `#flow-review` is a `<dialog>` that is never modal: it is part of the page, and the settings and the results read its `open`, `close()` and `close` event.
 `close()` ends the visit: after a run it drops the results. To leave the page use `setView`, not `close()`.
@@ -23,6 +23,9 @@ The settings and the results share one row of five steps (`flow-button-steps.js`
 panel below. A card says what its step will do and, after the run, what it found. During the run the same cards are a list that follows the step events of the batch (`U.steps.progress`). The panels hold the forms of the canvas (`F.form`) on the plan the engine made.
 An edit becomes a `--set` line (`INSTANCE.NAME=VALUE`), so the engine makes and checks the plan again; a value that a line cannot hold needs the canvas.
 Before the run the plan has only automatic values and these lines: Reset drops the lines.
+**The cards of the settings** (`flow-button-picks.js`, `U.picks`, #9445): the main choice of a step is on its card, in a grid laid over the tab list because a tab holds no control. RT gap writes `ali.rt_gap`, Automatic drops the edits of Find signals, Identify presses the
+answers of `U.molecule`. Only Identify has a box to switch it off (no molecule, library or line of its steps is sent): the engine needs Align for its table and the results read the one of Export. The box of the molecule is one element, moved to the panel that is open. `#flow-preview` calls `U.preview(box, { files, request, doc, plans })` after
+each check of the plan and shows when it answers true. The styles are in `flow-button-setup-css.js`. Test: `e2e_flow_setup.py`.
 **One plan with the canvas** (`flow-button-canvas.js`, `U.canvas.link`, #6798). Advanced puts the plan of the group on the canvas (`F.current`: plan, `samplesJson`, `parents`; Undo there gives back the earlier plan); `#flow-group` in the header picks the group when there are more.
 The canvas runs on the files of that group: `S.groups` keeps the open files the page left out (`F.leftOut` of `flow-fix.js`, used by the live run of the site and by the app), and a file opened later goes in. Test: `e2e_flow_files_choice.py`.
 The plan of the page can come after Advanced is open (large files, a slow computer): it goes on a canvas nobody used yet; one edited or run there (`S.ran`) stays. A plan file opened while the files are read waits in `QTOOLS.guidedPlan` again when the settings close before taking it.

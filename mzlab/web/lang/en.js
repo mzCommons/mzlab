@@ -58,6 +58,7 @@
     "flow-revision",
     "flow-roles",
     "flow-rows",
+    "flow-setup",
     "flow-suspects",
     "flow-tps-why",
     "flow-traces",

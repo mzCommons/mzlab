@@ -55,7 +55,6 @@ try:
             pg.set_input_files("#pick", [str(f) for f in names])
             lib.loaded(pg)
             pg.locator("#flow-start").click()
-            pg.locator(".flow-files summary").first.click()
             return pg
         role = lambda pg, n: pg.get_by_label(f"Role of {n}.mzML")
         time = lambda pg, n: pg.get_by_label(f"Time of {n}.mzML, in minutes")
