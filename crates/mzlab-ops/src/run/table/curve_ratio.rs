@@ -71,10 +71,10 @@ impl Ratio {
 }
 
 /// The names of the rows of one precursor (Q1) that satisfy `keep`, once each.
-fn names_of(rows: &[Resp], keep: impl Fn(&Resp) -> bool) -> Vec<(&str, f64)> {
-    let mut out: Vec<(&str, f64)> = Vec::new();
+fn names_of(rows: &[Resp], keep: impl Fn(&Resp) -> bool) -> Vec<(&str, Option<f64>)> {
+    let mut out: Vec<(&str, Option<f64>)> = Vec::new();
     for r in rows.iter().filter(|r| keep(r)) {
-        let Some(q1) = r.precursor else { continue };
+        let q1 = r.precursor;
         if !out.contains(&(r.analyte.as_str(), q1)) {
             out.push((&r.analyte, q1));
         }
@@ -82,14 +82,26 @@ fn names_of(rows: &[Resp], keep: impl Fn(&Resp) -> bool) -> Vec<(&str, f64)> {
     out
 }
 
-/// A manual table carries the ratio on the qualifier only: gives it to the quantifier in the same sample. The quantifier is looked for over the whole
+/// A table carries the ratio on the qualifier only: gives it to the quantifier in the same sample. A `quantifier` cell names it (`quant.targets`).
+/// Without a precursor (SIM) it is the one of the same compound that the name calls `quant`. With a precursor it is looked for over the whole
 /// table, since a qualifier without a peak in one sample looks like a quantifier there: the only channel of that precursor that never has a ratio, or
 /// among several (isomers) the only one whose name says the same compound. In doubt no channel gets it.
 pub(in crate::run::table) fn pair(rows: &mut [Resp]) {
     let quals = names_of(rows, |r| r.ratio.values[0].is_some());
     let is_qual = |r: &Resp| quals.iter().any(|q| q.0 == r.analyte);
     let quants = names_of(rows, |r| !is_qual(r) && role_rank(&r.analyte) < 2);
-    let quant_of = |qual: &str, q1: f64| {
+    let quant_of = |qual: &str, q1: Option<f64>| {
+        let mut named = rows.iter().filter(|r| r.analyte == qual);
+        if let Some(n) = named.find_map(|r| r.quantifier.as_deref()) {
+            return rows.iter().map(|r| r.analyte.as_str()).find(|a| *a == n);
+        }
+        if q1.is_none() {
+            let mut same = quants
+                .iter()
+                .filter(|c| c.1.is_none() && role_rank(c.0) == 0 && same_compound(c.0, qual))
+                .map(|c| c.0);
+            return same.next().filter(|_| same.next().is_none());
+        }
         let mine = quants.iter().filter(|c| c.1 == q1).map(|c| c.0);
         let mine: Vec<&str> = mine.collect();
         if let [one] = mine[..] {
@@ -100,10 +112,6 @@ pub(in crate::run::table) fn pair(rows: &mut [Resp]) {
     };
     let pairs: Vec<Option<&str>> = quals.iter().map(|q| quant_of(q.0, q.1)).collect();
     // Show the most severe check on the quantifier. All qualifiers retain their own values.
-    let weight = |v: &Ratio| {
-        let fails = v.verdicts.iter().filter(|&&v| v == Some(false)).count();
-        (fails, v.verdicts.contains(&Some(true)))
-    };
     let mut worst: Vec<Option<Ratio>> = vec![None; rows.len()];
     for r in rows.iter().filter(|r| r.ratio.values[0].is_some()) {
         let k = quals.iter().position(|q| q.0 == r.analyte);
@@ -120,6 +128,25 @@ pub(in crate::run::table) fn pair(rows: &mut [Resp]) {
     }
     for (r, w) in rows.iter_mut().zip(worst) {
         r.ratio = w.unwrap_or(r.ratio);
+    }
+}
+
+/// How severe a check is: the failed bands first, then whether any was judged.
+fn weight(v: &Ratio) -> (usize, bool) {
+    let fails = v.verdicts.iter().filter(|&&v| v == Some(false)).count();
+    (fails, v.verdicts.contains(&Some(true)))
+}
+
+/// The qualifiers that bear the name of their quantifier (SIM windows of one name) are only evidence: each quantifier takes the worst
+/// of its sample. A quantifier with several peaks takes none.
+pub(in crate::run::table) fn attach(rows: &mut [Resp], evidence: &[(String, String, Ratio)]) {
+    for r in rows.iter_mut().filter(|r| r.several == 0) {
+        let mine = evidence
+            .iter()
+            .filter(|e| e.0 == r.analyte && e.1 == r.sample);
+        if let Some(worst) = mine.map(|e| e.2).max_by_key(weight) {
+            r.ratio = worst;
+        }
     }
 }
 

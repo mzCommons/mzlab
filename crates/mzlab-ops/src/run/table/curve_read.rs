@@ -97,6 +97,8 @@ fn row_err(file: &str, n: usize, what: &str) -> Error {
 pub(super) struct Resp {
     pub(super) ratio: super::curve::ratio::Ratio,
     pub(super) precursor: Option<f64>,
+    /// the `quantifier` cell of a qualifier (`quant.targets`)
+    pub(super) quantifier: Option<String>,
     pub(super) analyte: String,
     pub(super) sample: String,
     pub(super) signal: Option<f64>,
@@ -135,6 +137,36 @@ fn grouped<'a>(
     (csv.rows.iter().map(|(_, f)| f))
         .filter(|f| unused(f).is_none() && cell(f, origin) != "unmatched")
         .filter_map(|f| names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty()))
+        .collect()
+}
+
+/// The (name, channel) of the qualifiers that bear the name of their quantifier: a table of integrations where one name has a channel
+/// with ion ratios and another without (SIM windows of one compound). Only the latter is its response.
+fn qualifiers<'a>(
+    csv: &'a Csv,
+    names: &[Option<usize>; 5],
+    integrations: bool,
+) -> Vec<(&'a str, &'a str)> {
+    let ratio = csv.col("ion_ratio");
+    if !integrations || ratio.is_none() {
+        return Vec::new();
+    }
+    let key = |f: &'a [String]| {
+        let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
+        name.map(|n| (n, cell(f, names[3])))
+    };
+    let rows = csv.rows.iter().map(|(_, f)| f.as_slice());
+    let judged: Vec<_> = (rows.clone().filter(|f| !cell(f, ratio).is_empty()))
+        .filter_map(&key)
+        .collect();
+    let plain: Vec<_> = rows
+        .filter_map(key)
+        .filter(|k| !judged.contains(k))
+        .collect();
+    judged
+        .iter()
+        .filter(|k| plain.iter().any(|p| p.0 == k.0))
+        .copied()
         .collect()
 }
 
@@ -193,6 +225,8 @@ pub(super) fn parse_responses(
         (s.is_empty().then_some("no_sample")).or(total.then_some("sum_row"))
     };
     let matched = grouped(&csv, origin, &names, unused);
+    let qualified = qualifiers(&csv, &names, bounds[0].is_some());
+    let mut evidence = Vec::new();
     for (n, f) in &csv.rows {
         let s = cell(f, Some(sample)).to_string();
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
@@ -206,6 +240,10 @@ pub(super) fn parse_responses(
         let named = names[..2].iter().any(|c| !cell(f, *c).is_empty());
         if cell(f, origin) == "unmatched" && !named && matched.contains(&analyte.as_str()) {
             skipped.push((analyte, s, *n, "unmatched_peak"));
+            continue;
+        }
+        if qualified.contains(&(analyte.as_str(), cell(f, names[3]))) {
+            evidence.push((analyte, s, super::curve::ratio::Ratio::read(&csv, f)));
             continue;
         }
         let twin = out
@@ -233,6 +271,9 @@ pub(super) fn parse_responses(
         out.push(Resp {
             ratio: super::curve::ratio::Ratio::read(&csv, f),
             precursor: super::curve::ratio::precursor(cell(f, names[3])),
+            quantifier: Some(cell(f, csv.col("quantifier")))
+                .filter(|q| !q.is_empty())
+                .map(str::to_string),
             analyte,
             sample: s,
             signal: value.filter(|_| is_peak),
@@ -247,6 +288,7 @@ pub(super) fn parse_responses(
         return Err(bad("no row".into()));
     }
     super::curve::ratio::pair(&mut out);
+    super::curve::ratio::attach(&mut out, &evidence);
     Ok((out, skipped))
 }
 

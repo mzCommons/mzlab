@@ -42,6 +42,7 @@ pub(crate) fn table(
     rt_on: bool,
     ions_on: bool,
     ratios: Option<&[Judged]>,
+    pairs: &[Option<usize>],
 ) -> String {
     let mut s = String::with_capacity(64 * (rows.len() + 1));
     s.push_str(HEADER);
@@ -55,6 +56,7 @@ pub(crate) fn table(
     }
     if ratios.is_some() {
         s.push_str(IONRATIO_HEAD);
+        s.push_str(",quantifier");
     }
     s.push('\n');
     for (i, r) in rows.iter().enumerate() {
@@ -79,7 +81,7 @@ pub(crate) fn table(
             None => (",,,".to_string(), ",,,".to_string()),
         };
         s.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{}{}{}{}\n",
+            "{},{},{},{},{},{},{},{},{}{}{}{}{}\n",
             csv_cell(&names[r.file], ','),
             csv_cell(&targets[r.target].id, ','),
             nums,
@@ -95,7 +97,11 @@ pub(crate) fn table(
                 String::new()
             },
             r.ions.as_ref().map_or(String::new(), |i| i.csv()),
-            ratios.map_or(String::new(), |j| j[i].cells())
+            ratios.map_or(String::new(), |j| j[i].cells()),
+            ratios.map_or(String::new(), |_| {
+                let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
+                format!(",{q}")
+            })
         ));
     }
     s
@@ -364,6 +370,7 @@ pub(crate) fn json(
     rt_on: bool,
     ions_on: bool,
     ratios: Option<&[Judged]>,
+    pairs: &[Option<usize>],
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets/1\",\"rows\":[");
@@ -416,6 +423,11 @@ pub(crate) fn json(
         }
         if let Some(j) = ratios {
             ratio::json(&mut o, &j[i]);
+            o.raw(",\"quantifier\":");
+            match pairs[r.target] {
+                Some(q) => o.str(&targets[q].id),
+                None => o.raw("null"),
+            };
         }
         o.raw("}");
     }
