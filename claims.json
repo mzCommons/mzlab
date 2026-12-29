@@ -81,6 +81,7 @@
   },
   "FLOW-8985": {
     "branch": "codex/tp-strata-8985",
+    "checkout": "dab8760a37ba49f296c4d316070e7ee6",
     "created": 1798511562,
     "expires": 1798525962,
     "lease": 14400,
