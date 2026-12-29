@@ -24,7 +24,7 @@ function phaseRow(f, index) {
   const details = document.createElement("small");
   const clocks = [[t("load.phases.before"), info.adsorption_time, info.adsorption_time_unit],
     [t("load.phases.after"), info.irradiation_time, info.irradiation_time_unit]];
-  details.textContent = [info.reactor, ...clocks.filter(([, n]) => n != null).map(([label, n, unit]) =>
+  details.textContent = [info.reactor_id, info.injection_id, ...clocks.filter(([, n]) => n != null).map(([label, n, unit]) =>
     [label, n, unit].filter(x => x != null).join(" "))].filter(Boolean).join(" · ");
   const status = document.createElement("small");
   details.id = "phase-detail-" + index;

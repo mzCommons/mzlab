@@ -50,7 +50,8 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const c = concRead(e.concentration, e.concentration_unit);
     // A legacy dark time does not tell us which phase was measured.
     const phaseInfo = typeof e.phase === "string" && e.phase ? {
-      phase: e.phase, phase_confirmed: e.phase_confirmed === true, phase_id: e.phase_id, reactor: e.reactor,
+      phase: e.phase, phase_confirmed: e.phase_confirmed === true, phase_id: e.phase_id,
+      reactor_id: e.reactor_id, injection_id: e.injection_id,
       adsorption_time: e.adsorption_time, adsorption_time_unit: e.adsorption_time_unit,
       irradiation_time: e.irradiation_time, irradiation_time_unit: e.irradiation_time_unit,
     } : undefined;

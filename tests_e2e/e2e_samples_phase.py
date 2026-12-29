@@ -8,7 +8,7 @@ import lib
 import synth
 
 FIRST, SECOND, DARK = "X_t005min.mzML", "X_t010min.mzML", "X_dark-adsorption.mzML"
-PHASE = dict(phase="adsorption", phase_confirmed=False, reactor="r1", phase_id="p1",
+PHASE = dict(phase="adsorption", phase_confirmed=False, reactor_id="r1", phase_id="p1",
              adsorption_time=0, adsorption_time_unit="h", irradiation_time=None, irradiation_time_unit="min")
 SESSION = "SAMPLES_DOC.session(E.files.filter(f => !f.gone))"
 
@@ -19,6 +19,10 @@ def check_rows(rows, confirmed=False):
     for name in (FIRST, SECOND):
         row = by_name[name]
         expected = dict(PHASE, phase_confirmed=confirmed)
+        if name == FIRST:
+            expected["injection_id"] = "inj-1"
+        else:
+            assert not row.get("injection_id")
         if confirmed and name == FIRST:
             expected["phase"] = "adsorbed"
         assert {key: row[key] for key in expected} == expected, row
@@ -37,6 +41,7 @@ def review(pg):
         await nbFlight;
         const notebook = await fetch('api/notebook').then(r => r.json());
         for (const row of notebook.session) if (names.includes(row.file)) Object.assign(row, phase);
+        notebook.session.find(row => row.file === names[0]).injection_id = "inj-1";
         await fetch('api/notebook', {method:'POST', body:JSON.stringify(notebook)});
     }""", {"names": [FIRST, SECOND], "phase": PHASE})
     pg.reload()
@@ -49,6 +54,7 @@ def review(pg):
     button.press("Enter")
     dialog.wait_for()
     assert dialog.locator("select").count() == 2
+    assert "inj-1" in dialog.inner_text() and "r1" in dialog.inner_text()
     assert dialog.locator(f'select[aria-label="{SECOND}"]').input_value() == "adsorption"
     assert field.evaluate("s => Array.from(s.options, o => o.value)") == [
         "initial", "adsorption", "adsorbed", "light", "parallel_dark", "blank"]
