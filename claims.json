@@ -13,6 +13,31 @@
     ],
     "seen": 1798512572
   },
+  "DRAW-POLYMER-ENDS": {
+    "branch": "claude/draw-steps-arrow-1798512133",
+    "created": 1798512714,
+    "expires": 1798519914,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/drawing-steps-arrow.md",
+      "docs/agenti/index/drawing-steps-arrow.md",
+      "docs/manual/tools/draw.md",
+      "mzlab/web/disegno-indigo.js",
+      "mzlab/web/disegno-riquadri.js",
+      "mzlab/web/disegno-schema.js",
+      "mzlab/web/disegno-steps-arrow.js",
+      "mzlab/web/disegno-tavolozza.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e_draw_steps_arrow.py",
+      "tools/tipi/moduli.json",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798512714
+  },
   "FLOW-9072": {
     "branch": "codex/progress-9072",
     "checkout": "d3e35606bac54366924e09670d211692",
