@@ -1,17 +1,1 @@
-{
-  "WIFF-SCAN-4GB": {
-    "branch": "claude/project-thread-idg436",
-    "checkout": "e692d264aa7d4b5cac90971c6aec5a6d",
-    "created": 1798540685,
-    "expires": 1798569485,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/wiff/idx.rs",
-      "crates/mzlab-core/src/wiff/listing.rs",
-      "docs/agenti/wiff-full-spec.md"
-    ],
-    "seen": 1798540685
-  }
-}
+{}
