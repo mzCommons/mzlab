@@ -136,6 +136,7 @@
   },
   "RAW-READ-PLAIN": {
     "branch": "claude/load-speed",
+    "checkout": "e70b46f61f73433094f890421b028c93",
     "created": 1798553881,
     "expires": 1798568281,
     "lease": 14400,
