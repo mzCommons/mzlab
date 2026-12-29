@@ -24,6 +24,7 @@ I18N.add("en", {
   "err.export.itype": "The instrument type looks like LC-ESI-QFT, LC-ESI-QTOF, LC-ESI-ITFT…",
   "err.export.precType": "Unknown precursor type.",
   "err.export.polarity": "The precursor does not match the polarity of the spectrum.",
+  "err.methods.numbers": "A number of the methods text is not in the record of the run ({count} in all, the first is {first}): correct or remove it.",
   "err.manint.windows": "The windows file {file} must be JSON: a list of windows, or an object {\"windows\": [...]} with at least one window.",
   "err.manint.channel": "An integration window names no trace of the open files.",
   "err.manint.maxShift": "The farthest a followed window may move (max_shift) is a number of minutes, 0 or more.",

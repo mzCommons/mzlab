@@ -16,6 +16,7 @@ mod cells;
 mod env;
 mod num;
 mod pairs;
+pub mod quality;
 mod series;
 
 use env::{Caps, Env, Proof};

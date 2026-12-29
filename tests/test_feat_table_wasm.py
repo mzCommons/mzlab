@@ -95,6 +95,8 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     assert json.loads((nat / "qc.json").read_text())["schema"] == "qc/2"
     check = json.loads((nat / "check.json").read_text())
     assert check["schema"] == "tabcheck/1" and [c["id"] for c in check["checks"]][:3] == ["size", "blank", "contaminants"]
+    series = json.loads((nat / "series_qc.json").read_text())
+    assert series["schema"] == "series-qc/1" and series["control"]["id"] == 1 and len(series["files"]) == len(idx)
     plaus = json.loads((nat / "plausible.json").read_text())
     assert plaus["schema"] == "plausible/1" and [c["id"] for c in plaus["checks"]][0] == "non_finite"
     assert (nat / "features.csv").read_text().splitlines()[0].startswith("id;mz;rt;")

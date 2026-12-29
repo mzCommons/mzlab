@@ -4759,6 +4759,36 @@
       }
     },
     {
+      "name":"series_qc",
+      "class":"read",
+      "description":"The quality of the series of the last run, file by file, each measure with its limit: peaks, total area, RT shift, blank signals and, with control, the area of the internal standard. show opens the plot of a file or row.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "control":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+          "control_change":{
+            "type":"number",
+            "exclusiveMinimum":0,
+            "default":0.5,
+            "description":"Change of its area that is flagged."
+          }
+        },
+        "required":[]
+      }
+    },
+    {
+      "name":"methods_text",
+      "class":"propose",
+      "description":"The methods of the last run. Without text: the facts a methods text may state. With text (Markdown, English): it is shown with a Save button only if each number is in the facts, written as there; else the unknown numbers come back.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{"text":{"type":"string","description":"The whole methods text."}},
+        "required":[]
+      }
+    },
+    {
       "name":"ask_user",
       "class":"propose",
       "description":"Ask the user up to 5 closed questions, never one the program can answer; the answer comes back as the tool result.",

@@ -64,6 +64,17 @@ fn main() {
         core::tabcheck_json(&mut r(), size, &samples, &spec, pol, "").expect("check"),
     );
     put(
+        "series_qc.json",
+        core::series_qc_json(
+            &mut r(),
+            size,
+            &samples,
+            &spec,
+            "{\"control\":1,\"control_change\":0.3}",
+        )
+        .expect("series qc"),
+    );
+    put(
         "plausible.json",
         core::plausible_json(&mut r(), size, "").expect("plausible"),
     );

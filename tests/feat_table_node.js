@@ -26,6 +26,7 @@ put("view.json", w.table_view(readTable, bytes.length, samples, spec));
 put("report.json", w.table_report(readTable, bytes.length, samples, spec, sha));
 put("qc.json", w.table_qc(readTable, bytes.length, samples, spec));
 put("check.json", w.table_check(readTable, bytes.length, samples, spec, pol, ""));
+put("series_qc.json", w.table_series_qc(readTable, bytes.length, samples, spec, '{"control":1,"control_change":0.3}'));
 put("plausible.json", w.table_plausible(readTable, bytes.length, ""));
 for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["full_na.csv", "full_na"], ["full_mzmine_na.csv", "full_mzmine_na"], ["full_fold.csv", "full_fold"], ["full_qc.csv", "full_qc"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"], ["features.rows_qc.json", "xlsx_rows_qc"]])
   putFile(name, write => w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind, write));

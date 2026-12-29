@@ -23,6 +23,8 @@ mod flow_facts;
 mod flow_package_cmd;
 #[path = "../flow_report_libraries.rs"]
 mod flow_report_libraries;
+#[path = "../flow_report_text.rs"]
+mod flow_report_text;
 #[path = "../flow_signals_cmd.rs"]
 mod flow_signals_cmd;
 #[path = "../flow_tp_args.rs"]
@@ -67,6 +69,9 @@ fn report(args: Vec<String>) -> Outcome {
         .any(|a| matches!(a.as_str(), "--lib" | "--help" | "-h"))
     {
         return flow_report_libraries::run(args);
+    }
+    if args.iter().any(|a| a == "--facts" || a == "--check") {
+        return flow_report_text::run(args);
     }
     crate::flow_report::run(args)
 }
