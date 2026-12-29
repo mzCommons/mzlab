@@ -12,6 +12,20 @@
     ],
     "seen": 1798580817
   },
+  "APP-UPDATE-MENU": {
+    "branch": "claude/project-thread-66tj12",
+    "created": 1798581836,
+    "expires": 1798610636,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/update_ready_tests.rs",
+      "docs/agenti/rust-desktop-update.md",
+      "mzlab/web/browser.js",
+      "tests_e2e/e2e_app_menu_update.py"
+    ],
+    "seen": 1798581836
+  },
   "DATA-DISABLED-REASONS": {
     "branch": "codex/disabled-reasons-9624",
     "checkout": "3da8347bc6014bf599d6bda9dd5a4fec",
