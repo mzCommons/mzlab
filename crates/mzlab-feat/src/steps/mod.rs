@@ -3,6 +3,7 @@
 //! from these defaults and compares its fingerprint with `Recipe::default()`. The identification chain is in `ident*.rs` (`attributio()`).
 
 mod background;
+mod chains;
 mod companions;
 mod detect;
 mod detect_presets;
@@ -18,7 +19,6 @@ mod instrument_presets;
 mod moiety;
 mod pair;
 mod pillars;
-mod chains;
 mod scheme;
 pub use ident_spectra::table_match;
 pub use moiety::moiety;
