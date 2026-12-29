@@ -1,4 +1,28 @@
 {
+  "ASSIST-SETTINGS-SIMPLE": {
+    "branch": "claude/project-thread-fqoaey",
+    "created": 1798508566,
+    "expires": 1798537366,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/llm.md",
+      "mzlab/web/lang/contesto/assistant.json",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/assistant.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/llm/llm-clienti.js",
+      "mzlab/web/llm/llm-consenso.js",
+      "mzlab/web/llm/llm-impostazioni.js",
+      "mzlab/web/llm/llm-sezione.js",
+      "mzlab/web/llm/trasporto.html",
+      "tests/test_privacy_csp.py",
+      "tests_e2e/e2e_llm_consenso.py",
+      "tests_e2e/e2e_zero_egress.py"
+    ],
+    "seen": 1798508566
+  },
   "FLOW-8586": {
     "branch": "codex/ims-parity-8586",
     "checkout": "6f6e79db1d88468eb91e06a6a2ebc69c",
