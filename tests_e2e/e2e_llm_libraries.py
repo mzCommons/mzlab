@@ -126,13 +126,13 @@ try:
             assert two["library"] is None and two["product"] is None and two["agreement"] is None and one["show"]["args"]["row"] == hit, two
             assert r[1]["v"]["left_out"] == [{"reason": "no_evidence", "count": 1, "rows": [{k: two[k] for k in ("id", "mz", "rt")}]}], r[1]
             card = pg.locator(".flx-llm-card[aria-label='Shortlist']"); assert "1 of 2 rows" in card.inner_text() and "1 left out" in card.inner_text(), card.inner_text()
-            group = card.locator("summary", has_text="No product"); group.focus(); pg.keyboard.press("Enter"); back = card.locator(f"button[aria-label='Put back: row {other}']"); back.wait_for()
+            group = card.locator("summary", has_text="No product"); group.focus(); pg.keyboard.press("Enter"); back = card.locator(f"button[aria-label='Put back row {other}']"); back.wait_for()
             if len(sys.argv) > 1: card.scroll_into_view_if_needed(); pg.screenshot(path=sys.argv[1].replace(".png", "-shortlist.png"))
             assert back.bounding_box()["height"] >= 24 and card.evaluate("e => e.scrollWidth <= e.clientWidth + 1"); back.focus(); pg.keyboard.press("Enter")
             wait_for_js(pg, "document.querySelector(\".flx-llm-card[aria-label='Shortlist']\").textContent.includes('2 of 2 rows')"); assert "is back in the shortlist" in card.inner_text() and card.evaluate("e => e.contains(document.activeElement)")
             say(pg, ("row_shortlist", {"ids": [hit, other]})); r = ended(pg); assert r[0]["v"]["left_out"] == [] and r[0]["v"]["kept"][1]["put_back"] == "no_evidence", "what the user put back stays"
-            card.first.locator(f"button[aria-label='Leave out: row {other}']").click(); wait_for_js(pg, "document.querySelector(\".flx-llm-card[aria-label='Shortlist']\").textContent.includes('1 of 2 rows')")
-            card.first.locator(f"button[aria-label='Show: row {hit}']").click(); pg.wait_for_selector("#flx-root .flx-res", timeout=30000)
+            card.first.locator(f"button[aria-label='Leave out row {other}']").click(); wait_for_js(pg, "document.querySelector(\".flx-llm-card[aria-label='Shortlist']\").textContent.includes('1 of 2 rows')")
+            card.first.locator(f"button[aria-label='Show row {hit}']").click(); pg.wait_for_selector("#flx-root .flx-res", timeout=30000)
         step("the evidence of a row in one record; a row left out has its reason and comes back with one key", evidence)
         pg.context.close()
 

@@ -46,7 +46,7 @@
     const { el } = F, box = el("div", { class: "flx-llm-card", role: "group", "aria-label": "Shortlist" }), say = el("span", { role: "status" });
     const opened = new Set(), whole = new Set();
     /** @param {string} text @param {string} name @param {() => void} act */
-    const button = (text, name, act) => { const b = el("button", { type: "button", class: "btn", text, "aria-label": `${text}: ${name}` }); b.addEventListener("click", act); return b; };
+    const button = (text, name, act) => { const b = el("button", { type: "button", class: "btn", text, "aria-label": F.ariaName(`${text} ${name}`, text) }); b.addEventListener("click", act); return b; };
     /** a row that cannot be shown says why @param {Promise<any>} p */
     const told = async p => { const r = await p.catch(() => bad("err.llm.tool.failed")); say.textContent = r.ok ? "" : F.message({ key: r.content.error_key, params: r.content.params }); };
     /** @param {any} r @param {string} more @param {boolean} [back] true: it can come back; false: the user put it back */
