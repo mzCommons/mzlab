@@ -60,6 +60,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A Bruker FT-ICR folder with the signal alone (`ser` or `fid`) now says when a copy lost the end of its method, of its list of the scans or of its signals, also when zeros are in its place. Before, an MS2 run could be shown as MS1, or the last spectra as empty, with no notice.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 
+- Feature table, time-of-flight files: a strong peak that saturates the detector stays one row with its whole area, retention time and MS2. Before, only its tail could be kept, with no warning and often no name (#9440).
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
