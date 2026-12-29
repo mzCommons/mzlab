@@ -49,13 +49,10 @@ window.COLS = (() => {
     if (!sortOn("time")) return;
     const groups = new Map(), direction = sorted.dir === "ascending" ? 1 : -1;
     // Preserve first appearance of user groups and, within each, explicit sample series.
-    const series = new Map(), ranks = new Map(), experiments = new Map();
-    for (const file of E.files) {
-      const name = fileBase(file.file);
-      if (!file.gone && !series.has(name)) series.set(name, file.cx?.series || "");
-    }
+    // Use the same eligible channel that supplies the displayed time and role.
+    const samples = openRows(), ranks = new Map(), experiments = new Map();
     for (const { f } of entries) {
-      const group = f.ugrp || "", experiment = series.get(f.name) || "";
+      const group = f.ugrp || "", experiment = samples.get(f.name)?.cx?.series || "";
       if (!groups.has(group)) { groups.set(group, groups.size); experiments.set(group, new Map()); }
       const members = experiments.get(group);
       if (!members.has(experiment)) members.set(experiment, members.size);

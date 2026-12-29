@@ -94,6 +94,21 @@ try:
             assert order(pg) == list(expected), order(pg)
             assert snapshot(pg) == saved
             assert pg.evaluate("E.files.map(f => f.cx.series)") == series
+            if expected == "EACBDGF":
+                # An earlier secondary or empty channel must not supply the experiment.
+                assert pg.evaluate("""() => {
+                  const files = E.files;
+                  try {
+                    E.files = [
+                      {file:"A.mzML#secondary",lv:2,cx:{series:"two"}},
+                      {file:"C.mzML#empty",kind:"empty",cx:{series:"two"}},
+                      ...files
+                    ];
+                    const rows = [..."ABCDEFG"].map(c => ({f:ST.files.find(f => f.name[0] === c)}));
+                    COLS.orderTimes(rows);
+                    return rows.map(({f}) => f.name[0]).join("");
+                  } finally { E.files = files; }
+                }""") == expected
         print("Time sorting preserves groups, ties, missing values, units and underlying order.")
 finally:
     r.close()
