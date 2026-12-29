@@ -5,6 +5,7 @@ A Flow result saved as one file and opened again with nothing lost (FLOW-EXCHANG
 
 ## The package
 - A stored ZIP: `manifest.json`, then the members by path. Same members, same bytes, in any order given.
+- The reader also opens members packed with deflate (`zip::unzip`, #9376): an entry gives no more bytes than it declares, and all of them together no more than 2 GB. The writer still stores them, because mzLab up to 1.4 refuses a deflated package (`err.pack.flowRead`). Switch the writer only after a release with this reader.
 
 | Role | Path | Checked |
 |---|---|---|
