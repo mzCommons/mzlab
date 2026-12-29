@@ -96,17 +96,5 @@
       "tests_e2e/e2e_flow_button.py"
     ],
     "seen": 1798536579
-  },
-  "flow-design-a-9445": {
-    "branch": "codex/9445-flow-design-a",
-    "created": 1798536783,
-    "expires": 1798551183,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "strategia/interfaccia-mzlab/flow-risultati/A-Inline.png",
-      "strategia/interfaccia-mzlab/flow-risultati/B-Inspector.png"
-    ],
-    "seen": 1798536783
   }
 }
