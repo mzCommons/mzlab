@@ -44,6 +44,7 @@
   },
   "FLOW-FAMILY-FORMATE-ISF": {
     "branch": "claude/family-formate-isf",
+    "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
     "created": 1798554430,
     "expires": 1798568830,
     "lease": 14400,
