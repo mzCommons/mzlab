@@ -428,7 +428,7 @@ pub(crate) fn sample_request(
 
 #[path = "extract_text.rs"]
 mod text;
-pub(crate) use text::{jnum, jstr, pairs, points_csv, points_doc, tokens};
+pub(crate) use text::{array_body, jnum, jstr, pairs, points_csv, points_doc, tokens};
 #[cfg(test)]
 #[path = "extract_tests.rs"]
 pub(crate) mod tests;
