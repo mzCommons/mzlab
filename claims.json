@@ -39,6 +39,30 @@
     ],
     "seen": 1798505824
   },
+  "DRAW-POLYMER-ENDS": {
+    "branch": "claude/draw-open-ends-179850460713425",
+    "created": 1798505847,
+    "expires": 1798513047,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/drawing-open-ends.md",
+      "docs/agenti/index/drawing-open-ends.md",
+      "docs/manual/tools/draw.md",
+      "mzlab/web/disegno-analisi.js",
+      "mzlab/web/disegno-etichette.js",
+      "mzlab/web/disegno-indigo.js",
+      "mzlab/web/disegno-molfile.js",
+      "mzlab/web/disegno-open-ends.js",
+      "mzlab/web/disegno-riepilogo.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/vendor/README.md",
+      "tests_e2e/e2e_draw_open_ends.py",
+      "tools/tipi/moduli.json",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798505847
+  },
   "FLOW-8986": {
     "branch": "codex/flow-loss-8986",
     "checkout": "8b3ae2c1ff594b5a9720e40780a9916c",
