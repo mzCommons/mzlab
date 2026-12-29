@@ -46,6 +46,20 @@
     ],
     "seen": 1798539302
   },
+  "FORMULA-TRUNCATION-9288": {
+    "branch": "codex/class-truncation-9288",
+    "created": 1798539645,
+    "expires": 1798554045,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-feat/src/flow_formula_ms1.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/tests.rs",
+      "crates/mzlab-feat/src/untargeted/formula_id.rs"
+    ],
+    "seen": 1798539645
+  },
   "GLY-PEPTIDE": {
     "branch": "claude/project-thread-yi8e4q",
     "checkout": "2bae60a9cc3e4ac59a489c1b36df6577",
