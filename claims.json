@@ -28,21 +28,6 @@
     ],
     "seen": 1798558819
   },
-  "FORMULA-MS2-SCAN-PRECURSOR": {
-    "branch": "claude/formula-ms2-precursor",
-    "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
-    "created": 1798558367,
-    "expires": 1798572767,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/precursor.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/precursor_tests.rs",
-      "docs/agenti/attributio-ms2.md"
-    ],
-    "seen": 1798558367
-  },
   "ISO-BRIDGE-9420": {
     "branch": "codex/isotope-bridge-9420",
     "checkout": "3253b66711874d908e8e3dcf0365859e",
