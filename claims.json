@@ -17,6 +17,20 @@
     ],
     "seen": 1798531660
   },
+  "FLOW-SETUP-COMPACT": {
+    "branch": "claude/project-thread-vo0lxq",
+    "created": 1798535638,
+    "expires": 1798550038,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-files.js",
+      "flow/lazy/flow-button-steps.js",
+      "mzlab/web/app-phone.css"
+    ],
+    "seen": 1798535638
+  },
   "SAMPLE-TIME-UNIT": {
     "branch": "codex/sample-time-unit-9444",
     "checkout": "7f1bb4c8a352489ab071706c623c970f",
