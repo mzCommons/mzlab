@@ -335,6 +335,12 @@ fn report(t: &Aligned, p: &Params, positive: bool, g: &Grouping, plain: &[pairs:
         o.raw(",\"corr_left_out\":").int(g.left_out as i64);
     }
     o.raw(",\"edges\":[");
+    write_edges(&mut o, t, g, plain);
+    o.raw("]}");
+    o.0
+}
+
+fn write_edges(o: &mut Out, t: &Aligned, g: &Grouping, plain: &[pairs::Corr]) {
     // Merge disjoint sorted runs directly into JSON, without sorting or copying plain edges.
     if !plain.is_empty() {
         let notes = g.edges.iter().map(|e| e.note.len()).sum::<usize>();
@@ -362,6 +368,4 @@ fn report(t: &Aligned, p: &Params, positive: bool, g: &Grouping, plain: &[pairs:
     for c in rest {
         write(&correlation(c));
     }
-    o.raw("]}");
-    o.0
 }
