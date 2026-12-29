@@ -52,6 +52,14 @@
 #flow-review .flow-setup .flow-rows label{flex:1 1 10rem}
 #flow-review .flow-setup .flow-rows>div:not([role])>span{flex:0 1 9rem}
 #flow-review .flow-setup .fl-form{max-width:46rem}
+/* the chromatogram beside the settings of Find */
+.flow-setup .flow-figure svg{display:block;max-width:100%;font-family:inherit}
+.flow-setup .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.flow-setup .flow-figure text.said{fill:var(--ink)}
+.flow-setup .flow-figure :is(.grid,.axis,.line,.level){fill:none}
+.flow-setup .flow-figure :is(.grid,.axis){stroke:var(--line)}
+.flow-setup .flow-figure .line{stroke-width:1.5;stroke-linejoin:round}
+.flow-setup .flow-figure .level{stroke:var(--ink);stroke-dasharray:5 4}
 #flow-review .flow-setup .flow-off>*,#flow-review .flow-setup .flow-goal:disabled{opacity:var(--off)}
 #flow-review .flow-setup .flow-goal:disabled .flow-tp-said{display:none}
 /* the files: their kind, role and time in three columns; a long list scrolls in its box */

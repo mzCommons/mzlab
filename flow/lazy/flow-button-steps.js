@@ -10,6 +10,8 @@
     files: "flow.step.files", find: "flow.step.find", align: "flow.step.align", identify: "flow.step.identify", export: "flow.step.export",
   };
   const STEPS = Object.keys(NAMES);
+  /** What the user sets most often in the detection: the rest of its parameters is under «More». */
+  const FIND = ["floor", "peak_width_s", "min_width", "min_height"];
   /** the step a panel is about; the others of the plan wait under «Other steps» */
   const MAIN = /^(features\.(detect|mrm|align)|table\.match)/;
   /** @type {Record<string, string>} */
@@ -176,6 +178,7 @@
     // an edit draws the forms again: the focus stays on the same control, which can be the one after the field just left
     const controls = () => /** @type {HTMLElement[]} */ ([...view.box.querySelectorAll(".flow-forms :is(button,input,select,summary)")]);
     const seen = new Set(), at = controls().indexOf(/** @type {any} */ (document.activeElement));
+    const more = new Set([...view.box.querySelectorAll("details[data-more][open]")].map(d => d.dataset.more));
     const open = new Set(["find", "align", "identify"].filter(id => view.panel(id).querySelector(".flow-rest[open]")));
     const hosts = Object.fromEntries(["find", "align", "identify"].map(id => {
       let host = view.panel(id).querySelector(".flow-forms");
@@ -198,6 +201,7 @@
       }, {
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
         hides: (/** @type {string} */ name) => tolerance.hides(inst.id + "." + name),
+        first: step.id === "features.detect" ? FIND : undefined,
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
       }, F.inDa(plan, byId), "page"), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
@@ -216,6 +220,7 @@
       if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
       host.append(node("p", I18N.t(plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why")));
     }
+    for (const d of view.box.querySelectorAll("details[data-more]")) if (more.has(d.dataset.more)) d.open = true;
     if (at >= 0) controls()[at]?.focus();
   }
 

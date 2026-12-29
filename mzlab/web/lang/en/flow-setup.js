@@ -13,5 +13,6 @@ I18N.add("en", {
   "flow.setup.off": "Off",
   "flow.setup.role": "Role",
   "flow.setup.time": "Time (min)",
+  "flow.setup.bpc": "Base peak chromatogram",
   "flow.setup.preview": "Preview"
 });

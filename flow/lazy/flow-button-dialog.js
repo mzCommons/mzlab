@@ -192,6 +192,34 @@
       },
     };
   }
+  /** Beside the settings of Find: the base peak chromatogram of the time zero, or of the first file, with a line at the heights the user typed. @param {any} view */
+  function trace(view) {
+    const side = node("div"), title = node("h3"), box = node("div");
+    let turn = 0, ready = false, what = /** @type {any} */ (null);
+    side.hidden = true;
+    side.append(title, box);
+    view.whenOpen("find", async () => { await /** @type {any} */ (window).TPLAZY.load("flow-button-figures.js"); ready = true; await draw(); });
+    async function draw() {
+      if (!ready || !what) return;
+      const mine = ++turn, { files, heights } = what, of = files.find((/** @type {any} */ f) => f.role === "t0") || files[0], open = of && U.ticks.file(of.file);
+      const d = open?.kind === "full" ? await getChrom(open.k, "bpc", 1).catch(() => null) : null;
+      if (mine !== turn) return;
+      side.hidden = !(d?.rt.length > 1);
+      if (side.hidden) return;
+      title.textContent = of.file;
+      title.title = I18N.t("flow.setup.bpc");
+      box.replaceChildren(U.figures.fluid((/** @type {number} */ w) => U.figures.levels(w, 240, { name: of.file, colour: open.color, rt: d.rt, y: d.y }, heights)));
+    }
+    return {
+      side,
+      /** @param {any} doc flowbatch/1 @param {Map<string, string>} sets the edits */
+      show(doc, sets) {
+        const typed = [...sets].filter(([k]) => /\.(floor|min_height)$/.test(k)).map(([, v]) => Number(v)).filter(v => v > 0);
+        what = { files: doc.groups.flatMap((/** @type {any} */ g) => g.files), heights: [...new Set(typed)] };
+        return draw();
+      },
+    };
+  }
   /** The libraries and the lists of the run; none without Identify. @param {any} form @param {any[]} files @param {boolean} on */
   async function given({ libs, suspects, installed, regulatory, preset, sets }, files, on) {
     if (!on) return { named: [], libraries: [], official: { lines: [], lists: [] } };
@@ -229,15 +257,14 @@
       });
       const regulatory = U.lists.picker(() => update()), installed = U.libraries(() => { regulatory.forget(); update(); });
       const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets), tolerance = U.tolerance(F, F.registry(lists).steps, sets, () => update());
-      view.panel("find").append(tolerance.box); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
+      const chart = trace(view); view.panel("find").classList.add("flow-two"); view.panel("find").append(tolerance.box, chart.side); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       view.box.className = "flow-setup";
       const picks = U.picks(F, F.registry(lists).steps, view, molecule, sets, tolerance);
       split(view, { files: [list.box, sign.box, status], identify: [...view.panel("identify").children] }, molecule.box);
-      const need = U.need();
+      const need = U.need(), { host: early, show: look } = glance();
       view.panel("files").before(need.box, notice);
-      const { host: early, show: look } = glance();
       view.box.append(early);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
@@ -269,7 +296,7 @@
           U.steps.plan(view, preview, plans, sets, named.length, on ? molecule.show(preview.doc, tp) : "", mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
           picks.show(plans.filter(p => !mine.has(p.id)));
-          look({ files, request, doc: preview.doc, plans });
+          void chart.show(preview.doc, sets); look({ files, request, doc: preview.doc, plans });
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
           checked(true);
