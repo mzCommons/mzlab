@@ -156,7 +156,7 @@ const SOURCES_HELP: &str = "mzlab-cli lib sources: list the public library links
 usage: mzlab-cli lib sources
 
 The JSON (lib-sources/1) preserves the menu order and original fields in sources, including
-nome (name), formato (format), licenza (license), sito (source page) and url (download).
+the name, format, license, source page and download URL.
 This reads no sample, contacts no server and downloads nothing. For package recommendations use lib default.";
 
 /// Use the page asset at compile time. Never open a path or URL from the caller.
