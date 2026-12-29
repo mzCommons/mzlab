@@ -86,7 +86,7 @@
     const p = own(copy).find((/** @type {any} */ x) => !had.has(JSON.stringify(x)));
     if (!p) return null;
     const known = F.declared(step, F.effective(inst, step).algorithm), hit = known.find((/** @type {any} */ x) => x[0] === a.name);
-    const pick = (/** @type {any} */ d) => Object.fromEntries(["type", "minimum", "maximum", "enum", "unit"].flatMap(k => (d[k] === undefined ? [] : [[k, d[k]]])));
+    const pick = (/** @type {any} */ d) => Object.fromEntries(["type", "minimum", "maximum", "enum", "unit", "examples"].flatMap(k => (d[k] === undefined ? [] : [[k, d[k]]])));
     return { key: p.key, params: { ...p.params, param: a.name, changed: false, ...(hit ? { takes: pick(hit[1]) } : { names: known.map((/** @type {any} */ x) => x[0]) }) } };
   };
 

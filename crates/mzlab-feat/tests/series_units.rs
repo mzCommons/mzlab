@@ -210,7 +210,7 @@ fn a_text_that_is_no_unit_is_an_error_that_repeats_it() {
     }
 }
 
-/// SHA-256 of the texts of the engine of 1.4.1, before the unit became a formula.
+/// SHA-256 of the texts of the engine before the unit became a formula.
 #[test]
 fn the_units_of_before_keep_their_bytes() {
     let mut r = rows();
