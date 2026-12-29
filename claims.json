@@ -1,4 +1,16 @@
 {
+  "FLOW-9064": {
+    "branch": "codex/study-key-9064",
+    "created": 1798509740,
+    "expires": 1798524140,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/tests/samples3/import_edges.rs"
+    ],
+    "seen": 1798509740
+  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
