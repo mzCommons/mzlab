@@ -73,7 +73,7 @@
     const pick = node("div"), view = node("div");
     pick.setAttribute("role", "group");
     pick.setAttribute("aria-label", t("compare"));
-    const side = box.closest(".flow-cols")?.lastElementChild, card = node("section");
+    const side = box.closest(".flow-one")?.querySelector(".flow-id"), card = node("section");
     card.className = "flow-match-card";
     const tools = import(/* webpackIgnore: true */ new URL("libreria-flow-match.js", G.QTOOLS.ctx.base).href);
     const choose = (/** @type {any} */ s) => {

@@ -48,7 +48,7 @@ export function flowMatch(box, doc, s, request, search, traces) {
   const title = document.createElement("h4"), source = document.createElement("div"), meta = document.createElement("div");
   const mol = document.createElement("div"), review = document.createElement("button");
   title.textContent = r.name;
-  source.textContent = [r.lib, r.accession].filter(Boolean).join(" · ");
+  source.textContent = [r.lib, r.accession].filter(Boolean).join(", ");
   source.className = "sm muted";
   meta.className = "lw-meta";
   meta.append(title, source);

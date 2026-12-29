@@ -60,6 +60,8 @@ I18N.add("en", {
   "flow.one.cardFiles": "{n} files",
   "flow.one.cardDetails": "All details",
   "flow.one.cardImported": "An imported table has no signal to draw.",
+  "flow.one.blanks": "Blanks ({n})",
+  "flow.one.control": "Against the control",
   "flow.one.zone": "Where it changed",
   "flow.one.zoneHere": "Fits here",
   "flow.one.formulas": "Other formulas",
