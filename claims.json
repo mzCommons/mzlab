@@ -95,20 +95,6 @@
     ],
     "seen": 1798571555
   },
-  "FLOW-CADS-SIZE-B": {
-    "branch": "codex/flow-cads-report-9067",
-    "checkout": "7edef3b0252b49db962fcf812bb5fa9d",
-    "created": 1798571033,
-    "expires": 1798585433,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/samples/names.rs",
-      "crates/mzlab-core/src/samples/phase_fields_tests.rs",
-      "crates/mzlab-feat/src/row_evidence.rs"
-    ],
-    "seen": 1798571033
-  },
   "FLOW-STUDY-REUSE": {
     "branch": "claude/project-thread-1cs9as",
     "checkout": "6f2a9d90f3764901afbd20e5f00cd905",
