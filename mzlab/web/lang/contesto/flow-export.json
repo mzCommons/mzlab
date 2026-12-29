@@ -1,4 +1,6 @@
 {
+  "flow.export.chains": "Button of Export in Flow: the table of the products of a polymer.",
+  "flow.export.chains.why": "Line under that button.",
   "flow.export.package": "Results, step Export: what the file of the button flow.package.save is for.",
   "flow.export.table.why": "Results, step Export: what the CSV of the feature table is for.",
   "flow.export.batch": "Results, step Export: what the file of the button flow.start.save.batch.report is for."

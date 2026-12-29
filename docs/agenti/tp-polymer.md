@@ -2,7 +2,7 @@
 
 A polymer parent is a set of chains (repeat unit, end groups, range of n), not one molecule. The reaction rules are applied to each oligomer and the products are looked for in the files.
 
-- **Command**: `mzlab-cli flow auto FILES --tp '*CC(Cl)*' --tp-n 3-8 [--tp-ends 'H/OH;H/acid'] [--tp-loss HCl:1]`. `--tp-unit C2H3Cl` gives the unit as a formula. Same flags in `flow batch`. The page has no form for it yet.
+- **Command**: `mzlab-cli flow auto FILES --tp '*CC(Cl)*' --tp-n 3-8 [--tp-ends 'H/OH;H/acid'] [--tp-loss HCl:1]`. `--tp-unit C2H3Cl` gives the unit as a formula. Same flags in `flow batch`. In the page: the third answer of «What to look for» (`flow-button-tp.js` `polymerFields`, test `tests_e2e/e2e_flow_polymer.py`).
 - **Parent file**: `parent.json` has a `polymer` member (`name`, `smiles` or `unit`, `n`, `ends`, `loss`). `tp.generate` reads it in the native engine and in the browser module (`tp_generate`, same bytes: `tests/test_tp_polymer_wasm.py`).
 - **Engine**: `crates/mzlab-feat/src/hypo/chains.rs`. The oligomers come from `flow_screen_suspects/polymer.rs` (`Row::entries_by`), so the chain labels are those of `screen.suspects`: `Polyx n=4 (H, OH) −HCl`. A product is `<chain label> > <rule>`.
 - **Limits**: 5,000 products in all (`chains::MOST`), a share per chain, fewest steps first. `generations.chains` and `generations.chains_cut` say how many chains and how many products were cut. Errors: `err.tp.polymer`, `err.tp.polymerLimit`.
