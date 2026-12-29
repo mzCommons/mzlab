@@ -61,10 +61,7 @@ fn run_slab(
         return Ok(());
     }
     lmz.clear();
-    if lmz.capacity() < slab.mz.len() {
-        let extra = slab.mz.len() - lmz.capacity();
-        reserve(lmz, extra)?;
-    }
+    reserve(lmz, slab.mz.len())?;
     let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
     lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
     let (low, high) = rows.split_at_mut(1);
@@ -205,10 +202,7 @@ fn blank_bank<R: ReadAt>(index: &mut Index<R>, p: &Params) -> Result<Option<Arc<
             return Ok(());
         }
         lmz.clear();
-        if lmz.capacity() < slab.mz.len() {
-            let extra = slab.mz.len() - lmz.capacity();
-            reserve(&mut lmz, extra)?;
-        }
+        reserve(&mut lmz, slab.mz.len())?;
         lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
         let mut segs = Vec::new();
         segments(&lmz, &slab.mz, &slab.it, &slab.pos, 0.0, p, &mut segs)?;
@@ -329,10 +323,7 @@ fn common_mode_params<R: ReadAt>(
             return Ok(());
         }
         lmz.clear();
-        if lmz.capacity() < slab.mz.len() {
-            let extra = slab.mz.len() - lmz.capacity();
-            reserve(&mut lmz, extra)?;
-        }
+        reserve(&mut lmz, slab.mz.len())?;
         lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
         let mut segs = Vec::new();
         segments(&lmz, &slab.mz, &slab.it, &slab.pos, 0.0, p, &mut segs)?;
