@@ -11,7 +11,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out};
 
 /// Most oligomers one row may give, and the longest chain.
-const MOST: usize = 20_000;
+pub(crate) const MOST: usize = 20_000;
 const LONGEST: u32 = 500;
 /// Molecules lost when the row gives no number (`HCl` against `HCl:5`).
 const LOSSES: u32 = 3;
@@ -56,6 +56,22 @@ impl Row<'_> {
                 .with("line", at.1)
                 .with("value", what)
         };
+        let over = |count: usize| {
+            Error::new("err.suspects.polymerLimit")
+                .with("file", at.0)
+                .with("line", at.1)
+                .with("count", count)
+                .with("max", MOST)
+        };
+        self.entries_by(&bad, &over)
+    }
+
+    /// `entries` with the errors made by the caller: a polymer typed for the products search has no file and line (`hypo::chains`).
+    pub(crate) fn entries_by(
+        &self,
+        bad: &dyn Fn(&str) -> Error,
+        over: &dyn Fn(usize) -> Error,
+    ) -> Result<Vec<Entry>> {
         let unit = self.unit_atoms().ok_or_else(|| {
             bad(if self.unit.is_empty() {
                 self.smiles
@@ -68,11 +84,7 @@ impl Row<'_> {
         let (lost, times) = loss(self.loss).ok_or_else(|| bad(self.loss))?;
         let count = (to - from + 1) as usize * ends.len() * (times as usize + 1);
         if count > MOST {
-            return Err(Error::new("err.suspects.polymerLimit")
-                .with("file", at.0)
-                .with("line", at.1)
-                .with("count", count)
-                .with("max", MOST));
+            return Err(over(count));
         }
         let name = [self.name, self.smiles, self.unit]
             .into_iter()

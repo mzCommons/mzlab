@@ -175,3 +175,20 @@ fn an_m_z_out_of_the_axis_keeps_its_place() {
         assert_eq!(same(&head, &s), 0);
     }
 }
+
+/// The builder writes exact MS2 values in 32 bits (version 7); the arrays in memory stay in 64 and hold the same peaks.
+#[test]
+fn exact_ms2_values_are_not_narrowed_in_memory() {
+    let mut s = scans(12, |k| (1 + (k % 2) as u8, 1), |_| 50);
+    for one in &mut s {
+        one.mz.iter_mut().for_each(|m| *m = m.floor());
+        one.wide = None;
+    }
+    let mut source = index_of(&mzml(&tof(), &s));
+    let mut old = written(&mut source, &s);
+    let mut new = in_memory(&source, &s).unwrap();
+    assert_eq!((old.version, new.version), (7, 5));
+    for si in 0..old.sections.len() {
+        assert_eq!(peaks(&mut new, si), peaks(&mut old, si), "{si}");
+    }
+}

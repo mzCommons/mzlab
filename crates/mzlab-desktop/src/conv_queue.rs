@@ -126,6 +126,13 @@ impl Inner {
 }
 
 impl Inner {
+    /// Deletes the mzML of a job that left, unless a newer job of the same dataset writes in that folder.
+    fn discard(&self, out: &Path) {
+        if !self.jobs.iter().any(|j| j.out == out) {
+            let _ = std::fs::remove_dir_all(out);
+        }
+    }
+
     /// Marks the first queued job as running; a dataset is never converted by two workers at once (they would share one output folder).
     fn take(&mut self) -> Option<Started> {
         let k = self.jobs.iter().position(|j| {
@@ -152,7 +159,8 @@ impl Inner {
             return;
         };
         if self.jobs[k].names.is_empty() {
-            self.jobs.remove(k);
+            let gone = self.jobs.remove(k);
+            self.discard(&gone.out);
             return;
         }
         if self.jobs[k].stop.load(Ordering::SeqCst) {
@@ -177,6 +185,8 @@ impl Inner {
 
 use crate::conv_run::{convert_fresh, Converted};
 
+#[path = "conv_space.rs"]
+mod space;
 #[path = "conv_stop.rs"]
 mod stop;
 #[path = "conv_threads.rs"]
@@ -215,7 +225,13 @@ impl Queue {
     }
 
     pub(crate) fn set_folder(&self, dir: PathBuf) {
+        space::tidy(&dir);
         *self.folder.lock().unwrap_or_else(|e| e.into_inner()) = Some(dir);
+    }
+
+    /// At quit: what the next run may keep, within the cap.
+    pub(crate) fn tidy(&self) {
+        space::tidy(&self.base());
     }
 
     fn base(&self) -> PathBuf {
@@ -319,6 +335,11 @@ pub(crate) fn dataset_root(members: &[(String, PathBuf)]) -> Option<PathBuf> {
 }
 
 impl State {
+    /// At quit (`main.rs`).
+    pub fn tidy_converted(&self) {
+        self.queue.tidy();
+    }
+
     pub fn set_convert_folder(&self, dir: PathBuf) {
         self.queue.set_folder(dir);
     }
@@ -395,7 +416,8 @@ fn work(inner: Arc<Mutex<Inner>>, recheck: Duration) {
             s
         };
         // no `catch_unwind`: a panic ends the process (`panic_exit.rs`), nothing could be caught
-        let r = convert_fresh(&s.root, &s.out, s.stamp, &s.stop);
+        let r = space::room(&s.out, s.stamp.map_or(0, |x| x.0))
+            .and_then(|()| convert_fresh(&s.root, &s.out, s.stamp, &s.stop));
         lock(&inner).finish(s.id, r);
     }
 }

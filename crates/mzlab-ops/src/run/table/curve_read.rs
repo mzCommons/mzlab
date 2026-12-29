@@ -264,6 +264,23 @@ pub(super) struct Std {
     pub(super) unspiked: String,
 }
 
+impl Std {
+    /// A sample the table says nothing about: an unknown, without level or dilution.
+    pub(super) fn unlisted(sample: &str) -> Std {
+        Std {
+            sample: sample.to_string(),
+            analyte: String::new(),
+            level: String::new(),
+            conc: None,
+            unit: String::new(),
+            role: "sample",
+            dilution: 1.0,
+            batch: String::new(),
+            unspiked: String::new(),
+        }
+    }
+}
+
 fn role_of(s: &str) -> Option<&'static str> {
     match s.to_lowercase().as_str() {
         "standard" | "std" | "calibration" | "cal" => Some("standard"),

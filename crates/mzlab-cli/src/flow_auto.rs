@@ -16,7 +16,7 @@ use crate::Outcome;
 const HELP: &str = "mzlab-cli flow auto: the plan of the Flow button, from the selected files (flowauto/1).
 
 usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]... [--lib FILE]...
-                           [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--out FOLDER] [--dry-run] [--json]
+                           [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed] [--tp-n N [--tp-unit FORMULA] [--tp-ends PAIRS] [--tp-loss M]]] [--out FOLDER] [--dry-run] [--json]
 
   --sample LIST  of a file with several samples (.wiff), only these ids (1,3,5 or 2-4); default all, each one an input NAME@ID and a column of the table
   --preset P     auto (default), q1, mrm, hrms or dia: a preset of flow-presets/1; auto picks one per group of files
@@ -34,6 +34,10 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
   --tp-max N     formulas kept per generation (default 100)
   --tp-profile P  the set of reactions of the rule file: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination); written in parent.json
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
+  --tp-n N       the molecule is a polymer: the chain lengths (5 or 3-8). MOLECULE is its repeat unit as SMILES with two open ends (*CC(Cl)*), or a name with --tp-unit; high resolution only
+  --tp-unit F    the repeat unit as a formula (C2H3Cl), when MOLECULE is a name
+  --tp-ends P    the two ends of a chain, as H/OH;H/acid (each end a formula, or alkene, carbonyl, acid); empty: the pairs of H, OH, alkene, carbonyl and acid
+  --tp-loss M    a molecule a chain may lose: HCl (up to 3 times) or HCl:5; every chain and its products are searched, and no signal of the polymer itself is asked for (it is a solid): no tp.link, no decay
   --out FOLDER   write FOLDER/GROUP/mzflow.json and samples.json per group (run one: flow run FOLDER/g1/mzflow.json --in FOLDER/g1)
   --dry-run      write nothing (the default without --out); the answer is the same
   --json         the flowauto/1 document on stdout; without it, one line per group and per file left out
@@ -247,7 +251,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     if auto.groups.is_empty() {
         o.code = crate::exit::DATA;
         o.stderr = none_planned(&auto);
-    } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) {
+    } else if matches!(&auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_) | Parent::Polymer(_)))
+    {
         o.code = crate::exit::SELECTOR;
     } else if auto.groups.iter().any(|g| !g.problems.is_empty()) {
         o.code = crate::exit::INTEGRITY;
@@ -258,6 +263,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 #[cfg(test)]
 #[path = "flow_auto_edge_tests.rs"]
 mod edge_tests;
+#[cfg(test)]
+#[path = "flow_auto_polymer_tests.rs"]
+mod polymer_tests;
 #[cfg(test)]
 #[path = "flow_auto_roles_tests.rs"]
 mod roles_tests;

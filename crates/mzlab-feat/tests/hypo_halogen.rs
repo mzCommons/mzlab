@@ -10,8 +10,8 @@ fn the_formula_filter_keeps_the_products_that_lost_a_halogen() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../TP_Mine/data/regole_tp_3.json"),
     )
     .unwrap();
-    let rules = Rules::parse(&bytes).unwrap();
-    let on = |parent: &'static str, m2_ref: Option<f64>| {
+    let on = |profile: &str, parent: &'static str, m2_ref: Option<f64>| {
+        let rules = Rules::parse_profile(&bytes, Some(profile)).unwrap();
         let inp = Inputs {
             parent,
             suspects: None,
@@ -28,6 +28,13 @@ fn the_formula_filter_keeps_the_products_that_lost_a_halogen() {
         };
         generate(&rules, &inp, &p).unwrap()
     };
+    let kept = |profile: &str, parent: &'static str, products: &[&str]| {
+        let r = on(profile, parent, None);
+        for f in products {
+            assert!(r.hyps.iter().any(|h| h.formula == *f), "{parent}: {f}");
+        }
+        assert_eq!(r.filter.as_ref().unwrap().m2_off, 0, "{parent}");
+    };
     // one Cl, two Cl and one Br: replaced by H or OH, once and twice
     for (parent, products) in [
         ("C12H18ClNO", &["C12H19NO", "C12H19NO2"][..]),
@@ -37,12 +44,14 @@ fn the_formula_filter_keeps_the_products_that_lost_a_halogen() {
         ),
         ("C10H12BrNO", &["C10H13NO", "C10H13NO2"]),
     ] {
-        let r = on(parent, None);
-        for f in products {
-            assert!(r.hyps.iter().any(|h| h.formula == *f), "{parent}: {f}");
-        }
-        assert_eq!(r.filter.as_ref().unwrap().m2_off, 0, "{parent}");
+        kept("photocatalysis", parent, products);
     }
+    // one and two HCl lost by a parent with three Cl
+    kept(
+        "nitrate_photolysis",
+        "C14H13Cl3N2O",
+        &["C14H12Cl2N2O", "C14H11ClN2O"],
+    );
     // another element that moves the ratio still counts: a reference no formula of this parent has leaves nothing
-    assert_eq!(on("C12H18ClNO", Some(0.9)).len(), 0);
+    assert_eq!(on("photocatalysis", "C12H18ClNO", Some(0.9)).len(), 0);
 }
