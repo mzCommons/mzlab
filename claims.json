@@ -68,31 +68,5 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ],
     "seen": 1798502395
-  },
-  "TP-RULES-NITRATE": {
-    "branch": "claude/project-thread-ed8g3b",
-    "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
-    "created": 1798501263,
-    "expires": 1798544463,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/data/regole_tp_3.json",
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-feat/src/chem/groups.rs",
-      "crates/mzlab-feat/src/chem/rules.rs",
-      "crates/mzlab-feat/src/flow_scheme_react.rs",
-      "crates/mzlab-feat/tests/graph.rs",
-      "crates/mzlab-feat/tests/hypo_nitrate.rs",
-      "crates/mzlab-feat/tests/hypo_rules2.rs",
-      "docs/agenti/flow-batch.md",
-      "docs/agenti/flow-button.md",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/regole_tp-3.json",
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/lang/en/flow-button.js"
-    ],
-    "seen": 1798501263
   }
 }
