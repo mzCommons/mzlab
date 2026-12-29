@@ -140,28 +140,6 @@
     ],
     "seen": 1798571630
   },
-  "OPEN-WITH-ONE-CLICK": {
-    "branch": "claude/project-thread-3cxlto",
-    "checkout": "16f3225909cf42c5800392182e168489",
-    "created": 1798571482,
-    "expires": 1798582282,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/examples/serve.rs",
-      "crates/mzlab-desktop/src/assoc.rs",
-      "crates/mzlab-desktop/src/assoc_mac.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/store.rs",
-      "crates/mzlab-desktop/tests/assoc.rs",
-      "crates/mzlab-desktop/tests/rpc.rs",
-      "docs/agenti/desktop-default-app.md",
-      "mzlab/web/lang/en/more-lv-defaults.js"
-    ],
-    "seen": 1798571482
-  },
   "PRO-LABEL-QUANT": {
     "branch": "claude/project-thread-iuefqr",
     "checkout": "e95f61d6d1414bca8ec02e35f4fb84a2",
