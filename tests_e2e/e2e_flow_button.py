@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
-from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_files import check_cancelled_reading, check_ends, check_files, check_slow_download  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -481,6 +481,7 @@ def check(browser, desktop, flag, width, height):
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
     boxes, files = check_files(pg, modal, none, trigger)
+    check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()
     check_molecule(pg, modal)
