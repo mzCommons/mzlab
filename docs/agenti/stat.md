@@ -31,6 +31,8 @@ Rust engine `crates/mzlab-feat/src/stat/` (modules `compare.rs`, `kmd.rs`, `spec
   Module downloaded only if one of the three steps runs; no view shows the p-values. Test: `tests_e2e/e2e_flow_web_stat.py` (bytes equal to `flow run`, also on a view).
 - **`table.compare` in the browser**: `flow_compare` of the `flowtab` `.wasm` (`run_compare.rs`, `runs_in.wasm = flowtab`); same page executor, same bytes as `flow run`.
 - **`table.kinetic_class` in the browser**: `flow_kinetic_class` of the `flowtab` `.wasm` (`run_kinclass.rs`, `runs_in.wasm = flowtab`); same page executor, same bytes as `flow run`.
+  The first-order falls behind the half-lives are nearly all the time of the step (`flow_kinetic_class/falls.rs`): `falls_needed` lists their points, equal ones once; threads (`flow_tablecmp.rs`) or jobs of the pool
+  (`flow_kinetic_needed`, then `flow_kinetic_falls` for each share, `F.webQuant.inShares`) fit them with `fall_of`; `kinetic_class_text_from` writes the text. The bytes do not depend on the shares.
 - **Response of each file** (`statcmp/fileresp.rs`, FILE-RESPONSE-EVIDENCE): `table.compare` and `table.kinetic_class` print in `choices` (key `file_response`) the response of each file of the series: the median, over the ions present in every file, of its value over the median of that ion across the files, with the spread and the ion count (the blank and the dark control are not part of the series).
   A file under `response_band` (default 0.5) or over its inverse is named in the new `warnings` member (`warn.fileResponse`). Evidence only: no area, class or row changes; applying the factor would be an opt-in follow-up. CLI: `table compare --response-band`; Flow: `response_band`. Needs 3 files and 5 ions, else `not_measured`.
 

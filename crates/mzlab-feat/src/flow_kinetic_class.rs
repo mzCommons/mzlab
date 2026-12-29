@@ -4,7 +4,7 @@
 
 use crate::flow_compare::{level_pseudocount, load, number, param, Loaded};
 use crate::flow_kinetic_class_cells::{
-    cell, columns, conditions, duplicate_names, Cell, Cond, N_BOOT,
+    cell_with, columns, conditions, duplicate_names, Cell, Cond,
 };
 use crate::import::strip_mzml;
 use mzlab_core::budget::sha256_hex;
@@ -13,6 +13,9 @@ use mzlab_core::json::Value;
 use mzlab_core::jsonb::{floats, int, num, opt, text, write, Obj};
 use mzlab_core::statcmp::fileresp::{self, band_ok, Evidence, BAND};
 use mzlab_core::statref::{noise_rule, RefOpts, FLOOR};
+
+pub mod falls;
+use falls::{Fall, Falls, Points, N_BOOT};
 
 const CLASSES: [&str; 4] = ["bell", "rising", "decreasing", "background"];
 const CLASS_RULES: &str = "first that matches: 1 background: max_treated <= pseudocount (below_pseudocount); 2 background: max_blank < factor (blank_level); 3 present at T0 (T0 level > pseudocount and max_t0 < factor): background if the shape is flat, else decreasing (under 3 points decreasing only if the last mean is at or below drop x the T0 mean, else background); 4 background: treated_dark < factor (dark_level); 5 bell: the treated course peaks inside the series and ends at or below drop x its peak (rise_fall_observed); 6 by shape: rise_fall = bell, formation = rising, decay = decreasing, flat = background (a feature with max_t0 >= factor can only be rise_fall or formation: rises_over_t0); under 3 points rising if max_t0 >= factor, else background";
@@ -165,6 +168,7 @@ pub(crate) fn classify(
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
+    falls: &mut Falls,
 ) -> Result<Classified> {
     let o = opts_of(params)?;
     let mut l = load(table, name, &o.quantity, None)?;
@@ -214,10 +218,11 @@ pub(crate) fn classify(
             let p = row_pc.as_ref().map_or(pc.0, |r| r.0[f]);
             conds
                 .iter()
-                .map(|c| cell(a, c, p, o.factor, o.drop))
+                .map(|c| cell_with(a, c, p, o.factor, o.drop, falls))
                 .collect()
         })
         .collect();
+    falls.check()?;
     Ok(Classified {
         o,
         l,
@@ -236,6 +241,39 @@ pub fn kinetic_class_text(
     table: &[u8],
     samples: Option<&[u8]>,
 ) -> Result<String> {
+    text_with(params, name, table, samples, Falls::fit())
+}
+
+/// The series whose fall `kinetic_class_text` fits, each once.
+pub fn falls_needed(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+) -> Result<Vec<Points>> {
+    let mut falls = Falls::list();
+    classify(params, name, table, samples, &mut falls)?;
+    Ok(falls.listed())
+}
+
+/// `kinetic_class_text` from the falls of `falls_needed`, in its order.
+pub fn kinetic_class_text_from(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+    falls: Vec<Fall>,
+) -> Result<String> {
+    text_with(params, name, table, samples, Falls::given(falls))
+}
+
+fn text_with(
+    params: &[(String, Value)],
+    name: &str,
+    table: &[u8],
+    samples: Option<&[u8]>,
+    mut falls: Falls,
+) -> Result<String> {
     let Classified {
         o,
         l,
@@ -244,7 +282,7 @@ pub fn kinetic_class_text(
         row_pc,
         cells,
         used,
-    } = classify(params, name, table, samples)?;
+    } = classify(params, name, table, samples, &mut falls)?;
     let mut counts = vec![[0i64; 5]; conds.len()];
     let mut totals = [0i64; 5];
     let mut rows = Vec::with_capacity(cells.len());
@@ -265,7 +303,8 @@ pub fn kinetic_class_text(
                 .filter(|(k, _)| k != "row_noise")
                 .cloned()
                 .collect();
-            let before = classify(&plain, name, table, samples)?;
+            // only its classes are read, so its falls are not fitted
+            let before = classify(&plain, name, table, samples, &mut Falls::list())?;
             let changed = (0..cells.len())
                 .filter(|&f| {
                     cells[f][pick(&cells[f])].class != before.cells[f][pick(&before.cells[f])].class
