@@ -31,7 +31,7 @@
   "lib.dl.err.io": "Download error: writing to the libraries folder; {detail} = technical detail.",
   "lib.dl.err.host": "Download error: address not in the list of allowed sites; {detail} = address.",
   "lib.readN": "Progress of reading a library; {n} = spectra already read.",
-  "lib.loadFirst": "«Libraries»: entry of the gear menu (settings.libs.button).",
+  "lib.loadFirst": "Shown over the button lib.openLibs, which opens the Spectral libraries window.",
   "lib.error": "{message} = error text.",
   "lib.xlsx.suffix": "Final part of the downloaded file name; lowercase letters only, no accents.",
   "lib.all.xlsxPrefix": "Start of the downloaded file name; lowercase letters only, no accents.",

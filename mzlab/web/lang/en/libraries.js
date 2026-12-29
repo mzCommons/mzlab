@@ -173,7 +173,7 @@ I18N.add("en", {
   "lib.col.dprec": "Δ precursor",
   "lib.col.instrument": "Instrument",
   "lib.col.adduct": "Adduct",
-  "lib.loadFirst": "Load a library (gear → Libraries).",
+  "lib.loadFirst": "Load a library first.",
   "lib.openLibs": "Open «Libraries»",
   "lib.noPrec": "No library entry has a precursor within the tolerance ({tol}) and the same polarity.",
   "lib.col.dprecHtml": "&Delta; precursor",
