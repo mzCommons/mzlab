@@ -60,6 +60,8 @@ const CSP_EXTRA: &str = " mzlab: http://mzlab.localhost ipc: http://ipc.localhos
 const APP_CSS: &str = "<link rel=\"stylesheet\" href=\"static/app.css\">";
 const TITLEBAR_CSS: &str = "<link rel=\"stylesheet\" href=\"static/desktop-titlebar.css\">";
 const BROWSER_TAG: &str = "<script src=\"static/browser.js\"></script>";
+/// The scripts of the app, the same two as `prepare.py`: a downloaded page without `desktop-menu.js` leaves the menu bar dead.
+const SHIM_TAG: &str = "<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/desktop-menu.js\"></script>\n";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
@@ -336,11 +338,7 @@ pub fn patch_index(html: &str) -> Result<String, UpdateError> {
             "browser.js tag not found",
         ));
     }
-    let out = out.replacen(
-        BROWSER_TAG,
-        &format!("<script src=\"static/desktop-shim.js\"></script>\n{BROWSER_TAG}"),
-        1,
-    );
+    let out = out.replacen(BROWSER_TAG, &format!("{SHIM_TAG}{BROWSER_TAG}"), 1);
     // the title bar styles (the room for the macOS traffic lights): without this link an updated page drew them over the logo
     Ok(out.replacen(APP_CSS, &format!("{APP_CSS}{TITLEBAR_CSS}"), 1))
 }

@@ -319,7 +319,12 @@ fn patch_index_matches_prepare_py() {
     assert!(
         p.contains("connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost;")
     );
-    assert!(p.contains("<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/browser.js\"></script>"));
+    // every app script that prepare.py puts in the embedded page is in a downloaded page too, in the same order
+    let tags = "<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/desktop-menu.js\"></script>\n";
+    assert!(p.contains(&format!(
+        "{tags}<script src=\"static/browser.js\"></script>"
+    )));
+    assert!(include_str!("../prepare.py").contains(&tags.replace('\n', "\\n")));
     assert!(patch_index("<html></html>").is_err());
     // the same two stylesheets as prepare.py, in the same order
     let q = patch_index(&format!(
