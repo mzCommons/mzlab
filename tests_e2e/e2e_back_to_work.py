@@ -5,7 +5,7 @@ Measured from the click to 700 ms later (the entry animations last 200 ms), in t
   - geometry: from the first frame in which every panel has a size, left/top/width/height (getBoundingClientRect, viewport coordinates) move by at most 0.5 px;
   - scroll: scrollY is the one the page had before «Sample table» in the first frame already and never changes (the old code painted one frame at the top first);
   - no second entry: no «tr-drop» animation starts on a panel and the opacity of every panel stays 1 (the old code replayed the fade and the 6 px drop when the class opn-rev left).
-Opened from Flow, the same page gives Flow back («Back to work!», Esc), with the text typed there; a tab or the browser's Back ends the visit."""
+Opened from Flow, the same page gives Flow back («Back to work!», Esc), as it was left; a tab or the browser's Back ends the visit."""
 # covers: mzlab/web/grafici.js, mzlab/web/area-lavoro.js, mzlab/web/apertura-area.js, mzlab/web/transizioni.css, mzlab/web/eventi.js, mzlab/web/shell.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -114,19 +114,19 @@ def from_flow():
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).length === 3", 60000)
             pg.wait_for_selector("#dpanels .pnl.chrom canvas", timeout=60000)
             pg.locator("#nav [data-v=flow]").click()
-            pg.locator("#flow-page").get_by_label("One molecule").check()
-            box = pg.locator("#flow-page input[type=text]:visible").last
-            box.fill("C8H10N4O2"); box.blur(); ready(pg)
+            pg.wait_for_selector("#flow-page", state="visible", timeout=60000)
+            # the settings of Flow need .wasm this job does not build: the mark tells that the same page comes back, not a new one
+            pg.evaluate("document.querySelector('#flow-page').dataset.mark = 'left'")
             def visit(button, leave):
                 pg.click(button); pg.wait_for_selector("#backwork", state="visible", timeout=10000); ready(pg)
                 leave(); frames(pg, 3); ready(pg)
-            for button in ("#samptab", "#flow-page button:has-text('Sample table')", "#addf"):
+            for button in ("#samptab", "#addf"):
                 for leave in (lambda: pg.click("#backwork"), lambda: pg.keyboard.press("Escape")):
                     pg.evaluate("document.activeElement.blur()")
                     visit(button, leave)
                     now = pg.evaluate(VIEW)
                     assert now.startswith("flow #/flow "), f"after {button}: {now}"
-                    assert box.is_visible() and box.input_value() == "C8H10N4O2", f"the Flow page after {button} lost what was typed"
+                    assert pg.is_visible('#flow-page[data-mark="left"]'), f"the Flow page after {button}"
             # the browser's Back and the Data tab end the visit: Data then shows the panels, and its own visit stays in Data
             for leave in (lambda: pg.go_back(), lambda: pg.locator("#nav [data-v=flow]").click()):
                 visit("#samptab", leave)
