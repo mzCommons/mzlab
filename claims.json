@@ -29,6 +29,7 @@
   },
   "APP-UPDATE-MENU": {
     "branch": "claude/project-thread-66tj12",
+    "checkout": "ba47b40b2ce44cab9b21782fe4995d7d",
     "created": 1798584845,
     "expires": 1798613645,
     "lease": 28800,
