@@ -26,6 +26,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Runs of the first JEOL AccuTOF (`MsData.FFC` with `MsData.FFT`) open on the site, in the app and in the CLI. The run has no mass calibration: write two or more known peaks in `MsData.mzcal` to get the spectra, otherwise only the total and base peak traces open (#8729).
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 - **Reopen last session in the app** is under the example files and lists the names of the files. Over 12 files it shows the first ten, and "Show all" shows the others.
+- Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
 
 ### Changed
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
