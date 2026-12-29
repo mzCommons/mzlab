@@ -19,7 +19,7 @@
       "required": ["quantity", "factor", "min_share", "proposed"],
       "properties": {
         "quantity": {"enum": ["area", "height"]},
-        "factor": {"type": "number", "description": "Ratio to the largest control from which a feature is not in the control (default 3)."},
+        "factor": {"type": "number", "description": "Ratio to the control level from which a feature is not in the control (default 3)."},
         "min_share": {"type": "number", "description": "Share of the files of a condition that must have found the feature (default 0.5)."},
         "proposed": {"type": "boolean", "description": "true: the conditions come from the names of the files and nobody confirmed them."}
       }
@@ -34,11 +34,12 @@
       "description": "One entry per condition, in the order of `cells`.",
       "items": {
         "type": "object",
-        "required": ["name", "treated", "controls", "counts"],
+        "required": ["name", "treated", "controls", "blank", "counts"],
         "properties": {
           "name": {"type": "string", "description": "Empty when the study has one condition without a name."},
           "treated": {"type": "array", "items": {"type": "string"}},
           "controls": {"type": "array", "items": {"type": "string"}},
+          "blank": {"type": "boolean", "description": "Every control is a blank: `control` is their mean."},
           "counts": {
             "type": "object",
             "description": "Rows in each state.",
@@ -70,7 +71,7 @@
                 "n_found": {"type": "integer", "description": "Files with a detected peak; a filled cell is no find."},
                 "n": {"type": "integer", "description": "Files that measured it."},
                 "mean": {"type": ["number", "null"]},
-                "control": {"type": ["number", "null"], "description": "Largest area in the controls; 0 when they measured it and it is absent."},
+                "control": {"type": ["number", "null"], "description": "Level of the controls: the mean of the blanks when they are all blanks (a blank without a peak counts as 0), else the largest area; 0 when they measured it and it is absent."},
                 "ratio": {"type": ["number", "null"], "description": "mean / control; null without a control above 0."}
               }
             }
