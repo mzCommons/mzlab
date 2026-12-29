@@ -5,7 +5,7 @@
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::mapcells::{clipped_cell, frac, zero_cells};
-use crate::mapgrid::median_of;
+use crate::mapgrid::median_of_buf;
 use crate::routes::Routes;
 
 /// A scan with no row in a `CellMax`.
@@ -110,8 +110,11 @@ impl CellMax {
 
     /// The median of the rows in every m/z cell.
     pub(crate) fn medians(&self) -> Vec<f32> {
-        let cells = self.top.chunks_exact(self.rows);
-        cells.map(|c| median_of(c.iter().copied())).collect()
+        let mut buf = Vec::with_capacity(self.rows);
+        self.top
+            .chunks_exact(self.rows)
+            .map(|c| median_of_buf(c.iter().copied(), &mut buf))
+            .collect()
     }
 }
 
