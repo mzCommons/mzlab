@@ -30,20 +30,26 @@ impl<R: ReadAt> Routes<R> {
         let merge = q.get("merge") != Some("0");
         let filt = q.some("filt");
         // the mode of the scans of this level (all of them when there is none): only centroids, and not high resolution
-        let of_level: Vec<&crate::idxread::Scan> =
-            self.idx.scans.iter().filter(|s| s.level == level).collect();
-        if of_level.is_empty() && rebin.is_none() {
+        let (mut level_len, mut level_prof, mut all_len, mut all_prof) = (0usize, 0usize, 0usize, 0usize);
+        for s in self.idx.scans.iter() {
+            all_len += 1;
+            all_prof += usize::from(s.profile);
+            if s.level == level {
+                level_len += 1;
+                level_prof += usize::from(s.profile);
+            }
+        }
+        if level_len == 0 && rebin.is_none() {
             return Ok(Some(EMPTY.into()));
         }
-        let pool: Vec<&crate::idxread::Scan> = if of_level.is_empty() {
-            self.idx.scans.iter().collect()
+        let (pool_len, nprof) = if level_len == 0 {
+            (all_len, all_prof)
         } else {
-            of_level
+            (level_len, level_prof)
         };
-        let nprof = pool.iter().filter(|s| s.profile).count();
         let (lo, hi) = (rt0.min(rt1), rt0.max(rt1));
         let mut mixed = false;
-        if nprof != 0 && nprof != pool.len() {
+        if nprof != 0 && nprof != pool_len {
             // a level with both kinds of scan: the window decides, a spectrum of one kind is read as that kind
             match self.kinds_in(level, (lo, hi), precursor, filt)? {
                 (0, _) => {}
@@ -108,13 +114,13 @@ impl Binned {
 impl<R: ReadAt> Routes<R> {
     /// Positions (in the section) of the scans that pass the filter and the precursor of a request (`_scan_ids`).
     pub(crate) fn selected(&mut self, level: u8, si: usize, precursor: Option<f64>, prec_tol: f64, filt: Option<&str>) -> Result<Vec<usize>> {
-        let ar = self.idx.arrays(si)?.clone();
         let want_prec = if level > 1 { precursor } else { None };
         let fl = self.filtro(filt)?;
+        let (ar, scans) = self.idx.arrays_scans(si)?;
         Ok((0..ar.rt.len())
             .filter(|&j| {
                 let id = ar.scan_ids[j] as usize;
-                let s = &self.idx.scans[id];
+                let s = &scans[id];
                 fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
             })
             .collect())
@@ -130,37 +136,46 @@ impl<R: ReadAt> Routes<R> {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return Ok(None);
         };
-        let ar = self.idx.arrays(si)?.clone();
         let want_prec = if level > 1 { precursor } else { None };
         let fl = self.filtro(filt)?;
-        let keep = |j: usize, idx: &crate::idxread::Index<R>| {
-            let id = ar.scan_ids[j] as usize;
-            let s = &idx.scans[id];
-            fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
-        };
         let (only, kind) = (self.msn.opts.only, self.msn.opts.kind);
         // a scan asked by its number or by its channel may be one of a lock mass; the mean of a level takes none, though its scans keep their places
         let lock_too = fl.is_some() || only.is_some() || self.idx.trace_section(level, self.pol) == Some(si);
         // likewise the scans of the other type in a run that takes turns (`scanturn.rs`)
         let typed = if fl.is_none() && only.is_none() { self.scans_of_mean(level, (lo, hi))? } else { None };
-        let in_window = |j: usize| typed.as_ref().is_none_or(|t| t[ar.scan_ids[j] as usize]) && (lock_too || !self.idx.scans[ar.scan_ids[j] as usize].is_lock()) && ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
-            && kind.is_none_or(|p| self.idx.scans[ar.scan_ids[j] as usize].profile == p);
-        let ok: Vec<bool> = (0..ar.rt.len())
-            .map(|j| in_window(j) && keep(j, &self.idx))
-            .collect();
-        let n = ok.iter().filter(|b| **b).count();
-        let sel: Vec<usize> = (0..ar.rt.len()).filter(|&j| keep(j, &self.idx)).collect();
-        let in_win: Vec<usize> = sel
-            .iter()
-            .enumerate()
-            .filter(|&(_, &j)| in_window(j))
-            .map(|(i, _)| i)
-            .collect();
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let len = ar.rt.len();
+        let mut ok = Vec::with_capacity(len);
+        let mut sel = Vec::with_capacity(len);
+        let mut in_win = Vec::new();
+        let mut n = 0usize;
+        for j in 0..len {
+            let id = ar.scan_ids[j] as usize;
+            let s = &scans[id];
+            let keep = fl.as_ref().is_none_or(|f| f.passes(id, s))
+                && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol);
+            let win = typed.as_ref().is_none_or(|t| t[id])
+                && (lock_too || !s.is_lock())
+                && ar.rt[j] >= lo
+                && ar.rt[j] <= hi
+                && only.is_none_or(|i| id == i)
+                && kind.is_none_or(|p| s.profile == p);
+            let take = win && keep;
+            ok.push(take);
+            if keep {
+                if win {
+                    in_win.push(sel.len());
+                    n += 1;
+                }
+                sel.push(j);
+            }
+        }
         let no = match in_win[..] {
-            [one] => usize::try_from(ar.scan_ids[sel[one]]).ok().and_then(|id| Some(self.idx.scans.get(id)?.number(id))),
+            [one] => usize::try_from(ar.scan_ids[sel[one]]).ok().and_then(|id| Some(scans.get(id)?.number(id))),
             _ => None,
         };
-        Ok(Some(Selection { si, ok, n, sel, in_win, scan_ids: ar.scan_ids, no }))
+        let scan_ids = ar.scan_ids.clone();
+        Ok(Some(Selection { si, ok, n, sel, in_win, scan_ids, no }))
     }
 
     /// The mean spectrum of a window with the peaks summed per cell `cell(m/z)` (cells come in order because the peaks do).
@@ -251,13 +266,13 @@ pub(crate) struct Binned {
 /// The answer for a window: the peaks rounded to `nd` decimals (m/z) and 1 (intensity), the scans of the window and, for one scan, its number.
 /// `auto`: the merge was the engine's own choice (the request did not say), which the answer states.
 pub(crate) fn binned_json(m: Binned, nd: usize, merge: bool, auto: bool) -> String {
-    let mut o = Out::default();
     let Binned { mut mz, mut y, n, sel, in_win, scan_ids, no, .. } = m;
     if merge {
         let (a, b) = merge_unit(&mz, &y);
         mz = a;
         y = b;
     }
+    let mut o = Out(String::with_capacity(mz.len() * 16 + 64));
     o.raw("{\"mode\":\"centroid\",\"mz\":[");
     for (i, v) in mz.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).num(round(*v, nd));

@@ -224,18 +224,28 @@ impl<R: ReadAt> Routes<R> {
         let mut points: Vec<(f64, f64, usize)> = Vec::new();
         // sums in the order of the concatenated arrays (np.bincount), the cells ordered (np.unique)
         let mut cells = Cells::default();
-        let mut seen: Vec<Vec<i64>> = Vec::new();
+        let want_join = hr.on && sids.len() > 1;
+        let mut seen: Vec<Vec<usize>> = if want_join {
+            Vec::with_capacity(sids.len())
+        } else {
+            Vec::new()
+        };
         for (row, &sid) in sids.iter().enumerate() {
             let (mz, y) = mzml.spettro(&self.idx.scans[sid as usize])?;
             if grid.is_some() {
                 points.extend(mz.into_iter().zip(y).map(|(m, v)| (m, v, row)));
                 continue;
             }
-            for (m, v) in mz.iter().zip(&y) {
-                cells.add(cell.at(*m), *v, *m);
-            }
-            if hr.on {
-                seen.push(mz.iter().map(|m| cell.at(*m)).collect());
+            if want_join {
+                let mut slots = Vec::with_capacity(mz.len());
+                for (m, v) in mz.iter().zip(&y) {
+                    slots.push(cells.add(cell.at(*m), *v, *m));
+                }
+                seen.push(slots);
+            } else {
+                for (m, v) in mz.iter().zip(&y) {
+                    cells.add(cell.at(*m), *v, *m);
+                }
             }
         }
         let rt = sids.iter().map(|&s| self.idx.scans[s as usize].rt).sum::<f64>() / n;
@@ -252,17 +262,18 @@ impl<R: ReadAt> Routes<R> {
             o.raw(",").raw(&peaks_and_line(&mz, &y, step, (sids.len(), div), &hr, Some(&own))).raw("}");
             return Ok(Some(o.0));
         }
-        let mut keys = if hr.on && sids.len() > 1 { cells.keys.clone() } else { Vec::new() };
-        let (mut mz, mut y) = cells.finish(div);
-        if !keys.is_empty() {
-            crate::sortc::slice_ord(&mut keys);
+        let (mz, y) = if want_join {
+            let (mz, y, rank_of_slot) = cells.finish_ranked(div);
             let mut together = crate::linejoin::Together::default();
             for (pos, of) in seen.iter_mut().enumerate() {
+                of.iter_mut().for_each(|s| *s = rank_of_slot[*s]);
                 crate::sortc::slice_ord(of);
-                of.iter().filter_map(|k| keys.binary_search(k).ok()).for_each(|k| together.see(pos, k));
+                of.iter().for_each(|&k| together.see(pos, k));
             }
-            (mz, y) = together.join(&mz, &y, hr.ppm);
-        }
+            together.join(&mz, &y, hr.ppm)
+        } else {
+            cells.finish(div)
+        };
         o.raw(",\"mz\":").rounded(&mz, hr.dec + 1).raw(",\"y\":").means(&y).raw("}");
         Ok(Some(o.0))
     }
@@ -338,13 +349,14 @@ struct Cells {
 }
 
 impl Cells {
-    fn add(&mut self, key: i64, v: f64, m: f64) {
+    fn add(&mut self, key: i64, v: f64, m: f64) -> usize {
         let at = *self.slot.entry(key).or_insert_with(|| {
             self.keys.push(key);
             self.sums.push(Default::default());
             self.sums.len() - 1
         });
         self.sums[at].add(v, m);
+        at
     }
     /// (m/z weighted by intensity, intensity divided by `div`) per cell, the cells in increasing order.
     fn finish(mut self, div: f64) -> (Vec<f64>, Vec<f64>) {
@@ -360,6 +372,24 @@ impl Cells {
             y.push(a.sy / div);
         }
         (mz, y)
+    }
+    /// Like `finish`, plus a slot-to-rank mapping in ascending key order so callers avoid re-sorting or binary-searching keys.
+    fn finish_ranked(mut self, div: f64) -> (Vec<f64>, Vec<f64>, Vec<usize>) {
+        let n = self.keys.len();
+        let mut order: Vec<(i64, usize)> = self.keys.iter().copied().zip(0..).collect();
+        crate::sortc::slice_by_key(&mut order, |k| k.0);
+        let (mut mz, mut y, mut rank) = (
+            Vec::with_capacity(n),
+            Vec::with_capacity(n),
+            vec![0usize; n],
+        );
+        for (r, (_, at)) in order.into_iter().enumerate() {
+            rank[at] = r;
+            let a = std::mem::take(&mut self.sums[at]);
+            mz.push(a.mz());
+            y.push(a.sy / div);
+        }
+        (mz, y, rank)
     }
 }
 
