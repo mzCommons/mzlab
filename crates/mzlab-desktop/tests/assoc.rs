@@ -72,6 +72,17 @@ fn the_mac_bundle_declares_every_type_except_the_one_of_macos() {
 }
 
 #[test]
+fn a_mac_is_not_offered_the_type_it_gives_to_pictures() {
+    let now = vec![Seen::default(); KINDS.len()];
+    let has = |system| {
+        let t = table(system, &now, None);
+        t.groups.iter().any(|g| g.kinds.contains(&".jpf"))
+    };
+    assert!(!has("mac"));
+    assert!(has("win") && has("linux"));
+}
+
+#[test]
 fn the_table_counts_names_the_others_once_and_tells_what_is_left() {
     let mut now = vec![Seen::default(); KINDS.len()];
     assert_eq!(standing_of(Some(&now)), Standing::Other);

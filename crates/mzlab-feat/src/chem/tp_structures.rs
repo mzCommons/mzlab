@@ -12,6 +12,7 @@ use super::fragments::{apply_delta, parse_delta};
 use super::graph::Mol;
 use super::tp_explain::{write_explained, write_spectra};
 use super::tp_hypothesis::write_hypothesis;
+use super::tp_ion_evidence as ion_evidence;
 use super::tp_next::{write_next, write_same_mass};
 use super::tp_products::{kinds_of, products, Product};
 use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
@@ -32,6 +33,7 @@ struct Request {
     resolution: Resolution,
     pieces: bool,
     hypothesis: bool,
+    ion_evidence: Option<ion_evidence::Request>,
 }
 
 fn bad() -> Error {
@@ -97,6 +99,7 @@ fn request(text: &str) -> Result<Request> {
         positive: flag("positive", true)?,
         pieces: flag("pieces", false)?,
         hypothesis: flag("hypothesis", false)?,
+        ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
             "unit" => Resolution::Unit,
@@ -168,6 +171,18 @@ pub fn structures_json(text: &str) -> Result<String> {
             said.as_ref().ok_or(why),
             &spectra,
             &r.product,
+        );
+    }
+    if let Some(e) = &r.ion_evidence {
+        let delta = elements::mass(&r.product) - elements::mass(&r.graph.formula());
+        ion_evidence::write(
+            &mut o,
+            e,
+            &r.parent_ms2,
+            &r.ms2,
+            delta,
+            r.positive,
+            r.resolution,
         );
     }
     o.raw("}");

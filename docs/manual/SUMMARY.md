@@ -48,6 +48,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Peptide search](tools/peptide-search.md)
 - [Glycopeptide search](tools/glycopeptide-search.md)
 - [Proteins](tools/proteins.md)
+- [Peptides from DIA runs](tools/peptide-dia.md)
 - [Draw molecules](tools/draw.md)
 - [Drawing check and stereodescriptors](tools/draw-check.md)
 - [Substructure search and evidence colors](tools/draw-search.md)
