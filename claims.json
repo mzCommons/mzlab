@@ -14,6 +14,18 @@
     ],
     "seen": 1798578017
   },
+  "DRAW-SIDE-KEY": {
+    "branch": "claude/project-thread-dvwkx9",
+    "created": 1798578461,
+    "expires": 1798585661,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/draw.js",
+      "tests_e2e/e2e_lingua_parti.py"
+    ],
+    "seen": 1798578461
+  },
   "FEAT-RELATION-HIDES-COMPOUND": {
     "branch": "codex/flow-relations-9603",
     "checkout": "a741028bbce3485fac289e1c200f62a4",
