@@ -13,6 +13,26 @@
     ],
     "seen": 1798577002
   },
+  "FORMULA-CONFIDENCE": {
+    "branch": "claude/project-thread-svyp4h",
+    "created": 1798577128,
+    "expires": 1798591528,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_formula_ms2.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/feature_tests.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/reliability.rs",
+      "docs/agenti/attributio-ms2.md",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-rows.js",
+      "mzlab/web/lang/contesto/flow-rows.json",
+      "mzlab/web/lang/en/flow-rows.js"
+    ],
+    "seen": 1798577128
+  },
   "NIGHT-STABLE": {
     "branch": "claude/release-1.4.2-main",
     "checkout": "1752d31940e447258fc541b46b5172d7",
