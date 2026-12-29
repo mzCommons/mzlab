@@ -219,3 +219,41 @@ def test_quoted_separator_zero_and_explicit_empty_are_valid():
     text = 'filename,time\n"α, ""one""",0\nb,\n'
     result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
     assert [(r["filename"], r["time"]) for r in result["rows"]] == [('α, "one"', 0), ("b", None)]
+
+
+@needs_node
+@pytest.mark.parametrize("alias", ["file", "file_name"])
+def test_cli_file_aliases_and_quoted_multiline_records(alias):
+    text = f'{alias},replicate,time\na.mzML,"α, ""one""\n#still data\n\nlast",0\nb.mzML,R2,3\n'
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert result["cols"] == ["filename", "replicate", "time"]
+    assert [(r["filename"], r["rep"], r["time"]) for r in result["rows"]] == [
+        ("a.mzML", 'α, "one"\n#still data\n\nlast', 0), ("b.mzML", "R2", 3)
+    ]
+
+
+@needs_node
+@pytest.mark.parametrize("text, error, position", [
+    ("file,filename,time\na,b,0\n", "headerError", "1, 2"),
+    ('filename,replicate\na,R1\nb,"unclosed\nc,R3\n', "widthError", 2),
+])
+def test_preview_rejects_the_whole_table_on_invalid_mapping_or_quoting(text, error, position):
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert result["rows"] == []
+    assert result[error] == position
+
+
+@needs_node
+@pytest.mark.parametrize("key", ["sha256", "sub_sample"])
+def test_keyed_cli_table_cannot_fall_back_to_a_file_alias(key):
+    text = f"file,{key},time\na.mzML,unknown,1\n"
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert result["rows"] == [] and result["warnings"] == ["filename"]
+
+
+@needs_node
+@pytest.mark.parametrize("sep", [",", ";", "\t"])
+def test_preview_round_trip_preserves_zero_and_missing_times(sep):
+    text = f"file{sep}time\nα.mzML{sep}0\nb.mzML{sep}\n"
+    result = js(f"const p=C.parseTsv({json.dumps(text)}); console.log(JSON.stringify(C.parseTsv(C.toTsv(p.rows))))")
+    assert [(r["filename"], r["time"]) for r in result["rows"]] == [("α.mzML", 0), ("b.mzML", None)]
