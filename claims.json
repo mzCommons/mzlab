@@ -62,6 +62,20 @@
     ],
     "seen": 1798552866
   },
+  "FLOW-STUDY-SAMPLES-B": {
+    "branch": "codex/sample-identity-model-9063",
+    "created": 1798553030,
+    "expires": 1798567430,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/samples/identity.rs",
+      "crates/mzlab-core/src/samples/json3.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "docs/schemi/samples-1.json"
+    ],
+    "seen": 1798553030
+  },
   "MS2-MARK-TRUTH": {
     "branch": "claude/project-thread-iqls5o",
     "created": 1798552402,
