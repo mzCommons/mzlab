@@ -16,6 +16,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "release/1.4",
+    "checkout": "4f6f2e371e31444fa9d3176a24157d48",
     "created": 1798557368,
     "expires": 1798560968,
     "lease": 3600,
