@@ -15,26 +15,6 @@
     ],
     "seen": 1798571431
   },
-  "FLOW-ALIGN-PARALLEL": {
-    "branch": "claude/project-thread-o7h1fb",
-    "checkout": "efcc484c2af6459380093a80b0a481ff",
-    "created": 1798571307,
-    "expires": 1798600107,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-feat-wasm/src/lib.rs",
-      "crates/mzlab-feat-wasm/src/series_js.rs",
-      "crates/mzlab-feat/src/gapfill.rs",
-      "crates/mzlab-feat/src/lib.rs",
-      "crates/mzlab-feat/src/series.rs",
-      "crates/mzlab-feat/src/slabs.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "tools/moduli/hr.toml"
-    ],
-    "seen": 1798571307
-  },
   "FLOW-CADS-SIZE-B": {
     "branch": "codex/flow-cads-report-9067",
     "checkout": "7edef3b0252b49db962fcf812bb5fa9d",
