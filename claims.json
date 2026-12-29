@@ -77,6 +77,7 @@
   },
   "DRAW-FOCUS-TABLE": {
     "branch": "codex/drawing-focus-9622",
+    "checkout": "9524878fd32a4faa9d7ff51969386880",
     "created": 1798583393,
     "expires": 1798597793,
     "lease": 14400,
