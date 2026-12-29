@@ -1,5 +1,6 @@
 //! One run measured with a panel: the peak of each peptide, then every transition between the same two times.
 
+use super::chance::lowest_r;
 use super::pick::{pick, reach, Read};
 use super::shares::{areas, judge};
 use super::{
@@ -57,6 +58,8 @@ fn nothing(trace: Option<usize>) -> Measured {
         height: 0.0,
         sn: 0.0,
         noise: 0.0,
+        ion_area: 0.0,
+        floor_var: 0.0,
         rt: 0.0,
         points: 0,
         r: None,
@@ -79,12 +82,17 @@ fn one(r: &Read, trace: Option<usize>, leader: &Read, peak: &Peak, p: &Params) -
     let line = |x: f64| y0 + (y1 - y0) * (x - t[a]) / (t[b] - t[a]);
     let i = integrate(t, y, a, b, line);
     let height = i.height.max(0.0);
+    let dt = 60.0 * r.step;
+    let below: f64 = t[a..=b].iter().map(|x| line(*x).max(0.0)).sum();
+    let n = (b - a + 1) as f64;
     let mut m = Measured {
         state: State::Low,
         area: (i.area + i.below).max(0.0) * 60.0,
         height,
         sn: height / r.noise,
         noise: r.noise,
+        ion_area: r.chance.ion * dt,
+        floor_var: dt * dt * (r.chance.ion * below + n * r.noise * r.noise),
         rt: t[i.apex],
         points: b - a + 1,
         ..nothing(trace)
@@ -101,10 +109,15 @@ fn one(r: &Read, trace: Option<usize>, leader: &Read, peak: &Peak, p: &Params) -
     if m.sn < 2.0 * p.min_sn {
         return m;
     }
-    if m.r.is_none_or(|r| r < p.min_r) {
+    let parts = [r.chance.part(&y[a..=b]), leader.chance.part(&other)];
+    if m.r
+        .is_none_or(|r| r < p.min_r * lowest_r(parts, other.len()))
+    {
         m.flags.push(IonFlag::Shape);
     }
-    if (m.rt - peak.rt).abs() > reach(peak.width, r.step) {
+    if (m.rt - peak.rt).abs() > reach(peak.width, r.step)
+        && r.chance.apart(y[i.apex], at(r.trace, peak.rt))
+    {
         m.flags.push(IonFlag::Shifted);
     }
     m
@@ -255,7 +268,7 @@ pub fn compare(panel: &Panel, run: &mut [GroupResult], shares: &Shares, p: &Para
         let (Some(ch), Some(reference)) = (r.channels.get_mut(alone), shares.get(k, alone)) else {
             continue;
         };
-        judge(&mut ch.ions, reference, p);
+        judge(&mut ch.ions, &reference, p);
         if let Some(s) = g.standard() {
             ratios(g, s, r);
         }

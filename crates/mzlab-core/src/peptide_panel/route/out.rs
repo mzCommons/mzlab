@@ -168,6 +168,7 @@ fn measured_json(o: &mut Out, m: &Measured) {
         ("area", known.map(|m| sig(m.area))),
         ("height", known.map(|m| sig(m.height))),
         ("sn", known.map(|m| sig(m.sn))),
+        ("counted", known.and_then(Measured::counted).map(f64::round)),
         ("rt", known.map(|m| round(m.rt, 4))),
         ("r", m.r.map(|r| round(r, 4))),
         ("deviation", m.deviation.map(|d| round(d, 4))),
@@ -284,7 +285,7 @@ impl Session {
     }
 }
 
-const COLUMNS: &str = "file,peptide,charge,ion,quantifier,state,area,height,sn,rt,points,r,deviation,ion_flags,from,to,peptide_flags,ratio,ratio_clean,amount,range";
+const COLUMNS: &str = "file,peptide,charge,ion,quantifier,state,area,height,sn,counted,rt,points,r,deviation,ion_flags,from,to,peptide_flags,ratio,ratio_clean,amount,range";
 
 fn cell(v: Option<f64>) -> String {
     v.map_or(String::new(), |v| v.to_string())
@@ -298,6 +299,7 @@ fn ion_cells(m: &Measured) -> String {
         known(sig(m.area)),
         known(sig(m.height)),
         known(sig(m.sn)),
+        cell(m.counted().map(f64::round)),
         known(round(m.rt, 4)),
         m.points.to_string(),
         cell(m.r.map(|r| round(r, 4))),

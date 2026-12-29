@@ -1,5 +1,6 @@
 //! The share of each transition, and how far it is from a reference: the labelled standard of the same run, or the runs of a pure standard.
 
+use super::chance::TIMES;
 use super::{median, GroupResult, IonFlag, Measured, Params, State};
 
 /// The areas of each channel relative to their sum, the median over the runs of a standard. Empty where fewer than two transitions were found in them.
@@ -46,24 +47,43 @@ impl Shares {
         Shares(groups.collect())
     }
 
-    pub(super) fn get(&self, group: usize, channel: usize) -> Option<&[Option<f64>]> {
-        self.0.get(group)?.get(channel).map(Vec::as_slice)
+    /// As a reference: the median over the runs of a pure standard, taken as exact.
+    pub(super) fn get(&self, group: usize, channel: usize) -> Option<Reference> {
+        let shares = self.0.get(group)?.get(channel)?;
+        Some(shares.iter().map(|s| Some(((*s)?, 0.0))).collect())
     }
 }
 
+/// The areas of a reference and what chance gives to each, as a relative variance.
+pub(super) type Reference = Vec<Option<(f64, f64)>>;
+
 /// The areas found in a channel, as a reference for another.
-pub(super) fn areas(ions: &[Option<Measured>]) -> Vec<Option<f64>> {
-    ions.iter().map(found).collect()
+pub(super) fn areas(ions: &[Option<Measured>]) -> Reference {
+    (ions.iter())
+        .map(|m| {
+            let area = found(m)?;
+            Some((area, m.as_ref()?.chance(area)))
+        })
+        .collect()
 }
 
-/// Compares each transition with the reference: the scale between the two is the median over the transitions found in both, which one interference
-/// among three or more does not move.
-pub(super) fn judge(ions: &mut [Option<Measured>], reference: &[Option<f64>], p: &Params) {
-    let scales: Vec<Option<f64>> = (ions.iter().zip(reference))
-        .map(|(m, r)| Some(found(m)? / (*r)?))
+/// The scale between a channel and its reference: the median over the transitions found in both, which one interference among three or more does not
+/// move; how many they are, and the relative variance of the median.
+fn scale(ions: &[Option<Measured>], reference: &Reference) -> Option<(f64, usize, f64)> {
+    let each: Vec<(f64, f64)> = (ions.iter().zip(reference))
+        .filter_map(|(m, r)| {
+            let (area, (whole, var)) = (found(m)?, (*r)?);
+            Some((area / whole, m.as_ref()?.chance(area) + var))
+        })
         .collect();
-    let n = scales.iter().flatten().count();
-    let Some(middle) = median(scales.iter().flatten().copied().collect()) else {
+    let middle = median(each.iter().map(|x| x.0).collect())?;
+    let weight: f64 = each.iter().map(|x| 1.0 / x.1.max(1e-12)).sum();
+    Some((middle, each.len(), std::f64::consts::FRAC_PI_2 / weight))
+}
+
+/// Compares each transition with the reference. A flag needs a difference over the limit and over what the number of ions explains.
+pub(super) fn judge(ions: &mut [Option<Measured>], reference: &Reference, p: &Params) {
+    let Some((middle, n, var)) = scale(ions, reference) else {
         return;
     };
     // height over area is the same for every transition of one peak
@@ -73,25 +93,24 @@ pub(super) fn judge(ions: &mut [Option<Measured>], reference: &[Option<f64>], p:
             .map(|m| m.height / m.area)
             .collect(),
     );
-    for (i, m) in ions.iter_mut().enumerate() {
-        let Some(m) = m else {
+    for (m, r) in ions.iter_mut().zip(reference) {
+        let (Some(m), Some((whole, of_reference))) = (m, *r) else {
             continue;
         };
-        if let Some(scale) = scales.get(i).copied().flatten().filter(|_| n > 1) {
-            let d = scale / middle - 1.0;
+        let expected = whole * middle;
+        let d = m.area / expected - 1.0;
+        let sure = d.abs() > TIMES * (m.chance(expected) + of_reference + var).sqrt();
+        if m.state == State::Detected && m.area > 0.0 && n > 1 {
             m.deviation = Some(d);
-            if d.abs() > p.share_tol {
+            if d.abs() > p.share_tol && sure {
                 m.flags.push(match (n, d > 0.0) {
                     (2, _) => IonFlag::ShareUnclear,
                     (_, true) => IonFlag::ShareHigh,
                     (_, false) => IonFlag::ShareLow,
                 });
             }
-        } else if let (State::Low, Some(r), Some(tall)) =
-            (m.state, reference.get(i).copied().flatten(), tall)
-        {
-            let expected = r * middle * tall;
-            if expected > 2.0 * p.min_sn * m.noise {
+        } else if let (State::Low, Some(tall)) = (m.state, tall) {
+            if sure && expected * tall > 2.0 * p.min_sn * m.noise {
                 m.flags.push(IonFlag::Missing);
             }
         }

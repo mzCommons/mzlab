@@ -2,6 +2,7 @@
 //! Every transition of a peptide, light and labelled, is integrated between the same two times. The areas give the ratio to the labelled standard,
 //! and the share of each transition tells an interference from a real difference. Nothing is dropped: what looks wrong carries a flag.
 
+mod chance;
 mod curve;
 mod list;
 mod measure;
