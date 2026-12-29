@@ -35,8 +35,9 @@
     const fields = node("form");
     fields.setAttribute("aria-label", t("title"));
     fields.onsubmit = e => e.preventDefault();
-    const text = input(t("text"), "search"), mz = [input(t("mzFrom")), input(t("mzTo"))], rt = [input(t("rtFrom")), input(t("rtTo"))], area = input(t("area"));
+    const text = input(t("text"), "text"), mz = [input(t("mzFrom")), input(t("mzTo"))], rt = [input(t("rtFrom")), input(t("rtTo"))], area = input(t("area"));
     text.placeholder = t("text");
+    text.enterKeyHint = "search";
     const ms2 = choice(t("ms2"), [["", t("any")], ["true", t("ms2With")], ["false", t("ms2Without")]]);
     const course = choice(t("course"), [["", t("any")], ["rises", t("courseRises")], ["rises then falls", t("courseBoth")], ["falls", t("courseFalls")], ["steady", t("courseSteady")]]);
     fields.append(text, set("m/z", mz[0], node("span", "–"), mz[1]), set(t("rt"), rt[0], node("span", "–"), rt[1]), set(t("area"), area), set(t("ms2"), ms2), set(t("course"), course));
@@ -99,10 +100,10 @@
 
   /** The bar of one group; `source` gives the files of the run to the engine. Null for a result saved before the tables were kept: it has rows and
    * no table, so there is nothing to filter or download. @param {any} group
-   * @param {{ table: () => Promise<Uint8Array>, samples: string, parent: string, prefix: string, leftOut: () => boolean }} source */
+   * @param {{ table: () => Promise<Uint8Array>, samples: string, parent: string, prefix: () => string, leftOut: () => boolean }} source */
   function bar(group, source) {
     if (group?.attrib && !group.table) return null;
-    const name = source.prefix + "-results", box = node("div"), count = node("span"), said = node("span");
+    const box = node("div"), count = node("span"), said = node("span");
     box.className = "flow-find";
     count.setAttribute("role", "status");
     said.setAttribute("role", "alert");
@@ -113,9 +114,9 @@
     let tab = /** @type {any[]} */ ([]), shown = /** @type {any[]} */ ([]), total = 0, generation = 0, timer = 0;
     let redraw = () => {};
     const { fields, filter, clear } = form(changed);
-    const download = menu(name, async (format, shownOnly) => {
+    const download = menu(group?.group, async (format, shownOnly) => {
       const rows = shownOnly ? { ids: shown.map(r => r.id) } : {};
-      save(name + "." + format, await ask(group, source, { format, left_out: source.leftOut(), ...rows }));
+      save(source.prefix() + "-results." + format, await ask(group, source, { format, left_out: source.leftOut(), ...rows }));
     }, said);
     box.append(fields, count, clear, download.box, said);
 

@@ -47,7 +47,7 @@ try:
 
         def filters():
             assert before > 3, before
-            bar.get_by_role("searchbox").fill("no such compound")
+            bar.get_by_role("textbox", name="Search").fill("no such compound")
             expect(rows).to_have_count(0); expect(count).to_have_text(f"0 of {before} compounds")
             bar.get_by_role("button", name="Reset").click()
             expect(rows).to_have_count(before); expect(count).to_have_text("")
