@@ -33,7 +33,7 @@ The share is calculated as (decoys + 1) / matches, so a list with fewer than 100
 
 - It searches positive MS2 spectra with a narrow window. Negative and DIA spectra are left out and counted.
 - Both ends of a peptide must be cuts of the enzyme (or the ends of the protein).
-- It does not group peptides into proteins. A peptide lists every protein that holds it.
+- It does not group peptides into proteins. A peptide lists every protein that holds it. For the groups and their amounts use [Proteins](proteins.md).
 - Losses of the fragments, such as phosphoric acid, are not searched.
 
 On three public runs, checked with proteins of another species, the rate of wrong matches stayed between 0.8% and 1.3% with 1% asked. ETD, enzymes other than trypsin and labelled samples have not been tested on measured spectra.

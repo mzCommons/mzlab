@@ -1,4 +1,4 @@
-//! The `quant` commands of their own file: `quant carryover` (the carry-over in the blanks of a sequence), `quant peptides`; `quant targets` and `quant union` sit in
+//! The `quant` commands of their own file: `quant carryover` (the carry-over in the blanks of a sequence), `quant peptides`, `quant proteins`; `quant targets` and `quant union` sit in
 //! `features.rs`, beside the feature commands they read.
 
 #[path = "../quant_carryover_cmd.rs"]
@@ -36,6 +36,13 @@ pub(crate) static TABLE: &[Entry] = &[
     )
     .schema("peptide-panel/1")
     .exits(&[0, 2, 4, 5, 6]),
+    Entry::new(
+        "quant proteins",
+        "mzlab-cli quant proteins FILE... --fasta F ...   label-free proteins",
+        crate::plain::protein_cmd::run,
+    )
+    .schema("protein-quant/1")
+    .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new(
     "quant carryover",
     "mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over",

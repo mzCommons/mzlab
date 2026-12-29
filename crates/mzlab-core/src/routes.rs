@@ -12,7 +12,7 @@ mod exact_scan;
 mod nearest_scan;
 
 /// `a=1&b=x%20y` as a list of pairs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Query(pub Vec<(String, String)>);
 
 impl Query {
