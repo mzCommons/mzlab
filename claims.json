@@ -19,6 +19,7 @@
   },
   "READER-SILENT-DAMAGE": {
     "branch": "claude/project-thread-lh3844",
+    "checkout": "f68157a5bbd64aa9a299c4fdad74699c",
     "created": 1798533770,
     "expires": 1798562570,
     "lease": 28800,
