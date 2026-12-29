@@ -17,7 +17,7 @@ I18N.add("en", {
 "flow.ms2links.counts": "{links} links ({user} made by you) over {files} files; {decisions} decisions.",
 "flow.ms2links.params": "Window: m/z within {tol_ppm} ppm or {tol_da} Da on a unit axis, RT within {rt_window} min of the row.",
 "flow.ms2links.recipe": "the recipe of the file",
-"flow.ms2links.how": "Unlink a link or link a file's MS2 to a row: each change is one decision of yours, saved in the decisions file of the step, and the step runs again.",
+"flow.ms2links.how": "Each change is saved in the step's decisions file and reruns the step.",
 "flow.ms2links.readOnly": "No Link MS2 scans step of this plan wrote this file, so the links can only be read here.",
 "flow.ms2links.portTaken": "A step feeds the decisions of this step, so a decision cannot be added here. Give it a decisions file instead.",
 "flow.ms2links.unlinked": "Row {row}: the MS2 of {file} unlinked, saved in {name}. The step runs again.",

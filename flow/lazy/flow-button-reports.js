@@ -376,11 +376,11 @@
       const list = node("ul"), table = document.getElementById("samptab");
       for (const need of wants) list.append(node("li", I18N.t("flow.report.supply." + need)));
       one.append(node("h4", ask("missing")), list);
-      if (table && wants.some(n => TABLE.includes(n))) one.append(button(I18N.t("files.samples.btn"), () => table.click()), node("p", ask("again")));
+      if (table && wants.some(n => TABLE.includes(n))) one.append(button(I18N.t("files.samples.btn"), () => table.click()));
       if (add && wants.some(n => n !== "search" && !TABLE.includes(n))) one.append(button(I18N.t("flow.report.supply"), add));
     }
     for (const id of names) {
-      const label = node("label"), tick = document.createElement("input"), words = node("span"), note = node("small", I18N.t("flow.report." + id));
+      const label = node("label"), tick = document.createElement("input"), words = node("span"), note = node("small");
       label.className = "flow-check flow-ask";
       tick.type = "checkbox";
       tick.checked = selected.has(id);
@@ -389,7 +389,7 @@
       tick.onchange = () => { if (tick.checked) selected.add(id); else selected.delete(id); };
       label.onclick = () => { if (shown !== id) detail(id); };
       tick.onfocus = () => { if (shown !== id && tick.matches(":focus-visible")) detail(id); };      // the keyboard: with a pointer the rows would move between press and release
-      words.append(node("strong", ask(id)), note);
+      words.append(node("strong", I18N.t("flow.report." + id)), note);
       label.append(tick, words);
       rows.set(id, { label, note, tick });
       first.append(label);
@@ -406,7 +406,7 @@
           const off = cannot(id, wants, nodes);
           tick.setAttribute("aria-disabled", String(off));
           label.classList.toggle("off", off);
-          note.textContent = I18N.t("flow.report." + id) + (wants.length ? ". " + ask("needs", { list: wants.map(n => ask("need." + n)).join(", ") }) : "");
+          note.textContent = wants.length ? ask("needs", { list: wants.map(n => ask("need." + n)).join(", ") }) : "";
           (wants.length ? rest : first).append(label);
         }
         title.textContent = ask(free.length ? "ready" : "none");

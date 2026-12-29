@@ -29,7 +29,7 @@
       el("a", { href: url, download: "methods.md" }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, "Save .md");
     return el("div", { class: "flx-llm-card", role: "group", "aria-label": "Methods text" }, el("strong", { text: "Methods text" }),
-      el("span", { text: "Each number is in the record of the run. Check that each one stands beside the right parameter." }), el("pre", { text, tabindex: "0", "aria-label": "Methods text" }), el("div", { class: "row" }, save));
+      el("span", { text: "Check each number against its parameter." }), el("pre", { text, tabindex: "0", "aria-label": "Methods text" }), el("div", { class: "row" }, save));
   };
 
   /** what `ui_show` opens for the parts of a `series-qc/1`: the row of the standard and the rows as intense in the blank @param {string} table @param {any} q */

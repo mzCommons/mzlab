@@ -16,7 +16,7 @@ I18N.add("en", {
   "flow.report.emergingExplicit": "The tracks were given in the report inputs.",
   "flow.report.emergingShift": "Retention shift of each campaign against the first, with the rows it rests on",
   "flow.report.emergingNote": "Two rows are joined when they have the same polarity, an m/z and a corrected retention time within the tolerance and were never detected in the same campaign.",
-  "flow.report.emergingCarry": "A decision on a signal never moves to a track by itself. Review each track.",
+  "flow.report.emergingCarry": "Decisions are not carried over to tracks.",
   "flow.report.emerging.new": "new",
   "flow.report.emerging.recurring": "recurring",
   "flow.report.emerging.persistent": "persistent",

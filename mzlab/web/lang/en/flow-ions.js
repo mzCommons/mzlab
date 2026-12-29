@@ -1,7 +1,7 @@
 I18N.add("en", {
   "flow.ions.title": "Parent fragments in the product: {kept} kept, {shifted} shifted, {lost} not seen",
-  "flow.ions.comparable": "Both spectra were measured alike. A missing ion can mean the bond broke.",
-  "flow.ions.incomparable": "The spectra were measured differently ({why}). A missing ion says little.",
+  "flow.ions.comparable": "Same acquisition conditions",
+  "flow.ions.incomparable": "Different acquisition conditions ({why})",
   "flow.ions.unassessable": "Not assessable: {why}. A missing ion may only reflect how the spectra were measured.",
   "flow.ions.retained": "Kept",
   "flow.ions.shifted": "Shifted",

@@ -27,7 +27,7 @@
     if (parts.levels) {
       const tag = (/** @type {string} */ k) => (G.LIVELLI ? G.LIVELLI.tag(k) : "L" + k), cls = (/** @type {string} */ k) => (G.LIVELLI ? G.LIVELLI.cls(k) : "lv-" + k);
       const ls = ["1", "2a", "2b", "3a", "3b", "4"].map(k => el("span", { class: "lvb " + cls(k), text: tag(k) }));
-      box.append(el("span", { class: "flx-leg-lv" }, ...ls, el("span", { class: "lvb flx-auto", text: "auto" }), el("span", { text: "= set by the programme, counted apart; 2b is only ever the chemist's decision" })));
+      box.append(el("span", { class: "flx-leg-lv" }, ...ls, el("span", { class: "lvb flx-auto", text: "auto" }), el("span", { text: "= set by the program, counted apart; 2b is set only by the user" })));
     }
     return box;
   };

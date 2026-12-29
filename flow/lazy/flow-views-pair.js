@@ -38,8 +38,7 @@
     if (!doc || doc.schema !== "pair/1" || !Array.isArray(doc.pairs)) { host.append(el("p", { class: "fl-note", role: "alert", text: T("flow.pair.wrong", { label: item.label }) })); return; }
     const c = doc.counts || {}, p = doc.params || {}, pairs = /** @type {any[]} */ (doc.pairs);
     host.append(el("p", { class: "fl-note", "data-pair": "counts", text: T("flow.pair.counts", { pairs: pairs.length, mutual: c.mutual ?? 0, pos_rows: c.pos_rows ?? 0, neg_rows: c.neg_rows ?? 0 }) }),
-      el("p", { class: "fl-note", "data-pair": "rule", text: T("flow.pair.rule", { mass_tol: p.mass_tol, mass_unit: p.mass_unit === "da" ? "Da" : p.mass_unit, rt_tol: p.rt_tol, pos_adducts: p.pos_adducts, neg_adducts: p.neg_adducts }) }),
-      el("p", { class: "fl-note", text: T("flow.pair.files") }));
+      el("p", { class: "fl-note", "data-pair": "rule", text: T("flow.pair.rule", { mass_tol: p.mass_tol, mass_unit: p.mass_unit === "da" ? "Da" : p.mass_unit, rt_tol: p.rt_tol, pos_adducts: p.pos_adducts, neg_adducts: p.neg_adducts }) }));
     /** the sort in force: a column key and 1 / -1, or none (the order of the file) @type {{ key: string, dir: number } | null} */
     let sort = null, all = false;
     const body = el("tbody", {}), caption = el("caption", { text: "" }), more = el("p", { class: "fl-note" }), heads = /** @type {Map<string, HTMLElement>} */ (new Map());
@@ -55,7 +54,7 @@
     const head = COLS.map(k => {
       const th = el("th", { scope: "col" });
       if (k.sort) {
-        th.append(el("button", { type: "button", class: "fl-b", title: T("flow.pair.sortTip"), "data-sort": k.key, text: T(k.label), onclick: () => {
+        th.append(el("button", { type: "button", class: "fl-b", "data-sort": k.key, text: T(k.label), onclick: () => {
           sort = !sort || sort.key !== k.key ? { key: k.key, dir: 1 } : sort.dir === 1 ? { key: k.key, dir: -1 } : null;
           draw();
         } }));

@@ -32,7 +32,7 @@
   F.familyProofs = (panel, o) => {
     const { el } = F, box = el("div", { class: "fl-proofs" });
     panel.append(box);
-    if (matchMedia("(max-width: 700px) and (pointer: coarse)").matches) { box.append(el("p", { class: "fl-note", text: "The proofs of the arcs are a function designed for computers; open this page on a computer to see them." })); return; }
+    if (matchMedia("(max-width: 700px) and (pointer: coarse)").matches) { box.append(el("p", { class: "fl-note", text: "Arc proofs: computer screen only." })); return; }
     const pick = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "File to read the proofs from" }, ...o.names.map(n => el("option", { value: n, text: n })))),
       go = /** @type {HTMLButtonElement} */ (el("button", { class: "fl-b", type: "button", text: "Show proofs" })), say = el("p", { class: "fl-note", role: "status" }), out = el("div", {});
     go.addEventListener("click", async () => {

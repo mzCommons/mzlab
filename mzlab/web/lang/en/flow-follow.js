@@ -1,5 +1,4 @@
 I18N.add("en", {
-  "flow.report.followNote": "Nothing is sent to the instrument.",
   "flow.report.ranked": "Actions in the plan",
   "flow.report.notRanked": "Actions left out",
   "flow.report.uncovered": "Questions that stay open",

@@ -1,9 +1,9 @@
 I18N.add("en", {
   "flow.programs.title": "SIRIUS and GNPS2",
-  "flow.programs.how": "Save the MS2 spectra for the program you use. Feature-based networking in GNPS2 also needs the areas.",
-  "flow.programs.again": "Then add their result tables here, all together. The names go to their rows by row ID and change no level.",
+  "flow.programs.how": "GNPS2 feature-based networking also needs the areas.",
+  "flow.programs.again": "Results match rows by row ID; levels do not change.",
   "flow.programs.sirius": "Save for SIRIUS (.ms)",
-  "flow.programs.sendtip": "Adds these spectra to the SIRIUS open on this computer; start the search there",
+  "flow.programs.sendtip": "To the SIRIUS open on this computer",
   "flow.programs.sent": "{n} compounds sent to SIRIUS, project {project}. Start the search there.",
   "flow.programs.skipped": "{n} left out: SIRIUS cannot read them.",
   "flow.programs.mgf": "Save MS2 spectra (.mgf)",

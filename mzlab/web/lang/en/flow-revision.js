@@ -1,5 +1,5 @@
 I18N.add("en", {
-  "flow.report.revision.help": "Choose a new version of the library. mzLab searches the saved spectra again and lists what changes. The run stays as it is.",
+  "flow.report.revision.help": "The run is not changed.",
   "flow.report.revision.new": "New library (.msp, .mgf)",
   "flow.report.revision.old": "Library used in the run (.msp, .mgf)",
   "flow.report.revision.search": "Library search",

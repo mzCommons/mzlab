@@ -58,8 +58,7 @@
     host.append(el("p", { class: "fl-note", "data-dig": "counts", text: T("flow.dig.counts", { rows: rows.length, candidates: rows.filter(r => r.kind === "candidate").length, unexpected: rows.filter(r => r.kind === "unexpected").length, mz: fx(par.mz, 4) }) }),
       ...(doc.parent_ok === false ? [el("p", { class: "fl-note", "data-dig": "parent", text: T("flow.dig.parentMissing") })] : []),
       el("p", { class: "fl-note", "data-dig": "checks", text: T("flow.dig.checks", { min_snr: s.min_snr, max_fwhm_s: s.max_fwhm_s, min_points: s.min_points }) }),
-      el("p", { class: "fl-note", "data-dig": "gates", text: gatesLine(s) }),
-      el("p", { class: "fl-note", text: T("flow.dig.files") }));
+      el("p", { class: "fl-note", "data-dig": "gates", text: gatesLine(s) }));
     if (!rows.length) { host.append(el("p", { class: "fl-note", "data-dig": "none", text: T("flow.dig.noRows") })); return; }
     // the row shown first: the first one with a point the shape gates forced, else the first row
     let pick = Math.max(0, rows.findIndex(r => forced(r) > 0)), all = false;
