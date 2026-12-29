@@ -1,4 +1,29 @@
 {
+  "FLOW-COMPOUND-READ": {
+    "branch": "claude/project-thread-dvwkx9",
+    "created": 1798557798,
+    "expires": 1798572198,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-card.js",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-scan.js",
+      "flow/lazy/flow-button-traces.js",
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/app-spectrum.css",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/contesto/flow-traces.json",
+      "mzlab/web/lang/en/flow-compound.js",
+      "mzlab/web/lang/en/flow-traces.js",
+      "mzlab/web/libreria-flow-match.js",
+      "mzlab/web/libreria-ms1.js",
+      "tests_e2e/e2e_flow_compound.py",
+      "tests_e2e/e2e_flow_conditions.py",
+      "tests_e2e/e2e_flow_row_evidence.py"
+    ],
+    "seen": 1798557798
+  },
   "FORMULA-BOTTOM-UP": {
     "branch": "claude/project-thread-svyp4h",
     "checkout": "b693e0ec53ef4fa7923820c31d087710",
