@@ -144,6 +144,7 @@
     "../../mzlab/web/calc-qui-pannello.js",
     "../../mzlab/web/perdite.js",
     "../../mzlab/web/liste.js",
+    "../../mzlab/web/liste-panel.js",
     "../../mzlab/web/liste-nomi.js",
     "../../mzlab/web/integra-zero.js",
     "../../mzlab/web/integra-base.js",

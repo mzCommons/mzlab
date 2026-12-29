@@ -2,14 +2,14 @@
 
 Open files in Data or on the Flow page. With no file open, **Try example files** on the Flow page opens the list of the examples. A hidden trace stays in the batch if its file is checked.
 
-The page shows the run as five steps: Files, Find signals, Align, Identify and Export. Select a step to see its settings below. Each step also says what it will do.
+The page shows the run as five steps: Files, Find peaks, Align, Identify and Export. Select a step to see its settings below. Each step also says what it will do.
 
 1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
 2. Keep Automatic or choose a preset. Check the groups and the role of each file. The role is the one of the **Sample table**; if you did not set one there, Flow reads it in the name of the file. You can change the table with this page open. A file that cannot run is named with the reason. Start is off while no file can run. A GC-MS file with electron ionization often does not say its ion mode: Flow runs it as positive and says so. If another file does not say it, the page asks, and the answer stays in the record of the run.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
    In **Align** you can leave out the signals that the blank also shows, and the ones that do not repeat in the QC files. The first rule needs a file with the role blank, the second one three QC files. After the run the page says how many signals are left out, and **Show them too** brings them back in the table. The CSV has only the signals that stay.
    An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
-   **m/z tolerance** in **Find signals** is for finding the signals, aligning them and filling the gaps. A step that has its own value in Advanced keeps it.
+   **m/z tolerance** in **Find peaks** is for finding the signals, aligning them and filling the gaps. A step that has its own value in Advanced keeps it.
 4. Open **Identify** to choose the libraries. Without a library the signals get no name: the page says so, before and after the run, and **Choose a library** opens this step. **Installed libraries** lists the ones on your computer that fit the ion mode of the files, with their size. All of them are searched: clear a box to leave one out.
    **Download libraries…** opens the Libraries window, which shows the size of each download. A new library appears in the list when it is ready.
    To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
@@ -26,7 +26,7 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
 6. Select Start. The five steps show which one is running and which file it is on. Cancel stops the run. A partial group can have results for only some files.
    After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
-7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
+7. The same five steps now show the results: files done, peaks found, signals in every file, signals with a name and files to save. The table is below.
    With accurate-mass files in both polarities, the tab **Both polarities** has the compounds that both show, and **Export** has their pairs.
    Open **Export** to save the batch report and the outputs before you select New run. Each file has a line that says what it is for. The numbers in the first column of the CSV are the signal numbers of the page; with a molecule, its column `tp_status` says what each row is. The mzTab-M file has the areas and not the names. The files that each step wrote are under **Files of the single steps**. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
    The signals found in two or more files come first, the strongest on top.

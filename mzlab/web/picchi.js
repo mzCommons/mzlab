@@ -353,9 +353,14 @@ async function drawSpec(p, snapped) {
   const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : specOfFile(p, q, files.length > 1, bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
   if ((p.pv || p.nz) && hrp) await loadScript("profile-view.js").then(() => PROFVIEW.attach(p, data)); if (tok !== p._tok) return false;   // the profile kept beside the centroids (before the scaling); a newer request is on its way: this one is dropped
   if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
-  if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
-  // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
   /** @type {any} */ let isoFit = null, isoErr = null;
+  if (p.iso?.only && hrp) {
+    // Replace all traces together or keep the observations and report the failure.
+    const simulated = await Promise.all(data.map(x => HR.isoAsSpectrum(p, x.f, x.d)))
+      .catch(e => { isoErr = e instanceof Error ? e : new Error(String(e)); return null; });
+    if (tok !== p._tok) return false;
+    if (simulated) data.forEach((x, i) => { x.d = simulated[i]; });
+  }
   if (p.iso && !p.iso.only && window.QQQRef) { try { await loadScript("iso-overlay.js"); isoFit = await ISOOVER.fits(p, data[0], hrp); } catch (e) { isoErr = e; } if (tok !== p._tok) return false; }
   p._nCont = 0;
   if (p.noCont && hrp && window.LISTE) {                  // «remove contaminants»: centroids compatible with the Keller list leave the peaks shown (tolerance = ppm of the Banco)
@@ -466,7 +471,7 @@ async function drawSpec(p, snapped) {
   if (window.DDA) DDA.decorate(p, g, X, Y, W, { x0, x1, ymax, d0, data, files });       // DDA: flags of the precursors, isolation band, line of the precursor
   // theoretical isotope pattern of a formula chosen by the user, over the measured one
   let isoNote = "";
-  if (p.iso && !p.iso.only && window.QQQRef) {
+  if (p.iso && (p.iso.only ? isoErr : window.QQQRef)) {
     try { if (!isoFit) throw isoErr; isoNote = ISOOVER.draw(p, g, isoFit); }
     catch (e_) { const e = /** @type {Lanciato} */ (e_); isoNote = `<span class="sm">${I18N.t("spec.isoFail", { message: EH(e.message) })}</span>`; }
   }

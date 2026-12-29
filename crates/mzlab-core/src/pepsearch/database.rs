@@ -157,6 +157,10 @@ impl Database {
                 shuffle: 0,
                 places: (from, self.places.len() as u32),
             };
+            if self.settings.motif.is_some() && self.motif_sites(&entry).is_empty() {
+                self.places.truncate(from as usize);
+                continue;
+            }
             match self.parts(&entry) {
                 Some(p) => self.entries.push(Entry {
                     mass: p.first + p.residues.iter().sum::<f64>() + p.last + self.masses.water,
@@ -206,6 +210,33 @@ impl Database {
         let all = self.entries.len();
         self.entries.retain(|e| e.shuffle != u8::MAX);
         self.left.no_decoy = all - self.entries.len();
+    }
+
+    /// The asparagines of a peptide that can hold a glycan in at least one of its proteins, from 0; none when no glycan is looked for.
+    fn motif_sites(&self, e: &Entry) -> Vec<usize> {
+        let Some(motif) = self.settings.motif else {
+            return vec![];
+        };
+        let places = &self.places[e.places.0 as usize..e.places.1 as usize];
+        let holds = |i: usize| {
+            let mut at = places.iter().map(|p| *p as usize + i);
+            at.any(|k| motif.starts(&self.residues[k..]))
+        };
+        (0..usize::from(e.length)).filter(|i| holds(*i)).collect()
+    }
+
+    /// Where a glycan can be on a peptide, or on its decoy: there each asparagine goes with its residue.
+    #[cfg(feature = "ms2annot")]
+    pub(super) fn glycan_sites(&self, peptide: usize, decoy: bool) -> Vec<usize> {
+        let e = &self.entries[peptide];
+        let own = self.motif_sites(e);
+        if !decoy {
+            return own;
+        }
+        let order = self.decoy_order(e);
+        (0..order.len())
+            .filter(|i| own.contains(&order[*i]))
+            .collect()
     }
 
     fn protein_at(&self, place: u32) -> usize {
@@ -389,10 +420,14 @@ impl Database {
 
     /// The matched peptide in the notation of `peptide`, every modification on its site.
     pub fn text(&self, hit: &Hit) -> String {
-        let e = &self.entries[hit.peptide];
-        let sequence = self.sequence(hit.peptide, hit.decoy);
+        self.written(hit.peptide, hit.decoy, &hit.spots)
+    }
+
+    pub(super) fn written(&self, peptide: usize, decoy: bool, spots: &[Spot]) -> String {
+        let e = &self.entries[peptide];
+        let sequence = self.sequence(peptide, decoy);
         let own = self.sequence_of(e);
-        let turned = hit.decoy.then(|| self.decoy_order(e));
+        let turned = decoy.then(|| self.decoy_order(e));
         let written = |site: Site| -> String {
             // a fixed modification follows its residue in the decoy
             let from = match (site, &turned) {
@@ -402,7 +437,7 @@ impl Database {
             let fixed = self.settings.fixed.iter();
             let fixed = fixed.filter(|r| r.fits(from, own, e.protein_start));
             let on = |s: &&Spot| s.site == site;
-            let variable = hit.spots.iter().filter(on);
+            let variable = spots.iter().filter(on);
             fixed
                 .chain(variable.map(|s| &self.settings.variable[s.rule]))
                 .map(|r| format!("[{}]", r.modification.tags.join("|")))

@@ -1,0 +1,9 @@
+{
+  "flow.wait.row": "Beside the pointer, on a dot of the map of a Flow run; {mz} = mass over charge, {rt} = retention time in minutes.",
+  "flow.wait.rows": "Over the drawing of a Flow run once the signals are matched between the files; {n} = rows of the table.",
+  "flow.wait.tied": "Over the drawing of a Flow run when the products of the molecule are known; {k} = products drawn, {n} = products found.",
+  "flow.wait.parent": "Label of the parent molecule on the map of a Flow run; {mz} = its mass over charge.",
+  "flow.wait.areas": "Title of the small chart beside the map of a Flow run; {mz} = mass over charge of one product. The chart shows its area and that of the parent in each sample, each against its own largest.",
+  "flow.wait.of.parent": "Legend of the small chart beside the map of a Flow run.",
+  "flow.wait.of.product": "Legend of the small chart beside the map of a Flow run."
+}
