@@ -94,10 +94,20 @@ const HR = (() => {
   }
   // the simulation in place of the spectrum («Sostituisci»): centroids (and the Gaussian line when the style is «profilo»), height of the observed top
   async function isoAsSpectrum(p, f, dObs) {
-    const fw = fwhmFn(p.iso, f, p.level), pat = await isoPat(p.iso, fw);
-    const top = maxOf((dObs && dObs.y ? dObs.y : [0]), 0) || 1e6, o = { mz: pat.map(r => r.mz), y: pat.map(r => top * r.rel / 100), mode: "centroid" };
-    if (p.iso.style === "profilo" && fw) { const c = isoCurve(await isoPat(p.iso, null), fw, p.iso.pts || 10); o.pmz = c.x; o.py = c.y.map(v => top * v / 100); o.mode = "profile"; }
-    return o;
+    const iso = p.iso, fw = fwhmFn(iso, f, p.level);
+    const adds = iso.adds?.length ? iso.adds : [{ ad: iso.ad }];
+    // Only a scalar leaves the panel. Observed arrays stay local.
+    const request = {
+      formula: iso.formula, adducts: adds.map(a => ({ name: a.ad, percent: a.c ?? 100 })),
+      scale: maxOf(dObs?.y || [], 0) || 1e6
+    };
+    if (fw) {
+      const [key, value] = fw.q.slice(1).split("=");
+      request[key === "r200" ? key : "width_" + key] = Number(value);
+      if (iso.style === "profilo") request.profile_points = iso.pts || 10;
+    }
+    if (iso.cd && (iso.cd.z0 > 1 || iso.cd.hw > 0)) request.charges = { center: iso.cd.z0, width: iso.cd.hw || 0 };
+    return JSON.parse((await LIB.call("isoSimulate", { request: JSON.stringify(request) })).text);
   }
   // ---------------------------------------------------------------- XIC of an ion
   // A trace {mz, ion: true} is an ion: its exact m/z. Each file reads it with ITS tolerance: ppm of the profile for a high-resolution file,
