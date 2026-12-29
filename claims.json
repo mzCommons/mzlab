@@ -32,6 +32,7 @@
   },
   "LIBRARY-GH-ESCAPE": {
     "branch": "claude/library-gh-escape-9458",
+    "checkout": "906db0df7c41484c8682b88b7bbab937",
     "created": 1798538031,
     "expires": 1798545231,
     "lease": 7200,
