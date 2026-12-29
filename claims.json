@@ -63,6 +63,21 @@
     ],
     "seen": 1798558367
   },
+  "ISO-BRIDGE-9420": {
+    "branch": "codex/isotope-bridge-9420",
+    "created": 1798558425,
+    "expires": 1798572825,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-desktop/tests/parity_iso_sim.rs",
+      "crates/mzlab-spectrum-wasm/src/lib.rs",
+      "mzlab/web/libreria-worker.js",
+      "tests/test_iso_fit_wasm.py",
+      "tools/moduli/spectrum.toml"
+    ],
+    "seen": 1798558425
+  },
   "TOF-SATURATED-TOP-LOST": {
     "branch": "claude/project-thread-4n6kxv",
     "checkout": "ea8420ddfede4d6b8e8e75d53ba3ed62",
