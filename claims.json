@@ -31,36 +31,6 @@
     ],
     "seen": 1798540654
   },
-  "FLOW-SETUP-COMPACT": {
-    "branch": "claude/flow-setup-9445",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798540369,
-    "expires": 1798561969,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-files.js",
-      "flow/lazy/flow-button-picks.js",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-button-wait.js",
-      "mzlab/web/app-flow-results.css",
-      "mzlab/web/lang/contesto/flow-setup.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-setup.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_conditions.py",
-      "tests_e2e/e2e_flow_files_choice.py",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_roles.py",
-      "tests_e2e/e2e_flow_sample_entry.py",
-      "tests_e2e/e2e_flow_setup.py",
-      "tests_e2e/lib_flow_files.py"
-    ],
-    "seen": 1798540369
-  },
   "PRO-INFERENCE": {
     "branch": "claude/project-thread-iuefqr",
     "checkout": "e95f61d6d1414bca8ec02e35f4fb84a2",
