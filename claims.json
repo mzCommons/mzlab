@@ -57,6 +57,7 @@
   },
   "FLOW-BACK-WORK": {
     "branch": "claude/project-thread-d7uool",
+    "checkout": "e635300bf4fd4895a7f0b0af03aa0491",
     "created": 1798582212,
     "expires": 1798589412,
     "lease": 7200,
