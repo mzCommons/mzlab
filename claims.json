@@ -24,6 +24,17 @@
     ],
     "seen": 1798546836
   },
+  "FLOW-PREVIEW-CHANGES": {
+    "branch": "claude/project-thread-hl46tw",
+    "created": 1798546900,
+    "expires": 1798554100,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-degradation.js"
+    ],
+    "seen": 1798546900
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "created": 1798546703,
