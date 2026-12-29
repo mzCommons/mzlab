@@ -24,7 +24,7 @@ With several runs, tick "The runs are fractions of one mixture" if they are. Oth
 **TMT and iTRAQ** amounts come from the reporter ions, which need high-resolution scans. Two things make their ratios smaller than they are:
 
 - The reagents are not pure. Load the certificate of your lot with "Reagent impurities": a CSV with a line for each channel, and columns such as `-1` and `+1` in percent. For iTRAQ mzLab has the table of the maker.
-- Other peptides are isolated together with the one you want. mzLab leaves out a peptide when less than half of the isolated signal is its own. Some effect stays when the reporters are read in MS2; it is much smaller in MS3. RATIOS
+- Other peptides are isolated together with the one you want. mzLab leaves out a peptide when less than half of the isolated signal is its own. Some effect stays when the reporters are read in MS2; it is much smaller in MS3. In public mixtures with known amounts, a protein at one tenth read 0.12 to 0.14 in MS3 and 0.20 to 0.30 in MS2; a protein at one half read 0.49 to 0.54 and 0.56 to 0.67.
 
 **SILAC** amounts come from the survey scans, where the light and heavy forms of a peptide leave the column together. A form that does not follow the same peak is not measured: you see "none", never zero.
 

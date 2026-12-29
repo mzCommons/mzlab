@@ -111,7 +111,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--probe", "scans read"),
     ("--tic", "tic"),
     ("--fasta", "proteins"),
-    ("--label", "tmt6, tmtpro16, itraq8, silac:K8+R10"),
+    ("--label", "a name, or tmt6, itraq8, silac:K8+R10"),
     ("--design", "channels and samples, CSV"),
     ("--impurities", "reagent lot, CSV"),
     ("--mzid", "mzIdentML"),

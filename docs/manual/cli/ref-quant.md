@@ -173,7 +173,7 @@ See also: `ion peptide`, [`quant targets`](#quant-targets), [`quant ion-ratio`](
 
 ## `quant proteins`
 
-Label-free proteins.
+Protein amounts.
 
 ```
 mzlab-cli quant proteins FILE... --fasta F ...
@@ -188,6 +188,9 @@ mzlab-cli quant proteins FILE... --fasta F ...
 |---|---|---|
 | `--fasta` | string | proteins |
 | `--set` | set | NAME=VALUE |
+| `--label` | string | tmt6, tmtpro16, itraq8, silac:K8+R10 |
+| `--design` | string | channels and samples, CSV |
+| `--impurities` | string | reagent lot, CSV |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--threads` | int | threads |
 | `--format` | json\|csv | format |

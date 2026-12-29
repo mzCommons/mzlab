@@ -110,7 +110,7 @@ I18N.add("en", {
   "prot.design": "Channel table…",
   "prot.design.tip": "A CSV with channel, sample, file, plex and role, for mixtures that differ",
   "prot.impurities": "Reagent impurities…",
-  "prot.impurities.tip": "The certificate of the lot as CSV: a line for each channel, columns such as -1 and +1, in percent",
+  "prot.impurities.tip": "Certificate of the lot as CSV: a line per channel, columns such as -1 and +1, in percent",
   "prot.impurities.none": "not corrected",
   "prot.impurities.maker": "values of the maker",
   "prot.file.drop": "Remove",

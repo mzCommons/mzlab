@@ -81,6 +81,32 @@ Rules and defaults were chosen on six runs of PXD001819 (yeast with 48 known hum
 - Time and memory, 4 processors: 8 Q Exactive runs in 175 s with 1.1 GB, 6 LTQ runs in 74 s with 0.8 GB. The `.wasm` has one thread: 40 s for each LTQ run.
 - Not tried on measured data: enzymes other than trypsin, timsTOF, several samples with different proteins.
 
+### Labels
+Rules and defaults were chosen on other runs of the same deposits. The limits are in #8903, written before the runs below were opened. A ratio is the median over the protein groups of a species, spread is 1.4826 x the median absolute deviation in log2.
+
+| Held-out runs | Limit | Found | |
+|---|---|---|---|
+| PXD020815, yeast in human, TMTpro in MS3 with FAIMS: 1/2, 1/4, 1/10, 1/20 | 0.45 to 0.56, 0.21 to 0.32, at most 0.17, 0.12 | 0.49 to 0.52, 0.25 to 0.27, 0.12 to 0.13, 0.07 to 0.08 | passed |
+| same: human against 1, spread | 5 %, 0.25 | 1 %, 0.17 | passed |
+| same, MS3 with real-time search: the same ratios | the same | 0.51 to 0.54, 0.27 to 0.29, 0.13 to 0.14, 0.08 to 0.09 | passed |
+| same: human against 1, spread | 5 %, 0.25 | 3 %, 0.28 | **missed** |
+| same, TMTpro in MS2, two instruments: 1/2, 1/4, 1/10, 1/20 | at most 0.70, 0.50, 0.38, 0.33 | 0.56 to 0.67, 0.33 to 0.46, 0.20 to 0.30, 0.16 to 0.24 | passed |
+| same: human against 1, spread | 5 %, 0.35 | 3 %, 0.25 | passed |
+| PXD003640, iTRAQ 8, *E. coli* 2.5:1, windows of 2 and 0.7 Da: pairs without human peptides | 2.0 to 3.0 | 2.3 to 2.7 | passed |
+| same: pairs with human peptides beside them | 1.3 to 2.6 | 1.4 to 1.8 | passed |
+| same: human signal in channels without human | 10 % | 9.4 % | passed |
+| PXD036799, two TMTpro mixtures joined by a bridge: median, spread, off by more than 2 times | 0.05, 0.20, 3 % | 0.02, 0.14, 1.4 % | passed |
+| same, against the peptide table of the authors: correlation of the log ratios | 0.95 | 0.94 and 0.93 | **missed** |
+| same: middle difference | 0.05 | 0.03 | passed |
+| PXD039580, SILAC 70:15:15 and 20:40:40: medium and heavy to light (true 0.21 and 2) | 30 % | 0.19 and 0.17, 1.98 and 1.72 | passed |
+| same: medium to heavy, spread, off by more than 2 times | 20 %, 0.35, 8 % | 12 %, 0.25, 5.2 % | passed |
+| same, against the MaxQuant tables of the deposit: correlation, middle difference | 0.90, 0.20 | 0.95, 0.18 | passed |
+SLYROWS
+- First miss: in that run MS3 was made almost only for yeast, so few human peptides stand behind each group.
+- Second miss: the difference sits in the one or two almost empty yeast channels of each mixture. The authors probably corrected the impurities of their lot; its certificate is not in the deposit.
+- TMT 6 has no held-out run. TMT 10, TMT 11, TMTpro 18, iTRAQ 4 and other SILAC forms were tried on invented data only.
+- MEMLINE
+
 ## Where it runs
 - CLI and MCP: `crates/mzlab-cli/src/protein_cmd.rs`.
 - App: `crates/mzlab-desktop/src/rpc_proteins.rs`, on the board of the peptide search: one search or study at a time. The two exports of the last study stay in memory, compressed.
