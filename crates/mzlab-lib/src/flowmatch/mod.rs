@@ -4,6 +4,7 @@
 
 mod analogue;
 mod evidence;
+pub mod few;
 mod filter;
 pub mod installed;
 mod ion;
@@ -267,9 +268,22 @@ fn exact(
                 }),
             ),
         };
-        // the gates of the entropy algorithm; the other two rank everything inside the precursor window
-        if alg == "spectral_entropy" && (score < min_score || (shared as f64) < min_shared) {
+        // the gates of the entropy algorithm; the other two rank everything inside the precursor window. A short record is left to the levels
+        let explained_share = ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i));
+        if alg == "spectral_entropy" && score < min_score {
             continue;
+        }
+        if alg == "spectral_entropy" && (shared as f64) < min_shared {
+            let lib = set.lib(sh.lib).peaks(h.index);
+            let nlib = lib
+                .map_err(|_| Error::new("err.flow.match.library"))?
+                .0
+                .len();
+            let ppm = dprec_ppm(tol, h.dprec, h.prec);
+            if !(few::applies(q.pol, min_shared) && few::holds(nlib, shared, explained_share, ppm))
+            {
+                continue;
+            }
         }
         let matched = matched.or_else(|| peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs)));
         out.push(Cand {
@@ -285,7 +299,7 @@ fn exact(
                 .iter()
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
-            explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
+            explained_share,
             entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
             measured: query::measured(alg, q, &h, frag),
             matched,
