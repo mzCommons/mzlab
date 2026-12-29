@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
-from lib_flow_files import NO_APP, check_cancelled_reading, check_ends, check_files, check_slow_download, show_more_by_keyboard  # noqa: E402
+from lib_flow_files import NO_APP, TAB_KEY, check_cancelled_reading, check_ends, check_files, check_slow_download, show_more_by_keyboard  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -279,7 +279,7 @@ def check_steps(pg, modal, width):
     tab(modal, "Find signals").click()
     field = modal.get_by_label("Noise floor")
     field.fill("7")
-    field.press("Tab")
+    field.press(TAB_KEY)      # to the button after the field
     expect(modal.get_by_role("button", name="Back to default")).to_have_count(1)
     expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
     assert pg.evaluate("window.asked.sets") == ["det.floor=7"]

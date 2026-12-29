@@ -2,6 +2,9 @@
 from playwright.sync_api import expect
 from lib import BROWSER
 
+# WebKit on macOS moves Tab only between form fields; Alt+Tab visits every control, like Tab elsewhere
+TAB_KEY = "Alt+Tab" if BROWSER == "webkit" else "Tab"
+
 
 def check_slow_download(pg, modal):
     """The files chosen in Data while the first download runs are the ones that Flow takes."""
@@ -93,12 +96,10 @@ window.fetch = (url, options) => String(url).startsWith("mzlab:") ? Promise.reje
 def show_more_by_keyboard(pg, modal):
     """Reach Show more with Tab and press it: a focus given by script after a mouse click is not :focus-visible in Firefox,
     and the page moves the focus to the new rows only for the keyboard."""
-    # WebKit on macOS moves Tab only between form fields; Alt+Tab visits every control, like Tab elsewhere
-    tab_key = "Alt+Tab" if BROWSER == "webkit" else "Tab"
     more = modal.get_by_role("button", name="Show more", exact=True)
     modal.locator("tbody tr").last.locator("button").last.focus()
     for _ in range(5):
-        pg.keyboard.press(tab_key)
+        pg.keyboard.press(TAB_KEY)
         if more.evaluate("b => b === document.activeElement"):
             break
     expect(more).to_be_focused()
