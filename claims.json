@@ -142,6 +142,7 @@
   },
   "TP-COMPARABILITY-8985": {
     "branch": "codex/fragment-review-8985",
+    "checkout": "83f51c1a6e2c4e92a9d0e6af11c68490",
     "created": 1798544891,
     "expires": 1798559291,
     "lease": 14400,
