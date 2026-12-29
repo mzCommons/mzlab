@@ -23,6 +23,18 @@
     ],
     "seen": 1798513810
   },
+  "DRAW-FOCUS-9091": {
+    "branch": "codex/draw-focus-9091",
+    "created": 1798515304,
+    "expires": 1798529704,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "tests_e2e/e2e_disegno_barra.py"
+    ],
+    "seen": 1798515304
+  },
   "FLOW-9069": {
     "branch": "codex/f1-controls-9069",
     "checkout": "6c5730a32e59422bbdbe5d7ad10e1af9",
