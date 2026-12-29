@@ -1,5 +1,5 @@
 # e2e_barra_fit: the toolbar fits across desktop, tablet and phone widths (nothing overflows, the labels step down as the room shrinks), fit() forces few layouts, and Ctrl+B still toggles the drawer
-# covers: mzlab/web/barra.js, mzlab/web/toolbar-groups.js
+# covers: mzlab/web/barra.js, mzlab/web/toolbar-groups.js, mzlab/web/app-header.css, mzlab/web/app-files-panel.css
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -84,6 +84,15 @@ try:
             pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 4)
             scan.press("Enter"); pg.keyboard.press("ArrowDown")
             menu = pg.locator("#stmenu")
+            rows = menu.locator("button")
+            assert rows.evaluate_all("bs => bs.every(b => b.offsetHeight >= 39)")
+            try:
+                cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+                frames(pg, 3)
+                assert pg.evaluate("matchMedia('(pointer:coarse)').matches")
+                assert rows.evaluate_all("bs => bs.length > 0 && bs.every(b => b.offsetHeight >= 44)")
+            finally:
+                cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
             pg.set_viewport_size({"width": 1024, "height": 768}); frames(pg, 4)
             assert menu.locator('[data-cmd="lst"]:focus').count() == 1
             assert menu.evaluate("""m => {
