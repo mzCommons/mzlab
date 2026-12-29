@@ -37,7 +37,7 @@ output  protein-quant/1: `runs`, `proteins` (groups that share all their peptide
 exit codes: 0 ok, 1 no MS2 scans or no peptide from these proteins, 2 usage, 4 a file missing or unreadable, 5 a sample the file does not have, 6 an output cannot be written";
 
 /// The settings of the peptide search that change what is found, then the ones of the proteins.
-const NAMES: [&str; 17] = [
+const NAMES: [&str; 19] = [
     "enzyme",
     "missed",
     "length",
@@ -55,6 +55,8 @@ const NAMES: [&str; 17] = [
     "protq",
     "normalize",
     "common",
+    "purity",
+    "reference",
 ];
 
 struct Ask {
@@ -80,6 +82,16 @@ fn read(p: &Parsed) -> std::result::Result<Ask, String> {
         (false, None) => None,
         (false, Some(_)) => return Err("--set table is for --format csv".into()),
     };
+    if let Some(label) = p.get("--label") {
+        q.push(("label".into(), label.into()));
+    }
+    // the tables of the label travel with the settings: the site and the app send them the same way
+    for (flag, name) in [("--design", "design"), ("--impurities", "impurities")] {
+        if let Some(path) = p.get(flag) {
+            let bytes = std::fs::read(path).map_err(|e| format!("{flag} {path}: {e}"))?;
+            q.push((name.into(), mzlab_core::csv_safe::decoded(&bytes).into_owned()));
+        }
+    }
     let all = std::thread::available_parallelism().map_or(1, |n| n.get());
     let threads = match p.get("--threads").map(str::parse::<usize>) {
         None => all,
@@ -122,6 +134,9 @@ fn study(ask: &Ask, picked: &[Picked]) -> Result<Results> {
 pub fn run(args: Vec<String>) -> Outcome {
     let valued = [
         "--fasta",
+        "--label",
+        "--design",
+        "--impurities",
         "--set",
         "--sample",
         "--threads",

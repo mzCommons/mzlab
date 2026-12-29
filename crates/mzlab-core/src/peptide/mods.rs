@@ -33,7 +33,7 @@ const fn losing(k: Known, losses: &'static [(&'static str, &'static str)]) -> Kn
 }
 
 /// `tools/peptide_reference.py` checks every row against Unimod.
-pub static KNOWN: [Known; 41] = [
+pub static KNOWN: [Known; 42] = [
     row(1, "Acetyl", "C2H2O", "K,N-term"),
     row(2, "Amidated", "HNO-1", "C-term"),
     row(4, "Carbamidomethyl", "C2H3NO", "C"),
@@ -69,6 +69,7 @@ pub static KNOWN: [Known; 41] = [
     row(354, "Nitro", "H-1NO2", "Y"),
     row(374, "Dehydro", "H-1", "C"),
     row(425, "Dioxidation", "O2", "M,W"),
+    row(481, "Label:2H(4)", "H-4[2H4]", "K"),
     row(730, "iTRAQ8plex", "C7H24[13C7]N3[15N1]O3", "K,N-term"),
     row(737, "TMT6plex", "C8H20[13C4]N[15N1]O2", "K,N-term"),
     row(747, "Malonyl", "C3H2O3", "K"),

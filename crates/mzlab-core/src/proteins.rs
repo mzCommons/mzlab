@@ -3,12 +3,17 @@
 //! `infer` and `lfq` take plain tables, so any search can use them.
 
 mod areas;
+mod design;
 mod groups;
+mod label;
 pub mod lfq;
+mod mixture;
 mod mzid;
 mod mztab;
 mod out;
 mod picked;
+mod reporter;
+mod silac;
 mod study;
 pub mod table;
 mod terms;
@@ -23,6 +28,10 @@ pub const MODEL: &str = "protein-quant/1";
 
 #[cfg(test)]
 mod groups_tests;
+#[cfg(test)]
+mod label_tests;
+#[cfg(test)]
+mod labelled_tests;
 #[cfg(test)]
 mod lfq_tests;
 #[cfg(test)]
