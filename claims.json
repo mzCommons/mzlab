@@ -1,4 +1,18 @@
 {
+  "COMPOUND-BLANK": {
+    "branch": "claude/project-thread-dvwkx9",
+    "created": 1798568772,
+    "expires": 1798575972,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-scan.js",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/en/flow-compound.js"
+    ],
+    "seen": 1798568772
+  },
   "LIP-ADDUCT-8894": {
     "branch": "codex/class-adduct-8894",
     "checkout": "61b52e457d0b4b84bf18ac05a1f1952d",
