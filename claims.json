@@ -53,6 +53,31 @@
     ],
     "seen": 1798579152
   },
+  "EVIDENCE-DETAIL-8984": {
+    "branch": "claude/project-thread-vrxmhk",
+    "created": 1798579808,
+    "expires": 1798608608,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/tp_detail.rs",
+      "crates/mzlab-feat/src/chem/tp_detail_tests.rs",
+      "crates/mzlab-feat/src/chem/tp_hypothesis.rs",
+      "crates/mzlab-feat/src/chem/tp_structures.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/tp-structures-1.json",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-detail.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-detail.js",
+      "tests/data/tp_structures/cases.json",
+      "tests_e2e/e2e_flow_reasons.py"
+    ],
+    "seen": 1798579808
+  },
   "FEAT-RELATION-HIDES-COMPOUND": {
     "branch": "codex/flow-relations-9603",
     "checkout": "a741028bbce3485fac289e1c200f62a4",
