@@ -68,3 +68,6 @@
 #flow-review .flow-one.flow-card button.flow-close{min-width:28px;font-size:1.25rem;background:none;border-color:transparent}
 @media (pointer:coarse){.flow-one.flow-card :is(button,select,summary){min-width:44px;min-height:44px}}
 .flow-one.flow-card details .flow-part h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.flow-one .flow-figure polyline.lit{stroke-width:2.6}
+.flow-one .flow-id:empty{display:none}
+.flow-one .flow-id{max-width:44rem}

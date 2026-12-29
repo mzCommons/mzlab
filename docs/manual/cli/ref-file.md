@@ -155,6 +155,7 @@ mzlab-cli file method FILE [--sample LIST] [--out PATH]
 |---|---|---|
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--out` | path | output |
+| `--sequence` | path | add run_order (run_order/1): the row of this run (by file name) in a Thermo sequence, the nearest blank and standard before and after it (roles from the row names), and the injection volume or instrument method the row plans differently from what the run recorded |
 
 Output: JSON, schema `file_method/1`.
 
