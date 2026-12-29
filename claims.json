@@ -68,6 +68,7 @@
   },
   "FLOW-TP-LINK-SPEED": {
     "branch": "claude/project-thread-b9skti",
+    "checkout": "ea79e70a976944a78f283a39771d7b00",
     "created": 1798555954,
     "expires": 1798570354,
     "lease": 14400,
