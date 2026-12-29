@@ -180,6 +180,7 @@ I18N.add("en", {
   "draw.export.empty": "Nothing to export",
   "draw.export.emptyImage": "empty image",
   "draw.export.failed": "Export failed: {message}",
+  "draw.export.badText": "the text “{text}” cannot be drawn. Change it and try again.",
   "draw.export.saved": "File saved",
   "draw.export.molNoDelta": "Saved without the Δ of the brackets: use .sdf or .ket to keep it",
   "draw.export.mol.title": "The whole canvas in one molfile (V2000; V3000 when large or with stereo groups)",
