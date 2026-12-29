@@ -310,7 +310,7 @@ jobs:
       - name: Unit tests (documents only)
         if: steps.solo.outputs.solo == 'true' && matrix.parte == 'rest-a'
         run: python -m pytest -q -n auto --dist loadfile $(python tools/ci_solo_doc.py --pytest)
-      # main saves at most once every 6 h per shard (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per shard (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
@@ -356,6 +356,9 @@ jobs:
     name: browser site
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read   # tools/ci_cache_fresca.py lists the caches of main
     env:
       MZLAB_CACHE_JOB: browser-shard
     # what the jobs after this one start: nothing for documents only (`doc`), and only the parts of `e2e-cambiati` that have a test (`parti`, a JSON list)
@@ -415,14 +418,21 @@ jobs:
             site/static/wasm-feat
           retention-days: 1
           if-no-files-found: error
+      # main saves this cache at most once a day (tools/ci_cache_fresca.py): one per commit was 0.5 GB each and evicted the others
+      - id: fresca
+        name: Skip the save while the cache of main is fresh
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_cache_fresca.py "sito-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
       # incremental data only bloats the cache; the record vouches for the sources of the crates this run compiled, so the next run reuses them
       - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' && steps.fresca.outputs.fresh != 'true' }}
         run: |
           find target -maxdepth 4 -type d -name incremental -prune -exec rm -rf {} + || true
           python3 tools/ci_cargo_mtime.py record
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' && steps.fresca.outputs.fresh != 'true' }}
         with:
           path: |
             ~/.cargo/registry
