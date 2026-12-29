@@ -27,23 +27,6 @@
     ],
     "seen": 1798584140
   },
-  "FLOW-REJECTED-FILE": {
-    "branch": "claude/project-thread-oqjung",
-    "created": 1798585919,
-    "expires": 1798600319,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-fix.js",
-      "flow/lazy/flow-inspect.js",
-      "flow/lazy/flow-live.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_flow_refused.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798585919
-  },
   "FLOW-RUN-TAIL-2": {
     "branch": "claude/flow-run-tail-2",
     "checkout": "ea79e70a976944a78f283a39771d7b00",
