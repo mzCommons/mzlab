@@ -30,6 +30,25 @@
     ],
     "seen": 1798537662
   },
+  "QUIT-STALE-JOBS": {
+    "branch": "claude/stop-removed-jobs",
+    "created": 1798538007,
+    "expires": 1798552407,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert.rs",
+      "crates/mzlab-desktop/src/assoc_mac_tests.rs",
+      "crates/mzlab-desktop/src/conv_queue.rs",
+      "crates/mzlab-desktop/src/conv_queue_tests.rs",
+      "crates/mzlab-desktop/src/conv_run.rs",
+      "crates/mzlab-desktop/src/conv_stop.rs",
+      "crates/mzlab-desktop/src/idxbuild.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs"
+    ],
+    "seen": 1798538007
+  },
   "SLD-QUIET": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
