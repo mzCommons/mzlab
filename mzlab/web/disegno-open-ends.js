@@ -17,7 +17,25 @@ function endsOf(atoms, bonds) {
 /** The ids of the open ends of Ketcher's struct. @param {any} st */
 export const openEnds = st => endsOf([...st.atoms], [...st.bonds.values()].map(b => [b.begin, b.end, b.type]));
 
-/** Hides the label of the open ends on the canvas: Ketcher then draws the dashed bond to its full length. @param {any} ketcher */
+/** Ketcher gives no H to an atom with a dashed bond. Beside an open end that bond is one bond of the chain: the H are counted with it, on the canvas and for the formula.
+ * @param {any} st @param {number} id @param {(end: number) => boolean} isEnd */
+function countHydrogens(st, id, isEnd) {
+  const dashed = (st.atoms.get(id)?.neighbors || []).map((/** @type {number} */ h) => st.halfBonds.get(h)).filter((/** @type {any} */ h) => h && isEnd(h.end)).map((/** @type {any} */ h) => st.bonds.get(h.bid)).filter((/** @type {any} */ b) => b?.type === DASHED);
+  if (!dashed.length) return;
+  for (const b of dashed) b.type = 1;
+  try { st.calcImplicitHydrogen(id); } finally { for (const b of dashed) b.type = DASHED; }
+}
+
+/** The atoms of a repeat unit: a piece with exactly two ends (open ends, or "*" on a single bond), without the ends. Otherwise null. @param {any} st @param {number[]} ids @returns {number[] | null} */
+export function repeatUnit(st, ids) {
+  const open = openEnds(st), ends = new Set(ids.filter(i => { const a = st.atoms.get(i), one = a.neighbors?.length === 1 && st.halfBonds.get(a.neighbors[0]); return open.has(i) || (one && a.label === "*" && st.bonds.get(one.bid)?.type === 1); }));
+  const unit = ids.filter(i => !ends.has(i));
+  if (ends.size !== 2 || !unit.length || unit.some(i => st.atoms.get(i).attachmentPoints)) return null;
+  for (const i of unit) countHydrogens(st, i, end => open.has(end));
+  return unit;
+}
+
+/** Hides the label of the open ends on the canvas (Ketcher then draws the dashed bond to its full length) and gives the atom beside them its H. @param {any} ketcher */
 export function hideEndLabels(ketcher) {
   const render = ketcher?.editor?.render && Object.getPrototypeOf(ketcher.editor.render);      // the class: a change of the options makes a new render
   if (!render?.update || render.mzlabEnds) return;
@@ -29,8 +47,11 @@ export function hideEndLabels(ketcher) {
       const show = proto.show;
       proto.mzlabEnds = true;
       proto.show = function (/** @type {any} */ ctab, /** @type {number} */ id, /** @type {any} */ options) {
-        const st = ctab.molecule, near = this.a.neighbors || [], half = near.length === 1 && st.halfBonds.get(near[0]);
-        if (!half || st.bonds.get(half.bid)?.type !== DASHED || !bare(this.a) || !(st.atoms.get(half.end)?.neighbors.length > 1)) return show.call(this, ctab, id, options);
+        const st = ctab.molecule, isEnd = (/** @type {number} */ i) => {
+          const a = st.atoms.get(i), half = a?.neighbors?.length === 1 && st.halfBonds.get(a.neighbors[0]);
+          return !!half && st.bonds.get(half.bid)?.type === DASHED && bare(a) && st.atoms.get(half.end)?.neighbors.length > 1;
+        };
+        if (!isEnd(id)) { countHydrogens(st, id, isEnd); return show.call(this, ctab, id, options); }
         const label = this.a.label, o = ctab.render.options, shown = o.showHydrogenLabels;
         this.a.label = "C"; o.showHydrogenLabels = "off";         // Ketcher leaves out only the label of a carbon, and of the last one of a chain only with this option
         try { return show.call(this, ctab, id, options); } finally { this.a.label = label; o.showHydrogenLabels = shown; }

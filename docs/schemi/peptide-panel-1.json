@@ -399,6 +399,7 @@
                             "area",
                             "height",
                             "sn",
+                            "counted",
                             "rt",
                             "r",
                             "deviation",
@@ -432,6 +433,13 @@
                                 "number",
                                 "null"
                               ]
+                            },
+                            "counted": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "ions in the peak above the background; null when the trace does not show the size of one"
                             },
                             "rt": {
                               "type": [

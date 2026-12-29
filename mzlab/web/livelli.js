@@ -12,6 +12,22 @@ const suspectFragments = (sp, P, TT) => (sp && !P.cap && sp.matched > 0 && sp.ma
 const fewPeaks = (b, T) => T.few_peaks_max != null && b.nlib != null && b.explained != null && b.nlib <= T.few_peaks_max && b.shared >= T.few_shared_min && b.shared / b.nlib >= T.few_share_min && b.explained >= T.few_explained_min && Math.abs(b.dprec) <= T.precursor_ppm_max;
 // 3a for a match under weak noise: the entropy is the only source gate that fails, and it passes without the weak unmatched peaks of the query (entDn, given by the engine); never 2a
 const noisyMatch = (b, bad, T) => T.noisy_entropy_min != null && b.entDn != null && bad.every(g => g.id === "score") && b.entDn >= T.noisy_entropy_min;
+// Non-lipid hits: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
+const nameKey = (c, raw = false) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); if (raw) return w.join(" "); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+// Flow identity only. Shorthand punctuation carries structural resolution (Rust: flow_level/identity.rs).
+function confidenceLipid(c) {
+  if (!String(c.name || "").includes(":")) return "";
+  const m = /^(FA|CAR|CE|NAE|LPC|LPE|LPA|LPG|LPI|LPS|MG|PC|PE|PA|PG|PI|PS|DG|BMP|TG|LCL|CL|SPB|CER|CERP|HEXCER|HEX2CER|HEX3CER|SHEXCER|SM)(?= |\()(.+)$/.exec(nameKey(c, true).toUpperCase());
+  if (!m) return "";
+  let tail = m[2].replace(/ /g, "");
+  if (tail.startsWith("(") && tail.endsWith(")")) tail = tail.slice(1, -1);
+  if (!/^(?:O-|P-|[DTM])?\d+:\d/.test(tail)) return "";
+  return m[1] + " " + (tail.includes("/") ? tail : tail.split("_").sort().join("_"));
+}
+const sameConfidenceHit = (a, b) => {
+  const left = confidenceLipid(a), right = confidenceLipid(b);
+  if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
+  const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
 const LIVELLI = (() => {
   const D = (typeof window !== "undefined" ? window : globalThis).LIVELLI_DATI;
   const KEY = NOMI.KEY("lib.thresholds"), ORDER = D.levels;
@@ -57,9 +73,7 @@ const LIVELLI = (() => {
   }
   // first InChIKey block (or the name)
   const ikKey = c => { const k = String(c.ik || "").slice(0, 14).toUpperCase(); return k || ("n:" + String(c.name || "").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, "")); };
-  // one compound: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
-  const nameKey = c => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
-  const same = (a, b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+  const same = sameConfidenceHit;
   const groupOf = list => list.reduce((gs, c) => { const hit = gs.filter(x => x.some(m => same(m, c))), rest = gs.filter(x => !hit.includes(x)); return [...rest, [...hit.flat(), c].sort((a, b) => list.indexOf(a) - list.indexOf(b))]; }, []).sort((a, b) => list.indexOf(a[0]) - list.indexOf(b[0]));   // groups of one compound, in list order; a candidate that links groups merges them
   function ranked(cands, field) { return [...(cands || [])].filter(c => c && c[field] != null).sort((a, b) => b[field] - a[field]); }
   // lead of the first candidate over the first one with another structure (∞ when there is none)

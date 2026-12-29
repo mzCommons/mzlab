@@ -40,6 +40,10 @@ pub struct Measured {
     pub sn: f64,
     /// The noise of its trace.
     pub noise: f64,
+    /// The area of one ion, zero when the trace does not show it.
+    pub ion_area: f64,
+    /// The variance of the area without its own ions: the background and the noise.
+    pub(super) floor_var: f64,
     /// The highest point between the two times.
     pub rt: f64,
     pub points: usize,
@@ -48,6 +52,18 @@ pub struct Measured {
     /// Relative difference of its share from the reference: 0.5 is half as much again.
     pub deviation: Option<f64>,
     pub flags: Vec<IonFlag>,
+}
+
+impl Measured {
+    /// The ions above the background, when the trace shows the size of one.
+    pub fn counted(&self) -> Option<f64> {
+        (self.ion_area > 0.0).then(|| self.area / self.ion_area)
+    }
+
+    /// The relative variance that chance gives to an area of `expected` in this trace.
+    pub(super) fn chance(&self, expected: f64) -> f64 {
+        (self.ion_area * expected + self.floor_var) / (expected * expected)
+    }
 }
 
 /// The areas of a channel over those of the labelled standard, summed over the transitions found in both: the quantifiers, or all when none is named.
