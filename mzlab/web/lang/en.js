@@ -45,6 +45,7 @@
     "flow-follow",
     "flow-goal",
     "flow-import",
+    "flow-ions",
     "flow-kin",
     "flow-lists",
     "flow-methods",
