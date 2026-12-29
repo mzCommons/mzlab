@@ -1,6 +1,7 @@
 {
   "CHROM-MENU-LABELS": {
     "branch": "claude/project-thread-a0ghvj",
+    "checkout": "72b4530d86b248eb815de2560387471d",
     "created": 1798502556,
     "expires": 1798509756,
     "lease": 7200,
