@@ -1,4 +1,16 @@
 {
+  "CATALOG-FIT-9080": {
+    "branch": "codex/catalog-fit-9080",
+    "created": 1798503598,
+    "expires": 1798517998,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/ident-catalogo.js",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1798503598
+  },
   "EMPTY-PANEL-FOCUS": {
     "branch": "codex/empty-panel-focus-9002",
     "checkout": "ce9dddc119794aaa809da34afa8f71b7",
