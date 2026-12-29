@@ -68,27 +68,6 @@
     ],
     "seen": 1798578133
   },
-  "FORMULA-CONFIDENCE": {
-    "branch": "claude/project-thread-svyp4h",
-    "checkout": "b693e0ec53ef4fa7923820c31d087710",
-    "created": 1798577128,
-    "expires": 1798591528,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/feature_tests.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/reliability.rs",
-      "docs/agenti/attributio-ms2.md",
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-rows.js",
-      "mzlab/web/lang/contesto/flow-rows.json",
-      "mzlab/web/lang/en/flow-rows.js"
-    ],
-    "seen": 1798577128
-  },
   "LIPID-SUMMARY-8938": {
     "branch": "codex/lipid-summary-8938",
     "checkout": "6dec69e79aee42bfa916da6f3d0bb650",
