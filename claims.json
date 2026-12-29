@@ -1,1 +1,19 @@
-{}
+{
+  "FLOW-REJECTED-FILE": {
+    "branch": "claude/project-thread-oqjung",
+    "created": 1798584140,
+    "expires": 1798598540,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-fix.js",
+      "flow/lazy/flow-inspect.js",
+      "flow/lazy/flow-live.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_flow_refused.py"
+    ],
+    "seen": 1798584140
+  }
+}
