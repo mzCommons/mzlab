@@ -159,3 +159,13 @@ menuAdd({ id: "scheme", order: 40, when: "whole", label: "draw.scheme.open",
 menuAdd({ id: "fukui", when: "whole", order: 75, label: "draw.ctx.fukui", title: "draw.ctx.fukui.title",
   run: () => { if (document.getElementById("v-draw")?.classList.contains("noside")) document.getElementById("side-toggle")?.click();
     document.getElementById("draw-reactivity")?.click(); } });
+
+// Export always saves the entire canvas. Reuse the sidebar dialog even when its card is hidden.
+menuAdd({ id: "export", when: "whole", order: 80, label: "draw.export.heading", run: () => {
+  const view = document.getElementById("v-draw"), dialog = document.getElementById("ex-dlg");
+  if (!view || !dialog) return;
+  if (dialog.parentElement !== view) view.append(dialog);
+  const back = /** @type {any} */ (document.getElementById("ctx"))._ret;
+  if (back) dialog.addEventListener("close", () => back.focus(), { once: true });
+  document.getElementById("ex-open")?.click();
+} });
