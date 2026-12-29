@@ -338,6 +338,33 @@ fn the_second_arm_takes_the_best_twentieth_of_a_run_and_never_more_than_fifty() 
 }
 
 #[test]
+fn a_nitrogen_oxide_lost_by_a_nitrated_formula_is_noted_and_never_scored() {
+    // the parent of `Case` plus NO2 less H, then a formula without a new N-O2 group
+    let noted = |row: &str, lost: &[&str]| {
+        let mut c = Case::new(&[row]);
+        let mut mz = vec![150.0];
+        mz.extend((lost.iter()).map(|f| mz_of(row) - mass(&parse_formula(f).unwrap())));
+        c.spectra = vec![Some(Peaks {
+            it: vec![100.0; mz.len()],
+            mz,
+        })];
+        c.hyps = vec![hyp(row, SRC_RULE)];
+        let mut b = block(&[ST_UNEXPLAINED]);
+        c.rank(&mut b, -99.0);
+        let fit = b.fit_of(0);
+        let k = fit.iter().find(|k| k.neutral_formula == row).unwrap();
+        k.ranked.as_ref().unwrap().loss.clone()
+    };
+    let nitrated = "C14H17N3O5S";
+    assert_eq!(noted(nitrated, &["NO"]).as_deref(), Some("NO"));
+    assert_eq!(noted(nitrated, &["NO", "NO2"]).as_deref(), Some("NO2"));
+    assert_eq!(noted(nitrated, &["HNO2"]).as_deref(), Some("HNO2"));
+    assert_eq!(noted(nitrated, &["NO", "HNO3"]).as_deref(), Some("HNO3"));
+    assert_eq!(noted(nitrated, &[]), None);
+    assert_eq!(noted("C14H18N2O4S", &["NO2"]), None);
+}
+
+#[test]
 fn the_loss_of_a_conjugation_group_in_the_ms2_is_noted() {
     let row = "C20H26N2O9S";
     let lose = |f: &str| mz_of(row) - mass(&parse_formula(f).unwrap());
