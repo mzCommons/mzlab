@@ -45,25 +45,6 @@
     ],
     "seen": 1798520569
   },
-  "SUSPECT-CSV-COLUMNS": {
-    "branch": "claude/suspect-csv-columns-9379",
-    "checkout": "086943ca27cd4dc7a3717402f6e871ae",
-    "created": 1798519983,
-    "expires": 1798563183,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_screen_suspects/columns.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/polymer.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/source.rs",
-      "crates/mzlab-feat/tests/screen_polymer.rs",
-      "docs/agenti/suspects.md",
-      "docs/schemi/screen-1.json"
-    ],
-    "seen": 1798519983
-  },
   "TABLE-ASSIGNMENT-CHECK": {
     "branch": "codex/assignment-check-9300",
     "checkout": "71de8859b6ac489a972102ba43e2a058",
