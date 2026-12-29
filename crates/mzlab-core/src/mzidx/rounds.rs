@@ -2,6 +2,7 @@
 //! the scratch file that hold it, the counts of its buckets, the scans of each section), `round_job` orders it with the code of the serial round and
 //! answers with the columns, `Lent::lent` writes them. The builder keeps the sums of the scans, which follow the order of the table. Same bytes.
 
+use super::peaks::write_column;
 use super::{get0, Info, Num, Sec, Sect, NB};
 use crate::error::Result;
 use crate::mzidx_order::sort_buckets;
@@ -322,8 +323,17 @@ impl<T: Num> Lent for Sec<T> {
         let (mz, rest) = cols.split_at(n * T::SIZE);
         let (it, pos) = rest.split_at(n * T::SIZE);
         let at = self.done;
-        out.write_at(off.mz + at * T::SIZE as u64, mz)?;
-        out.write_at(off.inten + at * T::SIZE as u64, it)?;
+        for (to, column, narrow) in [
+            (off.mz, mz, self.narrow[0]),
+            (off.inten, it, self.narrow[1]),
+        ] {
+            if narrow {
+                let mut b = column.to_vec();
+                write_column(out, to, (at, T::SIZE), &mut b, true)?;
+            } else {
+                out.write_at(to + at * T::SIZE as u64, column)?;
+            }
+        }
         out.write_at(off.pos + at * 4, pos)?;
         let size = |v: u64| usize::try_from(v).unwrap_or(usize::MAX);
         let first = size((super::BLOCK - at % super::BLOCK) % super::BLOCK);

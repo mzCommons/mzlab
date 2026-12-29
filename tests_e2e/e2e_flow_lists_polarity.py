@@ -95,7 +95,7 @@ try:
         def pairs():
             said = json.loads(read("batch.json"))["pairs"]; assert said == [{"positive": "g1", "negative": "g2", "csv": "pairs/g1_g2.csv", "pair": "pairs/g1_g2.pair.json"}], said
             for name in ("csv", "pair"): assert read(said[0][name]) == (tmp / "native" / said[0][name]).read_text(encoding="utf-8"), "the site and the CLI do not write the same " + said[0][name]
-            expect(review.locator("h3", has_text=re.compile("^Group [12]:.*, (positive|negative)$"))).to_have_count(2)
+            expect(review.locator("h3", has_text=re.compile("^High resolution, MS1 and DDA, (positive|negative)$"))).to_have_count(2)
             mutual = {q["pos"] for q in json.loads(read(said[0]["pair"]))["pairs"]}; tabs = review.get_by_role("button", name=re.compile(r"^Both polarities \(\d+\)")); expect(tabs).to_have_count(2); expect(tabs.first).to_have_text(f"Both polarities ({len(mutual)})")
             for tab, table, word, ion in ((tabs.first, 0, "Also in negative", r"\[M-H\].?, m/z \d+\.\d{4}, RT \d+\.\d\d\smin"), (tabs.last, 1, "Also in positive", r"\[M\+H\].?, m/z \d+\.\d{4}, RT \d+\.\d\d\smin")):
                 tab.click(); row = review.locator(".flow-table").nth(table).locator("tbody tr").first; expect(row).to_contain_text(word); row.get_by_role("button").first.click()

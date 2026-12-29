@@ -37,6 +37,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - **SMILES of nitro compounds and N-oxides** are read as the parent of a Flow products search, in the search box and in suspect lists. A SMILES with charges that cancel out was refused before; an ion alone still is (#9544).
+- **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full.
 - **Desktop app: a folder of Thermo `.raw` files loads about twice as fast** from a USB disk. Each file is now read once, in order, before its scans are decoded, and the next one is read while the one before is decoded.
 - **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
 - **Shorter settings**: "Spectral libraries" (it is in the menu Libraries of the toolbar) and "Test builds" are gone. An app that had "Test builds" on goes back to the releases by itself, with the next one (#9270).
