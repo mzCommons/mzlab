@@ -4,10 +4,11 @@
 
 import { load } from "./rust-msngrafo.js";
 
-/** The `sequence/1` document of a `.sld` the page holds.
- * @param {{name: string, data: string}} m  the file name and its bytes in base64 */
+/** The `sequence/1` document of a `.sld` the page holds; with `run`, where that run sits in it (`run_order/1`).
+ * @param {{name: string, data: string, run?: {name: string, injection_uL?: number, method_file?: string} | null}} m  the file name and its bytes in base64 */
 export async function sequenceDoc(m) {
   const bin = atob(m.data), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return (await load("search")).sequence(bytes, m.name);
+  const engine = await load("search"), r = m.run;
+  return r ? engine.sequence_run(bytes, m.name, r.name, r.injection_uL ?? undefined, r.method_file ?? undefined) : engine.sequence(bytes, m.name);
 }

@@ -121,9 +121,12 @@ pub(crate) fn reads_json(name: &str) -> bool {
 pub(crate) fn find(args: &[String]) -> Option<(&'static Entry, usize)> {
     entries()
         .filter_map(|e| {
-            let words: Vec<&str> = e.name.split(' ').collect();
-            (args.len() >= words.len() && words.iter().zip(args).all(|(w, a)| w == a))
-                .then_some((e, words.len()))
+            let mut n = 0;
+            let matched = e.name.split(' ').enumerate().all(|(i, w)| {
+                n = i + 1;
+                args.get(i).is_some_and(|a| a == w)
+            });
+            matched.then_some((e, n))
         })
         .max_by_key(|(_, n)| *n)
 }

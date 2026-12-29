@@ -1827,7 +1827,7 @@
                   {
                     "type":"boolean",
                     "default":false,
-                    "description":"Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order"
+                    "description":"Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order. With 5 peaks or more, formulas the MS1 list lacks (F, Cl, Br, I too) are added from the fragments"
                   }
                 ]
               }
@@ -3287,7 +3287,7 @@
                     "type":"number",
                     "minimum":0,
                     "default":3,
-                    "description":"A condition passes with a mean area at least this many times the largest area of its controls"
+                    "description":"A condition passes with a mean area at least this many times the blank or the largest other control"
                   },
                   {
                     "type":"number",

@@ -408,9 +408,14 @@ pub fn input_names(meta: &Value) -> Vec<String> {
     }
 }
 
+/// The table header without allocating any feature columns.
+pub fn table_meta<R: ReadAt>(r: &mut R, size: u64) -> Result<Value> {
+    Ok(open(r, size, "table")?.meta)
+}
+
 /// `input_names` of a `.mzfeat` read by offsets: only its meta is read.
 pub fn table_names<R: ReadAt>(r: &mut R, size: u64) -> Result<Vec<String>> {
-    Ok(input_names(&open(r, size, "table")?.meta))
+    Ok(input_names(&table_meta(r, size)?))
 }
 
 /// Where the values of the `f64` array `name` of a `.mzfeat` lie in `bytes`, for a copy of the file that replaces them in place (same length, same meta: the format does not change).

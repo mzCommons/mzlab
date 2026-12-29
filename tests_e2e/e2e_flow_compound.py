@@ -129,7 +129,7 @@ try:
             row = part.locator("tr[data-key^='0:']").first; row.locator("button").focus(); pg.keyboard.press("Enter"); x = lit(); assert x["peaks"] == x["rows"] == 1 and 0 < x["atoms"] < x["all"], x
             assert row.locator("button").get_attribute("aria-pressed") == "true"
             pg.keyboard.press("Enter"); one.get_by_role("heading", level=2).hover(); assert lit()["atoms"] == 0
-            place = part.locator(".tp-peak.for[data-side='0'] circle").first.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
+            dot = part.locator(".tp-peak.for[data-side='0'] circle").first; dot.scroll_into_view_if_needed(); place = dot.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
             # an atom to its peaks, with the pointer and with the keys
             atoms = part.locator(".tp-atom"); atoms.nth(3).hover(); x = lit(); assert x["atoms"] == 1 and x["peaks"] == x["rows"] > 0, x
             atoms.first.focus(); pg.keyboard.press("ArrowRight"); expect(atoms.nth(1)).to_be_focused(); assert re.match(r"Atom 2 of \d+, peaks: \d+$", atoms.nth(1).get_attribute("aria-label"))

@@ -4,7 +4,7 @@ For treated files against controls (materials, light with a catalyst, stress tes
 ## Rules
 - **Found** = a detected or forced peak. A filled cell is never a find; its area still counts in the mean.
 - **Condition**: `NAME=file,file;NAME=file` (`conditions`, `*` and `?` allowed), else the `series` of `samples/1`, else one condition without a name. A treated file that no condition names is in the choice `no_condition`.
-- **Controls**: roles `t0`, `blank`, `dark` and the files of `controls`. For each role a condition uses its own, else the ones no condition owns. All of them count: the ratio is mean area / largest control.
+- **Controls**: roles `t0`, `blank`, `dark` and the files of `controls`. For each role a condition uses its own, else the ones no condition owns. The ratio is mean area / control level: the mean of the blanks when the controls are all blanks (a blank without a peak counts as 0), else the largest control. With procedural blanks, the other blanks are not read.
 - **States**: `treated_only`, `present` (no control exists), `in_control`, `control_not_measured`, `absent`, `not_measured`. Not measured and absent are never the same.
 - Several times in one condition: the time with the largest mean among those where the row is found.
 - A plain ratio (`factor`, default 3), no pseudocount, no test, no probability. One file per condition is enough. Every row stays.

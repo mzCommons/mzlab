@@ -108,60 +108,41 @@ impl Bank {
         )
     }
 
-    /// `(max, sum of squares, sum of products with yt)` of row `i` on `cols`. Short courses get a fixed bound (the leave-one-out draws too), and every sum
-    /// runs in draw order, repeats included.
+    /// `(max, sum of squares, sum of products with yt)` of row `i` on `cols`, every sum in draw order, repeats included.
     #[inline(always)]
-    fn moments(&self, i: usize, cols: &[usize], yt: &[f64], whole: bool) -> (f64, f64, f64) {
-        let s = &self.s[i * self.t..(i + 1) * self.t];
+    fn moments(&self, i: usize, cols: &[usize], yt: &[f64]) -> (f64, f64, f64) {
+        let row = &self.s[i * self.t..(i + 1) * self.t];
         let (mut smax, mut ss, mut sy) = (0.0f64, 0.0f64, 0.0f64);
-        let mut add = |v: f64, w: f64| {
+        for (&j, &w) in cols.iter().zip(yt) {
+            let v = row[j];
             smax = smax.max(v);
             ss += v * v;
             sy += v * w;
-        };
-        let mut short = |n: usize| {
-            for k in 0..n {
-                add(s[cols[k]], yt[k]);
-            }
-        };
-        match cols.len() {
-            4 => short(4),
-            5 => short(5),
-            6 => short(6),
-            7 => short(7),
-            8 => short(8),
-            _ if whole => {
-                for (&v, &w) in s.iter().zip(yt) {
-                    add(v, w);
-                }
-            }
-            _ => {
-                for (k, &j) in cols.iter().enumerate() {
-                    add(s[j], yt[k]);
-                }
-            }
         }
         (smax, ss, sy)
     }
 
-    /// `moments` of the four rows from `i` at once: the sums of one row are those of `moments`, in the same order, and the four chains run side by side.
+    /// `moments` of two rows next to each other: the same sums in the same order, the two chains side by side.
+    // Written out, without closures or arrays of lanes: the .wasm builds are `opt-level = "z"`, which ran those at half the speed of one row at a time.
     #[inline(always)]
-    fn moments4(&self, i: usize, cols: &[usize], yt: &[f64], n: usize) -> [(f64, f64, f64); 4] {
-        let rows: [&[f64]; 4] =
-            std::array::from_fn(|q| &self.s[(i + q) * self.t..(i + q + 1) * self.t]);
-        let (mut mx, mut ss, mut sy) = ([0.0f64; 4], [0.0f64; 4], [0.0f64; 4]);
-        for k in 0..n {
-            let (j, w) = (cols[k], yt[k]);
-            for q in 0..4 {
-                let v = rows[q][j];
-                if v > mx[q] {
-                    mx[q] = v;
-                }
-                ss[q] += v * v;
-                sy[q] += v * w;
+    fn moments2(&self, pair: &[f64], cols: &[usize], yt: &[f64]) -> [(f64, f64, f64); 2] {
+        let (a, b) = pair.split_at(self.t);
+        let (mut ma, mut sa, mut pa) = (0.0f64, 0.0f64, 0.0f64);
+        let (mut mb, mut sb, mut pb) = (0.0f64, 0.0f64, 0.0f64);
+        for (&j, &w) in cols.iter().zip(yt) {
+            let (u, v) = (a[j], b[j]);
+            if u > ma {
+                ma = u;
             }
+            if v > mb {
+                mb = v;
+            }
+            sa += u * u;
+            sb += v * v;
+            pa += u * w;
+            pb += v * w;
         }
-        std::array::from_fn(|q| (mx[q], ss[q], sy[q]))
+        [(ma, sa, pa), (mb, sb, pb)]
     }
 
     /// The sum of squares of the row of the moments `(smax, ss, sy)`, with `yy` the sum of squares of the data.
@@ -180,7 +161,6 @@ impl Bank {
     /// row that wins only.
     pub fn fit_groups(&self, cols: &[usize], yt: &[f64], groups: usize) -> Vec<Option<Hit>> {
         let yy: f64 = yt.iter().map(|v| v * v).sum();
-        let whole = cols.len() == self.t && cols.iter().enumerate().all(|(k, &j)| k == j);
         let mut best: Vec<Option<(usize, f64)>> = vec![None; groups];
         let mut take = |i: usize, sse: f64| {
             let slot = &mut best[self.rows[i].group as usize];
@@ -189,34 +169,21 @@ impl Bank {
             }
         };
         let mut i = 0;
-        // four rows at a time, then the rest one by one; the rows are taken in order either way
-        macro_rules! blocks {
-            ($n:expr) => {
-                while i + 4 <= self.rows.len() {
-                    let m = self.moments4(i, cols, yt, $n);
-                    for (q, m) in m.into_iter().enumerate() {
-                        take(i + q, Self::sse_of(m, yy));
-                    }
-                    i += 4;
-                }
-            };
-        }
-        match cols.len() {
-            4 => blocks!(4),
-            5 => blocks!(5),
-            6 => blocks!(6),
-            7 => blocks!(7),
-            8 => blocks!(8),
-            n => blocks!(n),
+        // two rows at a time, then the last one of an odd bank; the rows are taken in order either way
+        for pair in self.s.chunks_exact(2 * self.t) {
+            for m in self.moments2(pair, cols, yt) {
+                take(i, Self::sse_of(m, yy));
+                i += 1;
+            }
         }
         while i < self.rows.len() {
-            take(i, Self::sse_of(self.moments(i, cols, yt, whole), yy));
+            take(i, Self::sse_of(self.moments(i, cols, yt), yy));
             i += 1;
         }
         best.into_iter()
             .map(|b| {
                 b.map(|(row, sse)| {
-                    let (smax, ss, sy) = self.moments(row, cols, yt, whole);
+                    let (smax, ss, sy) = self.moments(row, cols, yt);
                     let scale = if smax > 0.0 {
                         sy / smax / (ss / (smax * smax)).max(1e-300)
                     } else {
@@ -269,7 +236,7 @@ mod tests {
     }
 
     #[test]
-    fn blocks_of_four_rows_give_the_hits_of_one_row_at_a_time() {
+    fn pairs_of_rows_give_the_hits_of_one_row_at_a_time() {
         let mut x = 0x2545_F491_4F6C_DD1Du64;
         let mut next = move || {
             x ^= x << 13;

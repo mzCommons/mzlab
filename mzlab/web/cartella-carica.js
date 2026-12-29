@@ -78,7 +78,7 @@ function cartCopies(files, runs = []) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|h5|t2d|xms|sms|peg|smp|uep|it[am]x?|epos|pos|rhit|mcd|im|sac|datx|op|bin|penx|jpf|jdx|jcamp|spc|gaml|animl|mea(\.gz)?|qmp|ffc|fft|mzcal|mzdb|run|cal|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$|[^/]\.ms(scan|peak|profile)\.bin$/i;      // a .zip goes on as when it is given alone (zip-open.js)
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|h5|t2d|xms|sms|peg|smp|uep|it[am]x?|epos|pos|rhit|mcd|im|sac|datx|op|bin|penx|jpf|jsp|jdx|jcamp|spc|gaml|animl|mea(\.gz)?|qmp|ffc|fft|mzcal|mzdb|run|cal|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$|[^/]\.ms(scan|peak|profile)\.bin$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;

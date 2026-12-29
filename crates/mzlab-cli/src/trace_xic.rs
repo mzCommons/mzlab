@@ -248,17 +248,26 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
 /// Why a trace has no signal (`None` when it has some): the section holds no scan of that level and polarity, the ion is absent, or the window cut it all.
 fn emptiness(a: &Answer, win: Option<(f64, f64)>) -> Result<Option<&'static str>> {
     let bad = || Error::new("error.badIndex");
-    let x = extract::tokens(&a.text, "rt").ok_or_else(bad)?;
-    let y = extract::tokens(&a.text, "y").ok_or_else(bad)?;
-    if x.is_empty() {
+    let rt_body = extract::array_body(&a.text, "rt").ok_or_else(bad)?;
+    let y_body = extract::array_body(&a.text, "y").ok_or_else(bad)?;
+    if rt_body.is_empty() {
         return Ok(Some("no_scans_in_section"));
     }
-    let seen = |t: &&str| !t.parse::<f64>().is_ok_and(|v| v == 0.0);
-    if !y.iter().any(seen) {
+    let seen = |t: &str| !t.parse::<f64>().is_ok_and(|v| v == 0.0);
+    if !y_body.split(',').any(seen) {
         return Ok(Some("no_signal"));
     }
-    let kept = extract::pairs(&x, &y, win);
-    Ok(kept.iter().all(|p| !seen(&p.1)).then_some("outside_window"))
+    let Some((lo, hi)) = win else {
+        return Ok(None);
+    };
+    let mut any = false;
+    for (rt, y) in rt_body.split(',').zip(y_body.split(',')) {
+        if rt.parse::<f64>().is_ok_and(|v| v >= lo && v <= hi) && seen(y) {
+            any = true;
+            break;
+        }
+    }
+    Ok((!any).then_some("outside_window"))
 }
 
 /// The `xicplan/1` document: what the run would extract.
@@ -342,7 +351,10 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
     // `--sweep` is one call for the whole matrix (`Routes::xic_sweep`); a list is one extraction per ion, as the page asks them (the sweep is not
     // faster per call in-process, so a list does not pay its memory check)
     let mut found = if j.sweep.is_some() {
-        trace_cmd::xic_answers(&mut s, &j.mz, &tols, j.level, j.pol, j.smooth)?
+        let v = trace_cmd::xic_answers(&mut s, &j.mz, &tols, j.level, j.pol, j.smooth)?;
+        // the CLI exits after assembling this output, so free the sweep matrix before building documents
+        s.routes.forget_sweep();
+        v
     } else {
         let mut v = Vec::with_capacity(j.mz.len());
         for (&mz, &tol) in j.mz.iter().zip(&tols) {

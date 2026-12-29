@@ -517,6 +517,78 @@
           "description": "Zones with a structure kept that are not listed"
         }
       }
+    },
+    "ion_evidence": {
+      "type": "object",
+      "description": "Only with `ion_evidence` in the request (true, or {parent, product} with method, instrument, energy, energy_unit ev|nce, purity, mz_low, mz_high, min_rel, scan). Each strong ion of the parent MS2 read against the product MS2. Nothing here changes a probability. `status`: comparable, incomparable or unassessable (`reasons` says what is missing or differs), or no_parent_ms2, no_product_ms2, unit_resolution when there is nothing to compare. `delta` is the change of the neutral mass in Da.",
+      "required": [
+        "delta",
+        "status",
+        "reasons",
+        "ions"
+      ],
+      "properties": {
+        "delta": {
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "comparable",
+            "incomparable",
+            "unassessable",
+            "no_parent_ms2",
+            "no_product_ms2",
+            "unit_resolution"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "parent_mz",
+              "outcome"
+            ],
+            "properties": {
+              "parent_mz": {
+                "type": "number"
+              },
+              "outcome": {
+                "enum": [
+                  "retained",
+                  "shifted",
+                  "unobserved"
+                ]
+              },
+              "product_mz": {
+                "type": "number",
+                "description": "Retained or shifted ions"
+              },
+              "ppm": {
+                "type": "number"
+              },
+              "shift": {
+                "type": "number",
+                "description": "Shifted ions: the m/z moved by the change, charge one"
+              },
+              "competing": {
+                "type": "integer",
+                "description": "Other ions of the product that fit too: the match is ambiguous"
+              },
+              "cause": {
+                "type": "string",
+                "description": "Unobserved ions: why it may be missing (unassessable_acquisition, low_mass_cutoff, out_of_window, competing_explanation, diagnostic_absent, ...)"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

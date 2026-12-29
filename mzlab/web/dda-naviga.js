@@ -8,9 +8,9 @@ const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
  * @param {Bag} I @param {Bag} p @returns {{ D: Bag, same: number[], at: number } | null} */
 function same(I, p) {
   const D = p.k != null ? I.ready(p.k) : null, i = D && p.sid != null ? D.idx.get(p.sid) : null;
-  if (!D || i == null || D.prec[i] == null || p.avg) return null;
-  const m = D.prec[i], t = I.tolOf(E.files[p.k], m), out = [];
-  for (let j = 0; j < D.sid.length; j++) if (D.prec[j] != null && Math.abs(D.prec[j] - m) <= t) out.push(j);
+  if (!D || i == null || D.name[i] == null || p.avg) return null;
+  const m = D.name[i], t = I.tolOf(E.files[p.k], m), out = [];
+  for (let j = 0; j < D.sid.length; j++) if (D.name[j] != null && Math.abs(D.name[j] - m) <= t) out.push(j);
   return { D, same: out, at: out.indexOf(i) };
 }
 /** The group ‹ i/N ›, made once, before «XIC» in the header (the group that a tight header never moves into «⋯»). @param {Bag} I @param {Bag} p @returns {HTMLElement} */
