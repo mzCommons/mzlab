@@ -67,5 +67,17 @@
       "tests_e2e/fixtures/bruker_pasef/x.d/analysis.tdf"
     ],
     "seen": 1798533770
+  },
+  "TP-GEN2": {
+    "branch": "codex/metabolism-gen2-9435",
+    "created": 1798534033,
+    "expires": 1798548433,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs"
+    ],
+    "seen": 1798534033
   }
 }
