@@ -58,6 +58,7 @@
   },
   "XLSX-DEFLATE": {
     "branch": "claude/xlsx-deflate",
+    "checkout": "6dc48b6561484961b3f72f8bf4fc51be",
     "created": 1798513205,
     "expires": 1798542005,
     "lease": 28800,
