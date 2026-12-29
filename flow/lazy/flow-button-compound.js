@@ -238,10 +238,11 @@
         foreign.length > 0 && fact(t("foreign"), [foreign.join(", ")]),
         p.change && fact(t("reaction"), [p.change]))]);
     }
-    const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
-      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
+    const all = d.formulas(r), fits = all.filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
+      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t(c.n_explained == null ? "flow.formulas.one" : "flow.formulas.ms2", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100), peaks: c.n_explained }), { formulas: [c.neutral] })]);
     const list = fits.length ? fits : others;      // the same question: what the user asked for says more
-    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
+    const sure = all.pFirst == null ? [] : [Object.assign(U.chem(node("p"), I18N.t("flow.formulas.sure", { formula: all[0].neutral, share: Math.round(all.pFirst * 100) }), { formulas: [all[0].neutral] }), { title: I18N.t("flow.formulas.sure.tip") })];
+    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length || sure.length, [...sure, ...(list.length ? [items(list)] : [])]);
     const suspects = d.suspects(r);
     more(host, I18N.t("flow.suspects.title"), suspects.length, suspects.length ? [items(suspects.map((/** @type {any} */ h) => [U.suspects.one(h)]))] : []);
     const lists = d.lists(r), twins = d.others(r);
