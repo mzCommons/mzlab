@@ -59,6 +59,24 @@
     ],
     "seen": 1798545357
   },
+  "MET-TARGET-PANEL": {
+    "branch": "claude/project-thread-lnrgox",
+    "created": 1798546594,
+    "expires": 1798575394,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-ops/src/run/table/curve.rs",
+      "crates/mzlab-ops/src/run/table/curve_checks.rs",
+      "crates/mzlab-ops/src/run/table/curve_read.rs",
+      "crates/mzlab-ops/src/run/table/curve_recovery.rs",
+      "crates/mzlab-ops/src/run/table/curve_recovery_tests.rs",
+      "docs/agenti/calibration.md",
+      "docs/schemi/calibration-1.json",
+      "docs/schemi/steps-cli-1.json"
+    ],
+    "seen": 1798546594
+  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
