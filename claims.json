@@ -248,5 +248,18 @@
       "tests_e2e/e2e_tour_story.py"
     ],
     "seen": 1798571370
+  },
+  "TP-SIDECAR-CACHE-9429": {
+    "branch": "codex/hypothesis-cache-9429",
+    "created": 1798571595,
+    "expires": 1798585995,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-cli/src/flow_cache.rs",
+      "crates/mzlab-cli/src/flow_link.rs",
+      "crates/mzlab-cli/src/flow_sidecar_tests.rs"
+    ],
+    "seen": 1798571595
   }
 }
