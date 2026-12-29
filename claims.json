@@ -13,6 +13,20 @@
     ],
     "seen": 1798558601
   },
+  "C-BASE-9540": {
+    "branch": "codex/sample-identity-model-9063",
+    "created": 1798558819,
+    "expires": 1798573219,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-core/src/samples/identity.rs",
+      "crates/mzlab-core/src/samples/json3.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "docs/schemi/samples-1.json"
+    ],
+    "seen": 1798558819
+  },
   "FORMULA-MS2-SCAN-PRECURSOR": {
     "branch": "claude/formula-ms2-precursor",
     "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
