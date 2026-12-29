@@ -23,19 +23,6 @@
     ],
     "seen": 1798513810
   },
-  "DRAW-FOCUS-9091": {
-    "branch": "codex/draw-focus-9091",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798515304,
-    "expires": 1798529704,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "tests_e2e/e2e_disegno_barra.py"
-    ],
-    "seen": 1798515304
-  },
   "UI-FORMAT-9077": {
     "branch": "codex/format-menu-9077",
     "checkout": "aa26111fc5ea48b1a9b71b518ce26e10",
