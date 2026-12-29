@@ -12,6 +12,23 @@
     ],
     "seen": 1798562309
   },
+  "CONT-PLASTIC-ADDITIVES-TAG": {
+    "branch": "claude/project-thread-difivp",
+    "created": 1798563109,
+    "expires": 1798577509,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/src/feat_background.rs",
+      "docs/agenti/background-ions.md",
+      "docs/manual/tools/contaminants.md",
+      "flow/lazy/flow-bg-tag.js",
+      "flow/lazy/flow-views-features.js",
+      "tests/test_flow_bg_tag.py"
+    ],
+    "seen": 1798563109
+  },
   "FLOW-CADS-REPORT-B": {
     "branch": "codex/flow-cads-report-9067",
     "checkout": "7edef3b0252b49db962fcf812bb5fa9d",
