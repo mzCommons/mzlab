@@ -46,14 +46,24 @@ window.COLS = (() => {
   const timeHead = (/** @type {string} */ units) => `<th scope="col" class="num"${sortOn("time") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("time", t("load.table.time.col"))} ${units}</th>`;
 
   // The default view follows CONVROWS.rank (arrival). Sorting only the view keeps edit indices intact.
-  /** @param {{ f: { time?: number | null, ugrp?: string, role?: string } }[]} entries */
+  /** @param {{ f: { name: string, time?: number | null, ugrp?: string, role?: string } }[]} entries */
   function orderTimes(entries) {
     if (!sortOn("time")) return;
     const groups = new Map(), direction = sorted.dir === "ascending" ? 1 : -1;
-    for (const { f } of entries) if (!groups.has(f.ugrp || "")) groups.set(f.ugrp || "", groups.size);
+    // Preserve first appearance of user groups and, within each, explicit sample series.
+    // Use the same eligible channel that supplies the displayed time and role.
+    const samples = openRows(), ranks = new Map(), experiments = new Map();
+    for (const { f } of entries) {
+      const group = f.ugrp || "", experiment = samples.get(f.name)?.cx?.series || "";
+      if (!groups.has(group)) { groups.set(group, groups.size); experiments.set(group, new Map()); }
+      const members = experiments.get(group);
+      if (!members.has(experiment)) members.set(experiment, members.size);
+      ranks.set(f, members.get(experiment));
+    }
     entries.sort(({ f: a }, { f: b }) => {
       const group = groups.get(a.ugrp || "") - groups.get(b.ugrp || "");
       if (group) return group;
+      if (ranks.get(a) !== ranks.get(b)) return ranks.get(a) - ranks.get(b);
       if (a.time == null || b.time == null) return Number(a.time == null) - Number(b.time == null);
       return Number(b.role === "dark") - Number(a.role === "dark") || direction * (a.time - b.time);
     });
