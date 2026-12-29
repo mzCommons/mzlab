@@ -1,4 +1,4 @@
-"""«Install and relaunch» after an update of the pages: the app restarts and the session comes back with no other click (mzlab/web/update-restart.js, shim/session-last.js), in Chromium without Tauri,
+"""The app restarts by itself after an update of its pages and the session comes back with no click (mzlab/web/update-restart.js, shim/session-last.js), in Chromium without Tauri,
 against the native engine: two files, an integration and a note written just before the restart. Example files only. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_restart.py"""
 import json, os, re, subprocess, sys, tempfile, threading, urllib.error, urllib.request
@@ -41,7 +41,7 @@ FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PIC
 RUNNING = "window.qqReady === true && sessionStorage.getItem('mzlab.run') === '1' && !window.__before"
 OPEN = f"E.files.length === {len(FILES)} && E.panels.length > 0"
 WORK = """() => { const c = E.panels.find(p => p.type === 'chrom'); return [c.note, c.ints.map(i => [i.id, i.k, i.key]), E.files.map(f => [f.file, f.label]), localStorage.getItem('mzlab.map')]; }"""
-UPDATE = """window.__restarted = 0; { const inv = window.__TAURI__.core.invoke, say = { update_check: { status: 'available', files: 1, bytes: 10 }, update_apply: { status: 'ready' }, selfupdate_check: { status: 'none' }, selfupdate_busy: { total: 0 } };
+UPDATE = """window.__restarted = 0; { const inv = window.__TAURI__.core.invoke, say = { update_check: { status: 'available', files: 1, bytes: 10 }, update_apply: { status: 'ready' }, selfupdate_busy: { total: 0 } };
   window.__TAURI__.core.invoke = async (c, a) => { if (c === 'update_restart') { window.__restarted = 1; return null; } return say[c] ? JSON.stringify(say[c]) : inv(c, a); }; } 0"""
 MARK = "localStorage.getItem('mzlab.upd.reopen')"
 try:
@@ -58,11 +58,10 @@ try:
             pg.evaluate("() => { E.files.forEach(f => { f.vis = true; }); ensureLayout(); redrawAll(); }"); pg.wait_for_function(OPEN, timeout=60000); pg.evaluate(UPDATE)
             pg.evaluate("""() => { const c = E.panels.find(p => p.type === 'chrom'); c.note = 'just before the restart'; E.files[1].label = 'renamed';
               c.ints = [{ id: 900, k: 0, key: 'c|0|tic', a: 1, b: 2, ion: 'tic', file: E.files[0].label }]; DESKUPD.check(false); }""")
-            pg.click("#updbox [data-a=restart]")
             pg.wait_for_function("window.__restarted === 1", timeout=60000); want = pg.evaluate(WORK); assert want[0] == "just before the restart" and want[1], want
             new_run(OPEN); assert pg.evaluate(WORK) == want, (pg.evaluate(WORK), want)
             assert pg.evaluate(MARK) is None, "the mark serves once"
-        step("after the click on «Install and relaunch» the app restarts and files, integration, note and names are back with no click", updated)
+        step("after an update the app restarts by itself and files, integration, note and names are back with no click", updated)
         def plain():
             new_run("E.files.length === 0"); pg.wait_for_selector("#last-session button", timeout=30000)
             pg.evaluate("localStorage.setItem('mzlab.upd.reopen', JSON.stringify({ at: Date.now() - 36e5, what: 'files', hash: '' }))")

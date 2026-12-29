@@ -101,6 +101,7 @@
   "build.new": "Desktop app notice (opt-in, only where the app cannot install by itself) when a newer build of the main branch exists; {commit} = 12-character commit id, {date} = commit date YYYY-MM-DD.",
   "update.uptodate": "Only the components in this section are current. The app check has a separate result.",
   "update.newapp": "Updating the web part requires a newer desktop app; {min} = minimum version (e.g. 0.2.0). Shown only after a check by hand: the app has its own notice for its new version.",
+  "selfupdate.ready": "Text of the new-version box when the background download is finished and checked; {version} = the new version.",
   "selfupdate.rolled": "Told once after a new version of the desktop app failed to start; {version} = the version that failed, {back} = the version put back.",
   "workflow.err.tooBig": "A file read safely (.mzflow, lists, sample tables) exceeds the byte cap and is not opened; {mb} = cap in MB (already formatted).",
   "workflow.err.tooDeep": "A JSON file read safely has too many nested levels and is not opened; {n} = maximum levels (already formatted).",

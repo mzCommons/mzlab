@@ -206,9 +206,7 @@ impl Http {
             Some(v) => versioned_url(base, rel, v),
             None => format!("{base}{rel}"),
         };
-        // the pages are text: a fourth of the bytes
-        let req = self.agent.get(&url).set("Accept-Encoding", "gzip");
-        let resp = req.call().map_err(|e| match e {
+        let resp = self.agent.get(&url).call().map_err(|e| match e {
             ureq::Error::Status(code, _) => UpdateError::new("update.error.http", code.to_string()),
             ureq::Error::Transport(t) => UpdateError::new("update.error.offline", t.to_string()),
         })?;
@@ -218,19 +216,8 @@ impl Http {
                 resp.status().to_string(),
             )); // with no redirects a 3xx comes back as a response
         }
-        let zipped = resp
-            .header("content-encoding")
-            .is_some_and(|e| e.eq_ignore_ascii_case("gzip"));
         let mut body = Vec::new();
-        let raw = resp.into_reader();
-        let mut plain: Box<dyn Read> = if zipped {
-            Box::new(flate2::read::GzDecoder::new(raw))
-        } else {
-            Box::new(raw)
-        };
-        // `max` counts the opened bytes
-        plain
-            .by_ref()
+        resp.into_reader()
             .take(max)
             .read_to_end(&mut body)
             .map_err(|e| UpdateError::new("update.error.offline", e.to_string()))?;
