@@ -1,18 +1,4 @@
 {
-  "FLOW-TIME-COLOURS": {
-    "branch": "claude/flow-time-colours-9445",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798547811,
-    "expires": 1798558611,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/colori.md",
-      "mzlab/web/sfumature.js",
-      "tests_e2e/e2e_file_colors.py"
-    ],
-    "seen": 1798547811
-  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-lnrgox",
     "checkout": "4f38ba6f711247a4bd0517274998c87a",
