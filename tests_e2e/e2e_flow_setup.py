@@ -88,9 +88,13 @@ try:
         expect(identify).to_be_focused()
         review.locator("#flow-step-identify").click()
         expect(molecule).to_be_visible()      # the one box of the molecule is in the panel that is open
-        # The rule for the tolerance of Align must not squeeze the rows of Identify
-        row = review.locator(".flow-rows:not(.flow-one-row) > div").last
-        assert row.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').pop() !== '35.2px'"), "narrow units"
+        # The unit of a row of Identify stays beside its number, in a narrow column too
+        UNITS = """() => [...document.querySelectorAll('#flow-panel-identify .flow-rows > div')].filter(d => d.querySelector('input[type=number]') && d.lastElementChild.matches('span') && d.offsetParent)
+          .map(d => d.lastElementChild.getBoundingClientRect().left - d.querySelector('input[type=number]').getBoundingClientRect().right)"""
+        for size in ((820, 1180), (1440, 900)):
+            pg.set_viewport_size({"width": size[0], "height": size[1]})
+            gaps = pg.evaluate(UNITS)
+            assert gaps and min(gaps) >= 0, (size, gaps)
 
         # Arrows move along the cards, and the choice of a card is a control of its own
         review.locator("#flow-step-identify").press("ArrowRight")
