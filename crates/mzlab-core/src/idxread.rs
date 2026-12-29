@@ -376,6 +376,7 @@ impl<R: ReadAt> Index<R> {
             part: None,
             shared: Default::default(),
         };
+        index.find_narrow(&meta, size)?;
         index.find_shared(&meta, size)?;
         Ok(index)
     }
