@@ -134,6 +134,30 @@
     return input;
   }
 
+  /** The choice of the reactions: Degradation or Metabolism, and under Degradation the boxes of what the water held (grey for a metabolism, with the reason in the tooltip).
+   * `profile()` is the name for the engine; `set(name)` shows a name again. */
+  function reactionChoice() {
+    const box = node("fieldset"), water = node("fieldset"), radio = (/** @type {string} */ key, /** @type {boolean} */ on) => answer(key, on, "flow-tp-profile", key + ".tip");
+    const degradation = radio("flow.tp.profile.degradation", true), metabolism = radio("flow.tp.profile.metabolism", false);
+    const boxes = REACTIONS.water.map(([id, key]) => ({ id, ...answer(key, false, "") }));
+    box.className = "flow-profile";
+    water.className = "flow-water";
+    water.append(node("legend", I18N.t("flow.tp.water")), ...boxes.map(x => x.label));
+    box.append(node("legend", I18N.t("flow.tp.profile")), degradation.label, water, metabolism.label);
+    const sync = () => { water.disabled = metabolism.input.checked; water.title = water.disabled ? I18N.t("flow.tp.water.off") : ""; };
+    const profile = () => metabolism.input.checked ? REACTIONS.metabolism : [REACTIONS.base, ...boxes.filter(x => x.input.checked).map(x => x.id)].join("+");
+    /** @param {string} [name] a name `profile()` gave; none: the default */
+    const set = (name = REACTIONS.base) => {
+      const named = name.split("+");
+      metabolism.input.checked = named.includes(REACTIONS.metabolism);
+      degradation.input.checked = !metabolism.input.checked;
+      for (const x of boxes) x.input.checked = named.includes(x.id);
+      sync();
+    };
+    degradation.input.onchange = metabolism.input.onchange = sync;
+    return { box, profile, set, inputs: [degradation.input, metabolism.input, ...boxes.map(x => x.input)] };
+  }
+
   /** The elements of the choice. @param {boolean} study a molecule is the first answer */
   function parts(study) {
     const box = node("fieldset"), area = node("div"), host = node("div"), options = node("div"), said = node("div");
@@ -146,15 +170,8 @@
     sure.type = "checkbox";
     confirm.className = "flow-check";
     confirm.append(sure, node("span", I18N.t("flow.tp.confirm")));
-    const reactions = node("fieldset"), water = node("fieldset");
-    const degradation = answer("flow.tp.profile.degradation", true, "flow-tp-profile", "flow.tp.profile.degradation.tip"), metabolism = answer("flow.tp.profile.metabolism", false, "flow-tp-profile", "flow.tp.profile.metabolism.tip");
-    const boxes = REACTIONS.water.map(([id, key]) => ({ id, ...answer(key, false, "") }));
-    reactions.className = "flow-profile";
-    water.className = "flow-water";
-    water.append(node("legend", I18N.t("flow.tp.water")), ...boxes.map(x => x.label));
-    reactions.append(node("legend", I18N.t("flow.tp.profile")), degradation.label, water, metabolism.label);
-    const sets = { degradation: degradation.input, metabolism: metabolism.input, water, boxes };
-    options.append(pick, reactions, confirm);
+    const sets = reactionChoice();
+    options.append(pick, sets.box, confirm);
     area.className = "flow-molecule";
     said.className = "flow-tp-said";
     said.setAttribute("role", "status");
@@ -171,10 +188,6 @@
   function molecule(files, changed) {
     const example = EXAMPLES.find(([names]) => files.length && files.every(f => names.test(f.name)))?.[1] || "";
     const { box, area, host, options, said, ion, sure, confirm, all, one, sets } = parts(!!example);
-    /** the set of reactions: `metabolism_I_II`, or `photocatalysis` with the sets of what the water held, joined with `+` */
-    const profile = () => sets.metabolism.checked ? REACTIONS.metabolism : [REACTIONS.base, ...sets.boxes.filter(x => x.input.checked).map(x => x.id)].join("+");
-    /** what the water held can be told only for a degradation: the boxes are grey for a metabolism, with the reason in the tooltip */
-    const waterOn = () => { const off = sets.metabolism.checked; sets.water.disabled = off; sets.water.title = off ? I18N.t("flow.tp.water.off") : ""; };
     /** @type {HTMLInputElement | null} */ let input = null;
     /** @type {any} */ let chosen = null;
     const preview = parentPreview();
@@ -196,15 +209,13 @@
     box.oninput = e => { if (e.target === input) { edited = true; invalidate(); e.stopPropagation(); } };   // a letter is not a molecule yet: the plan waits for the whole word
     all.onchange = one.onchange = () => { invalidate(); layout(); note(); if (one.checked) input?.focus(); };
     ion.onchange = sure.onchange = () => note();
-    sets.degradation.onchange = sets.metabolism.onchange = () => { waterOn(); note(); };
-    for (const x of sets.boxes) x.input.onchange = () => note();
-    waterOn();
+    for (const x of sets.inputs) x.addEventListener("change", () => note());
     layout();
     const adduct = () => ion.value || (files.some(f => f.polarity.some((/** @type {number} */ p) => p > 0)) ? IONS[0] : IONS[3]);
     const ready = searchBox(host, files, adduct, take).then(found => { input = found; host.append(preview.view); layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
-    const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, profile()) : undefined;
+    const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, sets.profile()) : undefined;
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 @param {any} request */
     function show(doc, request) {
@@ -230,17 +241,13 @@
       edited = false;
       ({ text, chosen } = was);
       ion.value = was.ion;
-      const named = (was.profile || REACTIONS.base).split("+");
-      sets.metabolism.checked = named.includes(REACTIONS.metabolism);
-      sets.degradation.checked = !sets.metabolism.checked;
-      for (const x of sets.boxes) x.input.checked = named.includes(x.id);
-      waterOn();
+      sets.set(was.profile);
       sure.checked = was.sure;
       one.checked = was.one;
       all.checked = !was.one;
       layout();
     }
-    const keep = () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked, profile: profile() });
+    const keep = () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked, profile: sets.profile() });
     const note = () => { answered = { ...keep(), sure: false }; };
     if (answered) restore(answered);
     return {
