@@ -288,6 +288,8 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             skipped += 1;
             continue;
         };
+        // Count each parsed fragment once per suspect, preserving the first listed order.
+        let mut seen = std::collections::HashSet::new();
         rows.push(Entry {
             skeleton: key.get(..14).unwrap_or_default().to_string(),
             inchikey: key,
@@ -298,7 +300,8 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             rt: number(crt),
             fragments: get(cfrag)
                 .split(';')
-                .filter_map(|v| v.trim().parse().ok())
+                .filter_map(|v| v.trim().parse::<f64>().ok())
+                .filter(|mz| seen.insert(if *mz == 0.0 { 0 } else { mz.to_bits() }))
                 .collect(),
             memberships: Vec::new(),
             oligomer: None,
