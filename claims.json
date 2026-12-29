@@ -81,6 +81,7 @@
   },
   "TP-FILTER-HALOGEN-LOSS": {
     "branch": "claude/tp-halogen-loss-9324",
+    "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
     "created": 1798512026,
     "expires": 1798555226,
     "lease": 43200,
