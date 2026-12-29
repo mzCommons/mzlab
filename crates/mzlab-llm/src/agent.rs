@@ -434,6 +434,11 @@ fn result(s: &mut State, id: &str, ok: bool, content: Value, out: &mut Vec<Outpu
         return;
     }
     let call = s.waiting.take();
+    // «Apply» of a proposed plan is the yes of this request
+    let applied = matches!(content.get("applied"), Some(Value::Bool(true)));
+    if ok && applied && call.as_ref().is_some_and(|c| c.name == "flow_propose_plan") {
+        s.counters.agreed = true;
+    }
     let content = hidden(s, content);
     s.results.push(Part::ToolResult {
         id: id.to_string(),
@@ -468,7 +473,10 @@ fn confirm(s: &mut State, id: &str, yes: bool, out: &mut Vec<Output>) {
     );
     let tool = s.tools.iter().find(|t| t.name == c.name).cloned();
     match (yes, tool) {
-        (true, Some(t)) => run_call(s, c, &t, out),
+        (true, Some(t)) => {
+            s.counters.agreed = true;
+            run_call(s, c, &t, out)
+        }
         _ => reject(s, &c, "err.llm.tool.declined"),
     }
     advance(s, out);

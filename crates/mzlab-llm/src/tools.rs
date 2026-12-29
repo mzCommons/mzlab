@@ -256,26 +256,12 @@ fn set_param_schema(steps: &[&Step]) -> String {
     o.0
 }
 
-fn ui_schema(ui: &[UiTool]) -> String {
-    let mut o = Out::default();
-    o.raw("{\"oneOf\":[");
-    for (i, t) in ui.iter().enumerate() {
-        if i > 0 {
-            o.raw(",");
-        }
-        let props: Vec<(&str, String)> = t.args.iter().map(|(k, v)| (*k, v.to_string())).collect();
-        let req: Vec<&str> = t.args.iter().map(|(k, _)| *k).collect();
-        o.raw("{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"show\":{\"const\":");
-        o.str(t.name).raw("},\"args\":").raw(&object(&props, &req));
-        o.raw("},\"required\":[\"show\",\"args\"],\"description\":")
-            .str(t.description);
-        o.raw(",\"x-action\":").str(t.action).raw("}");
-    }
-    o.raw("]}");
-    o.0
-}
-
-fn tool(name: &'static str, class: Class, description: &'static str, input_schema: String) -> Tool {
+pub(crate) fn tool(
+    name: &'static str,
+    class: Class,
+    description: &'static str,
+    input_schema: String,
+) -> Tool {
     Tool {
         name,
         class,
@@ -424,7 +410,6 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         tool("flow_read_result", Read, "Summary of one output of a run, at most 50 rows.", read),
         tool("data_summary", Read, "Summary of the files open in the Data view.", none),
         tool("chart_make", Propose, "Propose a chart from data of the session.", chart),
-        tool("ui_show", Ui, "Show something in the interface; view-only actions.", ui_schema(ui)),
     ];
     // after data_summary, so the order of the older tools holds
     let at = all
@@ -432,6 +417,7 @@ pub fn catalog(steps: &[Step], ui: &[UiTool], executable: &dyn Fn(&str) -> bool)
         .position(|t| t.name == "data_summary")
         .map_or(all.len(), |i| i + 1);
     all.splice(at..at, crate::tools_assist::tools(steps));
+    all.extend(crate::tools_ui::tools(ui));
     all
 }
 

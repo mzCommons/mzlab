@@ -2,7 +2,7 @@
 // Prints {steps, set, refused}: tests/test_llm_set_param.py.
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert");
 const root = path.join(__dirname, ".."), ctx = vm.createContext({ console });
-for (const f of ["registry", "check", "plan", "inputs", "names", "fix", "ready", "llm-tools"]) vm.runInContext(fs.readFileSync(path.join(root, `flow/lazy/flow-${f}.js`), "utf8"), ctx);
+for (const f of ["registry", "check", "plan", "inputs", "names", "fix", "ready", "llm-ui", "llm-tools"]) vm.runInContext(fs.readFileSync(path.join(root, `flow/lazy/flow-${f}.js`), "utf8"), ctx);
 const F = ctx.FLOW, reg = F.registry(["steps-1", "steps-attributio-1", "steps-tabui-1", "steps-cli-1"].map(n => JSON.parse(fs.readFileSync(path.join(root, "docs/schemi", n + ".json"), "utf8"))));
 if (!F.validate) F.validate = (/** @type {any} */ plan, /** @type {any} */ r) => F.check(F.normalize(F.exportPlan(plan)), r, "native");
 

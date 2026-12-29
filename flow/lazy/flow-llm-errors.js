@@ -41,6 +41,11 @@
     "err.llm.show.chrom": () => "No chromatogram is open in Data: the spectrum has no place to appear.",
     "err.llm.show.rt": q => `The chromatogram goes from ${q.from} to ${q.to} min.`,
     "err.llm.show.row": q => `The table of ${q.table} has no row ${q.row}.`,
+    "err.llm.tool.declined": () => "You did not allow it: nothing was done.",
+    "err.llm.ui.unknown": q => `There is no command ${q.id}.`,
+    "err.llm.ui.off": q => `${q.id} does not work now: ${q.why}.`,
+    "err.llm.ui.panel": q => `There is no panel ${q.panel}.`,
+    "err.llm.ui.window": q => `A window is open (${q.window}): answer it or close it first.`,
     "err.llm.context.budget": () => "The data to send do not fit in the context limit.",
   };
   const prev = F.message;

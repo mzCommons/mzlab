@@ -13,7 +13,7 @@ G.FLOW = {
   ports: (/** @type {any} */ o) => o, instanceOf: (/** @type {any} */ p, /** @type {string} */ id) => p.steps.find((/** @type {any} */ i) => i.id === id), validate: () => [], exportText: () => "{}",
   runners: {}, webTableStep: () => null, featMeta: (/** @type {any} */ m) => m, samplesFor: () => ({ cs: null }), current: S,
 };
-for (const f of ["flow-llm-tools.js", "flow-llm-quality.js", "flow-llm-results.js", "flow-llm-show.js"]) { const p = path.join(root, "flow", "lazy", f); if (fs.existsSync(p)) require(p); }
+for (const f of ["flow-llm-tools.js", "flow-llm-quality.js", "flow-llm-results.js", "flow-llm-show.js", "flow-llm-ui.js"]) { const p = path.join(root, "flow", "lazy", f); if (fs.existsSync(p)) require(p); }
 const F = G.FLOW, ctx = /** @type {any} */ ({
   S, runs: { running: false, states: {} }, select() {}, propose: async () => true, edited() {}, context: async () => "{}", llmRef: async () => ({}), chart: async () => ({ ok: true, chart: { error: "no_view" } }), chartViews: async () => [], showChart() {},
   facts: async () => ({ inspection: '{"files":[]}', proposal: '{"proposals":[]}' }), askUser: async (/** @type {any} */ q) => ({ answers: { [q[0].id]: q[0].options[0] } }),

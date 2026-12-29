@@ -397,6 +397,7 @@
     "../../flow/lazy/flow-llm-quality.js",
     "../../flow/lazy/flow-llm-results.js",
     "../../flow/lazy/flow-llm-show.js",
+    "../../flow/lazy/flow-llm-ui.js",
     "../../flow/lazy/flow-llm-readers.js",
     "../../flow/lazy/flow-llm-errors.js",
     "../../flow/lazy/flow-llm-facts.js",
