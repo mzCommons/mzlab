@@ -1,14 +1,16 @@
 """How far the names and formulas of a Flow run can be trusted on real mixtures of standards of known composition, in DDA and in DIA (#8891).
 
-    python3 tools/bench/flow_mixtures.py STANDARDS.csv LIBRARY.msp OUT --dda FOLDER --run NAME=FOLDER... [--windows MZ,MZ] [--cli PATH]
+    python3 tools/bench/flow_mixtures.py STANDARDS.csv LIBRARY.msp OUT --dda FOLDER --run NAME=FOLDER... [--windows MZ,MZ] [--negative] [--cli PATH]
 
 STANDARDS.csv has `mix,name,formula,inchikey`. The files of FOLDER (`--dda`) hold one mixture each, called `PestMixN_...`, and blanks: they give the retention time
-of each standard, so no time of the authors is needed. `--run` adds series where the mixtures are together. The public series is MetaboLights MTBLS1108 (SCIEX
+of each standard, so no time of the authors is needed. A CSV with an `rt` column (minutes, from the authors) serves a series whose mixtures are not published, such
+as MetaboLights MTBLS14343 (Agilent 6546, both polarities, CC0): the time counts only when the ion is seen there, 5 times above the blanks; standards of one formula
+within 0.4 min are the isomers. `--negative` reads [M-H]- in place of [M+H]+. `--run` adds series where the mixtures are together. The public series is MetaboLights MTBLS1108 (SCIEX
 TripleTOF 6600, positive; its terms do not allow a copy here). OUT/report.json is `flow-mixtures/1`; each series runs with the preset as it is.
 - **time**: the highest apex of [M+H]+ in the file of its mixture, at least 10 times the median point and 5 times the blanks and the other mixtures. Standards of one
   formula in the series have no time of their own: they are counted apart (`isomers`), and the name is right when it is one of them. Another series can elute a little
   off: its own time is that of the highest apex of the ion within 0.4 min of the first.
-- **counted**: a standard with a time, seen in the series within 0.2 min, with an [M+H]+ MS2 in the library; in DDA also with an MS2 of its own (else `no_ms2`).
+- **counted**: a standard with a time, seen in the series within 0.2 min, with an MS2 of that ion in the library; in DDA also with an MS2 of its own (else `no_ms2`).
 - **names**: `top1`, `top5`, `wrong`, `no_name`, `no_row` as in `flow_names.py`; `both` = the same count on the standards counted in every series, `crowded` = those
   with another standard within 0.1 min in the same isolation window (`--windows`, m/z limits).
 - **absent**: the same run with a library that has none of the standards of STANDARDS.csv, so every name is false; `sure` = level 1 or 2, `isomer` = same formula.
@@ -47,22 +49,24 @@ def records(path: Path):
             yield text, {k.strip().lower(): v.strip() for k, _, v in (x.partition(":") for x in text.splitlines()) if v}
 
 
-def split_library(path: Path, standards: list[dict], without: Path) -> set[str]:
-    """Writes the library without the standards; answers the standards that have an [M+H]+ MS2 in it."""
+def split_library(path: Path, standards: list[dict], without: Path, adduct: str = "[M+H]+") -> set[str]:
+    """Writes the library without the standards; answers the standards that have an MS2 of `adduct` in it."""
     keys, formulas, seen = {skeleton(s["inchikey"]) for s in standards}, {s["formula"] for s in standards}, set()
     with without.open("w", encoding="utf-8") as f:
         for text, r in records(path):
             key = skeleton(r.get("inchikey"))
             if key in keys:
-                if r.get("precursor_type") == "[M+H]+" and r.get("spectrum_type", "MS2") == "MS2":
+                if r.get("precursor_type") == adduct and r.get("spectrum_type", "MS2") == "MS2":
                     seen.add(key)
             elif key or r.get("formula") not in formulas:
                 f.write(text.strip() + "\n\n")
     return seen
 
 
-def protonated(formula: str) -> float:
-    return sum(ALL[e] * int(n or 1) for e, n in re.findall(r"([A-Z][a-z]?)(\d*)", formula)) + MASS["H"] - ELECTRON
+def ion_mz(formula: str, negative: bool = False) -> float:
+    """m/z of [M+H]+, or of [M-H]-."""
+    proton = MASS["H"] - ELECTRON
+    return sum(ALL[e] * int(n or 1) for e, n in re.findall(r"([A-Z][a-z]?)(\d*)", formula)) + (-proton if negative else proton)
 
 
 def apex(f: dict, mz: float, rt: float | None = None, reach: float = RT):
@@ -75,6 +79,20 @@ def apex(f: dict, mz: float, rt: float | None = None, reach: float = RT):
     return (float(f["rt"][k]), float(y[k])) if y[k] >= OVER * f["median"] and hi - lo + 1 >= SCANS else None
 
 
+def given(standards: list[dict], files: dict[str, dict], negative: bool) -> list[dict]:
+    """The standards with the time of the authors, kept when the ion is seen there in a file and 5 times lower in every blank."""
+    blanks = [f for n, f in files.items() if n.startswith("Blank")]
+    out = []
+    for s in standards:
+        mz, rt = ion_mz(s["formula"], negative), float(s["rt"])
+        got = max((a for n, f in files.items() if not n.startswith("Blank") and (a := apex(f, mz, rt))), key=lambda a: a[1], default=None)
+        if got and any(height_at(f, mz, got[0], PPM) * OTHERS > got[1] for f in blanks):
+            got = None
+        twins = any(o["inchikey"][:14] != s["inchikey"][:14] and o["formula"] == s["formula"] and abs(float(o["rt"]) - rt) <= SHIFT for o in standards)
+        out.append({**s, "mz": mz, "rt": got and got[0], "isomers": twins})
+    return out
+
+
 def times(standards: list[dict], files: dict[str, dict]) -> list[dict]:
     """The standards of the mixtures of the series, each with `mz` and `rt` (None = none of its own)."""
     mine = {m[1]: f for n, f in files.items() if (m := MIX.search(n))}
@@ -82,7 +100,7 @@ def times(standards: list[dict], files: dict[str, dict]) -> list[dict]:
     many = Counter(s["formula"] for s in {skeleton(s["inchikey"]): s for s in here}.values())
     out = []
     for s in here:
-        mz = protonated(s["formula"])
+        mz = ion_mz(s["formula"])
         got = apex(mine[s["mix"]], mz) if many[s["formula"]] == 1 else None
         if got and any(height_at(f, mz, got[0], PPM) * OTHERS > got[1] for f in files.values() if f is not mine[s["mix"]]):
             got = None
@@ -99,10 +117,15 @@ def shifted(timed: list[dict], points: list[dict]) -> list[dict]:
     return out
 
 
-def precursors(folder: Path) -> list[tuple[float, float]]:
-    """(m/z, RT) of every MS2 of the centroid files."""
+def centroids(run: Path, folder: Path) -> list[Path]:
+    """The centroid files a run wrote; a series that is already centroid mzML has none and its own files are read."""
+    return sorted(run.glob("cen-*.mzML")) or sorted(folder.glob("*.mzML"))
+
+
+def precursors(files: list[Path]) -> list[tuple[float, float]]:
+    """(m/z, RT) of every MS2 of the files."""
     out = []
-    for p in sorted(folder.glob("cen-*.mzML")):
+    for p in files:
         for s in re.finditer(r"<spectrum .*?</spectrum>", p.read_text(encoding="utf-8"), re.S):
             m = re.search(r'MS:1000744"[^>]*value="([^"]+)"', s[0])
             t = re.search(r'MS:1000016"[^>]*value="([^"]+)"([^>]*)', s[0])
@@ -138,9 +161,9 @@ def row_of(s: dict, rows: list[dict], names: dict) -> dict | None:
     return min(near, key=lambda r: (r["id"] not in names, abs(r["rt"] - s["rt"])), default=None)
 
 
-def score(at: Path, absent: Path, timed: list[dict], points: list[dict], inside: set[str], others: list[dict], windows: list[float], dda: bool) -> dict:
+def score(at: Path, absent: Path, timed: list[dict], points: list[dict], inside: set[str], others: list[dict], windows: list[float], cen: list[Path] | None, adduct: str = "[M+H]+") -> dict:
     rows, hits, levels, ions = table_of(at)
-    names, ms2 = hits_by_row(hits), precursors(at) if dda else []
+    names, ms2, dda = hits_by_row(hits), precursors(cen) if cen else [], cen is not None
     counted, left, isomers = [], Counter(), {}
     for s in timed:
         if skeleton(s["inchikey"]) not in inside:
@@ -178,7 +201,7 @@ def score(at: Path, absent: Path, timed: list[dict], points: list[dict], inside:
     level = Counter(levels.get(r["id"]) for s, r in picked if each[s["name"]] == "top1")
     return {"left_out": dict(left), "names": count(each), "crowded": count({k: v for k, v in each.items() if k in crowded}), "levels_top1": dict(level),
             "isomers": {"formulas": len(groups), "right": sum(groups.values())}, "absent": {**false, "each": wrong}, "other": strange,
-            "formulas": {k: ranks(candidates(at / f"{k}.json"), picked) for k in ("fm1", "fm2") if (at / f"{k}.json").is_file()},
+            "formulas": {k: ranks(candidates(at / f"{k}.json", adduct), picked) for k in ("fm1", "fm2") if (at / f"{k}.json").is_file()},
             "rows": len(rows), "named_rows": len(names), "each": each}
 
 
@@ -189,6 +212,7 @@ def main(argv=None) -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--dda", type=Path, required=True)
     ap.add_argument("--run", action="append", default=[], dest="runs", metavar="NAME=FOLDER")
+    ap.add_argument("--negative", action="store_true")
     ap.add_argument("--windows", default="", help="upper m/z limits of the isolation windows, comma separated")
     ap.add_argument("--set", action="append", default=[], dest="sets", help="a value of the plan, for development only")
     ap.add_argument("--keep", action="store_true", help="only score again the runs already in OUT")
@@ -199,7 +223,8 @@ def main(argv=None) -> int:
     with a.standards.open(encoding="utf-8", newline="") as f:
         standards = list(csv.DictReader(f))
     bare = a.out / "absent.msp"
-    inside = split_library(a.library, standards, bare)
+    adduct = "[M-H]-" if a.negative else "[M+H]+"
+    inside = split_library(a.library, standards, bare, adduct)
     series, results, timed = [("dda", a.dda), *((n, Path(p)) for n, _, p in (r.partition("=") for r in a.runs))], {}, []
     for name, folder in series:
         at = {}
@@ -211,12 +236,13 @@ def main(argv=None) -> int:
             at[kind] = a.out / name / kind / doc["groups"][0]["group"]
         if not (a.no_formulas or a.keep and (at["with"] / "fm2.json").is_file()):
             with_formulas(a.out / name / "with", at["with"].name, folder, a.library, a.cli)
-        files = {p.stem.removeprefix("cen-"): read_points(p) for p in sorted(at["with"].glob("cen-*.mzML"))}
+        cen = centroids(at["with"], folder)
+        files = {p.stem.removeprefix("cen-"): read_points(p) for p in cen}
         if name == "dda":
-            timed = times(standards, files)
-        mixes, points = {s["mix"] for s in timed}, [f for n, f in files.items() if not n.startswith("Blank")]
-        results[name] = score(at["with"], at["absent"], timed if name == "dda" else shifted(timed, points), points, inside, [s for s in standards if s["mix"] not in mixes],
-                              [float(x) for x in a.windows.split(",") if x], name == "dda")
+            timed = given(standards, files, a.negative) if "rt" in standards[0] else times(standards, files)
+        mixes, points = {s.get("mix") for s in timed}, [f for n, f in files.items() if not n.startswith("Blank")]
+        results[name] = score(at["with"], at["absent"], timed if name == "dda" else shifted(timed, points), points, inside, [s for s in standards if s.get("mix") not in mixes],
+                              [float(x) for x in a.windows.split(",") if x], cen if name == "dda" else None, adduct)
     common = set.intersection(*(set(r["each"]) for r in results.values()))
     for r in results.values():
         r["both"] = count({k: v for k, v in r["each"].items() if k in common})
