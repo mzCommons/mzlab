@@ -64,18 +64,6 @@
     ],
     "seen": 1798508566
   },
-  "FLOW-8586": {
-    "branch": "codex/ims-parity-8586",
-    "checkout": "6f6e79db1d88468eb91e06a6a2ebc69c",
-    "created": 1798506234,
-    "expires": 1798520634,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_mobility_map.py"
-    ],
-    "seen": 1798506234
-  },
   "FLOW-POOL-SHARED": {
     "branch": "claude/tp-link-speed",
     "checkout": "8ae411928f374bd6b3cac79ce91988fc",
