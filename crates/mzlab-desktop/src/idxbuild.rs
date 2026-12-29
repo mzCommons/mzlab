@@ -214,6 +214,26 @@ impl IdxBuilder {
         hit
     }
 
+    /// `name` (every file with none) left the list: its builds, running or waiting for a thread, stop. They keep the flag they took, so a later
+    /// build of the name starts with a fresh one. Returns whether a build was running or waiting.
+    pub fn abandon(&self, name: Option<&str>) -> bool {
+        // the order of `cancel`: `active`, then `stops`
+        let active = self.active.lock().unwrap_or_else(|e| e.into_inner());
+        let mut stops = self.stops.lock().unwrap_or_else(|e| e.into_inner());
+        let names: Vec<String> = match name {
+            Some(n) => vec![n.to_string(), format!("{n}.cen"), format!("{n}.msn")],
+            None => stops.keys().cloned().collect(),
+        };
+        let mut hit = false;
+        for n in &names {
+            if let Some(f) = stops.remove(n) {
+                f.store(true, Ordering::Relaxed);
+                hit |= active.contains_key(n);
+            }
+        }
+        hit
+    }
+
     /// A new upload of `name` (`lr_put`) builds afresh.
     pub fn resume(&self, name: &str) {
         let mut g = self.stops.lock().unwrap_or_else(|e| e.into_inner());

@@ -486,15 +486,10 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
         preset: text("preset"),
         said: v.get("file_info").filter(|f| !f.is_null()).cloned(),
         lineage,
-        extra: v.get("extra").filter(|x| !x.is_null()).and_then(|x| {
-            let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);
-            Some((
-                t("port")?,
-                t("file")?,
-                t("sha256")?,
-                DataType::from_name(&t("type")?)?,
-            ))
-        }),
+        extra: match v.get("extra") {
+            None | Some(Value::Null) => None,
+            Some(output) => Some(read_output(output)?),
+        },
         // all or nothing: an entry with a damaged further output is not restored, so the step makes every output again
         more: v
             .get("more")
@@ -503,16 +498,18 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
                 _ => None,
             })?
             .iter()
-            .map(|x| {
-                let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);
-                Some((
-                    t("port")?,
-                    t("file")?,
-                    t("sha256")?,
-                    DataType::from_name(&t("type")?)?,
-                ))
-            })
+            .map(read_output)
             .collect::<Option<Vec<_>>>()?,
     };
     Some((text("key")?, e))
+}
+
+fn read_output(x: &Value) -> Option<(String, String, String, DataType)> {
+    let text = |key: &str| x.get(key)?.str().map(str::to_string);
+    Some((
+        text("port")?,
+        text("file")?,
+        text("sha256")?,
+        DataType::from_name(x.get("type")?.str()?)?,
+    ))
 }
