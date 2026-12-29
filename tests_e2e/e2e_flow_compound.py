@@ -97,7 +97,7 @@ try:
         step("a product preview keeps the drawing orientation and highlights through keyboard navigation", preview)
 
         def product():
-            table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
+            table.locator("td:first-child button").filter(has_text="TP 333").focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
