@@ -145,6 +145,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/load-speed",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798558037,
     "expires": 1798561637,
     "lease": 3600,
