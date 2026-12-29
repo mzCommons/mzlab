@@ -12,6 +12,9 @@ use mzlab_core::json::Out;
 
 use crate::convert_entries::{entries, Entry};
 pub(crate) use crate::convert_help::HELP;
+#[path = "convert_stop.rs"]
+mod stop;
+pub use stop::run_stoppable;
 #[path = "convert_delay.rs"]
 pub(crate) mod delay;
 use crate::convert_report::fail;
@@ -463,12 +466,15 @@ pub fn run(args: Vec<String>) -> Outcome {
             crate::convert_dry::outcome(&list, &left, &out, a.json),
         );
     }
+    if let Some(o) = stop::given_up() {
+        return o;
+    }
     let ended = Arc::new(Mutex::new(vec![None; list.len()]));
     let names = list.iter().map(Entry::shown).collect();
     let mut runner = FileRunner::located(&work, found, Vec::new(), None, a.fresh);
     // The jobs are reported through `with_done`, not as progress lines.
     runner.progress = None;
-    let runner = runner.with_done(Some(progress(names, ended.clone())));
+    let runner = stop::watched(runner.with_done(Some(progress(names, ended.clone()))));
     let text = plan_json(&plan);
     let (workers, note) = workers_for(mzlab_core::budget_auto::native_auto_mb(), a.workers);
     if let Some(n) = note.filter(|_| list.len() > workers) {

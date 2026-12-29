@@ -67,6 +67,7 @@ with sync_playwright() as pw:
     # what is known before the engine is asked
     for args, why, words in (
         ("{}, {}, {sites: null}", "parent", "The parent has no structure in this result"),
+        ("{}, {}, {sites: null, digits: 1}", "unit", "Not proposed at unit resolution"),     # a unit-resolution run has no sites/1: the parent is there, the reason is the resolution
         ("{proposal: {}}", "formula", "No formula for this signal"),
         ("{adduct: '[M+Na]+'}", "ion", "Not available for [M+Na]+"),
     ):

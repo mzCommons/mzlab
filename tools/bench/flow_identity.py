@@ -117,14 +117,14 @@ def failed(r: dict) -> list[str]:
 
 
 def one_spectrum_per_row(mgf: Path, links: list[dict], out: Path) -> None:
-    """The strongest MS2 of each row, among all the files: a table shows one spectrum per row, and the search of a formula costs seconds for each hundred."""
+    """The strongest MS2 of the ion of each row (`<row>@...` is another ion), among all the files: a table shows one spectrum per row, and the search of a formula costs seconds for each hundred."""
     rows = {f"{Path(k['file']).stem}.{n}": str(k["row"]) for k in links for n in k["scans"]}
     best: dict[str, tuple[float, str]] = {}
     for text in mgf.read_text(encoding="utf-8").split("BEGIN IONS\n")[1:]:
         head = dict(x.split("=", 1) for x in text.splitlines() if "=" in x)
         row = head.get("FEATURE_ID") or rows.get(head["TITLE"])
         total = sum(float(x.split()[1]) for x in text.splitlines() if x[:1].isdigit())
-        if row and total > best.get(row, (0.0, ""))[0]:
+        if row and "@" not in row and total > best.get(row, (0.0, ""))[0]:
             best[row] = (total, text if "FEATURE_ID" in head else f"FEATURE_ID={row}\n{text}")
     out.write_text("".join(f"BEGIN IONS\n{t.rstrip()}\n\n" for _, t in best.values()), encoding="utf-8")
 

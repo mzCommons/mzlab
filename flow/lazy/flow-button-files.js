@@ -27,7 +27,7 @@
 
   /** @param {any[]} files `{ name, acquisition, resolution, polarity }` @param {() => void} changed @param {any} conditions the field of the condition of a file (flow-button-conditions.js) */
   U.files = (files, changed, conditions) => {
-    const box = node("details"), title = node("summary"), rows = new Map(), kinds = new Map(), heads = /** @type {ReturnType<typeof heading>[]} */ ([]);
+    const box = node("details"), title = node("summary"), head = node("div"), list = node("div"), rows = new Map(), kinds = new Map(), heads = /** @type {ReturnType<typeof heading>[]} */ ([]);
     const on = (/** @type {any} */ f) => rows.get(f.name).input.checked;
     const draw = () => {
       const k = files.filter(on).length, n = files.length;
@@ -38,13 +38,17 @@
     const write = () => { const names = (/** @type {boolean} */ yes) => files.filter(f => on(f) === yes).map(f => f.name); U.ticks.set(names(true), names(false)); };
     const edit = () => { write(); draw(); changed(); };
     box.className = "flow-files";
-    box.append(title);
+    box.open = true;
+    head.className = "flow-files-head";
+    list.className = "flow-files-list";
+    box.append(title, head, list);
     const table = document.createElement("button");
     table.type = "button";
     table.className = "sec sm";
     table.textContent = I18N.t("files.samples.btn");
     table.onclick = () => document.getElementById("samptab")?.click();
-    box.append(table, conditions.box);
+    head.append(table);
+    list.before(conditions.box);
     for (const f of files) {
       const text = facts(f), row = node("div"), label = node("label"), input = document.createElement("input"), set = U.setting(f.name);
       input.type = "checkbox";
@@ -56,10 +60,15 @@
       rows.set(f.name, { row, input, set });
       kinds.set(text, [...kinds.get(text) || [], row]);
     }
+    let first = true;
     for (const [text, mine] of kinds) {
       const h = heading(text, mine.map((/** @type {HTMLElement} */ r) => r.querySelector("input")), edit);
       heads.push(h);
-      box.append(h.label, ...mine);
+      const top = node("div");
+      top.className = "flow-heads";
+      top.append(h.label, ...(first ? [node("span", I18N.t("flow.setup.role")), node("span", I18N.t("flow.setup.time"))] : []));
+      first = false;
+      list.append(top, ...mine);
     }
     box.oninput = e => e.stopPropagation();      // `edit` has already asked for the plan
     draw();
@@ -71,7 +80,7 @@
       return true;
     });
     return {
-      box, on,
+      box, head, on,
       /** Every file goes in. */
       reset() { for (const r of rows.values()) r.input.checked = true; write(); draw(); },
       /** The role and the time of each file in the plan; a file the engine leaves out has none. @param {any} doc flowbatch/1 @param {any[]} plans the groups of flowauto/1 */

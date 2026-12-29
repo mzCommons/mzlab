@@ -78,6 +78,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli table kinetics t.mzfeat --id 3"),
     r("table products", "transformation products table tp metabolites degradation list time of the maximum over the half life of the parent tmax ratio series median still rising kinship groups/1", &["tp.link", "tp.pillars", "quant.kinetics", "table kinetics"])
         .ex("mzlab-cli table products t.mzfeat --samples samples.json"),
+    r("table evidence", "evidence of one row in one record product table library match formula control time course in-source agree disagree shortlist which rows to look at first left out reason put back row-evidence/1", &["table products", "table row", "table.match"])
+        .ex("mzlab-cli table evidence t.mzfeat --shortlist --candidates hits.json"),
     r("table qc", "quality control of a feature table qc report carryover previous injection filled gaps pooled qc replicates cv injection order sample roles qc/2", &["table.drift", "peak qc", "quant carryover"])
         .ex("mzlab-cli table qc t.mzfeat --samples samples.json"),
     r("campaign decide", "banco bench 2b decision save feature_decisions.csv level identity justification who decided actor user auto agent assistant refused history decision-saved/1", &["table slots"]),
@@ -123,6 +125,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("ion glycan", "glycan oligosaccharide monosaccharide sugar composition candidates hexose sialic acid fucose oxonium marker ions permethylated wurcs", &["ion formula", "ms2 annotate"]),
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
     r("msn graph", "fragmentation tree fragment graph neutral loss infusion", &["msn rules", "ion match"]),
+    r("msn tree", "precursor acquisition paths scan counts infusion", &["spectrum list", "msn graph"]),
     r("search", "what is this number search box formula ion jump feature id name of the lists palette compatible", &["ion match", "ion mz", "ion pattern"])
         .ex("mzlab-cli search 18.0106 --set res=hr"),
     r("mol draw", "draw depict structure picture image figure svg png cdxml ket molfile smiles inchi 2d", &["structure.render", "tp.network", "mol export"])

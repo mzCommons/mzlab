@@ -27,7 +27,7 @@ BOOT = """async ([names]) => {
   window.SHA = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
   const u = n => new URL(n, location.href).href;
   window.POOL = createFeatPool({ workerUrl: u("feat-worker.js"), size: 2,
-    wasm: { feat: { jsUrl: u("feat/mzlab_feat_wasm.js"), wasmUrl: u("feat/mzlab_feat_wasm_bg.wasm") }, proofs: { jsUrl: u("proofs/mzlab_feat_wasm.js"), wasmUrl: u("proofs/mzlab_feat_wasm_bg.wasm") } } });
+    wasm: { feat: { jsUrl: u("hr/mzlab_feat_wasm.js"), wasmUrl: u("hr/mzlab_feat_wasm_bg.wasm") }, proofs: { jsUrl: u("hr/mzlab_feat_wasm.js"), wasmUrl: u("hr/mzlab_feat_wasm_bg.wasm") } } });
   window.CACHE = async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab").then(m => m.getDirectoryHandle("feat")).then(f => f.getDirectoryHandle("cache")).catch(() => null); const o = []; if (d) for await (const [n, h] of d.entries()) o.push([n, (await h.getFile()).size]); return o.sort(); };
 }"""
 RUN = """async ([names, recipe]) => {

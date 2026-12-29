@@ -40,6 +40,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["table", "card", "/no/t.mzfeat", "--id", "1"],
     &["table", "kinetics", "/no/t.mzfeat", "--id", "1"],
     &["table", "products", "/no/t.mzfeat"],
+    &["table", "evidence", "/no/t.mzfeat", "--rows", "1"],
     &["table", "tag", "/no/t.mzfeat", "--list"],
     &["table", "attrib", "/no/t.mzfeat"],
     &["table", "long", "/no/t.json", "--kind", "areas"],
@@ -176,6 +177,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["ion", "glycan", "600.2", "--spectrum", "/nonexistent/s.txt"],
     &["search", "commands", "x", "--items", "/no/c.json"],
     &["msn", "graph", "/nonexistent/g.json"],
+    &["msn", "tree", "/nonexistent/tree.mzML"],
     &["msn", "lib", "export", "/nonexistent/lib.json"],
     &["msn", "rules", "sum", "/nonexistent/lines.json"],
     &[
@@ -312,38 +314,9 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["search", "peptides", "/nonexistent/r", "--fasta", "/x"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];
-/// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
-const NO_FILE: &[&str] = &[
-    "sirius status",
-    "file fetch", // reads a public record, no file of the user
-    "licenses",
-    "report",
-    "spectrum link",
-    "ion elements",
-    "ion peptide",
-    "flow recipe",
-    "sample vars",
-    "sample group",
-    "sample table",
-    "llm tools",
-    "db normative build",
-    "ion pattern",
-    "ion mz",
-    "ion ccs",
-    "ion read",
-    "mol search",
-    "mol find",
-    "help-md",
-    "mcp",
-    "commands",
-    "schema",
-    "completions bash",
-    "completions zsh",
-    "completions fish",
-    "flow steps",
-    "flow defaults",
-    "file pair",
-];
+#[path = "contract_no_file.rs"]
+mod no_file;
+use no_file::NO_FILE;
 #[path = "contract_schema_tests.rs"]
 mod schema_keys;
 pub(crate) fn run(a: &[&str]) -> Outcome {

@@ -40,6 +40,8 @@ pub struct Query {
     pub wide: Option<Spec>,
     /// The scan isolated an isotope peak of its precursor: `spec` has the isotope peaks of each fragment joined (`isofold.rs`), this has them as measured.
     pub measured: Option<(Spec, Isotopes)>,
+    /// The m/z range the scan recorded, when it is known: a library peak outside it could not be seen, so it is left out of the comparison.
+    pub recorded: Option<(f64, f64)>,
 }
 
 impl Query {
@@ -60,6 +62,7 @@ impl Query {
             },
             wide: None,
             measured: None,
+            recorded: None,
         })
     }
 
@@ -125,6 +128,7 @@ impl Query {
             },
             wide: Some(Spec { mz, it, prec }),
             measured: None,
+            recorded: None,
         })
     }
 
@@ -141,6 +145,23 @@ impl Query {
         let w = self.wide.as_ref()?;
         let (mz, it) = clean(prec, &w.mz, &w.it, &CleanOpts::default());
         Some(Spec { mz, it, prec })
+    }
+
+    /// Leaves out of a library spectrum the peaks outside the range the scan recorded; false when all are inside.
+    fn cut(&self, s: &mut Spec) -> bool {
+        let Some((lo, hi)) = self.recorded else {
+            return false;
+        };
+        let to = s.mz.partition_point(|&m| m <= hi);
+        let from = s.mz.partition_point(|&m| m < lo).min(to);
+        let cut = to - from < s.mz.len();
+        if cut {
+            for v in [&mut s.mz, &mut s.it] {
+                v.truncate(to);
+                v.drain(..from);
+            }
+        }
+        cut
     }
 
     /// The peak of `spec` nearest to `mz`.
@@ -187,11 +208,13 @@ pub struct Hit {
     pub dprec: f64,
     pub pairs: Vec<(usize, usize)>,
     pub spec: Spec,
-    /// The scores of the spectrum as measured, when `Query::measured` has it.
+    /// The library spectrum with the peaks that `Query::recorded` left out of `spec`.
+    pub whole: Option<Spec>,
+    /// The scores of the spectrum as measured against the whole library spectrum, when either is not what the other scores compare.
     pub measured: Option<Measured>,
 }
 
-/// The scores a hit has without the joining of the isotope peaks. For an analogue `cosine` is the modified cosine and the others are not computed.
+/// The scores a hit has without the joining of the isotope peaks and with every library peak. For an analogue `cosine` is the modified cosine and the others are not computed.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Measured {
     pub entropy: Option<f64>,
@@ -222,6 +245,35 @@ impl Hit {
         let best = self.entropy.max(self.entropy_denoised).max(self.cosine);
         self.pairs.is_empty() || best < MIN_SCORE
     }
+}
+
+/// The spectrum, the pairs and the scores that only a listed hit needs.
+fn complete<S: Source>(
+    lib: &Library<S>,
+    q: &Query,
+    h: &mut Hit,
+    frag: FragTol,
+    scratch: &mut MatchScratch,
+) -> Result<()> {
+    h.spec = spec_of(lib, h.index, h.prec)?;
+    let whole = q.recorded.map(|_| h.spec.clone());
+    h.whole = whole.filter(|_| q.cut(&mut h.spec));
+    // a wide search has no precursor of its own: the losses are counted from the candidate's
+    let part = q.part(h.prec);
+    let spec = part.as_ref().unwrap_or(&q.spec);
+    h.pairs = pair_scores(spec, &h.spec, frag).pairs;
+    h.entropy_denoised = entropy_denoised(&spec.it, &h.spec.it, &h.pairs);
+    h.nl_shared = common_losses_with(spec, &h.spec, frag.at(spec.prec), scratch);
+    if q.measured.is_some() || h.whole.is_some() {
+        let own = q.measured.as_ref().map_or(spec, |m| &m.0);
+        h.measured = Some(Measured::of(own, h.whole.as_ref().unwrap_or(&h.spec), frag));
+    }
+    if part.is_some() {
+        h.pairs
+            .iter_mut()
+            .for_each(|p| p.0 = q.nearest(spec.mz[p.0]));
+    }
+    Ok(())
 }
 
 /// Every library spectrum with the query's polarity (or none known) and a precursor within the tolerance, best entropy first.
@@ -256,6 +308,7 @@ pub fn identity_with<S: Source>(
             let rec = lib.rec(i)?;
             lib.peaks_into(i, &mut s.mz, &mut s.it)?;
             s.prec = rec.prec;
+            q.cut(&mut s);
             let n = q.below(rec.prec);
             if q.wide.is_some() && part.as_ref().is_none_or(|p| p.0 != n) {
                 part = q.part(rec.prec).map(|p| (n, p));
@@ -284,6 +337,7 @@ pub fn identity_with<S: Source>(
                 },
                 pairs: Vec::new(),
                 spec: Spec::default(),
+                whole: None,
                 measured: None,
             });
             // amortised pruning keeps at most 2 * top candidates alive
@@ -297,19 +351,7 @@ pub fn identity_with<S: Source>(
     light.truncate(top);
     let mut scratch = MatchScratch::default();
     for h in light.iter_mut() {
-        h.spec = spec_of(lib, h.index, h.prec)?;
-        // a wide search has no precursor of its own: the losses are counted from the candidate's
-        let part = q.part(h.prec);
-        let spec = part.as_ref().unwrap_or(&q.spec);
-        h.pairs = pair_scores(spec, &h.spec, frag).pairs;
-        h.entropy_denoised = entropy_denoised(&spec.it, &h.spec.it, &h.pairs);
-        h.nl_shared = common_losses_with(spec, &h.spec, frag.at(spec.prec), &mut scratch);
-        h.measured = (q.measured.as_ref()).map(|(m, _)| Measured::of(m, &h.spec, frag));
-        if part.is_some() {
-            h.pairs
-                .iter_mut()
-                .for_each(|p| p.0 = q.nearest(spec.mz[p.0]));
-        }
+        complete(lib, q, h, frag, &mut scratch)?;
     }
     Ok(light)
 }

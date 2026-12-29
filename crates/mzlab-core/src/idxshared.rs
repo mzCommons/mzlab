@@ -62,6 +62,11 @@ impl All {
             narrow: self.narrow.clone(),
         }
     }
+
+    #[cfg(test)]
+    pub(crate) fn count(&self) -> usize {
+        self.sections.len()
+    }
 }
 
 fn bad() -> Error {
@@ -139,8 +144,9 @@ impl<R: ReadAt> Index<R> {
 
     /// Reads which sections share their peaks (`shared` of the meta), for an index just opened.
     pub(crate) fn find_shared(&mut self, meta: &Value, size: u64) -> Result<()> {
-        let mut start = MADE;
-        let mut found = Vec::new();
+        // the narrowed arrays (`find_narrow`, before this) stay: a shared section reads them from its table
+        self.shared.sections.clear();
+        self.shared.kept.clear();
         for (si, s) in meta
             .get("sections")
             .ok_or_else(bad)?
@@ -157,18 +163,25 @@ impl<R: ReadAt> Index<R> {
             if table.f4 != own.f4 || table.off[7] >= MADE || at.saturating_add(blocks * 8) > size {
                 return Err(bad());
             }
-            let mut counts = vec![0; blocks as usize * 8];
-            index_bytes(&mut self.r, at, &mut counts)?;
-            sum(&[n("crc32").unwrap_or(f64::NAN)], 0, 0, &counts)?;
-            let ids = (self.read_bytes(t, 2)?, self.read_bytes(si, 2)?);
-            let (table, own) = (&self.sections[t], &self.sections[si]);
-            let one = Shared::new(t, table, own, &counts, (&ids.0, &ids.1), start);
-            let one = one.ok_or_else(bad)?;
-            start = one.at[3];
-            self.sections[si].off[7..].copy_from_slice(&one.at[..3]);
-            found.push(Arc::new(one));
+            let crc = n("crc32").unwrap_or(f64::NAN);
+            self.share((si, t, at), crc)?;
         }
-        self.shared.sections = found;
+        Ok(())
+    }
+
+    /// Makes the section `si` take its peaks from the table of `t`; its counts are at `at`, with the sum `crc` (NaN: none). Sections in turn.
+    pub(crate) fn share(&mut self, (si, t, at): (usize, usize, u64), crc: f64) -> Result<()> {
+        let blocks = self.sections[t].n_peaks.div_ceil(BLOCK);
+        let mut counts = vec![0; blocks as usize * 8];
+        index_bytes(&mut self.r, at, &mut counts)?;
+        sum(&[crc], 0, 0, &counts)?;
+        let ids = (self.read_bytes(t, 2)?, self.read_bytes(si, 2)?);
+        let (table, own) = (&self.sections[t], &self.sections[si]);
+        let start = self.shared.sections.last().map_or(MADE, |s| s.at[3]);
+        let one = Shared::new(t, table, own, &counts, (&ids.0, &ids.1), start);
+        let one = one.ok_or_else(bad)?;
+        self.sections[si].off[7..].copy_from_slice(&one.at[..3]);
+        self.shared.sections.push(Arc::new(one));
         Ok(())
     }
 }

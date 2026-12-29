@@ -37,7 +37,11 @@ elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/(\d+)/assets\?per_page=100(&
 elif "DELETE" in a and (m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url)):
     s["assets"] = [x for x in s["assets"] if x["id"] != int(m[1])]; save()
 elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url):
-    sys.stdout.buffer.write((d / m[1]).read_bytes())
+    data = (d / m[1]).read_bytes()
+    if b"\x1b[" in data[:64] and "--allow-escape-sequences" not in a:  # as gh 2.108 does
+        print("the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway", file=sys.stderr); sys.exit(1)
+    if b"\x1b[" not in data[:64] and "--allow-escape-sequences" in a: print("unknown flag: --allow-escape-sequences", file=sys.stderr); sys.exit(1)
+    sys.stdout.buffer.write(data)
 elif m := re.fullmatch(r"https://uploads.github.com/repos/[^/]+/[^/]+/releases/(\d+)/assets\?name=(.+)", url):
     src = a[a.index("--input") + 1]; i = max([x["id"] for x in s["assets"]], default=0) + 1
     data = Path(src).read_bytes()
@@ -250,6 +254,16 @@ def test_a_full_release_opens_the_next_and_both_are_read(lib, tmp_path, monkeypa
     code, _, err = lib("add", str(tmp_path / "run0.raw"), *meta)
     state = json.loads((lib.store / "state.json").read_text())
     assert code == 0 and "already in the release" in err and len(state["assets"]) == 6 and len(state["releases"]) == 2
+
+
+def test_a_file_that_gh_takes_for_a_text_is_fetched(lib, tmp_path):
+    f = tmp_path / "source" / "run b.raw"
+    f.parent.mkdir()
+    f.write_bytes(b"head \x1b[1m and more" * 20)
+    code, _, err = lib("add", str(f), "--access", "public", "--vendor", "Waters", "--source", "invented", "--license", "none stated")
+    assert code == 0, err
+    code, out, err = lib("fetch", "run b.raw")
+    assert code == 0 and Path(out.strip()).read_bytes() == f.read_bytes(), err
 
 
 def test_a_linked_file_keeps_only_its_record_and_is_checked_when_fetched(lib, tmp_path):

@@ -1,27 +1,22 @@
 //! The other ions of each row for `table.match`: in "per family" mode a row stands for all the ions of a compound, and the one that names it (the reference) may not
 //! be the ion of the library record (an ammonia loss, a lost sugar). Each such ion with an MS2 of its own becomes a query of the row, `ACCESSION=<row>@<m/z>:<role>`
-//! (read back by `mzlab_lib::flowmatch::ion`). Isotope peaks and in-source fragments stay out: a library record at the mass of a fragment is another compound.
+//! (read back by `mzlab_lib::flowmatch::ion`).
 
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_feat::export::Ctx;
 use mzlab_feat::export_ms;
-use mzlab_feat::famrecord::role_name;
+use mzlab_feat::flow_ms2::row_ions;
 use mzlab_feat::ms2spec::{self, SpecOpts};
 use mzlab_feat::table::Aligned;
 use mzlab_feat::table::NO_FILE;
-use mzlab_feat::table::{ROLE_ADDUCT, ROLE_DIMER, ROLE_M, ROLE_UNDETERMINED};
 
 /// A table with one row per other ion: its m/z, with the cells and the times of the row it belongs to, and the tag of each.
 fn ion_table(t: &Aligned) -> (Aligned, Vec<String>) {
     let mut out = Aligned::with_capacity(t.n_files, 0);
     let mut tags = Vec::new();
     for r in 0..t.len() {
-        for m in t.members(r).skip(1) {
-            let role = t.member_role[m];
-            if !matches!(role, ROLE_M | ROLE_ADDUCT | ROLE_DIMER | ROLE_UNDETERMINED) {
-                continue;
-            }
+        for (m, tag) in row_ions(t, r) {
             let cells = t.cell(r, 0)..t.cell(r, 0) + t.n_files;
             let mut q = t.meta.get(r);
             q.charge = 0;
@@ -42,12 +37,7 @@ fn ion_table(t: &Aligned) -> (Aligned, Vec<String>) {
             out.width.extend_from_slice(&t.width[cells.clone()]);
             out.state.extend_from_slice(&t.state[cells]);
             out.meta.push(&q);
-            tags.push(format!(
-                "{}@{:.4}:{}",
-                t.id(r),
-                t.member_mz[m],
-                role_name(role)
-            ));
+            tags.push(tag);
         }
     }
     (out, tags)
