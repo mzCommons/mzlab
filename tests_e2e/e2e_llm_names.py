@@ -95,7 +95,7 @@ try:
             pg.wait_for_selector(TAB, timeout=60000); pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000); pg.evaluate("window.FLOW.whenLate")
             if demo:
                 pg.click("#flx-assistant-try"); pg.wait_for_selector("#llm-c-ok", timeout=60000)
-                pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
+                pg.check("#llm-c-adult"); pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
             else:
                 pg.wait_for_selector("#flx-assistant", timeout=30000); pg.click("#flx-assistant")
             wait_for_js(pg, "!!window.MZLAB_LLM_AGENT")

@@ -11,6 +11,7 @@
 - [Running mzLab from a USB stick](usb.md)
 - [What is validated](validation.md)
 - [Privacy](privacy.md)
+- [Terms of the free assistant](assistant-terms.md) (not switched on yet)
 - [What mzLab keeps in your browser](stored-data.md)
 - [Sharing a file mzLab cannot read](send-files.md)
 - [Trial for a QTRAP lab](trial.md)
