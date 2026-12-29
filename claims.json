@@ -14,6 +14,7 @@
   },
   "C-BASE-9569": {
     "branch": "codex/flow-cads-report-9067",
+    "checkout": "89efcc3506ac486dbe6f6c5dad2e42ac",
     "created": 1798565380,
     "expires": 1798579780,
     "lease": 14400,
