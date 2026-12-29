@@ -52,7 +52,10 @@ window.MENUSUB = {
       if (e.target === d && e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); open(true); const f = /** @type {HTMLElement | undefined} */ (rowsOf()[0]); if (f) f.focus(); }
       else if (e.target !== d) {                                  // inside the submenu: arrows move between its rows, Left or Esc go back to the entry
         const rs = /** @type {HTMLElement[]} */ (rowsOf()), i = rs.indexOf(/** @type {HTMLElement} */ (document.activeElement));
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); if (rs.length) rs[(i + (e.key === "ArrowDown" ? 1 : -1) + rs.length) % rs.length].focus(); }
+        if (e.key === "Home" || e.key === "End") {
+          e.preventDefault(); e.stopPropagation();
+          if (rs.length) rs[e.key === "Home" ? 0 : rs.length - 1].focus();
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); if (rs.length) rs[(i + (e.key === "ArrowDown" ? 1 : -1) + rs.length) % rs.length].focus(); }
         else if (e.key === "ArrowLeft" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); open(false); d.focus(); }
         else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (i >= 0) rs[i].dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey })); }
       }
