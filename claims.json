@@ -1,6 +1,7 @@
 {
   "SAMPLE-PHASE-9063": {
     "branch": "codex/sample-phase-9063",
+    "checkout": "530a88d6e7004ed69dbfcdd9e876f248",
     "created": 1798531610,
     "expires": 1798546010,
     "lease": 14400,
