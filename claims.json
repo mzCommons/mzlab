@@ -29,21 +29,6 @@
     ],
     "seen": 1798569181
   },
-  "LIP-ADDUCT-8894": {
-    "branch": "codex/class-adduct-8894",
-    "checkout": "61b52e457d0b4b84bf18ac05a1f1952d",
-    "created": 1798567524,
-    "expires": 1798581924,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/classes/evaluate.rs",
-      "crates/mzlab-feat/src/classes/mod.rs",
-      "crates/mzlab-feat/tests/classes_adduct.rs",
-      "docs/agenti/classes.md"
-    ],
-    "seen": 1798567524
-  },
   "MANUAL-FLOW-9410": {
     "branch": "codex/manual-flow-9410",
     "checkout": "4ef1ebcd24484a6898970f21bb468095",
