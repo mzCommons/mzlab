@@ -30,6 +30,7 @@
   },
   "SERIES-FREE-UNIT": {
     "branch": "claude/series-free-unit-179851113216464",
+    "checkout": "183485ed6ce7409ab0fbb507bc990561",
     "created": 1798511150,
     "expires": 1798532750,
     "lease": 21600,
