@@ -1,18 +1,4 @@
 {
-  "FLOW-DIGEST-SIZE-B": {
-    "branch": "codex/flow-table-digests-9064",
-    "checkout": "f93635530daa47cc83e08bc5dc8049b2",
-    "created": 1798567418,
-    "expires": 1798581818,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-ops/src/run/table/curve_checks.rs",
-      "crates/mzlab-ops/src/run/table/curve_recovery.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_fits.rs"
-    ],
-    "seen": 1798567418
-  },
   "LIP-ADDUCT-8894": {
     "branch": "codex/class-adduct-8894",
     "checkout": "61b52e457d0b4b84bf18ac05a1f1952d",
