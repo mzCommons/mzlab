@@ -168,7 +168,7 @@ def blank(v):
     if isinstance(v, list): return [blank(x) for x in v]
     return v
 def index_facts(v, profile=False):
-    """A record without the hash and the size of each index and what is computed from them: the index names the mzML it was read from (`cen-NAME.mzML` in the folder of the CLI, `NAME.mzML` in the page), and the
+    """A record without the hash and the size of each index and what is computed from them: the index names the mzML it was read from (of a profile file `cen-NAME.mzML` in the folder of the CLI, `NAME.mzML` in the page), and the
     links hold the hashes of the indexes. `digest` is the hash of the report itself. Of a `profile` file the CLI keeps the centroid mzML and the page its index only: another name, size and hash."""
     if isinstance(v, list): return [index_facts(x, profile) for x in v]
     if not isinstance(v, dict): return v

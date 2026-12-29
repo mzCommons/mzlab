@@ -157,7 +157,7 @@ impl Cache {
         {
             return None;
         }
-        let a: Artifact = r.keep(self.work.join(&e.file), e.ty).ok()?;
+        let a: Artifact = r.keep_again(job, &e.file, &e.sha256, e.ty).ok()?;
         if a.sha256 != e.sha256 {
             // the file is not the one the key was made for (changed by hand, or half written by a run that died): the step runs again
             crate::said::say(&format!(
