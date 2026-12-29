@@ -6,6 +6,8 @@ const ctx = vm.createContext({});
 for (const f of ["registry", "results", "views-attributio", "views-tabui", "views-tptab"]) vm.runInContext(fs.readFileSync(path.join(root, "flow/lazy/flow-" + f + ".js"), "utf8"), ctx);
 const F = ctx.FLOW;
 // the Tabui views: the product table words the status bytes, the conditions give a matrix per product, the reading of a row lists what it found
+const background = F.readTptab({ rows: [{ row: 1, status: 3, via: 129 }] }).rows[0];
+eq([background[4], background[6]], ["Not promoted: no local prominence", "rule"]);
 const tp = F.readTptab({ rows: [{ row: 3, id: 7, mz: 200.1, rt: 4.5, status: 0, kinship: 3, via: 9, n_det: 4, max_area: 1500.4, tmax: 30, in_t0: false, in_blank: true, blank_ratio: 0.25 }] });
 eq(tp.rows[0], ["3", "7", "200.1", "4.5", "Product", "Probable", "rule, MS2", "4", "1500", "30", "no", "yes (×0.25)"]);
 // a control whose files all end before the product did not see it: neither "yes" nor "no"

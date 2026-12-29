@@ -112,6 +112,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--tic", "tic"),
     ("--fasta", "proteins"),
     ("--glycans", "human, mammal or FILE"),
+    ("--library", "transitions"),
     ("--mzid", "mzIdentML"),
     ("--mztab", "mzTab"),
     ("--limit", "rows (50)"),

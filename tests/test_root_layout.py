@@ -33,7 +33,6 @@ ROOT_DIRS = {
     "crates": "Rust crates",
     "docs": "documentation",
     "flow": "public site path; moves with #6086",
-    "fuzz": "fuzz targets (cargo-fuzz looks here)",
     "mzlab": "web interface and Python reference modules",
     "tests": "pytest tests",
     "tests_e2e": "browser tests; moves to tests/e2e with #6085",
@@ -55,7 +54,7 @@ PLACEMENT = (
 )
 DIR_HINT = (
     "a Rust crate: crates/<kebab-case>/; a web or Python module: mzlab/<snake_case>/; a dataset: mzlab/data/<snake_case>/; "
-    "browser tests: tests_e2e/; fuzz targets: fuzz/; scripts: tools/; docs: docs/"
+    "browser tests: tests_e2e/; fuzz targets: tests/fuzz/; scripts: tools/; docs: docs/"
 )
 
 
