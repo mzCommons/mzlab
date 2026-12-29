@@ -1,6 +1,5 @@
 //! The text of `export.annotations@1`: one CSV with, for every feature, the candidates of every identification method of the plan side by side (standard, library, in silico, suspect, formula)
-//! with the level and the evidence `annot.level` decided. Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same bytes.
-//! It adds no identity and raises no level. A candidate joins its feature by id, the rule of `annot.level` (query id = feature id as text); a row that cannot be joined keeps an empty `feature_id`.
+//! with the level and the evidence `annot.level` decided. Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same bytes. It adds no identity and raises no level. A candidate joins its feature by id, the rule of `annot.level` (query id = feature id as text); a row that cannot be joined keeps an empty `feature_id`.
 
 use crate::aligned::Aligned;
 use crate::sortc;
@@ -12,6 +11,7 @@ use mzlab_core::json::{self, round, Value};
 pub type Named<'a> = (&'a str, &'a [u8]);
 
 const LEVELS: &str = include_str!("../data/livelli-1.json");
+const FORMULA: [&str; 2] = ["formula_ms1", "formula_ms2"]; // of a candidate alone, and ordered by its MS2
 const HEADER: [&str; 18] = [
     "feature_id",
     "mz",
@@ -88,6 +88,7 @@ struct Row {
     /// 1-based row of the table; 0 = not joined (the query id is in `source`).
     feature: usize,
     method: usize,
+    isomers: String,
     name: String,
     inchikey: String,
     formula: String,
@@ -161,6 +162,18 @@ fn level_rank(level: &str) -> Option<usize> {
         .position(|l| l.str() == Some(level))
 }
 
+// Keep the engine's RT-gated alternatives together, never as ranked hits.
+fn standard_isomers(row: &Value, standard: &Value) -> String {
+    let mut out = json::Out::default();
+    if row.get("level").and_then(Value::str) == Some("1")
+        && let Some(items) = standard.get("isomers")
+        && !items.arr().is_empty()
+    {
+        json::write_value(&mut out, items);
+    }
+    out.0
+}
+
 fn quote(s: &str, sep: char) -> String {
     let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([sep, '"', '\n', '\r']) {
@@ -213,6 +226,7 @@ fn read_annot(file: Option<Named>, n: usize, rows: &mut Vec<Row>) -> Result<Vec<
             rows.push(Row {
                 feature: k,
                 method: 0,
+                isomers: standard_isomers(r, s),
                 name: text(s, "name"),
                 inchikey,
                 adduct: text(s, "adduct"),
@@ -303,6 +317,7 @@ fn read_screen(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()> {
                 rows.push(Row {
                     feature: joined.unwrap_or(0),
                     method: 3,
+                    isomers: String::new(),
                     name: text(c, "name"),
                     inchikey: text(c, "inchikey"),
                     formula: text(h, "formula"),
@@ -340,8 +355,9 @@ fn read_formulas(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()> {
                     formula: text(c, "neutral"),
                     adduct: text(f, "ion"),
                     score: num(c, "score"),
-                    score_name: "formula_ms1".into(),
+                    score_name: FORMULA[usize::from(c.get("ms1_score").is_some())].into(),
                     delta_ppm: num(c, "error_ppm"),
+                    fragments: num(c, "n_explained"),
                     source: if joined.is_some() {
                         name.to_string()
                     } else {
@@ -413,6 +429,18 @@ fn cells_of(r: &Row, d: Option<&Decision>, rank: usize, table: &Aligned) -> [Str
     ]
 }
 
+fn ranked_indices(rows: &[Row]) -> Vec<usize> {
+    // stable sort: feature, method, then the score; rank counts inside (feature, method)
+    // sortc::by needs Copy data: sort the indices, then walk the rows in that order
+    let key = |r: &Row| (r.feature.wrapping_sub(1), r.method);
+    let mut order: Vec<usize> = (0..rows.len()).collect();
+    sortc::by(&mut order, |&a, &b| {
+        let (x, y) = (&rows[a], &rows[b]);
+        key(x).cmp(&key(y)).then_with(|| best_first(x, y))
+    });
+    order
+}
+
 /// `export.annotations`: the CSV of the inputs under `p`.
 pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     let min =
@@ -439,30 +467,23 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
             r.listed_in.clone_from(&d.listed);
         }
     }
-    // stable sort: feature, method, then the score; rank counts inside (feature, method)
-    // sortc::by needs Copy data: sort the indices, then walk the rows in that order
-    let key = |r: &Row| (r.feature.wrapping_sub(1), r.method);
-    let mut order: Vec<usize> = (0..rows.len()).collect();
-    sortc::by(&mut order, |&a, &b| {
-        let (x, y) = (&rows[a], &rows[b]);
-        key(x).cmp(&key(y)).then_with(|| best_first(x, y))
-    });
     let sep = p.separator;
     let mut csv = HEADER.join(&sep.to_string());
+    let has_isomers = rows.iter().any(|r| !r.isomers.is_empty());
+    if has_isomers {
+        csv.push(sep);
+        csv.push_str("standard_isomers");
+    }
     csv.push('\n');
     let (mut unjoined, mut last, mut rank) = (0, (usize::MAX, usize::MAX, ""), 0);
-    for &i in &order {
+    for i in ranked_indices(&rows) {
         let r = &rows[i];
         let d = (r.feature > 0)
             .then(|| decisions[r.feature - 1].as_ref())
             .flatten();
-        if r.feature > 0 {
-            if let Some(m) = min
-                && !d.and_then(|d| level_rank(&d.level)).is_some_and(|k| k <= m)
-            {
-                continue;
-            }
-        } else if min.is_some() {
+        if let Some(m) = min
+            && !d.and_then(|d| level_rank(&d.level)).is_some_and(|k| k <= m)
+        {
             continue;
         }
         let key = (
@@ -485,6 +506,10 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
         let cells = cells_of(r, d, rank, &table);
         let line: Vec<String> = cells.iter().map(|c| quote(c, sep)).collect();
         csv.push_str(&line.join(&sep.to_string()));
+        if has_isomers {
+            csv.push(sep);
+            csv.push_str(&quote(&r.isomers, sep));
+        }
         csv.push('\n');
     }
     Ok(Made { csv, unjoined })

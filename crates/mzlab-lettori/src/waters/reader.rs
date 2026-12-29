@@ -52,7 +52,8 @@ impl Reader for WatersReader {
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         use mzlab_core::conv::{IDENTITY, NOT_DECODED, OUT_OF_MODEL};
         &[
-            ("mobility calibration (mob_cal.csv) and quadrupole positions of SONAR", NOT_DECODED),
+            ("CCS calibration (mob_cal.csv)", OUT_OF_MODEL),
+            ("quadrupole positions of SONAR", NOT_DECODED),
             ("lock mass correction of the m/z", OUT_OF_MODEL),
             ("FUNC rows beyond Set Mass and Collision Energy, _HISTORY.INF, ramp parameters beyond _extern.inf, MALDI functions", NOT_DECODED),
             ("User Name, Submitter, Laboratory Name and computer paths", IDENTITY),
@@ -73,7 +74,8 @@ impl Reader for WatersReader {
             self.all_chromatograms(c)?;
         }
         let damaged = self.bad + self.unlisted;
-        Ok(super::counts::losses(&self.funs, c, n, damaged))
+        let cut = self.ext.cut || self.funs.iter().any(|f| f.side_lost);
+        Ok(super::counts::losses(&self.funs, c, n, damaged).with_settings_cut(cut))
     }
 
     fn samples(&self) -> &[Sample] {
@@ -165,6 +167,9 @@ impl Reader for WatersReader {
         if let Some(d) = &f.drift {
             let n = format!("{} bins of {:.4} ms", d.bins, d.step);
             out.push(field("ion mobility", n, None));
+            if let Some(c) = &d.cal {
+                out.push(field("CCS calibration", c.to_string(), None));
+            }
         }
         let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
@@ -446,7 +451,8 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     for i in 0..funs.len() {
         funs[i].livello = level_of(&funs, i, lone);
     }
-    warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
+    let header = has_header.then_some(&testata);
+    warnings.extend(super::counts::notes(&c.name, &funs, &ext, header));
     let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);

@@ -1,0 +1,213 @@
+use super::*;
+
+fn row(id: &'static str, phase: Phase, value: f64) -> Observation<'static> {
+    Observation {
+        id,
+        reactor: "A",
+        phase,
+        measured: Some(value),
+        basis: Basis::Concentration("mg/L"),
+        irradiation_min: (phase == Phase::Light).then_some(10.0),
+        adsorption_min: (phase == Phase::Adsorbed).then_some(30.0),
+        reconstructed: false,
+        reinjection: false,
+    }
+}
+
+#[test]
+fn independent_denominators_and_reactors() {
+    let initial = row("initial", Phase::Initial, 100.0);
+    let ads = row("ads", Phase::Adsorbed, 80.0);
+    let light = row("light", Phase::Light, 40.0);
+    let other = Observation {
+        reactor: "B",
+        id: "other",
+        ..light
+    };
+    let second = Observation {
+        reactor: "B",
+        id: "second",
+        ..initial
+    };
+    let repeat = Observation {
+        id: "repeat",
+        reinjection: true,
+        ..ads
+    };
+    let out = reports(&[light, second, repeat, other, ads, initial]);
+    assert_eq!(out[4].apparent_adsorption.as_ref().unwrap().percent, 20.0);
+    let change = out[0].light_removal.as_ref().unwrap();
+    assert_eq!(
+        (change.baseline, change.endpoint, change.percent),
+        ("ads", "light", 50.0)
+    );
+    assert_eq!(out[0].total_removal.as_ref().unwrap().percent, 60.0);
+    assert_eq!(out[2], Report::default());
+    assert!(out[3].light_removal.is_none());
+    assert_eq!(out[3].total_removal.as_ref().unwrap().baseline, "second");
+}
+
+#[test]
+fn no_guessed_or_incompatible_baseline() {
+    let ads = row("ads", Phase::Adsorbed, 80.0);
+    let light = row("light", Phase::Light, 0.0);
+    for bad in [
+        Observation {
+            reconstructed: true,
+            ..ads
+        },
+        Observation {
+            measured: None,
+            ..ads
+        },
+        Observation {
+            measured: Some(0.0),
+            ..ads
+        },
+        Observation {
+            basis: Basis::Concentration("g/L"),
+            ..ads
+        },
+        Observation {
+            phase: Phase::ParallelDark,
+            ..ads
+        },
+        Observation {
+            phase: Phase::Adsorption,
+            ..ads
+        },
+    ] {
+        assert_eq!(reports(&[bad, light])[1], Report::default());
+    }
+    assert_eq!(
+        reports(&[
+            ads,
+            light,
+            Observation {
+                id: "duplicate",
+                ..ads
+            }
+        ])[1],
+        Report::default()
+    );
+    assert_eq!(
+        reports(&[ads, light])[1]
+            .light_removal
+            .as_ref()
+            .unwrap()
+            .percent,
+        100.0
+    );
+}
+
+#[test]
+fn dark_only_signal_loss_is_relative() {
+    let mut rows = [
+        row("start", Phase::Initial, 100.0),
+        row("ads", Phase::Adsorbed, 80.0),
+        row("control", Phase::ParallelDark, 40.0),
+    ];
+    for r in &mut rows {
+        r.basis = Basis::RelativeSignal;
+    }
+    let out = reports(&rows);
+    assert_eq!(
+        out[1].apparent_adsorption.as_ref().unwrap().basis,
+        Basis::RelativeSignal
+    );
+    assert!(out
+        .iter()
+        .all(|r| r.light_removal.is_none() && r.total_removal.is_none()));
+}
+
+#[test]
+fn light_clock_uses_shared_zero_only_when_confirmed_and_needed() {
+    let end = row("end", Phase::Adsorbed, 80.0);
+    let shared = Observation {
+        irradiation_min: Some(0.0),
+        ..end
+    };
+    let light = row("late", Phase::Light, 40.0);
+    let zero = Observation {
+        id: "zero",
+        measured: Some(75.0),
+        irradiation_min: Some(0.0),
+        ..light
+    };
+    let earlier = Observation {
+        id: "early",
+        irradiation_min: Some(5.0),
+        ..light
+    };
+    let dark = row("parallel", Phase::ParallelDark, 65.0);
+    let other = Observation {
+        reactor: "B",
+        ..zero
+    };
+    let repeat = Observation {
+        reinjection: true,
+        ..light
+    };
+    assert!(irradiation_series(&[end, light], "A").is_none());
+    let points = irradiation_series(&[light, dark, other, repeat, shared, earlier], "A").unwrap();
+    assert_eq!(
+        points.iter().map(|p| (p.id, p.minutes)).collect::<Vec<_>>(),
+        [("end", 0.0), ("early", 5.0), ("late", 10.0)]
+    );
+    assert_eq!(shared.adsorption_min, Some(30.0));
+    let distinct = irradiation_series(&[light, shared, zero], "A").unwrap();
+    assert_eq!(distinct.len(), 2);
+    assert_eq!((distinct[0].id, distinct[0].concentration), ("zero", 75.0));
+}
+
+#[test]
+fn physical_series_requires_unambiguous_compatible_measurements() {
+    let light = row("late", Phase::Light, 40.0);
+    let zero = Observation {
+        id: "zero",
+        irradiation_min: Some(0.0),
+        ..light
+    };
+    let shared = Observation {
+        phase: Phase::Adsorbed,
+        id: "end",
+        ..zero
+    };
+    for bad in [
+        Observation {
+            measured: Some(0.0),
+            ..zero
+        },
+        Observation {
+            measured: None,
+            ..zero
+        },
+        Observation {
+            reconstructed: true,
+            ..zero
+        },
+        Observation {
+            basis: Basis::RelativeSignal,
+            ..zero
+        },
+        Observation {
+            basis: Basis::Concentration("g/L"),
+            ..zero
+        },
+    ] {
+        assert!(irradiation_series(&[shared, bad, light], "A").is_none());
+    }
+    assert!(irradiation_series(
+        &[
+            zero,
+            Observation {
+                id: "second",
+                ..zero
+            },
+            light
+        ],
+        "A"
+    )
+    .is_none());
+    assert!(irradiation_series(&[zero, light, light], "A").is_none());
+}

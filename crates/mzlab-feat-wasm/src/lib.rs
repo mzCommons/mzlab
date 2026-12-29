@@ -76,6 +76,7 @@ mod run_why;
 #[cfg(feature = "flow_tab")] pub mod run_compare;
 #[cfg(feature = "flow_tab")] pub mod run_kinclass;
 #[cfg(feature = "flow_tab")] pub mod run_pillars;
+#[cfg(feature = "flow_tab")] pub mod run_conditions;
 #[cfg(feature = "flow_tab")] pub mod run_trend;
 #[cfg(feature = "flow_tab")] pub mod run_scheme;
 #[cfg(feature = "flow_tab")] pub mod run_methods;

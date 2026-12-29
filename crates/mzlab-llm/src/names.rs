@@ -465,6 +465,7 @@ impl Names {
             | ("flow_add_step", "label")
             | ("flow_set_param", "value")
             | ("table_rows", "where")
+            | ("ui_run", "id")
             | ("ask_user", "questions") => self.show(x),
             _ => x.clone(),
         };

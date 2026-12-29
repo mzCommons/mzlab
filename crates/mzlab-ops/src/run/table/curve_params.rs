@@ -6,6 +6,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::states;
 use mzlab_core::json::Value;
 
+use super::curve_read::{Resp, Std};
 use super::quant::param;
 
 /// The resolved parameters.
@@ -22,6 +23,10 @@ pub(super) struct Settings {
     pub(super) exclude: Vec<(String, String, String)>,
     /// The value states a response may have to be used (`mzlab_core::flow::states`).
     pub(super) states: u8,
+    /// Each batch has the line of its own standards (`batches=separate`).
+    pub(super) by_batch: bool,
+    /// Spiked samples named in the parameters: (sample, added amount, matrix samples separated by `|`).
+    pub(super) spikes: Vec<(String, f64, String)>,
 }
 
 pub(super) fn bad_param(name: &'static str, value: &str) -> Error {
@@ -130,6 +135,11 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         "quadratic" => Model::Quadratic,
         m => return Err(bad_param("model", m)),
     };
+    let by_batch = match text("batches", "together").as_str() {
+        "together" => false,
+        "separate" => true,
+        b => return Err(bad_param("batches", b)),
+    };
     let w = text("weight", "1/x");
     let weight = Weight::parse(&w).ok_or_else(|| bad_param("weight", &w))?;
     let zero = match param(params, "zero").map(|v| (v.bool(), v.str().map(str::trim))) {
@@ -182,6 +192,8 @@ pub(super) fn settings(params: &[(String, Value)]) -> Result<Settings> {
         istd,
         exclude,
         states,
+        by_batch,
+        spikes: super::curve::recovery::spikes(params)?,
     })
 }
 
@@ -209,6 +221,24 @@ impl Settings {
     pub(super) fn exclusions_of(&self, a: &str) -> Vec<(String, String)> {
         let hits = self.exclude.iter().filter(|(ea, _, _)| ea == a);
         hits.map(|(_, s, why)| (s.clone(), why.clone())).collect()
+    }
+}
+
+/// Only the historical pipe syntax of `exclude` allowed padding. Exact sample names win.
+pub(super) fn trim_excluded(
+    params: &[(String, Value)],
+    set: &mut Settings,
+    resp: &[Resp],
+    stds: &[Std],
+) {
+    let piped = |(k, v): &(String, Value)| k == "exclude" && v.str().is_some_and(|s| !s.is_empty());
+    if !params.iter().any(piped) {
+        return;
+    }
+    for (_, sample, _) in &mut set.exclude {
+        if !resp.iter().any(|r| r.sample == *sample) && !stds.iter().any(|s| s.sample == *sample) {
+            *sample = sample.trim().to_owned();
+        }
     }
 }
 

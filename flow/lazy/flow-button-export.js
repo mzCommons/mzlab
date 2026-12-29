@@ -59,6 +59,7 @@
     const press = (/** @type {string} */ title) => button(title, () => save(as + "." + end, f.text));
     if (step === "export.annotations") return line(press(I18N.t("flow.export.names")), I18N.t("flow.export.names.why"));
     if (step === "tp.scheme") return line(press(I18N.t("flow.export.scheme")), I18N.t("flow.export.scheme.why"));
+    if (step === "table.conditions") return line(press(I18N.t("flow.export.conditions")), I18N.t("flow.export.conditions.why"));
     if (!step || step.startsWith("export.")) return line(press(I18N.t("flow.outputs.table", { name })), name === "CSV" ? I18N.t("flow.export.table.why") : I18N.t("flow.export.mztab.why"));
     return line(press(I18N.t("flow.outputs.step", { step: F.nameOf(step)[0], name })));
   }

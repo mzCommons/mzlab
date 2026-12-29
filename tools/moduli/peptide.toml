@@ -1,0 +1,8 @@
+uscita = "wasm-feat/peptide"
+pacchetto = "mzlab-peptide-wasm"
+chiavi = { peptide = 40 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 245760
+misura = 222984
+nota = "ion peptide: masses, isotopes and expected fragments of a peptide in ProForma; lazy, loaded when the Peptide window first asks (PRO-PEPTIDE-CORE). Joined to `search` it added 115 kB (589,803 -> 705,264 B) for everyone who types in the search box; alone, 222,984 B; cap = measurement x 1.10 rounded to 4 KiB"

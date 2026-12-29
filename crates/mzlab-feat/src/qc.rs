@@ -173,7 +173,11 @@ fn blank_peaks(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>
     let mut cols: Vec<usize> = (0..samples.len()).collect();
     crate::sortc::by(&mut cols, |&a, &b| samples[a].order.cmp(&samples[b].order));
     let blank: Vec<bool> = cols.iter().map(|&k| samples[k].kind == "blank").collect();
-    let pairs = mzlab_core::samples::carryover::pairs(&blank);
+    let mut pairs = mzlab_core::samples::carryover::pairs(&blank);
+    if !crate::samples::in_run_order(samples) {
+        // the order of the run is not known: no file is the one before
+        pairs.iter_mut().for_each(|p| (p.1, p.2) = (0, None));
+    }
     let mut sep = "";
     for i in 0..view.map_or(t.len(), |v| v.rows.len()) {
         let row = view.map_or(i, |v| v.rows[i] as usize);

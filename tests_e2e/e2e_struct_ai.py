@@ -32,7 +32,7 @@ for _ in range(2000):
     except OSError: pass
 AXE = axe_path()
 SERIES = {"files": ["s1.mzML", "s2.mzML"], "formula": "C6H6"}; RK = "95.05@5.40"
-SETTINGS = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-5", "level": "L0", "l2max": 5})
+SETTINGS = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-6", "level": "L0", "l2max": 5})
 CONSENT = json.dumps({"anthropic": {"classes": ["plan", "summary", "names"]}})
 # the panel in a host of its own: the session's two functions are the real molkit .wasm and the docs of the fixture
 MOUNT = """async ([req, series, rk]) => {

@@ -2,13 +2,16 @@
 
 use crate::run::{self};
 use crate::run_tp::{
-    generate_text, hypo_params, link_evidence, parent_formula, read_parent, LinkParent, LinkRun,
-    Series,
+    generate_polymer_text, generate_text, hypo_params, link_evidence, parent_formula, read_parent,
+    LinkParent, LinkRun, Series,
 };
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::Result;
 use mzlab_core::json::parse;
+use mzlab_core::pace::Pace;
 use mzlab_feat::tp::TpRoles;
+use mzlab_ops::run::feat::link_pace::{self, Part, Told};
+use std::cell::RefCell;
 
 /// A SMILES or a formula in the parent file, as `{"formula","smiles","rt"}`: the page asks the `molkit` .wasm for the structure of the SMILES before `tp_generate`.
 #[cfg(feature = "proofs")]
@@ -49,8 +52,17 @@ pub fn tp_generate(
             list.push(mzlab_feat::hypo::biot::read_list(text.as_bytes())?);
         }
         let p = read_parent(parent.as_bytes());
-        let formula = parent_formula(&p, structure)?;
         let set = parse(params.as_bytes())?;
+        if let Some(polymer) = &p.polymer {
+            let profile = Some(p.profile.as_str()).filter(|x| !x.is_empty());
+            return generate_polymer_text(
+                rules,
+                polymer,
+                profile,
+                &hypo_params(&|n| set.get(n).cloned()),
+            );
+        }
+        let formula = parent_formula(&p, structure)?;
         generate_text(
             rules,
             &formula,
@@ -129,6 +141,7 @@ impl LinkEvidence {
 /// `tp.link@2` up to the proofs, in the browser: the parent file text and the structure text of its SMILES, the `hypotheses/3` of `tp.generate`, the `.mzfeat` of
 /// the series (`table`), the `samples/1` `samples`, the recipe text of the run, the polarity and the lowest score of a product the plan sets (NaN = not set), the memory budget (MB; 0/NaN = the default),
 /// the stored peaks of each file (Uint8Arrays in the order of the indexes) and the `.mzidx` read as `index_read(k, offset, length)` with `index_sizes[k]` bytes.
+/// `progress(done, total)` (optional) follows the files read (`link_pace`).
 #[cfg(feature = "proofs")]
 #[wasm_bindgen::prelude::wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
@@ -146,6 +159,7 @@ pub fn tp_link_evidence(
     peaks: js_sys::Array,
     index_read: js_sys::Function,
     index_sizes: Vec<f64>,
+    progress: Option<js_sys::Function>,
 ) -> std::result::Result<LinkEvidence, wasm_bindgen::JsValue> {
     let run = || -> Result<LinkEvidence> {
         let file = read_parent(parent.as_bytes());
@@ -167,7 +181,21 @@ pub fn tp_link_evidence(
             files: peaks.clone(),
         };
         let mut row_src = crate::JsStored { files: peaks };
-        let mut open = |k: usize| crate::open_one(&index_read, k, index_sizes[k]);
+        let mut tell = crate::progress_js::calling(progress);
+        let pace = RefCell::new(Pace::new(&mut tell));
+        let said = |p: Part, k: usize| {
+            let done = link_pace::at(p, k, index_sizes.len());
+            pace.borrow_mut().at(done, link_pace::WHOLE);
+        };
+        let mut open = |k: usize| {
+            said(Part::Rows, k);
+            crate::open_one(&index_read, k, index_sizes[k])
+        };
+        let hypotheses_at = |k: usize| said(Part::Hypotheses, k);
+        let mut hyp_src = Told {
+            peaks: &mut hyp_src,
+            tell: &hypotheses_at,
+        };
         link_evidence(
             rules,
             &p,

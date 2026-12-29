@@ -202,6 +202,7 @@ fn best_spectra<R: ReadAt>(
                         files: 1,
                         charge,
                         from: vec![(k as u32, index.scans[g as usize].native.clone())],
+                        window: index.scans[g as usize].iso,
                     });
                 }
             }
@@ -227,6 +228,15 @@ fn agreed(said: impl Iterator<Item = u64>) -> u64 {
     }
 }
 
+/// The m/z range that every one of the windows holds; `None` when a scan states none or they share none.
+fn common(windows: &[Option<(f64, f64)>]) -> Option<(f64, f64)> {
+    let all: Option<Vec<(f64, f64)>> = windows.iter().copied().collect();
+    let w = all?
+        .into_iter()
+        .reduce(|a, b| (a.0.max(b.0), a.1.min(b.1)))?;
+    (w.0 < w.1).then_some(w)
+}
+
 fn has_peak(c: &Ctx, r: usize, k: usize) -> bool {
     c.area(r, k).is_some_and(|a| a > 0.0)
 }
@@ -243,6 +253,7 @@ fn consensus_spectra<R: ReadAt>(
     let mut per_row: Vec<Vec<(Vec<f64>, Vec<f64>)>> = vec![Vec::new(); rows.len()];
     let mut charges: Vec<Vec<u64>> = vec![Vec::new(); rows.len()];
     let mut from: Vec<Vec<(u32, String)>> = vec![Vec::new(); rows.len()];
+    let mut windows: Vec<Vec<Option<(f64, f64)>>> = vec![Vec::new(); rows.len()];
     for k in 0..t.n_files {
         let mine: Vec<usize> = (0..rows.len())
             .filter(|&i| {
@@ -276,6 +287,7 @@ fn consensus_spectra<R: ReadAt>(
                 per_row[i].push((mz, rel));
                 charges[i].push(declared(&index, &g));
                 let read = g.iter().filter(|x| peaks.contains_key(*x));
+                windows[i].extend(read.clone().map(|x| index.scans[*x as usize].iso));
                 from[i].extend(read.map(|x| (k as u32, index.scans[*x as usize].native.clone())));
             }
         }
@@ -283,8 +295,8 @@ fn consensus_spectra<R: ReadAt>(
     Ok(per_row
         .into_iter()
         .zip(charges)
-        .zip(from)
-        .map(|((files, charges), from)| {
+        .zip(from.into_iter().zip(windows))
+        .map(|((files, charges), (from, windows))| {
             let n = files.len() as u32;
             let (mz, rel) = match files.len() {
                 0 => return None,
@@ -305,6 +317,7 @@ fn consensus_spectra<R: ReadAt>(
                 files: n,
                 charge: agreed(charges.into_iter()),
                 from,
+                window: common(&windows),
             })
         })
         .collect())

@@ -49,30 +49,53 @@ pub(super) fn clear(data: &Path) {
 
 const BASE: &str = "web.base";
 
-/// A page folder is only good for the binary it was made for: a new install (an older app updated in place, or a reinstall) must show the page
-/// that came with it, not an older updated copy left in the data folder (that mix opened a blank window). `web.base` holds the hash of the
-/// embedded manifest the folder was last seen with; when it differs (or is missing) the folder is set aside and the page updates again online.
-pub(super) fn drop_if_other_binary(data: &Path, embedded: &[u8]) {
+/// A page folder made with another binary stays only when it is newer than the page of this one and complete with it (`ready::fits`): an older copy
+/// left in the data folder opened a blank window, and dropping a newer one made the app ask for the same update twice. `web.base` holds the hash of the
+/// embedded manifest the folder was last seen with and its time: a binary older than that one is a return to the previous version, which shows its own
+/// page. A folder that is set aside updates again online.
+pub(super) fn drop_if_other_binary(data: &Path, native: &str, embedded: &[u8]) {
     if embedded.is_empty() {
         return;
     }
     let now = sha256_hex(embedded);
-    if fs::read_to_string(data.join(BASE)).is_ok_and(|s| s == now) {
+    let mark = fs::read_to_string(data.join(BASE)).ok();
+    let mut seen = mark.as_deref().unwrap_or_default().split_whitespace();
+    if seen.next() == Some(now.as_str()) {
         return;
     }
+    let own = parse_manifest(embedded).ok();
+    let built = own.as_ref().and_then(|m| m.built).unwrap_or(0);
+    let back = seen
+        .next()
+        .and_then(|t| t.parse::<u64>().ok())
+        .is_some_and(|t| t > built);
     let web = data.join("web");
     // an update under trial (`trial.json`) was made by `apply` of this very binary: it only lacks the mark, which is written below
-    let own_trial = !data.join(BASE).exists() && data.join("trial.json").exists();
+    let own_trial = mark.is_none() && data.join("trial.json").exists();
+    if back {
+        ready::drop_ready(data);
+    }
+    let mut stays = own_trial;
     if web.is_dir() && !own_trial {
-        let bad = data.join("web.bad");
-        let _ = fs::remove_dir_all(&bad);
-        if fs::rename(&web, &bad).is_err() {
-            let _ = fs::remove_dir_all(&web);
+        if let Some(own) = own
+            .as_ref()
+            .filter(|own| !back && ready::fits(&web, native, own))
+        {
+            // new with this binary: tried again, and what comes back if it fails is the page of the binary, never one from before it
+            trial::keep_embedded(data, &own.version, &web);
+            stays = true;
+        } else {
+            let bad = data.join("web.bad");
+            let _ = fs::remove_dir_all(&bad);
+            if fs::rename(&web, &bad).is_err() {
+                let _ = fs::remove_dir_all(&web);
+            }
+            trial::forget(data);
+            clear(data);
         }
-        clear(data);
     }
     // a folder that could not be moved (locked on Windows) is tried again at the next start: the mark is written only when it is gone
-    if !web.exists() || own_trial {
-        let _ = fs::write(data.join(BASE), now);
+    if !web.exists() || stays {
+        let _ = fs::write(data.join(BASE), format!("{now} {built}"));
     }
 }

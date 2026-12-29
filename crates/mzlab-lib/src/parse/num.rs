@@ -1,6 +1,8 @@
 //! Numeric token parsing for library files (decimal commas and thousands grouping).
 //! Disambiguates `1,234` / `250,123` using file-wide evidence; when undecided, keeps decimal reading and counts it.
 
+use crate::spec::ScanRange;
+
 /// File-wide interpretation of an ambiguous single-comma token (`1,234`, `250,123`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) enum CommaMode {
@@ -367,4 +369,20 @@ pub(super) fn comma_peak_pair(
         }
     }
     Some((m, i))
+}
+
+/// `ISOLATION_WINDOW=LO HI` and `SCAN_WINDOW=LO HI`, the m/z ranges the scan isolated and recorded; the Flow writes them, always with a point.
+fn range(s: &str) -> Option<(f64, f64)> {
+    let (lo, hi) = s.trim().split_once(' ')?;
+    let (lo, hi) = (lo.parse::<f64>().ok()?, hi.trim().parse::<f64>().ok()?);
+    (lo > 0.0 && hi > lo && hi.is_finite()).then_some((lo, hi))
+}
+
+/// The ranges a query states of its scan; `None` when it states none.
+pub(super) fn scan_range(isolated: Option<&str>, recorded: Option<&str>) -> Option<ScanRange> {
+    let r = ScanRange {
+        isolated: isolated.and_then(range),
+        recorded: recorded.and_then(range),
+    };
+    (r != ScanRange::default()).then_some(r)
 }

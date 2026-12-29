@@ -64,18 +64,19 @@ try:
                     z = pg.evaluate(f"(() => {{ const p = {XP}, zi = e => +getComputedStyle(e).zIndex; return [...p.el.querySelectorAll('.ibh, .clh')].every(h => zi(p.tip) > zi(h)); }})()")      # same stacking context, so a higher z-index draws over
                     assert z, "a bar handle or the cursor dot is drawn over the hover box"
             step(f"{tag}: with an integration window the bar handles never draw over the box", window)
-            def bpc_mz():      # the base peak chromatogram also says the m/z of the point (withmz=1); the TIC never does
+            def bpc_mz():      # the bar of a base peak chromatogram says the m/z of the point (withmz=1); its hover box holds the time alone
                 B = "E.panels.find(p=>p.type==='chrom'&&p.kind==='bpc')"
+                pg.evaluate("E.files.filter(f => !f.gone)[1].vis = false")
                 pg.evaluate("addPanel('chrom',{tab:E.tab,k:E.cur,kind:'bpc'})"); wait_for_js(pg, f"!!({B}&&{B}._a&&{B}._a.sr&&{B}._a.sr.length&&{B}._a.sr[0].bpmz)", 30000)
-                pg.evaluate(f"{B}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)
+                pg.evaluate(f"setActive({B}); {B}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)
                 ready(pg)
                 for _ in range(20):      # a loaded machine can still move the panel after its position was read: measure and point again until the box shows
                     x, y = pg.evaluate(f"(() => {{ const p = {B}, a = p._a, q = p.cv.getBoundingClientRect(); return [q.left + a.X(8.3), q.top + M.t + (a.H - M.t - M.b) * 0.5]; }})()")
                     pg.mouse.move(x - 20, y); pg.mouse.move(x, y); frames(pg, 3)
-                    txt = pg.evaluate(f"{B}.tip.hidden ? ({B}.el.querySelector('.pbread') || {{}}).textContent || '' : {B}.tip.innerText")
-                    if txt.strip(): break
-                import re; assert re.search(r"m/z \d+\.\d{4}", txt), ("no base-peak m/z in the hover", txt)
-            if not touch: step(f"{tag}: the hover of a base peak chromatogram names the m/z of the point", bpc_mz)
+                    txt = pg.evaluate("document.querySelector('#pbar .pbread')?.textContent || ''"); box = pg.evaluate(f"{B}.tip.hidden ? '' : {B}.tip.innerText")
+                    if txt.strip() and box.strip(): break
+                import re; assert re.search(r"m/z \d+\.\d{4}", txt), ("no base-peak m/z in the bar", txt); assert re.fullmatch(r"\d+\.\d\d min", box.strip()), ("the box holds the time alone", box)
+            if not touch: step(f"{tag}: the bar of a base peak chromatogram names the m/z of the point, the box only the time", bpc_mz)
             r.b.close()
     r.close()
 except Exception as e:

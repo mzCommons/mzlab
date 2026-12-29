@@ -17,7 +17,10 @@
     response_not_positive: "flow.cal.why.notPositive", not_in_standards: "flow.cal.why.notInStandards", unit_differs: "flow.cal.why.unitDiffers", internal_standard: "flow.cal.why.istd",
     lowest_nonzero_standard: "flow.cal.why.lowest", no_degrees_of_freedom: "flow.cal.why.noDof", slope_not_positive: "flow.cal.why.slopeNotPositive",
     unmatched_peak: "flow.cal.why.unmatchedPeak", several_peaks: "flow.cal.why.severalPeaks", dilution: "flow.cal.why.dilution", missing_concentration: "flow.cal.why.missingConcentration",
-    ambiguous_root: "flow.cal.why.ambiguousRoot", unit_converted: "flow.cal.why.unitConverted" });
+    ambiguous_root: "flow.cal.why.ambiguousRoot", unit_converted: "flow.cal.why.unitConverted",
+    batches_together: "flow.cal.why.batchesTogether", no_batch: "flow.cal.why.noBatch",
+    highest_standard_low: "flow.cal.why.highestLow", blank_high: "flow.cal.why.blankHigh", ion_ratio_failed: "flow.cal.why.ionRatio",
+    no_recovery: "flow.cal.why.noRecovery", spike_outside_range: "flow.cal.why.spikeOutside" });
   const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
     sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
@@ -33,7 +36,7 @@
   F.readCurve = doc => {
     const log = /** @type {any[]} */ (doc.log || []);
     const panels = (doc.curves || []).map((/** @type {any} */ c) => {
-      const note = (/** @type {any} */ p) => { const l = log.find(l => l.analyte === c.analyte && l.sample === p.sample && l.reason === p.reason && l.note); return l ? l.note : ""; };
+      const note = (/** @type {any} */ p) => { const l = log.find(l => l.analyte === c.analyte && l.sample === p.sample && l.reason === p.reason && l.note && (c.batch == null || l.batch === c.batch)); return l ? l.note : ""; };
       const points = (c.points || []).map((/** @type {any} */ p) => ({ ...p, kind: p.used ? "used" : no(p.y) ? "absent" : "excluded", note: p.used ? "" : note(p) }));
       return { curve: c, points };
     });
@@ -139,7 +142,8 @@
 
   /** the caption of a curve @param {any} c @param {number} total */
   F.curveCaption = (c, total) => {
-    const who = c.istd ? T("flow.cal.withIstd", { analyte: c.analyte, istd: c.istd }) : c.analyte;
+    const name = c.batch ? `${c.analyte} (${c.batch})` : c.analyte;
+    const who = c.istd ? T("flow.cal.withIstd", { analyte: name, istd: c.istd }) : name;
     if (c.error) return T("flow.cal.notFitted", { who, why: T(c.error), n: c.n, total });
     const eq = no(c.c) || Number(c.c) === 0 ? T("flow.cal.eqLinear", { a: p4(c.a), b: p4(c.b) }) : T("flow.cal.eqQuad", { a: p4(c.a), b: p4(c.b), c: p4(c.c) });
     const r = Array.isArray(c.range) ? c.range : [];

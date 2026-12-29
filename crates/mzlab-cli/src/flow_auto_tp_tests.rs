@@ -24,10 +24,12 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         samples: 1,
         sample: String::new(),
         container: String::new(),
+        lock_mass: String::new(),
         functions: String::new(),
         role: String::new(),
         time_min: None,
         polarity_from: String::new(),
+        acquired: String::new(),
     }
 }
 
@@ -289,33 +291,6 @@ fn the_adduct_asked_reaches_the_steps_and_the_default_one_leaves_the_plan_as_it_
 }
 
 #[test]
-fn the_set_of_reactions_is_written_in_the_parent_file_and_only_then() {
-    let file = |profile: &str| parent_json(&Parent::Formula("C2H6O".into()), "", profile).unwrap();
-    assert_eq!(
-        file(""),
-        "{\"name\":\"\",\"formula\":\"C2H6O\",\"smiles\":\"\"}\n"
-    );
-    assert_eq!(
-        file("metabolism_I_II"),
-        "{\"name\":\"\",\"formula\":\"C2H6O\",\"smiles\":\"\",\"profile\":\"metabolism_I_II\"}\n"
-    );
-    // the plan names the file by its hash: a group with another set of reactions is another job
-    let chain = |profile: &str| {
-        let req = TpRequest {
-            profile: profile.into(),
-            ..ethanol()
-        };
-        let auto = run(&hr_series(), req);
-        plan_json(&auto.groups[0].plan)
-    };
-    assert_eq!(
-        chain(""),
-        plan_json(&run(&hr_series(), ethanol()).groups[0].plan)
-    );
-    assert_ne!(chain("metabolism_I_II"), chain(""));
-}
-
-#[test]
 fn the_dialog_and_the_flag_take_a_set_of_reactions() {
     use mzlab_core::flow::auto_input::tp_request;
     let doc = |extra: &str| format!("{{\"query\":\"ethanol\"{extra}}}");
@@ -423,7 +398,11 @@ fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_pro
     }
     the_csv_is_the_table_of_the_page(&work);
     the_filter_reads_the_table_of_the_products(&files, &dir.join("plans2"), &work);
+    sidecar::check_structure_sidecar(&dir);
 }
+
+#[path = "flow_sidecar_tests.rs"]
+mod sidecar;
 
 fn the_filter_reads_the_table_of_the_products(files: &Path, plans: &Path, work: &Path) {
     // with a row filter: the view and the CSV are made on the table with the products, not on the one before them
@@ -520,3 +499,6 @@ fn a_group_without_a_file_to_compare_with_says_so_before_the_run() {
 
 #[path = "flow_auto_course_tests.rs"]
 mod course;
+
+#[path = "flow_auto_profile_tests.rs"]
+mod profiles;

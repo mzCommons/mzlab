@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json estimate`. Every command also has `--j
 
 ## `estimate`
 
-Parameters from data.
+Parameters.
 
 ```
 mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]
@@ -18,10 +18,10 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--axis` | da\|ppm | da\|ppm |
-| `--polarity` | string | + or - |
+| `--axis` | da\|ppm | axis |
+| `--polarity` | string | polarity |
 | `--emit-set` | path | plan instances |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--samples` | path | samples/1 file |
 | `--band-width` | string | width of the m/z bands of the blank level (default 50) |

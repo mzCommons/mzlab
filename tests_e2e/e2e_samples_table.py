@@ -58,7 +58,11 @@ try:
             b = pg.locator("#flist [data-dl]").first; assert b.inner_text().strip() == "" and b.get_attribute("aria-label"), "icon only, with a name"
             b.click(); frames(pg, 2)
             assert pg.locator(".dlmenu button").all_inner_texts() == ["mzML", "mzML + Numpress", "mzPeak"], pg.locator(".dlmenu button").all_inner_texts()
+            for key, fmt in (("End", "mzpeak"), ("ArrowDown", "standard"), ("ArrowUp", "mzpeak"), ("Home", "standard")):
+                pg.keyboard.press(key)
+                assert pg.locator(".dlmenu :focus").get_attribute("data-dlfmt") == fmt, key
             pg.keyboard.press("Escape"); frames(pg, 2); assert pg.locator(".dlmenu").count() == 0
+            assert b.evaluate("el => el === document.activeElement")
             pg.click("#dlall"); frames(pg, 2); assert pg.locator(".dlmenu button").count() == 3
             pg.keyboard.press("Escape"); frames(pg, 2)
         step("the download icons open a menu with mzML, mzML + Numpress and mzPeak", menu)

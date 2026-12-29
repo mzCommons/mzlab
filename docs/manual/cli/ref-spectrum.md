@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json spectrum`. Every command also has `--j
 One spectrum.
 
 ```
-mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]
+mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFF]] [--deconvolve] [--format json|csv] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -24,15 +24,15 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--sum` | bool | sum |
-| `--fill-ms` | string | fill time, ms |
+| `--fill-ms` | string | time, ms |
 | `--minus` | path | blank file |
-| `--minus-sample` | string | blank sample |
+| `--minus-sample` | string | blank |
 | `--minus-rt` | string | blank RT, min |
-| `--bin` | string | nominal or 0.1 |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--bin` | string | bin |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--precursor` | string | m/z |
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
@@ -60,18 +60,18 @@ mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--a-rt` | string | A: min or A,B |
-| `--a-scan` | string | A: scan no |
+| `--a-scan` | string | a-scan |
 | `--b-rt` | string | B: min or A,B |
-| `--b-scan` | string | B: scan no |
-| `--a-precursor` | string | A: precursor |
-| `--b-precursor` | string | B: precursor |
+| `--b-scan` | string | b-scan |
+| `--a-precursor` | string | a-precursor |
+| `--b-precursor` | string | b-precursor |
 | `--a-mz-offset` | string | A: DA\|auto:MZ |
 | `--b-mz-offset` | string | B: DA\|auto:MZ |
 | `--set` | set | NAME=VALUE |
 | `--a-sample` | string | A: sample id |
 | `--b-sample` | string | B: sample id |
 | `--ms-level` | string | MS level (1) |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `spectrum-compare/1`.
 
@@ -81,10 +81,10 @@ See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `s
 
 ## `spectrum residual`
 
-MS2 minus a reference.
+MS2 minus reference.
 
 ```
-mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]
+mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set N=V]
 ```
 
 | Argument | Kind | Required |
@@ -95,18 +95,18 @@ mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt
 | Flag | Type | Meaning |
 |---|---|---|
 | `--a-rt` | string | A: min or A,B |
-| `--a-scan` | string | A: scan no |
+| `--a-scan` | string | a-scan |
 | `--b-rt` | string | B: min or A,B |
-| `--b-scan` | string | B: scan no |
-| `--a-precursor` | string | A: precursor |
-| `--b-precursor` | string | B: precursor |
+| `--b-scan` | string | b-scan |
+| `--a-precursor` | string | a-precursor |
+| `--b-precursor` | string | b-precursor |
 | `--set` | set | NAME=VALUE |
 | `--a-mz-offset` | string | A: DA\|auto:MZ |
 | `--b-mz-offset` | string | B: DA\|auto:MZ |
 | `--a-sample` | string | A: sample id |
 | `--b-sample` | string | B: sample id |
 | `--ms-level` | string | MS level (1) |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `residual/1`.
 
@@ -116,7 +116,7 @@ See also: [`spectrum compare`](#spectrum-compare), [`spectrum get`](#spectrum-ge
 
 ## `spectrum match`
 
-MS2 against libraries.
+MS2 library match.
 
 ```
 mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]
@@ -138,7 +138,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
 | `--contaminants` | path | the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered. `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level |
 | `--blank` | path | blank |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--spectrum` | path | peaks file |
 
 Output: JSON, schema `libmatch/1`.
@@ -167,7 +167,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--spectrum` | path | peaks file |
 | `--options` | bool | the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest |
 
@@ -177,10 +177,10 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `spectrum list`
 
-Scans of a file.
+Scan list.
 
 ```
-mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]
+mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -191,9 +191,12 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--form
 |---|---|---|
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
+| `--node` | string | full MSn path |
+| `--precursor-tol` | string | nom, Da or Nppm |
+| `--merge-energies` | bool | join the energies |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `scanlist/1`.
 
@@ -201,7 +204,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `spectrum injections`
 
-Injections of an FIA run.
+FIA injections.
 
 ```
 mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]
@@ -216,7 +219,7 @@ mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID]
 | `--ms-level` | string | MS level (1) |
 | `--precursor` | string | m/z |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `spectrum-injections/1`.
 
@@ -226,7 +229,7 @@ See also: [`spectrum ions`](#spectrum-ions), [`spectrum get`](#spectrum-get), `f
 
 ## `spectrum ions`
 
-Mean-spectrum ions.
+Mean ions.
 
 ```
 mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]
@@ -245,7 +248,7 @@ mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precur
 | `--min-rel` | string | lowest % |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--minus-rt` | string | blank RT, min |
 
 Output: JSON, schema `spectrum-ions/1`.
@@ -256,7 +259,7 @@ See also: [`spectrum get`](#spectrum-get), `ion match`, `features`.
 
 ## `spectrum header`
 
-One scan's header.
+Scan header.
 
 ```
 mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]
@@ -273,8 +276,8 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--resolutions` | bool | centroid resolutions |
-| `--out` | path | output file |
+| `--resolutions` | bool | resolutions |
+| `--out` | path | output |
 
 Output: JSON, schema `scaninfo/1`.
 
@@ -296,10 +299,10 @@ mzlab-cli spectrum dda-window FILE --from MIN --to MIN
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | start, min |
-| `--to` | number | end, min |
+| `--from` | number | start |
+| `--to` | number | end |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -307,7 +310,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `spectrum link`
 
-MS2 link by hand.
+Link MS2.
 
 ```
 mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
@@ -320,13 +323,13 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--row` | string | row id |
-| `--file` | string | file name |
+| `--file` | string | file |
 | `--precursor` | string | m/z |
 | `--unlink` | bool | unlink |
 | `--ce` | string | CE, eV |
 | `--rt` | string | min: A,B or A |
 | `--note` | string | note |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `ms2links/1`.
 

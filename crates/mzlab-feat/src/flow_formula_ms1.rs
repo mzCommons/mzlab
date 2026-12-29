@@ -4,6 +4,8 @@
 //! MS1 scans of each file (`[M+H]+` or `[M-H]-`); a written `ion` of the other polarity is kept and its rows carry `warn.flow.formula.ion`. The isotope pattern is
 //! compared at the resolving power the scan declares, which the row says (`r200`), else at the default of the formula search.
 
+pub mod classes;
+
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxcycle::join_run;
 use mzlab_core::idxread::Index;
@@ -262,6 +264,10 @@ fn row_text(
             }
             match identify(&m, &y, mz, &o) {
                 Ok(r) => {
+                    // Preserve the pre-limit count when the displayed list could imply uniqueness.
+                    if r.candidates.len() == 1 && r.n_candidates > 1 {
+                        out.raw(",\"n_candidates\":").int(r.n_candidates as i64);
+                    }
                     out.raw(",\"result\":").raw(&to_json(&r)).raw("}");
                 }
                 // a wrong parameter stops the step; a feature the search cannot treat is recorded

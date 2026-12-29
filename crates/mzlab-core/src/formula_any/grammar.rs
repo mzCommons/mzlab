@@ -15,7 +15,7 @@
 
 use crate::elements::{add, mass, Formula, ELECTRON};
 use crate::error::{Error, Result};
-use crate::formula_any::parse_formula_any;
+use crate::formula_any::{parse_formula_any, plain_counts};
 
 /// A free adduct: its text, the molecules `k` of M, the signed mass it adds (electrons included) and the signed charge.
 #[derive(Clone, Debug, PartialEq)]
@@ -219,7 +219,7 @@ pub fn bracketed(t: &str) -> Option<(String, i8)> {
 
 /// The m/z and polarity of an ion written as text with the new notations (a bracketed ion, or a formula with a free adduct): the CLI `ion mz` and `/api/formula`.
 pub fn ion_mz(text: &str) -> Option<Result<(f64, i8)>> {
-    let t: String = text
+    let t: String = plain_counts(text)
         .split_whitespace()
         .collect::<String>()
         .replace('−', "-");
@@ -238,7 +238,7 @@ pub fn ion_of(m: f64, z: i8) -> f64 {
 /// `/api/formula` for a text with the new notations when the old reading failed: the JSON of the neutral formula, then the ion row of the text
 /// (`adduct` = the free adduct or empty for a bracketed ion; `mz` as the other rows are written). `None` when the text has none of them.
 pub fn formula_mz_json(text: &str, offset: Option<f64>) -> Option<Result<String>> {
-    let t: String = text
+    let t: String = plain_counts(text)
         .split_whitespace()
         .collect::<String>()
         .replace('−', "-");

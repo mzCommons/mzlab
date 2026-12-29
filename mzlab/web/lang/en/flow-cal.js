@@ -101,5 +101,12 @@ I18N.add("en", {
 "flow.cal.why.dilution": "dilution factor",
 "flow.cal.why.missingConcentration": "standard without a concentration",
 "flow.cal.why.ambiguousRoot": "two concentrations match",
-"flow.cal.why.unitConverted": "unit converted to the line's"
+"flow.cal.why.unitConverted": "unit converted to the line's",
+"flow.cal.why.batchesTogether": "one line for the standards of several batches",
+"flow.cal.why.noBatch": "no batch in the sample table",
+"flow.cal.why.highestLow": "highest standard reads low on the line of the others",
+"flow.cal.why.blankHigh": "blank over 20% of the lowest standard",
+"flow.cal.why.ionRatio": "ion ratio outside ±40%",
+"flow.cal.why.noRecovery": "spike without a recovery",
+"flow.cal.why.spikeOutside": "spiked sample outside the range of the standards"
 });

@@ -27,7 +27,12 @@ pub mod brukerftms;
 pub mod brukeryep;
 #[cfg(any(feature = "element", feature = "tutte"))]
 pub mod element;
-#[cfg(any(feature = "jcamp", feature = "rare", feature = "tutte"))]
+#[cfg(any(
+    feature = "jcamp",
+    feature = "rare",
+    feature = "totalchrom",
+    feature = "tutte"
+))]
 pub mod exchange;
 #[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod fastflight;
@@ -91,6 +96,15 @@ pub mod spc;
 pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
+#[cfg(any(
+    feature = "aperti",
+    feature = "hdf5",
+    feature = "mzdb",
+    feature = "mzpeak",
+    feature = "mzxml",
+    feature = "tutte"
+))]
+mod term_today;
 mod textcopy;
 #[cfg(any(
     feature = "hdf5",
@@ -327,6 +341,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&brukerbaf::reader::ENTRY),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]
         Some(&brukerflex::reader::ENTRY),
+        #[cfg(any(feature = "brukerflex", feature = "tutte"))]
+        Some(&brukerflex::icr::ENTRY),
         #[cfg(any(feature = "uimf", feature = "tutte"))]
         Some(&uimf::reader::ENTRY),
         #[cfg(any(feature = "t2d", feature = "tutte"))]

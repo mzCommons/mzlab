@@ -12,7 +12,7 @@ mod exact_scan;
 mod nearest_scan;
 
 /// `a=1&b=x%20y` as a list of pairs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Query(pub Vec<(String, String)>);
 
 impl Query {
@@ -74,6 +74,8 @@ pub struct Routes<R: ReadAt> {
     pub idx: Index<R>,
     /// The last whole-file maps of the session grid (the grid, the cells), each with the tick of its last use (`next_tick`): a difference asks for the same map up to three times.
     pub(crate) maps: Vec<(String, std::sync::Arc<Vec<f32>>, u64)>,
+    /// The sparse cells of the Preview of Flow, for the resolution they were made at (`flowpreview.rs`).
+    pub(crate) preview: Option<(bool, std::sync::Arc<crate::flowpreview::Cells>)>,
     /// The spacing of the points of a profile level, worked out once (`Item._step`).
     pub(crate) steps: Vec<(u8, Option<f64>)>,
     /// The pyramid of map tiles of each level (`maptiles`), built on first use; `None` = the level has none.
@@ -100,6 +102,7 @@ impl<R: ReadAt> Routes<R> {
         Routes {
             idx,
             maps: Vec::new(),
+            preview: None,
             steps: Vec::new(),
             tiles: Vec::new(),
             cells: Default::default(),

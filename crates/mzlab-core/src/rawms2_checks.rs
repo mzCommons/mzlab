@@ -14,6 +14,7 @@ use crate::rawscan::ScanOut;
 use crate::routes::{Query, Routes};
 
 mod peaks;
+mod scan;
 
 /// Purity below which a scan is chimeric (the `PURITY_MIN` of `tp.link`), and the precursor window of the purity at high resolution (ppm).
 pub const PURITY_MIN: f64 = 0.8;
@@ -33,6 +34,8 @@ pub struct Checks {
     pub formulas: Vec<String>,
     /// `None`: the sign of the polarity read.
     pub z: Option<i32>,
+    /// The time (min) of the scan in question: which isotope it isolated, and a better scan (`scan.rs`).
+    pub at: Option<f64>,
 }
 
 impl Checks {
@@ -49,7 +52,11 @@ impl Checks {
                 _ => return Err(bad("z", v)),
             },
         };
-        Ok(Checks { formulas, z })
+        let at = q.num("at")?;
+        if at.is_some_and(|t| !t.is_finite()) {
+            return Err(bad("at", "NaN"));
+        }
+        Ok(Checks { formulas, z, at })
     }
 }
 
@@ -74,8 +81,9 @@ fn tolerance(ask: &Ask, analyzer: Option<String>) -> (TolUsed, bool) {
 /// The peaks (m/z, intensity) of one MS1 scan, by its position in the section.
 type Ms1Peaks = (usize, Vec<(f64, f64)>);
 
-/// One product-ion scan of the precursor: its time, window and the position of the MS1 scan read for it.
+/// One product-ion scan of the precursor: its number, time, window and the position of the MS1 scan read for it.
 struct Pick {
+    sid: i64,
     rt: f64,
     window: (f64, f64),
     assumed: bool,
@@ -119,6 +127,7 @@ impl<R: ReadAt> Routes<R> {
         let want = ask.checks.clone().unwrap_or(Checks {
             formulas: vec![],
             z: None,
+            at: None,
         });
         // read here and not in `Checks::of`, so that the parser of the question, which `raw_ms2_route` shares, does not link the formula reader
         if let Some(f) = want.formulas.iter().find(|f| ion_of(f, 1).is_none()) {
@@ -142,6 +151,10 @@ impl<R: ReadAt> Routes<R> {
             None => vec![],
         };
         let (ms1_pol, profile) = self.ms1_kinds(s1)?;
+        let isolated = match want.at {
+            Some(at) => Some(self.isolated(ask, at, (prec, half), (&ms1_rt, &ms1_pol))?),
+            None => None,
+        };
         let (picks, n_ms2) = self.ms2_picks(ask, (prec, half), (&ms1_rt, &ms1_pol))?;
         // the charge asked, else the one the file gives the precursor: the isotopes of a doubly charged ion are half a Da apart
         let sign = i32::from(self.pol.filter(|p| *p != 0).unwrap_or(1));
@@ -181,6 +194,7 @@ impl<R: ReadAt> Routes<R> {
                 ms1_rt: iso_pos.map(|j| round(ms1_rt[j], 4)),
                 formulas: &want.formulas,
                 fits: &fits,
+                isolated: &isolated,
             },
         ))
     }
@@ -228,6 +242,7 @@ impl<R: ReadAt> Routes<R> {
                     None => ((p - ASSUMED_HALF, p + ASSUMED_HALF), true),
                 };
                 picks.push(Pick {
+                    sid: ar.scan_ids[j],
                     rt: t,
                     window,
                     assumed,
@@ -393,6 +408,8 @@ struct Facts<'a> {
     ms1_rt: Option<f64>,
     formulas: &'a [String],
     fits: &'a [Option<(f64, usize)>],
+    /// Only when the question names a scan (`at`).
+    isolated: &'a Option<Option<scan::Isolated>>,
 }
 
 fn answer(prec: f64, tol: &TolUsed, f: &Facts) -> ScanOut {
@@ -449,7 +466,11 @@ fn answer(prec: f64, tol: &TolUsed, f: &Facts) -> ScanOut {
         r.opt(fit.map(|x| x.0)).raw(",\"n_missing\":");
         r.opt(fit.map(|x| x.1 as f64)).raw("}");
     }
-    r.raw("]}");
+    r.raw("]");
+    if let Some(s) = f.isolated {
+        scan::write(&mut r, s);
+    }
+    r.raw("}");
     ScanOut {
         members: m.0,
         summary: s.0,

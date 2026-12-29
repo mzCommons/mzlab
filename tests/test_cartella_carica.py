@@ -132,3 +132,10 @@ def test_a_folder_opens_by_path_whatever_the_order_of_the_disk():
       const runs=n=>[F('MSScan.bin','t/'+n+'.d/AcqData/'),F('MSPeak.bin','t/'+n+'.d/AcqData/')],raw=n=>F('_FUNC001.DAT','t/'+n+'.raw/');
       await c.load([F('s10.mzML','t/'),...runs('r10'),raw('w3'),F('a.mzML','t/z/'),F('s2.mzML','t/'),...runs('r9'),raw('w1'),F('a.mzML','t/b/'),F('s1.mzML','t/')],'t');return got})()"""
     assert run(code) == ["a.mzML", "s1.mzML", "s2.mzML", "s10.mzML", "a (z).mzML", "r9.d", "r10.d", "w1.raw", "w3.raw"]
+
+
+def test_converted_copies_of_a_folder_are_left_out_only_beside_their_originals():
+    code = """(()=>{const F=(n,d)=>c.setDir(new File([],n),d);
+      const l=[F('a.raw','x/'),F('a.mzML','x/mzML/'),F('b.wiff','x/'),F('b.mzML','x/'),F('c.mzML','x/mzML/'),F('a.mzML','other/'),F('s1.mzML.gz','y/mzml profile/'),F('e.mzXML','x/out/'),F('e.lcd','x/'),F('a_cent.mzML','x/mzML/')];
+      return [...c.copies(l,[{name:'s1.d',root:'y/raw/s1.d/'}])].map(f=>c.dir(f)+f.name)})()"""
+    assert run(code) == ["x/mzML/a.mzML", "x/b.mzML", "y/mzml profile/s1.mzML.gz", "x/out/e.mzXML"]

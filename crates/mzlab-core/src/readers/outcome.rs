@@ -152,12 +152,17 @@ impl Losses {
     /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
     /// is said as a damaged header is, and the cause is `BRUKER_RECALIBRATION` when no item is missing.
     pub fn with_lost_recalibration(self, lost: bool) -> Losses {
-        if !lost {
-            return self;
+        if lost {
+            self.with_other_mz(BRUKER_RECALIBRATION)
+        } else {
+            self
         }
+    }
+    /// The same read with every m/z of another calibration than the one of the run, for `cause` (`BRUKER_RECALIBRATION`, `AGILENT_MASS_CAL`).
+    pub fn with_other_mz(self, cause: &'static str) -> Losses {
         Losses {
             cause: if self.cause.is_empty() || self.cause == HEADER_DAMAGED {
-                BRUKER_RECALIBRATION
+                cause
             } else {
                 self.cause
             },
@@ -275,8 +280,8 @@ impl Losses {
         } else {
             String::new()
         };
-        let heads = if self.cause == BRUKER_RECALIBRATION {
-            ", m/z of the acquisition calibration".to_string()
+        let heads = if let Some(said) = self.other_mz() {
+            said.to_string()
         } else if self.headers > 0 {
             format!(", {}", self.headers_text(""))
         } else {
@@ -444,6 +449,8 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_DAMAGED,
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,
+        AGILENT_MASS_CAL,
+        super::shown::SETTINGS_CUT,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,
@@ -455,6 +462,9 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     .into_iter()
     .find(|k| *k == s)
 }
+
+/// Cause of an Agilent ion-mobility run whose `MSMassCal.bin` lost records: every frame is read, with the mean calibration of the ones left.
+pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
 
 /// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
 pub const NO_ROOM: &str = "warn.profile.noRoom";

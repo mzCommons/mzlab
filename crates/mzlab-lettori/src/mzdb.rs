@@ -4,6 +4,7 @@ use crate::bruker::sqlite_min::{Range, Sqlite, Val};
 use crate::exchange::run::{base, About, Layout, One, Points, Run, Scan};
 use crate::exchange::{broken, by_mz, named};
 use crate::markup::xml::{numbers_of, Document, Kind, Node};
+use crate::term_today::current_name;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
@@ -117,6 +118,9 @@ impl Blocks {
                         return Err(broken("a block shorter than its points"));
                     };
                     let (x, y) = way.points(points);
+                    if x.iter().any(|m| *m <= 0.0) {
+                        return Err(broken("points that were never written"));
+                    }
                     let all = out.entry(id).or_default();
                     all.0.extend(x);
                     all.1.extend(y);
@@ -321,6 +325,7 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     // a block starts with the number of its first spectrum
     let of: HashMap<i64, u8> = places.iter().map(|p| (p.id, p.level)).collect();
     let mut rows: BTreeMap<Key, Vec<Range>> = BTreeMap::new();
+    let mut stray = false;
     let gaps = db.starts(t.radice, (column, 4), |row, b| {
         if let Some((id, &level)) = u32_at(b, 0).and_then(|id| Some((id, of.get(&id)?))) {
             let ranges = rows.entry((level, id)).or_default();
@@ -328,13 +333,16 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
                 Some(r) if r.1.checked_add(1) == Some(row) => r.1 = row,
                 _ => ranges.push((row, row)),
             }
+        } else {
+            // the block of a spectrum the file does not list, or one that was never written
+            stray = true;
         }
         Ok(())
     })?;
     let about = about(&mut db)?;
     let lost = usize::from(db.take_skips() != (0, 0));
     let mut blocks = Blocks {
-        damaged: lost > 0 || !gaps.is_empty() || db.short(),
+        damaged: stray || lost > 0 || !gaps.is_empty() || db.short(),
         db,
         root: t.radice,
         data: column,
@@ -374,10 +382,12 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     .boxed())
 }
 
-/// The name of the first term of a fragment that is a model or a component, and its accession.
+/// The accession of the first term of a fragment that is a model or a component, and its name of today: the check of a conversion refuses an older one.
 fn first_term(n: Node) -> Option<(String, String)> {
     let p = n.below("cvParam").next()?;
-    Some((p.get("accession"), p.get("name")))
+    let (id, name) = (p.get("accession"), p.get("name"));
+    let name = current_name(&id, &name).to_string();
+    Some((id, name))
 }
 
 const SERIAL: &str = "MS:1000529";

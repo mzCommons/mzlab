@@ -4,11 +4,12 @@
 //! Level 1 comes only from a standards file of the user (`extra`), and suspect fragments of a `screen/1` give 3a; without them every output is unchanged.
 
 mod extra;
+mod identity;
 mod rivals;
 mod state;
 mod text;
 
-use mzlab_core::compound_name::name_key;
+pub(super) use identity::same;
 
 pub use extra::{Params, Std, Suspect};
 pub use rivals::Rival;
@@ -125,17 +126,6 @@ pub(super) fn key(c: &Cand) -> String {
         .filter(|c| c.is_alphanumeric())
         .collect();
     format!("n:{n}")
-}
-
-/// One compound: the same first InChIKey block, or the same name (`name_key`); libraries disagree on keys and spelling. JS twin: `same` of livelli.js.
-pub(super) fn same(a: &Cand, b: &Cand) -> bool {
-    let block = |c: &Cand| c.ik.chars().take(14).collect::<String>().to_uppercase();
-    let x = block(a);
-    if !x.is_empty() && x == block(b) {
-        return true;
-    }
-    let n = name_key(&a.name);
-    !n.is_empty() && n == name_key(&b.name)
 }
 
 /// Lead of the first hit over the first one of another compound (infinite when there is none).

@@ -1,6 +1,7 @@
 //! The optional formula filter of `tp.generate` (`formula_filter`, off by default): a candidate stays only if its formula is reachable from the parent in
 //! at most `filter_steps` rule steps (the same rules and groups as the generator) and its expected M+2/M is within `m2_tol` of the reference ratio, the
-//! parent's own from its formula or an observed value (`m2_ref`). Candidates without a formula and cleavage products of the structure skip the test they cannot
+//! parent's own from its formula or an observed value (`m2_ref`). Cl and Br are counted as in the parent for this test: a rule that takes one away moves the
+//! ratio by 0.3 or more, and that is the reaction, not a wrong formula. Candidates without a formula and cleavage products of the structure skip the test they cannot
 //! take; every count is written in the registry (`filter`), nothing is dropped silently.
 
 use std::collections::BTreeSet;
@@ -34,6 +35,18 @@ pub struct FilterLog {
 fn m2_of(c: &Counts) -> f64 {
     let v: Vec<(String, i64)> = c.iter().map(|(e, n)| (e.clone(), *n)).collect();
     isotope_ratios(&v).1
+}
+
+/// The expected M+2/M of `c` with the Cl and Br of `parent`: what is left of the difference is not a halogen lost or gained.
+fn m2_as_parent(c: &Counts, parent: &Counts) -> f64 {
+    let mut c = c.clone();
+    for e in ["Cl", "Br"] {
+        c.remove(e);
+        if let Some(n) = parent.get(e) {
+            c.insert(e.to_string(), *n);
+        }
+    }
+    m2_of(&c)
 }
 
 /// `raw` without the candidates the filter rejects, and the log. `parent` and `groups` are those of the generator.
@@ -86,7 +99,7 @@ pub fn apply(
             log.unreachable += 1;
             continue;
         }
-        if (m2_of(&c) - m2_ref).abs() > p.m2_tol {
+        if (m2_as_parent(&c, parent) - m2_ref).abs() > p.m2_tol {
             log.m2_off += 1;
             continue;
         }

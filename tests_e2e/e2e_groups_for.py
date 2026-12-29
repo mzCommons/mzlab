@@ -96,6 +96,16 @@ try:
             while "Acquisition mode" not in pg.evaluate("document.activeElement.textContent"): pg.keyboard.press("ArrowUp")
             pg.keyboard.press("Space"); wait_for_js(pg, "!E.ugBy && !E.files.some(f => f.ugrp)", 5000)
         step("the menu and the dialogs work with the keyboard only (arrows, Enter, Space, Esc), the focus returns to the button", keyboard)
+        def tab_order():
+            trigger = pg.locator("#sb-by")
+            for key in ("Tab", "Shift+Tab"):
+                trigger.press(key)
+                expected = pg.evaluate_handle("document.activeElement")
+                trigger.press("Enter"); wait_for_js(pg, f"{ITEM}.length > 3", 10000)
+                pg.keyboard.press(key)
+                assert pg.evaluate("el => document.activeElement === el && !document.querySelector('.gby-menu')", expected), key
+                expected.dispose()
+        step("Tab and Shift+Tab continue from the Group by button", tab_order)
         def axe():
             if not AXE: raise AssertionError("axe-core not available")
             for what in ("menu", "dialog"):
@@ -110,6 +120,20 @@ try:
             assert pg.evaluate(BOX) == box0, (box0, pg.evaluate(BOX))
             assert not pg.evaluate("window.MZLAB_LR_MISS || []"), pg.evaluate("window.MZLAB_LR_MISS")
         step("no layout shift, same boxes of the tools and the header, no engine miss", stable)
+        def sheet():
+            pg.set_viewport_size({"width": 640, "height": 400})
+            drawer(pg); open_menu(pg)
+            menu = pg.locator(".gby-menu")
+            assert menu.evaluate("""m => {
+                const r = m.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= innerHeight && r.width === 302 && getComputedStyle(m).borderRadius === '16px'
+                    && m.scrollWidth <= m.clientWidth && [...m.querySelectorAll('[role=menuitemradio]')].every(i => i.offsetHeight >= 39);
+            }""")
+            pg.keyboard.press("End")
+            assert pg.evaluate("document.activeElement.getBoundingClientRect().bottom <= innerHeight")
+            pg.keyboard.press("Escape")
+            assert pg.evaluate("document.activeElement.id === 'sb-by' && !document.querySelector('.gby-menu')")
+        step("Group by fits the short viewport and Escape keeps the Files sheet open", sheet)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

@@ -2,11 +2,12 @@
 several presets, a file order, an edit (`--set`) and a library. `FlowBatch` gives the bytes of `mzlab-cli flow batch --json`, before the start and after a run. Skipped without cargo, wasm-bindgen or node."""
 import hashlib
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import cli, run, wasm_leg, wasm_module
+from cargo_util import cli, cli_argv, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -61,6 +62,25 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, names, preset, sets, li
     got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout
     assert got == want
     assert want.startswith('{"schema":"flowauto/1"')
+
+
+def test_control_and_dose_names_match_across_site_cli_and_mcp(pkg, tmp_path):
+    # Same synthetic names as the desktop batch test. Core tests pin the inferred roles.
+    names = ["SolventBlank01.mzML", "C0__run.mzML", "40ppm_5min.mzML", "std_40ppm_10min.mzML"]
+    for minute, name in zip((0, 5, 10, 15), names):
+        shutil.copyfile(EX / f"FullScan-{minute}min.mzML", tmp_path / name)
+    paths = [str(tmp_path / n) for n in names]
+    want = cli("flow", "auto", "--json", "--dry-run", *paths).stdout
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"files": infos(tmp_path, paths), "preset": "auto", "steps": str(pkg / "steps.json")}), encoding="utf-8")
+    assert run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout == want
+    args = {"args": names, "flags": {"json": True, "dry-run": True}}
+    request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "flow_auto", "arguments": args}}
+    server = subprocess.run(cli_argv("mcp", "--share", "tables", "--root", str(tmp_path)), cwd=ROOT,
+                            input=json.dumps(request) + "\n", capture_output=True, encoding="utf-8", check=True)
+    result = json.loads(server.stdout)["result"]
+    assert result["_meta"]["mzlab"]["exit_code"] == 0
+    assert result["content"][0]["text"] == want.removesuffix("\n")
 
 
 ROLES = {"FullScan-0min.mzML": "sample", "FullScan-5min.mzML": "blank", "FullScan-10min.mzML": "QC"}
@@ -217,8 +237,9 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, tmp_path, quer
         assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)
 
 
-def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, tmp_path):
-    query, profile = "C10H12N2O2", "metabolism_I_II"
+@pytest.mark.parametrize("profile", ["metabolism_I_II", "photocatalysis+nitrate_photolysis+chlorination"])
+def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, tmp_path, profile):
+    query = "C10H12N2O2"
     want = cli_batch(FULL, "--dry-run", "--tp", query, "--tp-profile", profile)
     job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": [], "adduct": "", "max": 0, "confirmed": False, "profile": profile}}
 

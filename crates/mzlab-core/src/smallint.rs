@@ -15,9 +15,15 @@ const DECADES: [f64; 11] = [
 /// The highest magnitude of `y` (0 without a finite value).
 #[inline(never)]
 fn top(y: &[f64]) -> f64 {
-    y.iter()
-        .filter(|v| v.is_finite())
-        .fold(0.0, |m, v| v.abs().max(m))
+    let mut m = 0.0f64;
+    for v in y {
+        // NaN and infinity compare false: they never count
+        let a = v.abs();
+        if a < f64::INFINITY && a > m {
+            m = a;
+        }
+    }
+    m
 }
 
 /// Decimals that keep the highest point of `y` to `figures`: 1 from 100 up.

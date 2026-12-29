@@ -7,20 +7,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
-use mzlab_core::jsonb::{num, opt, text, Obj};
-use mzlab_core::kinetics::fit_decay;
+use mzlab_core::pace::Pace;
 use mzlab_core::stats::wspearman;
 use mzlab_core::tracestat::percentile;
 use mzlab_feat::samples::samples_of;
 
+use super::kinetics_fits::{fit_json, Known};
 use super::kinetics_formation::{formation_json, needed};
 use super::kinetics_read::{parse_areas, parse_uv, settings, stem, Area, Set, Uv};
 use super::kinetics_write::{document, uv_json};
 
-/// Fewest distinct times a decay is fitted on; the engine calls a fit reliable from five points.
-const MIN_TIMES: usize = 3;
-/// Spearman rho of a flat-fitted series from which it is called rising (a formation, not a decay).
-const RISING: f64 = 0.8;
 /// |Spearman rho| of the UV area against time from which the reference looks like it reacts, not like an injection check.
 const UV_TREND: f64 = 0.8;
 
@@ -38,6 +34,7 @@ pub(super) struct File {
 }
 
 /// An automatic choice, written in the log.
+#[derive(Clone)]
 pub(super) struct Choice(
     pub(super) String,
     pub(super) String,
@@ -223,102 +220,6 @@ fn points(files: &[File], areas: &[Area], ids: &[String], series: &[String], set
     out
 }
 
-/// The used points of one ion and series as `(times, values)`, the sorted distinct times and the head of the fit object.
-pub(super) struct Data {
-    pub(super) head: Obj,
-    pub(super) t: Vec<f64>,
-    pub(super) y: Vec<f64>,
-    pub(super) times: Vec<f64>,
-}
-
-/// `1 - sse / sst` of the values `y`, `null` when they do not vary.
-pub(super) fn r2_of(y: &[f64], sse: f64) -> Value {
-    let mean = y.iter().sum::<f64>() / y.len() as f64;
-    let sst: f64 = y.iter().map(|v| (v - mean) * (v - mean)).sum();
-    opt((sst > 0.0).then(|| 1.0 - sse / sst))
-}
-
-/// Why nothing is fitted (too few times or no signal), `None` when a fit can run.
-pub(super) fn unfit(times: &[f64], y: &[f64]) -> Option<&'static str> {
-    if times.len() < MIN_TIMES {
-        Some("too_few_times")
-    } else if y.iter().all(|v| *v <= 0.0) {
-        Some("no_signal")
-    } else {
-        None
-    }
-}
-
-pub(super) fn data_of(id: &str, sr: &str, pts: &[&Pt], files: &[File]) -> Data {
-    let used: Vec<&&Pt> = pts.iter().filter(|p| p.y.is_some()).collect();
-    let (t, y): (Vec<f64>, Vec<f64>) = used
-        .iter()
-        .map(|p| (files[p.file].time.unwrap_or(0.0), p.y.unwrap_or(0.0)))
-        .unzip();
-    let mut times = t.clone();
-    times.sort_by(f64::total_cmp);
-    times.dedup();
-    let forced = used.iter().filter(|p| p.state == "forced").count();
-    let missing = pts
-        .iter()
-        .filter(|p| p.area.is_none() && p.out != Some("no_uv_peak"))
-        .count();
-    let head = Obj::new()
-        .put("id", text(id))
-        .put("series", text(sr))
-        .i("n", used.len() as i64)
-        .i("n_forced", forced as i64)
-        .i("n_missing", missing as i64);
-    Data { head, t, y, times }
-}
-
-fn fit_json(
-    id: &str,
-    sr: &str,
-    pts: &[&Pt],
-    files: &[File],
-    set: &Set,
-) -> (Value, Vec<&'static str>) {
-    let Data { head, t, y, times } = data_of(id, sr, pts, files);
-    if let Some(why) = unfit(&times, &y) {
-        return (head.put("error", text(why)).done(), vec!["notFitted"]);
-    }
-    let f = fit_decay(&t, &y, set.boot, set.seed);
-    let get = |k: &str| f.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
-    let (k, sse) = (get("k"), get("sse"));
-    let rho = wspearman(&t, &y, None);
-    let note = if k > 0.0 {
-        ""
-    } else if rho >= RISING {
-        "rising"
-    } else {
-        "k_zero"
-    };
-    let reliable = f.get("reliable").and_then(Value::bool).unwrap_or(false);
-    let o = head
-        .put("times", Value::Arr(times.iter().map(|v| num(*v)).collect()))
-        .n("A", get("A"))
-        .n("k", k)
-        .put("k_ci", f.get("k_ci").cloned().unwrap_or(Value::Null))
-        .n("half_life", get("half_life"))
-        .n("sse", sse)
-        .put("r2", r2_of(&y, sse))
-        .n("spearman_time", rho)
-        .b("reliable", reliable)
-        .put("note", text(note));
-    let zero = f.get("t_zero").and_then(Value::f64);
-    let o = match zero {
-        Some(z) => o.n("t_zero", z).done(),
-        None => o.done(),
-    };
-    let flags = [
-        (k <= 0.0, "noDecay"),
-        (!reliable, "fewPoints"),
-        (zero.is_some(), "lateStart"),
-    ];
-    (o, flags.iter().filter(|c| c.0).map(|c| c.1).collect())
-}
-
 /// The series with at least one used sample file, in the order of the samples.
 fn series_of(files: &[File]) -> Vec<String> {
     let mut series: Vec<String> = Vec::new();
@@ -355,6 +256,35 @@ pub fn kinetics_text(
     samples: &[u8],
     uv: &[u8],
 ) -> Result<(String, Vec<String>)> {
+    kinetics_text_told(params, areas, samples, uv, &mut |_, _| {})
+}
+
+/// `kinetics_text` that calls `tell(done, total)` as the ions are fitted, at most once per 1 %; the same text.
+pub fn kinetics_text_told(
+    params: &[(String, Value)],
+    areas: &[u8],
+    samples: &[u8],
+    uv: &[u8],
+    tell: &mut dyn FnMut(usize, usize),
+) -> Result<(String, Vec<String>)> {
+    let job = prepare(params, areas, samples, uv)?;
+    Ok(job.write(Known::default(), tell))
+}
+
+/// The step up to its fits: everything read, joined and scaled (`kinetics_fits.rs`); `finish` writes the text.
+pub struct Job {
+    pub(super) set: Set,
+    pub(super) files: Vec<File>,
+    pub(super) series: Vec<String>,
+    pub(super) ids: Vec<String>,
+    pub(super) pts: Vec<Pt>,
+    areas: Vec<Area>,
+    uvp: Vec<Uv>,
+    uv_ref: Option<(f64, f64)>,
+    log: Vec<Choice>,
+}
+
+pub fn prepare(params: &[(String, Value)], areas: &[u8], samples: &[u8], uv: &[u8]) -> Result<Job> {
     let set = settings(params)?;
     let areas = parse_areas(areas)?;
     let uvp = if uv.iter().all(|b| b.is_ascii_whitespace()) {
@@ -372,61 +302,85 @@ pub fn kinetics_text(
     let uv_ref = uv_factors(&mut files, &uvp, &set, &mut log);
     let ids = ids_of(&areas, &set);
     let pts = points(&files, &areas, &ids, &series, &set);
-    let per_ion = pts.len() / ids.len().max(1);
-    let mut flags: Vec<&str> = Vec::new();
-    let mut fits = vec![Value::Null; ids.len() * series.len()];
-    for pass in [false, true] {
-        for (i, id) in ids.iter().enumerate() {
-            let product = set.products.contains(id);
-            for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
-                let own: Vec<&Pt> = pts[i * per_ion..(i + 1) * per_ion]
-                    .iter()
-                    .filter(|p| p.series == *sr)
-                    .collect();
-                let (v, flag) = if product {
-                    formation_json(id, sr, &own, &files, &set, &fits, &mut log)
-                } else {
-                    fit_json(id, sr, &own, &files, &set)
-                };
-                fits[i * series.len() + j] = v;
-                flags.extend(flag);
+    Ok(Job {
+        set,
+        files,
+        series,
+        ids,
+        pts,
+        areas,
+        uvp,
+        uv_ref,
+        log,
+    })
+}
+
+impl Job {
+    /// The text and the warnings from the fits of `needed`, one each.
+    pub fn finish(self, fits: Vec<Value>) -> Result<(String, Vec<String>)> {
+        let known = Known::new(&self.needed(), fits)?;
+        Ok(self.write(known, &mut |_, _| {}))
+    }
+
+    /// The text and the warnings; what `known` does not hold is fitted here.
+    fn write(self, mut known: Known, tell: &mut dyn FnMut(usize, usize)) -> (String, Vec<String>) {
+        let Job {
+            set,
+            files,
+            series,
+            ids,
+            pts,
+            ..
+        } = &self;
+        let mut log = self.log.clone();
+        let mut flags: Vec<&str> = Vec::new();
+        let mut fits = vec![Value::Null; ids.len() * series.len()];
+        let mut pace = Pace::new(tell);
+        for pass in [false, true] {
+            for (i, id) in ids.iter().enumerate() {
+                if !pass {
+                    pace.at(i, ids.len());
+                }
+                let product = set.products.contains(id);
+                for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
+                    let own = self.own(i, sr);
+                    let (v, flag) = if product {
+                        formation_json(id, sr, &own, files, set, &fits, &mut log)
+                    } else {
+                        fit_json(id, sr, &own, files, set, &mut known)
+                    };
+                    fits[i * series.len() + j] = v;
+                    flags.extend(flag);
+                }
             }
         }
-    }
-    let unmatched: Vec<&Area> = areas
-        .iter()
-        .filter(|a| !files.iter().any(|f| f.stem == a.stem))
-        .collect();
-    for a in &unmatched {
-        choice(
-            &mut log,
-            "areas_not_in_samples",
-            &a.stem,
-            a.id.clone(),
-            "file not in the samples",
+        let unmatched: Vec<&Area> = self
+            .areas
+            .iter()
+            .filter(|a| !files.iter().any(|f| f.stem == a.stem))
+            .collect();
+        for a in &unmatched {
+            choice(
+                &mut log,
+                "areas_not_in_samples",
+                &a.stem,
+                a.id.clone(),
+                "file not in the samples",
+            );
+        }
+        let warnings = warn_keys(
+            pts,
+            files,
+            &flags,
+            !unmatched.is_empty(),
+            set,
+            &self.uvp,
+            self.uv_ref,
         );
+        let uv = uv_json(set, self.uv_ref, files);
+        let text = document(set, files, pts, fits, &log, uv, &warnings);
+        (text, warnings)
     }
-    let warnings = warn_keys(
-        &pts,
-        &files,
-        &flags,
-        !unmatched.is_empty(),
-        &set,
-        &uvp,
-        uv_ref,
-    );
-    Ok((
-        document(
-            &set,
-            &files,
-            &pts,
-            fits,
-            &log,
-            uv_json(&set, uv_ref, &files),
-            &warnings,
-        ),
-        warnings,
-    ))
 }
 
 fn warn_keys(

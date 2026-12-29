@@ -34,6 +34,8 @@ def pkg(tmp_path_factory):
     ("formula=C14H15N3O5%2B&choices=%5B%7B%22mz%22%3A177.0546%2C%22formula%22%3A%22C9H8NO2%2B%22%7D%5D", ["--formula", "C14H15N3O5+", "--pick", "177.0546=C9H8NO2+"]),
     ("formula=C14H15N3O5%2B&smiles=CCOC%28%3DO%29c1c%5BnH%5Dc2ccccc12&structures=n3", ["--formula", "C14H15N3O5+", "--smiles", "CCOC(=O)c1c[nH]c2ccccc12", "--structures", "n3"]),
     ("formula=C14H15N3O5%2B&smiles=CCOC%28%3DO%29c1c%5BnH%5Dc2ccccc12&structures=3&struct_ppm=5", ["--formula", "C14H15N3O5+", "--smiles", "CCOC(=O)c1c[nH]c2ccccc12", "--structures", "3", "--struct-ppm", "5"]),
+    ("formula=C14H14N3O5%2BH&loss_groups=1", ["--formula", "C14H14N3O5+H", "--loss-groups"]),
+    ("formula=C14H15N3O5%2B&loss_groups=1", ["--formula", "C14H15N3O5+", "--loss-groups"]),
 ])
 def test_wasm_and_cli_give_the_same_graph(pkg, query, args):
     got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), query).stdout
@@ -41,6 +43,7 @@ def test_wasm_and_cli_give_the_same_graph(pkg, query, args):
     assert got + "\n" == want  # the command line ends its output with a newline
     assert '"schema":"msn-graph/1"' in got
     assert ('"structures":{' in got) == ("structures=" in query)
+    assert ('"loss_groups":{' in got) == ("loss_groups=" in query)
 
 
 @pytest.mark.parametrize("case", ROOT_CASES, ids=[c["name"] for c in ROOT_CASES])

@@ -1,7 +1,7 @@
 // Snapshot the selected plot before opening the dialog. Never redraw the live panel.
 // Supply only identifier-free pixels and scientific labels. Pass identifiers separately.
-// Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
-import { captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, paintScene, svgScene, VECTOR } from "./figure-scene.js";
+// Keep the captured units, zoom and values. Only the export can hide labels and axes.
+import { captionLines, captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, paintScene, svgScene, VECTOR } from "./figure-scene.js";
 import { pngWithMeta, softwareFields } from "./png-meta.js";
 
 /** @param {string} key
@@ -42,31 +42,6 @@ export function snapshotPanel({ cv, anns, _a }, fields = {}) {
     paint(/** @type {CanvasRenderingContext2D} */ target, /** @type {number} */ y) { target.drawImage(g.canvas, 0, y); },
     release() { g.canvas.width = g.canvas.height = 1; }
   });
-}
-
-// Wrap even unbroken file names. Do not squeeze text or clip the ends of the plot.
-/** @param {CanvasRenderingContext2D} g
- * @param {string} text
- * @param {number} width */
-function captionLines(g, text, width) {
-  const lines = [];
-  let line = "";
-  for (const word of text.match(/\s+|\S+/g) || []) {
-    if (line && g.measureText(line + word).width > width) {
-      lines.push(line);
-      line = "";
-    }
-    for (const char of word) {
-      if (g.measureText(line + char).width > width) {
-        if (!line) throw new RangeError(t("limit"));
-        lines.push(line);
-        line = "";
-      }
-      line += char;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
 }
 
 // One worker per open vector preview. Reuse its verified Rust module across edits.
@@ -169,7 +144,7 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
   if (width * height > areaLimit) throw new RangeError(t("limit"));
   const drawn = vector?.source || redraw;
   const keyLines = keys ? keys.flatMap((key, i) => legend[i].map(text => ({text, color:key.color}))) : [];
-  const scene = drawn && svgScene(drawn, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines});
+  const scene = drawn && svgScene(drawn, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines}, include);
   if (vector && scene) {
     if (pdf && scene.primitives.some(p => p.Label && /[^ -~]/.test(p.Label.text))) throw new PdfTextError();
     const dpi = pdf ? Math.round(96 * snap.ratio) : 96;
@@ -236,6 +211,29 @@ function control(parent, name, items) {
   return input;
 }
 
+/** @param {HTMLElement} fields @param {ReturnType<typeof captureSpectrum>} source */
+function plotOptions(fields, source) {
+  const group = document.createElement("fieldset"), fixed = document.createElement("p");
+  fixed.className = "figure-fixed";
+  fixed.textContent = t("fixed");
+  group.className = "figure-layers";
+  group.setAttribute("aria-label", t("layers"));
+  if (source) {
+    const names = ["axes", "axisTitles"];
+    if (source.peakCount) names.push("peakLabels");
+    for (const name of names) {
+      const input = control(group, name);
+      if (input instanceof HTMLInputElement) input.checked = true;
+    }
+  }
+  group.hidden = fixed.hidden = true;
+  fields.prepend(group, fixed);
+  return (/** @type {boolean} */ editable) => {
+    group.disabled = group.hidden = !editable;
+    fixed.hidden = editable;
+  };
+}
+
 /** @param {ReturnType<typeof snapshotPanel>} snap */
 function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   const d = document.createElement("dialog");
@@ -243,7 +241,7 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   d.setAttribute("aria-labelledby", "figure-title");
   d.innerHTML = `<form method="dialog">
     <header><h2 id="figure-title"></h2><output></output></header>
-    <div class="figure-paper" tabindex="0"><img hidden></div>
+    <div class="figure-paper" tabindex="-1"><img hidden></div>
     <div class="figure-options"></div>
     <details class="figure-advanced"><summary><span></span><small></small></summary>
       <div class="figure-fields"></div>
@@ -254,7 +252,7 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   el("h2").textContent = t("title");
   el("button").textContent = t("cancel");
   const save = /** @type {HTMLButtonElement} */ (el(".figure-save")), copy = /** @type {HTMLButtonElement} */ (el(".figure-copy")), img = /** @type {HTMLImageElement} */ (el("img")), paper = el(".figure-paper");
-  save.textContent = t("save");
+  save.textContent = t(vectorOnly ? "saveSvg" : "save");
   copy.textContent = t("copySvg");
   const options = el(".figure-options"), fields = el(".figure-fields");
   const flags = new URLSearchParams(location.search);
@@ -293,10 +291,10 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
 }
 
 // A DIA window or an averaged DDA result cannot identify one selected precursor.
-/** @param {{f:{acq?:string|string[]}, d:{scans?:number, scan?:{prec?:unknown}}, prec?:unknown}} trace */
+/** @param {{f:{acq?:string|string[]}, d:{scans?:number, scan?:{prec?:unknown, named?:unknown}}, prec?:unknown}} trace */
 function tracePrecursor({ f, d, prec }) {
   if (f.acq?.includes("DIA")) return null;
-  const value = d.scan ? (d.scans === 1 ? d.scan.prec : null) : prec;
+  const value = d.scan ? (d.scans === 1 ? d.scan.named ?? d.scan.prec : null) : prec;
   const mz = typeof value === "string" ? Number(value) : value;
   return typeof mz === "number" && Number.isFinite(mz) && mz > 0 ? mz : null;
 }
@@ -363,21 +361,6 @@ export function openSpectrumFigure(p, saveBlob, step) {
   }, saveBlob, captureSpectrum(p));
 }
 
-// Copy the SVG source as text, which vector editors accept on paste. Say so when the browser refuses.
-/** @param {HTMLDialogElement} d @param {HTMLButtonElement} copy @param {HTMLElement} output @param {Blob|undefined} blob */
-async function copySvg(d, copy, output, blob) {
-  if (!d.open || !blob || blob.type !== "image/svg+xml") return;
-  const shown = output.textContent;
-  try {
-    await navigator.clipboard.writeText(await blob.text());
-    output.textContent = t("copied");
-  } catch {
-    output.textContent = t("copyError");
-  }
-  copy.focus();
-  setTimeout(() => { if (d.open) output.textContent = shown; }, 3000);
-}
-
 /** @param {Awaited<ReturnType<typeof renderFigure>>} result @param {string} key */
 function sizeText(result, key) {
   const {width, height, dpi} = result, mm = (/** @type {number} */ px) => Math.round(px * 254 / dpi) / 10;
@@ -401,27 +384,46 @@ function printScale(scale, tiff) {
   if (!(scale instanceof HTMLSelectElement)) return;
   const value = String(printDpi);
   scale.querySelector(`option[value="${value}"]`)?.remove();
-  if (tiff) scale.add(new Option(printDpi + " dpi", value, false, true));
+  if (tiff) scale.add(new Option(t("print", {dpi:printDpi}), value, false, true));
 }
 
-/** @param {Parameters<typeof snapshotPanel>[0]} panel
- * @param {Parameters<typeof snapshotPanel>[1]} labels
- * @param {(blob:Blob, name:string)=>void} saveBlob
- * @param {ReturnType<typeof captureSpectrum>} [source]
- * @param {boolean} [vectorOnly] no raster copy: the canvas pixels carry names the vector scene leaves out */
-export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = false) {
-  const snap = snapshotPanel(panel, labels);
-  const { d, save, copy, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source, vectorOnly && !!source);
-  const encoder = vectorRenderer(!!window.MZLAB_DESKTOP);
-  if (format && window.MZLAB_DESKTOP) checkDesktopFormats(format, d);
+/** @param {ReturnType<typeof figureDialog>} ui @param {() => Blob | undefined} current */
+function copyFeedback(ui, current) {
+  const { d, copy, output } = ui;
+  let dimensions = "", copyRequest = 0;
+  // Copy feedback belongs only to the latest attempt on the current preview.
+  copy.onclick = async event => {
+    event.preventDefault();
+    const blob = current();
+    if (!d.open || blob?.type !== "image/svg+xml") return;
+    const request = ++copyRequest;
+    const active = () => d.open && current() === blob && request === copyRequest;
+    let message = "copied";
+    try { await navigator.clipboard.writeText(await blob.text()); }
+    catch { message = "copyError"; }
+    if (!active()) return;
+    output.textContent = t(message);
+    setTimeout(() => { if (active()) output.textContent = dimensions; }, 3000);
+  };
+  return (/** @type {string} */ text) => { dimensions = text; output.textContent = text; };
+}
+
+/** @param {ReturnType<typeof figureDialog>} ui @param {ReturnType<typeof snapshotPanel>} snap
+ * @param {ReturnType<typeof vectorRenderer>} encoder @param {ReturnType<typeof captureSpectrum>} source @param {boolean} vectorOnly */
+function previewController(ui, snap, encoder, source, vectorOnly) {
+  const { d, save, copy, img, paper, fields, scale, bg, disclosure, output, note, format } = ui;
+  const probing = format && window.MZLAB_DESKTOP ? checkDesktopFormats(format, d) : null;
+  const layers = plotOptions(fields, source);
   let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
+  const showDimensions = copyFeedback(ui, () => current);
   function invalidate() {
     clearTimeout(timer); encoder.interrupt();
     version++;
     current = undefined;
     save.disabled = copy.disabled = true;
     img.hidden = true;
+    paper.tabIndex = -1;
     img.alt = "";
     img.removeAttribute("src");
     output.textContent = "";
@@ -430,7 +432,20 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
   }
   async function update() {
     invalidate();
-    const request = version, kind = format?.value || "png", tiff = kind === "tiff", vector = source && kind in VECTOR;
+    const request = version;
+    // Stacked plots carry identifiers on the canvas. Wait for the anonymous desktop
+    // probe and never substitute a raster if no vector encoder remains.
+    if (vectorOnly && probing) {
+      await probing;
+      if (request !== version || !d.open) return;
+    }
+    const kind = format?.value || "png", tiff = kind === "tiff", vector = source && kind in VECTOR;
+    if (vectorOnly && (!vector || !format?.isConnected)) {
+      copy.hidden = true;
+      output.textContent = t("vectorUnavailable");
+      return;
+    }
+    layers(!!source && (!!vector || (tiff && Number(scale.value) === printDpi)));
     const [saves, waits, shows, sizes, fails] = WORDS[kind];
     save.textContent = t(saves);
     copy.hidden = kind !== "svg";
@@ -439,7 +454,7 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
     if (!vector) encoder.dispose();
     output.textContent = waits && t(waits);
     try {
-      const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
+      const flags = Object.fromEntries([...fields.querySelectorAll("input")].filter(f => f.matches(":enabled")).map(f => [f.name, f.checked]));
       // Keep the text in this export only. Never copy a panel annotation into this field.
       const annotation = note.value.slice(0, note.maxLength).replace(/[\r\n]+/g, " ").trim();
       const view = annotation ? { ...snap, fields: { ...snap.fields, annotation } } : snap;
@@ -455,12 +470,13 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
       current = ("tiff" in result && result.tiff) || ("file" in result && result.file) || result.blob;
       img.alt = [t(shows), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
+      paper.tabIndex = 0;
       paper.classList.toggle("alpha", bg.value === "transparent");
-      output.textContent = sizeText(result, sizes);
+      showDimensions(sizeText(result, kind === "svg" && flags.axisTitles === false ? "svgNoTitles" : sizes));
       save.disabled = false;
       copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
-      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : e instanceof PdfTextError ? "pdfText" : fails);
+      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : e instanceof PdfTextError ? "pdfText" : vectorOnly ? "vectorUnavailable" : fails);
     }
   }
   // Invalidate any in-flight preview immediately, but avoid re-encoding on every keystroke.
@@ -468,28 +484,41 @@ export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = 
     invalidate();
     timer = window.setTimeout(update, 220);
   };
+  return { update, invalidate, get current() { return current; } };
+}
+
+/** @param {Parameters<typeof snapshotPanel>[0]} panel
+ * @param {Parameters<typeof snapshotPanel>[1]} labels
+ * @param {(blob:Blob, name:string)=>void} saveBlob
+ * @param {ReturnType<typeof captureSpectrum>} [source]
+ * @param {boolean} [vectorOnly] no raster copy: the canvas pixels carry names the vector scene leaves out */
+export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = false) {
+  const snap = snapshotPanel(panel, labels);
+  const ui = figureDialog(snap, !!source, vectorOnly && !!source);
+  const { d, save, paper, scale, actual, note, format } = ui;
+  const encoder = vectorRenderer(!!window.MZLAB_DESKTOP);
+  const preview = previewController(ui, snap, encoder, source, vectorOnly);
   d.onchange = event => {
     if (event.target === note) return;
     if (event.target === actual && actual instanceof HTMLInputElement) paper.classList.toggle("actual", actual.checked);
     else {
       if (event.target === format) printScale(scale, format?.value === "tiff");
-      update();
+      preview.update();
     }
   };
   save.onclick = () => {
+    const { current } = preview;
     if (!d.open || !current || save.disabled) return;
     saveBlob(current, "figure." + (format?.value || "png"));
     d.close();
   };
-  // No type attribute: the dialog's one type=button is Save. The click must not submit the form, which would close it.
-  copy.onclick = event => { event.preventDefault(); copySvg(d, copy, output, current); };
   d.onclose = () => {
-    invalidate();
+    preview.invalidate();
     encoder.dispose(); snap.release();
     d.remove();
   };
   document.body.append(d);
   d.showModal();
-  update();
+  preview.update();
   return d;
 }

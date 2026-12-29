@@ -4,6 +4,7 @@
 
 use crate::export::{fix, Ctx};
 use crate::export_write::{collect, CHUNK};
+use crate::flow_ms2::window_line;
 use mzlab_core::specwrite::{intensity_decimals, proton_ion, sirius_feature, SiriusFeature};
 
 /// The MS2 spectrum chosen for a row. Its precursor is the m/z of the row, the value measured over the whole peak.
@@ -17,6 +18,8 @@ pub struct Ms2 {
     pub charge: u64,
     /// The scans it was made from: the file (its position in the table) and the native id.
     pub from: Vec<(u32, String)>,
+    /// The m/z range all its scans isolated; `None` when one of them states none.
+    pub window: Option<(f64, f64)>,
 }
 
 /// The charge of a row without its sign: the one its isotopes gave, else the one its MS2 scans declare, else 1.
@@ -142,6 +145,10 @@ fn mgf_with(
             "MSLEVEL=2".to_string(),
             format!("IONMODE={ionmode}"),
         ]);
+        if rows {
+            let z = charge(c, r, s) as i64;
+            out.many((s.window).and_then(|w| window_line(c.table.mz[r], Some(z), w)));
+        }
         if s.files > 0 {
             out.push(format!("MERGED_ACROSS_N_SAMPLES={}", s.files));
         }

@@ -16,6 +16,7 @@ const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicion
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_figure_wasm.js")));   // the cascade figure (crates/mzlab-figure-wasm)
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_filemethod_wasm.js")));   // estimate/1 of several files (crates/mzlab-filemethod-wasm)
+let pepMod; const peptide = () => pepMod || (pepMod = require(path.join(process.argv[2], "mzlab_peppanel_wasm.js")));   // the peptide panel (crates/mzlab-peppanel-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
 const ionImage = s => raw().trace_image(e.trace_places(s.slot, mzml.length, rdMzml, s.query), s.query);      // `tr`: a transition, whose traces are in the file
@@ -36,7 +37,8 @@ const trace = (n, out) => ({ f64: Array.from(out.subarray(0, n)) });
 const run = s => {
   switch (s.op) {
     // the polarity of the slot (0 = every section) is the step's `pol`, as the app's `idxopen`: the engine and the raw modules read the same section
-    case "idxopen": { slotPol = s.pol || 0; const r = e.open_index(s.slot, idx.length, rdIdx); e.set_polarity(s.slot, slotPol); return { s: r }; }
+    // `idx`: the index of another file for this slot (the questions of several files, `flowpreview`); without it every slot holds the index of the command line
+    case "idxopen": { slotPol = s.pol || 0; const other = s.idx ? fs.readFileSync(s.idx) : idx; const r = e.open_index(s.slot, other.length, s.idx ? reader(other) : rdIdx); e.set_polarity(s.slot, slotPol); return { s: r }; }
     case "route": return { s: s.path === "/api/ionimage" && /\btr=/.test(s.query || "") ? ionImage(s) : RAW[s.path] ? raw()[RAW[s.path]](idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : e.route(s.slot, s.path, s.query || "") };
     case "specbg": return { s: e.spectrum_bg(s.slot, s.query || "") };
     case "fileinfo": return { s: e.fileinfo(s.slot, s.name, mzml.length, rdMzml) };
@@ -51,6 +53,7 @@ const run = s => {
     case "map": return { s: e.map_route(s.path, s.items, s.query || "") };
     case "origin": return { s: e.origin(s.items, s.k, s.query || "") };
     case "qaqc": return { s: e.qaqc_ion(s.query) };
+    case "flowpreview": return { s: e.flow_preview(s.query) };
     case "diff": return { s: e.diff_traces(s.path, s.query || "") };
     case "flow_command": return { s: rotte().flow_command(s.body) };
     case "flow_defaults": return { s: rotte().flow_defaults(s.body) };
@@ -63,6 +66,8 @@ const run = s => {
     case "lr_search": return { s: search().search_box(s.body) };
     case "lr_reflist": return { s: search().reflist_parse(s.body) };
     case "lr_reflist_match": return { s: search().reflist_match(s.body) };
+    // as rust-peptide-panel.js: the engine reads the traces, the module `peptide` measures them
+    case "peptide_panel": { const p = new (peptide().PeptidePanel)(s.body); p.add(s.name, e.target_traces(s.slot, mzml.length, rdMzml, p.request())); return { s: p.answer() }; }
     case "lr_elements": return { s: wasm.elements() };
     case "lr_oplog": return { s: wasm.oplog_entry(s.body) };
     case "lr_formula": return { s: wasm.formula_mz(s.f, s.adduct) };

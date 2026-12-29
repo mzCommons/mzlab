@@ -3,7 +3,9 @@
 
 use mzlab_core::json::{parse, Value};
 use mzlab_core::samples::{to_json, Sample};
-use mzlab_feat::flow_kinetic_class::kinetic_class_text;
+use mzlab_feat::flow_kinetic_class::falls::fall_of;
+use mzlab_feat::flow_kinetic_class::{falls_needed, kinetic_class_text, kinetic_class_text_from};
+use mzlab_feat::flow_kinetic_cols::kinetic_class_block;
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin};
 use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
@@ -271,6 +273,35 @@ fn the_same_bytes_on_every_run_and_refusals_with_a_key() {
     let e =
         kinetic_class_text(&[], "t.mzfeat", &table, Some(to_json(&none).as_bytes())).unwrap_err();
     assert_eq!(e.key, "err.kinclass.noTreated");
+}
+
+/// The page and the CLI fit the falls apart from the text, in shares: the same bytes, also with the noise rule, whose second look at the classes fits nothing.
+#[test]
+fn the_falls_fitted_apart_give_the_same_bytes() {
+    let (table, samples) = inputs();
+    let (name, sm) = ("table.mzfeat", Some(&samples[..]));
+    let noise = "{\"noise_area\":[3e3,3e3,3e3,3e3,3e3,3e3,3e3],\"note\":\"\"}";
+    for params in [
+        vec![],
+        vec![("factor".to_string(), Value::Num(1.5))],
+        vec![("row_noise".to_string(), Value::Str(noise.into()))],
+    ] {
+        let points = falls_needed(&params, name, &table, sm).unwrap();
+        assert!(!points.is_empty());
+        let falls: Vec<_> = points.iter().map(|p| fall_of(p)).collect();
+        assert_eq!(
+            kinetic_class_text_from(&params, name, &table, sm, falls.clone()).unwrap(),
+            kinetic_class_text(&params, name, &table, sm).unwrap()
+        );
+        let block = |f| kinetic_class_block(&params, name, &table, sm, f).unwrap();
+        assert_eq!(
+            block(Some(falls.clone())).to_bytes(),
+            block(None).to_bytes()
+        );
+        // the falls of another table are refused
+        let short = falls[1..].to_vec();
+        assert!(kinetic_class_text_from(&params, name, &table, sm, short).is_err());
+    }
 }
 
 #[test]

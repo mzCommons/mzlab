@@ -1,5 +1,6 @@
 """The drawing of a Flow run that goes on (flow/lazy/flow-button-signals.js), as e2e_flow_button.py checks it."""
 import re
+from pathlib import Path
 
 from playwright.sync_api import expect
 
@@ -22,6 +23,39 @@ def check_drawing(pg, page):
     pg.evaluate("window.both = false")
 
 
+def check_progress_text(running):
+    assert running.evaluate("""bar => {
+        const text = bar.querySelector("p"), step = text.querySelector("strong");
+        const original = step.textContent;
+        try {
+            step.textContent = "SampleGroup".repeat(6) + ": " + original;
+            return text.scrollWidth <= text.clientWidth + 1 &&
+                text.getBoundingClientRect().right <= bar.querySelector("button").getBoundingClientRect().left;
+        } finally {
+            step.textContent = original;
+        }
+    }"""), "long group names must wrap before Cancel"
+
+
+def check_group_names(pg):
+    """The bar names the group at work by what tells it from the others; one group has no name."""
+    pg.add_script_tag(path=Path(__file__).resolve().parent.parent / "mzlab/web/lang/en/flow-setup.js")
+    got = pg.evaluate("""() => {
+        const plan = (id, preset, polarity) => ({ id, preset, plan: { steps: [{ id: "f", step: "features.detect@1", params: polarity ? { polarity } : {} }, { id: "link", step: "tp.link@1" }] } });
+        const F = { nameOf: () => ["Align samples"] };
+        return [[plan("g1", "hrms", 1)], [plan("g1", "hrms", 1), plan("g2", "hrms", -1)], [plan("g1", "hrms", 1), plan("g2", "dia", 1)], [plan("g1", "hrms", 1), plan("g2", "hrms", 1)], [plan("g1"), plan("g2")]].map(plans => {
+            const host = document.createElement("div"); document.body.append(host);
+            const wait = QTOOLS.guided.wait.show({ host, visible: () => true }, F, { request: { files: [] }, plans }, () => {});
+            wait.event({ group: "g1", passo: "link", stato: "running", frac: .25 });
+            const said = host.querySelector("#flow-running p strong").textContent;
+            wait.end(host, ""); host.remove(); document.getElementById("flow-running")?.remove();
+            return said;
+        });
+    }""")
+    hrms = pg.evaluate("I18N.t('flow.start.hrms.ms1.dda')")
+    assert got == ["Align samples", "Positive: Align samples", f"{hrms}, positive: Align samples", f"Group 1, {hrms}, positive: Align samples", "Group 1: Align samples"], got
+
+
 def check_activity(pg):
     """A silent worker never earns progress. Exercise the same bar in both shells."""
     pg.evaluate("""() => {
@@ -40,10 +74,15 @@ def check_activity(pg):
     bar = pg.locator("#flow-running")
     expect(bar).to_have_attribute("data-activity", "live")
     expect(bar.locator("output")).to_have_text("25 %")
+    moves = "e=>getComputedStyle(e,'::after').animationName"
+    assert bar.evaluate(moves) == "flow-glint"      # it moves with no report at all, and the number stays
+    pg.evaluate("document.documentElement.setAttribute('data-a11y-reduce','')")
+    assert bar.evaluate(moves) == "none"
+    pg.evaluate("document.documentElement.removeAttribute('data-a11y-reduce')")
     pg.emulate_media(reduced_motion="reduce")
-    assert bar.evaluate("e=>getComputedStyle(e,'::after').animationName") == "none"
+    assert bar.evaluate(moves) == "none"
     pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 61000")
-    expect(bar.locator(".flow-clock")).to_have_text(re.compile(r"^ · 1:\d\d elapsed$"))      # a step without a count: only the time
+    expect(bar.locator(".flow-clock")).to_have_text(re.compile(r"^\s*1:\d\d elapsed$"))      # a step without a count: only the time
     expect(bar).to_have_attribute("data-activity", "live")
     pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 200000")
     expect(bar).to_have_attribute("data-activity", "stale")
@@ -67,6 +106,7 @@ def check_activity(pg):
         pg.evaluate("endLink()")
         expect(bar).to_have_count(0)
     pg.evaluate("delete performance.now")
+    check_group_names(pg)
 
 
 PARENT_DRAW = """

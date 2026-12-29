@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::budget::{Hashing, WriteAt};
 use mzlab_core::error::Result;
-use mzlab_core::flow::Artifact;
+use mzlab_core::flow::{Artifact, Job, Plan};
 use mzlab_core::step::DataType;
 
 use crate::flow::{io, FileRunner};
@@ -38,7 +38,44 @@ pub(crate) fn file_sha256(path: &Path) -> Result<(u64, String)> {
     Ok((bytes, sha))
 }
 
+/// Files of centroids are not copied: the steps that follow read the input itself.
 impl FileRunner {
+    /// Notes which instances of `plan` another step reads.
+    pub(crate) fn read_by(&self, plan: &Plan) {
+        let read = plan.steps.iter().flat_map(|i| i.sources());
+        *self.read_on.lock().unwrap_or_else(|e| e.into_inner()) = read.map(String::from).collect();
+    }
+
+    /// Whether `job` may hand its input on without a file of its own: a step that nobody reads is a result of the plan, and its file is written.
+    pub(crate) fn hands_on(&self, job: &Job) -> bool {
+        let read = self.read_on.lock().unwrap_or_else(|e| e.into_inner());
+        job.step.id == "spectra.centroid" && read.contains(&job.instance.id)
+    }
+
+    /// Keeps the input of `job` as what it made, under the name `file` its copy would have.
+    pub(crate) fn keep_input(&self, job: &Job, file: &str, ty: DataType) -> Result<Artifact> {
+        let a = self.keep(self.path(&job.inputs[0].1[0]), ty)?;
+        Ok(Artifact {
+            label: Some(file.into()),
+            ..a
+        })
+    }
+
+    /// `keep` of the output `file` of an earlier run of `job`, whose SHA-256 was `sha256`.
+    pub(crate) fn keep_again(
+        &self,
+        job: &Job,
+        file: &str,
+        sha256: &str,
+        ty: DataType,
+    ) -> Result<Artifact> {
+        let at = self.work.join(file);
+        if !at.exists() && self.hands_on(job) && job.inputs[0].1[0].sha256 == sha256 {
+            return self.keep_input(job, file, ty);
+        }
+        self.keep(at, ty)
+    }
+
     /// Keeps a file the run made: its size and SHA-256 are read from it.
     pub(crate) fn keep(&self, path: PathBuf, ty: DataType) -> Result<Artifact> {
         let (bytes, sha256) = file_sha256(&path)?;

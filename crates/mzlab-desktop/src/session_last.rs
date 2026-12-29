@@ -1,5 +1,5 @@
 //! The last session (`last-session.json` of the data folder): the paths the app held when a new run started, in the order they were registered. The start page shows
-//! «Reopen last session (N files)» from it. Pure rules and a small file, no window system. The work of that run (integrations, notes, panels, drawing) waits in the same file
+//! «Reopen last session» with the names of the files from it. Pure rules and a small file, no window system. The work of that run (integrations, notes, panels, drawing) waits in the same file
 //! (`session_work.rs`). Never a path for the page.
 
 use serde::{Deserialize, Serialize};
@@ -15,22 +15,38 @@ pub struct Last {
     pub paths: Vec<PathBuf>,
 }
 
-/// What the page sees: how many files are on the disk and the names of those that are gone.
+/// What the page sees: how many files are on the disk, their names in order and the names of those that are gone.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct View {
     pub n: usize,
+    pub names: Vec<String>,
     pub missing: Vec<String>,
 }
 
 impl Last {
-    pub fn load(dir: &Path) -> Last {
-        let Ok(b) = std::fs::read(dir.join(FILE)) else {
-            return Last::default();
+    /// Reads `last-session.json` distinguishing missing (`Ok(None)`) from unreadable/damaged (`Err`).
+    pub(crate) fn load_checked(dir: &Path) -> std::io::Result<Option<Last>> {
+        let b = match std::fs::read(dir.join(FILE)) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e),
         };
-        let mut l: Last = serde_json::from_slice(&b).unwrap_or_default();
+        let mut l: Last = serde_json::from_slice(&b)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
         let mut seen = std::collections::HashSet::new();
         l.paths.retain(|p| seen.insert(p.clone()));
-        l
+        Ok(Some(l))
+    }
+
+    pub fn load(dir: &Path) -> Last {
+        match Last::load_checked(dir) {
+            Ok(Some(l)) => l,
+            Ok(None) => Last::default(),
+            Err(e) => {
+                eprintln!("warning: could not read {FILE}: {e}");
+                Last::default()
+            }
+        }
     }
 
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
@@ -46,10 +62,19 @@ impl Last {
     }
 
     /// Whether a run that held `paths` becomes the last session: not a run that held none, nor one whose files are all gone from the disk while the earlier
-    /// session still has files there (the start page would hide its button and offer nothing to reopen). `exists` is the disk test.
+    /// session still has files there (or cannot be read, so a damaged file is not silently overwritten). `exists` is the disk test.
     pub fn replaced_by(dir: &Path, paths: &[PathBuf], exists: &dyn Fn(&Path) -> bool) -> bool {
-        !paths.is_empty()
-            && (paths.iter().any(|p| exists(p)) || !Last::load(dir).paths.iter().any(|p| exists(p)))
+        if paths.is_empty() {
+            return false;
+        }
+        if paths.iter().any(|p| exists(p)) {
+            return true;
+        }
+        match Last::load_checked(dir) {
+            Ok(Some(old)) => !old.paths.iter().any(|p| exists(p)),
+            Ok(None) => true,
+            Err(_) => false,
+        }
     }
 
     /// Like `keep`, under the rule of `replaced_by`.
@@ -64,11 +89,17 @@ impl Last {
         Ok(())
     }
 
-    /// The count of files still on the disk and the names of the missing ones, for the button.
+    /// The files still on the disk and the names of the missing ones, for the start page. A `.wiff.scan` beside its `.wiff` is one file with it.
     pub fn view(&self, exists: &dyn Fn(&Path) -> bool) -> View {
         let (here, gone): (Vec<_>, Vec<_>) = self.paths.iter().partition(|p| exists(p));
+        let names: Vec<String> = here
+            .iter()
+            .filter(|p| !is_scan_of(p, &here))
+            .map(|p| last_name(p))
+            .collect();
         View {
-            n: here.len(),
+            n: names.len(),
+            names,
             missing: gone.iter().map(|p| last_name(p)).collect(),
         }
     }
@@ -77,6 +108,13 @@ impl Last {
     pub fn present(&self, exists: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
         self.paths.iter().filter(|p| exists(p)).cloned().collect()
     }
+}
+
+/// Whether `p` is the `.scan` half of a file that is in the list too (`x.wiff.scan` beside `x.wiff`).
+fn is_scan_of(p: &Path, all: &[&PathBuf]) -> bool {
+    p.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("scan"))
+        && all.iter().any(|q| **q == p.with_extension(""))
 }
 
 /// Written whole or not at all, and on the disk when it returns: the store is emptied right after, and a power cut must not find both empty.

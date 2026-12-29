@@ -3,7 +3,7 @@
 
 use mzlab_core::error::Error;
 use mzlab_core::flow::auto::Options;
-use mzlab_core::flow::auto_tp::{Candidate, TpRequest};
+use mzlab_core::flow::auto_tp::{Candidate, PolymerReq, TpRequest};
 use mzlab_core::json::{self, Value};
 
 use crate::Outcome;
@@ -12,6 +12,10 @@ const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 
 fn tp_mut(o: &mut Options) -> &mut TpRequest {
     o.tp.get_or_insert_with(TpRequest::default)
+}
+
+fn polymer_mut(o: &mut Options) -> &mut PolymerReq {
+    tp_mut(o).polymer.get_or_insert_with(PolymerReq::default)
 }
 
 /// A `--tp*` flag: `None` when `flag` is not one; else the result of reading it (`value` gives the word after the flag, when the flag has one).
@@ -29,6 +33,11 @@ pub(super) fn flag(
                 .ok_or_else(|| "--tp-max needs a whole number from 1 to 1000".to_string())
         }),
         "--tp-profile" => value().map(|v| tp_mut(o).profile = v),
+        // a polymer: `--tp` holds the repeat unit as SMILES with two open ends (or its name with `--tp-unit`), `--tp-n` the chain lengths
+        "--tp-n" => value().map(|v| polymer_mut(o).n = v),
+        "--tp-unit" => value().map(|v| polymer_mut(o).unit = v),
+        "--tp-ends" => value().map(|v| polymer_mut(o).ends = v),
+        "--tp-loss" => value().map(|v| polymer_mut(o).loss = v),
         "--tp-confirmed" => {
             tp_mut(o).roles_confirmed = true;
             Ok(())
@@ -63,6 +72,25 @@ fn candidates_of(query: &str) -> Result<Vec<Candidate>, Outcome> {
         .collect())
 }
 
+/// The chains of the polymer of the option, to stop on a cell that cannot be read.
+fn check_polymer(t: &TpRequest) -> Result<(), Outcome> {
+    use mzlab_core::flow::auto_tp::{resolve, Parent};
+    let Parent::Polymer(p) = resolve(t) else {
+        return Ok(());
+    };
+    let spec = mzlab_feat::hypo::chains::PolymerSpec {
+        name: p.name,
+        smiles: p.smiles,
+        unit: p.unit,
+        n: p.n,
+        ends: p.ends,
+        loss: p.loss,
+    };
+    spec.chains()
+        .map(|_| ())
+        .map_err(|e| Outcome::fail_error(&e))
+}
+
 /// Puts the records of the typed molecule into the option (nothing without `--tp`).
 pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
     let Some(t) = o.tp.as_mut() else {
@@ -78,6 +106,10 @@ pub(super) fn resolve(o: &mut Options) -> Result<(), Outcome> {
         // a name the rule file does not have, or a frozen one, stops here and not in the middle of a run
         mzlab_feat::hypo::Rules::parse_profile(RULES, Some(&t.profile))
             .map_err(|e| Outcome::fail_error(&e))?;
+    }
+    if t.polymer.is_some() {
+        // the cells are read now, so a chain length that cannot be read stops before the plan and not in the middle of a run
+        return check_polymer(t);
     }
     t.candidates = candidates_of(&t.query)?;
     Ok(())

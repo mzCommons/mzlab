@@ -50,6 +50,10 @@ def check_evidence(dialog, page, partial):
     dialog.get_by_text("Next page", exact=True).click()
     expect(dialog.get_by_text("Signal 25, uid25", exact=True)).to_be_visible()
     dialog.get_by_text("Previous page", exact=True).click()
+    dialog.get_by_text("Next page", exact=True).press("Enter")
+    expect(dialog.get_by_text("Signal 25, uid25", exact=True)).to_be_focused()
+    dialog.get_by_text("Previous page", exact=True).press("Enter")
+    expect(dialog.get_by_text("Signal 0, uid0", exact=True)).to_be_focused()
     search = dialog.get_by_role("searchbox")
     search.fill("uid17")
     expect(dialog).to_contain_text("1 / 101")
@@ -95,7 +99,7 @@ def serve_reports(page, requests, unexpected, evidence):
     <nav id="nav">{nav}</nav><script>window.MZLAB_BROWSER=true;window.E={{files:[]}};
     window.goToFileTab=f=>window.selectedFile=f.file;
     window.I18N={{add:(_,d)=>window.labels=Object.assign(window.labels||{{}},d),{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};</script>
-    <script src="/labels.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
+    <script src="/labels.js"></script><script src="/kmd-calc.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
     # The initial plan has no usable samples. Both consumers must take the final pass.
     batch = BATCH.replace('record:{prov:', 'samples:JSON.stringify({schema:"samples/1",samples:[{file:"a"}]}),record:{prov:')
     table = TABLE.replace('const rows=', 'if (JSON.parse(samples).samples?.map(s=>s.file).join() !== "a") throw Error(); const rows=')
@@ -128,7 +132,7 @@ self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
         scripts = {"engine.js": batch, "feat-desktop-pool.js": POOL, "table.js": table, "report.js": MODULE + PAYLOAD.replace("SUMMARY", evidence)}
-        if name == "report.js" and requests.count("report.js") > 1:
+        if name == "report.js" and requests.count("report.js") > 2:      # after the worker of the check and the one of the reports
             scripts[name] = scripts[name].replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
@@ -199,15 +203,20 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     check_evidence(dialog, page, partial)
     summary.click()
     summary.click()
-    dialog.get_by_text("Run selected reports", exact=True).click()
+    run_reports = dialog.get_by_role("button", name="Run selected reports", exact=True)
+    run_reports.press("Enter")
     expect(dialog.get_by_text("Report run complete", exact=True)).to_be_visible()
+    expect(run_reports).to_be_focused()
     dialog.get_by_text("Results and methods").click()
     expect(dialog).to_contain_text("detected: 2")
     dialog.get_by_text("Alpha, uid17", exact=True).click()
     expect(dialog).to_contain_text("101 / 101")
-    assert requests.count("fixture.wasm") == 1
+    assert requests.count("fixture.wasm") == 2      # the check of what is missing, then the reports
     dialog.get_by_text("Run selected reports", exact=True).click()
-    dialog.get_by_role("button", name="Cancel", exact=True).click(timeout=4000)
+    cancel = dialog.get_by_role("button", name="Cancel", exact=True)
+    expect(cancel).to_be_focused()
+    cancel.click(timeout=4000)
+    expect(run_reports).to_be_focused()
     expect(dialog).to_contain_text("Report run cancelled")
     dialog.get_by_role("button", name="a", exact=True).click()
     assert page.evaluate("window.selectedView") == "data"

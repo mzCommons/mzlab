@@ -31,6 +31,7 @@ pub(super) fn analog_match(q: &Query, h: &AnalogHit, mut m: SpectrumMatch) -> Sp
     m.score = mc.cosine;
     m.entropy = h.hybrid;
     m.cosine = mc.cosine;
+    m.measured = h.measured;
     m.library_prec = h.prec;
     m.library_mz = h.spec.mz.clone();
     m.library_it = h.spec.it.clone();

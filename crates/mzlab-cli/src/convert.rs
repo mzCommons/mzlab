@@ -12,6 +12,9 @@ use mzlab_core::json::Out;
 
 use crate::convert_entries::{entries, Entry};
 pub(crate) use crate::convert_help::HELP;
+#[path = "convert_stop.rs"]
+mod stop;
+pub use stop::run_stoppable;
 #[path = "convert_delay.rs"]
 pub(crate) mod delay;
 use crate::convert_report::fail;
@@ -293,7 +296,9 @@ fn prepared(
         .map_or(1, |s| s.version);
     let mut plan = parse(plan_text(entries, version).as_bytes())
         .map_err(|e| fail(3, &e.to_string(), "this is a bug of mzlab-cli file convert"))?;
-    for set in sets {
+    // the step takes the choice from its plan, which also names it in the cache
+    let measured = crate::lock_mass_opt::current().map(|_| "conv.lock_mass=off".to_string());
+    for set in sets.iter().chain(&measured) {
         apply_set(&mut plan, &reg, set)
             .map_err(|e| fail(2, &e, "mzlab-cli file convert --help"))?;
     }
@@ -461,12 +466,15 @@ pub fn run(args: Vec<String>) -> Outcome {
             crate::convert_dry::outcome(&list, &left, &out, a.json),
         );
     }
+    if let Some(o) = stop::given_up() {
+        return o;
+    }
     let ended = Arc::new(Mutex::new(vec![None; list.len()]));
     let names = list.iter().map(Entry::shown).collect();
     let mut runner = FileRunner::located(&work, found, Vec::new(), None, a.fresh);
     // The jobs are reported through `with_done`, not as progress lines.
     runner.progress = None;
-    let runner = runner.with_done(Some(progress(names, ended.clone())));
+    let runner = stop::watched(runner.with_done(Some(progress(names, ended.clone()))));
     let text = plan_json(&plan);
     let (workers, note) = workers_for(mzlab_core::budget_auto::native_auto_mb(), a.workers);
     if let Some(n) = note.filter(|_| list.len() > workers) {

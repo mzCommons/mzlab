@@ -90,7 +90,7 @@ fn an_exact_line_back_calculates_its_standards_and_flags_the_unknowns() {
     assert_eq!(u1[10], "ok");
     assert_eq!(note_of(line(&csv, "A,u2,")), "above_range");
     assert_eq!(note_of(line(&csv, "A,b,blank,")), "below_range");
-    assert_eq!(warn, vec!["warn.flow.curve.range"]);
+    assert_eq!(warn, ["warn.flow.curve.range", "warn.flow.curve.blank"]);
     // the same inputs give the same bytes
     let a = curve_text(&[], r.as_bytes(), s.as_bytes()).unwrap();
     let b = curve_text(&[], r.as_bytes(), s.as_bytes()).unwrap();
@@ -468,7 +468,7 @@ fn files_and_parameters_that_cannot_be_read_fail() {
     let bool_zero = vec![("zero".to_string(), Value::Bool(true))];
     assert!(curve_text(&bool_zero, r.as_bytes(), s.as_bytes()).is_ok());
     assert_eq!(
-        fails(&[], &r, &s.replace("u1;;;;sample", "u1;;;;spike")),
+        fails(&[], &r, &s.replace("u1;;;;sample", "u1;;;;matrix")),
         "err.flow.curve.role"
     );
     assert_eq!(

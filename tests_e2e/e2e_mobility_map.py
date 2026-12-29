@@ -5,7 +5,11 @@ of `mzlab-cli trace mobility`. The box of the spectrum panel (ims-map.js) shows 
 m/z and closes with Esc; a drag on the map gives the chromatogram or the spectrum of a band of mobility (ims-band.js); a file without mobility keeps the button, grey with the reason. Needs the built site (tools/prepara_sito.py) and cargo."""
 import base64, gzip, json, math, os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from urllib.parse import quote
 from lib import *
+sys.path.insert(0, str(ROOT / "tools"))
+import waters_sintetico
+from dia_fixture import make_dia
 
 D = Path(tempfile.mkdtemp(prefix="mobility_"))
 CV = '<cvParam cvRef="MS" accession="{}" name="{}" value="{}"/>'
@@ -34,9 +38,10 @@ def run_file(path, mobility, scans=60, ions=IONS):
 
 RUN, PLAIN, PAIR = D / "ims_run.mzML", D / "no_ims.mzML", D / "pair.mzML"
 run_file(RUN, True); run_file(PLAIN, False)
-# the formats of the readers modules: a gz mzML, an mzPeak with a drift time for each centroid; a timsTOF folder (synthetic)
+# the formats of the readers modules: a gz mzML, an mzPeak with a drift time for each centroid; a timsTOF folder and a Waters one with its CCS calibration (synthetic)
 GZ, PEAK = D / "ims_gz.mzML.gz", ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_mobility.mzpeak"
 FOLDER = ROOT / "tests_e2e/fixtures/bruker_pasef"
+WATERS = waters_sintetico.write_drift(D / "waters", mob_cal=waters_sintetico.MOB_CAL)
 GZ.write_bytes(gzip.compress(RUN.read_bytes()))
 subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "mzlab-cli"], cwd=ROOT, check=True)
 CLI = ROOT / "target" / "release" / "mzlab-cli"
@@ -64,7 +69,34 @@ def dia_folder():
     return folder
 
 
-def ms2_band(page, key, file):
+def calibrated(page, key, get):
+    """The CCS of a drift time comes from the calibration of the run, in the answers of the CLI and in words in the box."""
+    st, txt = page.evaluate(get, f"api/mobility?k={key}&level=1&mz=300.25&ppm=50&z=1")
+    assert st == 200 and txt == cli("--mz", "300.25", "--ppm", "50", "--set", "z=1", f=WATERS), (st, txt[:300])
+    one = json.loads(txt)
+    assert one["calibration"] == {"coefficient": 300, "exponent": 0.5, "t0": 1} and "gas" not in one, txt[:300]
+    mass = 300.25 * 28.0134 / (300.25 + 28.0134)
+    assert abs(one["apex"]["ccs"] - 300 * math.sqrt((one["apex"]["mob"] + 1) / mass)) < 0.01, one["apex"]
+    ions = quote("[[7,300.25,0,9,1],[8,300.25,0,9,0]]")
+    st, txt = page.evaluate(get, f"api/mobility?k={key}&level=1&ppm=50&ions={ions}")
+    rows = json.loads(txt)
+    assert st == 200 and rows["calibration"] == one["calibration"] and [r[3] for r in rows["rows"]] == [one["apex"]["ccs"], None], txt[:300]
+    sp = "E.panels.find(q => q.type === 'spec')"
+    page.evaluate(f"""async k => {{
+        const s = {sp} || addPanel('spec', {{ k, level: 1, tab: 'full' }});
+        STATO.file(k, 'test'); E.files.forEach(f => {{ f.vis = f.k === k; }});
+        Object.assign(s, {{ k, level: 1, prec: null, r0: 0, r1: 9, link: null, zoom: null }});
+        setActive(s); await draw(s); AZIONI.refresh({{ view: 'spec', p: s }});
+    }}""", key)
+    page.click("#pbar [data-a=imob]:not([aria-disabled=true])"); page.wait_for_selector(".im-pop [data-f=mz]")
+    page.fill(".im-pop [data-f=mz]", "300.25"); page.fill(".im-pop [data-f=z]", "1"); page.press(".im-pop [data-f=z]", "Enter")
+    page.wait_for_function(f"{sp}._ims?.ion?.z === 1", timeout=60000)
+    text = page.inner_text(".im-st"); assert f"CCS {one['apex']['ccs']:.1f}" in text and "calibration of the run" in text and " K)" not in text, text
+    if SHOT: page.screenshot(path=os.path.join(SHOT, "ims-waters-ccs.png"))
+    page.click(".im-pop [data-f=no]")
+
+
+def ms2_band(page, key, file, get):
     """Open the MS2 map from the toolbar, then select a band on the fragment ramp."""
     sp = "E.panels.find(q => q.type === 'spec')"
     page.evaluate(f"""async k => {{
@@ -76,7 +108,10 @@ def ms2_band(page, key, file):
     page.click("#pbar [data-a=imob]:not([aria-disabled=true])")
     page.wait_for_function(f"{sp}._ims?.map?.level === 2")
     args = ["--ms-level", "2", "--polarity", "+", "--rt", "0,0.02"]
-    expected = json.loads(cli(*args, f=file))
+    query = f"api/mobility?k={key}&level=2&rt0=0&rt1=0.02"
+    status, text = page.evaluate(get, query)
+    assert status == 200 and text == cli(*args, f=file), (file.name, status)
+    expected = json.loads(text)
     assert page.evaluate(f"{sp}._ims.map.data") == expected["data"]
     lo, hi = expected["mob"][0], expected["mob"][len(expected["mob"]) // 2]
     page.fill(".im-pop [data-f=lo]", str(lo))
@@ -84,7 +119,10 @@ def ms2_band(page, key, file):
     page.press(".im-pop [data-f=hi]", "Tab")
     page.wait_for_function(f"v => {sp}._ims.low?.data?.mob1 === v", arg=hi)
     got = page.evaluate(f"{sp}._ims.low.data")
-    assert got["mz"] and got == json.loads(cli(*args, "--band", f"{lo},{hi}", "--mz-range", f"{expected['mz0']},{expected['mz1']}", f=file))
+    left, right = expected["mz0"], expected["mz1"]
+    status, text = page.evaluate(get, f"{query}&of=spectrum&mob0={lo}&mob1={hi}&mz0={left}&mz1={right}")
+    assert status == 200 and text == cli(*args, "--band", f"{lo},{hi}", "--mz-range", f"{left},{right}", f=file), (file.name, status)
+    assert got["mz"] and got == json.loads(text)
     page.click(".im-pop [data-f=no]")
 
 
@@ -202,14 +240,21 @@ try:
         hr.wait_for_selector("#drop", timeout=120000)
         as_the_cli(hr, PEAK, (1, 2))
         as_the_cli(hr, FOLDER / "x.d", (1, 2))
+        calibrated(hr, as_the_cli(hr, WATERS, (1,)), get)
+        print("OK  a Waters folder with its calibration has the CCS of a drift time, as mzlab-cli")
         written = hr.evaluate("""async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), out = [];
             for await (const [n, c] of d.entries()) if (n === 'conv') for await (const k of c.keys()) out.push(k); return out; }""")
         assert not written, f"an mzML was written to read the mobility: {written}"
+        # Keep the fixed windows and also exercise the desktop parity fixture.
+        shared = D / "desktop" / "ramp.d"
+        make_dia(shared)
+        subprocess.run([str(CLI), "file", "convert", str(shared), "--out", str(D)], check=True)
+        ramp = (D / "ramp.mzML").rename(D / "rampconverted.mzML")
         dia = dia_folder()
         subprocess.run([str(CLI), "file", "convert", str(dia), "--out", str(D)], check=True)
         converted = (D / "dia.mzML").rename(D / "converted.mzML")
-        for source in (dia, converted):
-            ms2_band(hr, as_the_cli(hr, source, (2,)), source)
+        for source in (dia, converted, shared, ramp):
+            ms2_band(hr, as_the_cli(hr, source, (2,)), source, get)
         print("OK  MS2 maps and band spectra from diaPASEF and its mzML agree with the CLI")
         hr.close()
         print("OK  a gz mzML, an mzPeak and a timsTOF folder have the map of mzlab-cli, and no mzML is written for it")

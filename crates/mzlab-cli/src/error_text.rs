@@ -8,6 +8,7 @@ const CATALOG: &str = concat!(
     include_str!("../../../mzlab/web/lang/en/errors-flow.js"),
     include_str!("../../../mzlab/web/lang/en/errors-llm.js"),
     include_str!("../../../mzlab/web/lang/en/errors-n-w.js"),
+    include_str!("../../../mzlab/web/lang/en/sirius.js"),
 );
 
 /// The people's names of the memory phases (`memory.phase.<id>`), the ones the page puts in the same sentence.
@@ -228,6 +229,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
         "err.flow.screen.csv" => "add the missing column to the header: name, InChIKey or SMILES, formula or mass (optional rt, fragments)",
         "err.ms2links.table" => "give the ms2links/1 that `flow run` wrote with features.ms2_link for this same table",
         "err.pillars.table" => "give the pillars/1 that `flow run` wrote with tp.pillars for this same table",
+        "err.lipid.standards" => "correct the line it names: `mzlab-cli quant lipids --help` lists the columns",
         "err.semi.table" => "give the CSV that `mzlab-cli quant semi` (or the step quant.semi_estimate) wrote for this same table",
         "err.card.decisions" => "give the feature-decisions/1 of this row: `mzlab-cli schema feature-decisions/1` shows its keys",
         "err.card.uv" => "give the feature-uv/1 that `mzlab-cli table uv --id N --out uv.json` wrote for this same row",

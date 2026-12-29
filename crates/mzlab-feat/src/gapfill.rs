@@ -13,6 +13,7 @@ use crate::table::{Aligned, CELL_ABSENT, CELL_FILLED, CELL_NA};
 use crate::trace::Params;
 use crate::trace_base::{reserve, SLAB_PEAKS};
 
+mod flat;
 mod own;
 use own::own_apex;
 pub(crate) use own::{Rival, Rivals};
@@ -118,8 +119,16 @@ pub(crate) fn expected_window(
             .map(|&j| al.apex_rt[row * nf + j] - d(j) as f32)
             .collect(),
     );
-    let width = median32(seen.iter().map(|&j| al.width[row * nf + j]).collect());
-    Some((centre as f64 + d(file), width as f64 / 2.0 + p.rt_tol))
+    Some((centre as f64 + d(file), row_width(al, row) / 2.0 + p.rt_tol))
+}
+
+/// Median width (minutes) of the peaks of a row that at least one file has.
+fn row_width(al: &Aligned, row: usize) -> f64 {
+    let of = row * al.n_files..(row + 1) * al.n_files;
+    let seen = al.apex_rt[of.clone()].iter().zip(&al.width[of]);
+    f64::from(median32(
+        seen.filter(|c| !c.0.is_nan()).map(|c| *c.1).collect(),
+    ))
 }
 
 /// Area (counts x seconds) and apex height (counts) of the strongest peak of the row's own (`own_apex`) in the scans `t.i0..t.i1`; `y` holds the summed
@@ -137,7 +146,28 @@ fn trace_area_in(
 ) -> Option<(f64, f64)> {
     x.clear();
     x.extend(y.iter().map(|&v| if v >= p.floor { v } else { 0.0 }));
-    let (apex, from, to) = own_apex(x, rt, (t.i0 - s0, t.i1 - s0), t.centre, rivals)?;
+    let window = (t.i0 - s0, t.i1 - s0);
+    let (a, z) = own_apex(x, rt, window, t.centre, rivals)
+        .and_then(|own| peak_span(x, own, p))
+        .or_else(|| flat::span(x, rt, t.centre, t.width).filter(|_| p.ppm > 0.0))?;
+    let seg = &x[a..=z];
+    let area = if p.foot {
+        crate::peak_base::area(rt, y, (a, z), dt)
+    } else if p.xic {
+        crate::quality::trapezoid(&rt[a..=z], seg, dt)
+    } else {
+        seg.iter().sum::<f64>() * dt
+    };
+    Some((area, seg.iter().fold(0.0, |m, &v| m.max(v))))
+}
+
+/// The points (inclusive) of the peak with its top at `apex`, inside `from..=to`: it ends where more than `max_gap` scans are empty. `None`: too few
+/// points, or a trace so long that it is background.
+fn peak_span(
+    x: &[f64],
+    (apex, from, to): (usize, usize, usize),
+    p: &FillParams,
+) -> Option<(usize, usize)> {
     let (mut a, mut z, mut miss) = (apex, apex, 0usize);
     for j in (from..apex).rev() {
         miss = if x[j] > 0.0 { 0 } else { miss + 1 };
@@ -158,18 +188,8 @@ fn trace_area_in(
             z = j;
         }
     }
-    let seg = &x[a..=z];
-    if seg.iter().filter(|&&v| v > 0.0).count() < p.min_points || z - a + 1 > p.long_trace {
-        return None;
-    }
-    let area = if p.foot {
-        crate::peak_base::area(rt, y, (a, z), dt)
-    } else if p.xic {
-        crate::quality::trapezoid(&rt[a..=z], seg, dt)
-    } else {
-        seg.iter().sum::<f64>() * dt
-    };
-    Some((area, x[apex]))
+    let points = x[a..=z].iter().filter(|&&v| v > 0.0).count();
+    (points >= p.min_points && z - a < p.long_trace).then_some((a, z))
 }
 
 /// A cell to integrate: row, window of m/z of its reference ion, expected RT and window of scans where the apex must lie.
@@ -177,6 +197,8 @@ struct Todo {
     row: usize,
     mz: f64,
     centre: f64,
+    /// Width of the row, minutes: the median of the files that have it.
+    width: f64,
     i0: usize,
     i1: usize,
 }
@@ -212,6 +234,7 @@ fn todo(
                 row,
                 mz: al.mz[row],
                 centre: c,
+                width: row_width(al, row),
                 i0,
                 i1,
             });

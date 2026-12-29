@@ -129,10 +129,11 @@ html.rf-printing #rf-print{--ink:#000;--line:#999;display:block!important}}
   // The words are Rust's (`run_report_reg.rs`, study §7): this only lays them out. A row is a candidate with its evidence, never a finding about the sample.
   /** @param {any} g */
   function regulatory(g) {
-    let h = `<p>${esc(g.header)}</p><ul>${(g.coverage || []).map((/** @type {string} */ x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-    const rows = (g.rows || []).map((/** @type {any} */ r) => [esc(val(r.feature)), esc(r.formula || ""), num(r.delta_ppm), esc(r.level ?? "–"), esc(r.listed_in),
+    let h = `<p>${esc(g.header)}</p><ul>${(g.coverage || []).map((/** @type {string} */ x) => `<li>${esc(x)}</li>`).join("")}</ul>${g.blanks_note ? `<p>${esc(g.blanks_note)}</p>` : ""}`;
+    const blanks = g.blanks_column ? [g.blanks_column] : [];
+    const rows = (g.rows || []).map((/** @type {any} */ r) => [esc(val(r.feature)), esc(r.formula || ""), num(r.delta_ppm), esc(r.level ?? "–"), ...blanks.map(() => esc(r.blanks || "–")), esc(r.listed_in),
       (r.candidates || []).map((/** @type {any} */ c) => `${esc(c.name)} <span class="h">${esc(c.inchikey)}</span><ul>${(c.memberships || []).map((/** @type {string} */ m) => `<li>${esc(m)}</li>`).join("")}</ul>`).join("")]);
-    h += rows.length ? table(["Feature", "Candidate formula", "Δ ppm", "Level", g.column, "Candidates and lists"], rows, g.title, [2]) : "<p>No candidate of this run is named by these lists.</p>";
+    h += rows.length ? table(["Feature", "Candidate formula", "Δ ppm", "Level", ...blanks, g.column, "Candidates and lists"], rows, g.title, [2]) : "<p>No candidate of this run is named by these lists.</p>";
     return h + `<p><em>${esc(g.disclaimer)}</em></p>`;
   }
 

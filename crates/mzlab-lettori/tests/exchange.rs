@@ -79,6 +79,18 @@ fn an_spc_with_own_masses_is_a_run() {
     is_the_run(&mut *open("a.SPC", spc_run()).unwrap(), "grams-spc");
 }
 
+/// Zeros at the end take the masses of the last spectra too: more than one point at m/z 0 is damage. Counts of zero alone are values.
+#[test]
+fn an_spc_whose_end_is_blank_is_told_by_its_masses() {
+    let whole = spc_run();
+    let mut b = whole.clone();
+    b[whole.len() / 2..].fill(0);
+    assert!(open("run.spc", b).unwrap().losses(0).unwrap().lost() > 0);
+    let mut b = whole.clone();
+    b[whole.len() - 4..].fill(0);
+    assert!(!open("run.spc", b).unwrap().losses(0).unwrap().partial());
+}
+
 #[test]
 fn an_spc_over_wavelength_and_time_is_a_diode_array() {
     is_the_array(&mut *open("a.spc", spc_dad()).unwrap());
@@ -217,6 +229,22 @@ fn a_mzdb_joins_the_slices_of_each_spectrum() {
     let last = &e[SCANS - 1];
     assert_eq!((last.livello, last.precursore), (2, Some(ION)));
     assert_eq!(e[0].polarita, 1);
+    // the term of the analyzer has its name of today: with the one of the file the conversion was refused
+    let name = "name=\"fourier transform ion cyclotron resonance\"";
+    assert!(mzml(&mut *l).contains(name));
+}
+
+/// The end of the file holds the first blocks of points: with zeros there the spectra are short of points, and said to be.
+#[test]
+fn a_mzdb_with_an_empty_end_is_told() {
+    for n in [16, 40, 64] {
+        let mut b = mzdb();
+        let from = b.len() - n;
+        b[from..].fill(0);
+        let mut l = open("a.mzDB", b).unwrap();
+        let failed = (0..SCANS).any(|k| l.scan(0, k).is_err());
+        assert!(failed || l.losses(0).unwrap().partial(), "{n}");
+    }
 }
 
 /// A file cut at any length gives an error with a key, or what comes before the cut with the loss said.

@@ -445,7 +445,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             time = Some(t);
             rest
         });
-        let mut c = Sample::new(name, sha, i as u32 + 1);
+        let mut c = Sample::new(name, sha, 0);
         if let Some(t) = &time {
             c.set_time(Some(t.value), t.unit);
         }

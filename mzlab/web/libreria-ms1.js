@@ -15,7 +15,7 @@
   window.mirrorShared = (/** @type {HTMLElement} */ cv, /** @type {Bag} */ r) => {
     const sh = I18N.t("lib.plot.shared", { n: r.shared });
     if (r.spec == null) return sh;
-    cv.title = I18N.t("lib.plot.specificTip"); return `${sh} · ${I18N.t("lib.plot.specific", { n: r.spec })}`;
+    cv.title = I18N.t("lib.plot.specificTip"); return `${sh}, ${I18N.t("lib.plot.specific", { n: r.spec })}`;
   };
   window.mirrorLabels = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ e, /** @type {Bag} */ q, /** @type {Bag} */ r, /** @type {Bag} */ common) => {
     const dec = r.prec > 0 && q.hr ? 4 : 2;

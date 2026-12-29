@@ -112,20 +112,12 @@ pub(super) struct Resp {
 }
 
 impl Resp {
-    /// `n` integrated peaks of one analyte in one sample.
-    fn several(analyte: String, sample: String, n: usize) -> Resp {
-        Resp {
-            ratio: Default::default(),
-            precursor: None,
-            analyte,
-            sample,
-            signal: None,
-            snr: None,
-            peak: None,
-            bad_snr: None,
-            several: n,
-            seen_snr: None,
-        }
+    /// One more integrated peak of this analyte in this sample: nothing says which one is the analyte. It stays a channel of its precursor.
+    fn again(&mut self) {
+        self.several = self.several.max(1) + 1;
+        self.ratio = Default::default();
+        (self.signal, self.snr, self.bad_snr, self.seen_snr) = (None, None, None, None);
+        self.peak = None;
     }
 }
 
@@ -222,7 +214,7 @@ pub(super) fn parse_responses(
         if let Some(r) = twin {
             // a table of integrations (it has bounds) holds every peak of a channel, an isomer too; a table written by hand has one row each
             if bounds[0].is_some() {
-                *r = Resp::several(analyte, s, r.several.max(1) + 1);
+                r.again();
                 continue;
             }
             return Err(Error::new("err.flow.curve.duplicate")
@@ -267,6 +259,26 @@ pub(super) struct Std {
     pub(super) unit: String,
     pub(super) role: &'static str,
     pub(super) dilution: f64,
+    pub(super) batch: String,
+    /// of a `spike`: the matrix samples without the addition, names separated by `|`
+    pub(super) unspiked: String,
+}
+
+impl Std {
+    /// A sample the table says nothing about: an unknown, without level or dilution.
+    pub(super) fn unlisted(sample: &str) -> Std {
+        Std {
+            sample: sample.to_string(),
+            analyte: String::new(),
+            level: String::new(),
+            conc: None,
+            unit: String::new(),
+            role: "sample",
+            dilution: 1.0,
+            batch: String::new(),
+            unspiked: String::new(),
+        }
+    }
 }
 
 fn role_of(s: &str) -> Option<&'static str> {
@@ -275,6 +287,7 @@ fn role_of(s: &str) -> Option<&'static str> {
         "qc" => Some("qc"),
         "sample" | "unknown" | "" => Some("sample"),
         "blank" => Some("blank"),
+        "spike" => Some("spike"),
         _ => None,
     }
 }
@@ -307,8 +320,10 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
     let conc = csv
         .col("concentration")
         .ok_or_else(|| bad("no column concentration".into()))?;
-    let [analyte, level, unit, role, dil] =
-        ["analyte", "level", "unit", "role", "dilution"].map(|n| csv.col(n));
+    let [analyte, level, unit, role, dil, batch, unspiked] = [
+        "analyte", "level", "unit", "role", "dilution", "batch", "unspiked",
+    ]
+    .map(|n| csv.col(n));
     let mut out: Vec<Std> = Vec::new();
     for (n, f) in &csv.rows {
         let r = cell(f, role);
@@ -326,12 +341,20 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
                 .num(cell(f, dil))
                 .map_err(|_| row_err("standards", *n, "dilution"))?
                 .unwrap_or(1.0),
+            batch: cell(f, batch).to_string(),
+            unspiked: cell(f, unspiked).to_string(),
         };
         if s.sample.is_empty() {
             return Err(row_err("standards", *n, "sample"));
         }
         if s.role == "standard" && s.conc.is_none_or(|c| c < 0.0) {
             return Err(row_err("standards", *n, "concentration of a standard"));
+        }
+        if s.role == "spike" && s.conc.is_none_or(|c| c <= 0.0) {
+            return Err(row_err("standards", *n, "added concentration of a spike"));
+        }
+        if s.role == "spike" && s.unspiked.trim().is_empty() {
+            return Err(row_err("standards", *n, "unspiked sample of a spike"));
         }
         if s.dilution <= 0.0 {
             return Err(row_err("standards", *n, "dilution"));

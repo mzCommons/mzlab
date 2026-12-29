@@ -182,11 +182,11 @@ fn a_centroid_file_goes_through_and_the_table_is_the_same_as_without_the_step() 
     run(&d, &chain(r#""cen.mzml""#, true), "cen");
     for (n, b) in &files {
         let k = n.trim_end_matches(".mzML");
-        assert_eq!(
-            std::fs::read(d.join(format!("cen/cen-{k}.mzML"))).unwrap(),
-            *b,
-            "{n} passes through"
+        assert!(
+            !d.join(format!("cen/cen-{k}.mzML")).exists(),
+            "{n} is read where it is"
         );
+        assert_eq!(std::fs::read(d.join(n)).unwrap(), *b, "{n} is untouched");
     }
     assert_eq!(
         std::fs::read(d.join("cen/ali.mzfeat")).unwrap(),
@@ -478,6 +478,9 @@ fn a_gzip_mzml_gives_the_centroids_of_the_plain_file() {
     assert_eq!(of("p.mzML", "plain"), of("z.mzML.gz", "gz"));
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[path = "flow_centroid_same_tests.rs"]
+mod same;
 
 #[path = "flow_centroid_zeros_tests.rs"]
 mod zeros;

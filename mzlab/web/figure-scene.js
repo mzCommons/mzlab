@@ -168,26 +168,59 @@ function capturePlot(p, chrom) {
         primitives.some(item => !(item.Label || item.Polyline).color)) return null;
     const title = {at:[M.l*s, extra*0.7], text:chrom && typeof a.yTitle === "string" ? a.yTitle : I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
     if (title.at[0] + g.measureText(title.text).width*s > layer.width) return null;
-    return { width:layer.width, height, extra, title, primitives:[...primitives, ...layer.primitives] };
+    // The frame ends just before the horizontal title. Peak labels follow all traces and stacked row numbers.
+    const axesEnd = primitives.length - 1, peakCount = a.lbls?.length || 0;
+    return { width:layer.width, height, extra, title, axesEnd, peakCount, primitives:[...primitives, ...layer.primitives] };
   } catch { return null; } // A declined vector scene must never prevent the PNG preview.
+}
+
+// Wrap even unbroken file names. Do not squeeze text or clip the ends of the plot.
+/** @param {CanvasRenderingContext2D} g
+ * @param {string} text
+ * @param {number} width */
+export function captionLines(g, text, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.match(/\s+|\S+/g) || []) {
+    if (line && g.measureText(line + word).width > width) {
+      lines.push(line);
+      line = "";
+    }
+    for (const char of word) {
+      if (g.measureText(line + char).width > width) {
+        if (!line) throw new RangeError(I18N.t("figure.limit"));
+        lines.push(line);
+        line = "";
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 /** Translate the frozen geometry without reading panel state during editing.
  * @param {NonNullable<ReturnType<typeof captureSpectrum>>} source
- * @param {{scale:number, top:number, lines:string[], pad:number, step:number, font:number, paper:string, transparent:boolean, keys?:{text:string, color:number[]|string}[]}} layout */
-export function svgScene(source, { scale, top, lines, pad, step, font, paper, transparent, keys = [] }) {
+ * @param {{scale:number, top:number, lines:string[], pad:number, step:number, font:number, paper:string, transparent:boolean, keys?:{text:string, color:number[]|string}[]}} layout
+ * @param {Record<string, boolean|number>} [include] */
+export function svgScene(source, { scale, top, lines, pad, step, font, paper, transparent, keys = [] }, include = {}) {
   const {title, extra} = source, width = scale*source.width, height = scale*(source.height + top);
   if (width > 16384 || height > 16384 || width * height > 16777216 ||
       source.primitives.length + lines.length + keys.length + 1 > MAX_PRIMITIVES) throw new RangeError();
   const background = transparent ? null : rgb(paper.trim());
   if (!transparent && !background) throw new RangeError();
-  const primitives = source.primitives.map((/** @type {Bag} */ item) => {
+  const visible = source.primitives.filter((_, i) => {
+    if (i < source.axesEnd) return include.axes !== false;
+    if (i === source.axesEnd) return include.axisTitles !== false;
+    return include.peakLabels !== false || i < source.primitives.length - source.peakCount;
+  });
+  const primitives = visible.map((/** @type {Bag} */ item) => {
     const { Label, Polyline } = item;
     const move = (/** @type {number[]} */ at) => [at[0]*scale, (at[1] + top + extra)*scale];
     return Label ? {Label:{...Label, at:move(Label.at), size:Label.size*scale}}
       : {Polyline:{...Polyline, points:Polyline.points.map(move), width:Polyline.width*scale}};
   });
-  primitives.push({Label:{...title, at:[title.at[0]*scale, (top+title.at[1])*scale], size:title.size*scale}});
+  if (include.axisTitles !== false) primitives.push({Label:{...title, at:[title.at[0]*scale, (top+title.at[1])*scale], size:title.size*scale}});
   lines.forEach((text, i) => {
     if (text.trim()) primitives.push({Label:{at:[pad*scale, (pad+step*(i+0.5)+font*0.35)*scale], size:font*scale, color:title.color, text}});
   });
@@ -288,7 +321,7 @@ export function checkDesktopFormats(format, dialog) {
     if (option("tiff")) await desktopTiff(new Uint8Array(4), 1, 1, 96, signal).catch(() => option("tiff")?.remove());
     if (dialog.open && (option("svg") || format.querySelectorAll("option").length > 1)) next.before(label);
   };
-  probe().catch(() => {});
+  return probe().catch(() => {});
 }
 
 // This module doubles as the dialog's short-lived encoding worker. Never send

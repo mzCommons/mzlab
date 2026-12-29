@@ -13,7 +13,7 @@
     const name = (/** @type {number | null} */ k) => (k == null ? "" : String(q.file[k]?.file ?? "")), share = (/** @type {any} */ p) => (p.carryover_pct == null ? -1 : p.carryover_pct);
     const rows = [...(q.blank_peaks || [])].sort((a, b) => share(b) - share(a) || (b.area || 0) - (a.area || 0) || a.id - b.id);
     return { title: "Possible carryover", tip: "Blank area divided by the area before it. Similar in every blank: a contaminant.", head: ["Feature", "Blank", "Injection before", "% of that area"],
-      rows: rows.map(p => ({ id: p.id, cells: [name(p.column), name(p.previous_column), p.carryover_pct == null ? "no peak before" : pct(p.carryover_pct)] })) };
+      rows: rows.map(p => ({ id: p.id, cells: [name(p.column), name(p.previous_column), p.position === 0 ? "order not known" : p.carryover_pct == null ? "no peak before" : pct(p.carryover_pct)] })) };
   };
   /** the measured areas without a drift factor, in the order of the engine (row, batch) @param {any} d a `deriva/1` @returns {QcList} */
   const drift = d => ({ title: "Areas not corrected", tip: "Measured areas that the drift correction left as they were.", head: ["Feature", "Batch", "Areas", "Reason"],

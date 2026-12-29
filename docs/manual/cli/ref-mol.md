@@ -6,19 +6,19 @@ Generated from `mzlab-cli commands --json mol`. Every command also has `--json` 
 
 ## `mol label`
 
-Formula, charge, masses.
+Formula, masses.
 
 ```
-mzlab-cli mol label REQUEST.json|-
+mzlab-cli mol label REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `label/1`.
 
@@ -26,19 +26,19 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol anal`
 
-Mass, mass %, isotopes.
+Mass, isotopes.
 
 ```
-mzlab-cli mol anal REQUEST.json|-
+mzlab-cli mol anal REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `analysis/1`.
 
@@ -49,16 +49,16 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Drawing faults.
 
 ```
-mzlab-cli mol check REQUEST.json|-
+mzlab-cli mol check REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `check/1`.
 
@@ -69,16 +69,16 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 R/S and E/Z.
 
 ```
-mzlab-cli mol cip REQUEST.json|-
+mzlab-cli mol cip REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `cip/1`.
 
@@ -89,16 +89,16 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 Fukui indices.
 
 ```
-mzlab-cli mol fukui REQUEST.json|-
+mzlab-cli mol fukui REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `fukui-fixed/1`.
 
@@ -106,7 +106,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol sites`
 
-Changed sites vs reactivity.
+Sites vs reactivity.
 
 ```
 mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
@@ -119,7 +119,7 @@ mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--reactivity` | path | parent reatt/1 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `fukui-sites/1`.
 
@@ -130,16 +130,16 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 LogP, TPSA, H-bonds.
 
 ```
-mzlab-cli mol measure REQUEST.json|-
+mzlab-cli mol measure REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `descriptors/1`.
 
@@ -150,7 +150,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Parent card.
 
 ```
-mzlab-cli mol parent SPEC [--set NAME=VALUE...]
+mzlab-cli mol parent SPEC [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -164,7 +164,7 @@ mzlab-cli mol parent SPEC [--set NAME=VALUE...]
 | `--ms2` | path | MS2 mzML |
 | `--scan` | string | scan |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `parent/1`.
 
@@ -189,7 +189,7 @@ mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
 | `--scan` | string | scan |
 | `--card` | string | parent/1 card |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `parentms2/1`.
 
@@ -199,19 +199,19 @@ See also: [`mol parent`](#mol-parent), `spectrum get`.
 
 ## `mol hilite`
 
-Evidence atom colors.
+Evidence colors.
 
 ```
-mzlab-cli mol hilite REQUEST.json|-
+mzlab-cli mol hilite REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `highlight/1`.
 
@@ -219,19 +219,19 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol frag-atoms`
 
-Atoms behind MS2 peaks.
+Atoms of MS2 peaks.
 
 ```
-mzlab-cli mol frag-atoms REQUEST.json|-
+mzlab-cli mol frag-atoms REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `frag-atoms/1`.
 
@@ -251,7 +251,7 @@ mzlab-cli mol biot SPEC|OUT.csv
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text. With `--json`: JSON.
 
@@ -261,19 +261,19 @@ See also: `tp.generate`, [`mol parent`](#mol-parent), [`mol link`](#mol-link).
 
 ## `mol sel`
 
-Masses, atoms, rings.
+Masses, rings.
 
 ```
-mzlab-cli mol sel REQUEST.json|-
+mzlab-cli mol sel REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `selection/1`.
 
@@ -284,16 +284,16 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Database URLs.
 
 ```
-mzlab-cli mol link REQUEST.json|-
+mzlab-cli mol link REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `link/1`.
 
@@ -304,7 +304,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 Drawing formats.
 
 ```
-mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]
+mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -315,7 +315,7 @@ mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=V
 |---|---|---|
 | `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | format |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text. With `--json`: JSON.
 
@@ -325,7 +325,7 @@ See also: `structure.render`, `tp.network`, [`mol export`](#mol-export).
 
 ## `mol export`
 
-.mol or .sdf file.
+.mol or .sdf.
 
 ```
 mzlab-cli mol export MOLFILE|-
@@ -338,7 +338,7 @@ mzlab-cli mol export MOLFILE|-
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text.
 
@@ -359,7 +359,7 @@ mzlab-cli mol open FILE|- [--check]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--check` | bool | exit 1 if changed |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `open/1`.
 
@@ -370,7 +370,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Bond-cut pieces.
 
 ```
-mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]
+mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -380,7 +380,7 @@ mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `cut/1`.
 
@@ -391,16 +391,16 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Arrow check.
 
 ```
-mzlab-cli mol mech REQUEST.json|-
+mzlab-cli mol mech REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `mechanism/1`.
 
@@ -408,19 +408,19 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol product`
 
-Structures from MS2.
+MS2 structures.
 
 ```
-mzlab-cli mol product REQUEST.json|-
+mzlab-cli mol product REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `tp-structures/1`.
 
@@ -430,7 +430,7 @@ See also: `tp.position`, [`mol frag-atoms`](#mol-frag-atoms), `tp.generate`.
 
 ## `mol find`
 
-Find a compound.
+Compounds.
 
 ```
 mzlab-cli mol find QUERY [--db FILE]
@@ -445,7 +445,7 @@ mzlab-cli mol find QUERY [--db FILE]
 | `--db` | path | catalog CSV |
 | `--user` | path | molecules/1 or CSV |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `mol-find/1`.
 
@@ -469,7 +469,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 |---|---|---|
 | `--sub` | string | substructure |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--db` | list | catalog CSV |
 
 Output: JSON.

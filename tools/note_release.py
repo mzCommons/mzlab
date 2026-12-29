@@ -22,6 +22,8 @@ def nomi(version: str) -> dict[str, str]:
         "windows_offline": p + "Windows-offline.exe",
         # zip with no installer and no administrator rights, for a USB stick (docs/users/usb.md)
         "windows_portable": p + "Windows-portable.zip",
+        # local server, site and launcher for Windows 7 and 8.1, not tried on a real PC yet (tools/win7_package.py); missing when its jobs fail
+        "windows_7": p + "Windows7-trial.zip",
         "mac": p + "Mac.dmg",
         # what the app's self-update installs on macOS (tools/updater_manifest.py), the program of one processor; the others install the .exe and the AppImage above
         "mac_update_arm": p + "Mac-aarch64.app.tar.gz",

@@ -437,3 +437,72 @@ fn an_unreadable_index_is_said_and_the_run_starts_again() {
     assert!(cached(&out).iter().all(|(_, c)| !c));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn only_a_supported_cache_format_can_reuse_valid_entries() {
+    let (dir, _) = fixture("cache_format");
+    let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
+    let args = [p(&plan), "--in", p(&data), "--out", p(&out)];
+    let run = |reuse: bool| {
+        let o = flow_run(&args);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(cached(&out).iter().all(|(_, c)| *c == reuse));
+    };
+    run(false);
+    let index = out.join("cache/index.json");
+    for format in [None, Some("mzflow-cache/999")] {
+        let mut doc: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&index).unwrap()).unwrap();
+        assert!(!doc["entries"].as_array().unwrap().is_empty());
+        doc.as_object_mut().unwrap().remove("format");
+        if let Some(name) = format {
+            doc["format"] = name.into();
+        }
+        std::fs::write(&index, doc.to_string()).unwrap();
+        let (_, note) = crate::flow_cache::Cache::open_noting(&out, false);
+        assert!(note.unwrap().contains("format"));
+        run(false);
+        run(true);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn input_type_changes_the_identity_even_for_the_same_bytes_and_label() {
+    use crate::flow_cache::input_identity;
+    let mut a = mzlab_core::flow::Artifact {
+        sha256: "ab".repeat(32),
+        bytes: 10,
+        ty: DataType::Raw,
+        label: Some("sample".into()),
+    };
+    let raw = input_identity("input", &a, None);
+    a.ty = DataType::Mzml;
+    assert_ne!(raw, input_identity("input", &a, None));
+}
+
+#[test]
+fn a_damaged_second_output_invalidates_the_entry_until_rebuilt() {
+    let (dir, _) = fixture("cache_second_output");
+    let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
+    let run = |reuse: bool| {
+        let o = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&out)]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let steps = cached(&out);
+        assert!(!steps.is_empty() && steps.iter().all(|(_, c)| *c == reuse));
+    };
+    run(false);
+    let index = out.join("cache/index.json");
+    let mut doc: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&index).unwrap()).unwrap();
+    for entry in doc["entries"].as_array_mut().unwrap() {
+        entry["extra"] = serde_json::json!({"port": "side", "file": "side.csv"});
+    }
+    std::fs::write(index, doc.to_string()).unwrap();
+    run(false);
+    run(true);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[path = "flow_cache_invalid_tests.rs"]
+mod invalid;

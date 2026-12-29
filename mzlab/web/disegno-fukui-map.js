@@ -1,7 +1,8 @@
 // @ts-check
 // Picture of the Reactivity tab (docs/agenti/reactivity.md) from a `fukui-view/1`: the density of f+, f- or f0 seen from above, or a disc with the value of every
-// atom, under the bonds of the 3D shape. One colour scale for the three indices (ColorBrewer PuOr: purple below zero, orange above, white at zero), so they can be
-// compared. The coordinates and the numbers are those of the engine: here they are only drawn.
+// atom, under the bonds. The picture answers one question: which atoms are the likely sites. So the colours span the index on show (ColorBrewer PuOr: purple below zero,
+// orange above, white at zero; the ends are written on the scale), the three highest atoms carry name and value, and only clear values are written: the others are in
+// the tooltip of each atom and in the CSV. The numbers are those of the engine: here they are only drawn.
 
 /** @typedef {{ i: number, el: string, x: number, y: number, z: number, q: number, f_plus: number, f_zero: number, f_minus: number }} Atom */
 /** @typedef {{ unit: string, step: number, nx: number, ny: number, x0: number, y0: number, f_plus: number[], f_minus: number[] }} DensityMap */
@@ -27,16 +28,19 @@ const rgb = (/** @type {number} */ t) => `rgb(${ramp(t).join(",")})`;
 /** The numbers of one index on the grid; f0 is the mean of the other two. @param {View} v @param {Index} k */
 const grid = (v, k) => (k === "f_zero" ? v.map.f_plus.map((p, i) => (p + v.map.f_minus[i]) / 2) : v.map[k]);
 
-/** Ends of the scale shared by the three indices; the part below zero is at least a quarter of the part above. @param {View} v @param {Mode} mode */
-export function scaleOf(v, mode) {
-  const all = mode === "density" ? [v.map.f_plus, v.map.f_minus] : [v.atoms.map(a => a.f_plus), v.atoms.map(a => a.f_minus)];
+/** Ends of the scale of one index, from what the picture shows (hydrogens have no disc); the part below zero is at least a quarter of the part above.
+ *  @param {View} v @param {Mode} mode @param {Index} k */
+export function scaleOf(v, mode, k) {
   let top = 1e-9, low = 0;
-  for (const list of all) for (const x of list) { if (x > top) top = x; if (x < low) low = x; }
+  for (const x of mode === "density" ? grid(v, k) : v.atoms.filter(a => a.el !== "H").map(a => a[k])) { if (x > top) top = x; if (x < low) low = x; }
   return { top, low: Math.max(top / 4, -low) };
 }
 
 /** The heavy atoms with the highest values. @param {View} v @param {Index} k */
 export const highest = (v, k) => v.atoms.filter(a => a.el !== "H").sort((a, b) => b[k] - a[k]).slice(0, 3);
+
+/** Name and value of an atom, as in the table under the picture. @param {Atom} a @param {Index} k @param {number} n */
+export const nameValue = (a, k, n) => `${a.el}${a.i + 1} ${signed(a[k], n)}`;
 
 /** Two heavy atoms that cover each other in the picture: the molecule is not flat. @param {View} v */
 export function covered(v) {
@@ -77,27 +81,60 @@ function paint(v, k, top, w, h, left, up, sc) {
   return c.toDataURL();
 }
 
+const turn = (/** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ cx, /** @type {number} */ cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0;
+/** Two segments cut each other. @param {number} ax @param {number} ay @param {number} bx @param {number} by @param {number} cx @param {number} cy @param {number} dx @param {number} dy */
+const crosses = (ax, ay, bx, by, cx, cy, dx, dy) => turn(ax, ay, bx, by, cx, cy) !== turn(ax, ay, bx, by, dx, dy) && turn(cx, cy, dx, dy, ax, ay) !== turn(cx, cy, dx, dy, bx, by);
+
 /** Free places for the values of the atoms: around each disc the direction farthest from discs, bonds and values already placed; a value without room is left out
- *  (it stays in the CSV). @param {{ x: number, y: number, r: number, t: string }[]} discs @param {number[][]} lines @param {number} w @param {number} h @param {number} fs */
-export function placeValues(discs, lines, w, h, fs) {
-  /** @type {({ x: number, y: number } | null)[]} */ const out = [];
+ *  (it stays in the CSV). A disc without text only takes its place. `enough`: more room than this is not better, so a label keeps its side while the molecule turns.
+ *  With no clean place beside its disc a value goes farther out, and `lead` is the end of the line that ties it to the disc.
+ *  @param {{ x: number, y: number, r: number, t: string }[]} discs @param {number[][]} lines @param {number} w @param {number} h @param {number} fs @param {number} [enough] */
+export function placeValues(discs, lines, w, h, fs, enough = Infinity) {
+  /** @type {({ x: number, y: number, lead: number[] | null } | null)[]} */ const out = [];
   const boxes = /** @type {number[][]} */ ([]), hits = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   for (const d of discs) {
-    const tw = d.t.length * fs * 0.56, dist = d.r + 3;
-    let best = -1, at = null, box = /** @type {number[]} */ ([]);
-    for (let s = 0; s < 24; s++) {
+    if (!d.t) { out.push(null); continue; }
+    const tw = d.t.length * fs * 0.63;
+    let best = -Infinity, at = null, box = /** @type {number[]} */ ([]);
+    for (let s = 0; s < 120 && !(s % 24 === 0 && best >= 2); s++) {
+      const dist = d.r + 3 + Math.floor(s / 24) * fs * 0.9;
       const a = s * Math.PI / 12, x = d.x + Math.cos(a) * (dist + tw / 2), y = d.y + Math.sin(a) * (dist + fs * 0.5), b = [x - tw / 2, y - fs * 0.5, x + tw / 2, y + fs * 0.5];
       if (b[0] < 1 || b[1] < 1 || b[2] > w - 1 || b[3] > h - 1 || boxes.some(o => hits(b, o))) continue;
       const far = (/** @type {number} */ px, /** @type {number} */ py) => Math.hypot(Math.max(b[0] - px, 0, px - b[2]), Math.max(b[1] - py, 0, py - b[3]));
       let room = Infinity;
       for (const o of discs) if (o !== d) room = Math.min(room, far(o.x, o.y) - o.r);
       for (const [x1, y1, x2, y2] of lines) for (let u = 0; u <= 8; u++) room = Math.min(room, far(x1 + (x2 - x1) * u / 8, y1 + (y2 - y1) * u / 8) - 0.5);
-      if (room > best) { best = room; at = { x, y }; box = b; }
+      // a line to a far label that cuts a bond would point at the wrong atom
+      if (s >= 24 && lines.some(([x1, y1, x2, y2]) => Math.min(Math.hypot(x1 - d.x, y1 - d.y), Math.hypot(x2 - d.x, y2 - d.y)) > 1 && crosses(d.x, d.y, x, y, x1, y1, x2, y2))) room -= 2 * fs;
+      room = Math.min(room, enough);
+      if (room > best) { best = room; at = { x, y, lead: s < 24 ? null : [Math.max(b[0], Math.min(b[2], d.x)), Math.max(b[1], Math.min(b[3], d.y))] }; box = b; }
     }
     if (at) boxes.push(box);
     out.push(at);
   }
   return out;
+}
+
+/** Centre of the smallest ring of a bond, where the second line of a double bond goes; null outside rings. @param {number[][]} near @param {{ x: number, y: number }[]} P
+ *  @param {number} a @param {number} b */
+function ringCentre(near, P, a, b) {
+  const from = new Map([[a, -1]]), queue = [a];
+  for (const i of queue) {
+    for (const j of near[i]) if (!from.has(j) && !(i === a && j === b)) { from.set(j, i); queue.push(j); }
+    if (from.has(b)) break;
+  }
+  if (!from.has(b)) return null;
+  let x = 0, y = 0, n = 0;
+  for (let i = b; i >= 0; i = /** @type {number} */ (from.get(i))) { x += P[i].x; y += P[i].y; n++; }
+  return { x: x / n, y: y / n };
+}
+
+/** Colour scale of an exported picture. @param {{ top: number, low: number }} S @param {number} w @param {number} y @param {string} [unit] @param {number} [fs] */
+export function scaleBar(S, w, y, unit = "", fs = 10) {
+  const stops = Array.from({ length: 21 }, (_, i) => `<stop offset="${i * 5}%" stop-color="${rgb((-S.low + (S.top + S.low) * i / 20) / S.top)}"/>`).join(""), zero = 10 + (w - 20) * S.low / (S.top + S.low);
+  const say = (/** @type {number} */ x, /** @type {string} */ t, /** @type {string} */ anchor) => `<text x="${x.toFixed(1)}" y="${y + 10 + fs}" text-anchor="${anchor}" font-size="${fs}">${t}</text>`;
+  return `<defs><linearGradient id="fk-ramp">${stops}</linearGradient></defs><rect x="10" y="${y}" width="${w - 20}" height="8" fill="url(#fk-ramp)" stroke="#c5ccd6" stroke-width=".5"/>`
+    + say(10, signed(-S.low, 2), "start") + say(zero, "0", "middle") + say(w - 10, signed(S.top, 2) + unit, "end");
 }
 
 /**
@@ -106,61 +143,82 @@ export function placeValues(discs, lines, w, h, fs) {
  *  `bar`: title above the picture and the colour scale under it (the export); `note`: line under the scale
  */
 export function pictureSvg(v, k, mode, o) {
-  const w = o.w || 304, A = v.atoms, pad = 1.15, sc0 = { x: A.map(a => a.x), y: A.map(a => a.y) }, S = scaleOf(v, mode);
-  let left = minOf(sc0.x) - pad, up = maxOf(sc0.y) + pad, wide = maxOf(sc0.x) + pad - left, high = up - minOf(sc0.y) + pad;
-  if (wide < 7) { left -= (7 - wide) / 2; wide = 7; }                       // a small molecule is not blown up to the whole width
-  if (high < wide * 0.4) { up += (wide * 0.4 - high) / 2; high = wide * 0.4; }
-  const sc = w / wide, h = Math.round(high * sc), fs = Math.max(7, Math.min(12.5, sc * 0.5)), n1 = (/** @type {number} */ x) => +x.toFixed(1);
-  const P = A.map(a => ({ x: (a.x - left) * sc, y: (up - a.y) * sc })), top3 = new Set(highest(v, k).map(a => a.i));
+  const w = o.w || 304, A = v.atoms, S = scaleOf(v, mode, k), tiny = A.length < 4;
   const near = A.map(() => /** @type {number[]} */ ([]));
   for (const [a, b] of v.bonds) { near[a].push(b); near[b].push(a); }
-  const onHetero = (/** @type {number} */ i) => A[i].el === "H" && near[i].some(j => A[j].el === "N" || A[j].el === "O");
-  const named = A.map((a, i) => (a.el === "H" ? onHetero(i) || A.length < 4 : HETERO.has(a.el) || (mode === "density" && top3.has(i)) || near[i].every(j => A[j].el === "H")));
-  const shown = A.map((a, i) => a.el !== "H" || named[i]);
+  // Hydrogens are written with their atom (OH, NH2) as in any drawing: no letter and no bond of their own.
+  const shown = A.map(a => a.el !== "H" || tiny), V = A.filter(a => shown[a.i]);
+  const hs = A.map((a, i) => (shown[i] && !tiny ? near[i].filter(j => A[j].el === "H").length : 0));
+  const pad = 1.25, xs = V.map(a => a.x), ys = V.map(a => a.y);
+  let left = minOf(xs) - pad, up = maxOf(ys) + pad, wide = maxOf(xs) + pad - left, high = up - minOf(ys) + pad; // then room for a label above and below
+  { const row = Math.max(0, wide / 14 - 0.6); up += row; high += 2 * row; left -= row; wide += 2 * row; }
+  if (wide < 7) { left -= (7 - wide) / 2; wide = 7; }                       // a small molecule is not blown up to the whole width
+  if (high < wide * 0.5) { up += (wide * 0.5 - high) / 2; high = wide * 0.5; }
+  const sc = w / wide, h = Math.round(high * sc), fs = Math.max(w / 30, Math.min(w / 21, sc * 0.6)), n1 = (/** @type {number} */ x) => +x.toFixed(1);
+  const P = A.map(a => ({ x: (a.x - left) * sc, y: (up - a.y) * sc })), top3 = highest(v, k), best = new Set(top3.map(a => a.i));
+  const named = A.map((a, i) => shown[i] && (a.el === "H" || HETERO.has(a.el) || near[i].every(j => A[j].el === "H")));
   let body = "";
   if (mode === "density") body += `<image href="${paint(v, k, S.top, w, h, left, up, sc)}" width="${w}" height="${h}"/>`;
-  const size = (/** @type {number} */ f) => sc * (0.13 + 0.42 * Math.sqrt(Math.abs(f) / S.top));
-  if (mode === "atoms") for (const a of [...A].sort((x, y) => x.z - y.z)) if (a.el !== "H")
-    body += `<circle cx="${n1(P[a.i].x)}" cy="${n1(P[a.i].y)}" r="${n1(size(a[k]))}" fill="${rgb(a[k] / S.top)}"${a[k] < 0 ? ' stroke="#542788"' : ""}/>`;
+  const share = (/** @type {Atom} */ a) => Math.abs(a[k]) / S.top;
+  const size = (/** @type {Atom} */ a) => Math.max(named[a.i] ? fs * 0.62 : 0, sc * (0.12 + 0.46 * Math.sqrt(share(a))));
+  // A value near zero leaves the skeleton clean; its place still answers the pointer.
+  if (mode === "atoms") for (const a of [...V].sort((x, y) => x.z - y.z)) if (a.el !== "H")
+    body += `<circle cx="${n1(P[a.i].x)}" cy="${n1(P[a.i].y)}" r="${n1(size(a))}" ${share(a) < 0.05 ? 'fill="none" pointer-events="all"' : `fill="${rgb(a[k] / S.top)}"`}><title>${nameValue(a, k, 3)}</title></circle>`;
   let lines = ""; const segs = /** @type {number[][]} */ ([]);
   for (const [a, b, order] of v.bonds) {
     if (!shown[a] || !shown[b]) continue;
     const p = P[a], q = P[b], dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
     if (L < 1) continue;
-    const s = Math.min(0.45, named[a] ? fs * 0.66 / L : 0), t = 1 - Math.min(0.45, named[b] ? fs * 0.66 / L : 0), gap = Math.min(1.8, sc * 0.07);
+    const s = Math.min(0.45, named[a] ? fs * 0.66 / L : 0), t = 1 - Math.min(0.45, named[b] ? fs * 0.66 / L : 0), gap = Math.min(w / 150, sc * 0.08);
     const ln = (/** @type {number} */ off, /** @type {number} */ f, /** @type {number} */ g, dash = false) => {
       const c = [p.x + dx * f - dy / L * off, p.y + dy * f + dx / L * off, p.x + dx * g - dy / L * off, p.y + dy * g + dx / L * off].map(n1);
       lines += `<line x1="${c[0]}" y1="${c[1]}" x2="${c[2]}" y2="${c[3]}"${dash ? ' stroke-dasharray="3 2.5"' : ""}/>`;
     };
     segs.push([p.x, p.y, q.x, q.y]);
-    if (order === 2) { ln(-gap, s, t); ln(gap, s, t); }
+    const c = order === 2 || order === 4 ? ringCentre(near, P, a, b) : null;
+    if (c) {                                                                 // the second line goes inside the ring; dashed where the engine says only "aromatic"
+      const side = (c.x - p.x) * -dy + (c.y - p.y) * dx < 0 ? -2.4 : 2.4;
+      ln(0, s, t); ln(side * gap, Math.max(s, 0.14), Math.min(t, 0.86), order === 4);
+    } else if (order === 2) { ln(-gap, s, t); ln(gap, s, t); }
     else if (order === 3) { ln(-1.7 * gap, s, t); ln(0, s, t); ln(1.7 * gap, s, t); }
-    else if (order === 4) {                                                  // the dashed line goes to the side of the ring: where the other aromatic neighbours are
-      let side = 0;
-      for (const [x, y, r] of v.bonds) if (r === 4 && (x === a || y === a || x === b || y === b)) for (const j of [x, y]) if (j !== a && j !== b) side += Math.sign((P[j].x - p.x) * -dy + (P[j].y - p.y) * dx);
-      ln(0, s, t); ln((side < 0 ? -2.2 : 2.2) * gap, Math.max(s, 0.14), Math.min(t, 0.86), true);
-    } else ln(0, s, t);
+    else ln(0, s, t);
   }
   let text = "";
-  const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ t, /** @type {number} */ f, bold = false) => {
-    text += `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" font-size="${n1(f)}"${bold ? ' font-weight="600"' : ""} stroke="#fff" stroke-width="${n1(f * 0.21)}" stroke-linejoin="round" paint-order="stroke">${t}</text>`; };
-  A.forEach((a, i) => { if (named[i]) put(P[i].x, P[i].y + fs * 0.35, esc(a.el) + (mode === "density" && a.el !== "H" ? `<tspan font-size="${n1(fs * 0.72)}" dy="${n1(fs * 0.2)}">${i + 1}</tspan>` : ""), fs, true); });
-  if (mode === "atoms") {
-    const order = A.filter(a => a.el !== "H").sort((a, b) => Math.abs(b[k]) - Math.abs(a[k])), vs = fs * 0.82;
-    const at = placeValues(order.map(a => ({ ...P[a.i], r: size(a[k]), t: signed(a[k], 2) })), segs, w, h, vs);
-    order.forEach((a, i) => { const p = at[i]; if (p) put(p.x, p.y + vs * 0.35, signed(a[k], 2), vs); });
+  const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ t, /** @type {number} */ f, bold = false, light = false, anchor = "middle") => {
+    text += `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="${n1(f)}"${bold ? ' font-weight="700"' : ""}${light ? ' fill="#fff"' : ` stroke="#fff" stroke-width="${n1(f * 0.24)}" stroke-linejoin="round" paint-order="stroke"`}>${t}</text>`; };
+  const taken = /** @type {{ x: number, y: number, r: number, t: string }[]} */ ([]);
+  for (const a of V) if (named[a.i]) {
+    const p = P[a.i], y = p.y + fs * 0.35, H = hs[a.i];
+    if (H) {                                                                 // on the free side: right, left, below, above
+      const from = mode === "atoms" && share(a) >= 0.05 ? size(a) + 1 : fs * 0.42;
+      let best = -Infinity, at = [1, 0];
+      for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const cx = p.x + ux * (from + fs * 0.45), cy = p.y + uy * (from + fs * 0.5);
+        const room = minOf([fs * 0.8, ...V.filter(b => b !== a).map(b => Math.hypot(P[b.i].x - cx, P[b.i].y - cy) - fs * 0.5), ...taken.map(b => Math.hypot(b.x - cx, b.y - cy) - b.r), ...near[a.i].filter(b => shown[b]).map(b => Math.hypot((P[b].x + p.x) / 2 - cx, (P[b].y + p.y) / 2 - cy))]);
+        if (room > best + 0.5) { best = room; at = [ux, uy]; }
+      }
+      const [ux, uy] = at;
+      put(p.x + ux * from, y + uy * (from + fs * 0.45), "H" + (H > 1 ? `<tspan font-size="${n1(fs * 0.72)}" dy="${n1(fs * 0.2)}">${H}</tspan>` : ""), fs, false, false, ux > 0 ? "start" : ux < 0 ? "end" : "middle");
+      taken.push({ x: p.x + ux * (from + fs * 0.4), y: p.y + uy * (from + fs * 0.45), r: fs * 0.55, t: "" });
+    }
+    put(p.x, y, esc(a.el), fs, true, mode === "atoms" && a[k] / S.top > 0.6);
   }
+  // The three highest atoms by name and value; then, in the view of the atoms, the other values that are at least a fifth of the first.
+  const rest = mode === "atoms" ? V.filter(a => a.el !== "H" && !best.has(a.i) && a[k] >= S.top / 5).sort((a, b) => b[k] - a[k]).slice(0, 5) : [];
+  const label = (/** @type {Atom[]} */ list, /** @type {(a: Atom) => string} */ say, /** @type {number} */ f, /** @type {boolean} */ bold) => {
+    const ids = new Set(list.map(a => a.i)), others = V.filter(a => !ids.has(a.i)).map(a => ({ ...P[a.i], r: mode === "atoms" ? size(a) : named[a.i] ? fs * 0.6 : 1, t: "" }));
+    const at = placeValues([...list.map(a => ({ ...P[a.i], r: mode === "atoms" ? size(a) : fs * 0.6, t: say(a) })), ...others, ...taken], segs, w, h, f);
+    list.forEach((a, i) => { const p = at[i]; if (!p) return;
+      if (p.lead) lines += `<line x1="${n1(P[a.i].x)}" y1="${n1(P[a.i].y)}" x2="${n1(p.lead[0])}" y2="${n1(p.lead[1])}" stroke="#7b8696" stroke-width="${n1(w / 380)}"/>`;
+      put(p.x, p.y + f * 0.35, say(a), f, bold); taken.push({ x: p.x, y: p.y, r: f * 1.4, t: "" }); });
+  };
+  label(top3.filter(a => a[k] > 0), a => nameValue(a, k, 2), fs, true);
+  label(rest, a => signed(a[k], 2), fs * 0.85, false);
   const over = o.bar ? 26 : 0, under = o.bar ? (o.note ? 52 : 36) : 0, H = h + over + under;
-  let extra = "";
-  if (o.bar) {
-    const stops = Array.from({ length: 21 }, (_, i) => `<stop offset="${i * 5}%" stop-color="${rgb((-S.low + (S.top + S.low) * i / 20) / S.top)}"/>`).join(""), y = h + over + 8, zero = 10 + (w - 20) * S.low / (S.top + S.low);
-    const say = (/** @type {number} */ x, /** @type {string} */ t, /** @type {string} */ anchor) => `<text x="${n1(x)}" y="${y + 20}" text-anchor="${anchor}" font-size="10">${t}</text>`;
-    extra = `<text x="10" y="17" font-size="12.5" font-weight="600">${esc(o.bar)}</text><defs><linearGradient id="fk-ramp">${stops}</linearGradient></defs><rect x="10" y="${y}" width="${w - 20}" height="8" fill="url(#fk-ramp)" stroke="#c5ccd6" stroke-width=".5"/>`
-      + say(10, signed(-S.low, 2), "start") + say(zero, "0", "middle") + say(w - 10, signed(S.top, 2) + (mode === "density" ? " e/\u00C5\u00B2" : ""), "end")
-      + (o.note ? `<text x="10" y="${y + 35}" font-size="9" fill="#5b6675">${esc(o.note)}</text>` : "");
-  }
+  const extra = o.bar ? `<text x="10" y="17" font-size="12.5" font-weight="600">${esc(o.bar)}</text>` + scaleBar(S, w, h + over + 8, mode === "density" ? " e/\u00C5\u00B2" : "")
+      + (o.note ? `<text x="10" y="${h + over + 43}" font-size="9" fill="#5b6675">${esc(o.note)}</text>` : "") : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${esc(o.label)}" font-family="Inter,system-ui,sans-serif" fill="${INK}"><rect width="${w}" height="${H}" fill="#fff"/>`
-    + `<g${over ? ` transform="translate(0 ${over})"` : ""}>${body}<g stroke="${INK}" stroke-width="${n1(Math.max(0.9, Math.min(1.5, sc * 0.06)))}" stroke-linecap="round">${lines}</g>${text}</g>${extra}</svg>`;
+    + `<g${over ? ` transform="translate(0 ${over})"` : ""}>${body}<g stroke="${INK}" stroke-width="${n1(Math.max(w / 270, Math.min(w / 170, sc * 0.07)))}" stroke-linecap="round" pointer-events="none">${lines}</g><g pointer-events="none">${text}</g></g>${extra}</svg>`;
 }
 
 /** The colour scale of the page as a CSS gradient, with the place of zero in percent. @param {{ top: number, low: number }} s */

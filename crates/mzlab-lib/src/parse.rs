@@ -117,7 +117,7 @@ mod scan;
 mod text;
 use num::{
     comma_peak_pair, decimal_comma, find_number_c, next_number, parse_float_noted,
-    parse_float_with, CommaEvidence, CommaMode,
+    parse_float_with, scan_range, CommaEvidence, CommaMode,
 };
 pub(crate) use rec::is_placeholder;
 use rec::{finish, norm_key, Rec, K};

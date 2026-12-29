@@ -88,6 +88,12 @@ fn facts_of_sample(
         sample: String::new(),
         container: String::new(),
         functions: text("functions"),
+        lock_mass: text("lock_mass"),
+        acquired: sample
+            .and_then(|s| s.get("acquired"))
+            .and_then(Value::str)
+            .unwrap_or("")
+            .to_string(),
         role: String::new(),
         time_min: None,
     }

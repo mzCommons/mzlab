@@ -4,7 +4,9 @@
 use super::{crowded, defaults, series, site};
 use mzlab_core::budget::MemBudget;
 use mzlab_core::json::{parse, Value};
-use mzlab_feat::ionnet::{group, group_text, EdgeKind, Grouped, WARN_CORR_FILES};
+use mzlab_feat::ionnet::{
+    group, group_text, group_within, Edge, EdgeKind, Grouped, WARN_CORR_FILES,
+};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin};
 use mzlab_feat::table::Aligned;
@@ -94,4 +96,62 @@ fn past_the_budget_the_step_is_refused_with_its_whole_estimate() {
     assert!(est >= 1.0, "{est}");
     // a budget that holds the estimate writes the text
     assert!(run(&t, &MemBudget::mb(est + 1.0)).is_ok());
+}
+
+/// Past the most pairs a report holds, every column and every isotope and ion edge stays the same: only the edges that say "correlated" go, counted.
+#[test]
+fn too_many_pairs_lose_only_the_correlation_edges() {
+    let p = defaults();
+    for (name, t) in [
+        ("series", series(7, 60).0),
+        ("other seed", series(11, 90).0),
+        ("crowded", crowded(3, 200)),
+    ] {
+        let whole = group_within(&t, &p, usize::MAX, usize::MAX).unwrap();
+        let plain = |e: &&Edge| e.kind == EdgeKind::Corr && e.note.is_empty();
+        let corr = whole.edges.iter().filter(plain).count();
+        assert!(corr > 20 && whole.left_out == 0, "{name}: {corr}");
+        for most in [0, 1, corr / 2] {
+            let cut = group_within(&t, &p, usize::MAX, most).unwrap();
+            assert_eq!(cut.left_out, corr, "{name} {most}");
+            assert_eq!(cut.group, whole.group, "{name} {most}");
+            assert_eq!(cut.corr_group, whole.corr_group, "{name} {most}");
+            assert_eq!((&cut.ion, &cut.charge), (&whole.ion, &whole.charge));
+            assert_eq!(cut.iso, whole.iso, "{name} {most}");
+            assert_eq!(format!("{:?}", cut.neutral), format!("{:?}", whole.neutral));
+            let kept: Vec<&Edge> = whole.edges.iter().filter(|e| !plain(e)).collect();
+            assert_eq!(format!("{:?}", cut.edges), format!("{kept:?}"), "{name}");
+        }
+    }
+}
+
+/// Memory never decides which edges are written: a table under the most pairs is refused with its size, one past it needs only the pairs with a mass
+/// relation.
+#[test]
+fn a_small_memory_refuses_and_never_cuts_the_report() {
+    let (t, p) = (crowded(3, 200), defaults());
+    let pairs = group_within(&t, &p, 0, usize::MAX).unwrap_err();
+    assert_eq!(group_within(&t, &p, pairs - 1, pairs).unwrap_err(), pairs);
+    assert_eq!(group_within(&t, &p, pairs, pairs).unwrap().left_out, 0);
+    let fits = group_within(&t, &p, 0, pairs - 1).unwrap_err();
+    assert!(fits > 0 && 2 * fits < pairs, "{fits} of {pairs}");
+    assert!(group_within(&t, &p, fits, pairs - 1).unwrap().left_out > 0);
+    assert_eq!(group_within(&t, &p, fits - 1, pairs - 1).unwrap_err(), fits);
+}
+
+#[test]
+fn six_files_keep_the_full_report_without_materializing_correlation_edges() {
+    let t = first_files(&crowded(2026, 900), 6);
+    let bytes = write_table(&t, &Recipe::default(), &Origin::default());
+    let (table, _) = mzlab_feat::store::read_table(&bytes).unwrap();
+    let p = defaults();
+    let pairs = group_within(&table, &p, 0, usize::MAX).unwrap_err();
+    let mb = (128 * table.len() + 210 * pairs) as f64 / 1048576.0;
+    let report = group_text(&[], &bytes, &MemBudget::mb(mb)).unwrap();
+    let reference = group(&table, &p);
+    assert!(report.warnings.is_empty());
+    assert_eq!(
+        report.text,
+        mzlab_feat::ionnet::to_json(&table, &p, true, &reference)
+    );
 }

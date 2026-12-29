@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.4.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.4.1";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
@@ -19,7 +19,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
   "err.iso.adductTooMany": "the adduct removes more atoms than there are",
 }[k] || k);
 
-import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
+import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet, lockMassSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
 import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, sessionFiles } from "./lr-sessione.js";
@@ -105,6 +105,8 @@ const NOTE_KEYS = {
   "warn.agilent.damaged": "conv.row.leftOut",
   "warn.agilent.noPeaks": "conv.row.noPeaks",
   "warn.agilent.noProfile": "conv.row.noProfile",
+  "warn.agilent.massCal": "conv.row.massCal",
+  "warn.file.settingsCut": "conv.row.settingsCut",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
   "warn.file.noCalibration": "conv.row.noCalibration",
   "warn.shimadzu.profile": "conv.row.profileUnread",
@@ -352,7 +354,11 @@ export function createLr({ rb, notify = () => {} }) {
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
-      if (path === "/api/meta") return meta(body);  if (path === "/api/functions") return await functionsSet(safeName(body.name), String(body.set || ""), { rpc, files, items: () => items, take: next => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } });
+      if (path === "/api/meta") return meta(body);
+      if (path === "/api/functions" || path === "/api/lock-mass") {
+        const env = { rpc, files, items: () => items, take: (/** @type {any[]} */ next) => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } };
+        return path === "/api/functions" ? await functionsSet(safeName(body.name), String(body.set || ""), env) : await lockMassSet(safeName(body.name), !!body.off, env);
+      }
       if (path === "/api/remove") return (await mr.removeMeth(body.name, () => json({ files: sorted(), methods: mr.list() }))) || await remove(body);
       if (path === "/api/new") return await fresh(body);
       return null;

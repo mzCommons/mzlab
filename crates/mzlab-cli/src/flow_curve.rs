@@ -18,10 +18,10 @@ pub fn curve_step() -> Step {
     Step {
         ins: vec![
             Port::new("responses", DataType::Report, "Integrated peaks as CSV: sample, name (or analyte, label, channel), area, height, snr"),
-            Port::new("standards", DataType::Report, "Standards table as CSV: sample, level, concentration, unit, role; optional analyte, dilution. Or the sample table (samples/1): roles and concentrations"),
+            Port::new("standards", DataType::Report, "Standards table as CSV: sample, level, concentration, unit, role; optional analyte, dilution, batch. A spike row (concentration = added) names its matrix in unspiked. Or the sample table (samples/1): roles and concentrations"),
         ],
         outs: vec![
-            Port::new("calibration", DataType::Report, "Lines, back-calculated standards, LOD/LOQ and the log of choices (calibration/1)").format("calibration/1"),
+            Port::new("calibration", DataType::Report, "Lines, back-calculated standards, LOD/LOQ, checks of standards, QCs, blanks and spike recovery, and the log of choices (calibration/1)").format("calibration/1"),
             Port::new("concentrations", DataType::Report, "Concentration of every analyte in every sample as CSV, with the value state and S/N of every cell").format("csv"),
         ],
         params: vec![
@@ -44,12 +44,18 @@ pub fn curve_step() -> Step {
             Param::text("exclude", "Points left out of the fit")
                 .default_str("")
                 .doc("analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."),
+            Param::choice("batches", "Standards of several batches", &["together", "separate"])
+                .default_str("together")
+                .doc("separate: every batch of the sample table gets the line of its own standards."),
             Param::text("istd_literal", "Literal internal standard")
                 .advanced()
                 .doc("Leave istd empty to use this exact name, including any pipes or semicolons."),
             Param::text("exclude_json", "Literal exclusions")
                 .advanced()
                 .doc("Leave exclude empty to supply a JSON array of [analyte, sample, reason] triples."),
+            Param::text("spikes", "Spiked samples")
+                .advanced()
+                .doc("JSON array of [sample, added amount, unspiked samples joined by |] for a sample table without the spike role."),
             Param::text("states", "Accepted states")
                 .advanced()
                 .doc("Comma list of the response states used, taken from the peak flag; the default is detected"),

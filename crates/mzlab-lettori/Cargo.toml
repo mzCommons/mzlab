@@ -10,9 +10,9 @@ license.workspace = true
 # `aperti` is every open format, one module of the page: they share the mzML reader and writer, so apart each one repeated them (docs/agenti/wasm-join.md)
 aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
 # small formats rarely met, of makers without a module of their own: together, so that `aperti` and `bruker` do not grow for them; an FT-ICR run has the UV of its LC in the mzML (`uv-out`)
-misc = ["leco", "uep", "jcamp", "peaktext", "spc", "markup", "mea", "mzdb", "totalchrom", "axima", "brukerftms", "iontof", "rare", "mzlab-core/uv-out"]
+misc = ["leco", "uep", "jcamp", "peaktext", "spc", "markup", "mea", "mzdb", "axima", "brukerftms", "iontof", "rare", "mzlab-core/uv-out"]
 # the runs of an LC without mass spectra that Empower, Chromeleon, Clarity and UNICORN save (docs/agenti/traces.md)
-traces = ["isodat", "mzlab-core/precursori", "mzlab-core/uv-out"]
+traces = ["isodat", "totalchrom", "mzlab-core/precursori", "mzlab-core/uv-out"]
 # mzXML and mzData
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it

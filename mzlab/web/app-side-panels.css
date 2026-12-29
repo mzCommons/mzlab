@@ -36,6 +36,7 @@ body.sb-resizing{-webkit-user-select:none!important;user-select:none!important;c
 #sb-panel-stat .qq-scroll{overflow-x:auto;contain:paint}.qq-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #sb-panel-stat :is(input:not([type=file]),select){min-height:24px}
 #sb-panel-stat .qq-form{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:flex-end;margin:4px 0}
+#sb-panel-stat .unit-field{display:flex;gap:4px}
 #sb-panel-stat .qq-form label{display:flex;flex-direction:column;font-size:calc(11px*var(--tz,1));color:var(--muted)}
 #sb-panel-stat .qq-n{display:inline-block;min-width:1.4em;color:var(--muted)}
 #sb-panel-stat .bad{color:var(--bad)}

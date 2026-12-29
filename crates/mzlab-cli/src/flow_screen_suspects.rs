@@ -6,8 +6,8 @@ use crate::flow_read::{blobs, named};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
-use mzlab_feat::flow_regulatory::{regulatory_text, Params as RegParams};
-use mzlab_feat::flow_screen_suspects::{screen_text, Params};
+use mzlab_feat::flow_regulatory::{regulatory_text_in, Params as RegParams};
+use mzlab_feat::flow_screen_suspects::{screen_text_in, Params};
 
 pub(crate) fn screen_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let params = Params::from_params(&job.resolved.params);
@@ -29,12 +29,18 @@ pub(crate) fn screen_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     } else {
         Vec::new()
     };
-    let text = screen_text(
+    let samples = if has("samples") {
+        Some(read_one(r, job, "samples")?.1)
+    } else {
+        None
+    };
+    let text = screen_text_in(
         &params,
         &table,
         (&named(&lists), &named(&imported)),
         spectra.as_deref(),
         &blobs(&formulas),
+        samples.as_deref(),
     )?;
     write_made(r, job, text, DataType::Candidates)
 }
@@ -51,20 +57,26 @@ pub(crate) fn regulatory_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     }
     let annot = read_one(r, job, "annot")?.1;
     let package = read_one(r, job, "lists")?.1;
-    let imported = if job
-        .inputs
-        .iter()
-        .any(|(n, v)| n == "imported_lists" && !v.is_empty())
-    {
+    let has = |port: &str| job.inputs.iter().any(|(n, v)| n == port && !v.is_empty());
+    let one = |port: &str| -> Result<Option<Vec<u8>>> {
+        Ok(if has(port) {
+            Some(read_one(r, job, port)?.1)
+        } else {
+            None
+        })
+    };
+    let (table, samples) = (one("table")?, one("samples")?);
+    let imported = if has("imported_lists") {
         read_all(r, job, "imported_lists")?
     } else {
         Vec::new()
     };
-    let text = regulatory_text(
+    let text = regulatory_text_in(
         &RegParams::from_params(&job.resolved.params),
         &annot,
         &package,
         &named(&imported),
+        (table.as_deref(), samples.as_deref()),
     )?;
     write_made(r, job, text, DataType::Annot)
 }

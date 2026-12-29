@@ -185,9 +185,9 @@ def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     const at = i => [E.files[i].conc ?? null, E.files[i].cunit ?? null];
     E.files = ["a.mzML","b.mzML","c.mzML","d.mzML"].map(file => ({file, type:"standard"}));
     Object.assign(E.files[1], {conc:7, cunit:"µg/L"});
-    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnM\nc\t10\t\nd\t\tnM\n");
+    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnmol/g\nc\t10\t\nd\t\tnM\n");
     assert.deepEqual([at(0), at(1), at(2), at(3)], [[10,"µg/L"], [7,"µg/L"], [10,"mg/L"], [null,null]]);
-    assert.deepEqual([...r.warnings], ["b.mzML: 10 nM".replace(".mzML","")]);
+    assert.deepEqual([...r.warnings], ["b.mzML: 10 nmol/g".replace(".mzML","")]);
     assert.deepEqual([...r.bare], ["mg/L"]);
     // a saved table: the units of the engine in the units of the menu, one that is not known as written
     const saved = u => { const x = SAMPLES_DOC.fields({kind:"std", concentration:10, concentration_unit:u}); return [x.conc, x.cunit]; };
@@ -207,4 +207,17 @@ def test_document_replicates_distinguish_concentration_units():
     assert.deepEqual(saved.map(s => s.concentration_unit), ["mg/L", "µg/L", "mg/L", "µg/L", "mg/L"]);
     const reopened = saved.map(s => ({file:s.file, ...SAMPLES_DOC.fields(s)}));
     assert.deepEqual(SAMPLES_DOC.session(reopened).map(s => s.replicate), [1, 1, 2, 2, 3]);
+    """)
+
+
+def test_unknown_time_unit_preserves_time_and_confirmation_during_import():
+    run(r"""
+    E.files = ["a", "b", "c", "d", "e"].map(file => ({file, type:"sample", time:17, tconf:false}));
+    Object.assign(E.files[1], {time:0, tconf:true});
+    const result = samples.importTsv("filename,time,time_unit,replicate\n" +
+      "a,0,weeks,R1\nb,8,constructor,R2\nc,2,h,R3\nd,,min,R4\ne,0,,R5\n");
+    assert.deepEqual(E.files.map(f => [f.time, f.tconf, f.rep]), [
+      [17,false,"R1"], [0,true,"R2"], [120,true,"R3"], [null,true,"R4"], [0,true,"R5"]
+    ]);
+    assert.deepEqual([...result.warnings], ["a: weeks", "b: constructor"]);
     """)

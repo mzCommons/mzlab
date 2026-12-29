@@ -1,18 +1,22 @@
 //! The text of `screen.suspects@1`: the aligned feature table of a high-resolution run searched, per adduct, in the suspect lists of the user (`.mzsus` or CSV) by neutral
 //! mass; hits with the same formula are one isomer group, never one name. Optional RT and MS2 fragment evidence; Level 5 (mass and formula), 4 when `formulas/1` supports the
 //! formula. A regulatory package (`.mzsus` with `listings`) adds the full key, the name and the laws naming each candidate, cut to the lists of the mask (`lists`,
-//! `include`). Takes bytes and returns the text (`screen/1`): `flow run` (`mzlab-cli`) and the browser (the `table` .wasm) run this one function. Candidates, never a verdict.
+//! `include`). A CSV row can be a polymer (`polymer`): it is searched as its oligomers, and `series` lists the ones that elute in the order of their length. With a `samples/1` each hit also says in how many samples and blanks its row was seen (`presence`). Takes bytes and returns the text (`screen/1`): `flow run` (`mzlab-cli`) and the browser (the `table` .wasm) run this one function. Candidates, never a verdict.
 
+mod columns;
 mod evidence;
+pub(crate) mod polymer;
+pub(crate) mod presence;
 mod source;
+mod text;
 
 use crate::adducts::{NEG_ADDUCTS, POS_ADDUCTS, PPM};
-use crate::regulatory::{write_member, write_words};
 use crate::sortc::SortC;
 use crate::store::{origin_from_meta, read_meta_mz_rt};
-use evidence::{formula_set, fragments_of, matched, read_scans, supports};
+use evidence::{formula_set, fragments_of, matched, read_scans, Scan};
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{self, round, Out, Value};
+use mzlab_core::json::{self, Value};
+use presence::Presence;
 pub use source::{Entry, Source};
 
 /// A file the step reads: its name and its bytes.
@@ -174,9 +178,21 @@ fn cand_key(e: &Entry) -> String {
 pub fn screen_text(
     p: &Params,
     table: &[u8],
+    lists: (&[Named], &[Named]),
+    spectra: Option<&[u8]>,
+    formulas: &[&[u8]],
+) -> Result<String> {
+    screen_text_in(p, table, lists, spectra, formulas, None)
+}
+
+/// `screen_text` with the `samples/1` of the run: each hit then has its `presence` in the samples and in the blanks.
+pub fn screen_text_in(
+    p: &Params,
+    table: &[u8],
     (suspects, imported): (&[Named], &[Named]),
     spectra: Option<&[u8]>,
     formulas: &[&[u8]],
+    samples: Option<&[u8]>,
 ) -> Result<String> {
     if suspects.is_empty() {
         return Err(Error::new("err.flow.port.missing").with("port", "suspects"));
@@ -189,6 +205,7 @@ pub fn screen_text(
         sources.push(Source::open_imported(n, b)?);
     }
     let (meta, mzs, rts) = read_meta_mz_rt(table)?;
+    let presence = samples.map(|s| Presence::new(table, s)).transpose()?;
     let sign: i32 = origin_from_meta(&meta)
         .facts
         .iter()
@@ -202,17 +219,40 @@ pub fn screen_text(
     } else {
         Some(formula_set(formulas)?)
     };
+    let found = search(p, &sources, &adducts, (&mzs, &rts), scans.as_deref());
+    Ok(text::write(
+        p,
+        polarity,
+        &adducts,
+        &sources,
+        (&mzs, &rts),
+        (&found.0, found.1),
+        (
+            scans.as_ref().map(Vec::len),
+            supported.as_deref(),
+            presence.as_ref(),
+        ),
+    ))
+}
+
+/// The groups of every row in the order of the text, and how many went over `max_hits_per_feature`.
+fn search(
+    p: &Params,
+    sources: &[Source],
+    adducts: &[(&'static str, f64)],
+    (mzs, rts): (&[f64], &[f64]),
+    scans: Option<&[Scan]>,
+) -> (Vec<Group>, usize) {
     let mut groups: Vec<Group> = Vec::new();
     let mut dropped = 0;
     for row in 0..mzs.len() {
         let (mz, rt, id) = (mzs[row], rts[row], (row + 1).to_string());
         let own = feature_groups(
             p,
-            &sources,
-            &adducts,
+            sources,
+            adducts,
             (row + 1, mz, rt),
             scans
-                .as_deref()
                 .map(|s| fragments_of(s, &id, mz, rt, (p.ppm * mz * 1e-6).max(0.01), p.ms2_rt_min)),
         );
         let mut own = own;
@@ -235,15 +275,7 @@ pub fn screen_text(
             .then_with(|| a.formula.cmp(&b.formula))
             .then_with(|| a.tie().cmp(&b.tie()))
     });
-    Ok(write(
-        p,
-        polarity,
-        &adducts,
-        &sources,
-        (&mzs, &rts),
-        (&groups, dropped),
-        (scans.as_ref().map(Vec::len), supported.as_deref()),
-    ))
+    (groups, dropped)
 }
 
 type Feature = (usize, f64, f64);
@@ -357,143 +389,4 @@ fn sort_cands(out: &mut [Group]) {
                 .then_with(|| a.entry.mass.total_cmp(&b.entry.mass))
         });
     }
-}
-
-/// The header of `screen/1`: the parameters and the provenance of each suspect file.
-fn head(o: &mut Out, p: &Params, polarity: i8, adducts: &[(&str, f64)], sources: &[Source]) {
-    o.raw("{\"format\":\"screen/1\",\"polarity\":")
-        .int(i64::from(polarity))
-        .raw(",\"params\":{\"ppm\":")
-        .num(p.ppm)
-        .raw(",\"adducts\":[");
-    for (i, (a, _)) in adducts.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(a);
-    }
-    o.raw("],\"rt_window_min\":")
-        .opt(p.rt_window_min)
-        .raw(",\"min_fragments\":")
-        .opt(p.min_fragments.map(|v| v as f64));
-    o.raw(",\"max_hits_per_feature\":")
-        .int(p.max_hits_per_feature as i64)
-        .raw(",\"ms2_rt_min\":")
-        .num(p.ms2_rt_min)
-        .raw(",\"lists\":");
-    write_words(o, &p.lists);
-    o.raw(",\"include\":");
-    write_words(o, &p.include);
-    o.raw("},\"suspect_files\":[");
-    for (i, s) in sources.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"name\":")
-            .str(&s.name)
-            .raw(",\"sha256\":")
-            .str(&s.sha256)
-            .raw(",\"kind\":")
-            .str(s.kind());
-        if s.imported {
-            o.raw(",\"imported\":true");
-        }
-        o.raw(",\"rows\":")
-            .int(s.len() as i64)
-            .raw(",\"skipped_rows\":")
-            .int(s.skipped as i64);
-        o.raw(",\"provenance\":")
-            .raw(&s.provenance)
-            .raw(",\"lists\":");
-        match &s.package {
-            Some(pk) => pk.write_lists(o),
-            None => {
-                o.raw("null");
-            }
-        }
-        o.raw("}");
-    }
-}
-
-/// One candidate of a hit with its evidence.
-fn cand(o: &mut Out, c: &Cand) {
-    let e = &c.entry;
-    o.raw("{\"skeleton\":")
-        .str(&e.skeleton)
-        .raw(",\"inchikey\":")
-        .str(&e.inchikey)
-        .raw(",\"name\":")
-        .str(&e.name);
-    o.raw(",\"smiles\":")
-        .str(&e.smiles)
-        .raw(",\"neutral_mass\":")
-        .num(round(e.mass, 6))
-        .raw(",\"rt_diff_min\":")
-        .opt(c.rt_diff.map(|d| round(d, 3)));
-    o.raw(",\"fragments_listed\":")
-        .int(e.fragments.len() as i64)
-        .raw(",\"fragments_matched\":")
-        .int(c.found.len() as i64)
-        .raw(",\"fragment_mz\":")
-        .floats(&c.found);
-    o.raw(",\"files\":[");
-    for (j, f) in c.files.iter().enumerate() {
-        o.raw(if j > 0 { "," } else { "" }).int(*f as i64);
-    }
-    o.raw("],\"memberships\":[");
-    for (j, m) in e.memberships.iter().enumerate() {
-        o.raw(if j > 0 { "," } else { "" });
-        write_member(o, m);
-    }
-    o.raw("]}");
-}
-
-/// One hit: the feature, the adduct and the candidates of an isomer group.
-fn hit(o: &mut Out, g: &Group, (mz, rt): (f64, f64), level: i64) {
-    o.raw("{\"feature\":")
-        .int(g.feature as i64)
-        .raw(",\"mz\":")
-        .num(round(mz, 6))
-        .raw(",\"rt\":")
-        .num(round(rt, 4));
-    o.raw(",\"adduct\":")
-        .str(g.adduct)
-        .raw(",\"delta_ppm\":")
-        .num(round(g.delta(), 3))
-        .raw(",\"formula\":")
-        .str(&g.formula)
-        .raw(",\"level\":")
-        .int(level)
-        .raw(",\"candidates\":[");
-    for (k, c) in g.cands.iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" });
-        cand(o, c);
-    }
-    o.raw("]}");
-}
-
-fn write(
-    p: &Params,
-    polarity: i8,
-    adducts: &[(&str, f64)],
-    sources: &[Source],
-    (mz, rt): (&[f64], &[f64]),
-    (groups, dropped): (&[Group], usize),
-    (ms2, supported): (Option<usize>, Support),
-) -> String {
-    let mut o = Out::default();
-    head(&mut o, p, polarity, adducts, sources);
-    o.raw("],\"features\":")
-        .int(mz.len() as i64)
-        .raw(",\"ms2_scans\":")
-        .opt(ms2.map(|n| n as f64))
-        .raw(",\"dropped_groups\":")
-        .int(dropped as i64)
-        .raw(",\"hits\":[");
-    for (i, g) in groups.iter().enumerate() {
-        let level = if supported.is_some_and(|s| supports(s, &g.feature.to_string(), &g.formula)) {
-            4
-        } else {
-            5
-        };
-        o.raw(if i > 0 { "," } else { "" });
-        hit(&mut o, g, (mz[g.feature - 1], rt[g.feature - 1]), level);
-    }
-    o.raw("]}");
-    o.0
 }

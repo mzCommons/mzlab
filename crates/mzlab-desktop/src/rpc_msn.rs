@@ -21,6 +21,7 @@ use serde_json::{json, Value};
 use crate::engine::{CountWrite, Picked, Progress, State};
 use crate::natives;
 use crate::rpc::{io_error, map_file, text, Answer, Eng, MapAt};
+use crate::shape::Shape;
 use crate::store::Nat;
 
 /// Default window of the cleavages (`struct_ppm`), ppm; as in the `.wasm`.
@@ -95,7 +96,7 @@ impl State {
     /// sample (its members' sizes and times, the scan reading) is the same.
     fn derived_mzml(&self, name: &str, pid: Option<u32>) -> Result<(String, MapAt)> {
         let nat = self.nat_of(name)?;
-        let mut sig = format!("{}|{}", nat.c, nat.centroid);
+        let mut sig = format!("{}|{}", nat.c, nat.shape.sign());
         for (n, path) in &nat.members {
             let m = std::fs::metadata(path).map_err(|e| io_error(&e))?;
             let t = m
@@ -126,7 +127,7 @@ impl State {
         let ready =
             std::fs::metadata(&tmp).is_ok_and(|m| m.len() > 0) && indexer.size(&key).is_some();
         if !ready {
-            let mut l = natives::open_one(&nat.members, nat.centroid, nat.id)?;
+            let mut l = natives::open_one(&nat.members, nat.shape, nat.id)?;
             let progress = Arc::new(Progress::default());
             if let Some(pid) = pid {
                 self.lock_inner().progress.insert(pid, progress.clone());
@@ -178,7 +179,10 @@ impl State {
         let nat = self.nat_of(name)?;
         self.indexer()?.build_nat(
             &Nat {
-                centroid: true,
+                shape: Shape {
+                    centroid: true,
+                    ..nat.shape
+                },
                 ..nat
             },
             &format!("{name}.cen"),
@@ -190,7 +194,7 @@ impl State {
     /// `natsrm {name}`: the SRM traces of a sample of a maker's file as `srm::impacchetta` writes them.
     pub(crate) fn nat_srm(&self, p: &Value) -> Result<Answer> {
         let nat = self.nat_of(p["name"].as_str().unwrap_or(""))?;
-        let mut l = natives::open_one(&nat.members, nat.centroid, nat.id)?;
+        let mut l = natives::open_one(&nat.members, nat.shape, nat.id)?;
         let mut t = ReaderSource {
             l: &mut *l,
             c: nat.c,
@@ -259,7 +263,7 @@ impl State {
     }
 
     /// The reader description of the native sample `name`.
-    fn nat_of(&self, name: &str) -> Result<Nat> {
+    pub(crate) fn nat_of(&self, name: &str) -> Result<Nat> {
         self.store
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -334,7 +338,7 @@ impl ReadAt for DynRead<'_> {
     }
 }
 
-/// The optional keys of the query on the graph text: `interpret=1` and `rotture=1`, shared by the graph and its exports.
+/// The optional keys of the query on the graph text: `interpret=1`, `breaks=1` and `loss_groups=1`, shared by the graph and its exports.
 fn with_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> Result<String> {
     if q.get("interpret") == Some("1") {
         let ppm = match q.some("loss_ppm") {
@@ -364,6 +368,9 @@ fn with_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> Result<String>
             max_bonds: num("max_bonds", 2.0)?.clamp(1.0, 2.0) as u8,
         };
         j = mzlab_feat::chem::breaks::breaks_text(g, &j, o.smiles.as_deref(), par)?;
+    }
+    if o.retain_source {
+        j = mzlab_feat::chem::loss_report::groups_text(&j, g, o)?;
     }
     Ok(j)
 }

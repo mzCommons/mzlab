@@ -1,5 +1,5 @@
-"""«Reopen last session» on the start page (shim -> crates/mzlab-desktop/shim/session-last.js), in Chromium without Tauri and without the engine: the app gives a count and the
-names of missing files; the button is alone above the examples, a click registers the files again (`session_reopen`) and hands them to the page, files that are gone are named only in
+"""«Reopen last session» on the start page (shim -> crates/mzlab-desktop/shim/session-last.js), in Chromium without Tauri and without the engine: the app gives the names of the
+files and of the missing ones; the button is under the examples with the file names below it, a click registers the files again (`session_reopen`) and hands them to the page, files that are gone are named only in
 its tooltip, with none left the page opens as the first time, no last session means no button. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_session.py"""
 import json, re, subprocess, sys
@@ -21,8 +21,8 @@ if not (DIST / "index.html").exists():
     print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-PORT = 8866
-page = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", "[]")
 RECENT = [{"i": 0, "name": "run-a.mzML", "n": 1, "parent": "data", "kind": "file", "opened": 1765000000, "missing": False}]
@@ -38,15 +38,15 @@ def run(b, session, reopened):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = run(b, {"n": 3, "missing": ["gone.mzML"]}, {"files": [{"id": 5, "name": "a.mzML", "size": 10}, {"id": 6, "name": "b.mzML", "size": 20}, {"id": 7, "name": "c.mzML", "size": 30}], "missing": ["gone.mzML"]})
+        pg = run(b, {"n": 3, "names": ["a.mzML", "b.mzML", "c.mzML"], "missing": ["gone.mzML"]}, {"files": [{"id": 5, "name": "a.mzML", "size": 10}, {"id": 6, "name": "b.mzML", "size": 20}, {"id": 7, "name": "c.mzML", "size": 30}], "missing": ["gone.mzML"]})
         def shown():
             pg.wait_for_selector("#last-session button", timeout=15000)
-            assert pg.inner_text("#last-session button") == "Reopen last session (3 files)", pg.inner_text("#last-session")
-            assert pg.inner_text("#last-session").strip() == "Reopen last session (3 files)", "one button and no other text"
-            assert pg.evaluate("document.getElementById('last-session').nextElementSibling.id") == "demo", "the button is right above the examples"
+            assert pg.inner_text("#last-session button").split() == "Reopen last session 3".split() and pg.get_attribute("#last-session button", "aria-label") == "Reopen last session, 3 files", pg.inner_text("#last-session")
+            assert pg.locator("#ls-names li").all_inner_texts() == ["a.mzML", "b.mzML", "c.mzML"] and not pg.locator("#ls-more").count(), "every name, no other button"
+            assert pg.evaluate("document.getElementById('last-session').previousElementSibling.id") == "demo", "the button is right under the examples"
             assert pg.get_attribute("#last-session button", "title") == "Not found, left out: gone.mzML" and "gone.mzML" not in pg.inner_text("#last-session")
             assert pg.evaluate("document.activeElement === document.body || true") and not pg.is_disabled("#last-session button")
-        step("one button names the count, above the examples, with no other text", shown)
+        step("one button under the examples, with the count and the file names", shown)
         def reopened():
             pg.evaluate("() => { window.upload = (files, into) => { window.__UP = [files.map(f => f.name), into]; }; window.toast = m => { window.__TOAST = m; }; }")
             pg.focus("#last-session button"); pg.keyboard.press("Enter")           # keyboard reachable
@@ -56,10 +56,23 @@ try:
             assert not pg.evaluate("window.__TOAST"), pg.evaluate("window.__TOAST")
         step("a click (or Enter) registers the files in order, with no notice", reopened)
         pg.context.close()
+        many = [f"a rather long name of a series of samples, positive mode {i:02d}.mzML" for i in range(1, 31)]
+        pg = run(b, {"n": 30, "names": many, "missing": []}, {"files": [], "missing": []})
+        def long():
+            pg.wait_for_selector("#ls-more", timeout=15000); seen = lambda: pg.locator("#ls-names li:visible").count()
+            assert seen() == 10 and pg.inner_text("#ls-more") == "Show all 30", (seen(), pg.inner_text("#ls-more"))
+            fits = "() => [...document.querySelectorAll('#ls-names li:not([hidden])')].every(e => e.scrollWidth <= e.clientWidth)"
+            assert pg.evaluate(fits), "each long name shows whole"
+            pg.focus("#ls-more"); pg.keyboard.press("Enter"); assert seen() == 30 and pg.get_attribute("#ls-more", "aria-expanded") == "true" and pg.evaluate(fits)
+            pg.evaluate("window.dispatchEvent(new Event('focus'))"); pg.wait_for_function("window.__CALLS.filter(c => c === 'session_last').length > 1", timeout=15000)
+            pg.wait_for_timeout(200); assert seen() == 30 and pg.evaluate("document.activeElement.id") == "ls-more", "back in the window: the list stays open, the focus stays"
+            pg.keyboard.press("Enter"); assert seen() == 10
+        step("a long session shows ten names and the others on request, by keyboard too", long)
+        pg.context.close()
         pg = run(b, {"n": 1, "missing": []}, {"files": [], "missing": []})
         def one():
             pg.wait_for_selector("#last-session button", timeout=15000)
-            assert pg.inner_text("#last-session button") == "Reopen last session (1 file)"
+            assert pg.inner_text("#last-session").split() == "Reopen last session 1".split(), "an older program gives no names: the button alone"
         step("a session with one file says «1 file»", one)
         pg.context.close()
         pg = run(b, {"n": 0, "missing": []}, {"files": [], "missing": []})

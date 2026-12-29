@@ -3,7 +3,7 @@
 
 use super::chosen;
 use super::tops::Tops;
-use crate::ccs::Gas;
+use crate::ccs::{Curve, Gas};
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
 use crate::json::{round, Out, Value};
@@ -51,6 +51,7 @@ impl Found {
 /// The points of a scan by m/z, each with the position of its mobility in `ramp`.
 struct Points {
     unit: &'static str,
+    curve: Option<Curve>,
     ramp: Vec<f64>,
     mz: Vec<f64>,
     y: Vec<f64>,
@@ -119,6 +120,7 @@ fn points<S: Scansioni + ?Sized>(src: &mut S, sc: &Scan) -> Result<Option<Points
     let take = |v: &[f64]| order.iter().filter_map(|i| v.get(*i).copied()).collect();
     Ok(Some(Points {
         unit: p.unit,
+        curve: p.curve,
         mz: take(&p.mz),
         y: take(&p.y),
         at: order.iter().filter_map(|i| of.get(*i).copied()).collect(),
@@ -132,14 +134,19 @@ fn one(
     at: &[(&Scan, &Option<Points>)],
     q: &Ways,
     unit: &mut &'static str,
+    curve: &mut Option<Curve>,
 ) -> Option<Found> {
-    let own = at.iter().find_map(|(_, p)| p.as_ref().map(|p| p.unit))?;
+    let (own, cal) = at
+        .iter()
+        .find_map(|(_, p)| p.as_ref().map(|p| (p.unit, p.curve)))?;
     if unit.is_empty() {
         *unit = own;
     }
     if own != *unit {
         return None;
     }
+    // one run has one calibration
+    *curve = curve.or(cal);
     let tol = ion.mz * q.ppm * 1e-6;
     let (mut sums, mut trace, mut points) = (Rows::new(1), Vec::new(), Vec::new());
     for (sc, p) in at {
@@ -163,7 +170,7 @@ fn one(
     }
     let axis = sums.finish(usize::MAX);
     let a = apex(&axis.mob, &axis.sums)?;
-    let ccs = (ion.z > 0 && own == "k0").then(|| q.gas.ccs(a.mob, ion.mz, ion.z));
+    let ccs = crate::ccs::at(own, *curve, q.gas, a.mob, ion.mz, ion.z).filter(|_| ion.z > 0);
     let ends = q.tops.as_ref().map(|t| t.ends(&axis, &points));
     Some(Found {
         apex: [Some(a.mob), a.width, ccs],
@@ -199,7 +206,7 @@ impl Ways {
 
 /// `/api/mobility` with `ions` (a JSON list of `[id, mz, rt0, rt1, z]`, times in minutes, `lo, hi` after them for a band), `ppm` (20), `gas`, `temp`,
 /// `level` (1). The answer has `[id, mobility, width, ccs]` for each ion with a signal, in the order of the request; `width` and `ccs` can be null. With
-/// `area=1` the area, the height and the time of the apex of the chromatogram follow; with `tops=1` (`valley`, `top`) the list of the ends between the
+/// `calibration` in it the CCS is that of the run's own calibration, and `gas` and `temp` have no part in it. With `area=1` the area, the height and the time of the apex of the chromatogram follow; with `tops=1` (`valley`, `top`) the list of the ends between the
 /// separate tops of the mobilogram, empty for one top.
 pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     r: &Routes<R>,
@@ -214,7 +221,7 @@ pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     crate::sortc::slice_by(&mut order, |a, b| start(*a).total_cmp(&start(*b)));
     let mut held: BTreeMap<usize, Option<Points>> = BTreeMap::new();
     let mut found: Vec<Option<Found>> = ions.iter().map(|_| None).collect();
-    let mut unit = "";
+    let (mut unit, mut curve) = ("", None);
     for i in order {
         let Some(ion) = ions.get(i) else { continue };
         let scans = chosen(r, level, ion.rt)?;
@@ -230,7 +237,7 @@ pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
             .filter_map(|k| Some((r.idx.scans.get(*k)?, held.get(k)?)))
             .collect();
         if let Some(f) = found.get_mut(i) {
-            *f = one(ion, &at, &ways, &mut unit);
+            *f = one(ion, &at, &ways, &mut unit, &mut curve);
         }
     }
     if unit.is_empty() && !ions.is_empty() {
@@ -240,6 +247,9 @@ pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     o.raw("{\"schema\":\"mobility-rows/1\",\"unit\":").str(unit);
     o.raw(",\"ppm\":").num(ways.ppm);
     ways.gas.write(&mut o);
+    if let Some(c) = curve {
+        c.write(o.raw(",\"calibration\":"));
+    }
     o.raw(",\"rows\":[");
     let rows = ions.iter().zip(&found);
     let rows = rows.filter_map(|(i, f)| Some((i, f.as_ref()?)));

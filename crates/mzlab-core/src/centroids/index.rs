@@ -1,19 +1,21 @@
 //! An index with profile scans as an index of centroids, in memory: the engine of `spectra.centroid` (`estimate`, `reduce`) applied to the peaks of the
-//! index instead of an mzML, so a detection can centroid first without a file in between. The scan rows are the ones of the source with the profile
-//! flag cleared; the sections are rebuilt by the ordinary builder, so the result reads like an index made from the centroid mzML.
+//! index instead of an mzML, so a detection can centroid first without a file in between. The scans are the ones of the source with the profile
+//! flag cleared; the arrays of the sections are those the ordinary builder makes (`mzidx::in_memory`), so the result reads like an index made from the
+//! centroid mzML.
 
-use std::io::Cursor;
+use std::sync::Arc;
 
 use super::{estimate, Buf, Estimate, Over};
 use crate::error::{Error, Result};
-use crate::idxread::{Index, ReadAt};
-use crate::json::{self, Out, Value};
+use crate::idxread::{Index, ReadAt, Scan};
+use crate::json::Value;
+use crate::layout::Layout;
 use crate::mzidx::{self, ScanTable};
 use crate::mzml::Spectrum;
 
 /// The index of the centroids of `index` and the estimate they were made with.
 pub struct Centroided {
-    pub bytes: Vec<u8>,
+    pub index: Index<Box<dyn ReadAt>>,
     pub estimate: Estimate,
     /// Centroids flagged merged and saturated.
     pub flagged: (usize, usize),
@@ -68,32 +70,17 @@ fn places(index: &Index<impl ReadAt>) -> Result<Vec<(usize, usize)>> {
     Ok(out)
 }
 
-/// The rows of `index` with the profile flag (column 9) cleared and the mzML offsets (columns 0 and 1) zero, as the rows of an mzML index read them.
-fn rows_without_profile<R: ReadAt>(index: &mut Index<R>) -> Result<Vec<u8>> {
-    let rows = index.rows_bytes()?;
-    let mut out = Out(String::from("["));
-    let mut first = true;
-    json::each_element(&rows, |row| {
-        let Value::Arr(cols) = row else {
-            return Err(Error::new("error.badIndex"));
-        };
-        let mut cols = cols.clone();
-        for (i, c) in cols.iter_mut().enumerate() {
-            match i {
-                0 | 1 => *c = Value::Num(0.0),
-                9 => *c = Value::Bool(false),
-                _ => {}
-            }
-        }
-        if !first {
-            out.raw(",");
-        }
-        first = false;
-        json::write_value(&mut out, &Value::Arr(cols));
-        Ok(())
-    })?;
-    out.raw("]");
-    Ok(out.0.into_bytes())
+/// The scans of `index` as those of a file of centroids: no profile, and no place in the source.
+fn scans_without_profile<R: ReadAt>(index: &Index<R>) -> Vec<Scan> {
+    let one = |s: &Scan| Scan {
+        start: 0,
+        end: 0,
+        position: None,
+        k: None,
+        profile: false,
+        ..s.clone()
+    };
+    index.scans.iter().map(one).collect()
 }
 
 /// The peaks of every section by position: `(m/z, intensity)` of each scan, the stream of `each_peak` gathered scan by scan.
@@ -192,36 +179,50 @@ pub fn centroid_index<R: ReadAt>(index: &mut Index<R>, over: Over) -> Result<Opt
     }
     e.params.k = over.threshold.unwrap_or(e.params.k);
     let (spectra, flagged) = reduced(index, &places, &by_section, &e);
+    drop(by_section);
+    e.merged = flagged.0;
+    e.saturated = flagged.1;
+    Ok(Some(Centroided {
+        index: index_of(index, &spectra)?,
+        estimate: e,
+        flagged,
+    }))
+}
+
+/// The index of `spectra`, the scans of `index` in order.
+pub(super) fn index_of<R: ReadAt>(
+    index: &Index<R>,
+    spectra: &[Spectrum],
+) -> Result<Index<Box<dyn ReadAt>>> {
     let table = ScanTable {
         level: index.scans.iter().map(|s| s.level).collect(),
         polarity: index.scans.iter().map(|s| s.polarity).collect(),
         rt: index.scans.iter().map(|s| s.rt).collect(),
         tic: index.scans.iter().map(|s| s.tic).collect(),
-        scans_json: rows_without_profile(index)?,
-        source_json: json_of(&index.source),
-        run_json: json_of(&run_with_chroms(&index.run)),
         // a high-resolution file stays one: its centroids keep the f32 MS1 sections and the ppm axis the recipe reads from `hr1`
         hr1: index.hr1(),
-        declared: 0,
+        ..ScanTable::default()
     };
-    let mut out = Cursor::new(Vec::new());
-    mzidx::build(
-        &table,
-        &mut |on| {
-            spectra.iter().for_each(|s| on(s.clone()));
-            Ok(())
-        },
-        &mut out,
-        mzidx::DEFAULT_BUDGET,
-        false,
-    )?;
-    e.merged = flagged.0;
-    e.saturated = flagged.1;
-    Ok(Some(Centroided {
-        bytes: out.into_inner(),
-        estimate: e,
-        flagged: (flagged.0, flagged.1),
-    }))
+    let made = mzidx::in_memory(&table, spectra)?;
+    let scans = scans_without_profile(index);
+    let run = run_with_chroms(&index.run);
+    let layout = Layout::of_index(&index.source, &scans);
+    layout
+        .seed(&run, false)
+        .ok_or_else(|| Error::new("error.badIndex"))?;
+    // the tables of the source are replaced one by one; what it found in its own peaks is not kept
+    let mut out = Index::of_tables(
+        Box::new(made.bytes) as Box<dyn ReadAt>,
+        (Arc::new(scans), made.keys, made.sections),
+        if made.shared.is_empty() { 5 } else { 6 },
+        (index.source.clone(), run),
+        layout,
+    );
+    out.crcs = made.crcs;
+    for one in made.shared {
+        out.share(one, f64::NAN)?;
+    }
+    Ok(out)
 }
 
 /// `run` as an mzML index keeps it: the index of a vendor file has no chromatogram list, and the rebuilt one (read as an mzML index) needs one. The
@@ -235,10 +236,4 @@ fn run_with_chroms(run: &Value) -> Value {
         o.push(("chromatograms".into(), Value::Arr(Vec::new())));
     }
     Value::Obj(o)
-}
-
-fn json_of(v: &Value) -> String {
-    let mut o = Out(String::new());
-    json::write_value(&mut o, v);
-    o.0
 }

@@ -17,6 +17,8 @@ window.COLS = (() => {
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
   // acquisition time the open files state ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook. Kept by content, not by name: another file may take the same name
   const dates = /** @type {Map<string | MzFile, string>} */ (new Map()), flying = /** @type {Map<string | MzFile, Promise<void>>} */ (new Map());
+  // the time that gives the order of injection: a file without its start time has the one it was made at, as `file info` says it
+  const begun = /** @type {Map<string | MzFile, string>} */ (new Map());
   const idOf = (/** @type {MzFile} */ f) => f.sha256 ? `${f.file}|${f.sha256}` : f;
   const entry = (/** @type {string} */ name, gone = false) => E.files.find((/** @type {MzFile} */ x) => !!x.gone === gone && fileBase(x.file) === name), live = (/** @type {string} */ name) => entry(name);
   const fromFile = (/** @type {string} */ name) => { const f = live(name) || entry(name, true); return f && dates.get(idOf(f)) || ""; };      // a file just taken out keeps its date while its row is there
@@ -37,6 +39,16 @@ window.COLS = (() => {
   const widest = 120;
 
   const n = () => active().length;
+  // the «Order» column (columns-order.js): after the file name, filled from a sequence or from the acquisition times
+  const orderCol = () => /** @type {any} */ (window).ORDER;
+  const ordered = () => !!orderCol() && orderCol().shown();
+  /** `h` with `add` put after its `nth` closing tag `end` */
+  const after = (/** @type {string} */ h, /** @type {string} */ end, /** @type {number} */ nth, /** @type {string} */ add) => {
+    let at = 0;
+    for (let i = 0; i < nth; i++) { const x = h.indexOf(end, at); if (x < 0) return h; at = x + end.length; }
+    return h.slice(0, at) + add + h.slice(at);
+  };
+  const orderHead = () => `<th scope="col" class="num"${sortOn("order") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("order", t("seq.col"))}</th>`;
   // the Time column is there when a file carries a time (read from its name or typed) or the user asked for it in the Columns dialog; a choice made there wins either way
   const evidence = () => typeof ST !== "undefined" && ST.files.some((/** @type {{ time?: number | null }} */ f) => f.time != null);
   const timeShown = (/** @type {boolean} */ ev) => { const c = st().time; return c === null ? ev : c; };
@@ -44,20 +56,33 @@ window.COLS = (() => {
   const timeHead = (/** @type {string} */ units) => `<th scope="col" class="num"${sortOn("time") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("time", t("load.table.time.col"))} ${units}</th>`;
 
   // The default view follows CONVROWS.rank (arrival). Sorting only the view keeps edit indices intact.
-  /** @param {{ f: { time?: number | null, ugrp?: string, role?: string } }[]} entries */
+  /** @param {{ f: { name: string, time?: number | null, ugrp?: string, role?: string } }[]} entries */
   function orderTimes(entries) {
     if (!sortOn("time")) return;
     const groups = new Map(), direction = sorted.dir === "ascending" ? 1 : -1;
-    for (const { f } of entries) if (!groups.has(f.ugrp || "")) groups.set(f.ugrp || "", groups.size);
+    // Preserve first appearance of user groups and, within each, explicit sample series.
+    // Use the same eligible channel that supplies the displayed time and role.
+    const samples = openRows(), ranks = new Map(), experiments = new Map();
+    for (const { f } of entries) {
+      const group = f.ugrp || "", experiment = samples.get(f.name)?.cx?.series || "";
+      if (!groups.has(group)) { groups.set(group, groups.size); experiments.set(group, new Map()); }
+      const members = experiments.get(group);
+      if (!members.has(experiment)) members.set(experiment, members.size);
+      ranks.set(f, members.get(experiment));
+    }
     entries.sort(({ f: a }, { f: b }) => {
       const group = groups.get(a.ugrp || "") - groups.get(b.ugrp || "");
       if (group) return group;
+      if (ranks.get(a) !== ranks.get(b)) return ranks.get(a) - ranks.get(b);
+      const phase = Number(b.role === "dark") - Number(a.role === "dark");
+      if (phase) return phase;
       if (a.time == null || b.time == null) return Number(a.time == null) - Number(b.time == null);
-      return Number(b.role === "dark") - Number(a.role === "dark") || direction * (a.time - b.time);
+      return direction * (a.time - b.time);
     });
   }
-  /** the header cells, put before the last (empty) one @param {string} head */
-  const head = head => {
+  /** the header cells, put before the last (empty) one @param {string} plain */
+  const head = plain => {
+    const head = ordered() ? after(plain, "</th>", 2, orderHead()) : plain;
     const cols = active(), at = head.lastIndexOf("<th></th></tr>");
     if (at < 0) return head;
     // the last header cell holds «+» (the same chooser as «Columns…»), sticky at the right edge while the table scrolls sideways
@@ -67,7 +92,7 @@ window.COLS = (() => {
     return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}${c.id === "acq" && sortOn(c.id) ? ` aria-sort="${sorted.dir}"` : ""} style="white-space:normal">${name(c)} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
-  const row = (f, h) => cells(f, h);
+  const row = (f, h) => cells(f, ordered() ? after(h, "</td>", 2, orderCol().cell(f.name)) : h);
   /** @param {{ name: string }} f @param {string} h */
   const cells = (f, h) => {
     const cols = active();
@@ -187,11 +212,17 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     const k = f.k, r = await J(`api/metodo?k=${k}`).catch(() => null), now = live(n);
     if (!r || !now || now.k !== k || idOf(now) !== id) return;      // asked by index: the file may have left, or moved, in the meantime
     const o = (r.method || {}).origin || {}, a = typeof o.acquired === "string" ? o.acquired : "";
-    dates.set(id, a);
+    dates.set(id, a); begun.set(id, a || (typeof o.file_created === "string" ? o.file_created : ""));
     const c = /** @type {HTMLInputElement | undefined} */ ([...document.querySelectorAll("#flist input[data-xk=acq]")].find(x => /** @type {HTMLElement} */ (x).dataset.xf === n));
     if (!c || document.activeElement === c || (c.value !== "" && !c.classList.contains("fromfile"))) return;
     c.value = shown(a); c.classList.toggle("fromfile", !!a);
     if (a) c.title = t("load.cols.fromfile"); else c.removeAttribute("title");
+  }
+  /** when the run of an open file started, for the order of injection (ISO 8601; the typed text wins), null when nobody says it @param {string} n @returns {Promise<string | null>} */
+  async function started(n) {
+    await readOne(n);
+    const typed = (values()[n] || {}).acq, f = live(n);
+    return String(typed ?? "").trim() || f && begun.get(idOf(f)) || null;
   }
   let queue = /** @type {string[]} */ ([]), readers = 0;
   /** asks the open files of the table for their acquisition time, two at a time */
@@ -213,8 +244,9 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       return;
     }
     await Promise.all(ST.files.map((/** @type {{ name: string }} */ x) => readOne(x.name)));      // a file still unread would go last
+    if (id === "order") await orderCol().refresh();
     const dir = sortOn(id) && sorted.dir === "ascending" ? "descending" : "ascending", f = dir === "ascending" ? 1 : -1;
-    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: acqOf(x.name) }));
+    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: id === "order" ? orderCol().value(x.name) : acqOf(x.name) }));
     rows.sort((a, b) => (a.v === "") !== (b.v === "") ? (a.v === "" ? 1 : -1) : f * col.compare(a.v, b.v));
     const order = rows.map(x => x.n);
     fileViewDo(() => {
@@ -226,7 +258,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     sorted.id = id; sorted.dir = dir; sorted.sig = JSON.stringify(ST.order);
     CONVROWS.thaw(); sortFiles(); renderFiles(); renderFileList(); uiSave();
     document.querySelector(`[data-colsort="${id}"]`)?.focus();
-    announce(t(dir === "ascending" ? "load.cols.sorted.asc" : "load.cols.sorted.desc", { name: (def(id) || { name: id }).name, n: rows.length }));
+    announce(t(dir === "ascending" ? "load.cols.sorted.asc" : "load.cols.sorted.desc", { name: id === "order" ? t("seq.col") : (def(id) || { name: id }).name, n: rows.length }));
   }
   // one polite message per sort, in an element that stays in the page while the table is drawn again
   function announce(/** @type {string} */ msg) {
@@ -252,16 +284,33 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     active().forEach((c, i) => { const col = /** @type {HTMLElement | undefined} */ (el.querySelectorAll("col.c-x")[i]); if (col && c.id === "acq") col.style.width = "216px"; });
     el.querySelectorAll("[data-colsort]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => sortBy(b.dataset.colsort)));
     readFiles();
+    if (orderCol()) orderCol().refresh();
+    else if (ST.files.length > 1 || window.SEQUENCES?.held.size) loadScript("m:columns-order.js").then(redraw);
     if (window.CMATCH) CMATCH.paint();
-    el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
+    el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x, index) => {
+      let /** @type {HTMLDivElement | undefined} */ error;
       x.onchange = () => {
         const c = def(x.dataset.xk);
         let v = x.value.trim();
         if (c && c.type === "number" && v !== "") {
           const num = Number(v.replace(",", "."));
-          if (!Number.isFinite(num)) { x.setAttribute("aria-invalid", "true"); x.title = t("load.cols.bad"); return; }
+          if (!Number.isFinite(num)) {
+            if (error) return;
+            error = document.createElement("div");
+            error.id = "sample-column-error-" + index;
+            error.setAttribute("role", "alert");
+            error.textContent = t("load.cols.bad");
+            x.after(error);
+            x.setAttribute("aria-describedby", error.id);
+            x.setAttribute("aria-invalid", "true");
+            x.title = error.textContent;
+            return;
+          }
           v = num;
         }
+        error?.remove();
+        error = undefined;
+        x.removeAttribute("aria-describedby");
         x.removeAttribute("aria-invalid"); x.removeAttribute("title"); x.classList.remove("fromfile", "guess");      // a typed value is the user's own: no longer marked as read from the file or its name
         setValue(x.dataset.xf, x.dataset.xk, v);
         (window.CMATCH ? Promise.resolve() : loadScript("m:columns-match.js")).then(() => window.CMATCH.offer(x.dataset.xk, x.dataset.xf, v));      // files with a name of the same shape are offered the value
@@ -273,16 +322,16 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
 
   /** the TSV of the sample table with the columns at the end (the first column is the file name) @param {string} text */
   function tsv(text) {
-    const cols = active();
+    const cols = [...ordered() ? [{ id: "order", name: t("seq.col"), type: "number", unit: "" }] : [], ...active()];
     if (!cols.length) return text;
     const clean = (/** @type {unknown} */ v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " "), all = values();
     const lines = text.split("\n");
     return lines.map((l, i) => {
       if (!l || l.startsWith("#")) return l;
       const name = l.split("\t")[0];
-      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
+      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "order" ? orderCol().value(name) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
   const api = { st, save, values, redraw, def };
-  return { n, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, api };
+  return { n, ordered, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, started, api };
 })();

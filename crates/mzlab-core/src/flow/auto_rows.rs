@@ -14,7 +14,7 @@ const TREND: &str = "trd";
 /// The instance of `table.plausible` in the presets.
 const VALUES: &str = "pls";
 /// The steps of every preset that a group can leave out.
-pub(super) const LEFT_OUT: [&str; 2] = [ID, TREND];
+pub(super) const LEFT_OUT: [&str; 3] = [ID, TREND, super::auto_conditions::ID];
 /// The same filter on the table of the products (`also_products`).
 const PRODUCTS: &str = "tpv";
 /// The QC files `table.filter` asks for when the plan writes no `qc_min_files`.
@@ -54,17 +54,21 @@ pub(super) fn given<'a>(r: &'a str, made: &[&str]) -> Option<&'a str> {
     }
 }
 
-/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `lists` = a library and a regulatory list, `suspects` = a list was given, `identified` = a library, a list
+/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `ms2+bkg` = MS2 files and the background step was asked, `ms2+formulas` = formulas asked of MS2 files, `lists` = a library and a regulatory list, `suspects` = a list was given, `identified` = a library, a list
 /// or the formulas say something of the rows, `set` = an edit names it)?
 pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -> bool {
     let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
     let (library, suspects) = (ms2 && !opts.libraries.is_empty(), !opts.suspects.is_empty());
     match when {
-        None => true,
+        // `conditions`: `auto_conditions::settle` takes it out again where there is nothing to compare
+        None | Some("conditions") => true,
         Some("ms2") => ms2,
         Some("ms2+library") => library,
+        // the MS2 spectra of the rows, only for the published fragments of the background step the user added
+        Some("ms2+bkg") => ms2 && asked(&opts.sets, "bkg"),
         Some("lists") => library && !opts.lists.is_empty(),
         Some("suspects") => suspects,
+        Some("ms2+formulas") => ms2 && asked(&opts.sets, "frm"),
         Some("identified") => library || suspects || asked(&opts.sets, "frm"),
         Some("set") => set,
         Some(_) => false,
@@ -114,6 +118,7 @@ fn settle_trend(plan: &mut Plan, list: &[Sample]) -> Option<String> {
 /// Takes out of the plan the rules this group cannot judge, then the filter itself when no rule is left. The notes say why. The rules left also go to the table of the products.
 pub(super) fn settle(plan: &mut Plan, list: &[Sample]) -> Vec<String> {
     let mut notes = Vec::from_iter(settle_trend(plan, list));
+    notes.extend(super::auto_conditions::settle(plan, list));
     read_products(plan);
     let Some(at) = plan.steps.iter().position(|s| s.id == ID) else {
         return notes;

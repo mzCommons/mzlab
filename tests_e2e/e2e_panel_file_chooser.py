@@ -85,10 +85,23 @@ try:
                 assert all(q.evaluate(LIST)["corners"]), "a panel raised after opening covers the list"
             step(f"{tag}: the list opens above every panel, inside the viewport, no name covered", lists)
 
+            def bulk():
+                for key, action, count in (("Shift+Tab", "0", 0), ("Shift+Tab", "1", 8)):
+                    q.keyboard.press(key)
+                    q.keyboard.press("Enter")
+                    frames(q, 3)
+                    assert q.evaluate("document.activeElement.dataset.all") == action, "keep focus on the bulk action"
+                    assert q.is_visible("#fpop .cl-x")
+                    assert q.locator("#fpop input:checked").count() == count
+                    assert q.evaluate("tabFiles().filter(f => f.vis).length") == count
+            step(f"{tag}: None and All retain focus and Close while updating every tick", bulk)
+
             def select():
                 k = 4
                 q.evaluate(f"document.querySelector('#fpop .fn[data-k=\"{k}\"]').click()"); frames(q, 3)
                 st = q.evaluate("tabFiles().filter(f => f.vis).map(f => f.k)")
+                assert q.is_visible("#fpop .cl-x")
+                assert q.locator("#fpop input:checked").evaluate_all("xs => xs.map(x => +x.dataset.k)") == [k]
                 assert st == [k], st                                                                   # the panel now shows only that file
                 wait_for_js(q, f"{CHIP}.textContent.trim() === '1/8 ▾'")
                 q.keyboard.press("Escape"); wait_for_js(q, "!document.querySelector('#fpop')")
@@ -114,6 +127,19 @@ try:
                 q.keyboard.press("Escape"); wait_for_js(q, "!document.querySelector('#fpop')")
                 q.set_viewport_size({"width": w, "height": h}); frames(q, 3)
             step(f"{tag}: in a short window the list stays in the viewport, beside its chip, and scrolls inside", flip_and_scroll)
+
+            def empty_focus():
+                frames(q, 4)
+                open_chooser(q)
+                q.keyboard.press("Shift+Tab")
+                assert q.evaluate("document.activeElement.dataset.all") == "0"
+                q.keyboard.press("Enter")
+                wait_for_js(q, "!E.panels.length")
+                q.keyboard.press("Escape")
+                wait_for_js(q, "!document.querySelector('#fpop')")
+                frames(q, 4)
+                assert q.is_visible("#stbar [data-cmd=file]:focus-visible"), "return to Files when no chip remains"
+            step(f"{tag}: Escape after None returns keyboard focus to Files", empty_focus)
             q.context.close()
 
     print("\n".join(f"{n}: {s}" for n, s in steps))

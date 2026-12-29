@@ -144,6 +144,20 @@ impl Reading {
             _ => vec![0.0; self.peaks.len()],
         }
     }
+
+    /// The most any one peak sets two of the structures of `group` apart, in log odds: 0 when no peak tells them.
+    pub fn spread(&self, group: &[bool]) -> f64 {
+        let kept: Vec<&Vec<f64>> = (0..self.p.len())
+            .filter(|i| group[*i])
+            .map(|i| &self.says[i])
+            .collect();
+        (0..self.peaks.len())
+            .map(|k| {
+                let at = kept.iter().map(|s| s[k]);
+                at.clone().fold(f64::NEG_INFINITY, f64::max) - at.fold(f64::INFINITY, f64::min)
+            })
+            .fold(0.0, |a, d| if d.is_finite() { a.max(d) } else { a })
+    }
 }
 
 /// `probabilities`, with what each peak said.
@@ -430,7 +444,7 @@ pub fn answer(products: &[Product], parent: &Mol, p: &[f64], res: Resolution) ->
 }
 
 /// The zone of each atom of the parent: a ring system with its substituents of one atom, or a chain between rings. Zones that share a structure are one.
-fn zones(m: &Mol, products: &[Product]) -> Vec<usize> {
+pub(super) fn zones(m: &Mol, products: &[Product]) -> Vec<usize> {
     fn root(g: &[usize], mut i: usize) -> usize {
         while g[i] != i {
             i = g[i];

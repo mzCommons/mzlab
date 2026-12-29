@@ -3,5 +3,21 @@
   "qcal.istd.gone": "Option of the internal standard list when the saved choice has no peak in the table; {a} = analyte name.",
   "qcal.plot.aria": "Accessible name of the chart of one calibration line; {a} = analyte name.",
   "qcal.use.aria": "Accessible name of the box that keeps a standard in the line; {s} = sample name.",
-  "qcal.dilution": "Shown after an amount in the results of the calibration; {n} = the dilution factor of the sample, already applied to the amount."
+  "qcal.dilution": "Shown after an amount in the results of the calibration; {n} = the dilution factor of the sample, already applied to the amount.",
+  "qcal.batches": "Label of the menu in the Calibration window, shown when the sample table holds two batches or more.",
+  "qcal.chk.std": "Under a calibration line; {n} is a fraction such as 7/8.",
+  "qcal.chk.high": "Under a calibration line, only when low; {v} is the calculated amount of the highest standard in percent of the nominal one.",
+  "qcal.chk.ratio": "Under a calibration line; {n} is a fraction such as 7/8: ion ratios within the band over those checked.",
+  "qcal.chk.ratio.tip": "Tooltip of qcal.chk.ratio; {n} is a count.",
+  "qcal.chk.qc": "Under a calibration line; {x} {unit} is the nominal amount of the QC level, {n} a fraction such as 3/4.",
+  "qcal.chk.bias": "After qcal.chk.qc; {v} is the signed mean distance from the nominal amount in percent.",
+  "qcal.chk.cv": "After qcal.chk.qc; {v} is the coefficient of variation in percent.",
+  "qcal.across.row": "One QC level of one analyte {a} over {k} batches; {cw} is the variation inside the batches, {ct} the total one.",
+  "qcal.chk.blank": "Under a calibration line; {v} is the largest blank signal in percent of the lowest standard.",
+  "qcal.chk.istd": "Under a calibration line; {v} is the coefficient of variation of the internal standard in percent.",
+  "qcal.chk.istd.tip": "Tooltip of qcal.chk.istd; {lo} and {hi} are percentages of the median.",
+  "qcal.chk.qc.tip": "Tooltip of qcal.chk.qc; {tol} is 15 or 20.",
+  "qcal.chk.rec": "Under a calibration line: {x} {unit} is the amount added to the matrix, {n} the spiked samples with a result over all of them.",
+  "qcal.spike.row": "A spiked sample in the list: {s} the file with the addition, {x} the added amount, {u} the file of the matrix without it.",
+  "qcal.spike.del": "Button that takes the spiked sample {s} off the list."
 }

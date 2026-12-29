@@ -24,6 +24,7 @@ fn ei(name: &str, key: &str, first: f64, ri: Option<f64>) -> Spectrum {
         rt: None,
         ri,
         ei: true,
+        isolation: None,
     }
 }
 

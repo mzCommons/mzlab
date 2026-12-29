@@ -29,6 +29,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
+| bruker-mcf | bruker | N | R | .d of an FT-ICR image with .mcf containers and no analysis.baf. The index has the totals. | `bruker_mcf.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | waters-uep | misc | N | R | Waters UNIFI .uep package, one sample for each injection. The rows of the scans hold the totals, so the trace needs no spectrum. | `uep.rs` |
 | leco | misc | N | R | LECO .peg and .smp. The older ones are a matrix kept by mass: the trace needs one pass over it; the newer ones have a table with the totals. | `leco.rs` |
@@ -61,7 +62,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | animl | misc | N | R | .animl document. A spectrum takes its time from the parent step. | `exchange.rs` |
 | gas-mea | misc | N | R | .mea of a GC-IMS. Traces only, no mass. | `exchange.rs` |
 | gas-mea-gz | misc | N | R | .mea.gz streamed to .mea in browser storage, then read as a plain .mea. The gzip reader entry itself is native. | `mea_gz.rs` |
-| totalchrom | misc | N | R | .raw of a PerkinElmer gas chromatograph. One trace, no mass. | `exchange.rs` |
+| totalchrom | traces | N | R | .raw of a PerkinElmer gas chromatograph. One trace, no mass. | `exchange.rs` |
 | peak-text | misc | N | R | Text of spectra: MGF, MS1, MS2, DTA, PKL, two columns. The index keeps the place of the points. | `peak_text.rs` |
 | pfeiffer-qmp | misc | N | R | Quadera mass currents and analog traces with independent clocks. | `qmp.rs` |
 | mzdb | misc | N | R | .mzdb database. The points of a spectrum lie in several blocks. | `exchange.rs` |

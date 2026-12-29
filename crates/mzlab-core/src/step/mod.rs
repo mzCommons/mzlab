@@ -7,7 +7,7 @@ pub mod defaults;
 pub mod json;
 mod read;
 
-pub use core_steps::core_steps;
+pub use core_steps::{core_steps, lock_mass};
 pub use read::registry_from_value;
 
 use crate::json::Value;
@@ -227,7 +227,10 @@ pub struct Param {
     /// Does not change the result (memory budget): left out of the fingerprint.
     pub noresult: bool,
     /// A text that is a list of the user, `liste/1` (`transformations` or `adducts`): the page edits it as a table, the CSV of the list is the value.
+    /// `unit` is one of `examples` or a formula with a mass.
     pub list: Option<&'static str>,
+    /// Usual values of a text, offered by the form (`examples`).
+    pub examples: Vec<&'static str>,
     /// Short label of the form (`x-label`, up to 8 words); the CLI keeps `title`.
     pub label: Option<&'static str>,
     /// One sentence that says what the field does or what to type (`x-tip`, up to 20 words); the CLI keeps `doc`.
@@ -249,6 +252,7 @@ impl Param {
             estimate: false,
             noresult: false,
             list: None,
+            examples: Vec::new(),
             label: None,
             tip: None,
         }
@@ -271,6 +275,13 @@ impl Param {
     }
     pub fn text(name: &'static str, title: &'static str) -> Param {
         Param::new(name, title, Kind::Text)
+    }
+    /// A repeating unit: one of `words` or a formula.
+    pub fn formula(name: &'static str, title: &'static str, words: Vec<&'static str>) -> Param {
+        let mut p = Param::new(name, title, Kind::Text);
+        p.examples = words;
+        p.list = Some("unit");
+        p
     }
     pub fn pair(name: &'static str, title: &'static str, min: f64) -> Param {
         Param::new(name, title, Kind::Pair(min))

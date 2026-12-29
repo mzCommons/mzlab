@@ -3,7 +3,7 @@
 //! Every page pointer, length and count read from the file passes through `Limiti`; a page is visited once (a cycle is an error), the depth of the b-tree is bounded and so are the
 //! bytes of an overflow chain. A write-ahead log (`analysis.tdf-wal`, left by an acquisition that did not close its database) is read too: the latest committed frame of each page wins.
 
-use super::sqlite_schema::columns_of;
+use super::sqlite_schema::{columns_of, typed};
 
 use super::sqlite_wal::read_wal;
 
@@ -16,7 +16,7 @@ use mzlab_core::readers::Limits;
 use std::collections::{HashMap, HashSet};
 
 mod cols;
-use cols::{record_in, value};
+use cols::{blank_end, record_in, value};
 #[cfg(any(feature = "uimf", feature = "mzdb", feature = "tutte"))]
 mod seek;
 #[cfg(any(feature = "uimf", feature = "mzdb", feature = "tutte"))]
@@ -94,6 +94,8 @@ impl Sqlite {
             tables: Vec::new(),
             limits: *limits,
             tolerant: false,
+            typed: false,
+            short_zero: false,
             skips: (0, 0),
             left_out: Vec::new(),
         };
@@ -133,6 +135,7 @@ impl Sqlite {
         if p1[56..60] != [0, 0, 0, 1] && p1[56..60] != [0, 0, 0, 0] {
             return Err(broken("text encoding"));
         }
+        s.short_zero = p1[44..48] == [0, 0, 0, 4];
         s.read_schema()?;
         Ok(s)
     }
@@ -153,6 +156,10 @@ impl Sqlite {
                 ) else {
                     continue;
                 };
+                // a table whose text was never written would pass for one that the file lacks
+                if sql.contains('\0') {
+                    return Err(broken("the text of a table"));
+                }
                 let (columns, alias_rowid, order) = columns_of(sql);
                 self.tables.push(Table {
                     name: name.to_string(),
@@ -160,6 +167,7 @@ impl Sqlite {
                     colonne: columns,
                     alias_rowid,
                     ordine: order,
+                    typed: self.short_zero && typed(sql),
                 });
             }
         }
@@ -248,6 +256,10 @@ impl Sqlite {
             } else {
                 8
             };
+        // a page without rows still says where its cells start (0 is 65536)
+        if ncells == 0 && self.page < 65536 && u16_be(p, base + 5) == Some(0) {
+            return Err(broken("a blank page"));
+        }
         if cap + 2 * ncells > self.page {
             return Err(broken("cell count"));
         }
@@ -304,6 +316,10 @@ impl Sqlite {
             .get(start..start + local)
             .ok_or_else(|| broken("cell payload"))?;
         if (local as u64) >= tot {
+            // the first row of a page ends where the page does: a copy with a blank end takes it first
+            if self.typed && start + local == u && blank_end(local_p) {
+                return Err(broken("a record that ends blank"));
+            }
             // no overflow: the record is read where it lies in the page
             record_in(local_p, &self.limits, want, out)?;
             return Ok(rowid as i64);
@@ -329,7 +345,8 @@ impl Sqlite {
     where
         F: FnMut(&[Val]) -> Result<bool>,
     {
-        self.walk(t.radice, |rowid, mut v| {
+        self.typed = t.typed;
+        let read = self.walk(t.radice, |rowid, mut v| {
             if let Some(o) = &t.ordine {
                 let mut r = vec![Val::Null; t.colonne.len().max(v.len())];
                 for (pos, val) in v.into_iter().enumerate() {
@@ -345,7 +362,9 @@ impl Sqlite {
                 v[a] = Val::Int(rowid);
             }
             f(&v)
-        })
+        });
+        self.typed = false;
+        read
     }
 }
 
@@ -373,6 +392,8 @@ pub struct Table {
     pub alias_rowid: Option<usize>,
     /// `WITHOUT ROWID` table: the column stored at each position of the record (the primary key comes first).
     pub ordine: Option<Vec<usize>>,
+    /// Every column has a type and a whole zero takes no bytes (`blank_end`).
+    pub typed: bool,
 }
 
 pub struct Sqlite {
@@ -390,6 +411,10 @@ pub struct Sqlite {
     limits: Limits,
     /// Leave out a damaged page (with what hangs from it) or record and count it, instead of stopping the walk (`walk_with`); off by default.
     pub tolerant: bool,
+    /// The table in reading has a type for every column.
+    typed: bool,
+    /// Schema format 4: before it (SQLite up to 3.7.9 by default) a whole zero was a byte of zero.
+    short_zero: bool,
     /// Pages and records left out since the last `take_skips`.
     skips: (usize, usize),
     /// (table, pages, records) left out in `tolerant` mode, one entry per table (`note_skips`).

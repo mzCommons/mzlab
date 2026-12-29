@@ -5,8 +5,6 @@ the owner's updater key). Used by release.yml (job `bozza`) on the files already
 
     python3 tools/updater_manifest.py --tag v2.5.0 --repo mzCommons/mzlab --dist dist > dist/latest.json
 
-    python3 tools/updater_manifest.py --build-of-main 1.2.1-main.203001020304 --repo mzCommons/mzlab --dist sigs   # the builds of main (app-main.yml), under their fixed names
-
 Exit 0 written, 3 no signature at all (installers built without the key: no latest.json, the app keeps the notice), 1 only some signatures.
 """
 from __future__ import annotations
@@ -18,7 +16,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import note_app_main  # noqa: E402
 from note_release import nomi  # noqa: E402
 
 # platform keys of the updater -> the release file it installs
@@ -37,10 +34,7 @@ PLATFORMS = {
 def manifest(tag: str, repo: str, dist: Path, notes: str = "") -> dict | None:
     """The manifest of a release, or None when no file has a signature; ValueError when only some do."""
     version = tag.lstrip("v")
-    return listed(version, tag, nomi(version), repo, dist, notes)
-
-
-def listed(version: str, tag: str, names: dict[str, str], repo: str, dist: Path, notes: str = "") -> dict | None:
+    names = nomi(version)
     sigs = {k: dist / (names[v] + ".sig") for k, v in PLATFORMS.items()}
     have = {k for k, p in sigs.items() if p.is_file()}
     if not have:
@@ -58,15 +52,13 @@ def listed(version: str, tag: str, names: dict[str, str], repo: str, dist: Path,
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    which = ap.add_mutually_exclusive_group(required=True)
-    which.add_argument("--tag")
-    which.add_argument("--build-of-main", metavar="VERSION")
+    ap.add_argument("--tag", required=True)
     ap.add_argument("--repo", required=True)
     ap.add_argument("--dist", type=Path, required=True)
     ap.add_argument("--notes", default="")
     a = ap.parse_args(argv)
     try:
-        m = manifest(a.tag, a.repo, a.dist, a.notes) if a.tag else listed(a.build_of_main, note_app_main.TAG, note_app_main.UPDATE_NAMES, a.repo, a.dist, a.notes)
+        m = manifest(a.tag, a.repo, a.dist, a.notes)
     except ValueError as e:
         print(f"updater_manifest: {e}", file=sys.stderr)
         return 1

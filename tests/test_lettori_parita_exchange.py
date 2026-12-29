@@ -12,7 +12,7 @@ def test_a_small_format_equals_cli(tools, name, spectra):
     synthetic(base)
     ds = base / "synthetic/exchange" / name
     cli = da_cli(tools, "exchange_" + name.replace(".", "_"), ds, "--set", "conv.dad=true")      # the page always asks for the UV spectra
-    wasm = da_wasm(tools, "exchange", ds)
+    wasm = da_wasm(tools, "traces" if name == "run.raw" else "exchange", ds)      # a trace alone goes with the runs without mass spectra
     assert cli.count(b'name="ms level"') == spectra
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 

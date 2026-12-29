@@ -1,7 +1,7 @@
 """The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structures a product
 can have stand beside its MS2, linked both ways, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_compound.py"""
-# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
+# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-card.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-scan.js, mzlab/web/picchi.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-reasons.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -97,10 +97,18 @@ try:
         step("a product preview keeps the drawing orientation and highlights through keyboard navigation", preview)
 
         def product():
-            table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
+            table.locator("td:first-child button").filter(has_text="TP 333").focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
+            panel = one.locator(".flow-tps")
+            expect(panel.locator(".tp-said")).to_be_visible(timeout=60000)
+            if not panel.locator(".tp-said").inner_text().startswith("One structure"):
+                select = panel.get_by_role("combobox", name="Alternative structures by relative support")
+                expect(select).to_have_value("")
+                expect(panel.locator(".tp-molecule")).to_contain_text("Choose an alternative")
+                expect(panel.locator(".tp-peaks, .tp-molecule svg, [aria-pressed=true]")).to_have_count(0)
+                select.select_option(index=0)
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
             assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice
@@ -121,7 +129,7 @@ try:
             row = part.locator("tr[data-key^='0:']").first; row.locator("button").focus(); pg.keyboard.press("Enter"); x = lit(); assert x["peaks"] == x["rows"] == 1 and 0 < x["atoms"] < x["all"], x
             assert row.locator("button").get_attribute("aria-pressed") == "true"
             pg.keyboard.press("Enter"); one.get_by_role("heading", level=2).hover(); assert lit()["atoms"] == 0
-            place = part.locator(".tp-peak.for[data-side='0'] circle").first.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
+            dot = part.locator(".tp-peak.for[data-side='0'] circle").first; dot.scroll_into_view_if_needed(); place = dot.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
             # an atom to its peaks, with the pointer and with the keys
             atoms = part.locator(".tp-atom"); atoms.nth(3).hover(); x = lit(); assert x["atoms"] == 1 and x["peaks"] == x["rows"] > 0, x
             atoms.first.focus(); pg.keyboard.press("ArrowRight"); expect(atoms.nth(1)).to_be_focused(); assert re.match(r"Atom 2 of \d+, peaks: \d+$", atoms.nth(1).get_attribute("aria-label"))
@@ -131,6 +139,29 @@ try:
             assert part.locator(".tp-molecule svg").evaluate("s => s.outerHTML") != first and part.locator(".tp-peaks").inner_text() != before
             buttons.first.click()
         step("the structures: a peak lights its piece, an atom its peaks, with the pointer and the keys; each structure has its own", structures)
+
+        def alternatives():
+            parent = one.locator(".tp-parent svg")
+            expect(parent).to_have_accessible_name("Original parent")
+            expect(parent.locator(".tp-change, .tp-atom, .tp-piece")).to_have_count(0)
+            original = parent.evaluate("s => s.outerHTML")
+            select = one.get_by_role("combobox", name="Alternative structures by relative support")
+            expect(one.locator(".tp-support")).to_contain_text("Relative support")
+            expect(one.locator(".flow-facts")).to_contain_text("Reaction hypothesis")
+            options = select.locator("option")
+            excluded = options.filter(has_text="Excluded").count()
+            assert excluded > 0 and options.count() == one.locator(".tp-list button").count() + excluded
+            select.press("End")
+            expect(select).to_be_focused()
+            expect(select.locator("option:checked")).to_contain_text("Excluded")
+            expect(one.locator(".tp-scroll")).to_contain_text("No fragment assignments available")
+            expect(one.locator(".tp-molecule svg")).to_be_visible()
+            expect(one.locator(".tp-molecule .tp-atom, .tp-peaks")).to_have_count(0)
+            assert parent.evaluate("s => s.outerHTML") == original
+            select.press("Home")
+            expect(one.locator(".tp-list button").first).to_have_attribute("aria-pressed", "true")
+            expect(one.locator(".tp-peaks")).to_be_visible()
+        step("all alternatives stay accessible without assigning a site to the original parent", alternatives)
 
         def scheme():
             part = one.locator("details", has=pg.locator("summary", has_text="Transformation scheme")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")
@@ -155,6 +186,59 @@ try:
             pg.set_viewport_size({"width": 1280, "height": 800})
         step("the arrows go along the table; nothing is cut on a desktop, a tablet and a phone", along)
 
+        def broken():
+            # the calculation breaks once: the MS2 stays with the reason, and Try again brings the structures in their place
+            pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = () => { s.answer = real; return Promise.reject(Error('worker')); }; }")
+            one.get_by_role("button", name="Previous compound").click(); one.get_by_role("button", name="Next compound").click()
+            again = one.get_by_role("button", name="Try again"); expect(one.locator(".flow-tps")).to_contain_text("The calculation did not finish"); expect(one.locator(".flow-ms2")).to_be_visible(); expect(one.locator(".flow-areas")).to_be_visible()
+            again.press("Enter"); expect(one.locator(".flow-tps .tp-grid")).to_be_visible(timeout=60000)
+            expect(again).to_have_count(0); expect(one.locator(".flow-ms2")).to_have_count(0); assert one.locator(".flow-tps").count() == 1 and pg.evaluate("!!document.activeElement.closest('.flow-tps')")
+            # without its spectrum the same product shows the reason and no structure
+            pg.evaluate("() => { const u = QTOOLS.guided, read = u.traces.read; u.traces.read = async (...x) => { u.traces.read = read; const got = await read(...x); return { ...got, doc: { ...got.doc, ms2: null } }; }; }")
+            one.get_by_role("button", name="Previous compound").click(); read(); pg.evaluate("() => { const u = QTOOLS.guided, read = u.traces.read; u.traces.read = async (...x) => { u.traces.read = read; const got = await read(...x); return { ...got, doc: { ...got.doc, ms2: null } }; }; }")
+            one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".tp-said")).to_have_text("No MS² spectrum", timeout=60000)
+            expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0)
+            for w, h in ((1440, 900), (1024, 768), (768, 1024)):
+                pg.set_viewport_size({"width": w, "height": h}); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+            pg.set_viewport_size({"width": 1280, "height": 800})
+            # at unit resolution the page keeps the MS2 and marks on the parent the part that changed, with no structure of the product
+            pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
+            one.get_by_role("button", name="Previous compound").click(); read(); pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
+            one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".flow-tps .tp-said")).to_have_text("Not proposed at unit resolution", timeout=60000)
+            where = one.locator("section", has=pg.locator(".flow-zone")); expect(where.locator(".tp-said")).to_have_text("One part of the molecule, 95%"); expect(where.locator(".flow-zone svg")).to_be_visible()
+            expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0); expect(one.locator(".flow-ms2")).to_be_visible()
+            if os.environ.get("MZLAB_SHOT"): one.screenshot(path=os.environ["MZLAB_SHOT"])
+        step("no structure: the page says why, asks again when the calculation broke, and at unit resolution marks only where the parent changed", broken)
+
+        def spectrum():
+            chart, part = one.locator(".flow-pick"), one.locator(".flow-scan")
+            expect(part).to_be_hidden()
+            chart.scroll_into_view_if_needed(); band = chart.locator("rect.band").bounding_box(); at = (band["x"] + band["width"] / 2, band["y"] + band["height"] / 2)
+            # passing over it says only the minutes
+            pg.mouse.move(*at); expect(chart.locator(".flow-over text")).to_have_text(re.compile("^\\d+\\.\\d\\d\u00a0min$")); assert chart.locator("title").count() == 0
+            pg.mouse.click(*at); title, canvas = part.get_by_role("heading", level=3), part.locator("canvas")
+            expect(title).to_have_text(re.compile("^Mass spectrum at \\d+\\.\\d\\d min$")); expect(canvas).to_be_visible()
+            ink = "c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }"
+            assert canvas.evaluate(ink) > 500
+            files = part.get_by_role("group", name="File of the spectrum").get_by_role("button"); expect(files).to_have_count(2)
+            other = files.and_(part.locator("[aria-pressed=false]")); name = other.inner_text(); other.press("Enter"); expect(part.get_by_role("button", name=name, exact=True)).to_have_attribute("aria-pressed", "true")
+            # zoom: a drag, the keys, and the way back
+            canvas.scroll_into_view_if_needed(); whole = canvas.get_attribute("data-range"); c = canvas.bounding_box()
+            pg.mouse.move(c["x"] + c["width"] * .3, c["y"] + 100); pg.mouse.down(); pg.mouse.move(c["x"] + c["width"] * .6, c["y"] + 100, steps=4); pg.mouse.up()
+            width = lambda: float(canvas.get_attribute("data-range").split()[1]) - float(canvas.get_attribute("data-range").split()[0]); full = float(whole.split()[1]) - float(whole.split()[0])
+            assert width() < full * .5, (whole, canvas.get_attribute("data-range"))
+            part.get_by_role("button", name="Full range").click(); expect(canvas).to_have_attribute("data-range", whole)
+            canvas.press("+"); assert width() < full; canvas.press("Escape"); expect(canvas).to_have_attribute("data-range", whole); expect(one).to_be_visible()
+            # the keys walk the chromatogram scan by scan
+            chart.focus(); now = lambda: float(chart.get_attribute("aria-valuenow")); first = now(); pg.keyboard.press("ArrowRight"); assert now() > first; lib.hold(pg, 500)
+            second = chart.get_attribute("aria-valuenow"); pg.keyboard.press("ArrowRight"); lib.hold(pg, 500); pg.keyboard.press("ArrowLeft"); expect(chart).to_have_attribute("aria-valuenow", second); expect(chart).to_be_focused()
+            # a mark says where an MS2 was taken, and gives it
+            mark = chart.locator(".flow-ms2mark").first; expect(mark).to_be_attached(); mark.scroll_into_view_if_needed(); m = mark.bounding_box(); pg.mouse.click(m["x"] + m["width"] / 2, m["y"] + m["height"] / 2)
+            expect(title).to_have_text(re.compile("^MS² at ")); assert canvas.evaluate(ink) > 200
+            part.get_by_role("button", name="MS", exact=True).click(); expect(title).to_have_text(re.compile("^Mass spectrum at "))
+            if os.environ.get("MZLAB_SHOT_SCAN"): one.screenshot(path=os.environ["MZLAB_SHOT_SCAN"])
+        step("a click on the chromatogram gives the spectrum of that time, with zoom, keys and the MS2 marks", spectrum)
+
         def data():
             one.get_by_role("button", name="Open in Data").click()
             pg.wait_for_function("S.view === 'data' && E.panels.some(p => p.type === 'xic' && p._a)", timeout=60000); lib.hold(pg, 1500)   # past the moment when the page goes to the block of a file
@@ -162,6 +246,20 @@ try:
             pg.locator('#nav button[data-v="flow"]').click(); expect(one).to_be_visible()
             one.get_by_role("button", name="Results").click(); expect(one).to_have_count(0); assert pg.evaluate("document.activeElement.textContent").startswith("TP 333")
         step("Open in Data shows the XIC of every file; Results goes back to the row", data)
+
+        def card():
+            # the table gives the card a place; here the test does, with what the page of the row is given
+            pg.evaluate("() => { const c = QTOOLS.guided.compound, real = c.open; c.open = (from, rows, at, known) => { c.open = real; window.__row = { rows, at, known }; }; }")
+            table.locator("tr[data-uid] button").filter(has_text=re.compile("^TP 333")).first.click(); pg.wait_for_function("window.__row")
+            pg.evaluate("() => { const { rows, at, known } = window.__row, host = document.createElement('div'); host.id = 'side'; host.style.cssText = 'width:410px;max-width:410px;justify-self:start;box-sizing:border-box;padding:12px'; document.querySelector('#flow-review').prepend(host); window.__back = 0; rows[at].sample_to_blank = 3200; host.append(QTOOLS.guided.compound.page(rows[at], known(rows[at]), { back: () => { window.__back++; }, step: () => {}, n: at, of: rows.length })); }")
+            side = pg.locator("#side .flow-card"); expect(side.get_by_role("heading", level=2)).to_have_text("TP 333"); expect(side.get_by_text("3200×", exact=True)).to_have_count(1)
+            expect(side.locator(".flow-pick svg")).to_be_visible(); expect(side.locator(".flow-scan canvas")).to_be_visible(); expect(side.locator(".flow-scan h3")).to_have_text(re.compile("^Mass spectrum at "))
+            expect(side.get_by_role("heading", name="Area over time")).to_be_visible(); expect(side.locator(".flow-card-structure svg")).to_be_visible(timeout=60000)
+            areas = side.locator("details"); expect(areas.locator(".flow-areas")).to_be_hidden(); areas.locator("summary").press("Enter"); expect(areas.locator(".flow-areas")).to_be_visible()
+            assert side.evaluate("e => e.scrollWidth <= e.clientWidth")
+            if os.environ.get("MZLAB_SHOT_CARD"): side.screenshot(path=os.environ["MZLAB_SHOT_CARD"])
+            side.get_by_role("button", name="Close the card").press("Enter"); assert pg.evaluate("window.__back") == 1
+        step("the card of a row shows signal, spectrum, areas over time and the changed zone, and closes", card)
         b.close()
 finally: srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
 for name, state in steps: print(f"{state:4} {name}")

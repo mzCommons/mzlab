@@ -28,6 +28,7 @@ fn library(path: &Path, name: &str, key: &str, scale: f64) {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     };
     std::fs::write(path, build_in_memory(&[s], BuildOpts::default()).unwrap().0).unwrap();
 }
@@ -51,13 +52,70 @@ fn wasm(request: &Path, libs: &[PathBuf]) -> Option<serde_json::Value> {
 
 #[test]
 fn library_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
+    let v = same_everywhere(&json!({}));
+    assert!(v.get("isotopes").is_none());
+}
+
+/// A scan that isolated M+1: the isotope peaks are joined on every route, and the scores as measured are given.
+#[test]
+fn a_window_on_an_isotope_peak_is_the_same_in_the_app_the_cli_and_the_wasm() {
+    let v = same_everywhere(
+        &json!({"acquisition": "DDA", "window_lo": 211.7, "window_hi": 212.7, "charge": 1}),
+    );
+    assert_eq!(v["isotopes"]["isolated"], 1);
+    assert_eq!(v["isotopes"]["monoisotopic"], false);
+    assert!(v["compounds"][0]["spectra"][0]["measured"]["entropy"].is_number());
+    assert!(v.get("coisolation").is_none());
+    linked_surveys();
+}
+
+fn linked_surveys() {
+    let mut q = json!({
+        "acquisition":"DDA", "window_lo":211.0, "window_hi":212.7, "charge":1,
+        "source_id":"sample", "scan_id":"fragment",
+        "coisolation":{
+            "schema":"libmatch-coisolation/1", "provenance":"synthetic resolved survey",
+            "source_id":"sample", "scan_id":"fragment", "survey_scan_id":"survey",
+            "target_id":"selected", "polarity":1, "window_lo":211.0, "window_hi":212.7,
+            "coverage":{"complete":true, "lo":211.0, "hi":212.7},
+            "precursors":[{"id":"selected","mz":211.2,"independent":true,"polarity":1}]
+        }
+    });
+    assert_eq!(same_everywhere(&q)["coisolation"]["status"], "clean");
+    q["coisolation"]["precursors"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"other","mz":211.5,"independent":true,"polarity":1}));
+    assert_eq!(same_everywhere(&q)["coisolation"]["status"], "mixed");
+    q["scan_id"] = json!("another");
+    assert_eq!(
+        same_everywhere(&q)["coisolation"]["reason"],
+        "scan_mismatch"
+    );
+    q["scan_id"] = json!("fragment");
+    q["window_lo"] = json!(211.7);
+    q["coisolation"]["window_lo"] = json!(211.7);
+    assert_eq!(
+        same_everywhere(&q)["coisolation"]["reason"],
+        "target_outside_window"
+    );
+}
+
+/// One request, with the members of `window` added, through the app, the CLI and the `.wasm`.
+fn same_everywhere(window: &serde_json::Value) -> serde_json::Value {
+    let with = |mut v: serde_json::Value| {
+        let extra = window.as_object().unwrap().clone();
+        v.as_object_mut().unwrap().extend(extra);
+        v.to_string()
+    };
     let dir = tempfile::tempdir().unwrap();
     let libs = [dir.path().join("one.mzlib"), dir.path().join("two.mzlib")];
     library(&libs[0], "one", "AAAAAAAAAAAAAA-AAAAAAAAAA-N", 1.0);
     library(&libs[1], "two", "AAAAAAAAAAAAAA-BBBBBBBBBB-N", 0.5);
-    let request = json!({"prec": 211.2, "pol": 1, "mz": MZ, "it": IT, "tol": 10, "tol_unit": "ppm",
-        "frag_da": 0.01, "top": 15, "names": ["one", "two"]})
-    .to_string();
+    let request = with(
+        json!({"prec": 211.2, "pol": 1, "mz": MZ, "it": IT, "tol": 10, "tol_unit": "ppm",
+        "frag_da": 0.01, "top": 15, "names": ["one", "two"]}),
+    );
     let file = dir.path().join("request.json");
     std::fs::write(&file, &request).unwrap();
 
@@ -75,7 +133,7 @@ fn library_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
     let doc = dir.path().join("spec.json");
     std::fs::write(
         &doc,
-        json!({"mz": MZ, "it": IT, "prec": 211.2, "polarity": 1}).to_string(),
+        with(json!({"mz": MZ, "it": IT, "prec": 211.2, "polarity": 1})),
     )
     .unwrap();
     let mut a: Vec<String> = ["spectrum", "match", "--spectrum"]
@@ -98,6 +156,7 @@ fn library_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
     // the same compound in both libraries: one compound, two spectra, the better first
     assert_eq!(v["compounds"].as_array().unwrap().len(), 1);
     assert_eq!(v["compounds"][0]["spectra"].as_array().unwrap().len(), 2);
+    v
 }
 
 /// The EI match (`"ei": true`, no precursor) takes the same three routes: the app op, `spectrum match --set ei=true` and the library `.wasm`.
@@ -119,6 +178,7 @@ fn ei_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
         rt: None,
         ri: Some(ri),
         ei: true,
+        isolation: None,
     };
     let spectra = [
         mk("alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N", 1000.0, 1.0),

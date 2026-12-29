@@ -4,7 +4,7 @@
 // worker + iframe `trasporto.html` in the site, to the native routes `llm/*` in the desktop app, or to a recording (`replay`, tests); the preview shows the exact request.
 import { askConsent, costLine, hasConsent, readConsent, revoke } from "./llm-consenso.js";
 import { DesktopClient, SiteClient, asError, desktop, reachable, siteHosts } from "./llm-clienti.js";
-import { bindTest, keyUi as keyArea, sectionHtml, LEVELS } from "./llm-sezione.js";
+import { bindTest, keyUi as keyArea, providerName, sectionHtml, LEVELS } from "./llm-sezione.js";
 import { DEMO_PROVIDER, demoActive } from "./llm-demo.js";
 import { PROXY_HOST } from "./proxy-host.js";
 
@@ -21,8 +21,8 @@ export function readSettings() {
   if (d) return { on: true, provider: d.provider, model: d.model, level: d.level, l2max: 5, cap: 0, hideNames: d.hideNames, spendCap: d.spendCap };
   /** @type {any} */ let o = {};
   try { o = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { /* blocked or damaged: the defaults */ }
-  return { on: o.on === true, provider: String(o.provider || ""), model: String(o.model || ""), level: LEVELS.includes(o.level) ? o.level : "L0",
-    l2max: Math.min(50, Math.max(1, Math.round(+o.l2max || 5))), cap: Math.max(0, +o.cap || 0), hideNames: o.hideNames === true, spendCap: 0 };
+  return { on: o.on === true, provider: String(o.provider || ""), model: String(o.model || ""), level: LEVELS.includes(o.level) ? o.level : "L1",
+    l2max: Math.min(50, Math.max(1, Math.round(+o.l2max || 20))), cap: Math.max(0, +o.cap || 0), hideNames: o.hideNames === true, spendCap: 0 };
 }
 /** @param {Settings} s */
 export function writeSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* the setting lasts until the page is closed */ } }
@@ -66,7 +66,7 @@ export async function mount(box, ui, startOn = false) {
     const was = readSettings();
     try {
       await load();
-      const p = provider(), ok = hasConsent(p.id) || await askConsent({ provider: p.id, host: host(p), model: s.model, local: p.local, cost: costLine(/** @type {any} */ (model()), T), T,
+      const p = provider(), ok = hasConsent(p.id) || await askConsent({ provider: p.id, name: providerName(T, p.id), host: host(p), model: s.model, local: p.local, cost: costLine(/** @type {any} */ (model()), T), T,
         opener: /** @type {HTMLElement | null} */ (box.querySelector("#llm-on")) });
       if (!ok) { s = was; off(); return; }
       s.on = true; writeSettings(s); render();
@@ -82,16 +82,20 @@ export async function mount(box, ui, startOn = false) {
     $("#llm-prov").onchange = async (/** @type {any} */ e) => {
       const was = s.provider, q = provs.find(x => x.id === e.target.value);
       if (!q) return;
-      if (!hasConsent(q.id) && !(await askConsent({ provider: q.id, host: host(q), model: q.models[0].id, local: q.local, cost: costLine(/** @type {any} */ (q.models[0]), T), T, opener: $("#llm-prov") }))) { s.provider = was; render(); return; }
+      if (!hasConsent(q.id) && !(await askConsent({ provider: q.id, name: providerName(T, q.id), host: host(q), model: q.models[0].id, local: q.local, cost: costLine(/** @type {any} */ (q.models[0]), T), T, opener: $("#llm-prov") }))) { s.provider = was; render(); return; }
       s.provider = q.id; s.model = q.models[0].id; writeSettings(s); render();
     };
     $("#llm-model").onchange = (/** @type {any} */ e) => { s.model = e.target.value; writeSettings(s); };
     box.querySelectorAll('input[name="llm-level"]').forEach(r => r.addEventListener("change", e => { if (/** @type {HTMLInputElement} */ (e.target).checked) { s.level = /** @type {HTMLInputElement} */ (e.target).value; writeSettings(s); } }));
-    $("#llm-l2max").onchange = (/** @type {any} */ e) => { s.l2max = Math.min(50, Math.max(1, Math.round(numIt(e.target.value) || 5))); e.target.value = s.l2max; writeSettings(s); };
+    $("#llm-l2max").onchange = (/** @type {any} */ e) => { s.l2max = Math.min(50, Math.max(1, Math.round(numIt(e.target.value) || 20))); e.target.value = s.l2max; writeSettings(s); };
     $("#llm-cap").onchange = (/** @type {any} */ e) => { s.cap = Math.max(0, numIt(e.target.value) || 0); e.target.value = s.cap; writeSettings(s); };
     $("#llm-hide").onchange = (/** @type {any} */ e) => { s.hideNames = e.target.checked; writeSettings(s); };
     $("#llm-revoke").onclick = () => { revoke(provider().id); s.on = false; writeSettings(s); off(); };
-    keyArea(client, T, status, $("#llm-keybox"), provider());
+    // «Advanced» opens by itself only while the chosen provider waits for a key: without it nothing works
+    const p = provider(), needs = (/** @type {boolean} */ no) => { const n = $("#llm-needkey"); if (!n) return; n.hidden = !no; if (no) $("#llm-adv").open = true; };
+    if (client) client.onKey = has => { if (provider() === p) needs(!has && !p.local && p.id !== DEMO_PROVIDER); };
+    keyArea(client, T, status, $("#llm-keybox"), p);
+    if (client && client.kind !== "site") client.needsKey(p.id).then(no => { if (provider() === p) needs(no); }).catch(() => { /* the send says what is missing */ });
     bindTest($, T, errText, () => ({ client, s, replay: replayOn }));
     $("#llm-st").textContent = "";
   };

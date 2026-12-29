@@ -1,4 +1,4 @@
-"""The small exchange formats (invented numbers): a GAML and an AnIML run, a `.mea` and a `.raw` of TotalChrom open on the site through the module `misc` alone, a `.mea.gz` as its `.mea`, and a GAML of another technique is refused by name, as a `.HITS` of an atom probe is
+"""The small exchange formats (invented numbers): a GAML and an AnIML run, a `.mea` and a `.raw` of TotalChrom open on the site through the modules `misc` and `traces` alone, a `.mea.gz` as its `.mea`, and a GAML of another technique is refused by name, as a `.HITS` of an atom probe is
 (lettori-famiglie.js; docs/agenti/small-formats.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/gz-flusso.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/totalchrom.rs, mzlab/web/upload-helpers.js, crates/mzlab-lettori/src/mea.rs
 import base64, gzip, os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -99,8 +99,8 @@ try:
         step("a GAML with an NMR spectrum is refused with its technique", nmr)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"misc"}, fams
-        step("only the module misc was downloaded", module)
+            fams.discard("manifest"); assert fams == {"misc", "traces"}, fams
+        step("only the modules misc and traces (TotalChrom) were downloaded", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

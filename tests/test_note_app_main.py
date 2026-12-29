@@ -36,10 +36,10 @@ def test_notes_refuse_a_short_commit():
 
 
 def test_names_are_fixed_and_unique():
-    names = [f[2] for f in n.FILES + n.UPDATE_FILES] + [n.BUILD_ASSET, n.UPDATE_ASSET]
+    names = [f[2] for f in n.FILES] + [n.BUILD_ASSET]
     assert len(set(names)) == len(names) and not any(re.search(r"\d+\.\d+\.\d+", x) for x in names)
     out = subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), "--names"], capture_output=True, text=True, check=True).stdout
-    assert out.splitlines() == ["|".join(f) for f in n.FILES + n.UPDATE_FILES]
+    assert out.splitlines() == ["|".join(f) for f in n.FILES]
 
 
 def test_cli_exit_codes():
@@ -101,10 +101,8 @@ def test_desktop_yml_has_no_push_trigger_that_would_cancel_the_call():
 
 
 
-def test_build_asset_is_what_the_app_reads():
-    # the app's opt-in notice reads exactly this asset of app-prebuilt; the workflow writes it before SHA256SUMS so it is kept and summed
-    rel = (ROOT / "crates/mzlab-desktop/src/release.rs").read_text(encoding="utf-8")
-    assert f'releases/download/app-prebuilt/{n.BUILD_ASSET}"' in rel
+def test_build_asset_is_kept_and_summed():
+    # the job `plan` reads it back; the workflow writes it before SHA256SUMS so it is kept and summed
     assert n.BUILD_ASSET not in {f[2] for f in n.FILES}
     assert WF.index("--build-asset") < WF.index("sha256sum")
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "tools/note_app_main.py"), *a], capture_output=True, text=True)  # noqa: E731
@@ -128,13 +126,8 @@ def test_a_build_is_numbered_between_its_release_and_the_next():
     assert run.stdout.strip() == version
 
 
-def test_the_app_and_the_workflows_agree_on_the_list_of_the_builds():
-    rust = (ROOT / "crates/mzlab-desktop/src/selfupdate_channel.rs").read_text(encoding="utf-8")
-    assert f'releases/download/{n.TAG}/{n.UPDATE_ASSET}"' in rust and 'MARK: &str = "-main."' in rust
+def test_only_a_build_of_main_is_numbered():
     # numbered before the installers are built and signed, only for a build of main
     stamp = DESKTOP.index("--stamp")
     assert "if: ${{ inputs.main_build }}" in DESKTOP[stamp - 200:stamp] and stamp < DESKTOP.index("cargo tauri build --features app")
     assert "main_build: true" in WF and "main_build" not in (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    # the list is taken away before the files change and comes back after them
-    away, files, back = (WF.index(x) for x in ('delete-asset "$TAG" "$list"', 'upload "$TAG" out/* ', 'upload "$TAG" "out/$list"'))
-    assert away < files < back

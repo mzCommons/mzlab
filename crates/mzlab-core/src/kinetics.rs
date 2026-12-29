@@ -8,6 +8,7 @@ use crate::rng::Pcg64;
 use crate::stats::{kendall_tau, perm_pvalue, psum, theil_sen, wspearman, Stat};
 use crate::tracestat::{argmin, geomspace, percentile};
 
+pub mod probe;
 pub mod tmax;
 
 fn sum_sq(a: impl Iterator<Item = f64>) -> f64 {
@@ -52,26 +53,89 @@ type Shape<'a> = &'a dyn Fn(f64, &mut Vec<f64>);
 /// Writes the derivative of a profile with its constant over the buffer; the profile is given.
 type Slope<'a> = &'a dyn Fn(f64, &[f64], &mut Vec<f64>);
 
+/// The constants worked on together: the compiler turns a loop over them into vector instructions, of any width.
+const LANES: usize = 8;
+type Lanes = [f64; LANES];
+
+/// `psum` of `n` terms for `LANES` profiles at once: every lane adds its terms in the order of `psum`, so it ends with the same bits.
+/// Up to 128 terms, as one block of `psum`.
+#[inline(always)]
+fn psum_lanes(n: usize, term: impl Fn(usize) -> Lanes) -> Lanes {
+    let add = |r: &mut Lanes, v: Lanes| r.iter_mut().zip(v).for_each(|(r, v)| *r += v);
+    if n < 8 {
+        let mut r = [0.0; LANES];
+        (0..n).for_each(|i| add(&mut r, term(i)));
+        return r;
+    }
+    let mut r: [Lanes; 8] = std::array::from_fn(&term);
+    let whole = n - n % 8;
+    (8..whole).for_each(|i| add(&mut r[i % 8], term(i)));
+    let mut res = std::array::from_fn(|l| {
+        ((r[0][l] + r[1][l]) + (r[2][l] + r[3][l])) + ((r[4][l] + r[5][l]) + (r[6][l] + r[7][l]))
+    });
+    (whole..n).for_each(|i| add(&mut res, term(i)));
+    res
+}
+
 /// The constants of a grid with their profiles and the sums of squares of these: they depend on the times only, so a fit and its bootstrap share them.
+/// The profiles lie in blocks of `LANES` constants, one row of a block per time; the last block repeats the last constant.
 struct Grid {
     ks: Vec<f64>,
-    e: Vec<Vec<f64>>,
+    e: Vec<Vec<Lanes>>,
     ee: Vec<f64>,
 }
 
 impl Grid {
     fn new(ks: Vec<f64>, shape: Shape) -> Self {
-        let mut w = Vec::new();
-        let e: Vec<Vec<f64>> = ks
-            .iter()
-            .map(|&k| {
-                let mut e = Vec::new();
-                shape(k, &mut e);
-                e
-            })
-            .collect();
-        let ee = e.iter().map(|e| psum_of(&mut w, e.iter().map(|v| v * v))).collect();
-        Self { ks, e, ee }
+        let (mut w, mut e, mut ee) = (Vec::new(), Vec::new(), Vec::new());
+        let blocks = ks.chunks(LANES).map(|ks| {
+            let mut block: Vec<Lanes> = Vec::new();
+            for l in 0..LANES {
+                if let Some(&k) = ks.get(l) {
+                    shape(k, &mut e);
+                    ee.push(psum_of(&mut w, e.iter().map(|v| v * v)));
+                }
+                block.resize(e.len(), [0.0; LANES]);
+                block.iter_mut().zip(&e).for_each(|(b, v)| b[l] = *v);
+            }
+            block
+        });
+        let blocks = blocks.collect();
+        Self { ks, e: blocks, ee }
+    }
+
+    /// `row` of every constant of the grid, into `scale` and `sse`.
+    fn rows(&self, yy: &[f64], clamp0: bool, wk: &mut Work) {
+        wk.scale.clear();
+        wk.sse.clear();
+        for (e, ee) in self.e.iter().zip(self.ee.chunks(LANES)) {
+            let (a, sse) = if yy.len() <= 128 {
+                let mut a = psum_lanes(yy.len(), |i| e[i].map(|v| v * yy[i]));
+                for (a, ee) in a.iter_mut().zip(ee) {
+                    *a /= ee.max(1e-300);
+                    if clamp0 {
+                        *a = a.max(0.0);
+                    }
+                }
+                let sse = psum_lanes(yy.len(), |i| {
+                    std::array::from_fn(|l| {
+                        let r = yy[i] - a[l] * e[i][l];
+                        r * r
+                    })
+                });
+                (a, sse)
+            } else {
+                let mut out = ([0.0; LANES], [0.0; LANES]);
+                for (l, ee) in ee.iter().enumerate() {
+                    wk.e.clear();
+                    wk.e.extend(e.iter().map(|v| v[l]));
+                    (out.0[l], out.1[l]) = row(&wk.e, *ee, yy, clamp0, &mut wk.w);
+                }
+                out
+            };
+            wk.scale.extend_from_slice(&a[..ee.len()]);
+            wk.sse.extend_from_slice(&sse[..ee.len()]);
+        }
     }
 }
 
@@ -79,13 +143,7 @@ impl Grid {
 /// slope of the sse between its two neighbours (`slope` is the derivative of the profile with k). A grid alone gives k in steps, and a bootstrap
 /// of small residuals then falls on one point: an interval of zero width (#6943).
 fn solve(grid: &Grid, yy: &[f64], shape: Shape, slope: Slope, clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
-    wk.scale.clear();
-    wk.sse.clear();
-    for (e, ee) in grid.e.iter().zip(&grid.ee) {
-        let (a, sse) = row(e, *ee, yy, clamp0, &mut wk.w);
-        wk.scale.push(a);
-        wk.sse.push(sse);
-    }
+    grid.rows(yy, clamp0, wk);
     let (i, ks) = (argmin(&wk.sse), &grid.ks);
     let best = (wk.scale[i], ks[i], wk.sse[i]);
     let (mut lo, mut hi) = (ks[i.saturating_sub(1)], ks[(i + 1).min(ks.len() - 1)]);

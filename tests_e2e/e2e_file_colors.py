@@ -1,9 +1,10 @@
 """File colours with many two-part files: a DDA file (Full Scan and MS2) has one colour, eight files have eight colours, the same in the list and in the chart; a colour stays
-with its file when others are removed or added and after a reload; from the ninth file on the plot line is thicker and only the checkbox carries the colour in the list. Synthetic DDA files, no laboratory data."""
-# covers: mzlab/web/sfumature.js, mzlab/web/lista-file.js, mzlab/web/app-files-panel.css
+with its file when others are removed or added and after a reload; replicates of a time share a colour; from the ninth file on the colours are shades of the eight, the plot line is thicker and only the checkbox carries the colour in the list; no two of forty files share both. Synthetic DDA files, no laboratory data."""
+# covers: mzlab/web/sfumature.js, mzlab/web/file-tones.js, mzlab/web/lista-file.js, mzlab/web/app-files-panel.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shutil, tempfile
 from pathlib import Path
+import lib
 from lib import *
 from lib_hr import synth, ds
 step = steps = Steps()
@@ -33,6 +34,7 @@ try:
             assert got == {k: x["list"] for k, x in seen.items()}, got
             if SHOTS: pg.screenshot(path=f"{SHOTS}/eight.png")
         step("the traces have the colours of the list", chart)
+        lib.AUTO_TIMES = False       # the times the harness writes at each load start again from 10: two files would be replicates
         def remove_add():
             pg.locator("#flst .fl", has_text="sample-c").first.hover(); pg.locator("#flst .fl", has_text="sample-c").first.locator("[data-rm]").click()
             left = rows(pg, 7); assert left == {k: v for k, v in seen.items() if k != "c"}, left
@@ -43,7 +45,7 @@ try:
         def ninth():
             before = pg.evaluate(ROWS); pg.set_input_files("#pick", FILES[9:]); now = rows(pg, 9); j = now["j"]
             assert all(now[k]["list"] == before[k]["list"] and now[k]["w"] == 1 for k in before), now
-            assert j["list"] == pg.evaluate("PAL[0]") and j["w"] > 1, j
+            assert j["list"] not in pg.evaluate("[...PAL]") and j["w"] > 1, j
             assert not any(x["mark"] for x in now.values()), now
             pg.evaluate("E.files.forEach(f => { f.vis = f.kind === 'full'; }); renderFileList(); redrawAll()")
             wait_for_js(pg, "E.panels.some(q => q._a?.sr?.length === 9)")
@@ -54,7 +56,13 @@ try:
                 pg.evaluate("(() => { E.files.forEach(f => { f.vis = f.kind === 'full' && !f.gone; }); renderFileList(); redrawAll(); })()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine.png")
                 pg.evaluate("UIP.theme = 'dark'; uipApply(); paintFiles(); renderFileList(); redrawAll()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine-dark.png")
                 pg.evaluate("UIP.theme = 'light'; uipApply(); paintFiles(); renderFileList(); redrawAll()")
-        step("the ninth file: the first colour again, a thicker trace without a second sidebar mark", ninth)
+        step("the ninth file: a colour of its own, a thicker trace without a second sidebar mark", ninth)
+        def many():
+            for theme in ("dark", "light"):
+                pairs, colours = pg.evaluate("""t => { UIP.theme = t; uipApply(); paintFiles(); const n = [...Array(40).keys()];
+                  return [new Set(n.map(i => palAt(i) + fwidth({ place: i }))).size, new Set(n.map(palAt)).size]; }""", theme)
+                assert (pairs, colours) == (40, 24), (theme, pairs, colours)
+        step("forty files: no two share both the colour and the width", many)
         def grouped():
             pg.evaluate("E.files.forEach(f => { if (!f.gone) f.ugrp = 'Series'; }); renderFileList()")
             assert pg.locator('#flst .fgh[data-ug="Series"]').count() == 1
@@ -88,6 +96,18 @@ try:
             pg.evaluate("async () => { uiSave(true); await nbSave(true); }"); pg.reload(); ready(pg)
             assert rows(pg, 9) == seen, pg.evaluate(ROWS)
         step("after a reload every file has the same colour and line", reload)
+        def replicates():
+            cat = pg.evaluate("PALS.file.cat"); times = {"a": 10, "b": 10, "d": 0, "e": 0, "f": 5, "g": 5}
+            paint = """t => { for (const f of E.files) { const c = fileBase(f.file)[7]; f.type = c === 'h' ? 'blank' : 'sample'; f.time = t[c] ?? null; } paintFiles(); renderFileList(); redrawAll(); }"""
+            pg.evaluate(paint, times); now = rows(pg, 9)
+            assert [now[c]["list"] for c in "deabfg"] == [cat[0], cat[0], cat[2], cat[2], cat[1], cat[1]], now      # one colour per time, in the order of the times
+            assert now["i"]["list"] == cat[3] and now["j"]["list"] == cat[4] and now["h"]["list"] not in cat, now       # no time: a colour of its own; a blank is grey
+            assert all(x["w"] == 1 and len(x["parts"]) == 1 for x in now.values()), now
+            pg.evaluate("UIP.palAuto = false; paintFiles(); renderFileList()"); by_file = rows(pg, 9)       # «By file» chosen in the settings
+            assert len({by_file[c]["list"] for c in "abdefg"}) == 6, by_file
+            pg.evaluate("UIP.palAuto = true"); pg.evaluate(paint, {c: i for i, c in enumerate("abdefg")}); alone = rows(pg, 9)
+            assert {c: alone[c]["list"] for c in "abdefg"} == {c: by_file[c]["list"] for c in "abdefg"}, ("no replicate: a file keeps the colour of its place", alone)
+        step("replicates of a time share one colour, unless the palette by file is chosen", replicates)
 finally:
     try: r.close()
     except Exception: pass

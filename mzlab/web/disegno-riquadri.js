@@ -254,7 +254,7 @@ async function schemeArrow(/** @type {string} */ kind) {
   const doc = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
   const group = doc?.querySelector('[data-testid="arrows-drop-down-button"]');
   if (!doc || !group) { toast(t("draw.quick.slow")); return; }
-  const action = new Map([["forward", "open-angle"], ["equilibrium", "equilibrium-open-angle"], ["resonance", "both-ends-filled-triangle"]]).get(kind);
+  const action = new Map([["forward", "open-angle"], ["steps", "open-angle"], ["equilibrium", "equilibrium-open-angle"], ["resonance", "both-ends-filled-triangle"]]).get(kind);
   const selector = 'button[data-testid="reaction-arrow-' + action + '"]';
   // The electron-flow overlay would otherwise intercept the next canvas drag.
   /** @type {HTMLButtonElement | null} */ (document.querySelector('#mech-card button[aria-pressed="true"]'))?.click();
@@ -268,7 +268,11 @@ async function schemeArrow(/** @type {string} */ kind) {
       if (doc.querySelector(selector)) break;
     }
   }
+  const editor = /** @type {any} */ (frame).contentWindow.ketcher.editor, before = editor._tool;
   /** @type {HTMLButtonElement | null} */ (doc.querySelector(selector))?.click();
+  if (kind !== "steps") return;
+  for (let n = 0; n < 8 && editor._tool === before; n++) await new Promise(resolve => FRAME.next(() => resolve(null)));
+  (await import("./disegno-steps-arrow.js")).drawSteps({ editor });
 }
 document.querySelectorAll("[data-scheme-arrow]").forEach(b => b.addEventListener("click", () => {
   const kind = b.getAttribute("data-scheme-arrow");

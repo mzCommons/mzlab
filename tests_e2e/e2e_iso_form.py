@@ -113,6 +113,9 @@ try:
         def hr_same():
             open_file(ds.HR_NAMES["exploris"], 2); from_menu()
             assert pg.locator("#isodlg [data-k=rm]").count() == 1 and pg.locator("#isodlg [data-k=rep]").count() == 1, "high resolution: width and Replace are in the form"
+            assert pg.evaluate("document.querySelector('#isodlg .isomore>summary').getBoundingClientRect().height") >= 24, "More is a target of 24 px"
+            pg.click("#isodlg .isomore>summary")
+            assert pg.get_by_role("textbox", name="Resolution value", exact=True).count() == 1 and pg.get_by_role("combobox", name="Resolution", exact=True).count() == 1, "the list and the number each have a name"
             pg.fill(F, ds.HR_PARENT); pg.keyboard.press("Enter"); wait_for_js(pg, f"!document.querySelector('#isodlg').open && !!{SPEC}.iso"); ready(pg)
             a = state(); pg.evaluate(f"(()=>{{const p={SPEC};p.iso=null;p.isoLast=null;p.zoom=null;return draw(p)}})()"); ready(pg)
             pg.evaluate(f"setActive({SPEC}); BARRA.setTab('iso')"); pg.wait_for_selector("#hri-body [data-k=f]")

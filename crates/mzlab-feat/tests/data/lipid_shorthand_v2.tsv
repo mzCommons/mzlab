@@ -1,0 +1,47 @@
+name	level	structureLevel	shorthand
+PC		class	PC
+PC 16:0/18:1(9Z)	class	class	PC
+PC 16:0/18:1(9Z)	species_level	species	PC 34:1
+PC 16:0/18:1(9Z)	molec_species_level	molecular	PC 16:0_18:1
+PC 16:0/18:1(9Z)	Molecular species level	molecular	PC 16:0_18:1
+PC 16:0/18:1(9Z)	sn-position level	sn	PC 16:0/18:1
+PC 16:0/18:1(9Z)		sn	PC 16:0/18:1(9Z)
+PC 18:1/16:0		sn	PC 18:1/16:0
+PC 18:1_16:0		molecular	PC 16:0_18:1
+TG 18:2_18:1_16:0		molecular	TG 16:0_18:1_18:2
+PC 18:1_O-16:0		molecular	PC O-16:0_18:1
+PC O-16:0/18:1	species	species	PC O-34:1
+PC O-16:0_O-18:1	species	species	PC dO-34:1
+PC dO-34:1		species	PC dO-34:1
+PE P-16:0_18:1		molecular	PE P-16:0_18:1
+PE P-16:0_18:1	species_level	species	PE O-34:2
+PE P-34:1		species	PE P-34:1
+PE P-34:1	species_level	species	PE O-34:2
+LPE P-16:0	species_level	species	LPE O-16:1
+LPC 16:0/0:0		sn	LPC 16:0/0:0
+LPC 0:0/16:0		sn	LPC 0:0/16:0
+LPC 0:0/16:0	molec_species_level	molecular	LPC 16:0
+MG 0:0/18:0/0:0		sn	MG 0:0/18:0/0:0
+DG 18:1/16:0/0:0		sn	DG 18:1/16:0/0:0
+DG 18:1/16:0/0:0	molecular	molecular	DG 16:0_18:1
+DG 18:1/16:0		molecular	DG 16:0_18:1
+BMP 16:0/0:0/18:1/0:0		sn	BMP 16:0/0:0/18:1/0:0
+LCL 18:1/18:2/18:2/0:0		sn	LCL 18:1/18:2/18:2/0:0
+CL 18:2_18:1_18:2_18:2		molecular	CL 18:1_18:2_18:2_18:2
+CL 18:1/18:2/18:2/18:2	species	species	CL 72:7
+Cer d18:1/16:0		molecular	Cer 18:1;O2/16:0
+Cer 18:1;2O/16:0		molecular	Cer 18:1;O2/16:0
+Cer t18:0/24:0;O		molecular	Cer 18:0;O3/24:0;O
+Cer t18:0/24:0;O	species	species	Cer 42:0;O4
+Cer m18:1/16:0	species	species	Cer 34:1;O
+SM d34:1		species	SM 34:1;O2
+SM 18:1(4E);O2/16:0	molec_species_level	molecular	SM 18:1;O2/16:0
+Hex2Cer 18:1;O2/16:0		molecular	Hex2Cer 18:1;O2/16:0
+SPB 18:1;O2		molecular	SPB 18:1;O2
+Cer 18:1/16:0		molecular	
+Cer 34:1		species	
+FA 18:1;O		molecular	FA 18:1;O
+PC 16:0_20:4;2O	species	species	PC 36:4;O2
+CAR 18:1(9Z)	species	species	CAR 18:1
+CE 18:2		molecular	CE 18:2
+PC 34:1 | PE 34:1		ambiguous	

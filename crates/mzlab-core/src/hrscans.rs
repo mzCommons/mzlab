@@ -42,6 +42,7 @@ impl<R: ReadAt> Routes<R> {
             },
             "/api/scan" => self.scan_route(q, mzml),
             "/api/scanavg" => self.scanavg_route(q, mzml),
+            "/api/tic_ion" => self.tic_ion(q, mzml),
             "/api/msntree" => self.msntree_route(q, mzml),
             "/api/dda_window" => self.dda_window_src(q, mzml),
             // `steps`, asked by `rust-scans.js` for the two files of a background subtraction: nothing more than `prime_steps` above
@@ -165,6 +166,10 @@ impl<R: ReadAt> Routes<R> {
         // the ion a library search takes, only when it is not the value above
         if let Some(ion) = s.isolated_ion().map(at).filter(|m| Some(*m) != prec) {
             o.raw(",\"ion\":").num(ion);
+        }
+        // what the trio and the exported figure name the MS2 by, only when the selected ion was not isolated
+        if let Some(named) = s.named_ion().map(at).filter(|m| Some(*m) != prec) {
+            o.raw(",\"named\":").num(named);
         }
         o.raw(",\"act\":");
         match &s.act {

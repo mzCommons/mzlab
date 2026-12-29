@@ -9,6 +9,7 @@ WORK_STATE = {
     "#blank-s": "field of the blank-subtraction form: kept when the calculation runs (bianco.js save), like the other fields of that form",
     "#ref-s": "field of the reference-subtraction form: kept when the calculation runs (riferimento-corpo.js), like the other fields of that form",
     "#kmd-unit": "field of the Kendrick form: kept when the calculation runs (kmd.js save)",
+    "#kmd-z": "the charge in the Kendrick form: kept when the calculation runs, like #kmd-unit",
     "#pfas-ion": "field of the PFAS form: kept when the calculation runs (pfas.js save)",
     " · Type": "the role of one file (sample, blank, standard): the work of this session on that file, kept with the session list",
     "Type of file ": "the same role in the QA/QC panel (samples.js): it belongs to the sample table of this session, like \" · Type\"",

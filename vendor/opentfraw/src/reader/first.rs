@@ -202,10 +202,20 @@ fn file_info<R: Read + Seek>(
 pub(super) fn read<R: Read + Seek>(
     r: &mut BinaryReader<R>,
     header: FileHeader,
-    file_len: u64,
+    mut file_len: u64,
 ) -> Result<ScanHead> {
-    let stage = |name: &'static str, e: Error| robust::stage_error(name, VERSION, file_len, e);
     let own_addr = r.position();
+    let blank = super::blank::zeros_from(r)?;
+    r.seek_to(own_addr)?;
+    let mut stop = |r: &mut BinaryReader<R>, last: u64| {
+        if let Some(end) = blank.filter(|&end| end <= last) {
+            r.stop_at(end);
+            file_len = end;
+        }
+        file_len
+    };
+    let len = stop(r, own_addr + SampleInfo::SIZE as u64);
+    let stage = |name: &'static str, e: Error| robust::stage_error(name, VERSION, len, e);
     let sample_info = SampleInfo::read(r).map_err(|e| stage("RunHeader", e))?;
     let file_names = (0..4)
         .map(|_| r.read_pascal_string())
@@ -238,11 +248,14 @@ pub(super) fn read<R: Read + Seek>(
     if declared_scans == 0 {
         return Err(Error::NoRun {
             reason: "the run header declares no scan",
-            file_len,
+            file_len: len,
         });
     }
 
     let at = run_header.scan_index_addr;
+    // the last row is blank: the copy was not written to its end
+    let last = at.saturating_add(u64::from(declared_scans - 1) * ROW as u64);
+    let file_len = stop(r, last);
     cut_check("ScanIndex", at, file_len, ROW as u64, declared_scans)?;
     r.seek_to(at)?;
     let on_disk = (r.remaining()? / ROW as u64).min(u64::from(declared_scans)) as usize;
@@ -298,5 +311,6 @@ pub(super) fn read<R: Read + Seek>(
         method_events: false,
         row_parameters: Some(parameters(&rows)),
         end_pos: r.position(),
+        copy_end: r.stop,
     })
 }

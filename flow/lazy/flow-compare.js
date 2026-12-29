@@ -46,7 +46,7 @@
     });
     const tol = TOLERANCES.map(([name, title, def]) => el("label", { class: "fl-tol" }, el("span", { text: title }),
       el("input", { type: "number", step: "any", min: 0, id: `fl-p-${inst.id}-${name}`, "data-fk": `fl-p-${inst.id}-${name}`, value: params[name] ?? def,
-        onchange: (/** @type {any} */ e) => { const t = e.target.value; if (t === "" || +t === def) delete params[name]; else params[name] = +t; F.byUser(inst, name, name in params); done(e.target.id); } })));
+        onchange: (/** @type {any} */ e) => { const t = e.target.value; if (t === "" || +t === def) delete params[name]; else params[name] = +t; F.byUser(inst, name, name in params); done(e.target.dataset.fk); } })));
     const add = F.btn("plus", `Add variant to ${inst.id}`, () => { const used = variants.map((/** @type {any} */ v) => v.algorithm); const a = algs.find((/** @type {any} */ x) => !used.includes(x.id)) || algs[0];
       variants.push({ label: String.fromCharCode(65 + variants.length), algorithm: a ? a.id : "" }); mine(); done(); }, "Variant");
     return el("div", { class: "fl-form" }, el("p", { class: "fl-note", text: `Compares ${params.step || "a step"} on the same inputs; the plan is not run until the comparison step exists in the runner.` }),
