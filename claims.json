@@ -14,6 +14,23 @@
     ],
     "seen": 1798519877
   },
+  "FIGURE-OPTIONS-9087": {
+    "branch": "codex/figure-empty-focus-9087",
+    "created": 1798519930,
+    "expires": 1798534330,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/figure-preview.css",
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/lang/contesto/figure-preview.json",
+      "mzlab/web/lang/en/figure-preview.js",
+      "tests_e2e/e2e_figure_preview_race.py",
+      "tests_e2e/e2e_figure_scene.py"
+    ],
+    "seen": 1798519930
+  },
   "FLOW-9009": {
     "branch": "codex/trace-input-9009",
     "checkout": "7bcda5a88ad149e4ab7b6919f7e40db0",
