@@ -97,7 +97,8 @@
     head(box, r, d, nav);
     const list = el("details", "", el("summary", "", t("cardAreasByFile"), el("small", "", t("cardFiles", { n: files.length }))), kit.areas(m, r.tp !== "parent" && r.tp !== "none" && m.parentTop > 0, kit.againstControl(d, r)));
     const all = nav.details && U.button(t("cardDetails"), nav.details);
-    box.append(at.signal, course(r, d, m) || "", at.structure, list, el("div", "flow-card-actions", !d.imported && at.data, all));
+    const blank = kit.blankFacts(r);
+    box.append(blank.some(Boolean) ? el("dl", "flow-facts", ...blank) : "", at.signal, course(r, d, m) || "", at.structure, list, el("div", "flow-card-actions", !d.imported && at.data, all));
     read(at, r, d, m);
   }
   U.card = { fill };
