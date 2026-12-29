@@ -102,15 +102,17 @@ function watchGroups(bar, views, closeAll) {
   bar.addEventListener("mouseup", e => {
     if (e.button === 2 && bar.querySelector('[data-palette][aria-expanded="true"]')) e.stopPropagation();
   });
-  // Palette controls share the bar, but a different group owns their menus.
+  // Focus can also move to native editor controls outside the bar without a pointer event.
   const outside = (/** @type {Event} */ e) => {
+    // Ketcher briefly focuses its clipboard textarea before a second click toggles the menu.
+    if (e.type === "focusin" && d.activeElement?.matches(".cliparea,[data-cliparea]")) return;
     if (views.some(v => !v.menu.hidden && !e.composedPath().includes(v.box))) closeAll();
   };
   d.addEventListener("pointerdown", outside);
-  bar.addEventListener("focusin", outside);
+  d.addEventListener("focusin", outside);
   return () => {
     d.removeEventListener("pointerdown", outside);
-    bar.removeEventListener("focusin", outside);
+    d.removeEventListener("focusin", outside);
     closeAll();
   };
 }
