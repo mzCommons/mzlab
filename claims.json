@@ -15,6 +15,22 @@
     ],
     "seen": 1798571431
   },
+  "AG-XIC-SPEED": {
+    "branch": "ag/xic-speed-2",
+    "created": 1798571775,
+    "expires": 1798586175,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/extract.rs",
+      "crates/mzlab-cli/src/extract_text.rs",
+      "crates/mzlab-cli/src/trace_xic.rs",
+      "crates/mzlab-cli/src/trace_xic_doc.rs",
+      "crates/mzlab-core/src/routes.rs",
+      "crates/mzlab-core/src/routes_sweep.rs"
+    ],
+    "seen": 1798571775
+  },
   "C-MCP-9501": {
     "branch": "codex/parent-endpoint-9068",
     "checkout": "d8ad38664ad44f08b06ae7e430d73f34",
