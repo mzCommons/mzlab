@@ -20,6 +20,7 @@ pub fn spec(name: &str, mz: Vec<f64>) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 
@@ -38,5 +39,6 @@ pub fn sp(name: &str, key: &str, mz: &[f64]) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }

@@ -4,7 +4,7 @@
 use mzlab_core::json::{Out, Value};
 
 use crate::conv::{Conversation, Part};
-use crate::tools::{value, Tool};
+use crate::tools::{sent_schema, value, Tool};
 
 fn json(v: &Value) -> String {
     let mut o = Out::default();
@@ -32,7 +32,7 @@ pub fn estimate(c: &Conversation, tools: &[Tool]) -> u64 {
         .sum();
     let schemas: usize = tools
         .iter()
-        .map(|t| t.input_schema.len() + t.description.len())
+        .map(|t| sent_schema(&t.input_schema).len() + t.description.len())
         .sum();
     ((parts + schemas + c.system.len()) as u64).div_ceil(3)
 }

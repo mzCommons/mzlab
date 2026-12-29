@@ -6,7 +6,7 @@
 there. `track` holds the numbers and has no DOM: the percentage is the share of the steps that ended and of the files already read, each step by the time it takes (`TIMES`) and each group by its files. It never goes back and stops at 99
 until the results are drawn. The events of `F.batch.start` carry `frac`, the part of the files a running step has read (`flow-live.js`, `flow-batch-desktop.js`).
 
-`TIMES` comes from DDA series of 11 files (app, 3 workers) and 13 files (browser): `quant.targets` 14, `tp.link` and `quant.kinetics` 12, `table.kinetic_class` 5, detection 3, the rest 2 or less; the searches in libraries (4) are not
+`TIMES` comes from DDA series of 11 files (app, 3 workers) and 13 files (browser): `quant.targets` 14, `tp.link` 12, `quant.kinetics` 6, `table.kinetic_class` and detection 3, the rest 2 or less; the searches in libraries (4) are not
 measured yet. Of the steps at work the bar names one that already counts before one that may wait for its files.
 
 A step without a count moves only the strip of its card; the light on the bar and the edge of the card (`flow-glint`, `flow-breathe`, app-phone.css) move all the time and never touch the number, and stand still with reduced motion. Export

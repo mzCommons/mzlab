@@ -143,6 +143,44 @@ fn controls_that_did_not_measure_the_row_say_nothing_of_it() {
     assert!(text.contains("\"series\":[100000,400000,900000]"), "{text}");
 }
 
+/// The answer for the row of the product 316 when the files in `gone` have lost their time.
+fn without_times(gone: &[usize]) -> String {
+    let mut s = samples();
+    for &k in gone {
+        s[k].time_min = None;
+    }
+    table_json(&with_block(), &s, Some(&[1])).unwrap()
+}
+
+#[test]
+fn samples_with_no_time_keep_their_areas() {
+    let text = without_times(&[2, 3, 4]);
+    for part in [
+        "\"times\":[],\"untimed\":3",
+        "\"max_area\":900000,\"max_height\":90000,\"tmax\":null",
+        "\"series\":[],\"untimed_areas\":[100000,400000,900000]",
+        "\"t0_ratio\":0,\"blank_ratio\":0",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+}
+
+#[test]
+fn the_maximum_covers_the_files_with_and_without_a_time() {
+    // the strongest file has no time: its area is the largest, the time of the maximum is not known
+    let text = without_times(&[4]);
+    assert!(text.contains("\"times\":[5,10],\"untimed\":1"), "{text}");
+    assert!(text.contains("\"max_area\":900000"), "{text}");
+    assert!(text.contains("\"tmax\":null"), "{text}");
+    // a weaker one has no time: the maximum keeps its time
+    let text = without_times(&[2]);
+    assert!(text.contains("\"tmax\":20"), "{text}");
+    assert!(text.contains("\"untimed_areas\":[100000]"), "{text}");
+    // with every time nothing is added
+    let text = without_times(&[]);
+    assert!(!text.contains("untimed"), "{text}");
+}
+
 #[test]
 fn without_block_is_an_error() {
     let e = table_json(&table(), &samples(), None).unwrap_err();

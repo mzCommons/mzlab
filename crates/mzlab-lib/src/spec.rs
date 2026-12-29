@@ -95,6 +95,8 @@ pub struct Spectrum {
     pub ri: Option<f64>,
     /// The record is an electron-ionisation spectrum (its ionisation or spectrum type says EI).
     pub ei: bool,
+    /// Isolation window (m/z) of the scan, when a query states it (`ISOLATION_WINDOW` of the MGF the Flow writes).
+    pub isolation: Option<(f64, f64)>,
 }
 
 /// Licence classes of the `u8` in the spectra table (the exact text stays in the metadata).

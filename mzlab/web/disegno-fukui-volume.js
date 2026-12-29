@@ -91,6 +91,16 @@ function net(v, field, iso, budget) {
   return triangles.slice(0, used);
 }
 
+/** The surface holds this share of the positive density: enough to show where the index gathers, without a shell around every atom. */
+const SHARE = 0.4;
+/** @param {ArrayLike<number>} field */
+function levelOf(field) {
+  const up = Float64Array.from(field).filter(x => x > 0).sort();
+  let left = up.reduce((s, x) => s + x, 0) * SHARE, i = up.length;
+  while (i > 0 && left > 0) left -= up[--i];
+  return up.length ? Math.min(up[i], 0.9 * up[up.length - 1]) : 0;   // never at the very peak: there is no surface there
+}
+
 /** @param {import("./disegno-fukui-map.js").View & {volume?: Volume}} view @param {Index} index
  * @returns {Mesh | null} Flat xyz triples, three per triangle, or null if unavailable. */
 export function surface(view, index) {
@@ -99,15 +109,13 @@ export function surface(view, index) {
   const cached = meshes.get(v) || {};
   if (cached[index]) return cached[index];
   const field = index === "f_zero" ? new Float64Array(v.f_plus.length) : v[index];
-  let peak = 0;
   for (let i = 0; i < field.length; i++) {
     const a = v.f_plus[i], b = v.f_minus[i];
     if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-    peak = Math.max(peak, Math.abs(a), Math.abs(b));
     if (index === "f_zero") field[i] = (a + b) / 2;
   }
-  // Use the same magnitude across signs and indices. Lower it only for weak fields.
-  const level = Math.min(0.005, peak / 10);
+  // The same magnitude for both signs, so that a purple lobe is as dense as an orange one.
+  const level = levelOf(field);
   if (!level) return null;
   const positive = net(v, field, level, MAX_TRIANGLES);
   if (!positive) return null;

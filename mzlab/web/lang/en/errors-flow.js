@@ -101,7 +101,7 @@ I18N.add("en", {
   "err.flow.link.noTreated": "Every file is a blank, a control or a time zero, so there are no products to look for. Give the role Sample to the treated files.",
   "err.why.request": "The search for a missing ion cannot be read: {detail}.",
   "err.flow.link.noControl": "To find the products, Flow compares the treated files with an untreated one, and none of these files is marked as untreated. Give one file the role Time zero (t0), Blank or Dark.",
-  "err.flow.link.parentAmbiguous": "Several rows match the parent. Check the retention time before linking products.",
+  "err.flow.link.parentAmbiguous": "Several signals can be the parent (RT {rts} min). Give the retention time of the parent in its card, then search again.",
   "err.flow.link.parentRetention": "The precursor ion is outside the specified retention window.",
   "err.flow.link.parentBlank": "The observed parent signal in a blank equals or exceeds the time-zero signal. Check the blank and sample roles.",
   "err.flow.link.parentFlat": "The observed parent signal is constant across the measured times. Check the parent and the time series.",
@@ -195,5 +195,11 @@ I18N.add("en", {
   "warn.flow.quant.sharedRow": "Two curves match the same table row: both were applied, check the m/z and retention time.",
   "warn.flow.ms2.none": "The files gave no MS2 spectrum with a precursor, so the library search has nothing to compare. An acquisition without isolation, such as MSe, names no precursor: switch on DIA pseudo spectra to make one spectrum for each row of the table.",
   "warn.flow.quant.unlisted": "Some samples are not listed in the sample table and were left out of the quantification.",
+  "err.lipid.standards": "The file of internal standards cannot be used: {detail}. It needs the columns id, class, conc and unit.",
+  "warn.lipid.noLipids": "No lipid name could be read in this table: there is no class to sum.",
+  "warn.lipid.standardNotInTable": "The id of a standard is not a row of this table: that standard was not used.",
+  "warn.lipid.relative": "Some classes are relative, not a concentration: they have no standard of their own class with a unit of concentration.",
+  "warn.lipid.standardMissing": "Some samples have no value: the standard has no peak there, or no standard is given for them.",
+  "warn.lipid.excluded": "Some signals with a lipid name are left out of the sums: each one has its reason.",
   "warn.stats.nothingCompared": "No comparison was made: the design has one group (or none). Set the factor column of the samples file (or the condition of each file) so that the files fall into two or more conditions, then run again."
 });

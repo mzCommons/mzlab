@@ -69,6 +69,7 @@ pub fn synth(r: &mut Rng, i: usize, n: usize) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

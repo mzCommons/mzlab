@@ -11,7 +11,7 @@
   /** How long each step takes against the others, from runs of DDA files in the app and in the browser (docs/agenti/flow-wait-drawing.md). The first match counts.
    * @type {[RegExp, number][]} */
   const TIMES = [
-    [/^quant\.targets/, 14], [/^(tp\.link|quant\.kinetics)/, 12], [/^table\.kinetic_class/, 5], [/^(table|spectra)\.match/, 4], [/^features\.(detect|mrm|table)/, 3], [/^features\.group/, 2],
+    [/^quant\.targets/, 14], [/^tp\.link/, 12], [/^quant\.kinetics/, 6], [/^table\.kinetic_class/, 3], [/^(table|spectra)\.match/, 4], [/^features\.(detect|mrm|table)/, 3], [/^features\.group/, 2],
     [/^(features\.(estimate|align|gapfill)|spectra\.centroid|index\.|import\.|convert\.|tp\.(pillars|dig))/, 1],
   ];
   const timeOf = (/** @type {string} */ step) => TIMES.find(([name]) => name.test(step))?.[1] ?? .2;

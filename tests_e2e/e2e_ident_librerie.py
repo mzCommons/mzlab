@@ -296,6 +296,10 @@ try:
             except Exception: raise AssertionError("the catalog button is not expanded: " + str(pg.evaluate("(() => { const b = document.querySelector('#cat-b'), x = document.querySelector('#cat-box'); return [b && b.getAttribute('aria-expanded'), x && x.hidden, x && x.querySelectorAll('.cat-it').length]; })()"))) from None
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")      # a redraw of the panel keeps the open list
             pg.wait_for_selector("#cat-box .cat-it", timeout=10000); assert pg.evaluate("document.querySelector('#cat-b').getAttribute('aria-expanded')") == "true"
+            assert pg.locator("#cat-box").evaluate("""box => {
+                const pane = document.querySelector('#sb-pane').getBoundingClientRect(), r = box.getBoundingClientRect();
+                return r.left >= pane.left && r.right <= pane.right && box.scrollWidth <= box.clientWidth;
+            }"""), "catalogue links must fit inside the sidebar without horizontal scrolling"
             sites = pg.evaluate("[...document.querySelectorAll('#cat-box a[target=_blank]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert sites and all(x[0] == "noopener noreferrer" and x[1] and x[2].startswith("Open ") and x[2].endswith(" site") for x in sites), sites[:2]
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")

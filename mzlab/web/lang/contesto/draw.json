@@ -61,6 +61,7 @@
   "draw.copy.mass": "Copy submenu for neutral species. {mass} uses the current Draw precision.",
   "draw.copy.mz": "Copy submenu for ions. {mass} is m/z at the current Draw precision.",
   "draw.ctx.copySmilesOf": "Entry of the right-click menu on the canvas; {smiles} = abbreviated SMILES.",
+  "draw.export.badText": "Reason inserted in draw.export.failed when one text of the drawing stops the picture; {text} = that text.",
   "draw.export.failed": "Message below the export buttons when the export fails; {message} = technical error text.",
   "draw.export.metaDesc.clear": "Description field of the metadata of the exported PNG (transparent background); {scale} = scale factor.",
   "draw.export.metaDesc.white": "As above, with a white background.",

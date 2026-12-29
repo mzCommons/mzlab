@@ -52,6 +52,53 @@
     }
     return { paths, away };
   }
+  /** Base filename without extension (same rule as `flow_why.rs::stem`). @param {string} name */
+  const stemOf = name => { const b = name.split(/[/\\]/).pop() || name, d = b.lastIndexOf("."); return d >= 0 ? b.slice(0, d) : b; };
+  /** Sanitized artifact root (same rule as `run_sched.rs::clean`). @param {string} name @returns {string} */
+  const cleanRoot = name => {
+    const at = name.lastIndexOf("@");
+    if (at >= 0) return cleanRoot(name.slice(0, at)) + "-" + cleanRoot(name.slice(at + 1));
+    const d = name.lastIndexOf("."), st = d >= 0 ? name.slice(0, d) : name;
+    return st.replace(/[^A-Za-z0-9_-]/g, "_") || "x";
+  };
+  /** ASCII case-fold matching Rust `eq_ignore_ascii_case`. @param {string} s */
+  const foldAscii = s => s.replace(/[A-Z]/g, c => c.toLowerCase());
+  /** @param {string} text */
+  const sha8 = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].slice(0, 4).map(x => x.toString(16).padStart(2, "0")).join("");
+  /** @param {Map<string, string | null>} map @param {string} key @param {string} root */
+  const recordRoot = (map, key, root) => { if (!map.has(key)) map.set(key, root); else if (map.get(key) !== root) map.set(key, null); };
+  /** Artifact roots (`est-<root>.json`, `det-<root>.mzfeatf`) for series columns, matching `crates/mzlab-cli/src/flow_why.rs::FileRoots`.
+   * Returns `""` for a matched-but-ambiguous name so a missing artifact never borrows another sample's file.
+   * @param {string[]} files @param {string | null} planText @param {string | null} provText @returns {Promise<string[]>} */
+  async function whyRoots(files, planText, provText) {
+    /** @type {Map<string, string>} */ const byInput = new Map();
+    /** @type {Map<string, string | null>} */ const byLabel = new Map(), byLabelStem = new Map();
+    try {
+      const inputs = planText ? JSON.parse(planText)?.inputs : null;
+      if (Array.isArray(inputs)) {
+        const names = inputs.map(f => String(f?.name || "")), raw = names.map(cleanRoot), folded = raw.map(foldAscii);
+        /** @type {Map<string, number>} */ const seen = new Map();
+        for (const r of folded) seen.set(r, (seen.get(r) || 0) + 1);
+        const roots = await Promise.all(names.map((n, i) => (seen.get(folded[i]) || 0) > 1 ? sha8(n).then(h => raw[i] + "-" + h) : raw[i]));
+        for (let i = 0; i < names.length; i++) { byInput.set(names[i], roots[i]); recordRoot(byLabelStem, stemOf(names[i]), roots[i]); }
+      }
+    } catch { /* unreadable plan.json falls back to bare stems */ }
+    try {
+      const entity = provText ? JSON.parse(provText)?.entity : null;
+      if (entity && typeof entity === "object") {
+        for (const [key, val] of Object.entries(entity)) {
+          const root = key.startsWith("file:") ? byInput.get(key.slice(5)) : null, label = typeof val?.label === "string" ? val.label : null;
+          if (root && label != null) { recordRoot(byLabel, label, root); recordRoot(byLabelStem, stemOf(label), root); }
+        }
+      }
+    } catch { /* unreadable prov.json falls back to plan/stem */ }
+    return files.map(name => {
+      if (byLabel.has(name)) return byLabel.get(name) || "";
+      if (byInput.has(name)) return byInput.get(name) || "";
+      const s = stemOf(name);
+      return byLabelStem.has(s) ? (byLabelStem.get(s) || "") : s;
+    });
+  }
   /** What waits for a file to open in Data, by the element it will change. @type {Map<Element, () => void>} */ const waiting = new Map();
   let settle = 0;
   addEventListener("mzlab-index", () => {
@@ -168,5 +215,5 @@
     show(o.hits);
     host.append(box);
   }
-  U.programs = { whenOpened, index, line, detail, indexes, mount, mztab };
+  U.programs = { whenOpened, index, line, detail, indexes, whyRoots, mount, mztab };
 })();

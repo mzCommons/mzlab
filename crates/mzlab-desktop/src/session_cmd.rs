@@ -1,4 +1,4 @@
-//! The last session for the start page: how many files it has and which are gone (`session_last`), and one click that registers the files again like a dialog
+//! The last session for the start page: the names of its files and of those that are gone (`session_last`), and one click that registers the files again like a dialog
 //! (`session_reopen`, for a last session without its work: the page first asks the engine for both, `lr_session_back`). App only; the rules and the file are `mzlab_desktop::session_last`. The page gets names, never paths.
 
 use std::path::Path;
@@ -29,7 +29,7 @@ pub(crate) struct Seen {
     drawing: bool,
 }
 
-/// Files of the last session still on the disk, and the names of those gone (the button shows the first, a notice names the second).
+/// Files of the last session still on the disk, and the names of those gone (the page lists the first, the tooltip of the button names the second).
 #[tauri::command]
 pub(crate) async fn session_last(app: AppHandle) -> Result<Seen, String> {
     blocking(move || {

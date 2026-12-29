@@ -67,7 +67,7 @@ const BARRA = (() => {
   const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
   const early = () => typeof E !== "undefined" && !!E.files[0]?._pre, /* the first file of a loading is on screen before the session (tic-provvisorio.js) */ inDataOrOpening = () => inData() || early() && S.view === "data" || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
-  const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
+  const inTextField = t => !!document.querySelector("dialog[open]:not([data-page])") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   const sheetWidth = () => landing() && (typeof S === "undefined" || !S.sess) ? 820 : SHEET;
   const narrower = (/** @type {number} */ w) => matchMedia(`(max-width: ${w - 0.02}px)`).matches, sheet = () => narrower(sheetWidth());      // not innerWidth: while a tablet turns, the old layout overflows and innerWidth gives the width of that content
   const seen = () => (_seen = typeof S !== "undefined" && !S.sess ? hold(early())
@@ -127,7 +127,7 @@ const BARRA = (() => {
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
     { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },
-    { id: "pep", bar: false, group: "tools", visible: () => !!window.QQQRef?.hasTab?.("pep"), ic: () => IC('<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>'), run: () => window.QQQRef && QQQRef.open("pep") },
+    { id: "pep", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("pep") !== false, ic: () => IC('<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>'), run: () => window.QQQRef && QQQRef.open("pep") },   { id: "ppan", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("ppan") !== false, ic: () => IC('<path d="M2 13.5h12M3 11.5c1.6 0 1.6-7 3.2-7s1.6 7 3.2 7"/><path d="M7.6 11.5c1.6 0 1.6-4.5 3.2-4.5s1.6 4.5 3.2 4.5" stroke-dasharray="1.6 1.4"/>'), run: () => window.QQQRef && QQQRef.open("ppan") },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
     { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
@@ -145,9 +145,9 @@ const BARRA = (() => {
     { id: "openms2", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ms2"), visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
     { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => AZIONI_ICONE.svg("save"), visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
     { id: "settings", bar: false, group: "app", ic: () => IC('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'), run: () => clickEl("#np-set") },
-    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "chrom", visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
-    { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
-    { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), needs: "full", visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
+    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "chrom", visible: () => inData() && addable("chrom"), run: () => clickEl(addSel("chrom")) },
+    { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && addable("spec"), run: () => clickEl(addSel("spec")) },
+    { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), needs: "full", visible: () => inData() && addable("map"), run: () => clickEl(addSel("map")) },
     { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", needs: "scans", visible: () => inData(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
     { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), needs: "mrm", visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
     { id: "closeall", bar: false, group: "graphs", ic: () => IC('<rect x="4.5" y="4.5" width="9" height="9" rx="1.3"/><path d="M11.5 2.5h-7a2 2 0 0 0-2 2v7M7.4 7.4l3.2 3.2M10.6 7.4l-3.2 3.2"/>'), visible: () => inData(), run: () => clickEl("#np-closeall") },
@@ -172,10 +172,10 @@ const BARRA = (() => {
   }; lateCmds();
   // the two clean slates (reset.js): a short question says what is lost; also in the gear
   CMD.forEach(c => { if (c.search) c.bar = false; });      // a command found only by the search lives in no bar
-  /** @type {(id: any) => any} */
-  const byId = id => CMD.find(c => c.id === (OLD_IDS[id] || id));
+  /** @type {(id: any) => any} */ const byId = id => CMD.find(c => c.id === (OLD_IDS[id] || id));
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
-  const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && !!(e.offsetParent || e.closest("#g-add.deck") && Q1("#g-add")?.offsetParent); };
+  const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && !!(e.offsetParent || e.closest("#g-add.deck") && Q1("#g-add")?.offsetParent); };      // addSel, addable: the bench (high resolution) has its own buttons that add a chart, one folded into its «⋯» still answers
+  const addSel = (/** @type {string} */ k) => (isHrMode() ? `#hrbar [data-hb="${k}"]` : `#np-${k}`), addable = (/** @type {string} */ k) => (isHrMode() ? !!Q1(addSel(k)) : shown(addSel(k)));
   const isoSpec = () => (E.active && E.active.type === "spec" && E.panels.includes(E.active) ? E.active : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"));
   const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inSession() && c.lr();
   /** @param {Bag} c @returns {boolean} */
@@ -670,8 +670,7 @@ const BARRA = (() => {
   function fit() {
     const bar = Q1("#stbar");
     if (!bar || !bar.offsetParent) return;
-    const t0 = performance.now();
-    const active = document.activeElement, focus = bar.contains(active);
+    const t0 = performance.now(), active = document.activeElement, focus = bar.contains(active);
     bar.toggleAttribute("data-bench", isHrMode());
     delete bar.dataset.science;
     _dropped.clear();
@@ -697,15 +696,19 @@ const BARRA = (() => {
     }
     bar.dataset.dropped = [..._dropped.keys()].join(",");
     markGroup();
-    const rov = bar.querySelector(".tb[tabindex='0']");
+    // The trigger may move, or fold into a group while focus is in its menu.
+    const menu = Q1("#stmenu"), anchor = menu && bar.querySelector(".tb[aria-expanded=true]");
+    const folded = anchor?.closest("[hidden]"), restore = folded && menu?.contains(active);
+    if (folded) closeMenu(false);
+    else if (menu && anchor) placeMenu(menu, anchor);
+    const rov = restore ? anchor : bar.querySelector(".tb[tabindex='0']");
     if (!rov || rov.closest("[hidden]")) {
       const id = rov?.closest("[data-cmd]")?.dataset.cmd;
       const next = bar.querySelector(`[data-cmd="${_dropped.get(id)}"]`) || firstItem();
       setRover(next);
-      if (focus) next?.focus({ preventScroll: true });
+      if (focus || restore) next?.focus({ preventScroll: true });
     } else if (focus && active !== document.activeElement) rov.focus({ preventScroll: true });
-    const dt = performance.now() - t0;
-    _fitStats.n++; _fitStats.last = dt; _fitStats.max = Math.max(_fitStats.max, dt);
+    _fitStats.n++; _fitStats.last = performance.now() - t0; _fitStats.max = Math.max(_fitStats.max, _fitStats.last);
   }
 
   // roving tabindex
@@ -757,32 +760,30 @@ const BARRA = (() => {
 
   // ---------------------------------------------------------------- menus (groups)
   function closeMenu(/** @type {boolean} */ restore) {
-    const m = Q1("#stmenu");
-    if (!m) return;
-    const a = /** @type {any} */ (m)._anchor;
-    m.remove();
+    const m = Q1("#stmenu"); if (!m) return;
+    const a = /** @type {any} */ (m)._anchor; m.remove();
     if (a) a.setAttribute("aria-expanded", "false");
     if (restore && a && document.contains(a)) a.focus({ preventScroll: true });
   }
-
+  function placeMenu(/** @type {HTMLElement} */ m, /** @type {HTMLElement} */ anchor) {
+    m.style.left = "";
+    const ar = anchor.getBoundingClientRect(), mw = m.offsetWidth;
+    PLACE.at(m, ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left, ar.bottom + 4, ar.top - 4, 8);
+  }
   function openMenu(/** @type {HTMLElement} */ anchor, /** @type {Bag[]} */ rows) {
-    closeMenu(false);
-    if (!rows.length) return;
-    const m = document.createElement("div");
-    m.id = "stmenu";
+    closeMenu(false); if (!rows.length) return;
+    const m = document.createElement("div"); m.id = "stmenu";
     m.setAttribute("role", "menu");
     m.setAttribute("aria-label", anchor.getAttribute("aria-label") || "");
     /** @type {any} */ (m)._anchor = anchor;
     rows.forEach((/** @type {Bag} */ r) => {
       if (r.sep) { const hr = document.createElement("hr"); hr.setAttribute("role", "separator"); m.appendChild(hr); return; }
       if (r.head) { const h = document.createElement("div"); h.className = "mh"; h.setAttribute("role", "presentation"); h.textContent = r.head; m.appendChild(h); return; }
-      const b = document.createElement("button");
-      b.type = "button";
+      const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1;
       b.setAttribute("role", r.checked != null ? "menuitemradio" : "menuitem");
       if (r.checked != null) b.setAttribute("aria-checked", r.checked ? "true" : "false");
       if (r.dom) b.id = r.dom;
       if (r.id) b.dataset.cmd = r.id;
-      b.tabIndex = -1;
       b.innerHTML = `<span class="mi">${r.ic || ""}</span><span>${EHs(r.label)}</span>`;
       if (r.title) b.title = r.title;
       if (r.dis) { b.className = "dim"; b.setAttribute("aria-description", r.dis); b.setAttribute("aria-disabled", "true"); b.title = r.dis; } else b.onclick = () => { closeMenu(false); r.fn(); };      // what the files cannot do: grey, reachable from the keys, the reason as its tooltip
@@ -790,8 +791,7 @@ const BARRA = (() => {
     });
     document.body.appendChild(m); window.CLOSABLE?.add(m, () => closeMenu(true), anchor, { x: false });
     anchor.setAttribute("aria-expanded", "true");
-    const ar = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-    PLACE.at(m, ar.left + mw > innerWidth - 8 ? ar.right - mw : ar.left, ar.bottom + 4, ar.top - 4, 8);
+    placeMenu(m, anchor);
     const btns = [...m.querySelectorAll("button")];
     (m.querySelector("[aria-checked=true]") || btns[0]).focus();
     m.addEventListener("keydown", e => {
@@ -805,7 +805,6 @@ const BARRA = (() => {
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const a = /** @type {any} */ (m)._anchor; closeMenu(true); onBarKey(/** @type {KeyboardEvent} */ (/** @type {unknown} */ ({ target: a, key: e.key, preventDefault() {} }))); }
     });
   }
-
   function groupRows(/** @type {Bag} */ c) {
     return c.items.filter((/** @type {string} */ id) => visible(byId(id))).map((/** @type {string} */ id) => {
       const it = byId(id);
@@ -974,7 +973,7 @@ const BARRA = (() => {
       if (Q1("#stmenu") || Q1("#colpop") || (window.PALETTE && PALETTE.isOpen)) return;
       const calcin = /** @type {HTMLInputElement | null} */ (Q1("#calcin"));
       if (calcin && document.activeElement === calcin && calcin.value.trim().length > 0) return;      // Esc first clears the field
-      if (document.querySelector("dialog[open]") || Q1("#helppop:not([hidden])") || Q1("#uipset") || (Q1("#ctx") && !/** @type {HTMLElement} */ (Q1("#ctx")).hidden)) return;
+      if (document.querySelector("dialog[open]:not([data-page])") || Q1("#helppop:not([hidden])") || Q1("#uipset") || (Q1("#ctx") && !/** @type {HTMLElement} */ (Q1("#ctx")).hidden)) return;
       if (_open && sheet() && inData()) { e.preventDefault(); close(true); }       // the sheet replaces the workspace: Esc gives it back
     }, true);
 

@@ -1,6 +1,6 @@
 //! «Identify all» of the site: the best hit of a library with its rivals, and the structural alternative for callers that read only the library-local `alt`.
 
-use super::{merge, meta_json};
+use super::{measured_json, merge, meta_json};
 use mzlab_lib::compound::{id_of, same as one_compound, Id};
 use mzlab_lib::error::Result;
 use mzlab_lib::io::Source;
@@ -23,7 +23,7 @@ pub(super) fn best<S: Source>(lib: &Library<S>, q: &Query, o: &IdentityOpts) -> 
     let light = |h: &Hit| {
         merge(
             meta_json(lib, h.index),
-            json!({"ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained}),
+            json!({"ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len(), "explained": h.explained, "measured": measured_json(&h.measured)}),
         )
     };
     let key = |h: &Hit| id_of(&lib.meta(h.index).unwrap_or_default());

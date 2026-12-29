@@ -50,7 +50,7 @@ try:
         def fresh(recording=None, sources=SOURCES, reduced=False, coarse=False):
             c = b.new_context(viewport={"width": 1500, "height": 1000}, reduced_motion="reduce" if reduced else "no-preference", has_touch=coarse, is_mobile=coarse); pg = c.new_page()
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: CON.append(m.text[:200])); LAST[:] = [pg]; pg.on("request", lambda r: reqs.append(r.url))
-            settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-5", "level": "L2", "l2max": 5})
+            settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-6", "level": "L2", "l2max": 5})
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.profile','ricerca');localStorage.setItem('mzlab.llm',%s);localStorage.setItem('mzlab.llm.consensus',%s);}catch(_){}"
                                % (json.dumps(settings), json.dumps(json.dumps({"anthropic": {"classes": ["plan", "summary", "names"]}}))))
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)

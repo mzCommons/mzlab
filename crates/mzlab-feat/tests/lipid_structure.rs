@@ -1,4 +1,4 @@
-//! Synthetic shorthand panel v1. Expectations are transcribed independently of the parser.
+//! Synthetic shorthand panel v2. Expectations are transcribed independently of the parser.
 use mzlab_core::flow::build_agent;
 use mzlab_feat::import::flow::run_folder;
 use serde_json::{json, Value};
@@ -28,14 +28,14 @@ fn panel(cases: &[(&str, &str)]) -> Vec<Value> {
         assert_eq!(row["name"], *name);
         assert_eq!(row["values"][2], *name);
         assert_eq!(row["level"], *level);
-        assert_eq!(row["structureFormat"], "lipid-structure/1");
+        assert_eq!(row["structureFormat"], "lipid-structure/2");
         assert!(row["featureIndex"].is_null());
     }
     rows.clone()
 }
 
 #[test]
-fn shorthand_v1() {
+fn shorthand_v2() {
     let rows = panel(&[
         (" PC O-34:1 ", ""),
         ("PE P-16:0_18:1", ""),
@@ -145,4 +145,91 @@ fn molecular_ceiling_removes_only_locants_from_oxygenated_bases() {
     }
     assert_eq!(rows[3]["chains"], json!(["18:1(4E);O3", "16:0"]));
     assert_eq!(rows[3]["bondPositions"], json!(["4E", ""]));
+}
+
+/// The versioned panel: name, reported level, structure level, standard name (empty where none can be written honestly).
+fn names() -> Vec<[&'static str; 4]> {
+    let rows: Vec<_> = include_str!("data/lipid_shorthand_v2.tsv")
+        .lines()
+        .skip(1)
+        .map(|l| l.split('\t').collect::<Vec<_>>().try_into().unwrap())
+        .collect();
+    assert_eq!(rows.len(), 46);
+    rows
+}
+
+#[test]
+fn the_standard_name_stops_at_the_supported_level() {
+    let names = names();
+    let cases: Vec<_> = names.iter().map(|n| (n[0], n[1])).collect();
+    for (r, [name, level, structure, shorthand]) in panel(&cases).iter().zip(names) {
+        assert_eq!(r["structureLevel"], structure, "{name} at {level:?}");
+        let wanted = Some(shorthand).filter(|s| !s.is_empty());
+        assert_eq!(r["shorthand"].as_str(), wanted, "{name} at {level:?}");
+    }
+}
+
+/// A standard name read again gives itself and the same structure.
+#[test]
+fn the_standard_name_round_trips() {
+    let mut names = names();
+    names.retain(|n| !n[3].is_empty());
+    let cases: Vec<_> = names.iter().map(|n| (n[0], n[1])).collect();
+    let again: Vec<_> = names.iter().map(|n| (n[3], "")).collect();
+    for ((a, b), [.., name]) in panel(&cases).iter().zip(&panel(&again)).zip(names) {
+        assert_eq!(b["shorthand"], name);
+        for key in ["lipidClass", "totalCarbons", "totalDoubleBonds"] {
+            assert_eq!(a[key], b[key], "{key} of {name}");
+        }
+        // One chain is its own sum: the text cannot say which of the two was meant.
+        if a["structureLevel"] != "species" || b["chainOrder"] != "single" {
+            for key in ["structureLevel", "chainOrder"] {
+                assert_eq!(a[key], b[key], "{key} of {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn vacant_positions_and_ethers_keep_their_place() {
+    let r = panel(&[
+        ("LPC 0:0/16:0", ""),
+        ("DG O-16:0/18:1(9Z)/0:0", ""),
+        ("DG O-16:0/18:1(9Z)/0:0", "molecular"),
+        ("PE P-16:0/18:1", "species"),
+    ]);
+    assert_eq!(r[0]["chains"], json!(["0:0", "16:0"]));
+    assert_eq!(r[0]["linkages"], json!(["vacant", "acyl"]));
+    assert_eq!(r[1]["linkages"], json!(["O-", "acyl", "vacant"]));
+    assert_eq!(r[1]["bondPositions"], json!(["", "9Z", ""]));
+    assert_eq!(r[2]["chains"], json!(["O-16:0", "18:1"]));
+    assert_eq!(r[3]["linkages"], json!(["O-"]));
+    assert_eq!(r[3]["totalDoubleBonds"], 2);
+}
+
+#[test]
+fn unsupported_precision_has_no_standard_name() {
+    for r in panel(
+        &[
+            "LPC 0:0/0:0",
+            "LPC 16:0/18:1",
+            "LPC 16:0_0:0",
+            "PC 0:0/16:0",
+            "DG 16:0/18:1/18:1",
+            "TG 16:0_36:2",
+            "PC tO-34:1",
+            "PC dO-16:0_18:1",
+            "FA O-16:0",
+            "FA 18:1;OH",
+            "FA 18:1;O1",
+            "FA 18:1;O0",
+            "Cer 18:1;1OH,3OH/16:0",
+            "SM[D9] 34:1;O2",
+            "PIP2 38:4",
+        ]
+        .map(|n| (n, "")),
+    ) {
+        assert_eq!(r["structureLevel"], "unsupported", "{}", r["name"]);
+        assert!(r["shorthand"].is_null() && r["totalCarbons"].is_null());
+    }
 }

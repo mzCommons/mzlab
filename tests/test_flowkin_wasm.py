@@ -1,6 +1,6 @@
 """quant.kinetics@1: the flowcal .wasm (`flow_kinetics`, through Node) gives the bytes of `mzlab-cli flow run` on the committed synthetic series of
 crates/mzlab-cli/tests/data/kinetics (two conditions of known rate sharing one t0, invented injection factors; the golden file is written by
-`flow_kinetics_tests.rs`), with and without the UV input and under several parameters (the formation-decay options included). Skipped without cargo, wasm-bindgen or node."""
+`flow_kinetics_tests.rs`), with and without the UV input and under several parameters (the formation-decay options included), the fits in one share and in several. Skipped without cargo, wasm-bindgen or node."""
 import json
 import shutil
 from pathlib import Path
@@ -22,8 +22,8 @@ def pkg(tmp_path_factory):
     return d
 
 
-def wasm(pkg, params, uv=True):
-    args = ["node", str(ROOT / "tests" / "flowkin_node.js"), str(pkg / "pkg"), json.dumps(params), str(DATA / "areas.csv"), str(DATA / "samples.json")]
+def wasm(pkg, params, uv=True, parts=3):
+    args = ["node", str(ROOT / "tests" / "flowkin_node.js"), str(pkg / "pkg"), json.dumps(params), str(parts), str(DATA / "areas.csv"), str(DATA / "samples.json")]
     return json.loads(run(*args, *([str(DATA / "uv.csv")] if uv else [])).stdout)
 
 
@@ -42,6 +42,7 @@ def native(tmp_path, params, uv=True):
 @pytest.mark.parametrize("params,uv", [(GOLDEN_PARAMS, True), ({}, True), ({}, False), ({"uv_mode": "check", "missing": "zero", "use_t0": False}, True), ({"ids": "parent", "boot": 50, "seed": 7, "uv_rt": 4.3, "uv_tol": 5}, True), ({"products": "parent", "k1": 0.03, "boot": 50}, True), ({"products": "parent", "parent": "ghost"}, True)])
 def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, params, uv):
     got = wasm(pkg, params, uv)
+    assert wasm(pkg, params, uv, parts=1) == got
     text = native(tmp_path, params, uv)
     assert got["kinetics"] == text
     assert text.startswith('{"format":"kinetics-series/1"')

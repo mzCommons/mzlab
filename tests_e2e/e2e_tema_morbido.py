@@ -28,9 +28,9 @@ try:
         def during():
             c, pg = opened(b, "no-preference", SPY_VT); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); ready(pg)
             at = {}
-            for v in ("dark", "sage", "sky"):
+            for v in ("dark", "sage", "paper"):
                 q = pg.locator(f"#uipset input[value={v}]").bounding_box(); at[v] = (q["x"] + q["width"] / 2, q["y"] + q["height"] / 2)
-            for v in ("dark", "sage", "sky"):      # each click falls inside the fade of the one before
+            for v in ("dark", "sage", "paper"):      # each click falls inside the fade of the one before
                 pg.mouse.click(*at[v]); wait_for_js(pg, f"document.querySelector('#uipset input[value={v}]').checked", 3000)
             pg.evaluate("for (const v of ['light', 'dark', 'light']) document.querySelector(`#uipset input[name=uip-th][value=${v}]`).click()")
             pg.wait_for_function("!TEMASOFT.busy()", timeout=10000); frames(pg, 3)

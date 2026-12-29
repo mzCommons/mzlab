@@ -14,7 +14,7 @@ import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNa
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
-import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
 const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true }; const descriptorsOf = async (/** @type {any} */ m) => JSON.parse(await askRust(JSON.stringify({ molfile: m.toMolfile() }), "descriptors"));   // logP, TPSA and donors/acceptors of a piece come from the engine (`descriptors/1`), the same numbers as the molecule panel; the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
@@ -344,7 +344,7 @@ const dnote = (/** @type {string} */ msg) => { const w = Q("#smi-warn"); w.textC
 // a piece whose conversion does not answer within SMILES_MS gives no SMILES
 const SMILES_MS = 20000;
 /** @param {number[]} ids @param {Set<number>} [noCharge] */ async function pieceSmiles(ids, noCharge) {
-  const mf = pieceMolfile(ids, noCharge); if (!mf) return null;
+  const mf = molfileOf(K.editor.struct(), ids, noCharge, l => l === "*" || isElement(l)); if (!mf) return null;
   try {
     const r = await Promise.race([indigo(() => K.structService.convert({ struct: mf, output_format: "chemical/x-daylight-smiles" }, {})), new Promise((_, ko) => setTimeout(() => ko(new Error("timeout")), SMILES_MS))]);
     return String(r.struct || "").trim().split(/\s+/)[0] || null;
@@ -371,7 +371,7 @@ let cutLine = /** @type {{ off: () => void } | null} */ (null);
 let mech = /** @type {{ off: () => void, draw: (svg: SVGSVGElement, sc: number) => void } | null} */ (null);   // mechanism arrows (disegno-meccanismo.js)
 function mountCut(/** @type {HTMLIFrameElement} */ fr) { if (!cutLine) cutLine = mountCutLine({ frame: fr, button: Q("#cut-line"), K: () => K, cut: doCut, preview: (n, g) => { Q("#cut-note").textContent = n ? I18N.t(g ? "draw.cut.preview" : "draw.cut.preview.ring", { n }) : ""; } }); if (!mech) { mech = mountMech({ frame: fr, K: () => K, h: fragHelpers, root: Q("#mech-card") }); FRAME.next(drawLabels); } }
 const fragHelpers = { pieces: () => pieces(), pieceMolfile: (/** @type {number[]} */ ids) => pieceMolfile(ids), t: /** @type {(k: string, p?: Record<string, unknown>) => string} */ ((k, p) => I18N.t(k, p)), copy: (/** @type {string} */ s) => { copyText(s); },
-  label: async (/** @type {number[]} */ ids, /** @type {string} */ delta) => { const st = K.editor.struct(), r = await labelsNow({ structures: [ids.map(i => atomOf(st.atoms.get(i)))], arrows: [], deltas: [delta] }), d = r && r.structures[0]; return d && !d.error ? { formula: d.text, mass: massOf({ ...d, q: d.charge }) } : null; },   // what the label under the structure says
+  label: async (/** @type {number[]} */ ids, /** @type {string} */ delta) => { const st = K.editor.struct(), r = await labelsNow({ structures: [atomsOf(st, ids)], arrows: [], deltas: [delta] }), d = r && r.structures[0]; return d && !d.error ? { formula: d.text, mass: massOf({ ...d, q: d.charge }) } : null; },   // what the label under the structure says
   num: (/** @type {number} */ v) => { const dec = precision().decimals; return rh(v, dec).toFixed(dec); }, table: (/** @type {Record<string, unknown>} */ o) => window.TDATI.table(o), ask: /** @type {(q: string, d?: string, o?: any) => Promise<string | null>} */ ((q, d, o) => ask(EH(q), d, o)), note: (/** @type {string} */ s) => (window.toast ? toast(s) : dnote(s)) };
 // rows for a finger: select the molecule, copy, cut, paste, delete (disegno-appunti.js; they come first, the chemistry rows follow)
 menuAdd({ id: "select-molecule", order: 1, label: "draw.ctx.selectMolecule", title: "draw.ctx.selectMolecule.title", show: (/** @type {any} */ c) => { const m = AP.moleculeAt(c.ev); return !!m && !AP.covers(m); }, run: (/** @type {any} */ c) => AP.selectMolecule(AP.moleculeAt(c.ev)) });
@@ -430,7 +430,7 @@ async function showInfo1() {
   const run = ++infoRun, sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
   if (!set.size) { pc.hidden = false; Q("#prop-body").innerHTML = '<div class="muted sm">' + EH(I18N.t("draw.props.select")) + '</div>'; return; }   // the table is filled only for a selected molecule
-  const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => p.ids.map((/** @type {number} */ i) => atomOf(st.atoms.get(i)))), arrows: [] });
+  const ps = pieces(set.size ? set : null), lr = await labelsNow({ structures: ps.map(p => atomsOf(st, p.ids)), arrows: [] });
   const vsub = new Set(variablesOf(K).map(m => m.sub));                      // a piece with a variable bond: the position is unknown, so are these properties
   const all = /** @type {any[]} */ (ps.map((p, i) => { const e = lr && lr.structures[i]; return { ...p, c: e && !e.error ? { q: e.charge, formula: e.formula } : null, vb: p.ids.some((/** @type {number} */ x) => vsub.has(x)) }; }));
   for (const p of all) {                                                       // SMILES (Ketcher) and molecule (OpenChemLib) of each piece
@@ -474,7 +474,7 @@ const analHelpers = { t: fragHelpers.t, copy: (/** @type {string} */ s) => { cop
   const st = K.editor.struct(), sel = K.editor.selection() || {}, set = new Set(sel.atoms || []);
   (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
   const ps = pieces(set.size ? set : null);
-  return set.size || ps.length === 1 ? ps.flatMap(p => p.ids).map((/** @type {number} */ i) => st.atoms.get(i)) : null;
+  return set.size || ps.length === 1 ? atomsOf(st, ps.flatMap(p => p.ids)) : null;
 } };
 function analysis() {
   const c = /** @type {HTMLDetailsElement | null} */ (Q("#anal-card")); if (!c || !c.open) return;
@@ -502,8 +502,8 @@ function drawing() {
   const root = (/** @type {number} */ i) => { while (up.get(i) !== i) { up.set(i, up.get(up.get(i))); i = up.get(i); } return i; };
   st.bonds.forEach((/** @type {DrawKet} */ b) => { const a = root(b.begin), c = root(b.end); if (a !== c) up.set(a, c); });
   const groups = new Map();
-  ids.forEach(i => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(st.atoms.get(i)); });
-  const gs = /** @type {DrawKet[][]} */ ([...groups.values()]), box = gs.map(atoms => {
+  ids.forEach(i => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+  const gs = /** @type {number[][]} */ ([...groups.values()]), box = gs.map(g => { const atoms = g.map(i => st.atoms.get(i));
     const xs = atoms.map(a => a.pp.x), ys = atoms.map(a => a.pp.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     return { cx: (x0 + x1) / 2, y: y1, x0, x1, y0, y1 };
   });
@@ -515,7 +515,7 @@ function drawing() {
     if (before !== undefined && after !== undefined) arrows.push({ x: (p0.x + p1.x) / 2, y: ym, pair: [before, after] });
   });
   const roots = [...groups.keys()], ps = partials(K), deltas = roots.map(r => ps.filter(p => p.atoms.some(i => st.atoms.has(i) && root(i) === r)).map(p => p.delta).join(" "));   // a bracket's delta counts in its structure
-  const r = labelsOf({ structures: gs.map(g => g.map(atomOf)), arrows: arrows.map(a => a.pair), ...(deltas.some(Boolean) ? { deltas } : {}) }, () => FRAME.next(drawLabels));
+  const r = labelsOf({ structures: gs.map(g => atomsOf(st, g)), arrows: arrows.map(a => a.pair), ...(deltas.some(Boolean) ? { deltas } : {}) }, () => FRAME.next(drawLabels));
   if (!r) return { structs: [], arrows: [] };
   return { structs: /** @type {DrawStruct[]} */ (box.map((b, i) => ({ ...r.structures[i], q: r.structures[i].charge, ...b })).filter(d => !d.error)), arrows: arrows.map((a, i) => ({ ...a, r: r.arrows[i] })).filter(a => a.r) };
 }
@@ -706,7 +706,7 @@ async function image(/** @type {string} */ format) {
   const whole = await K.getKet(), raw = ketWithoutMech(ketWithoutPartials(whole, K)), gen = (/** @type {DrawKet} */ k) => indigo(() => K.generateImage(k, { outputFormat: "svg", backgroundColor: "255,255,255" }));
   let svgText = null, used = raw;
   if (labelsOn()) { try { svgText = addExportLabels(await (await gen(raw)).text(), JSON.parse(raw)); } catch (_) { svgText = null; } }   // real SVG text
-  if (!svgText) svgText = await (await gen(used = ketWithLabels(raw))).text();                                                              // fallback: Ketcher text objects
+  if (!svgText) svgText = await (await import("./disegno-testo.js")).pictureText(used = ketWithLabels(raw), gen);                                                              // fallback: Ketcher text objects
   const po = /"MZLAB/.test(whole) && await offsetByMark(gen, used); if (po) svgText = addExportMech(K, addExportPartials(K, svgText, po, po.sc), po, po.sc);       // brackets and Δ of the partial structures (disegno-parziali.js)
   svgText = padSvg(svgText, 16);
   const clear = Q("#ex-nobg").checked && (format === "png" || format === "svg");       // transparent background: PNG and SVG only (JPEG has no transparency)

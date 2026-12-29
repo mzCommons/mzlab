@@ -8,8 +8,9 @@ const SUPPORTED = new Set(["msp", "mgf", "json", "jsonl", "ndjson", "mzlib"]);
 export const isSupported = (/** @type {string} */ fmt) => SUPPORTED.has(String(fmt).toLowerCase());
 const DOWN = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>';
 const GLOBE = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg>';
-const css = `.cat-box{max-height:40vh;width:min(440px,80vw);margin-top:4px;overflow:auto;background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 8px}
-.cat-box h5{margin:6px 0 2px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.cat-it{display:flex;gap:6px;align-items:center;padding:2px 0}.cat-it span.nm{flex:1}
+const css = `.idn-pop{max-width:100%}
+.cat-box{max-height:40vh;max-width:100%;width:min(440px,80vw);margin-top:4px;overflow:auto;background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 8px}
+.cat-box h5{margin:6px 0 2px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.cat-it{display:flex;gap:6px;align-items:center;padding:2px 0}.cat-it span.nm{flex:1;min-width:0;overflow-wrap:anywhere}
 .cat-it a,.cat-it button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;color:var(--ink)}@media (pointer:coarse){.cat-it a,.cat-it button{min-width:40px;min-height:40px}}`;
 
 /** @type {Promise<any[]> | null} */

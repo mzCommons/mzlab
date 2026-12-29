@@ -144,6 +144,7 @@ fn mgf_and_sirius_hold_only_the_rows_with_a_spectrum() {
     let sp = vec![
         None,
         Some(Ms2 {
+            window: None,
             mz: vec![100.0, 150.123456],
             it: vec![10.0, 55.56],
             files: 1,
@@ -183,6 +184,7 @@ fn the_sirius_block_is_the_one_of_the_spectrum_export() {
     let sp = vec![
         None,
         Some(Ms2 {
+            window: None,
             mz: vec![100.0, 150.123456],
             it: vec![10.0, 55.56],
             files: 1,

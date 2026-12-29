@@ -237,7 +237,11 @@ pub fn parent_json(p: &LinkParent, adduct: &str, rt: f64) -> String {
         o.raw("\"smiles\":").str(p.smiles);
     }
     o.raw(",\"adduct\":").str(adduct);
-    o.raw(",\"rt\":").num(rt).raw("}");
+    o.raw(",\"rt\":").num(rt);
+    if !p.profile.is_empty() {
+        o.raw(",\"profile\":").str(p.profile);
+    }
+    o.raw("}");
     o.0
 }
 
@@ -445,6 +449,7 @@ pub fn link_evidence<I: ReadAt>(
         p.structure,
         p.formula,
         p.rt,
+        set(p),
         &hp,
         &imported,
     )?;

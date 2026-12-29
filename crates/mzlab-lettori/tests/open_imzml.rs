@@ -147,6 +147,34 @@ fn a_cut_ibd_gives_the_pixels_it_holds_and_counts_the_others() {
     assert_eq!(l.scan(0, 2).unwrap().mz.len(), 7);
 }
 
+/// A copy of the right length whose end is zeros: a pixel with no m/z but zero did not arrive. In a continuous file the m/z are at the start, and a pixel of
+/// zeros is an empty one.
+#[test]
+fn an_ibd_whose_end_is_blank_counts_the_pixels_without_masses() {
+    let i = Image::processed();
+    let (x, whole) = i.bytes();
+    let n = i.points.len();
+    let mut b = whole.clone();
+    let from = b.len() / 2;
+    b[from..].fill(0);
+    let mut l = open(&[("s.imzML", &x), ("s.ibd", &b)]).unwrap();
+    let lost = l.losses(0).unwrap();
+    assert!(
+        lost.declared == n && lost.read < n && lost.read > 0,
+        "{lost:?}"
+    );
+    for k in 0..lost.read {
+        assert_eq!(l.scan(0, k).unwrap().mz, i.mz_of(k), "{k}");
+    }
+    assert!(!pair(&i).losses(0).unwrap().partial());
+    let i = Image::continuous();
+    let (x, mut b) = i.bytes();
+    let from = b.len() - 28;
+    b[from..].fill(0);
+    let mut l = open(&[("s.imzML", &x), ("s.ibd", &b)]).unwrap();
+    assert!(!l.losses(0).unwrap().partial());
+}
+
 /// The XML gives every array more values than it has: each ends where the next one starts, and the last pixel is not lost.
 #[test]
 fn an_array_longer_than_its_room_ends_where_the_next_starts() {

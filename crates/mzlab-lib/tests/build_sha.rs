@@ -44,6 +44,7 @@ fn library_sha() -> String {
             },
             ri: None,
             ei: false,
+            isolation: None,
         };
         b.add(&s).unwrap();
     }

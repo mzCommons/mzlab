@@ -409,3 +409,62 @@ fn local_background_stays_inspectable_without_displacing_supported_rows() {
         assert!(b.status[3..].contains(&ST_TP));
     }
 }
+
+#[test]
+fn per_file_traces_preserve_transient_missing_and_imported_rows() {
+    let mut case = Case::new(&["C14H18N2O4S"; 60]);
+    case.table.n_files = 3;
+    case.table.area.resize(180, 1e6);
+    let times = [0., 1., 2., 3., 4., 5., 6., 7., 8.];
+    let drift = times.map(|v| v + 2.);
+    let mut peak = drift;
+    peak[4] += 7.;
+    peak[5] += 1.;
+    let spectra = |_: usize| None;
+    for min_score in [-9., 5.] {
+        let input = Rank {
+            aligned: &case.table,
+            hyps: &case.hyps,
+            formula: PARENT,
+            mz: mz_of(PARENT),
+            spec: None,
+            polarity: 1,
+            pieces: &case.pieces,
+            spectra: &spectra,
+            m1: &case.m1,
+            min_score,
+            family: &case.family,
+        };
+        let mut b = block(&[ST_UNEXPLAINED; 60]);
+        b.status[2] = ST_TP;
+        b.via[2] = VIA_IMPORTED;
+        let mut seen = Vec::new();
+        b.rank_with_traces(
+            &input,
+            &[0, 1],
+            |row, file| {
+                if row == 1 && file == 1 {
+                    return None;
+                }
+                Some(LocalTrace {
+                    time: &times,
+                    signal: if row >= 3 && file == 0 { &peak } else { &drift },
+                    centre: 4.,
+                    radius: 1.,
+                })
+            },
+            |row, file, value| seen.push((row, file, value)),
+        );
+        assert_eq!(seen.len(), 120);
+        assert_eq!(seen[3], (1, 1, None));
+        assert_eq!(seen[6].2.unwrap().support(), Support::Coherent);
+        assert_eq!(seen[7].2.unwrap().support(), Support::NoProminence);
+        assert_eq!(b.status[0], ST_UNEXPLAINED);
+        assert_eq!(b.via[2], VIA_IMPORTED);
+        assert_eq!(b.status[2], ST_TP);
+        assert!(b.status[3..].contains(&ST_TP));
+        if min_score < 0. {
+            assert_eq!(b.status[1], ST_TP);
+        }
+    }
+}

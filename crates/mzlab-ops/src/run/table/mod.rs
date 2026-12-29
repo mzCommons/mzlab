@@ -14,6 +14,7 @@ pub mod filterspec;
 pub mod find_mass;
 pub mod iso;
 pub mod kinetics;
+pub mod kinetics_fits;
 mod kinetics_formation;
 #[cfg(test)]
 mod kinetics_formation_tests;

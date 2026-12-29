@@ -23,7 +23,7 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
 | `--blank-pattern` | string | blank globs |
-| `--standards` | string | CSV id,conc or names |
+| `--standards` | string | CSV id,(class,)conc or names |
 | `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
@@ -90,7 +90,7 @@ mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol M
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | string | CSV id,conc or names |
+| `--standards` | string | CSV id,(class,)conc or names |
 | `--targets` | list | CSV or JSON |
 | `--rt-tol` | string | window, min |
 | `--out` | path | output |
@@ -98,6 +98,28 @@ mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol M
 Output: Text. With `--json`: JSON.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+## `quant lipids`
+
+Lipid amounts by class.
+
+```
+mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--standards` | path | CSV id,(class,)conc or names |
+| `--polarity` | string | polarity |
+| `--out` | path | output |
+
+Output: CSV, schema `lipid-amounts/1`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 ## `quant semi`
 
@@ -113,7 +135,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc or names |
+| `--standards` | path | CSV id,(class,)conc or names |
 | `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -121,6 +143,33 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 Output: Csv. With `--json`: JSON.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `quant peptides`
+
+SRM, PRM peptides.
+
+```
+mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--targets` | list | CSV or JSON |
+| `--standards` | list | CSV id,(class,)conc or names |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--set` | set | NAME=VALUE |
+| `--format` | json\|csv | format |
+| `--out` | path | output |
+
+Output: Text, schema `peptide-panel/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `ion peptide`, [`quant targets`](#quant-targets), [`quant ion-ratio`](#quant-ion-ratio).
 
 ## `quant carryover`
 

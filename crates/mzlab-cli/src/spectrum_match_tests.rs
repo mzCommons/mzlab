@@ -26,6 +26,7 @@ pub(super) fn library(dir: &std::path::Path, file: &str, name: &str, key: &str) 
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     };
     std::fs::write(
         dir.join(file),
@@ -192,6 +193,7 @@ fn a_library_with_the_same_chromatography_gives_the_retention_difference() {
         rt: Some(5.0),
         ri: None,
         ei: false,
+        isolation: None,
     })
     .unwrap();
     let mut bytes = Vec::new();

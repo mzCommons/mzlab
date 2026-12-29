@@ -53,6 +53,12 @@ def check_search(page, row):
     assert rows.evaluate_all(snapshot) == before
     trigger = page.get_by_role("button", name="Table commands", exact=True)
     trigger.click()
+    search.click()
+    assert search.is_visible() and search.evaluate("e => e === document.activeElement")
+    page.mouse.click(2, 2)
+    menu.wait_for(state="hidden")
+    trigger.click()
+    search.click()
     search.fill("relative bars")
     bars = menu.get_by_role("menuitemcheckbox", name="Relative bars")
     initial = bars.get_attribute("aria-checked")
