@@ -28,6 +28,7 @@
   },
   "FLOW-LR-WEAK": {
     "branch": "codex/lr-control-8837",
+    "checkout": "7c0f5df492e24683bc3fd77a0689fcab",
     "created": 1798542158,
     "expires": 1798556558,
     "lease": 14400,
