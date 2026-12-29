@@ -21,5 +21,5 @@ I18N.add("en", {
   "flow.formulas.one": "{formula}, {ppm} ppm, {share} % of the score",
   "flow.formulas.ms2": "{formula}, {ppm} ppm, {share} % of the score, MS2 peaks explained: {peaks}",
   "flow.formulas.sure": "{formula} is first by MS2; a first formula like this is right about {share} % of the time",
-  "flow.formulas.sure.tip": "Measured on public mixtures of small molecules"
+  "flow.formulas.sure.tip": "A rough estimate: measured on fewer than 200 signals of public mixtures of small molecules"
 });
