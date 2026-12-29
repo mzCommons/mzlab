@@ -36,9 +36,8 @@ pub fn record(vals: &[V<'_>]) -> Vec<u8> {
     for v in vals {
         match v {
             V::N => kinds.push(0),
-            // a zero has no bytes, as SQLite writes it in a column with a type
+            // a whole zero has no bytes, as SQLite writes it in a column with a type; a real one has its 8
             V::I(0) => kinds.push(8),
-            V::R(x) if *x == 0.0 => kinds.push(8),
             V::I(x) => {
                 kinds.push(6);
                 body.extend(x.to_be_bytes());
