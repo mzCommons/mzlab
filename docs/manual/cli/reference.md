@@ -7,7 +7,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Flag | Type | Meaning |
 |---|---|---|
 | `--json` | bool | JSON on stdout |
-| `--cache` | path | index cache; not db normative |
+| `--cache` | path | index cache (MZLAB_CACHE); not db normative |
 | `--max-runtime` | string | limit: 90s, 20m |
 | `--function` | string | Waters: 2=lock\|ms1\|ms2 |
 | `--lock-mass` | string | off: measured m/z |
@@ -50,7 +50,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`msn`](ref-msn.md) | 11 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 10 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |
-| [`search`](ref-search.md) | 4 | What a typed text is compatible with, as the search box answers it. |
+| [`search`](ref-search.md) | 3 | What a typed text is compatible with, as the search box answers it. |
 | [`mol`](ref-mol.md) | 22 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`sirius`](ref-sirius.md) | 2 | Spectra handed to the SIRIUS that is open on this computer. |

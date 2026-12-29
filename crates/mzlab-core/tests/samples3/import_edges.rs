@@ -160,3 +160,31 @@ fn a_shared_hash_needs_the_sub_sample_to_identify_the_injection() {
         assert_eq!(s["sample_id"], expected);
     }
 }
+
+#[test]
+fn preview_tracks_identity_aliases_typed_and_ignored_columns_in_header_order() {
+    use super::samples::{Column, ColumnType};
+    let mut t = super::table(&FILES);
+    t.samples[0].sha256 = "aa".into();
+    t.samples[1].sha256 = "bb".into();
+    t.columns.push(Column::new("Dose α", ColumnType::Number));
+    for sep in [",", ";", "\t"] {
+        let text = "sha256,file,sample,role,Dose α,sample,vial\nbb,old.raw,B,std,0,X,1\naa,older.raw,A,dark,,Y,2\n".replace(',', sep);
+        let d = keyed(&text, &t);
+        assert_eq!(
+            d["report"]["columns"],
+            serde_json::json!([
+                {"header":"sha256","target":"sha256","usage":"identity"},
+                {"header":"file","target":"file","usage":"identity"},
+                {"header":"sample","target":"sample_id","usage":"field"},
+                {"header":"role","target":"kind","usage":"field"},
+                {"header":"Dose α","target":"Dose α","usage":"number"},
+                {"header":"sample","target":"","usage":"ignored"},
+                {"header":"vial","target":"","usage":"ignored"}
+            ])
+        );
+        assert_eq!(sample(&d, FILES[1])["sample_id"], "B");
+        assert_eq!(sample(&d, FILES[1])["extra"]["Dose α"], 0);
+        assert!(sample(&d, FILES[0])["extra"]["Dose α"].is_null());
+    }
+}

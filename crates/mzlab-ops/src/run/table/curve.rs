@@ -9,7 +9,7 @@ mod checks;
 #[path = "curve_ratio.rs"]
 pub(super) mod ratio;
 #[path = "curve_recovery.rs"]
-mod recovery;
+pub(super) mod recovery;
 
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
@@ -444,7 +444,8 @@ pub fn curve_text(
 ) -> Result<(String, String, Vec<String>)> {
     let mut set = settings(params)?;
     let (resp, skipped) = parse_responses(responses, (set.by_height, set.auto_area), set.states)?;
-    let (stds, missing) = standards_of(standards, &resp)?;
+    let (mut stds, missing) = standards_of(standards, &resp)?;
+    recovery::apply_spikes(&set, &mut stds)?;
     trim_excluded(params, &mut set, &resp, &stds);
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     for s in missing {

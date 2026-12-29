@@ -81,7 +81,7 @@ See also: [`spectrum get`](#spectrum-get), [`spectrum list`](#spectrum-list), `s
 
 ## `spectrum residual`
 
-MS2 minus a reference.
+MS2 minus reference.
 
 ```
 mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set N=V]
@@ -193,7 +193,7 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precur
 | `--id` | string | step or channel id |
 | `--node` | string | full MSn path |
 | `--precursor-tol` | string | nom, Da or Nppm |
-| `--merge-energies` | bool | join energies |
+| `--merge-energies` | bool | join the energies |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |

@@ -169,6 +169,40 @@ try:
             pg.locator("#manint [data-qcal]").click()
             pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-pt').length === 3", timeout=60000)
         step("a saturated standard and an ion ratio out of the band are said", signs)
+        def recovery():
+            """A spiked sample chosen in the dialog: two standards, the matrix at 1 ng/mL, 2 added and 2.9 found, so 95 %."""
+            pg.keyboard.press("Escape")
+            pg.evaluate("""async () => {
+                window.__kept = { roles: E.files.map(f => ({ role: f.role, conc: f.conc })), nb: structuredClone(NB.qcal), ex: structuredClone(NB.sampleEx) };
+                NB.sampleEx = {};
+                E.files.forEach((f, i) => Object.assign(f, i < 2 ? { role: 'std', conc: i + 1, cunit: 'ng/mL' } : { role: 'sample', conc: undefined }));
+                const names = E.files.map(f => f.file.replace(/\\.mzML$/i, ''));
+                window.__names = names;
+                await QUANCURVE.open(['sample,channel,area\\n' + [100, 200, 290, 100].map((a, i) => `"${names[i]}",m,${a}`).join('\\n') + '\\n']);
+            }""")
+            d = pg.locator("#qcal-dlg[open]"); d.wait_for(timeout=60000)
+            names = pg.evaluate("__names")
+            d.locator(".qcal-spikes summary").click()
+            assert d.locator("[data-spike=s] option").count() == 3, "a standard cannot be a spiked sample"
+            d.locator("[data-spike=s]").select_option(names[2]); d.locator("[data-spike=x]").fill("2"); d.locator("[data-spike=u]").select_option(names[3])
+            d.locator("[data-spike-form] button").click()
+            pg.wait_for_function("document.querySelector('#qcal-dlg [data-qcal-checks]')?.textContent.includes('Recovery')", timeout=60000)
+            line = d.locator("[data-qcal-checks]").inner_text()
+            assert "Recovery at 2 ng/mL (1/1): 95%" in line, line
+            assert d.locator(".qcal-tab tbody tr", has_text=names[2]).locator("td").nth(1).inner_text() == "Spike"
+            assert pg.evaluate("NB.qcal.spikes.length") == 1
+            if SHOT:
+                for w, h in ((1280, 900), (768, 1024)):
+                    pg.set_viewport_size({"width": w, "height": h})
+                    pg.screenshot(path=os.path.join(SHOT, f"quancurve-recovery-{w}.png"), full_page=False)
+                pg.set_viewport_size({"width": 1280, "height": 900})
+            d.locator("[data-spike-del]").click()
+            pg.wait_for_function("!document.querySelector('#qcal-dlg [data-qcal-checks]')?.textContent.includes('Recovery')", timeout=60000)
+            pg.keyboard.press("Escape")
+            pg.evaluate("""() => { __kept.roles.forEach((v, i) => Object.assign(E.files[i], v)); NB.qcal = __kept.nb; NB.sampleEx = __kept.ex; renderFileList(); }""")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-pt').length === 3", timeout=60000)
+        step("a spiked sample chosen in the dialog gives its recovery", recovery)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")

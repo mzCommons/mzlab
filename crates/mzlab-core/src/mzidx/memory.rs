@@ -46,6 +46,8 @@ pub(crate) fn in_memory(table: &ScanTable, spectra: &[Spectrum]) -> Result<Memor
             None => {
                 let mut g = Group::nuovo(level, polarity, false);
                 g.n = n;
+                // the arrays in memory are never narrowed: they are written and read in the width of the section
+                g.exact = [false; 2];
                 groups.push(g);
             }
         }

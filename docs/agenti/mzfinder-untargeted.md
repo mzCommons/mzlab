@@ -38,6 +38,7 @@ The rest of mzFinder: `mzfinder.md`. Rust readers of the tables: section "Reader
   [M+Na]+/[M+K]+ that do not fragment = hint only (`strength: hint`).
   **In-source fragment?**: the step is a neutral loss, the m/z of the lighter one is among the MS2 fragments of the co-eluting heavier one AND the heavy/light area ratio is stable across samples (CV ≤ 30 %, at least 3 common samples; CV from `ionfamily.ratio_constancy`, in the ratio from `isf.features`).
   **Not distinguishable**: both readings hold (e.g. 17.0265 = NH4 or −NH3; 46.0055 = formate or −HCOOH) or neither. Each piece of evidence has `strength` `evidence`, `against`, `hint` or `info`.
+  A formate step is never an in-source fragment on the MS2 alone (#9518): the adduct always shows [M-H]- there.
   The view (`UNTID.edgeText`) writes "adduct (evidence: …)" / "in-source fragment? (evidence: …)" / "not distinguishable" in front of the edge data.
   The report "Where does this ion come from?" (`origine.js`, `api/origin`) adds, only for HR files and when mzFinder is loaded (`window.TPCALL`), the section "Proofs (mzFinder)" with the same evidence as a list (`origin_evidence` in `api.py`, `edge_evidence.report_evidence`; `app.py` adds `hr`, `pol`, `ms2_peaks` to the report), without a label.
 - **Identity view** (`js/29_untarget_identity.js` = `window.UNTID`, pure; `js/27_untarget_ui.js`; test `e2e_identita`): `window.TPCALL` is the `call` of the mzFinder Web Worker.

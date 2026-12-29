@@ -72,8 +72,14 @@ pub(super) fn background() -> Step {
         "Identification levels by row id (annot/1); a named row shows both names",
     );
     levels.optional = true;
+    let mut spectra = Port::new(
+        "spectra",
+        DataType::Spectra,
+        "MS2 spectra of the run (spectra.ms2): the published fragments of a listed compound are looked up in them",
+    );
+    spectra.optional = true;
     Step {
-        ins: vec![Port::new("table", DataType::Table, "Feature table"), samples, hits, keys, levels],
+        ins: vec![Port::new("table", DataType::Table, "Feature table"), samples, hits, keys, levels, spectra],
         outs: vec![Port::new("report", DataType::Report, "Rows that match a known background ion, with level and reason").format("background/1")],
         params: params(),
         runs_in: RunsIn {

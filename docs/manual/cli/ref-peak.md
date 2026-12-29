@@ -191,7 +191,7 @@ See also: [`peak table`](#peak-table).
 
 ## `peak window`
 
-Window end.
+Dragged window end.
 
 ```
 mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
@@ -260,7 +260,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--traces` | path | JSON |
 | `--auto` | bool | engine peaks |
 | `--windows` | path | JSON |
-| `--with-table` | bool | add table |
+| `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
 | `--max-shift` | number | shift |
 | `--rt-ref` | string | rt-ref |
