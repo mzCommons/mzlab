@@ -107,5 +107,21 @@
       "docs/schemi/row-2.json"
     ],
     "seen": 1798557838
+  },
+  "UI-ROW-REMOVE": {
+    "branch": "claude/project-thread-d1ng6a",
+    "created": 1798558638,
+    "expires": 1798565838,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "mzlab/web/upload-rows.js",
+      "tests_e2e/e2e_remove_while_loading.py"
+    ],
+    "seen": 1798558638
   }
 }
