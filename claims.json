@@ -72,6 +72,7 @@
   },
   "UI-ARRANGE-9085": {
     "branch": "codex/arrange-menu-9085",
+    "checkout": "74801026643a4acbb09ade92186454e6",
     "created": 1798508053,
     "expires": 1798522453,
     "lease": 14400,
