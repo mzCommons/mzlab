@@ -18,6 +18,20 @@
     ],
     "seen": 1798571555
   },
+  "FLOW-MATCH-FEW-PEAKS": {
+    "branch": "claude/match-few-peaks-positive",
+    "created": 1798575235,
+    "expires": 1798604035,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/flowmatch/few.rs",
+      "crates/mzlab-lib/src/flowmatch/mod.rs",
+      "crates/mzlab-lib/tests/flowmatch_few.rs",
+      "docs/agenti/levels.md"
+    ],
+    "seen": 1798575235
+  },
   "ION-SIMULATE-9420": {
     "branch": "codex/ion-simulate-9420",
     "checkout": "9e5f3338b20c4b608b182aaa150a2791",
