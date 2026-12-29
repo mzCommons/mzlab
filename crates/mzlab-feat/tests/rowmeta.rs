@@ -134,3 +134,48 @@ fn the_join_at_low_mz_and_a_rounded_rt_keep_the_summary() {
     mzlab_feat::rowmeta::compute(&mut t, &mut |k, _| Ok(files[k].clone())).unwrap();
     assert!((t.meta.q_shape[a] - 0.9).abs() < 1e-6, "{}", t.meta.q_shape[a]);
 }
+
+#[test]
+fn only_detected_controls_contribute_flags_to_the_audit() {
+    use mzlab_feat::quality::{Q_SHAPE, Q_SNR, REASON_BROAD};
+    use mzlab_feat::rowmeta::f1_audit::{Observation, compare, compute};
+    use mzlab_feat::table::{CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
+
+    let mut files: Vec<_> = (0..FILES).map(file).collect();
+    let (mut table, _) = align_and_fill(&files, &recipe(), open).unwrap();
+    let target = row(&table, files[0].mz[0]);
+    let control = table.cell(target, 1);
+    files[1].qreason[0] = Q_SHAPE | Q_SNR;
+    files[2].qreason[0] = REASON_BROAD;
+    for state in [CELL_DETECTED, CELL_FILLED, CELL_TARGETED, CELL_DETECTED] {
+        table.state[control] = state;
+        let mut evidence = Vec::new();
+        compute(
+            &mut table,
+            &mut |k, _| Ok(files[k].clone()),
+            |r, k, peaks, j| {
+                if r == target {
+                    evidence.push(Observation {
+                        file: k,
+                        experiment: 1,
+                        minutes: [Some(1.), None, Some(2.)][k],
+                        retention: f64::from(peaks.rt[j]),
+                        reasons: peaks.qreason[j],
+                    });
+                }
+            },
+        )
+        .unwrap();
+        let audit = compare(&evidence, 0.05);
+        let detected = state == CELL_DETECTED;
+        assert_eq!(evidence.len(), if detected { 3 } else { 2 });
+        let expected = REASON_BROAD | if detected { Q_SHAPE | Q_SNR } else { 0 };
+        assert_eq!(audit.original_flags, expected);
+        assert_eq!(audit.original_flags, table.meta.qreason[target]);
+        assert_eq!(audit.aggregate_fails, detected);
+        assert_eq!(audit.supported_files, [0, 2]);
+        assert!(audit.distinct_times);
+        evidence.reverse();
+        assert_eq!(compare(&evidence, 0.05), audit);
+    }
+}
