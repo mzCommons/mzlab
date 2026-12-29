@@ -76,3 +76,11 @@ fn the_energies_of_a_negative_run_lose_their_sign() {
     let f = &e.funzioni[&2];
     assert_eq!((f.ce, f.rampa), (Some(7.0), Some((20.0, 40.0))));
 }
+
+#[test]
+fn a_text_that_stops_inside_a_line_is_cut() {
+    let whole = "Function Parameters - Function 1 - TOF MS FUNCTION\r\nPolarity\t\tES+\r\n";
+    assert!(!extern_inf(whole).cut && !extern_inf("").cut);
+    assert!(extern_inf(&whole[..whole.len() - 4]).cut);
+    assert!(extern_inf(&whole.replace("ES+\r\n", "\0\0\0\0")).cut);
+}

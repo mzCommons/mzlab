@@ -384,6 +384,139 @@
           }
         }
       }
+    },
+    "hypothesis": {
+      "type": "object",
+      "description": "Only with `hypothesis` in the request; kept apart from the answer, which is the same with or without it. `answer`: the tier is `answer` and `zone` says where. Else `hypothesis`: the zones that hold structures kept, in order (`rank`, equal ranks tie), each with the peaks for and against it. `none`: no order is told; `reason` is `no_ms2` (no usable peak of the product), `nothing_separates` (no peak sets the structures kept apart by 0.1 log odds), `change_not_ordered` (an order was no better than chance for this change: +H2O, +C2H2O) or, with no list, `change` or `site` as in `reason` above; the zones then have no `rank` and go by atom. Nothing here is a probability.",
+      "required": [
+        "tier"
+      ],
+      "properties": {
+        "tier": {
+          "enum": [
+            "answer",
+            "hypothesis",
+            "none"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "no_ms2",
+            "nothing_separates",
+            "change_not_ordered",
+            "change",
+            "site"
+          ]
+        },
+        "zone": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Tier `answer`: the atoms of the parent in the zone the answer names"
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "zones": {
+          "type": "array",
+          "description": "At most 8 zones, those with a structure kept",
+          "items": {
+            "type": "object",
+            "required": [
+              "atoms"
+            ],
+            "properties": {
+              "rank": {
+                "type": "integer",
+                "description": "1 is the first; zones that tie share a rank; absent when no order is told"
+              },
+              "atoms": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "description": "0-based positions in the SMILES of the parent"
+              },
+              "structures": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "High resolution only: the SMILES of the structures kept in this zone, the most probable first when ordered"
+              },
+              "for": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "of",
+                    "mz",
+                    "height",
+                    "log_odds"
+                  ],
+                  "properties": {
+                    "of": {
+                      "enum": [
+                        "product",
+                        "parent"
+                      ]
+                    },
+                    "mz": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number",
+                      "description": "% of the highest"
+                    },
+                    "log_odds": {
+                      "type": "number",
+                      "description": "What the peak says for this zone against the others, as in `evidence`; not a probability"
+                    }
+                  }
+                },
+                "description": "At most 3 peaks; absent with a single zone or no order"
+              },
+              "against": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "of",
+                    "mz",
+                    "height",
+                    "log_odds"
+                  ],
+                  "properties": {
+                    "of": {
+                      "enum": [
+                        "product",
+                        "parent"
+                      ]
+                    },
+                    "mz": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number",
+                      "description": "% of the highest"
+                    },
+                    "log_odds": {
+                      "type": "number",
+                      "description": "What the peak says for this zone against the others, as in `evidence`; not a probability"
+                    }
+                  }
+                },
+                "description": "At most 3 peaks; absent with a single zone or no order"
+              }
+            }
+          }
+        },
+        "more": {
+          "type": "integer",
+          "description": "Zones with a structure kept that are not listed"
+        }
+      }
     }
   }
 }

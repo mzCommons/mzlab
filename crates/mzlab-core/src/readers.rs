@@ -440,6 +440,7 @@ pub mod selection;
 mod shown;
 pub(crate) mod sim;
 mod skips;
+pub mod text_end;
 
 #[cfg(test)]
 mod tests;

@@ -113,7 +113,7 @@ fn check(table: &ScanTable, before: &First) -> Result<()> {
 }
 
 /// The section writes its peaks itself (`share`).
-fn own_table(s: &Info) -> bool {
+pub(super) fn own_table(s: &Info) -> bool {
     s.table.is_none()
 }
 
@@ -158,7 +158,7 @@ fn f64_bytes(v: &[f64]) -> Vec<u8> {
 
 /// The arrays of the scans of each section: RT, TIC and number in the file.
 #[allow(clippy::indexing_slicing)] // the indexes come from the table, checked against `n_scans`
-fn scan_arrays(table: &ScanTable, infos: &[Info], out: &mut dyn Output) -> Result<()> {
+pub(super) fn scan_arrays(table: &ScanTable, infos: &[Info], out: &mut dyn Output) -> Result<()> {
     for s in infos {
         let rt: Vec<f64> = s.ids.iter().map(|&i| table.rt[i]).collect();
         let tic: Vec<f64> = s.ids.iter().map(|&i| table.tic[i]).collect();

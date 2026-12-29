@@ -19,6 +19,7 @@ mod common_iontof;
 mod common_isodat;
 mod common_jcamp;
 mod common_leco;
+mod common_mcf;
 mod common_peak_text;
 mod common_rare;
 mod common_seeds;
@@ -34,6 +35,8 @@ mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
 mod ingressi_lettori;
+#[path = "../src/qmp/fixture.rs"]
+mod qmp_fixture;
 
 use mzlab_core::readers::{report, FileSet, Limits, Member, Reader};
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,8 +44,12 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The files of a run: name and bytes.
 type Run = Vec<(String, Vec<u8>)>;
 
-/// Places tried in each member, per damage.
+/// Places tried in each member, per damage, one after the other over its length.
 const PLACES: usize = 48;
+/// More places, as bytes from the end: a header, a table or a record is often the last thing written.
+const LAST: [usize; 7] = [16, 32, 64, 128, 256, 512, 1024];
+/// More places, as bytes from the beginning.
+const FIRST: [usize; 3] = [16, 64, 256];
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
@@ -56,7 +63,8 @@ const BY_HAND: &str = "a text the user writes: a number cut short is another num
 const OFF: &str = "zeros at the end of a trace are values too: whole runs have them after the detector goes off, or in a transition with no ions";
 /// The damage is seen where most of nine scans keep the total that their record states (`agilent/points_check.rs`): these runs have two.
 const FEW_SCANS: &str = "too few scans to know that the points add up to the total";
-const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
+const SHORT: &str = "less than 128 bytes of zeros are the end of a signal like any other";
+const PAUSED: &str = "a kind of instrument whose readers are not worked on now (surface analysis, atom probe, isotopes, elemental imaging, gas)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "MSPeak.bin", "blank", FEW_SCANS),
@@ -65,6 +73,7 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("bruker", "analysis.tdf_bin", "blank", PLAIN),
     ("bruker", "analysis.tsf_bin", "blank", PLAIN),
     ("brukerflex", "fid", "blank", QUIET),
+    ("brukerftms", "ser", "blank", SHORT),
     ("exchange", "dta", "cut", NO_COUNT),
     ("exchange", "mea", "blank", COUNTS),
     ("exchange", "mgf", "cut", NO_COUNT),
@@ -77,25 +86,25 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("fastflight", "fft", "blank", COUNTS),
     ("fastflight", "mzcal", "cut", BY_HAND),
     ("imzml", "ibd", "blank", EMPTY),
-    ("iontof", "ita", "blank", OPEN),
-    ("iontof", "ita", "cut", OPEN),
-    ("iontof", "itm", "blank", OPEN),
-    ("iontof", "itm", "cut", OPEN),
-    ("iontof", "itmx", "blank", OPEN),
-    ("iontof", "itmx", "cut", OPEN),
+    ("iontof", "ita", "blank", PAUSED),
+    ("iontof", "ita", "cut", PAUSED),
+    ("iontof", "itm", "blank", PAUSED),
+    ("iontof", "itm", "cut", PAUSED),
+    ("iontof", "itmx", "blank", PAUSED),
+    ("iontof", "itmx", "cut", PAUSED),
     ("jcamp", "jdx", "blank", NO_END),
     ("jcamp", "jdx", "cut", NO_END),
-    ("rare", "bin", "blank", OPEN),
-    ("rare", "epos", "blank", OPEN),
-    ("rare", "im", "blank", OPEN),
-    ("rare", "mcd", "blank", OPEN),
-    ("rare", "mcd", "cut", OPEN),
-    ("rare", "op", "cut", OPEN),
-    ("rare", "pos", "blank", OPEN),
+    ("rare", "bin", "blank", PAUSED),
+    ("rare", "epos", "blank", PAUSED),
+    ("rare", "im", "blank", PAUSED),
+    ("rare", "mcd", "blank", PAUSED),
+    ("rare", "mcd", "cut", PAUSED),
+    ("rare", "op", "cut", PAUSED),
+    ("rare", "pos", "blank", PAUSED),
     ("rare", "pos", "cut", NO_COUNT),
-    ("rare", "sac", "blank", OPEN),
-    ("rare", "xml", "blank", OPEN),
-    ("rare", "xml", "cut", OPEN),
+    ("rare", "sac", "blank", PAUSED),
+    ("rare", "xml", "blank", PAUSED),
+    ("rare", "xml", "cut", PAUSED),
     ("traces", "arw", "cut", NO_COUNT),
     ("traces", "ch", "blank", OFF),
     ("traces", "gcd", "blank", OFF),
@@ -215,7 +224,91 @@ fn runs() -> Vec<(&'static str, Run)> {
         .collect();
     let thermo = mzlab_rawsynth::set::files().into_iter();
     v.extend(thermo.map(|f| ("thermo", vec![("x.raw".to_string(), f.bytes)])));
+    v.extend(not_seeds());
     v
+}
+
+/// The runs of the readers that no fuzz target has, so that `common_seeds` lacks them.
+fn not_seeds() -> Vec<(&'static str, Run)> {
+    use common::{mzml_di, scans, Cod};
+    let few = &scans()[..4];
+    let mut sixteen = vec![0xFF, 0xFE];
+    let text = String::from_utf8(mzml_di(few, Cod::Nudo, None)).unwrap();
+    sixteen.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    let one = |family, end: &str, b: &[u8]| (family, vec![(format!("x.{end}"), b.to_vec())]);
+    let record = qmp_fixture::record;
+    let gas = [
+        record(1, 1, None, 100, 0.25),
+        record(2, 1, Some(18.), 100, 0.25),
+    ];
+    vec![
+        ("mcf", common_mcf::run("x.d", &common_mcf::image())),
+        (
+            "mcf-icr",
+            common_mcf::icr::run("x.d", &common_mcf::icr::image()),
+        ),
+        one("mzml", "mzML", &sixteen),
+        one("mzml", "mzML.bz2", include_bytes!("data/run.mzML.bz2")),
+        one("mz5", "mz5", include_bytes!("data/hdf5/synth.mz5")),
+        one("mz5", "mz5", include_bytes!("data/hdf5/synth_plain.mz5")),
+        one("mzmlb", "mzMLb", include_bytes!("data/hdf5/synth.mzMLb")),
+        one(
+            "mzmlb",
+            "mzMLb",
+            include_bytes!("data/hdf5/synth_contiguous.mzMLb"),
+        ),
+        one(
+            "mzmlb",
+            "mzMLb",
+            include_bytes!("data/hdf5/synth_bigendian.mzMLb"),
+        ),
+        one(
+            "mzmlb",
+            "mzMLb",
+            include_bytes!("data/hdf5/synth_many_chunks.mzMLb"),
+        ),
+        one(
+            "mzmlb",
+            "mzMLb",
+            include_bytes!("data/hdf5/synth_zstd.mzMLb"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_point.mzpeak"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_chunked.mzpeak"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_grid.mzpeak"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_mobility.mzpeak"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_aux.mzpeak"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_uv.mzpeak"),
+        ),
+        one(
+            "mzpeak",
+            "mzpeak",
+            include_bytes!("data/mzpeak/synth_zstd.mzpeak"),
+        ),
+        one("qmp", "qmp", &qmp_fixture::database(&gas)),
+    ]
 }
 
 /// The end of the name of a member that the damages of `KNOWN` are listed under: its ending, or the whole name in a folder.
@@ -226,11 +319,14 @@ fn label(name: &str) -> &str {
 
 /// The damages of `run` that give other data and say nothing: (member, damage), with the first place of each.
 fn silent(run: &Run) -> BTreeMap<(String, &'static str), String> {
-    let whole = read(run).expect("the whole run opens");
+    let whole = read(run).unwrap_or_else(|| panic!("the whole run opens: {}", run[0].0));
     let mut found = BTreeMap::new();
     for q in 0..run.len() {
         let len = run[q].1.len();
-        for at in (0..PLACES).map(|k| len * k / PLACES + k % 4) {
+        let spread = (0..PLACES).map(|k| len * k / PLACES + k % 4);
+        let last = LAST.iter().filter_map(|n| len.checked_sub(*n));
+        let first = FIRST.into_iter().filter(|n| *n < len);
+        for at in spread.chain(last).chain(first) {
             for damage in ["cut", "blank"] {
                 let mut copy = run.clone();
                 match damage {

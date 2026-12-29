@@ -58,6 +58,30 @@ def inspect_sparse(chart, tip):
     chart.press("Escape")
 
 
+def check_scale(page):
+    """A much larger neighbour leaves the peak of the row readable; without one, or with a peak without edges, the scale is the whole plot."""
+    # a peak of `own` at 1 min in the zone 0.8 to 1.2, a neighbour of `other` at 2 min
+    drawn = page.evaluate("""() => {
+      const rt = Array.from({ length: 121 }, (_, i) => i / 40), hill = (at, high, t) => high * Math.exp(-(((t - at) / .06) ** 2));
+      const one = (own, other, edges = true) => {
+        const svg = QTOOLS.guided.figures.signal(600, 300, [{ name: "a", colour: "#000", rt, y: rt.map(t => hill(1, own, t) + hill(2, other, t)) }],
+          { apexRt: 1, lo: edges ? .8 : null, hi: edges ? 1.2 : null });
+        document.body.append(svg);
+        const points = [...svg.querySelector("polyline").points].map(p => p.y), g = svg.querySelector("polyline").parentElement, floor = points[0];
+        const id = (g.getAttribute("clip-path") || "").slice(5, -1), mark = svg.querySelector(".over");
+        const out = { peak: floor - points[40], tallest: floor - Math.min(...points), clip: id ? svg.querySelector("clipPath").id === id : false, mark: mark?.firstChild.data || "", label: svg.getAttribute("aria-label") };
+        svg.remove();
+        return out;
+      };
+      return { large: one(1e4, 1e6), again: one(1e4, 1e6), near: one(1e6, 2e6), alone: one(1e6, 1e4), open: one(1e4, 1e6, false) };
+    }""")
+    assert drawn["large"]["peak"] > 200 and drawn["large"]["clip"] and drawn["again"]["clip"], drawn
+    assert drawn["large"]["mark"] == "↑ 1.0E+06" and "larger signal at 2.00 min" in drawn["large"]["label"], drawn
+    for name in ("near", "alone", "open"):
+        assert not drawn[name]["clip"] and not drawn[name]["mark"] and drawn[name]["tallest"] < 260, (name, drawn)
+    assert drawn["alone"]["peak"] > 200 and drawn["open"]["peak"] < 5, drawn
+
+
 def check(browser, last_area, peak_time, sparse=False):
     page, dialog, errors = open_results(browser, last_area, sparse)
     row = dialog.locator("tbody tr[data-uid]").first
@@ -117,6 +141,7 @@ def check(browser, last_area, peak_time, sparse=False):
     expanded = dialog.locator(".flow-one .flow-inspect")
     expect(dialog.locator(".flow-one").get_by_role("heading", name="Area over time", exact=True)).to_be_visible()
     inspect(expanded)
+    check_scale(page)
     expanded.press("Escape")
     expect(mini).to_be_visible()
     assert not errors, errors

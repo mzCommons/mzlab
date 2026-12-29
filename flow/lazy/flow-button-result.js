@@ -313,9 +313,8 @@
         head.append(h);
       }
       const previews = about.previews?.begin(tp && about.sites?.parent && head);
-      const body = grid.createTBody();
       let limit = 0;
-      const more = button(I18N.t("flow.start.show.more"), page);
+      const body = grid.createTBody(), more = button(I18N.t("flow.start.show.more"), page);
       map?.clear();
       view.replaceChildren(grid, more);
       function page() {
@@ -339,6 +338,7 @@
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
           tr.append(...cols.map(c => c.cell(r)));
+          if (i === 0 && more.matches(":focus-visible")) show.focus();
         }
         limit += 100;
         more.hidden = limit >= rows.length;
