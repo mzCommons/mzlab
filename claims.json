@@ -12,6 +12,19 @@
     ],
     "seen": 1798562309
   },
+  "FEAT-HEADLESS-STEADY-TOP": {
+    "branch": "claude/project-thread-4n6kxv",
+    "created": 1798564459,
+    "expires": 1798593259,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-feat/src/post.rs",
+      "crates/mzlab-feat/src/post_tests.rs"
+    ],
+    "seen": 1798564459
+  },
   "FLOW-WAIT-MAP": {
     "branch": "claude/project-thread-c9v3td",
     "checkout": "426f2b41613041068870b479ee278eff",
