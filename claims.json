@@ -113,19 +113,5 @@
       "docs/schemi/flowdry-1.json"
     ],
     "seen": 1798572158
-  },
-  "MIXED-PATHS-9422": {
-    "branch": "codex/mixed-paths-9422",
-    "checkout": "6b6519471d414024b621d237591aea56",
-    "created": 1798571630,
-    "expires": 1798586030,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-lib/src/import.rs",
-      "crates/mzlab-lib/src/import/native.rs",
-      "crates/mzlab-lib/tests/import_paths.rs"
-    ],
-    "seen": 1798571630
   }
 }
