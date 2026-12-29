@@ -43,6 +43,9 @@ pub struct Config {
     // the saved key is unchanged: an existing `config.json` keeps its meaning (keys are a later family)
     #[serde(default, rename = "dati")]
     pub data: Option<String>,
+    /// the one folder an AI app may use through mzLab (`mcp_cmd.rs`)
+    #[serde(default)]
+    pub ai_root: Option<String>,
     /// the notice «make mzLab the default app?» (`opening.rs`): files opened from outside so far, and the answer that ends the notice
     #[serde(default)]
     pub aperture: u32,

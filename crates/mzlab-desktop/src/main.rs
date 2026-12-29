@@ -19,6 +19,7 @@ mod lib_zip_cmd;
 mod lights_cmd;
 #[cfg(target_os = "macos")]
 mod lights_mac;
+mod mcp_cmd;
 mod menu;
 mod open;
 mod pick;
@@ -436,7 +437,7 @@ fn main() {
             data_cmd::data_list,
             data_cmd::data_register,
             data_cmd::data_register_folder,
-            data_cmd::data_forget,
+            data_cmd::data_forget, mcp_cmd::mcp_apps, mcp_cmd::mcp_choose_dir, mcp_cmd::mcp_connect,
             lib_get_config,
             lib_choose_dir,
             lib_set_external,
