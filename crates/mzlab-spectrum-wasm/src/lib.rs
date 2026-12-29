@@ -14,6 +14,12 @@ pub fn iso_fit(request_json: &str) -> Result<String, JsValue> {
     mzlab_core::isofit::fit_text(request_json).map_err(|e| error_json(&e))
 }
 
+/// Synthetic centroids and optional profile for Replace. No observed arrays cross this bridge.
+#[wasm_bindgen]
+pub fn iso_simulate(request_json: &str) -> Result<String, JsValue> {
+    mzlab_core::isosim::simulate_text(request_json).map_err(|e| error_json(&e))
+}
+
 /// Every format as bytes (`mzlab_core::isofit_json::fit_bytes`): the `.xlsx` workbook of `"format":"xlsx"`, the text formats as UTF-8.
 #[wasm_bindgen]
 pub fn iso_fit_bytes(request_json: &str) -> Result<Vec<u8>, JsValue> {

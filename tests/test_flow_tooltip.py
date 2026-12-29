@@ -62,6 +62,8 @@ def test_labels_and_tips_are_short():
 REWORDED = {
     # the wider search from the fragments adds formulas the MS1 list lacks (FORMULA-BOTTOM-UP)
     "formula.ms2.by_feature": "Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order. With 5 peaks or more, formulas the MS1 list lacks (F, Cl, Br, I too) are added from the fragments",
+    # a blank control is read as the mean of the blanks, not as their largest (BLANK-REFERENCE)
+    "table.conditions.factor": "A condition passes with a mean area at least this many times the blank or the largest other control",
     # only the bond-wise fragmenter has this limit (INSILICO-TREE)
     "spectra.insilico.max_bonds": "A candidate is broken bond by bond up to this many bonds; the fragment tree cuts them all",
     "features.detect.centroid": "auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; "

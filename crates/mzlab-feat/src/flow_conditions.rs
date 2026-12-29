@@ -5,6 +5,7 @@
 use crate::flow_compare::{load, number, param, sample_rows, Loaded};
 use crate::flow_kinetic_class_cells::{columns, duplicate_names, level, mean_of, Col};
 use crate::import::strip_mzml;
+use crate::samples::Sample;
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::glob::glob;
@@ -22,7 +23,7 @@ const STATES: [&str; 6] = [
     "absent",
     "not_measured",
 ];
-const RULE: &str = "present = found (a detected peak, never a filled cell) in at least min_share of the files that measured the feature, at one time at least; treated_only = present, and its mean area is at least factor x the largest area in the controls of the condition, or no control shows the feature; in_control = present but under that ratio; control_not_measured = present, no control measured it; a condition without controls says present; the row is treated_only when one condition or more is";
+const RULE: &str = "present = found (a detected peak, never a filled cell) in at least min_share of the files that measured the feature, at one time at least; treated_only = present, and its mean area is at least factor x the level of the controls of the condition (blanks only: their mean, a blank without a peak counting as 0, the procedural blanks alone when there are any; else the largest area), or no control shows the feature; in_control = present but under that ratio; control_not_measured = present, no control measured it; a condition without controls says present; the row is treated_only when one condition or more is";
 
 struct Opts {
     quantity: String,
@@ -64,6 +65,8 @@ struct Cond {
     name: String,
     at: Vec<Vec<usize>>,
     controls: Vec<usize>,
+    /// Every control is a blank: the level is their mean, as in the blank filter, and the words say blank.
+    blank: bool,
 }
 
 const CONTROLS: [&str; 3] = ["t0", "blank", "dark"];
@@ -157,10 +160,12 @@ fn conditions(cols: &[Col], members: &[(String, Vec<usize>)], by_hand: bool) -> 
             });
         }
         if !at.is_empty() {
+            let blank = !controls.is_empty() && controls.iter().all(|&i| cols[i].role == "blank");
             out.push(Cond {
                 name: name.clone(),
                 at,
                 controls,
+                blank,
             });
         }
     }
@@ -190,7 +195,14 @@ fn cell(a: &[f64], d: &[f64], c: &Cond, o: &Opts) -> Cell {
             best = Some((here, mean, (k, n)));
         }
     }
-    let control = level(a, &c.controls);
+    let control = if c.blank {
+        // the peaks the detection found; a blank that measured the row and shows none counts as 0
+        let mine = c.controls.iter().filter(|&&i| a[i].is_finite());
+        let found: Vec<f64> = mine.map(|&i| if d[i] > 0.0 { d[i] } else { 0.0 }).collect();
+        (!found.is_empty()).then(|| found.iter().sum::<f64>() / found.len() as f64)
+    } else {
+        level(a, &c.controls)
+    };
     let Some((here, mean, found)) = best else {
         return Cell {
             state: 5,
@@ -239,6 +251,27 @@ fn choice(key: &str, value: Value, reason: &str) -> Value {
         .done()
 }
 
+/// The procedural blanks, when there are any, are the only blanks the samples are judged against.
+fn only_procedural_blanks(cols: &mut [Col], rows: &Option<Vec<Option<Sample>>>) {
+    let Some(rows) = rows else { return };
+    let proc = |r: &Option<Sample>| {
+        r.as_ref()
+            .is_some_and(|s| s.blank_kind.as_deref() == Some("procedure"))
+    };
+    if !cols
+        .iter()
+        .zip(rows)
+        .any(|(c, r)| c.role == "blank" && proc(r))
+    {
+        return;
+    }
+    for (c, r) in cols.iter_mut().zip(rows) {
+        if c.role == "blank" && !proc(r) {
+            c.role = "other".into();
+        }
+    }
+}
+
 /// The `conditions/1` text of `table` (named `name`) under `params`; `samples` is an optional `samples/1` document (roles, times and series of the files).
 pub fn conditions_text(
     params: &[(String, Value)],
@@ -271,6 +304,7 @@ pub fn conditions_text(
     for i in picked(&names, list("controls"))? {
         cols[i].role = "dark".into();
     }
+    only_procedural_blanks(&mut cols, &rows);
     let by_hand = !list("conditions").is_empty();
     let members = if by_hand {
         given(list("conditions"), &names)?
@@ -338,6 +372,7 @@ fn report(
             .put("name", text(&c.name))
             .put("treated", names_of(l, &c.at.concat()))
             .put("controls", names_of(l, &c.controls))
+            .b("blank", c.blank)
             .put(
                 "counts",
                 counts

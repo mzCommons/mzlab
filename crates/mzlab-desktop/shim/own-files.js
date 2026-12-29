@@ -1,4 +1,4 @@
-// Desktop app: files the page reads itself and that are no sample. A spectral library goes to the Libraries, a Thermo sequence (.sld) to the Sequence window, as on the site
+// Desktop app: files the page reads itself and that are no sample. A spectral library goes to the Libraries, a Thermo sequence (.sld) to the Order column of the sample table, as on the site
 // (drop-unico.js, drop-biblioteca.js). The app holds stubs of files on the disk, so the bytes are fetched here. Page only, loaded by desktop-shim.js (copied by prepare.py).
 
 /** the names worth a look; a file inside a dropped folder («folder/name») comes with its folder, as on the site */
@@ -22,7 +22,7 @@ export async function take(files, bytesOf, toFile) {
     else rest.push(toFile({ id: 0, name: f.name, size: 0, err: await r.text() }));      // moved or not readable: the page says so
   }
   // not awaited: the data files dropped with them open meanwhile
-  if (sequences.length) W.SEQUENCES.give(sequences, sequences.length === files.length);      // alone it opens, with runs it waits behind «Sequence»
+  if (sequences.length) W.SEQUENCES.give(sequences, sequences.length === files.length);      // kept for the Order column
   if (libs.length) W.DROPLIB.add(libs);
   return rest;
 }
