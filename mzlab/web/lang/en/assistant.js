@@ -2,7 +2,7 @@ I18N.add("en", {
   "llm.g": "Assistant",
   "llm.g.tip": "Advice on the Flow steps",
   "llm.on.label": "Assistant",
-  "llm.on.title": "Sets up Flow, runs it and reads the results with you. Off by default",
+  "llm.on.title": "Runs Flow with you and reads the results. Off by default",
   "llm.needkey": "To start, add your key under Advanced.",
   "llm.adv": "Advanced",
   "llm.p.anthropic": "Claude (Anthropic)",
