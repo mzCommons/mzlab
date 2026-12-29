@@ -3,9 +3,12 @@
 //! (little-endian `f64` arrays with the layout of `mzlab-wasm`, no JSON) except errors and file summaries.
 
 pub mod assoc;
+pub mod assoc_linux;
 #[cfg(target_os = "macos")]
 mod assoc_mac;
 pub mod assoc_os;
+#[cfg(windows)]
+mod assoc_win;
 pub mod awake;
 pub mod busy;
 pub mod cli_mode;
