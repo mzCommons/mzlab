@@ -41,6 +41,7 @@
   },
   "DRAW-POLYMER-ENDS": {
     "branch": "claude/draw-open-ends-179850460713425",
+    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
     "created": 1798505847,
     "expires": 1798513047,
     "lease": 7200,
