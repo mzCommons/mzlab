@@ -30,8 +30,7 @@ def check_files(pg, modal, none, trigger):
     expect(none).to_be_hidden()
     expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
     expect(files).to_have_text("All 2 open files")
-    expect(boxes.first).to_be_hidden()
-    files.click()
+    expect(boxes.first).to_be_visible()
     kind = modal.get_by_label("Full scan, high resolution, positive")
     boxes.first.uncheck()
     expect(files).to_have_text("1 of 2 open files")

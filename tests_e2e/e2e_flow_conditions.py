@@ -50,14 +50,14 @@ try:
         read = lambda page, name: page.evaluate("n => FLOW.batch.read('g1/run/' + n).then(t => typeof t === 'string' ? t : new TextDecoder().decode(t))", name)
         go = lambda review: review.get_by_role("button", name="Start", exact=True)
         def timed():
-            pg, review = visit([DEMO / "FullScan-0min.mzML", DEMO / "FullScan-10min.mzML"]); review.locator(".flow-files > summary").click()
+            pg, review = visit([DEMO / "FullScan-0min.mzML", DEMO / "FullScan-10min.mzML"])
             expect(review.locator(".flow-condition:visible")).to_have_count(0); expect(review.locator(".flow-proposal")).to_be_empty(); pg.close()
         step("a series with times has no conditions to set", timed)
         pg, review = visit([tmp / "in" / n for n in STUDY])
         name = lambda f: review.get_by_label("Condition of " + f)
         said = review.locator(".flow-proposal"); confirm = said.get_by_role("button", name="Confirm")
         def proposed():
-            review.locator(".flow-files > summary").click(); expect(said).to_contain_text("2 conditions, proposed from the file names")
+            expect(said).to_contain_text("2 conditions, proposed from the file names")
             expect(name("XA_acid_2.mzML")).to_have_value("acid"); expect(name("XA_base_1.mzML")).to_have_value("base"); expect(name("XA_dark_1.mzML")).to_be_hidden()
             said.locator("summary").click(); expect(said).to_contain_text("acid: XA_acid_1.mzML, XA_acid_2.mzML. Control: XA_dark_1.mzML")
             if SHOTS: pg.screenshot(path=f"{SHOTS}/settings.png")
