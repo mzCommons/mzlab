@@ -1,1 +1,15 @@
-{}
+{
+  "FLOW-CADS-SIZE-B": {
+    "branch": "codex/flow-cads-report-9067",
+    "created": 1798571033,
+    "expires": 1798585433,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/samples/names.rs",
+      "crates/mzlab-core/src/samples/phase_fields_tests.rs",
+      "crates/mzlab-feat/src/row_evidence.rs"
+    ],
+    "seen": 1798571033
+  }
+}
