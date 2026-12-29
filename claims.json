@@ -1,4 +1,18 @@
 {
+  "AG-FEAT-MEM": {
+    "branch": "ag/feat-mem",
+    "created": 1798575404,
+    "expires": 1798589804,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/centwave.rs",
+      "crates/mzlab-feat/src/channels.rs",
+      "crates/mzlab-feat/src/trace.rs",
+      "crates/mzlab-feat/src/trace/topsnap.rs"
+    ],
+    "seen": 1798575404
+  },
   "FLOW-MATCH-FEW-PEAKS": {
     "branch": "claude/match-few-peaks-positive",
     "checkout": "feec7e0998024b9c891791f1628823b1",
