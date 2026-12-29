@@ -15,6 +15,7 @@
   },
   "DRAW-POLYMER-ENDS": {
     "branch": "claude/draw-steps-arrow-1798512133",
+    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
     "created": 1798512714,
     "expires": 1798519914,
     "lease": 7200,
