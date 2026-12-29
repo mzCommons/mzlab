@@ -10,7 +10,7 @@ it yet.
 ## What you need
 
 1. The feature table of another program with its lipid names. mzMine writes
-   the names in the annotations CSV.
+   them in the annotations CSV and in the full feature table.
 2. A CSV with your internal standards, one line for each standard.
 
 | Column | Needed | Meaning |
