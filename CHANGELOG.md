@@ -25,6 +25,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 - **Reopen last session in the app** is under the example files and lists the names of the files. Over 12 files it shows the first ten, and "Show all" shows the others.
 
+### Changed
+- **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
+
 ### Fixed
 - **Ion ratios in "Calibration"**: the quantifier lost its check when a second qualifier had no peak in that sample, or when two isomers share the precursor, and in rare cases it could show the check of the other isomer. A clean blank no longer gives the message that samples have no peak or are out of range (#8890).
 - **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).
