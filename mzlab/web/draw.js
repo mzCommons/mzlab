@@ -14,7 +14,7 @@ import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNa
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
-import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, pieceOf, unitLabel, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { wholeArrows } from "./disegno-steps-arrow.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, pieceOf, unitLabel, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
 const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true }; const descriptorsOf = async (/** @type {any} */ m) => JSON.parse(await askRust(JSON.stringify({ molfile: m.toMolfile() }), "descriptors"));   // logP, TPSA and donors/acceptors of a piece come from the engine (`descriptors/1`), the same numbers as the molecule panel; the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
@@ -508,8 +508,8 @@ function drawing() {
     return { cx: (x0 + x1) / 2, y: y1, x0, x1, y0, y1 };
   });
   const arrows = /** @type {{ x: number, y: number, pair: number[] }[]} */ ([]);   // each arrow joins the nearest structure before it and after it, on its line
-  st.rxnArrows.forEach((/** @type {DrawKet} */ ar) => {
-    const [p0, p1] = ar.pos, left = Math.min(p0.x, p1.x), right = Math.max(p0.x, p1.x), ym = (p0.y + p1.y) / 2, ix = box.map((_, i) => i);
+  wholeArrows([...st.rxnArrows.values()]).forEach(({ pos: [p0, p1] }) => {
+    const left = Math.min(p0.x, p1.x), right = Math.max(p0.x, p1.x), ym = (p0.y + p1.y) / 2, ix = box.map((_, i) => i);
     const near = (/** @type {number} */ i) => ym >= box[i].y0 - 1.5 && ym <= box[i].y1 + 1.5;
     const before = ix.filter(i => near(i) && box[i].cx < left).sort((a, b) => box[b].x1 - box[a].x1)[0], after = ix.filter(i => near(i) && box[i].cx > right).sort((a, b) => box[a].x0 - box[b].x0)[0];
     if (before !== undefined && after !== undefined) arrows.push({ x: (p0.x + p1.x) / 2, y: ym, pair: [before, after] });

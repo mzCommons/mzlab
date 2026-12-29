@@ -3,6 +3,7 @@ I18N.add("en", {
   "draw.scheme.group": "+ Group…",
   "draw.scheme.arrows": "Arrows",
   "draw.scheme.forward": "Forward arrow",
+  "draw.scheme.steps": "Several steps arrow",
   "draw.scheme.resonance": "Resonance arrow",
   "draw.scheme.equilibrium": "Equilibrium arrow",
   "draw.scheme.bold": "Bold line",
