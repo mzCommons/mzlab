@@ -30,7 +30,12 @@ impl Database {
         self.written(hit.peptide, hit.decoy, &hit.spots)
     }
 
-    pub(super) fn written(&self, peptide: usize, decoy: bool, spots: &[Spot]) -> String {
+    pub(in crate::pepsearch) fn written(
+        &self,
+        peptide: usize,
+        decoy: bool,
+        spots: &[Spot],
+    ) -> String {
         let e = &self.entries[peptide];
         let sequence = self.sequence(peptide, decoy);
         let own = self.sequence_of(e);
