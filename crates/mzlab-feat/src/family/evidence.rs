@@ -412,6 +412,13 @@ pub fn edge_evidence(t: &Tables, r: &Rules, p: &Pair) -> Edge {
     {
         kind = EdgeKind::Undetermined;
     }
+    // A formate adduct loses formic acid in its MS2 and shows [M-H]-: that fragment alone does not say which ion derives from which (#9518).
+    if kind == EdgeKind::Isf
+        && !adduct_rels.is_empty()
+        && loss_rels.iter().all(|x| Tables::is_formate(&x.name))
+    {
+        kind = EdgeKind::Undetermined;
+    }
     Edge {
         kind,
         readings,
