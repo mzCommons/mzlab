@@ -52,7 +52,7 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 ## Groups behind the losses (`"loss_groups"`, #8986)
 - `"loss_groups": true` adds `loss_groups` (`gas-loss-set/1`, `basis` `assumed_formula`). It reads the peaks of the product MS2 as if the product has the formula of `product`: each peak below the product ion becomes an arc with the cited rules of `fragrules/1` for its loss and the groups they need, and for each group the other arcs of the same spectrum that need it (`spectrum_groups` of `chem/loss_report/spectrum.rs`, over the one-level graph of `graph_from_peaks`).
   It never uses the structure of the parent. Without the key the output is the same bytes. Unit resolution and no MS2 give `skipped`.
-- A hypothesis, never proof: no weight and no score, and the groups never raise or lower a structure. Water, ammonia and CO2 never name a group alone (`weak_only`). The compound page shows it in a closed part (`flow-button-losses.js`): the user picks one of the formulas of the row and reads «if the formula is X». The ions of the card do not list groups.
+- A hypothesis, never proof: no weight and no score, and the groups never raise or lower a structure. Water, ammonia and CO2 never name a group alone (`weak_only`). The compound page shows it in a closed part (`product-losses.js`): the user picks one of the formulas of the row and reads «if the formula is X». The ions of the card do not list groups.
 - The same engine, `basis` of `loss_report/groups.rs`, writes the `support` of `msn graph --loss-groups` and the Flow step parameter `loss_groups`. Reference of the numbers: `msn-interpret.md`.
 
 ## Limits

@@ -90,9 +90,12 @@ fn support(o: &mut Out, g: &Graph, groups: &[GroupBasis]) {
         o.raw(r#","ions":["#);
         for (k, (n, rs)) in b.ions.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" });
-            let mut ids: Vec<&str> = rs.iter().map(|r| r.id.as_str()).collect();
-            ids.sort_unstable();
-            ids.dedup();
+            let ids: Vec<&str> = rs
+                .iter()
+                .map(|r| r.id.as_str())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
             o.raw(r#"{"to":"#)
                 .str(&format!("n{n}"))
                 .raw(r#","mz":"#)

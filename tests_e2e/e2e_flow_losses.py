@@ -1,5 +1,5 @@
 """The groups behind the losses, in the page of a product: closed, a formula to pick, «if the formula is X», water alone never names a group, and nothing is read before a pick. The engine is a stand-in with invented answers."""
-# covers: flow/lazy/flow-button-losses.js, mzlab/web/lang/en/flow-losses.js
+# covers: flow/lazy/product-losses.js, mzlab/web/lang/en/flow-losses.js
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     page.set_content('<div id="flow-review"><article class="flow-one"></article></div>')
     page.evaluate(SETUP)
     page.add_script_tag(path=WEB / "lang/en/flow-losses.js")
-    page.add_script_tag(path=LAZY / "flow-button-losses.js")
+    page.add_script_tag(path=LAZY / "product-losses.js")
     assert page.evaluate("mount([])") is False
     assert page.evaluate("mount(['C3H6O3', 'C3H4O3', 'C0'])") is True
     block = page.locator("details.tp-losses")

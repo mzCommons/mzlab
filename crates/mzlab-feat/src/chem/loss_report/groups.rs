@@ -187,7 +187,10 @@ impl Ctx<'_> {
         let spectrum = self.spectrum(m)?;
         let mut others: Vec<(usize, &str)> = Vec::new();
         for (oi, other) in self.g.edges.iter().enumerate() {
-            let same_scan = other.misure.iter().any(|x| x.level == 2 && x.tree == m.tree);
+            let same_scan = other
+                .misure
+                .iter()
+                .any(|x| x.level == 2 && x.tree == m.tree);
             let Some(product) = resolved(self.g, other.to) else {
                 continue;
             };
@@ -225,9 +228,12 @@ impl Ctx<'_> {
             out.raw(r#","ions":["#);
             for (k, (node, rs)) in b.ions.iter().enumerate() {
                 out.raw(if k > 0 { "," } else { "" });
-                let mut ids: Vec<&str> = rs.iter().map(|r| r.id.as_str()).collect();
-                ids.sort_unstable();
-                ids.dedup();
+                let ids: Vec<&str> = rs
+                    .iter()
+                    .map(|r| r.id.as_str())
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .into_iter()
+                    .collect();
                 out.raw(r#"{"to":"#)
                     .str(&format!("n{node}"))
                     .raw(r#","loss":"#)

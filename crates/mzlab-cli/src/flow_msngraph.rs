@@ -164,7 +164,7 @@ fn params() -> Vec<Param> {
                 .doc("Window of the loss match by mass, ppm of the precursor m/z"),
             Param::boolean("loss_groups", "Show the groups behind each loss")
                 .label("Groups behind losses")
-                .tip("Add, for each loss measured from the root, the functional groups that cited rules link to it and the other ions that point to them.")
+                .tip("Add the functional groups that cited rules link to each loss, and the other ions that point to them.")
                 .default_bool(false)
                 .doc("Adds the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose, and the other ions of the scan that point to each group; needs an adduct in `formula` or `adduct`"),
             Param::boolean("rules", "Apply the fragmentation rules")
