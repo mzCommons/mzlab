@@ -42,19 +42,6 @@
     ],
     "seen": 1798579367
   },
-  "DATA-REJECTED-LOAD": {
-    "branch": "codex/rejected-load-9623",
-    "checkout": "0ec1fb4bd4da41ae878c17347942f356",
-    "created": 1798579515,
-    "expires": 1798593915,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_damaged_auto.py"
-    ],
-    "seen": 1798579515
-  },
   "DRAW-FOCUS-TABLE": {
     "branch": "codex/drawing-focus-9622",
     "checkout": "9524878fd32a4faa9d7ff51969386880",
