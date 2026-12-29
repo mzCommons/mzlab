@@ -48,6 +48,7 @@
   },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/parent-endpoint-9068",
+    "checkout": "0df2b6d1a6cb46ea83481425a555e9de",
     "created": 1798545797,
     "expires": 1798560197,
     "lease": 14400,
