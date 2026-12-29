@@ -147,5 +147,18 @@
       "tests_e2e/e2e_annulla.py"
     ],
     "seen": 1798509098
+  },
+  "UI-GROUP-MENU-9088": {
+    "branch": "codex/group-menu-9088",
+    "created": 1798510129,
+    "expires": 1798524529,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/app-landing.css",
+      "mzlab/web/groups-for.js",
+      "tests_e2e/e2e_groups_for.py"
+    ],
+    "seen": 1798510129
   }
 }
