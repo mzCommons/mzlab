@@ -84,3 +84,21 @@ fn invalid_or_ambiguous_keys_cannot_fall_back_to_position() {
     let partial = parse(br#"{"files":2,"inputs":[{"name":"alpha"}]}"#).unwrap();
     assert!(ordered(&samples(A, B), &partial).is_err());
 }
+
+#[test]
+fn zero_placeholders_use_unique_names_only() {
+    for zero in ["00", &"0".repeat(64)] {
+        let doc = samples(zero, zero);
+        assert_eq!(ordered(&doc, &meta(A, "")).unwrap(), doc);
+        assert!(ordered(&doc.replace("beta", "alpha"), &meta(A, "")).is_err());
+    }
+}
+
+#[test]
+fn repeated_sources_accept_only_the_unchanged_proposal() {
+    let table = meta(B, "");
+    let inputs = mzlab_feat::store::origin_from_meta(&table).inputs;
+    let doc = mzlab_feat::samples::propose_json(&inputs);
+    assert_eq!(ordered(&doc, &table).unwrap(), doc);
+    assert!(ordered(&doc.replace("alpha", "renamed"), &table).is_err());
+}

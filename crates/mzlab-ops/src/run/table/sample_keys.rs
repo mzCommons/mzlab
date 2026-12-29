@@ -8,10 +8,19 @@ fn field<'a>(row: &'a Value, key: &str) -> &'a str {
     row.get(key).and_then(Value::str).unwrap_or("")
 }
 
+// Legacy producers use zero-filled placeholders, including a short "00".
+fn digest(value: &str) -> &str {
+    if value.bytes().all(|b| b == b'0') {
+        ""
+    } else {
+        value
+    }
+}
+
 fn target(rows: &[Value], input: &Value) -> Result<usize> {
     let name = base(field(input, "name"));
     let bad = || Error::new("error.badSamples").with("file", name);
-    let hashes = [field(input, "original"), field(input, "sha256")];
+    let hashes = [field(input, "original"), field(input, "sha256")].map(digest);
     let mut hits = rows.iter().enumerate().filter(|(_, r)| {
         hashes
             .iter()
@@ -37,7 +46,8 @@ fn target(rows: &[Value], input: &Value) -> Result<usize> {
             });
             if let Some((index, row)) = named.next() {
                 if named.next().is_some()
-                    || (!field(row, "sha256").is_empty() && hashes.iter().any(|h| !h.is_empty()))
+                    || (!digest(field(row, "sha256")).is_empty()
+                        && hashes.iter().any(|h| !h.is_empty()))
                 {
                     return Err(bad());
                 }
@@ -79,7 +89,18 @@ pub(crate) fn ordered(text: &str, meta: &Value) -> Result<String> {
     let mut taken = vec![false; rows.len()];
     let mut order = Vec::with_capacity(rows.len());
     for input in inputs {
-        let i = target(rows, input)?;
+        let i = match target(rows, input) {
+            Ok(i) => i,
+            Err(error) => {
+                // Identical source bytes can legitimately recur in a generated sheet.
+                // Only the exact proposal carries no user metadata to misassign.
+                let origin = mzlab_feat::store::origin_from_meta(meta);
+                if text == mzlab_feat::samples::propose_json(&origin.inputs) {
+                    return Ok(text.to_owned());
+                }
+                return Err(error);
+            }
+        };
         if std::mem::replace(&mut taken[i], true) {
             return Err(bad().with("file", field(input, "name")));
         }
