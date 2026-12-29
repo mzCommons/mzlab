@@ -58,7 +58,7 @@ See also: `file index`, [`raw info`](#raw-info).
 
 ## `raw masscal`
 
-Lock mass m/z error.
+Lock mass error.
 
 ```
 mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]

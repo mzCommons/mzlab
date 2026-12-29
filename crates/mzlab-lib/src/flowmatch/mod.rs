@@ -4,6 +4,7 @@
 
 mod analogue;
 mod evidence;
+pub mod few;
 mod filter;
 pub mod installed;
 mod ion;
@@ -267,12 +268,8 @@ fn exact(
                 }),
             ),
         };
-        // the gates of the entropy algorithm; the other two rank everything inside the precursor window
-        if alg == "spectral_entropy" && (score < min_score || (shared as f64) < min_shared) {
-            continue;
-        }
-        let matched = matched.or_else(|| peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs)));
-        out.push(Cand {
+        let explained_share = ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i));
+        let mut cand = Cand {
             lib: sh.lib,
             libs: sh.libs,
             index: h.index,
@@ -285,14 +282,21 @@ fn exact(
                 .iter()
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
-            explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
+            explained_share,
             entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
             measured: query::measured(alg, q, &h, frag),
             matched,
             terms: t,
             rival: None,
             query: 0,
-        });
+        };
+        // the gates of the entropy algorithm; the other two rank everything inside the precursor window
+        if alg == "spectral_entropy" && !few::passes(set, q.pol, (min_score, min_shared), &cand)? {
+            continue;
+        }
+        let from_pairs = || peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs));
+        cand.matched = cand.matched.or_else(from_pairs);
+        out.push(cand);
     }
     Ok(out)
 }

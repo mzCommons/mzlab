@@ -503,3 +503,6 @@ fn a_damaged_second_output_invalidates_the_entry_until_rebuilt() {
     run(true);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[path = "flow_cache_invalid_tests.rs"]
+mod invalid;

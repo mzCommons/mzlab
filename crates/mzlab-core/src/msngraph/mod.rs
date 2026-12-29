@@ -15,6 +15,7 @@ mod layout;
 mod layout_radial;
 mod lib_export;
 mod library;
+mod loss_groups;
 mod merge;
 mod read;
 mod root;
@@ -32,7 +33,7 @@ pub use breaks::{
     breaks_json, with_breaks, Breaks, EdgeBreak, Hypothesis, NodeBreak, SpectrumBreak,
 };
 pub use export::{esporta, from_export_request, Format};
-pub use formulas::{ion_is_valid, with_adduct};
+pub use formulas::{ion_is_valid, named_adduct, with_adduct};
 pub use from_peaks::graph_from_peaks;
 pub use interpret::{
     interpreta, interpretation_json, known_losses, with_interpretation, EdgeInterp, EdgeLoss,
@@ -41,6 +42,7 @@ pub use interpret::{
 pub use json::json;
 pub use lib_export::{export_text, Format as LibFormato};
 pub use library::aggiungi;
+pub use loss_groups::with_loss_groups;
 pub use read::{read, ReadDone};
 pub use root::{root_candidates, RootCandidate};
 pub use route::{from_request, graph_json, graph_json_with_tree};
@@ -118,6 +120,8 @@ pub struct Options {
     /// Bytes the spectra of one consensus may hold while they are read (`read`); over it the graph ends in `error.memoryBudget` (phase `msnGraph`),
     /// never in a trap. `usize::MAX`: no limit. Not in the JSON: the same graph whatever the budget it fits in.
     pub budget: usize,
+    /// Keep the acquisition tree, the scan table and the index identity in `Graph::kept`, for the opt-in key `loss_groups`. Not in the JSON.
+    pub retain_source: bool,
 }
 
 impl Default for Options {
@@ -140,6 +144,7 @@ impl Default for Options {
             regole: None,
             attese: vec![],
             budget: usize::MAX,
+            retain_source: false,
         }
     }
 }
@@ -319,6 +324,42 @@ pub struct Graph {
     /// Formulas for the root when the options gave none.
     pub candidati_radice: Vec<RootCandidate>,
     pub spettri: Vec<SpettroG>,
+    /// What the opt-in key `loss_groups` checks the arcs against; `None` unless `Options::retain_source` asked for it.
+    pub kept: Option<Box<Kept>>,
+}
+
+/// The acquisition behind a graph: its tree, the scan table the tree indexes and the SHA-256 of the `.mzidx` they came from.
+#[derive(Debug, Clone)]
+pub struct Kept {
+    pub tree: Tree,
+    /// One entry per scan of the table, in its order.
+    pub scans: Vec<ScanFacts>,
+    pub sha256_idx: String,
+}
+
+/// The three facts of a scan the checks of a loss path need (the table itself is not kept: a row holds text and paths).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScanFacts {
+    pub level: u8,
+    pub polarity: i8,
+    pub charge: Option<i64>,
+}
+
+impl From<&crate::idxread::Scan> for ScanFacts {
+    fn from(s: &crate::idxread::Scan) -> Self {
+        ScanFacts {
+            level: s.level,
+            polarity: s.polarity,
+            charge: s.charge,
+        }
+    }
+}
+
+/// Two kept sources are the same when they are the same index and the same tree.
+impl PartialEq for Kept {
+    fn eq(&self, other: &Self) -> bool {
+        self.sha256_idx == other.sha256_idx && self.tree == other.tree
+    }
 }
 
 /// Losses a chemist expects in ESI CID/HCD, even-electron first; matched by mass only.

@@ -7,7 +7,7 @@
 export const CORRENTI = { idx: 5, feat: 3 };
 
 /** the highest versions that the readers of this page understand; a file above them was written by a newer program and is left as it is */
-export const MASSIMI = { idx: 6, feat: 3 };
+export const MASSIMI = { idx: 7, feat: 3 };
 
 const MAX_META = 16 << 20;
 /** @typedef {{ versione_formato: number | null, crate: string | null, sorgente_sha256: string | null }} Info */

@@ -1,6 +1,8 @@
 //! The structure side of the rules of `fragrules/1`: each group and site on a small synthetic molecule, the products of the rules that compute one,
 //! and the counterexamples where a rule must stay silent. Synthetic structures only.
 
+mod common;
+use common::gas_path_fixture;
 use mzlab_core::msngraph::{tabella_regole, Expectation};
 use mzlab_feat::chem::graph::Mol;
 use mzlab_feat::chem::rules::{attese, unknown_names};
@@ -285,43 +287,6 @@ fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
     }
 }
 
-fn gas_path_fixture(
-    a: &str,
-    b: &str,
-    c: &str,
-) -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) {
-    use mzlab_core::elements::{mass, parse_formula, ELECTRON};
-    use mzlab_core::msngraph::{build, Input, Options, Spettro};
-    use mzlab_core::msntree_build::{tree_of, Grouping};
-    let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
-    let path = [
-        (ion(a), "HCD".to_owned(), 25.0),
-        (ion(b), "CID".to_owned(), 30.0),
-    ];
-    let tree = tree_of(
-        [(1, None), (2, Some(&path[..1])), (3, Some(&path[..]))],
-        &Grouping::default(),
-    );
-    let peak = |f| Spettro {
-        mz: vec![ion(f)],
-        rel: vec![100.0],
-    };
-    let graph = build(
-        &Input {
-            tree: &tree,
-            ms1: Some(&peak(a)),
-            spettri: &[peak(b), peak(c)],
-            widths: &[],
-            polarita: 1,
-        },
-        &Options {
-            formula: Some("C3H7NO+H".into()),
-            ..Options::default()
-        },
-    );
-    (graph, tree)
-}
-
 fn has_linked_evidence(text: &str) -> bool {
     use mzlab_core::json::parse;
     let doc = parse(text.as_bytes()).unwrap();
@@ -418,9 +383,8 @@ fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
 
 #[test]
 fn gas_path_checks_the_source_and_each_contributing_scan() {
-    use mzlab_core::idxread::Scan;
     use mzlab_core::json::parse;
-    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_core::msngraph::{Activation, DirectFragment, ScanFacts as Scan};
     use mzlab_feat::chem::loss_report::{source_report, Acquired, Source};
     let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
     let (graph, tree) = gas_path_fixture(a, b, c);
@@ -428,7 +392,7 @@ fn gas_path_checks_the_source_and_each_contributing_scan() {
     let scan = |level| Scan {
         level,
         polarity: 1,
-        ..Scan::default()
+        charge: None,
     };
     let mut scans = [scan(1), scan(2), scan(3)];
     let run = |rows: &[Scan], actual: &str, assigned: &str| {

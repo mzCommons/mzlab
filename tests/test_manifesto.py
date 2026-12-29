@@ -33,9 +33,9 @@ def test_the_current_versions_follow_the_rust_constants():
     assert now == {"feat": feat, "idx": 5} and most == {"feat": feat, "idx": idx}
 
 
-def test_an_index_with_shared_peaks_is_neither_old_nor_newer():
-    got = run("""await out(async () => [5, 6, 7].map(v => [vecchio("idx", { versione_formato: v }), nuovo("idx", { versione_formato: v })]));""")
-    assert got == [[False, False], [False, False], [False, True]]
+def test_an_index_with_shared_or_narrowed_peaks_is_neither_old_nor_newer():
+    got = run("""await out(async () => [5, 6, 7, 8].map(v => [vecchio("idx", { versione_formato: v }), nuovo("idx", { versione_formato: v })]));""")
+    assert got == [[False, False], [False, False], [False, False], [False, True]]
 
 
 def test_the_information_is_read_from_the_meta_of_the_file():

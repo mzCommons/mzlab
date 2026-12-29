@@ -222,7 +222,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn tree`
 
-Precursor acquisition tree.
+Precursor tree.
 
 ```
 mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--out PATH]
