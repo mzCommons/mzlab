@@ -37,6 +37,7 @@
     "flow-cal",
     "flow-card",
     "flow-compound",
+    "flow-conditions",
     "flow-course",
     "flow-dig",
     "flow-export",

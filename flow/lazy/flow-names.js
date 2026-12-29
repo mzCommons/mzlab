@@ -77,6 +77,7 @@
     "table.compare": ["Compare with the reference", "process", "Puts each signal against the reference and the blank to flag candidate transformation products."],
     "table.kinetic_class": ["Kinetic class", "process", "Gives each signal a class from its time course (bell, rising, decreasing, background) and keeps every row."],
     "table.trend": ["Trend and priority", "process", "Ranks each signal by how clearly it rises or falls over time, how intense it is and how confident its identity is."],
+    "table.conditions": ["Present in conditions", "process", "Says in which conditions each signal is present and whether their controls show it too. It needs no times."],
     "tp.dig_lr": ["Dig unit-resolution series", "search", "Scores the possible products of a parent in a series at unit resolution."],
     "table.plausible": ["Check the values", "process", "Runs seven sanity checks on the numbers of the table and reports what looks wrong."],
     "export.inclusion": ["Save inclusion list", "output", "Writes the m/z and time windows of the expected products as a CSV for the next acquisition."],

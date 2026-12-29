@@ -121,8 +121,9 @@
   }
 
   /** One inspector across the table and the expanded graph, inside the active dialog.
-   * @param {SVGElement} svg @param {any[]} points @param {string} unit @param {(p:any)=>number} fraction @param {boolean} [parent] */
-  function inspect(svg, points, unit, fraction, parent = false) {
+   * @param {SVGElement} svg @param {any[]} points @param {string} unit @param {(p:any)=>number} fraction @param {boolean} [parent]
+   * @param {(p: any, unit: string, parent: boolean) => string} [say] the words of a point */
+  function inspect(svg, points, unit, fraction, parent = false, say = detail) {
     const tip = document.createElement("div");
     tip.className = "flow-point";
     tip.id = "flow-point-detail";
@@ -150,7 +151,7 @@
       index = n;
       const p = points[n], box = svg.getBoundingClientRect();
       svg.querySelectorAll("circle")[n]?.classList.add("flow-current");
-      tip.textContent = detail(p, unit, parent);
+      tip.textContent = say(p, unit, parent);
       tip.scrollTop = 0;
       // Bounding boxes include CSS zoom. Percentages keep the offset in viewport coordinates.
       const { width, height } = tip.getBoundingClientRect();

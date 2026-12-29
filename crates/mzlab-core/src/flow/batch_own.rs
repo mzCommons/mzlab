@@ -34,6 +34,7 @@ fn only(plan: &mut Plan, files: &[String]) {
         }
         s.ins.retain(|(_, refs)| !refs.is_empty());
     }
+    super::auto_conditions::without(plan, &gone);
 }
 
 impl Own {

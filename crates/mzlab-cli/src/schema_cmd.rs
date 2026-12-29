@@ -41,6 +41,7 @@ embed!(
     "commands-find-1.json",
     "convert-1.json",
     "compact-steps-1.json",
+    "conditions-1.json",
     "context-1.json",
     "cut-1.json",
     "dad-delay-1.json",

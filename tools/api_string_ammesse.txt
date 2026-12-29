@@ -5,6 +5,8 @@ mzlab-feat-wasm/run_tab.rs::flow_export_annot
 mzlab-feat-wasm/run_tab.rs::flow_fbmn
 mzlab-feat-wasm/run_tab.rs::flow_semi
 mzlab-feat-wasm/run_tab.rs::flow_series_csv
+# the sheet of conditions/1: one line for each row and condition, smaller than the JSON it is written from, which the page already holds
+mzlab-feat-wasm/run_conditions.rs::flow_conditions_csv
 # the inclusion list of one Dig: one row per precursor, capped by its length argument (a few thousand rows)
 # the targets CSV of one quant run: one row per target compound (hundreds of rows)
 mzlab-feat-wasm/run_quant.rs::csv

@@ -92,6 +92,8 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-file>label{flex:1 1 16rem;min-width:0}
 #flow-review .flow-file select,#flow-review .flow-file input[type=text]{min-height:28px}
 #flow-review .flow-file input[type=text]{width:4rem;text-align:end}
+#flow-review .flow-file .flow-condition{width:9rem;text-align:start}
+#flow-review .flow-file .flow-proposed{font-style:italic}
 #flow-review .flow-need{border-inline-start:4px solid var(--warn);padding:.25rem .75rem;margin-block:.75rem}
 #flow-review .flow-need label{display:inline-flex;align-items:center;gap:8px;margin-inline-end:8px}
 @media(pointer:coarse){#flow-review .flow-files :is(label,summary,select,input[type=text]){min-height:44px}}

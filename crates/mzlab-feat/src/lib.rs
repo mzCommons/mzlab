@@ -70,6 +70,7 @@ pub mod flow_formula_ms2;
 #[cfg(feature = "flow_formula")]
 pub mod flow_insilico;
 pub mod flow_kinetic_class;
+pub mod flow_conditions;
 pub mod flow_trend;
 mod flow_kinetic_class_cells;
 pub mod flow_kinetic_cols;
