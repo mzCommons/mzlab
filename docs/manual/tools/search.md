@@ -1,6 +1,8 @@
 # Search and the command list
 
-"Search" in the toolbar, or Ctrl/⌘+K, opens one box for everything:
+In **Data**, choose **Search** or press **Ctrl+K** (**⌘+K** on Mac). In a narrow window the toolbar can wrap onto a second row. The shortcut works even when the tool you want is out of sight.
+
+You can search for:
 
 - a number: an m/z is matched against adducts, neutral losses and [known contaminants](contaminants.md), each candidate with its error;
 - `xic` before the number (`xic 317.1642`): the ion chromatogram of that m/z;
@@ -9,9 +11,13 @@
 - a compound name of three letters or more, with or without an adduct (`caffeine M+Na`): the ion, its chromatogram and its rows in the table, from the compound catalogue and the contaminant lists;
 - a command or a tool: every tool that is not in the toolbar is listed here by name and by keyword, for example "Isotope simulation", "List of the scans" and "Close all panels". A command shows only when it can act: "Reset layout" needs two panels side by side.
 
-![The search box with the list of tools](../img/search.png)
+Use the up and down arrows to select a result. Press **Enter** to open it or **Esc** to dismiss the list. Mass matches show the error and tolerance.
 
-Arrows move through the list, Enter runs the selected entry, Esc closes the box. Each result shows its mass error and the tolerance used.
+## Try a command without opening a file
+
+Type `peptide` and choose **Peptide** to [calculate masses and fragments from a sequence](peptide.md). For a list of transitions across SRM or PRM runs, open the runs and choose [**Peptide panel**](peptide-panel.md) instead.
+
+![Search results for peptide with Peptide selected above Peptide panel](../img/search.png)
 
 ## Commands by name
 

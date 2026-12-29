@@ -36,6 +36,7 @@ CASES = {
     "quant targets": "--targets targets.csv msn.mzML",
     "quant peptides": f"--targets {ROOT}/tests/data/peptide_panel/list.csv {ROOT}/tests/data/peptide_panel/sample.mzML",
     "search peptides": f"{ROOT}/tests/data/pepsearch/run.mzML --fasta {ROOT}/tests/data/pepsearch/proteins.fasta",
+    "quant proteins": f"{ROOT}/tests/data/pepsearch/run.mzML --fasta {ROOT}/tests/data/pepsearch/proteins.fasta",
     "table pfas": "tablediff/a.mzfeat",
     "table row": "tablediff/a.mzfeat --id 1",
     "table slots": "tablediff/a.mzfeat --id 1",
