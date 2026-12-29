@@ -143,24 +143,6 @@
     ],
     "seen": 1798557365
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/mzml-cache-cap",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798557772,
-    "expires": 1798561372,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/src/conv_queue.rs",
-      "crates/mzlab-desktop/src/conv_space.rs",
-      "crates/mzlab-desktop/src/conv_stop.rs",
-      "crates/mzlab-desktop/src/conv_stop_tests.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs"
-    ],
-    "seen": 1798557772
-  },
   "SLD-RUN-ORDER": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
