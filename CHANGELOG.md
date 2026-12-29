@@ -38,6 +38,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- **SMILES of nitro compounds and N-oxides** are read as the parent of a Flow products search, in the search box and in suspect lists. A SMILES with charges that cancel out was refused before; an ion alone still is (#9544).
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full.
 - **Desktop app: a folder of Thermo `.raw` files loads almost three times as fast** from a USB disk. Each file is now read once, in order, with plain reads, before its scans are decoded, and the next one is read while the one before is decoded.
 - **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
