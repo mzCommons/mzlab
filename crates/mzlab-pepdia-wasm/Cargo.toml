@@ -1,0 +1,15 @@
+[package]
+name = "mzlab-pepdia-wasm"
+description = "wasm-bindgen bridge of the peptides from DIA runs (mzlab_core::pepdia): a .wasm of its own, loaded by a worker of its own when an extraction starts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+js-sys = "0.3"
+mzlab-bridge = { path = "../mzlab-bridge" }
+mzlab-core = { path = "../mzlab-core", default-features = false }
+wasm-bindgen = "0.2"

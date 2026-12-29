@@ -57,9 +57,9 @@ const PSEA_VIEW = (() => {
   const box = (/** @type {string} */ k, width = "5em", hint = "") => `<input data-s="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:0;width:${width}"${hint ? ` placeholder="${EH(hint)}"` : ""}>`;
   const ROW = "display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0";
 
+  const enzymes = Object.entries(ENZYMES).map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
   /** the settings of a search, the same in this window and in «Proteins» (protein-quant.js) @param {string} more markup beside the last ones */
   function settings(more = "") {
-    const enzymes = Object.entries(ENZYMES).map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
     return `<div style="${ROW}">${label("psea.enzyme", `<select data-s="enzyme">${enzymes}</select>`)}${label("psea.fixed", box("fixed", "17em"), "psea.fixed.tip")}${label("psea.variable", box("variable", "22em"), "psea.variable.tip")}</div>
       <details id="psea-more"><summary>${EH(t("psea.more"))}</summary><div style="${ROW}">${label("psea.missed", box("missed", "3em"), "psea.missed.tip")}${label("psea.maxvar", box("maxvar", "3em"), "psea.maxvar.tip")}${label("psea.prec", box("prec", "6em", t("psea.auto")), "psea.prec.tip")}${label("psea.frag", box("frag", "6em", t("psea.auto")), "psea.frag.tip")}
       ${label("psea.charges", box("charges", "4em"), "psea.charges.tip")}${label("psea.length", box("length", "5em"), "psea.length.tip")}${label("psea.series", box("series", "6em"), "psea.series.tip")}${label("psea.q", box("q", "4em"), "psea.q.tip")}${more}</div></details>`;
@@ -82,10 +82,9 @@ const PSEA_VIEW = (() => {
   const place = (m, at) => at === 0 ? t("psea.nterm") : at > m.sequence.length ? t("psea.cterm") : m.sequence[at - 1] + at;
   const sites = (/** @type {PseaMatch} */ m) => m.sites.map(s => `<span style="white-space:nowrap">${EH(s.mod)} ${EH(place(m, s.at))} ${Math.round(100 * s.chance)}%</span>`).join("<br>");
   const goes = (/** @type {number} */ n) => `<button type="button" class="link" data-scan="${n}" title="${EH(t("psea.scan.tip"))}">${n}</button>`;
-  const held = (/** @type {string[]} */ p, /** @type {boolean} */ decoy) => {
-    if (decoy) return `<i>${EH(t("psea.decoy"))}</i>`;
-    return `<span title="${EH(p.join("\n"))}">${EH(p.slice(0, 2).join(", "))}${p.length > 2 ? ` +${p.length - 2}` : ""}</span>`;
-  };
+  /** the first two proteins, the others in the tooltip */
+  const names = (/** @type {string[]} */ p) => `<span title="${EH(p.join("\n"))}">${EH(p.slice(0, 2).join(", "))}${p.length > 2 ? ` +${p.length - 2}` : ""}</span>`;
+  const held = (/** @type {string[]} */ p, /** @type {boolean} */ decoy) => decoy ? `<i>${EH(t("psea.decoy"))}</i>` : names(p);
   const ties = (/** @type {PseaMatch} */ m) => m.ties.length ? ` <small class="muted" title="${EH(m.ties.join("\n"))}">${EH(t("psea.ties", { n: m.ties.length }))}</small>` : "";
 
   const { glycan, glycanSite, rate, RATES, TIPS } = PSEA_GLYCO;
@@ -128,7 +127,7 @@ const PSEA_VIEW = (() => {
     return `<p id="psea-facts">${facts(d)}</p><div style="${ROW}"><span class="seg">${tab(d.glycopeptides ? "glycopeptides" : "peptides")}${tab("spectra")}</span><input type="search" id="psea-find" aria-label="${EH(t("psea.find"))}" placeholder="${EH(t("psea.find"))}" value="${EH(find)}" style="margin:0;flex:0 1 24ch">
       <button type="button" id="psea-csv" title="${EH(t("psea.csv.tip"))}">CSV</button><button type="button" id="psea-json" title="${EH(t("psea.json.tip"))}">JSON</button></div><div id="psea-rows">${table(d, which, find)}</div>`;
   }
-  return { fields, result, table, settings, label, box, ROW, MOST };
+  return { fields, result, table, settings, enzymes, names, rate, label, box, ROW, MOST };
 })();
 /** what the window asks of the page and of the engine: the open runs, the settings, a scan on screen, a table */
 const PSEA_ASK = (() => {
@@ -172,13 +171,12 @@ const PSEA_ASK = (() => {
     if (r.info !== undefined) saveBlob(new Blob([r.info], { type: "text/csv" }), `${last.name}-${last.kind === "glycopeptides" && which === "spectra" ? "glycopeptide-spectra" : which}.csv`);
     else if (window.toast) window.toast(failure(r));
   }
-  /** the fields of the settings hold what was chosen; Enter starts @param {HTMLElement} box @param {() => void} go @param {PseaKind} kind */
-  function bind(box, go, kind = "peptides") {
-    const mine = asked[kind];
+  /** the fields of the settings hold what was chosen; Enter starts @param {HTMLElement} box @param {() => void} go @param {Record<string, string>} [held] what was chosen */
+  function bind(box, go, held = asked.peptides) {
     for (const e of box.querySelectorAll("[data-s]")) {
       const i = /** @type {HTMLInputElement} */ (e), k = i.dataset.s || "";
-      i.value = mine[k];
-      i.oninput = () => { mine[k] = i.value; };
+      i.value = held[k];
+      i.oninput = () => { held[k] = i.value; };
       i.onkeydown = ev => { if (ev.key === "Enter" && i.tagName === "INPUT") go(); };
     }
   }
@@ -249,7 +247,7 @@ const PSEA = (() => {
   /** @param {HTMLElement} box */
   function bind(box) {
     root = box;
-    const fill = () => PSEA_ASK.bind(box, go, chosen.kind);
+    const fill = () => PSEA_ASK.bind(box, go, PSEA_ASK.asked[chosen.kind]);
     fill(); PSEA_GLYCO.bind(box, () => { fill(); state(); });
     at("run").onchange = () => { run = at("run").value; state(); };
     at("pick").onclick = () => at("file").click();
