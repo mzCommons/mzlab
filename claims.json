@@ -30,6 +30,18 @@
     ],
     "seen": 1798537662
   },
+  "LIBRARY-GH-ESCAPE": {
+    "branch": "claude/library-gh-escape-9458",
+    "created": 1798538031,
+    "expires": 1798545231,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_library.py",
+      "tools/library.py"
+    ],
+    "seen": 1798538031
+  },
   "QUIT-STALE-JOBS": {
     "branch": "claude/stop-removed-jobs",
     "checkout": "209f899eb9074d6aa6addcb2a865595a",
