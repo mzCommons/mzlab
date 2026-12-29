@@ -30,6 +30,7 @@
   },
   "PRO-DIA-QUANT": {
     "branch": "claude/project-thread-idg436",
+    "checkout": "b3a9e06afc714967902e7627fb5a3c68",
     "created": 1798576461,
     "expires": 1798605261,
     "lease": 28800,
