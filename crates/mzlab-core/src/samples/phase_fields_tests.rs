@@ -73,3 +73,26 @@ fn invalid_phase_metadata_is_rejected() {
         assert!(from_json(json.as_bytes()).is_err(), "{fields}");
     }
 }
+
+#[test]
+fn cads_is_only_a_proposal_from_a_file_token() {
+    let names = [
+        "run_CaDs.raw",
+        "Cads2.raw",
+        "Cads/run.raw",
+        "scads.raw",
+        "dark.raw",
+    ];
+    let files = names.map(|name| (name.to_owned(), String::new(), String::new()));
+    let rows = super::propose(&files);
+    for (i, row) in rows.iter().enumerate() {
+        assert_eq!(
+            row.phase,
+            if i < 2 { "adsorbed" } else { "" },
+            "{}",
+            row.file
+        );
+        assert!(!row.phase_confirmed);
+        assert_eq!((row.adsorption_time, row.irradiation_time), (None, None));
+    }
+}
