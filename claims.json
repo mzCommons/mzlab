@@ -1,6 +1,7 @@
 {
   "FLOW-FORMULA-MS2": {
     "branch": "claude/project-thread-axgk9g",
+    "checkout": "21c421126fde40acb8b51d395f45d592",
     "created": 1798542136,
     "expires": 1798556536,
     "lease": 14400,
