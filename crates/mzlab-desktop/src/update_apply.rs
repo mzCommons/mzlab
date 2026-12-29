@@ -1,4 +1,4 @@
-//! An update of the web part: the changed files are downloaded and checked beside the current folder, then the two folders are swapped.
+//! An update of the web part: the changed files are downloaded and checked beside the current folder, which they replace at the next start.
 
 use std::fs;
 use std::path::Path;
@@ -129,9 +129,8 @@ fn build_next(
     write_check(next)
 }
 
-/// Downloads the changed files, verifies them and swaps `<data>/web` for the new folder. Returns the number of files downloaded.
-/// Nothing visible changes until the last rename: on any error the current folder stays as it was.
-pub fn apply(
+/// Downloads the changed files into `<data>/web.next`, the complete new folder, and verifies them. Returns the number of files downloaded.
+fn fetch_next(
     data: &Path,
     local: &Manifest,
     remote: &Manifest,
@@ -152,18 +151,11 @@ pub fn apply(
         ));
     }
     let files = diff(local, remote);
-    let (web, next, old) = (
-        data.join("web"),
-        data.join("web.next"),
-        data.join("web.old"),
-    );
+    let (web, next) = (data.join("web"), data.join("web.next"));
     let _ = fs::remove_dir_all(&next);
     fs::create_dir_all(data).map_err(UpdateError::io)?;
     // the current folder is the base only if it is the one `local` describes (not when `local` fell back to the embedded manifest)
-    let base = fs::read(web.join(MANIFEST))
-        .ok()
-        .and_then(|b| parse_manifest(&b).ok())
-        .is_some_and(|m| m == *local);
+    let base = folder_manifest(&web).is_some_and(|m| m == *local);
     if base {
         copy_tree(&web, &next)?;
     } else {
@@ -173,13 +165,60 @@ pub fn apply(
         let _ = fs::remove_dir_all(&next);
         return Err(e);
     }
-    swap_dirs(&web, &next, &old)?;
-    trial::keep_previous(data, &local.version, &remote.version);
     Ok(files.len())
 }
 
-/// `apply`, and on `update.error.hash` the manifest is fetched once more: if the site was republished meanwhile, the diff is redone once against the new one.
-pub fn apply_refetch(
+/// `fetch_next`, then `<data>/web` is swapped for the new folder.
+/// Nothing visible changes until the last rename: on any error the current folder stays as it was.
+pub fn apply(
+    data: &Path,
+    local: &Manifest,
+    remote: &Manifest,
+    native: &str,
+    src: &dyn Source,
+    on: impl FnMut(Progress),
+) -> Result<usize, UpdateError> {
+    let files = fetch_next(data, local, remote, native, src, on)?;
+    show(
+        data,
+        &data.join("web.next"),
+        &local.version,
+        &remote.version,
+    )?;
+    Ok(files)
+}
+
+/// Puts the complete folder `new` in the place of `<data>/web` and opens its trial.
+pub(super) fn show(data: &Path, new: &Path, from: &str, to: &str) -> Result<(), UpdateError> {
+    swap_dirs(&data.join("web"), new, &data.join("web.old"))?;
+    trial::keep_previous(data, from, to);
+    Ok(())
+}
+
+/// `fetch_next`, then the new folder waits as `<data>/web.ready` for the next start (`ready::promote`): the page in use keeps its own files.
+/// The same version already waiting is not downloaded again.
+pub fn stage(
+    data: &Path,
+    local: &Manifest,
+    remote: &Manifest,
+    native: &str,
+    src: &dyn Source,
+    on: impl FnMut(Progress),
+) -> Result<usize, UpdateError> {
+    let ready = data.join(ready::DIR);
+    if folder_manifest(&ready).is_some_and(|m| m == *remote) {
+        return Ok(0);
+    }
+    let files = fetch_next(data, local, remote, native, src, on)?;
+    if ready.exists() {
+        fs::remove_dir_all(&ready).map_err(UpdateError::io)?;
+    }
+    fs::rename(data.join("web.next"), &ready).map_err(UpdateError::io)?;
+    Ok(files)
+}
+
+/// `stage`, and on `update.error.hash` the manifest is fetched once more: if the site was republished meanwhile, the diff is redone once against the new one.
+pub fn stage_refetch(
     data: &Path,
     local: &Manifest,
     remote: &Manifest,
@@ -187,13 +226,13 @@ pub fn apply_refetch(
     src: &dyn Source,
     mut on: impl FnMut(Progress),
 ) -> Result<usize, UpdateError> {
-    match apply(data, local, remote, native, src, &mut on) {
+    match stage(data, local, remote, native, src, &mut on) {
         Err(e) if e.key == "update.error.hash" => {
             let fresh = sign::fetch(src)?;
             if fresh == *remote {
                 Err(e)
             } else {
-                apply(data, local, &fresh, native, src, on)
+                stage(data, local, &fresh, native, src, on)
             }
         }
         r => r,
