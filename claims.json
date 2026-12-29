@@ -13,6 +13,19 @@
     ],
     "seen": 1798567351
   },
+  "FLOW-DIGEST-SIZE-B": {
+    "branch": "codex/flow-table-digests-9064",
+    "created": 1798567418,
+    "expires": 1798581818,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-ops/src/run/table/curve_checks.rs",
+      "crates/mzlab-ops/src/run/table/curve_recovery.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_fits.rs"
+    ],
+    "seen": 1798567418
+  },
   "LIP-TIE-8938": {
     "branch": "codex/tied-rival-8938",
     "checkout": "82c37682dfdd44cdad7af5919950e4b8",
