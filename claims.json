@@ -146,5 +146,16 @@
       "tests_e2e/e2e_spectrum_list.py"
     ],
     "seen": 1798517008
+  },
+  "TABLE-ASSIGNMENT-CHECK": {
+    "branch": "codex/assignment-check-9300",
+    "created": 1798517396,
+    "expires": 1798531796,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-core/src/molecules/assignments.rs"
+    ],
+    "seen": 1798517396
   }
 }
