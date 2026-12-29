@@ -12,20 +12,6 @@
     ],
     "seen": 1798562309
   },
-  "FEAT-HEADLESS-STEADY-TOP": {
-    "branch": "claude/project-thread-4n6kxv",
-    "checkout": "ea8420ddfede4d6b8e8e75d53ba3ed62",
-    "created": 1798564459,
-    "expires": 1798593259,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-feat/src/post.rs",
-      "crates/mzlab-feat/src/post_tests.rs"
-    ],
-    "seen": 1798564459
-  },
   "FLOW-EXPORT-DIGEST-B": {
     "branch": "codex/flow-table-digests-9064",
     "checkout": "f93635530daa47cc83e08bc5dc8049b2",
