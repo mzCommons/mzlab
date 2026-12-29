@@ -76,11 +76,9 @@ fn digestion(q: &Query) -> Result<Digestion> {
 
 impl Asked {
     pub fn of(q: &Query, fasta: bool, threads: usize) -> Result<Asked> {
-        if !fasta {
-            if let Some(name) = OF_FASTA.iter().find(|n| q.some(n).is_some()) {
-                // a library says all of this itself
-                return Err(bad(name, q.some(name).unwrap_or("")));
-            }
+        if !fasta && let Some(name) = OF_FASTA.iter().find(|n| q.some(n).is_some()) {
+            // a library says all of this itself
+            return Err(bad(name, q.some(name).unwrap_or("")));
         }
         let standard = Params::default();
         let rate = q.num("q")?.unwrap_or(standard.q);

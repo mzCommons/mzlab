@@ -122,7 +122,7 @@ fn summed(areas: &[(usize, &Vec<super::measure::Area>)]) -> Vec<usize> {
         .collect();
     crate::sortc::by(&mut all, |a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mut out: Vec<usize> = all.into_iter().take(SUMMED).map(|a| a.1).collect();
-    out.sort_unstable();
+    crate::sortc::slice_ord(&mut out);
     out
 }
 

@@ -17,11 +17,14 @@ pub struct First {
     sequences: Vec<Sequence>,
 }
 
+/// The best score of a precursor in the runs, its assay there, and the times where it was accepted.
+type Best<'a> = (f64, &'a Assay, Vec<f64>);
+
 impl First {
     /// The library, with each precursor as in the run where its score is the best, at the middle of its times. The error rate is that of all the runs together: the
     /// chance finds differ from run to run and would add up.
     pub fn of(runs: &[(&[Assay], &Report)], limit: f64) -> Result<(Library, First)> {
-        let mut by: BTreeMap<(&str, i32, bool), (f64, &Assay, Vec<f64>)> = BTreeMap::new();
+        let mut by: BTreeMap<(&str, i32, bool), Best> = BTreeMap::new();
         for (assays, report) in runs {
             for f in &report.found {
                 let a = &assays[f.assay];

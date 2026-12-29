@@ -188,10 +188,10 @@ impl<'a> Free<'a> {
         let mz = (c.mass + added) / f64::from(f.charge) + self.db.masses.proton;
         let mut found: Vec<Seen> = vec![];
         for (_, turn) in tops {
-            if let Some(chosen) = climb(at.place, at.scale, &all, *turn as usize) {
-                if !(found.iter()).any(|f| f.candidate.turn as usize == chosen.turn) {
-                    found.push(self.seen(at, (f.charge, mz), all.len(), chosen, w));
-                }
+            if let Some(chosen) = climb(at.place, at.scale, &all, *turn as usize)
+                && !(found.iter()).any(|f| f.candidate.turn as usize == chosen.turn)
+            {
+                found.push(self.seen(at, (f.charge, mz), all.len(), chosen, w));
             }
         }
         crate::sortc::slice_by(&mut found, |a, b| {

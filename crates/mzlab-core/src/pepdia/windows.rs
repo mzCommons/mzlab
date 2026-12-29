@@ -40,8 +40,10 @@ impl<R: ReadAt> Routes<R> {
             idx.section_of(level, Some(1))
                 .or_else(|| idx.section_of(level, None))
         };
-        let mut out = Layout::default();
-        out.section = of(&self.idx, 2).ok_or_else(none)?;
+        let mut out = Layout {
+            section: of(&self.idx, 2).ok_or_else(none)?,
+            ..Layout::default()
+        };
         let (arrays, scans) = self.idx.arrays_scans(out.section)?;
         let mut by: BTreeMap<(i64, i64), Window> = BTreeMap::new();
         let at = |id: &i64| usize::try_from(*id).ok().and_then(|i| scans.get(i));

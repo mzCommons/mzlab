@@ -27,6 +27,9 @@ pub struct Params {
     pub budget: usize,
 }
 
+/// The time of an assay on the run, when the calibration gives one.
+type Expected<'a> = dyn Fn(&Assay) -> Option<f64> + 'a;
+
 impl Default for Params {
     fn default() -> Self {
         Params {
@@ -189,7 +192,7 @@ impl<R: ReadAt> Routes<R> {
         g: &Ground,
         assays: &[Assay],
         looked: Vec<Pair>,
-        (scale, expected): (&Scale, &dyn Fn(&Assay) -> Option<f64>),
+        (scale, expected): (&Scale, &Expected),
         p: &Params,
         mut out: Report,
         step: Step,
