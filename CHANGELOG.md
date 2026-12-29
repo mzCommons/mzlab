@@ -63,6 +63,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - A Bruker FT-ICR folder with the signal alone (`ser` or `fid`) now says when a copy lost the end of its method, of its list of the scans or of its signals, also when zeros are in its place. Before, an MS2 run could be shown as MS1, or the last spectra as empty, with no notice.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
+- **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
 
 ## [1.4.1] - 2026-12-28
 
