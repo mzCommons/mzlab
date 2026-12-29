@@ -1,4 +1,18 @@
 {
+  "DRAW-EXPORT-9091": {
+    "branch": "codex/draw-focus-9091",
+    "created": 1798520340,
+    "expires": 1798534740,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-menu.js",
+      "tests_e2e/e2e_disegno_barra.py",
+      "tests_e2e/e2e_disegno_tablet_ketcher.py"
+    ],
+    "seen": 1798520340
+  },
   "FIGURE-OPTIONS-9087": {
     "branch": "codex/figure-empty-focus-9087",
     "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
