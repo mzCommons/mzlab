@@ -42,6 +42,7 @@
   },
   "DATA-REJECTED-LOAD": {
     "branch": "codex/rejected-load-9623",
+    "checkout": "0ec1fb4bd4da41ae878c17347942f356",
     "created": 1798582745,
     "expires": 1798597145,
     "lease": 14400,
