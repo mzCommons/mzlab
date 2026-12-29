@@ -181,7 +181,7 @@ def check_results(modal):
     assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
     # the arrows go through the rows as the table shows them
     detail.get_by_role("button", name="Next compound").click()
-    expect(detail.get_by_role("heading", level=2)).to_have_text("Signal 18")
+    expect(detail.get_by_role("heading", level=2)).to_have_text("m/z 118.1235, 1.23 min")
     detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="Nominal hit").click()
     expect(detail).to_contain_text("Unit-resolution match, no confidence level")
