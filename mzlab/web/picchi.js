@@ -355,16 +355,12 @@ async function drawSpec(p, snapped) {
   if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   /** @type {any} */ let isoFit = null, isoErr = null;
   if (p.iso?.only && hrp) {
-    try {
-      const simulated = await Promise.all(data.map(x => HR.isoAsSpectrum(p, x.f, x.d)));
-      if (tok !== p._tok) return false;
-      data.forEach((x, i) => { x.d = simulated[i]; });
-    } catch (e) {
-      if (tok !== p._tok) return false;
-      isoErr = e instanceof Error ? e : new Error(String(e)); // Keep all observed traces together if one simulation fails.
-    }
+    // Replace all traces together or keep the observations and report the failure.
+    const simulated = await Promise.all(data.map(x => HR.isoAsSpectrum(p, x.f, x.d)))
+      .catch(e => { isoErr = e instanceof Error ? e : new Error(String(e)); return null; });
+    if (tok !== p._tok) return false;
+    if (simulated) data.forEach((x, i) => { x.d = simulated[i]; });
   }
-  // Overlay uses its own comparison before painting.
   if (p.iso && !p.iso.only && window.QQQRef) { try { await loadScript("iso-overlay.js"); isoFit = await ISOOVER.fits(p, data[0], hrp); } catch (e) { isoErr = e; } if (tok !== p._tok) return false; }
   p._nCont = 0;
   if (p.noCont && hrp && window.LISTE) {                  // «remove contaminants»: centroids compatible with the Keller list leave the peaks shown (tolerance = ppm of the Banco)
