@@ -74,19 +74,6 @@
     ],
     "seen": 1798587489
   },
-  "E2E-FLOW-FOCUS": {
-    "branch": "claude/project-thread-a3i2b6",
-    "checkout": "34f88f4dfd5f4653bef963363eb3e946",
-    "created": 1798586898,
-    "expires": 1798594098,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/lib_flow_files.py"
-    ],
-    "seen": 1798586898
-  },
   "FLOW-COPY-WASM": {
     "branch": "claude/project-thread-sbf0ia",
     "checkout": "f86306b8614948efa3b5f6cc1ca4ed53",
