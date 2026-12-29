@@ -1,6 +1,5 @@
 // @ts-strict
-// Chart drawing: chromatograms (TIC, XIC, corrections), hover line, zoom, RT x m/z map. Split from explore.js: classic script, loaded after pannelli.js.
-// width (CSS px) of every trace line, a little stronger when thin or dense (decima.js hairline), and a quarter thicker on screens under 2 device pixels per CSS pixel (not in saved images)
+// After pannelli.js. Trace width in CSS pixels increases for dense lines and low-DPR screens (except on export).
 const TRACE_LW = 1.6, TRACE_LW_DENSE = 1.3, lwk = () => !EXPORTING && (window.devicePixelRatio || 1) < 2 ? 1.25 : 1;
 // ---- corrections (fondo.js): the difference with a reference, then ONE background on it; nothing is clipped. Internal blank: a stretch chosen by the student (say 0-2 min)
 // gives one level or a line (p.fondo.ib = { mode: "mean" | "median" | "line", a: [t0, t1], b: second stretch of a line }), subtracted from each trace on its own.
@@ -258,9 +257,10 @@ function ibkMenuItems(p) {
   if (ibOf(p)) it.push(...FONDOP.menu(p), { label: I18N.t("ibk.menu.off"), fn: () => setFondo(p, "") });
   return it;
 }
-// the background-of-a-stretch entries of the menu of a trace (registry actions/1): the rows of ibkMenuItems
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ibk", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],
   rows: c => ibkMenuItems(c.p).map(/** @param {any} i */ i => ({ name: i.label, run: i.fn })) });
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.opacity", scope: "panel", group: "view", views: ["chrom", "xic", "mrm"], iconKey: "sliders",
+  visible: c => !!window.PANELMENU?.editOpacity && !!c.p?._a?.sr?.length, name: () => I18N.t("ctx.panel.opacity"), run: c => PANELMENU.editOpacity(c) });
 function legend(p, all, note = "") {
   const sw = (c, w = 1) => `<i style="background:${c}${w === 1 ? "" : `;height:${Math.round(3 * w)}px`}"></i>`, off = h => (h ? " off" : "");
   const dsw = (c, _d, w) => sw(c, w);
@@ -386,7 +386,7 @@ async function drawLines(p) {
       g.lineTo(last, z); g.closePath(); g.fillStyle = EXPORTING ? lightTint(s.color) : ecss("--panel"); g.fill();
       baseLine(g, z, X(x0) + sx, X(x1) + sx);
       g.beginPath(); for (let i = 0; i < v.length; i += 2) if (i) g.lineTo(v[i], v[i + 1]); else g.moveTo(v[0], v[1]);
-      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.stroke();
+      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.globalAlpha = (window.PANELMENU?.opacity?.(p, s) ?? 1); g.stroke(); g.globalAlpha = 1;
       tags.push({ s, f, px: first, py: z });
     }
     g.restore(); g.save();                                       // time labels last (nothing draws over them), with a halo from --panel so they read on both themes
@@ -397,7 +397,7 @@ async function drawLines(p) {
     const V = (/** @type {number} */ val) => Y(U(s, val));
     const { v, thin } = p.smooth ? DC.smoothLine(s.x, s.ys, x0, x1, X, V, 1.5, !logy) : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed: one vertex per point, or the peak of each column when dense; raw: four vertices per pixel column, or the peak of each column when dense
     const lit = !EXPORTING && p._hl != null && sr.some(q => q.tk === p._hl || q.tf === p._hl), faded = lit && s.tk !== p._hl && s.tf !== p._hl;      // a row of a list under the mouse: the others fade (the line width never changes)
-    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.beginPath();
+    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = (window.PANELMENU?.opacity?.(p, s) ?? 1) * (faded ? 0.18 : 1); g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]); const dot = w.length > 0 && w.every((c, i) => c === w[i & 1]); if (dot) { g.moveTo(w[0] + 2.5, w[1]); g.arc(w[0], w[1], 2.5, 0, 7); }      // one scan: a ring, a line of one point draws nothing
     if (eligible && !s.cb && !withFondo && !s.fit && !logy && !nrm && !yzf && !ymin && !so && !clipDraw && !amp && !ibOf(p) && !p.sel && !p.band && !faded && !s.dash?.length && !(window.SIMUI && SIMUI.area(p)) && !dot && w.length <= 131072)
       Object.assign(frame, { yticks, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } }), (frame.chromLines ||= []).push({ v:w, width:g.lineWidth, color:g.strokeStyle });

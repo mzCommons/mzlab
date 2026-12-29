@@ -106,3 +106,10 @@ dialog#vl-save .bt,dialog#vl-apply .bt{min-width:24px;min-height:24px}dialog#vl-
 @media (forced-colors:active){
   #dpanels .pnl.act > .hd > .pnum{outline:2px solid Highlight;outline-offset:-2px}
 }
+.trace-opacity form{display:grid;gap:12px;width:min(22rem,calc(100vw - 6rem));grid-template-columns:minmax(0,1fr)}
+.trace-opacity strong{padding-inline-end:32px}
+.trace-opacity select,.trace-opacity input{display:block;width:100%;box-sizing:border-box;min-height:32px;margin:4px 0 0}
+.trace-opacity :is(div,footer){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.trace-opacity output{font-variant-numeric:tabular-nums}
+.trace-opacity footer{justify-content:flex-end}
+@media (pointer:coarse){.trace-opacity :is(input,select,button){min-height:44px}}

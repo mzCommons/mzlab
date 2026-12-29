@@ -197,5 +197,8 @@ I18N.add("en", {
   "ctx.panel.tabp": "Peak table",
   "ctx.panel.dl": "Download…",
   "ctx.panel.ms2tri": "MS² markers",
+  "ctx.panel.opacity": "Trace opacity",
+  "ctx.panel.trace": "Trace",
+  "ctx.panel.level": "Opacity",
   "ctx.panel.area": "Fill area under traces"
 });
