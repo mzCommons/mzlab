@@ -23,17 +23,21 @@ function input(data, extra) {
 /** A stand-in for the worker of the reports, with the native engine. The page keeps its `postMessage`, `onmessage`, `onerror` and `terminate`. */
 export function createReportWorker() {
   const w = /** @type {any} */ ({ onmessage: null, onerror: null });
+  let ran = false;                     // it asked for a run: a check has none to cancel
   let dropped = false;                 // the dialog closed or the page cancelled: the answer of a request already sent is dropped
   w.terminate = () => {
     dropped = true;
+    if (!ran) return;
     ask("{}", "op=progress")                                   // the run number of the batch that runs, then its cancel
       .then(s => { const o = JSON.parse(s); return o.running ? ask("{}", "op=cancel&run=" + o.run) : null; })
       .catch(() => { /* nothing runs any more */ });
   };
   w.postMessage = (/** @type {any} */ data) => {
+    ran ||= !data.check;
     (async () => {
       const extra = data.supplement ? JSON.parse(await data.supplement.text()) : {};
       const { request, reports, asked } = input(data, extra);
+      if (data.check) return { ready: JSON.parse(await ask(JSON.stringify(request), "op=ready")) };      // only what each report misses
       let result = await ask(JSON.stringify(request)), map = null;
       // The emerging-signals report reads explicit tracks. Given the campaigns in time order, propose them and run the report again on them.
       if (asked) {

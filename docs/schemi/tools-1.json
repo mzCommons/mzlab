@@ -1801,7 +1801,7 @@
           {
             "properties":{
               "step":{"const":"formula.ms2@1"},
-              "name":{"enum":["algorithm","ppm_ion","ppm_frag","max_subformulas"]},
+              "name":{"enum":["algorithm","ppm_ion","ppm_frag","max_subformulas","by_feature"]},
               "value":{
                 "anyOf":[
                   {"enum":["subformula","h_rearrangement"]},
@@ -1823,6 +1823,11 @@
                     "maximum":20000000,
                     "default":3000000,
                     "description":"Above this many sub-formulas the table is not built and the candidate explains no fragment; memory grows with the limit"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order"
                   }
                 ]
               }
@@ -2046,6 +2051,7 @@
                   "batches",
                   "istd_literal",
                   "exclude_json",
+                  "spikes",
                   "states"
                 ]
               },
@@ -2090,6 +2096,10 @@
                   {
                     "type":"string",
                     "description":"Leave exclude empty to supply a JSON array of [analyte, sample, reason] triples."
+                  },
+                  {
+                    "type":"string",
+                    "description":"JSON array of [sample, added amount, unspiked samples joined by |] for a sample table without the spike role."
                   },
                   {
                     "type":"string",

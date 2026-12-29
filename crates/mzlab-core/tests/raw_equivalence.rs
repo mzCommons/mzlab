@@ -74,11 +74,12 @@ fn hashes(path: &Path) -> (String, String, String, String) {
 /// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234.
 /// mzML and headers of all again with #8387 and #8639 (the resolution and the flags of the peaks are new fields of the header, nothing else);
 /// mzML of all with the report that counts no label of an FT scan and declares them not carried (#8655), the spectra the same.
+/// mzidx of LAB-A and PXD077492 again with version 7 (#9455: MS2 arrays that are exact 32-bit numbers are stored in 32 bits and read back bit for bit); BAF not available then.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
-            "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
+            "1a00417ef85aa42af8ba47f1575000312b2ee0d1d3a558c9f58f139c6368c1c7",
             "363f9031a1004993e6e4f4c457f1ca6be5084e0ea07d3354fa1b2f4717ef3dec",
             "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
             "8ee6f4fc310ffa3894f5dede4c6123b5767896bc7246cd5bb7e4e136de8753e6",
@@ -87,7 +88,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
     (
         "PXD077492",
         [
-            "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
+            "9c6fb6dbeb1079c2823252a372545c28b13eea3172c5f130ffb8060dce016bf1",
             "f285509d3fbb102a01c38023ba0d77ec9804004836af01f6989a9b3b3cbd7137",
             "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
             "3530899824fcd682657eb3a1ebc15b5adf93b94baa7cdf2bb95d90c03ffb7202",

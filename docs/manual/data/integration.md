@@ -4,7 +4,12 @@ You integrate on an XIC, an MRM trace or a UV trace at one wavelength ([XWC](uv.
 
 ## Automatic
 
-Click the automatic integration icon in the panel bar, or right click and choose "More panel actions ▸ Integrate: automatic". A menu appears next to the icons: the trace you click, all traces, or one file. Then click the peak. mzLab proposes the edges; drag the bars to move them.
+Click the automatic integration icon in the panel bar, or right-click the plot and choose "Integrate: automatic" under "More panel actions" if the menu is long.
+
+- In an MRM or SIM panel with fixed targets, click the peak on the trace you want. mzLab picks the nearest trace. There is no trace selector.
+- In an XIC with several traces, use the selector beside the icons to integrate the clicked trace, all traces or one file. Then click the peak. For a single trace, just click the peak.
+
+Drag the two bars to adjust the proposed peak edges.
 
 ![An XIC peak integrated: the two edge bars and the area above the peak](../img/integration.png)
 
@@ -41,6 +46,8 @@ With at least two files marked as Standard with a concentration, "Calibration" a
 Under each line, mzLab counts the standards and the QC samples whose calculated amount is close to the nominal one: within 15%, or 20% for the lowest standard, as in the ICH M10 guideline. A standard you left out counts as outside. The same line gives the bias and the spread (CV) of the QCs, the signal of the worst blank as a percentage of the lowest standard, and the spread of the internal standard. A high value does not change the result: you decide if the batch is good.
 
 If the files come from several batches, write the batch of each file in the "Batch" column of the sample table (button "Columns"). The "Batches" menu then lets you fit one line for all, or one for each batch with its own standards. Choose one line each when the response of the instrument changed between batches. A batch without standards gets no amounts. "QC across batches" compares the QCs of the same level in all the batches.
+
+For recovery, open "Spiked samples". Choose the file of the matrix with a known amount added, type that amount, and choose the file of the same matrix without it. Both files must be open, integrated and not standards. Under each line, mzLab then shows the recovery: the amount found minus the amount in the matrix, over the amount added. It gives no pass or fail.
 
 Three signs point to a signal you cannot trust. mzLab shows a message for each and keeps every amount:
 

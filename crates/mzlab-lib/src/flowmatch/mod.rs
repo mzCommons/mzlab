@@ -4,6 +4,7 @@
 
 mod analogue;
 mod evidence;
+pub mod few;
 mod filter;
 pub mod installed;
 mod ion;
@@ -267,12 +268,8 @@ fn exact(
                 }),
             ),
         };
-        // the gates of the entropy algorithm; the other two rank everything inside the precursor window
-        if alg == "spectral_entropy" && (score < min_score || (shared as f64) < min_shared) {
-            continue;
-        }
-        let matched = matched.or_else(|| peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs)));
-        out.push(Cand {
+        let explained_share = ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i));
+        let mut cand = Cand {
             lib: sh.lib,
             libs: sh.libs,
             index: h.index,
@@ -285,14 +282,21 @@ fn exact(
                 .iter()
                 .filter_map(|&(i, _)| q.spec.mz.get(i).copied())
                 .collect(),
-            explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
+            explained_share,
             entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
             measured: query::measured(alg, q, &h, frag),
             matched,
             terms: t,
             rival: None,
             query: 0,
-        });
+        };
+        // the gates of the entropy algorithm; the other two rank everything inside the precursor window
+        if alg == "spectral_entropy" && !few::passes(set, q.pol, (min_score, min_shared), &cand)? {
+            continue;
+        }
+        let from_pairs = || peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs));
+        cand.matched = cand.matched.or_else(from_pairs);
+        out.push(cand);
     }
     Ok(out)
 }
@@ -404,7 +408,8 @@ fn hits_of_row(
 ) -> Result<(Vec<Cand>, RtDeltas)> {
     let terms = flag(job, "score_terms", |v| v.bool() == Some(true));
     let (mut c, mut deltas) = (Vec::new(), RtDeltas::new());
-    for k in ions.iter().map(|i| i.query) {
+    for ion in ions {
+        let k = ion.query;
         let Some(q) = &queries[k] else {
             continue;
         };
@@ -414,6 +419,7 @@ fn hits_of_row(
         if alg == "modified_cosine" {
             mine.extend(analogues(lib, q, job, terms, &keep)?);
         }
+        mine.retain(|h| ion.admits(lib, h, frag_tol(job)));
         let found = filters.apply(lib, &mut mine, rt);
         deltas.extend(found.into_iter().map(|((l, i), d)| ((k, l, i), d)));
         mine.iter_mut().for_each(|h| h.query = k);
@@ -467,7 +473,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
         None
     };
     let mut first = true;
-    for (qid, ions) in ion::rows(job.step, &spectra) {
+    for (qid, ions) in ion::rows(&spectra) {
         let (mut c, rt_delta) = hits_of_row(&lib, &spectra, &queries, &ions, job, &alg, &filters)?;
         if decoys {
             // the decoys are scored to count the errors, never listed

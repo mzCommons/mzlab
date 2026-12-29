@@ -163,6 +163,36 @@ pub fn too_many_subformulas(ion: &Formula, max_n: i64) -> bool {
 
 /// The sub-formulas of `ion`, or `None` when the grid would hold more than `max_n` cells (or an element is outside the 16). A Na/K adduct keeps its cation.
 pub fn subformula_table(ion: &Formula, pol: &str, adduct: &str, max_n: i64) -> Option<SubTable> {
+    table_where(ion, pol, adduct, max_n, |_| true)
+}
+
+/// Merged windows of `ppm` around the m/z `exp` and around each of them moved by the `shifts`: all that `assign` can look at.
+fn windows(exp: &[f64], shifts: &[f64], ppm: f64) -> Vec<(f64, f64)> {
+    let mut all: Vec<(f64, f64)> = std::iter::once(&0.0)
+        .chain(shifts)
+        .flat_map(|sh| exp.iter().map(move |m| m + sh))
+        // a little wider than the tolerance, so that no rounding drops a row at the edge
+        .map(|m| (m - m.abs() * ppm * 1.01e-6, m + m.abs() * ppm * 1.01e-6))
+        .collect();
+    all.sortc_by(|a, b| a.0.total_cmp(&b.0));
+    all.dedup_by(|next, kept| {
+        let joined = next.0 <= kept.1;
+        if joined {
+            kept.1 = kept.1.max(next.1);
+        }
+        joined
+    });
+    all
+}
+
+/// `subformula_table` with only the rows whose mass `keep` accepts: sorting the whole grid was most of the time of one candidate.
+fn table_where(
+    ion: &Formula,
+    pol: &str,
+    adduct: &str,
+    max_n: i64,
+    keep: impl Fn(f64) -> bool,
+) -> Option<SubTable> {
     let els: Vec<String> = ion.keys().cloned().collect();
     let radix: Vec<i64> = els.iter().map(|e| ion[e] + 1).collect();
     let total = grid_cells(ion);
@@ -192,7 +222,9 @@ pub fn subformula_table(ion: &Formula, pol: &str, adduct: &str, max_n: i64) -> O
             } else {
                 tot + ELECTRON
             };
-            rows.push((m, cell as u32));
+            if keep(m) {
+                rows.push((m, cell as u32));
+            }
         }
         for k in (0..els.len()).rev() {
             counts[k] += 1;
@@ -413,7 +445,12 @@ pub fn explain(
     if am.ppm.abs() > s.ppm_ion || n == 0 {
         return o;
     }
-    let Some(table) = subformula_table(&am.ion, pol, &am.adduct, s.max_subformulas) else {
+    let near = windows(exp.0, &s.decoy_shifts, s.ppm_frag);
+    let wanted = |m: f64| {
+        let k = near.partition_point(|w| w.0 <= m);
+        k > 0 && m <= near[k - 1].1
+    };
+    let Some(table) = table_where(&am.ion, pol, &am.adduct, s.max_subformulas, wanted) else {
         o.too_many = too_many_subformulas(&am.ion, s.max_subformulas);
         return o;
     };

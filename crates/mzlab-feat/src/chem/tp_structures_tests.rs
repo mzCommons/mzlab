@@ -330,3 +330,69 @@ fn an_open_answer_gets_zones_in_order_with_the_peaks_for_and_against() {
     json::write_value(&mut o, &h);
     assert!(!o.0.contains("probability"));
 }
+
+fn spectrum(peaks: &[(f64, f64)]) -> IonSpectrum<'_> {
+    IonSpectrum {
+        adduct: "[M+H]+",
+        own: true,
+        peaks,
+    }
+}
+
+fn pairs(s: &str) -> Vec<(f64, f64)> {
+    peaks(Some(&json::parse(s.as_bytes()).unwrap())).unwrap()
+}
+
+#[test]
+fn group_preserves_the_single_product_assessment_and_numeric_row_order() {
+    let parent = pairs(PARENT_MS2);
+    let mut group =
+        GroupHypotheses::new(PARENT, true, Resolution::High, Some(spectrum(&parent))).unwrap();
+    let moved = pairs(MOVED);
+    assert!(group.add(12, "C13H12N2O2", spectrum(&moved)).unwrap());
+    assert!(group.add(3, "C13H12N2O2", spectrum(&moved)).unwrap());
+    assert!(group.add(3, "C13H12N2O2", spectrum(&moved)).is_err());
+    let doc = json::parse(group.finish().as_bytes()).unwrap();
+    assert_eq!(text(&doc, "schema"), "tp-hypotheses/1");
+    let rows = doc.get("rows").unwrap();
+    assert_eq!(rows.entries()[0].0, "3");
+    let expected = hypothesis(&format!(
+        "\"change\":\"+O\",\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2}"
+    ));
+    for id in ["3", "12"] {
+        assert_eq!(rows.get(id), Some(&expected));
+    }
+}
+
+#[test]
+fn unavailable_rows_stay_absent_and_shared_parent_peaks_are_ignored() {
+    let parent = pairs(PARENT_MS2);
+    let shared = IonSpectrum {
+        own: false,
+        ..spectrum(&parent)
+    };
+    let mut group = GroupHypotheses::new(PARENT, true, Resolution::High, Some(shared)).unwrap();
+    let moved = pairs(MOVED);
+    for ion in [
+        spectrum(&[]),
+        IonSpectrum {
+            own: false,
+            ..spectrum(&moved)
+        },
+        IonSpectrum {
+            adduct: "[M+Na]+",
+            ..spectrum(&moved)
+        },
+    ] {
+        assert!(!group.add(4, "C13H12N2O2", ion).unwrap());
+    }
+    assert!(!group.add(5, "", spectrum(&moved)).unwrap());
+    assert!(group.add(6, "C13H12N2O2", spectrum(&moved)).unwrap());
+    let doc = json::parse(group.finish().as_bytes()).unwrap();
+    let rows = doc.get("rows").unwrap();
+    assert_eq!(rows.entries().len(), 1);
+    assert_eq!(
+        rows.get("6"),
+        Some(&hypothesis(&format!("\"change\":\"+O\",\"ms2\":{MOVED}")))
+    );
+}

@@ -8,3 +8,8 @@
 - The module knows nothing of the layout: the page places `section` and hands it the box of the chromatogram (`listen`). The chromatogram gives its places in `svg.at`.
 
 Test: the last steps of `tests_e2e/e2e_flow_compound.py`.
+
+## Card beside the table
+`U.compound.page(row, about, nav)` returns the card of a row (`flow/lazy/flow-button-card.js`); `about` is what `U.compound.open` takes per row, `nav` is `{ back, step, n, of, details? }`.
+The element is returned at once and fills when its modules have loaded. The table owns the container and its width; the card is fluid from 340 px. `details`, when given, adds "All details".
+With replicates or more than 8 files the chromatogram names times, not files, and the file of the spectrum is chosen from a list.

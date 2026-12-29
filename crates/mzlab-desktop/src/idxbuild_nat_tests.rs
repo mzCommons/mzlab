@@ -258,3 +258,31 @@ fn a_read_of_a_whole_file_stops_between_two_pieces_and_gives_the_same_bytes() {
     assert_eq!(stopped.unwrap_err().key, "err.load.cancelled");
     assert_eq!(reads, 2);
 }
+
+/// The pass before the decoding reads every byte of a `.raw` once, in order, and nothing of a file the cache would not hold or of another kind.
+#[test]
+fn the_read_ahead_reads_a_raw_once_unless_it_is_too_big() {
+    struct Seen(Arc<std::sync::Mutex<Vec<(u64, usize)>>>);
+    impl ReadAt for Seen {
+        fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<(), mzlab_core::Error> {
+            self.0.lock().unwrap().push((off, buf.len()));
+            Ok(())
+        }
+    }
+    let dim = (PIECE + 5) as u64;
+    let reads = |name: &str, most: u64| {
+        let seen = Arc::default();
+        let data = Box::new(Seen(Arc::clone(&seen)));
+        let members = vec![Member {
+            name: name.into(),
+            dim,
+            data,
+            sha1: None,
+        }];
+        crate::read_ahead::ahead(FileSet { members }, most, &Default::default()).unwrap();
+        seen.lock().unwrap().clone()
+    };
+    assert_eq!(reads("s.RAW", dim), [(0, PIECE), (PIECE as u64, 5)]);
+    assert!(reads("s.raw", dim - 1).is_empty());
+    assert!(reads("s.wiff", dim).is_empty());
+}

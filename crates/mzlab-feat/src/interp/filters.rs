@@ -45,7 +45,7 @@ pub fn row_facts(t: &crate::table::Aligned) -> Vec<RowFacts> {
     (0..t.len())
         .map(|r| RowFacts {
             bad_quality: !t.meta.is_empty()
-                && t.meta.get(r).qreason & !crate::quality::REASON_BROAD != 0,
+                && t.meta.get(r).qreason & !crate::quality::REASON_NOTES != 0,
             isotope: !t.iso.is_empty() && t.iso.group[r] != 0 && first[&t.iso.group[r]] != r,
             // a table that never went through the product steps has no status: every row counts as in the view (status 0)
             tp_status: t.tp.status.get(r).copied().unwrap_or(0),

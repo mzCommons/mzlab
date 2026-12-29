@@ -40,6 +40,24 @@ def check_files(pg, modal, none, trigger):
     return boxes, files
 
 
+def check_cancelled_reading(pg, modal, boxes):
+    """Files leave the run while the page is still reading them: the page says it is reading and starts again from the new list, it never stays blank."""
+    pg.evaluate("""() => { window.real = F.batch.fromData; window.held = 0;
+      F.batch.fromData = () => (window.held++, new Promise(() => {}));      // a reading that never ends
+      window.pickB = use => { ST.files[1].use = use; document.dispatchEvent(new Event("change")); };
+      pickB(false); }""")
+    reading = modal.get_by_text("Reading the selected files")
+    expect(reading).to_be_visible()
+    pg.wait_for_function("() => window.held === 1")
+    pg.evaluate("pickB(true)")
+    pg.wait_for_function("() => window.held === 2")
+    expect(reading).to_be_visible()
+    pg.evaluate("F.batch.fromData = window.real; pickB(false)")
+    expect(boxes).to_have_count(1)
+    pg.evaluate("pickB(true)")
+    expect(boxes).to_have_count(2)
+
+
 def check_ends(pg, modal, start, study):
     """Results that end in another way: the products of a molecule, a stopped run, two groups with one preset. `study` fills the settings."""
     # The molecule is the first row of its products, wherever the table has it.

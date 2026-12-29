@@ -86,6 +86,7 @@ pub mod path_text;
 pub mod portable;
 pub mod protocol;
 mod ram;
+mod read_ahead;
 pub mod recent;
 #[cfg(test)]
 mod recent_tests;
@@ -103,6 +104,7 @@ mod rpc_nat;
 mod rpc_peaks;
 mod rpc_pepsearch;
 mod rpc_pfas;
+mod rpc_proteins;
 mod rpc_sequence;
 mod rpc_source;
 mod rpc_upload;

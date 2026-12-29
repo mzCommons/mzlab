@@ -7,6 +7,8 @@
   const { node, chem } = U;
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.one.${key}`, params);
   const NB = "\u00a0";
+  /** `32.0×`; from 100 up a whole number, never `3.20e+3` @param {number} v */
+  const fold = v => (v < 99.95 ? v.toPrecision(3) : String(Math.round(v))) + "×";
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   /** @param {string} tag @param {string} cls @param {...(Node | string | null | false | undefined)} kids */
   function el(tag, cls, ...kids) {
@@ -70,7 +72,7 @@
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
+      r.sample_to_blank != null && fact(t("blank"), [fold(r.sample_to_blank)]),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
@@ -313,7 +315,7 @@
 
   /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
   async function open(from, rows, at, known) {
-    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js", "flow-button-scan.js");
+    await G.TPLAZY.load(...PARTS);
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
     const back = () => {
@@ -335,5 +337,13 @@
     show(at, 0);
     scroller.scrollTop = 0;
   }
-  U.compound = { open };
+  const PARTS = ["flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js", "flow-button-scan.js"];
+  /** The card of a row, for the side of the table: the element is there at once and fills when its parts have loaded.
+   * @param {any} r @param {any} d what the table knows @param {{ back: () => void, step: (by: number) => void, n: number, of: number, details?: () => void }} nav */
+  function card(r, d, nav) {
+    const box = el("article", "flow-one flow-card");
+    G.TPLAZY.load(...PARTS, "flow-button-card.js").then(() => U.card.fill(box, r, d, nav), (/** @type {any} */ error) => box.append(node("p", I18N.t("flow.traces.failed") + U.reason(error))));
+    return box;
+  }
+  U.compound = { open, page: card, kit: { el, part, legend, samples, areas, pointed, toData } };
 })();

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
-from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_files import check_cancelled_reading, check_ends, check_files, check_slow_download  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -213,12 +213,12 @@ def check_molecule(pg, modal):
     field.fill("Twin")
     field.press("Tab")
     said.get_by_role("button", name="Twin, C7H8O").click()
-    expect(said).to_contain_text("Twin, C7H8OSearched from")
+    expect(said).to_contain_text("TwinC7H8O[M+H]+")
     assert said.locator("sub").all_inner_texts()[:2] == ["7", "8"], "the numbers of a formula are subscripts"
     assert pg.evaluate("window.asked.tp.candidates.map(c => c.id)") == ["3"]
     field.fill("Testamol")
     field.press("Enter")
-    expect(said).to_contain_text("Searched from m/z 123.4568, [M+H]+")
+    expect(said).to_contain_text("TestamolC5H9NO2[M+H]+")
     expect(card).to_contain_text("Testamol")
     assert pg.evaluate("window.asked.tp") == {"query": "Testamol", "adduct": "", "confirmed": False, "candidates": [
         {"id": "1", "name": "Testamol", "formula": "C5H9NO2", "smiles": "C", "synonyms": ["Testamol"]}]}
@@ -246,13 +246,13 @@ def check_molecule(pg, modal):
     expect(said).to_contain_text("Products are predicted from a formula")
     assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
-    expect(said).to_contain_text("Twin, C6H6O")
+    expect(said).to_contain_text("TwinC6H6O")
     # A file more or less is no new answer: the molecule stays.
     for use in ("false", "true"):
         pg.evaluate("ST.files[1].use = " + use + "; window.asked = null; document.dispatchEvent(new Event('change'))")
         pg.wait_for_function("window.asked?.tp")
         expect(field).to_have_value("Twin")
-        expect(said).to_contain_text("Twin, C6H6O")
+        expect(said).to_contain_text("TwinC6H6O")
     modal.get_by_text("Reset", exact=True).click()
     expect(card).not_to_contain_text("Twin")
 
@@ -481,6 +481,7 @@ def check(browser, desktop, flag, width, height):
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
     boxes, files = check_files(pg, modal, none, trigger)
+    check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()
     check_molecule(pg, modal)
