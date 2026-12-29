@@ -34,6 +34,7 @@
   },
   "MCP-CONNECT-APPS": {
     "branch": "claude/connect-ai-apps",
+    "checkout": "22ff13a48f4b4832ba4a95572093b75a",
     "created": 1798509324,
     "expires": 1798538124,
     "lease": 28800,
