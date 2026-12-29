@@ -17,6 +17,7 @@
   },
   "CHART-ANCHOR-9078": {
     "branch": "codex/trace-opacity-9078",
+    "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
     "created": 1798519172,
     "expires": 1798533572,
     "lease": 14400,
