@@ -3,6 +3,10 @@
 //! This layer only wires them and explains the choice: the program chooses (the candidate with the best score), the caller can always change it and sees why.
 //! The confidence of a candidate is its share of the sum of the scores of the list, never an identification. Used by mzFinder (Tabui, administrator mode).
 
+#[path = "every.rs"]
+mod every;
+pub(crate) use every::{candidate_value, every};
+
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts as ComposeOpts, Ranges};
 use mzlab_core::error::{Error, Result};
