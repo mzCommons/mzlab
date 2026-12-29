@@ -47,9 +47,10 @@ const precShade = (f, prec) => {
 // true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
 let PLAIN = false;
 // width factor of a file's line (never a dash): the second code of a file besides its colour. With the colour-blind / black-and-white palettes it follows the rank on the scale;
+// `tone` stands for the place when the replicates of a time share a colour (file-tones.js);
 // for the categorical colours it is the round of the palette, so files 1-8 are plain lines and file 9, which takes the first colour again, is a thicker one (4 rounds = 32 files)
 const FILE_W = [1, 1.7, 2.4, 0.65];
-const fround = (/** @type {FileAperto} */ f) => (f.type === "blank" || f.colorSet || f.rank != null || f.place == null ? 0 : Math.floor(f.place / PAL.length) % FILE_W.length);
+const fround = (/** @type {FileAperto} */ f) => (f.type === "blank" || f.colorSet || f.rank != null ? 0 : Math.floor((f.tone ?? f.place ?? 0) / PAL.length) % FILE_W.length);
 const fwidth = (/** @type {FileAperto} */ f) => FILE_W[!PLAIN && PALS[UIP.pal].dash && f.rank != null ? f.rank % 4 : fround(f)];
 /** Gives every file its place in the palette. The parts of one physical file (Full Scan and MS2 of a DDA or DIA) share it: counted apart, eight DDA files showed only four colours. A place stays with its file
  * when others are added or removed, and is saved with the session; a new file takes the first place that no open file has. Two parts of the same kind (two MS2 levels) keep two places, they can be drawn together.
@@ -96,7 +97,7 @@ function paintFiles() {
       if (f.type === "blank") f.color = blankCol;
       else if (!PLAIN && f.type === "standard" && f.kind === ESP.full) f.color = stdCol;
       else if (onScale) { f.color = onScale.color; f.rank = onScale.rank; }      // the MS2 part of a file on the time scale: the colour of its Full Scan
-      else f.color = PAL[(f.place || 0) % PAL.length];
+      else f.color = PAL[(f.tone ?? f.place ?? 0) % PAL.length];
     });
   });
 }

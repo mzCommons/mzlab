@@ -50,6 +50,8 @@
   U.ticks = {
     /** Whether a file goes into the run @param {string} name */
     has: name => !out.has(inData(name)),
+    /** The colour of a file in Data, "" when Data does not have it @param {string} name */
+    colour: name => typeof E === "undefined" ? "" : /** @type {any} */ (E.files.find((/** @type {any} */ f) => String(f.file).split("#")[0] === inData(name)))?.color || "",
     /** @param {string[]} yes the files of the run @param {string[]} no the others */
     set(yes, no) { write(yes.map(inData), no.map(inData)); },
     /** Runs `f` after each change, until it answers false. @param {() => boolean} f */

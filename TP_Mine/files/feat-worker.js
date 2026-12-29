@@ -2,7 +2,7 @@
 // Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
 // across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
-import { noSpace, writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js";
+import { noSpace, ownName, writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js";
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
 export const poolSize = (small, cores) => { const n = Math.max(1, Math.min((cores || 2) - 1, 4)); return small ? Math.min(n, 2) : n; };
@@ -475,8 +475,8 @@ OPS.flow_series_csv = async m => ({ text: mods.flowtab.flow_series_csv(u8(m.tabl
 OPS.flow_package = async m => ({ bytes: mods.flowtab.flow_package(m.what, m.params, u8(m.body)) }); OPS.flow_conditions = async m => ({ text: mods.flowtab.flow_conditions(m.params, m.name, u8(m.table), u8(m.samples)) }); OPS.flow_conditions_csv = async m => ({ text: mods.flowtab.flow_conditions_csv(m.report) });
 OPS.flow_why = async m => { const t = u8(m.table), idx = [], dets = (m.dets || []).map(d => d && u8(d)); for (const path of m.paths) idx.push(path ? await openSync(indexPath(path)).catch(() => null) : null); const read = (k, off, len) => { const out = new Uint8Array(len); if (idx[k].h.read(out, { at: off }) !== len) throw new Error("error.io"); return out; }; try { return { text: mods.feat.flow_why(t, m.samples, m.request, read, Float64Array.from(idx, x => x ? x.size : 0), (k, off, len) => dets[k].subarray(off, off + len), Float64Array.from(dets, d => d ? d.length : 0)) }; } finally { for (const x of idx) { try { x?.h.close(); } catch (_) { /* closed */ } } } }; OPS.flow_mrm = async m => { const r = mods.flowtab.flow_mrm(m.params, m.manifest, blobReader(m.blobs), m.budgetMb || 0); try { return { bytes: r.take_bytes(), warnings: JSON.parse(r.warnings()) }; } finally { r.free(); } };   // features.mrm (flow-web-transitions.js)
 // the sink of a step of the .wasm: write(offset, bytes) into one growing buffer (JavaScript memory, not the 256 MB of the .wasm); the step answers { bytes, sha256 }
-// an export .wasm writes pieces at offset to mzlab/out/<name> (never a whole text); the page gets the File
-async function exportTo(name, run) { const dir = await dirOf(["mzlab", "out"], true), summary = await writeNew(dir, name, run); return { file: await (await dir.getFileHandle(name)).getFile(), summary }; }
+// an export .wasm writes pieces at offset to a file of its own in mzlab/out (never a whole text); the page gets the File
+async function exportTo(kind, run) { const dir = await dirOf(["mzlab", "out"], true), name = await ownName(dir, kind), summary = await writeNew(dir, name, run); return { file: await (await dir.getFileHandle(name)).getFile(), summary }; }
 function memSink() {
   let buf = new Uint8Array(1 << 20), n = 0;
   return {

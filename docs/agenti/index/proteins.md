@@ -1,0 +1,1 @@
+| proteins from peptides: protein groups (parsimony, shared peptides), protein error rate (picked FDR), label-free abundance (MaxLFQ), MS1 areas of peptides, mzIdentML and proteomics mzTab; `protein-quant/1` | `docs/agenti/proteins.md` |

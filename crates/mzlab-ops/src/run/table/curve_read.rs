@@ -260,6 +260,8 @@ pub(super) struct Std {
     pub(super) role: &'static str,
     pub(super) dilution: f64,
     pub(super) batch: String,
+    /// of a `spike`: the matrix samples without the addition, names separated by `|`
+    pub(super) unspiked: String,
 }
 
 fn role_of(s: &str) -> Option<&'static str> {
@@ -268,6 +270,7 @@ fn role_of(s: &str) -> Option<&'static str> {
         "qc" => Some("qc"),
         "sample" | "unknown" | "" => Some("sample"),
         "blank" => Some("blank"),
+        "spike" => Some("spike"),
         _ => None,
     }
 }
@@ -300,8 +303,10 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
     let conc = csv
         .col("concentration")
         .ok_or_else(|| bad("no column concentration".into()))?;
-    let [analyte, level, unit, role, dil, batch] =
-        ["analyte", "level", "unit", "role", "dilution", "batch"].map(|n| csv.col(n));
+    let [analyte, level, unit, role, dil, batch, unspiked] = [
+        "analyte", "level", "unit", "role", "dilution", "batch", "unspiked",
+    ]
+    .map(|n| csv.col(n));
     let mut out: Vec<Std> = Vec::new();
     for (n, f) in &csv.rows {
         let r = cell(f, role);
@@ -320,12 +325,19 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
                 .map_err(|_| row_err("standards", *n, "dilution"))?
                 .unwrap_or(1.0),
             batch: cell(f, batch).to_string(),
+            unspiked: cell(f, unspiked).to_string(),
         };
         if s.sample.is_empty() {
             return Err(row_err("standards", *n, "sample"));
         }
         if s.role == "standard" && s.conc.is_none_or(|c| c < 0.0) {
             return Err(row_err("standards", *n, "concentration of a standard"));
+        }
+        if s.role == "spike" && s.conc.is_none_or(|c| c <= 0.0) {
+            return Err(row_err("standards", *n, "added concentration of a spike"));
+        }
+        if s.role == "spike" && s.unspiked.trim().is_empty() {
+            return Err(row_err("standards", *n, "unspiked sample of a spike"));
         }
         if s.dilution <= 0.0 {
             return Err(row_err("standards", *n, "dilution"));
