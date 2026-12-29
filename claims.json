@@ -103,19 +103,5 @@
       "crates/mzlab-lib/tests/import_paths.rs"
     ],
     "seen": 1798565654
-  },
-  "NITRO-LOSS-TIP-2": {
-    "branch": "claude/nitro-loss-tip",
-    "checkout": "2fde72113521482fba0411cdbbd51090",
-    "created": 1798565961,
-    "expires": 1798576761,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-compound.js",
-      "mzlab/web/lang/contesto/flow-compound.json",
-      "mzlab/web/lang/en/flow-compound.js"
-    ],
-    "seen": 1798565961
   }
 }
