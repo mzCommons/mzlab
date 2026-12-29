@@ -1,6 +1,7 @@
 {
   "sample-numeric-9063": {
     "branch": "codex/sample-numeric-9063",
+    "checkout": "11116ba6b867446d8a15e14c69a90525",
     "created": 1798553690,
     "expires": 1798568090,
     "lease": 14400,
