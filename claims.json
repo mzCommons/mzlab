@@ -27,18 +27,6 @@
     ],
     "seen": 1798584140
   },
-  "CADS-DOC-9067": {
-    "branch": "codex/flow-cads-report-9067",
-    "checkout": "89efcc3506ac486dbe6f6c5dad2e42ac",
-    "created": 1798585366,
-    "expires": 1798599766,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "docs/agenti/cli.md"
-    ],
-    "seen": 1798585366
-  },
   "CI-LOCK-GUARD": {
     "branch": "claude/project-thread-i6ka2f",
     "checkout": "2b795f10f018468e8c93abb6e7e9920a",
