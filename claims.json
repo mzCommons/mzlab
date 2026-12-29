@@ -14,33 +14,6 @@
     ],
     "seen": 1798578017
   },
-  "FLOW-ALIGN-PARALLEL": {
-    "branch": "claude/project-thread-o7h1fb",
-    "checkout": "efcc484c2af6459380093a80b0a481ff",
-    "created": 1798577488,
-    "expires": 1798591888,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-align.js",
-      "crates/mzlab-feat-wasm/src/series_js.rs",
-      "crates/mzlab-feat-wasm/src/series_split_js.rs",
-      "crates/mzlab-feat/src/lrscreen.rs",
-      "crates/mzlab-feat/src/series.rs",
-      "crates/mzlab-feat/src/slabs.rs",
-      "crates/mzlab-feat/src/slabs/split.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "crates/mzlab-ops/src/run/feat/run/split.rs",
-      "docs/agenti/flow-web.md",
-      "tests/feat_wasm_node.js",
-      "tests/test_feat_wasm.py",
-      "tests_e2e/e2e_flow_index_lock.py",
-      "tests_e2e/feat_site.py",
-      "tools/api_byte_ammesse.txt",
-      "tools/tipi/worker.json"
-    ],
-    "seen": 1798577488
-  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
