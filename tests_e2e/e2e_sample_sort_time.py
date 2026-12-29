@@ -109,6 +109,18 @@ try:
                     return rows.map(({f}) => f.name[0]).join("");
                   } finally { E.files = files; }
                 }""") == expected
+        # Missing times sort last within their own phase, including dark controls.
+        pg.evaluate("""() => {
+          ST.files.find(f => f.name === "C.mzML").role = "dark";
+          E.files.find(f => f.file === "C.mzML").role = "dark";
+          renderFiles();
+        }""")
+        saved = snapshot(pg)
+        for key, expected in (("Enter", "ECABDGF"), ("Space", "ECABDFG"), ("Enter", unsorted)):
+            button.press(key)
+            expect(button).to_be_focused()
+            assert order(pg) == list(expected), order(pg)
+            assert snapshot(pg) == saved
         print("Time sorting preserves groups, ties, missing values, units and underlying order.")
 finally:
     r.close()
