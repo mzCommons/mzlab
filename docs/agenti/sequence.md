@@ -7,7 +7,7 @@ Site and app (`shim/own-files.js`): a `.sld` dropped on the page is no sample (`
 Study: Thermo sequence and method files (private).
 
 ## Run order (`run_order/1`)
-`sequence::run_order` (`sequence_run.rs`, schema `docs/schemi/run_order-1.json`): the row of one run by file name, the nearest blank and standard before and after (roles from the row names; the `.sld` has no decoded sample type), and the injection volume or instrument method the row plans differently from the run's `method/1` (the run is what happened).
+`sequence::run_order` (`sequence_run.rs`, schema: `run_order` in `docs/schemi/file_method-1.json`): the row of one run by file name, the nearest blank and standard before and after (roles from the row names; the `.sld` has no decoded sample type), and the injection volume or instrument method the row plans differently from the run's `method/1` (the run is what happened).
 CLI: `file method FILE --sequence X.sld` (key `run_order`). Site and app: op `sequence` with `run`; the Method window shows it when a sequence came with the files (`SEQUENCE.runRows`).
 
 ## Layout (versions 63, 64, 66)
