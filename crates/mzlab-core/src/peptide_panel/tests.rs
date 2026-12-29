@@ -3,11 +3,12 @@
 use super::*;
 use crate::calib::{Model, Weight};
 use crate::srm::Trace;
+use crate::target_traces::{Collector, RunTraces};
 
 const HEAVY: &str = "K[Label:13C(6)15N(2)]";
 
 /// A light and a labelled peptide with three ions, expected at 10 min.
-fn list() -> String {
+pub(super) fn list() -> String {
     let mut s = String::from("peptide,charge,ion,rt,window,amount\n");
     for (pep, amount) in [
         ("AGLTSVEK".to_string(), ""),
@@ -54,7 +55,10 @@ fn trace(t: &Transition, peaks: &[(f64, f64)], seed: u32) -> Trace {
 /// Heights of the light and of the labelled ions, the same shares in both: the ratio is 0.5.
 const LIGHT: [f64; 3] = [500.0, 1000.0, 250.0];
 
-fn run(panel: &Panel, change: impl Fn(usize, usize, &mut Vec<(f64, f64)>)) -> Vec<Trace> {
+pub(super) fn run(
+    panel: &Panel,
+    change: impl Fn(usize, usize, &mut Vec<(f64, f64)>),
+) -> Vec<Trace> {
     let g = &panel.groups[0];
     let mut out = vec![];
     for (c, ch) in g.channels.iter().enumerate() {
@@ -69,14 +73,14 @@ fn run(panel: &Panel, change: impl Fn(usize, usize, &mut Vec<(f64, f64)>)) -> Ve
 
 fn result(panel: &Panel, run: &[Trace]) -> GroupResult {
     let p = Params::default();
-    measure(panel, run, &assign(panel, run, &p), None, &p).remove(0)
+    measure(panel, run, &assign(panel, run, &p), &p).remove(0)
 }
 
 fn ion(r: &GroupResult, c: usize, i: usize) -> &Measured {
     r.channels[c].ions[i].as_ref().unwrap()
 }
 
-fn near(a: f64, b: f64, part: f64) {
+pub(super) fn near(a: f64, b: f64, part: f64) {
     assert!((a / b - 1.0).abs() < part, "{a} is not {b}");
 }
 
@@ -327,8 +331,13 @@ fn without_a_label_the_shares_come_from_the_runs_of_a_standard() {
         .collect();
     let panel = Panel::parse(&text).unwrap();
     let p = Params::default();
-    let measured =
-        |run: &[Trace], s: Option<&Shares>| measure(&panel, run, &assign(&panel, run, &p), s, &p);
+    let measured = |run: &[Trace], s: Option<&Shares>| {
+        let mut r = measure(&panel, run, &assign(&panel, run, &p), &p);
+        if let Some(s) = s {
+            compare(&panel, &mut r, s, &p);
+        }
+        r
+    };
     let pure = measured(&run(&panel, |_, _, _| ()), None);
     let empty = measured(&run(&panel, |_, _, v| v.clear()), None);
     assert_eq!(ion(&pure[0], 0, 0).deviation, None);
@@ -372,7 +381,7 @@ fn of_two_traces_the_nearest_mass_wins_and_the_other_is_told() {
 fn prm_scans_give_the_same_answer_as_the_traces_they_were_made_from() {
     let panel = Panel::parse(&list()).unwrap();
     let srm = run(&panel, |_, _, _| ());
-    let mut c = Collector::new(&panel, 10.0);
+    let mut c = Collector::new(&panel.targets(), 10.0);
     for k in 0..srm[0].t.len() {
         for (ch, part) in srm.chunks(3).enumerate() {
             // a foreign peak 40 ppm away stays out
@@ -381,12 +390,14 @@ fn prm_scans_give_the_same_answer_as_the_traces_they_were_made_from() {
             peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
             let (mz, y): (Vec<f64>, Vec<f64>) = peaks.into_iter().unzip();
             let target = panel.groups[0].channels[ch].mz + 0.2;
-            c.scan(srm[0].t[k], target, Some(0.7), &mz, &y);
+            c.scan(srm[0].t[k], target, (target - 0.7, target + 0.7), &mz, &y);
         }
     }
-    let (traces, places) = c.finish();
     let p = Params::default();
-    let r = measure(&panel, &traces, &places, None, &p).remove(0);
+    let made = RunTraces::Prm(c.finish());
+    assert_eq!(RunTraces::unpack(&made.pack()).unwrap(), made);
+    let (traces, places) = place(&panel, made, &p);
+    let r = measure(&panel, &traces, &places, &p).remove(0);
     let want = result(&panel, &srm);
     assert_eq!((r.peak, &r.flags), (want.peak, &want.flags));
     for i in 0..3 {

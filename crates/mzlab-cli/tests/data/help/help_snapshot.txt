@@ -36,6 +36,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
+       mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]   SRM, PRM peptides
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -254,6 +255,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
+       mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]   SRM, PRM peptides
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -472,6 +474,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
+       mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]   SRM, PRM peptides
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -902,6 +905,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
                 about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
+  isotopes      a high-resolution scan whose isolation window holds an isotope peak of its precursor (M+1): the isotope peaks of its fragments are joined before the comparison;
+                `isotopes` says so and `measured` of each spectrum has the scores without it. A spectrum document needs acquisition, window_lo, window_hi (and charge)
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level

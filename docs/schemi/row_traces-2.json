@@ -159,6 +159,19 @@
               "type": "boolean",
               "description": "false: no scan isolated the ion of the row; this one isolated a neighbour in the same window. The exports leave it out."
             },
+            "window": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              },
+              "description": "Isolation window of the scan, only when it holds an isotope peak of the ion: a library search then joins the isotope peaks of the fragments."
+            },
+            "charge": {
+              "type": "integer",
+              "description": "Charge the scan states, 0 when it states none; only with `window`."
+            },
             "mz": {
               "type": "array",
               "items": {

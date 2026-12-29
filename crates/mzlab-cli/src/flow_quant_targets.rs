@@ -112,7 +112,7 @@ pub fn quant_targets_step() -> Step {
         ..Step::core(
             "quant.targets",
             "Target list",
-            "Integrates every (m/z, RT window) target of a table in every file with the peak engine of peak auto-lr, one pass over each file: area, height, S/N, apex RT, flags (no_peak, below_threshold, bad_shape, edge, in_blank, no_scans) and a state (detected, forced, absent). Every row is written; a peak under the thresholds keeps its numbers and its flag.",
+            "Integrates every (m/z, RT window) target of a table in every file with the peak engine of peak auto-lr, one pass over each file: area, height, S/N, apex RT, flags (no_peak, below_threshold, bad_shape, edge, saturated, in_blank, no_scans) and a state (detected, forced, absent). Every row is written; a peak under the thresholds keeps its numbers and its flag.",
         )
     }
 }

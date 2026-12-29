@@ -96,6 +96,7 @@ fn groups_one_by_one() {
         ("CSC", "sulfide"),
         ("c1ccccc1[N+](=O)[O-]", "nitro"),
         ("Clc1ccccc1", "chloro"),
+        ("CC(Cl)C", "chloro_beta_h"),
         ("Brc1ccccc1", "halogen"),
         ("C1CCOCC1", "ring_hetero_saturated"),
         ("C1CCNCC1", "ring_hetero_saturated"),
@@ -115,6 +116,10 @@ fn groups_one_by_one() {
         ("C1CCCCC1", "ring_hetero_saturated"),
         ("c1ccncc1", "ring_hetero_saturated"),
         ("c1ccccc1", "alpha_ch_hetero"),
+        // an aryl chloride, a benzyl chloride and a neopentyl chloride have no hydrogen to leave with the chlorine
+        ("Cc1ccc(Cl)cc1", "chloro_beta_h"),
+        ("ClCc1ccccc1", "chloro_beta_h"),
+        ("CC(C)(C)CCl", "chloro_beta_h"),
         ("CC(=O)O", "alcohol"),
         // one plain ether, and an acetal with a carbon of its own: neither is the -O-CH2-O- of a methylenedioxy ring
         ("CCOCC", "methylenedioxy"),

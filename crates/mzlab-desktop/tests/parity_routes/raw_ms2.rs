@@ -86,6 +86,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         route("?op=find&frag=91.0542"),
         route_checks("?precursor=250.3&rt=2.8,3.2"),
         route_checks("?precursor=250.3&ppm=5&formula=C10H15N2O,C10H15Cl2N2O"),
+        route_checks("?precursor=250.3&rt=2.8,3.2&at=3.01"),
     ];
     let idx = dir.path().join("idx").join(format!("{MS2}.mzidx"));
     let wasm = run_wasm(&pkg, dir.path(), &idx, &file, &plan);
@@ -94,7 +95,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         fid,
         &plan,
         &wasm,
-        &[1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        &[1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
     );
     let text = |k: usize| match from_wasm(&wasm[k]) {
         Got::Text(t) => t,
@@ -118,6 +119,7 @@ fn raw_ms2_gives_the_same_list_spectrum_and_xic_in_the_app_and_in_the_wasm() {
         "{}",
         text(16)
     );
+    assert!(text(17).contains("\"isolated\":"), "{}", text(17));
     // `find`: the planted product is found (not an empty equality), a loss of water is the same peak, and an ion no scan holds lists nothing
     assert!(text(11).contains("\"kind\":\"frag\""), "{}", text(11));
     assert!(text(12).contains("\"kind\":\"loss\""), "{}", text(12));

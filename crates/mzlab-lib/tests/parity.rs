@@ -111,6 +111,7 @@ fn as_spectrum(s: &Spec) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

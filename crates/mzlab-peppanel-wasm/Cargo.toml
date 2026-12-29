@@ -1,0 +1,15 @@
+[package]
+name = "mzlab-peppanel-wasm"
+description = "wasm-bindgen bridge of the peptide panels (mzlab_core::peptide_panel): peptides of a list measured in SRM and PRM runs; a .wasm of its own, loaded by the page when the Peptide panel window first measures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mzlab-bridge = { path = "../mzlab-bridge" }
+# the full isotope table: selenocysteine and the metals of a modification have their mass there
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["isotopi-tutti"] }
+wasm-bindgen = "0.2"

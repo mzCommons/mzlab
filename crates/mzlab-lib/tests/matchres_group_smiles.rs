@@ -40,6 +40,7 @@ fn sp(name: &str, key: &str, smiles: &str, it: &[f64]) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

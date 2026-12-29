@@ -387,6 +387,7 @@ I18N.add("en", {
   "flow.tp.profile": "Reactions",
   "flow.tp.profile.photocatalysis": "Photocatalysis (default)",
   "flow.tp.profile.metabolism": "Metabolism, phase I and II",
+  "flow.tp.profile.nitrate": "Photolysis with nitrate or nitrite",
   "flow.tp.confirm": "The roles and times of the files are right: add the kinetics",
   "flow.tp.no.times": "The files have no different times, so there are no kinetics.",
   "flow.tp.formula": "{formula}. Rules that need a structure are not used.",

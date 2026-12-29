@@ -1,6 +1,7 @@
 // @ts-check
 // Copy identifiers from the inspected library record, independently of the proposed match and the table export.
 // Values stay in the record. Only the displayed formula gets typographic subscripts.
+import { measuredLine } from "./libreria-misurato.js";
 export const copyCss = `
 @media (max-width:560px){#libwhat #lw-list table{min-width:45em}}
 #libwhat .lw-id{flex-wrap:wrap}#libwhat .lw-meta{flex:1 1 190px}
@@ -11,7 +12,7 @@ export const copyCss = `
 #libwhat .lw-manual{box-sizing:border-box;width:100%;min-height:44px;resize:vertical;-webkit-user-select:text;user-select:text}
 @media (pointer:coarse){#libwhat [data-lw-copy]{min-height:44px;min-width:44px}}`;
 
-/** @param {HTMLElement} meta @param {{formula?:string, type?:string, smiles?:string, ik?:string}} record
+/** @param {HTMLElement} meta @param {{formula?:string, type?:string, smiles?:string, ik?:string, measured?:any}} record
  * @param {() => boolean} current */
 export function candidateFields(meta, record, current) {
   const t = I18N.t.bind(I18N);
@@ -58,6 +59,8 @@ export function candidateFields(meta, record, current) {
   if (ik.trim()) ids.append(button("ik", t("lw.copy.ik"), ik));
   if (ids.childElementCount) ids.prepend(document.createTextNode(t("lw.copy.label")));
   if (row.hasChildNodes()) meta.querySelector("h4")?.after(row);
+  const before = measuredLine(record);
+  if (before) meta.append(before);
   if (ids.childElementCount) meta.append(ids);
   if (formula.trim() || ids.childElementCount) meta.append(status, manual);
 }

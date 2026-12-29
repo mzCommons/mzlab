@@ -87,6 +87,21 @@ try:
             assert pg.evaluate(f"{TIC}.reg") == "status:Temperatures/Ambient Temperature (°C)", "one undo step for the series"
             pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';p.reg=undefined;ctl(p)}})()")      # the next steps start from the first series, as a file just opened
         step("a status-log temperature is a row under Instrument and plots when chosen", temperature_rows)
+        def folded_temperatures():
+            # two or more temperatures sit behind one closed row; a click or the arrow keys open it, and the plotted one keeps it open
+            pg.evaluate("window._temps = REGISTRO.temps; REGISTRO.temps = f => { const l = _temps(f); return [...l, { ...l[0], id: 'status:Temperatures/Second', name: 'Second Temperature' }]; }; 0")
+            pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';ctl(p)}})()"); pg.click(".pnl.chrom [data-o=kind]")
+            fold, inner = ".can-pop:not([hidden]) .can-row[data-kind=temps]", "document.querySelectorAll('.can-pop:not([hidden]) .can-row[data-kind^=\"reg:\"]').length"
+            assert pg.get_attribute(fold, "aria-expanded") == "false" and pg.evaluate(inner) == 0
+            pg.click(fold); assert pg.get_attribute(fold, "aria-expanded") == "true" and pg.evaluate(inner) == 2
+            pg.keyboard.press("ArrowLeft"); assert pg.get_attribute(fold, "aria-expanded") == "false" and pg.evaluate(inner) == 0
+            pg.keyboard.press("ArrowRight"); assert pg.get_attribute(fold, "aria-expanded") == "true"
+            pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter"); ready(pg)
+            assert pg.evaluate(f"[{TIC}.kind, {TIC}.reg]") == ["reg", "status:Temperatures/Ambient Temperature (°C)"]
+            pg.evaluate(f"(()=>{{const p={TIC};p._canTemps=undefined;ctl(p)}})()"); pg.click(".pnl.chrom [data-o=kind]")
+            assert pg.get_attribute(fold, "aria-expanded") == "true", "a plotted temperature is never hidden"
+            pg.keyboard.press("Escape"); pg.evaluate(f"(()=>{{REGISTRO.temps=_temps;const p={TIC};p.kind='tic';p.reg=undefined;ctl(p)}})()")
+        step("several temperatures sit behind one closed row", folded_temperatures)
         def pick():
             pick_kind(pg, "reg", TIC)
             pg.wait_for_function(f"!!{TIC}.el.querySelector('select[data-o=reg]')")

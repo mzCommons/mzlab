@@ -17,6 +17,9 @@ the larger local archive on the owner's computer: section "Real vendor files for
   `variant` (`msconvert-default` = `--mzML --zlib`, `vendor-centroid` = plus `peakPicking vendor msLevel=1-`).
 - Bytes in assets `<id>.00`, `<id>.01`, ... of at most 1.9 GB (GitHub caps an asset at 2 GiB); several files go as one uncompressed
   tar. A fetched copy is accepted only when every file has its catalog SHA-256; nothing is ever rewritten.
+- The name of an asset in the release may be a readable one: the tool recognizes it by its SHA-256 (`by_code`) and keeps calling it
+  `<id>.00` or `<id>.json`. The metadata in the cache is kept by SHA-256 too. When more than 50 records are missing they come in one request, from the
+  copy that the nightly workflow of `mzlab-dati` keeps in a branch.
 - A transfer cut halfway leaves a `starter` asset under the part's name: `add` deletes it and tries again (3 times), and checks every
   part is `uploaded` with its size at the end. `verify --remote` lists incomplete items and stray assets without downloading;
   `remove ID|ASSET` deletes an incomplete item or a stray asset (`--force` for a complete one; only where the release is writable).
