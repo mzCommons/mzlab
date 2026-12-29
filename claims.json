@@ -1,6 +1,7 @@
 {
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
+    "checkout": "a6a03b27f6464de493767bdf150e87f9",
     "created": 1798513205,
     "expires": 1798527605,
     "lease": 14400,
