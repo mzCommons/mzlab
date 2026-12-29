@@ -80,7 +80,7 @@ const DESKUPDAPP = (() => {
       const go = document.createElement("button"); go.type = "button"; go.textContent = I18N.t("selfupdate.install");
       go.onclick = () => install(c, msg, go, s.version);
       bar.prepend(go);
-      const news = c.getLink(s.version.includes("-main.") ? c.BUILD_PAGE : c.REL_LATEST); news.textContent = I18N.t("selfupdate.news", { version: updShown(s.version) });
+      const news = c.getLink(c.REL_LATEST); news.textContent = I18N.t("selfupdate.news", { version: updShown(s.version) });
       news.style.cssText = "display:inline-block;color:var(--muted);margin-top:4px"; bar.before(news);
       const hint = s.hint === "password" ? I18N.t("selfupdate.hint.password") : s.hint === "move" ? I18N.t("selfupdate.hint.move") : "";
       if (hint) { const h = document.createElement("div"); h.style.cssText = "color:var(--muted);margin-top:4px"; h.textContent = hint; bar.before(h); }
@@ -121,7 +121,7 @@ const DESKUPDAPP = (() => {
     if (meter) meter.end();
     if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
     DESKRESTART.unmark(); if (r && r.status === "cancelled") return;
-    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(version.includes("-main.") ? c.BUILD_PAGE : c.REL_LATEST));
+    msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(c.REL_LATEST));
   }
   return { release: updAsk(offer) };
 })();

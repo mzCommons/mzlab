@@ -5,12 +5,11 @@
 // The user sees ONE update (owner, 28 Dec 2026). The pages download in silence at every start and are shown from the next one: they never open a box or restart
 // the app. The program does the same and installs at close (aggiorna-app.js). Only a check by hand answers with a box, and its one restart brings both.
 window.DESKUPD = (() => {
-  const DAY = 864e5, REL_LATEST = "https://github.com/mzCommons/mzlab/releases/latest",
-    BUILD_PAGE = "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt";
+  const DAY = 864e5, REL_LATEST = "https://github.com/mzCommons/mzlab/releases/latest";
   const T = () => window.__TAURI__;
   const live = () => !!(window.MZLAB_DESKTOP && T() && T().core);
   const mb = b => I18N.fix(b / 1e6, 1);
-  let box = null, store = false, ver = "", prev = "";
+  let box = null, ver = "", prev = "";
 
   function panel() {
     let host = document.getElementById("desk-updates");
@@ -82,7 +81,7 @@ window.DESKUPD = (() => {
   // One question and one download at a time, whoever asks: a click takes over what the silent check started.
   let asking = null, staging = null, checking = false;
   const invoke = cmd => T().core.invoke(cmd).then(JSON.parse).catch(() => ({ status: "error" }));
-  const ask = () => asking ||= invoke("update_check").then(r => { if (r.version) ver = r.version; if (r.status === "store") store = true; return r; }).finally(() => { asking = null; });
+  const ask = () => asking ||= invoke("update_check").then(r => { if (r.version) ver = r.version; return r; }).finally(() => { asking = null; });
   const stage = () => staging ||= invoke("update_apply").finally(() => { staging = null; });
   // `stages`: this app keeps the new pages aside until the next start. An older one changes them under the page in use, so there only a click asks for them.
   const quiet = r => r.status === "available" && r.stages && !(r.version && r.version === lsGet("upd.bad"));      // failed here: only by hand
@@ -139,8 +138,7 @@ window.DESKUPD = (() => {
   const ACT = { close, back, again: () => check(false), copy: () => DESKUPDERR.copy(), restart: askRestart };
 
   // row of the settings popup (only in the desktop app): one line, the turning arrow checks and downloads what it finds
-  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
-    + (window.IMPCOMP && !store ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
+  const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>` : "";
   const bind = d => {
     const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => {
       d.remove(); check(false);
@@ -149,17 +147,10 @@ window.DESKUPD = (() => {
         focusNotice();
       } else document.getElementById("np-set")?.focus();
     };
-    const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
-    if (s) s.onchange = () => {
-      try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
-      if (typeof DESKUPDAUTO !== "undefined") DESKUPDAUTO.cancel();
-      ["buildbox", "relbox", "updchip"].forEach(i => document.getElementById(i)?.remove());      // what they offer may not hold any more: asked again
-      release(true);
-    };
   };
 
   const getLink = href => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = I18N.t("release.get"); return a; };
-  // Small corner notice (release or build of main): text, download link, Close; Close remembers `seenVal` under `seenKey`.
+  // Small corner notice: text, download link, Close; Close remembers `seenVal` under `seenKey`.
   // seenKey "" = nothing remembered (the update box): Close only calls `onClose` with who closed it ("time" = the timer). href "" = no link.
   function corner(id, text, href, seenKey, seenVal, onClose) {
     const old = document.getElementById(id); if (old) old.remove();
@@ -189,7 +180,8 @@ window.DESKUPD = (() => {
 
   // A newer app version is always downloaded in the background, except while Light mode holds background work (leggera.js: battery,
   // data saving): then the install click downloads it. The old switch is gone: its stored value is dropped without a word.
-  try { localStorage.removeItem(NOMI.KEY("bg.off")); } catch (_) { /* storage blocked */ }
+  // The switch «Test builds» is gone too: `builds: false` at every check turns the native side back to the releases, and the next release is newer than any build of main.
+  try { [NOMI.KEY("bg.off"), NOMI.KEY("build.on"), NOMI.KEY("build.last"), NOMI.KEY("build.seen")].forEach(k => localStorage.removeItem(k)); } catch (_) { /* storage blocked */ }
   const bgOn = () => !(window.LEGGERA && LEGGERA.on());
   // Newer release of the app: aggiorna-app.js
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
@@ -198,24 +190,12 @@ window.DESKUPD = (() => {
   // The answer: "install" (its box or chip is up), "link", "failed" or "" (nothing newer).
   async function release(force, manual = false) {
     if (!live()) return "";
-    const c = { call, transfer, panel, manual, corner, getLink, seenOf, pages, T, REL_LATEST, BUILD_PAGE, bgOn, builds: buildOn(), daily: due("rel", force), got: "" };
+    const c = { call, transfer, panel, manual, corner, getLink, seenOf, pages, T, REL_LATEST, bgOn, builds: false, daily: due("rel", force), got: "" };
     try {
       await loadScript("aggiorna-app.js");
-      const s = await DESKUPDAPP.release(c, force);
-      if (!(s && s.builds)) build(force);
+      await DESKUPDAPP.release(c, force);
     } catch (_) { return "failed"; }
     return c.got;
-  }
-
-  // Opt-in (Settings switch, qqq.build.on, off by default): the builds of main of the pre-release app-prebuilt. The app installs them as it does a release
-  // (selfupdate_check with `builds`); this link is for a copy that cannot: the native side (command build_check) compares the commit the binary was
-  // built from with the tiny asset of that pre-release; closed = qqq.build.seen.
-  const buildOn = () => { try { return localStorage.getItem(NOMI.KEY("build.on")) === "1"; } catch (_) { return false; } };
-  async function build(force) {
-    if (!live() || !buildOn()) return;
-    const r = due("build", force) ? await call("build_check") : null;
-    if (!r || r.status !== "newer" || !/^[0-9a-f]{12}$/.test(r.commit || "") || r.commit === seenOf("build")) return;
-    corner("buildbox", I18N.t("build.new", { commit: r.commit, date: r.date }), BUILD_PAGE, "build.seen", r.commit);
   }
 
   function auto() {
@@ -227,5 +207,5 @@ window.DESKUPD = (() => {
     setTimeout(() => { if (!checking && !document.querySelector("#updbox, #relbox, #updchip")) release(false); }, 6000);
   }
   if (document.readyState === "complete") auto(); else addEventListener("load", auto, { once: true });      // the load event can come before this script (carica.js, slices)
-  return { row, bind, check, release, build, state, auto };
+  return { row, bind, check, release, state, auto };
 })();
