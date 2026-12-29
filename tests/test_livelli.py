@@ -244,3 +244,20 @@ def test_lipid_rivals_preserve_resolution_in_both_orders():
       });
     """)
     assert result == [[([1, "2a"] if same else [2, "3a"])] * 2 for *_, same in cases]
+
+
+def test_worker_retains_lipid_alternatives_before_confidence_assessment():
+    cases = json.loads(Path(__file__).with_name("lipid_rivals.json").read_text(encoding="utf-8"))
+    worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
+    helpers = worker[worker.index("  const nameKey ="):worker.index("  const rowOf =")]
+    got = lv(helpers + """
+      const key = x => x && "AAAAAAAAAAAAAA-" + x.repeat(10) + "-N";
+      return """ + json.dumps(cases) + """.map(([a,b,x,y]) => {
+        const pair = [c(.98,8,2,a,key(x)), c(.98,8,2,b,key(y))];
+        return [pair, pair.slice().reverse()].map(([first,second]) => {
+          const best = withAlt([first, first, second]);
+          return best.alt ? best.alt.name === second.name && best.alt.ik === second.ik : false;
+        });
+      });
+    """)
+    assert got == [[not same] * 2 for *_, same in cases]

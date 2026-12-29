@@ -70,9 +70,21 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     else await idbDo("readwrite", s => s.delete(id));
     closeLib(id);
   }
-  // one compound, as `same` of livelli.js (the worker cannot read it): same first InChIKey block, or same name without adduct, case and punctuation
-  const nameKey = (/** @type {LibHit} */ c) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
-  const same = (/** @type {LibHit} */ a, /** @type {LibHit} */ b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+  const nameKey = (/** @type {LibHit} */ c, raw = false) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); if (raw) return w.join(" "); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  // Keep in sync with livelli.js. Shorthand punctuation carries structural resolution (Rust: flow_level/identity.rs).
+  function confidenceLipid(/** @type {LibHit} */ c) {
+    if (!String(c.name || "").includes(":")) return "";
+    const m = /^(FA|CAR|CE|NAE|LPC|LPE|LPA|LPG|LPI|LPS|MG|PC|PE|PA|PG|PI|PS|DG|BMP|TG|LCL|CL|SPB|CER|CERP|HEXCER|HEX2CER|HEX3CER|SHEXCER|SM)(?= |\()(.+)$/.exec(nameKey(c, true).toUpperCase());
+    if (!m) return "";
+    let tail = m[2].replace(/ /g, "");
+    if (tail.startsWith("(") && tail.endsWith(")")) tail = tail.slice(1, -1);
+    if (!/^(?:O-|P-|[DTM])?\d+:\d/.test(tail)) return "";
+    return m[1] + " " + (tail.includes("/") ? tail : tail.split("_").sort().join("_"));
+  }
+  const same = (/** @type {LibHit} */ a, /** @type {LibHit} */ b) => {
+    const left = confidenceLipid(a), right = confidenceLipid(b);
+    if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
+    const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
   const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", ent: r.ent, entDn: r.entDn, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib, explained: r.explained });
   // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
   function withAlt(/** @type {LibHit[]} */ cands) {

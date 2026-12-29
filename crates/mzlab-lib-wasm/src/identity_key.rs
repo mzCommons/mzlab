@@ -44,6 +44,9 @@ pub(super) fn best<S: Source>(lib: &Library<S>, q: &Query, o: &IdentityOpts) -> 
 
 /// One structure for `alt`: the key decides when both records have one, else the name.
 fn same(a: &Id, b: &Id) -> bool {
+    if mzlab_lib::compound::lipid_pair(a, b) {
+        return one_compound(a, b);
+    }
     if !a.0.is_empty() && !b.0.is_empty() {
         return a.0 == b.0;
     }
@@ -127,4 +130,28 @@ fn a_hit_that_only_matches_the_mass_is_no_best() {
         top: SEARCHED,
     };
     assert_eq!(best(&lib, &q, &o).unwrap(), "null");
+}
+
+#[test]
+fn lipid_alternatives_survive_both_shortlists() {
+    let cases: Vec<(String, String, String, String, bool)> =
+        serde_json::from_str(include_str!("../../../tests/lipid_rivals.json")).unwrap();
+    let id = |name: String, suffix: String| {
+        id_of(&mzlab_lib::spec::Meta {
+            name,
+            inchikey: if suffix.is_empty() {
+                suffix
+            } else {
+                format!("AAAAAAAAAAAAAA-{}-N", suffix.repeat(10))
+            },
+            ..Default::default()
+        })
+    };
+    for (a, b, x, y, equal) in cases {
+        let (left, right) = (id(a, x), id(b, y));
+        for (u, v) in [(&left, &right), (&right, &left)] {
+            assert_eq!(one_compound(u, v), equal);
+            assert_eq!(same(u, v), equal);
+        }
+    }
 }
