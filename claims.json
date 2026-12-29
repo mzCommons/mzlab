@@ -1,1 +1,14 @@
-{}
+{
+  "FLOW-8984": {
+    "branch": "codex/flow-class-conflicts-8984",
+    "created": 1798523287,
+    "expires": 1798537687,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_scheme/evidence/mapping.rs",
+      "crates/mzlab-feat/tests/scheme.rs"
+    ],
+    "seen": 1798523287
+  }
+}
