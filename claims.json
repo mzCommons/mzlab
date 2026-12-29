@@ -46,6 +46,7 @@
   },
   "C-MCP-9594": {
     "branch": "codex/phase-confirm-9067",
+    "checkout": "396cb1aea1274df4b87e3fb917afb55f",
     "created": 1798571890,
     "expires": 1798586290,
     "lease": 14400,
