@@ -1,15 +1,4 @@
 {
-  "AG-BIGFILE-MEM-FIX": {
-    "branch": "ag/bigfile-mem",
-    "created": 1798536468,
-    "expires": 1798550868,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/idx_cache.rs"
-    ],
-    "seen": 1798536468
-  },
   "FEAT-WASM-SIZE": {
     "branch": "claude/project-thread-qkkzgf",
     "checkout": "b5754e15822f4457a357cec880d6b890",
