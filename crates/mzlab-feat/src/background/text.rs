@@ -23,6 +23,8 @@ pub struct Notes {
     pub skipped: Vec<String>,
     /// The run was given library hits: the rows carry the spectrum evidence.
     pub ms2: bool,
+    /// The run was given MS2 spectra: the rows carry the published fragments seen.
+    pub spectra: bool,
 }
 
 /// Every automatic choice of the run, in words.
@@ -74,6 +76,9 @@ fn choices(p: &Params, unit: bool, table_pol: Option<i8>, notes: &Notes) -> Vec<
             "library hits given: a matched row whose best hit is in the contaminant set and has an entropy of at least {} and {} shared peaks is mass+spectrum; a hit under the cut leaves the level and shows its numbers; a hit outside the set is shown as the identity of the row",
             p.ms2_entropy, p.ms2_peaks
         ));
+    }
+    if notes.spectra {
+        choices.push("MS2 spectra given: a row whose ion has published fragments says how many its spectrum shows; they never raise the level, and a spectrum with none of them takes back a series or constant-area level".into());
     }
     choices.push("no row is removed or renamed; a row that matches nothing is not listed".into());
     choices.push(if notes.levels {
@@ -157,6 +162,9 @@ pub fn to_json(
         }
         if let Some(e) = &h.ms2 {
             e.write(&mut o);
+        }
+        if let Some(f) = &h.fragments {
+            f.write(&mut o);
         }
         o.raw("}");
     }

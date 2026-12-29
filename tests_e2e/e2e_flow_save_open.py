@@ -146,6 +146,8 @@ try:
                 expect(button).to_have_accessible_name(re.compile(r".+, Change, " + re.escape(change) + r", Open raw files$"))
                 expected = original.copy()
                 expected[2] = change + "|"
+                if original[3] != "No MS2|":  # the location tier is read from the raw files too
+                    expected[3] = "Open raw files|"
                 assert reopened == expected, (original, reopened)
             assert save(other)[1] == data
             pg.context.close(); other.context.close()
