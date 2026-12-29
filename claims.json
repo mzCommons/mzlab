@@ -29,6 +29,7 @@
   },
   "FLOW-RUN-TAIL-2": {
     "branch": "claude/flow-run-tail-2",
+    "checkout": "ea79e70a976944a78f283a39771d7b00",
     "created": 1798585847,
     "expires": 1798600247,
     "lease": 14400,
