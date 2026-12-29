@@ -7,6 +7,7 @@ use crate::comparability::{
     assess_comparability, compare_pair, AbsenceCause, AcquiredSpectrum, Comparability,
     CompareParams, EnergyUnit, FragPeak, FragmentOutcome, Reason, SpectrumMeta,
 };
+use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
 
@@ -128,9 +129,9 @@ fn rel_peaks(list: &[(f64, f64)], top: Option<usize>) -> Vec<FragPeak> {
         .filter(|p| top.is_none() || p.rel >= LEAST_REL)
         .collect();
     if let Some(n) = top {
-        v.sort_by(|a, b| b.rel.total_cmp(&a.rel).then(a.mz.total_cmp(&b.mz)));
+        v.sortc_by(|a, b| b.rel.total_cmp(&a.rel).then(a.mz.total_cmp(&b.mz)));
         v.truncate(n);
-        v.sort_by(|a, b| a.mz.total_cmp(&b.mz));
+        v.sortc_by(|a, b| a.mz.total_cmp(&b.mz));
     }
     v
 }
