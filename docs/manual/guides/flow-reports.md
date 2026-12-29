@@ -1,5 +1,15 @@
 # Read the twelve Flow reports
 
+## Check which files enter the run
+
+Open the three FullScan examples for 0, 5 and 30 minutes in **Data**, then choose **Flow**. To compare the files without searching for products of a particular molecule, choose **Identify** and select **All signals** under **What to look for**.
+
+Return to **Files** and check that the summary says **All 3 open files**. A file can be part of the run even when its trace is hidden in Data.
+
+Clear the tick beside the 5-minute file in Flow. The summary changes to **2 of 3 open files**. Select it again to include all three. Open **Sample table** to check the times and roles before you choose **Start**. The examples illustrate file selection. Some reports also need controls, calibration or a record of the injection order.
+
+## Read the results
+
 Check roles, units, methods and exclusions in the attribution table. Readiness lists missing inputs. Quote only calculated results. Missing values differ from zero.
 
 | Report | Example with invented data | Check |
