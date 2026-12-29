@@ -41,26 +41,6 @@
     ],
     "seen": 1798509280
   },
-  "UI-FLOW-DIALOG-LEFTOVER": {
-    "branch": "codex/flow-dialog-9289",
-    "checkout": "8a1d1bfb61374d34bae0b7a7cbb0bdb2",
-    "created": 1798509098,
-    "expires": 1798523498,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/area-copia.js",
-      "mzlab/web/azioni-esc.js",
-      "mzlab/web/carica.js",
-      "mzlab/web/history.js",
-      "mzlab/web/new-file-watch.js",
-      "mzlab/web/predefinito.js",
-      "mzlab/web/print-page.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_annulla.py"
-    ],
-    "seen": 1798509098
-  },
   "UI-GROUP-MENU-9088": {
     "branch": "codex/group-menu-9088",
     "checkout": "2252be8b4f7e4a3c9d6a4720d1793860",
