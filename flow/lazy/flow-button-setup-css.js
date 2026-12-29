@@ -52,6 +52,19 @@
 #flow-review .flow-setup .flow-rows label{flex:1 1 10rem}
 #flow-review .flow-setup .flow-rows>div:not([role])>span{flex:0 1 9rem}
 #flow-review .flow-setup .fl-form{max-width:46rem}
+/* beside the chromatogram the fields end at the divider */
+#flow-review .flow-setup .flow-two .fl-form{max-width:none;grid-template-columns:minmax(0,1fr) auto}
+#flow-review .flow-setup .flow-two .flow-rows{max-width:none}
+#flow-review .flow-setup .flow-two .flow-rows>div{display:grid;grid-template-columns:minmax(0,1fr) 9rem 2.2rem;gap:.3rem}
+#flow-review .flow-setup .flow-two .flow-rows input{width:100%}
+/* the chromatogram beside the settings of Find */
+.flow-setup .flow-figure svg{display:block;max-width:100%;font-family:inherit}
+.flow-setup .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.flow-setup .flow-figure text.said{fill:var(--ink)}
+.flow-setup .flow-figure :is(.grid,.axis,.line,.level){fill:none}
+.flow-setup .flow-figure :is(.grid,.axis){stroke:var(--line)}
+.flow-setup .flow-figure .line{stroke-width:1.5;stroke-linejoin:round}
+.flow-setup .flow-figure .level{stroke:var(--ink);stroke-dasharray:5 4}
 #flow-review .flow-setup .flow-off>*,#flow-review .flow-setup .flow-goal:disabled{opacity:var(--off)}
 #flow-review .flow-setup .flow-goal:disabled .flow-tp-said{display:none}
 /* the files: their kind, role and time in three columns; a long list scrolls in its box */
@@ -110,6 +123,12 @@
   #flow-review .flow-setup>.flow-two:not([hidden]){display:block}
   .flow-setup .flow-two>:nth-child(2){border:0;border-top:1px solid var(--line);padding:.75rem 0 0;margin-top:.5rem}
   .flow-setup .flow-files-head{position:static;flex-wrap:wrap}
-}`;
+}
+/* the run: the same cards, each with what it found and how far it is; the bar of the step at work under them */
+#flow-page .flow-wait .flow-steps>*{min-height:7rem;padding-bottom:.9rem}
+#flow-page .flow-wait .flow-steps strong{color:var(--accent);font-variant-numeric:tabular-nums}
+#flow-page .flow-wait .flow-steps [data-state=waiting] strong{color:var(--muted);font-weight:400}
+#flow-page .flow-wait .flow-steps small:empty{display:none}
+#flow-page .flow-wait .flow-steps i{background:var(--line)}`;
   document.head.append(s);
 })();

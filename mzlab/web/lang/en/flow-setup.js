@@ -1,4 +1,6 @@
 I18N.add("en", {
+  "flow.group.negative": "Negative",
+  "flow.group.positive": "Positive",
   "flow.setup.files": "Set the role and time of each file",
   "flow.setup.find": "Separate signals from noise",
   "flow.setup.align": "Match the same signal across files",
@@ -13,5 +15,6 @@ I18N.add("en", {
   "flow.setup.off": "Off",
   "flow.setup.role": "Role",
   "flow.setup.time": "Time (min)",
+  "flow.setup.bpc": "Base peak chromatogram",
   "flow.setup.preview": "Preview"
 });

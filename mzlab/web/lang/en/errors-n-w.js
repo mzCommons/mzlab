@@ -154,6 +154,7 @@ I18N.add("en", {
   "err.tree.noPath": "The file has no MSn scans with their whole fragmentation path (an MS3 or higher file is needed).",
   "err.tree.needStages": "The tree needs an MSn infusion file with at least two stages of fragmentation (MS3 or higher). This file has MS2 only, as a data-dependent (DDA) run does: its MS2 scans are listed under MSn experiments.",
   "err.tree.tooMany": "{n} fragmentation paths: too many for a tree (it is meant for MSn infusion).",
+  "err.flowpreview.query": "The preview question is not valid.",
   "err.qaqc.roles": "One type per file is needed.",
   "qaqc.window.note": "* No peak limits found: area of the whole RT window.",
   "err.stat.kmd.unit": "\"{unit}\" is not a repeating unit. Write a formula, for example one of {allowed}.",

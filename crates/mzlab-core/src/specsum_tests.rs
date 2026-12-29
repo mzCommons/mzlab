@@ -260,7 +260,7 @@ fn ions_are_not_counted_when_only_some_scans_state_a_fill_time() {
 fn an_index_of_version_3_keeps_ions_null_and_asks_for_a_rebuild() {
     // what the writer of version 3 gave: the same rows with no fill-time column, and the version 3 header
     let mut old = routes().idx.r.clone();
-    assert_eq!(old[8..12], 5u32.to_le_bytes());
+    assert_eq!(old[8..12], 7u32.to_le_bytes());
     old[8..12].copy_from_slice(&3u32.to_le_bytes());
     let n = old.len() as u64;
     let mut r = Routes::new(Index::open(old, n).unwrap());
@@ -279,9 +279,9 @@ fn an_index_of_version_3_keeps_ions_null_and_asks_for_a_rebuild() {
 }
 
 #[test]
-fn a_file_without_fill_times_has_a_version_5_index_and_the_plain_note() {
+fn a_file_without_fill_times_has_a_current_index_and_the_plain_note() {
     let mut r = routes();
-    assert_eq!(r.idx.version, 5);
+    assert_eq!(r.idx.version, 7); // its MS2 values are exact 32-bit numbers
     let v = ask(&mut r, "/api/specsum", WIN).unwrap();
     let f = v.get("fill_time").unwrap();
     assert_eq!(f.get("note").unwrap().str(), Some(super::specsum::NO_FILL));

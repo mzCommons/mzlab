@@ -318,6 +318,31 @@ fn noise_level_keeps_its_bits_also_with_nan_and_infinity() {
 }
 
 #[test]
+fn noise_level_of_a_trace_that_is_mostly_zero_keeps_its_bits() {
+    let mut rng = Rng(21);
+    for case in 0..800 {
+        let n = 4 + (rng.next() * 60.0) as usize;
+        // a few points off zero, a share of them negative, with signed zeros and now and then a NaN
+        let mut y = vec![0.0; n];
+        for _ in 0..(rng.next() * (n as f64) * 0.8) as usize {
+            let i = (rng.next() * n as f64) as usize % n;
+            y[i] = (rng.next() - 0.3) * [1.0, 1e-3, 1e6][case % 3];
+        }
+        if case % 5 == 0 {
+            y[(rng.next() * n as f64) as usize % n] = -0.0;
+        }
+        if case % 11 == 0 {
+            y[(rng.next() * n as f64) as usize % n] = f64::NAN;
+        }
+        assert_eq!(
+            noise_level(&y).to_bits(),
+            old_noise_level(&y).to_bits(),
+            "case {case}"
+        );
+    }
+}
+
+#[test]
 fn median_or_covers_empty_odd_even_and_nan() {
     assert!(median_or(&[], f64::NAN).is_nan());
     assert_eq!(median_or(&[], 0.0), 0.0);

@@ -297,3 +297,61 @@ fn a_predicted_adduct_keeps_its_series_level_and_is_flagged() {
     assert_eq!(rows.len(), 1, "{text}");
     assert!(rows[0].get("bg_predicted").is_none() && !text.contains("predicted adduct"));
 }
+
+/// Three members of one ethoxylated alkylamine (C12, 2 to 4 units), the rows 1 to 3 of a table with a time each.
+fn family_table() -> Vec<u8> {
+    let mut t = Aligned::with_capacity(1, 3);
+    for n in 2..=4 {
+        t.mz.push(ion("additives", "alkylamine_eo_c12", "[M+H]+", Some(n)));
+        t.rt.push(n as f64);
+        t.area.push(1e5);
+        t.height.push(1e4);
+        t.apex_rt.push(n as f32);
+        t.width.push(0.1);
+        t.state.push(CELL_DETECTED);
+    }
+    let origin = Origin {
+        inputs: vec![("s1.mzML".to_string(), String::new())],
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
+}
+
+#[test]
+fn published_fragments_are_evidence_and_never_a_confirmation() {
+    let dodecyl = ion("additives", "alkylamine_eo_c12", "[M+H]+", Some(2));
+    let other = ion("additives", "alkylamine_eo_c12", "[M+H]+", Some(3));
+    // row 1: the fragments of the family; row 2: a spectrum of something else with the same precursor; row 3: no spectrum
+    let mgf = format!(
+        "BEGIN IONS\nPEPMASS={dodecyl:.5}\nRTINSECONDS=121\n88.0758 900\n106.0862 1000\n256.2635 300\nEND IONS\n\
+         BEGIN IONS\nPEPMASS={other:.5}\nRTINSECONDS=180\n57.0704 1000\n71.0855 500\n88.0757 1\nEND IONS\n"
+    );
+    let text = mzlab_feat::background::background_text_full(
+        &[],
+        &family_table(),
+        &[],
+        LISTS,
+        None,
+        &[],
+        mgf.as_bytes(),
+    )
+    .unwrap();
+    let doc = parse(text.as_bytes()).unwrap();
+    let rows = doc.get("rows").unwrap().arr();
+    assert_eq!(rows.len(), 3);
+    let count = |r: &Value| r.get("bg_fragments").map(|v| v.arr().len());
+    let level = |r: &Value| r.get("bg_level").and_then(Value::str).unwrap().to_string();
+    assert_eq!(
+        (count(&rows[0]), level(&rows[0])),
+        (Some(3), "mass+series".to_string())
+    );
+    // a peak under 1 % of the base peak does not count, and the series no longer raises this row
+    assert_eq!(
+        (count(&rows[1]), level(&rows[1])),
+        (Some(0), "mass".to_string())
+    );
+    assert_eq!(count(&rows[2]), None);
+    let reason = rows[0].get("bg_reason").and_then(Value::str).unwrap();
+    assert!(reason.contains("other isomers can also give"), "{reason}");
+    assert!(text.contains("\"bg_fragments_listed\":3"), "{text}");
+}

@@ -41,10 +41,6 @@
   /** @param {HTMLTableCellElement} td @param {any} p @param {HTMLButtonElement} show */
   function showChange(td, p, show, notice = "") {
     // Only the engine's neutral difference, never an observed ion shift.
-    if (p.tentative || !p.net) {
-      td.textContent = notice;
-      return;
-    }
     const net = p.net === "—" ? "0" : p.net;
     const link = U.button("", () => show.click());
     if (notice) link.title = notice;
@@ -63,6 +59,11 @@
     location.className = "tp-location";
     head.cells[0].after(h, location);
   }
+  /** @param {HTMLButtonElement} show @param {string} reason */
+  function explain(show, reason) {
+    show.title = I18N.t(reason);
+    show.setAttribute("aria-description", show.title);
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const tiers = new Map(), cache = new Map(), pending = new WeakMap();
@@ -74,8 +75,9 @@
       let smiles = d.sites.parent, change = [], region = false, count = 0;
       if (!parent) {
         const { doc, away } = await U.traces.read(d.F, d.o, r);
-        if (away?.length) return "missing-files";
-        if (!doc?.ms2 || doc.ms2.own === false) return;
+        if (away?.length) return "flow.preview.missingFiles";
+        if (!doc?.ms2) return "flow.preview.noScan";
+        if (doc.ms2.own === false) return "flow.preview.unassigned";
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
         if (found?.said?.hypothesis) tiers.set(r, U.structures.tier(found.said.hypothesis));
@@ -87,7 +89,7 @@
         } else if (zone?.atoms.length) {
           region = true;
           change = zone.atoms;
-        } else return;
+        } else return "flow.preview.unsupported";
       }
       const drawing = await U.productPicture(smiles, change);
       if (region) U.structures.bracket(drawing, change);
@@ -101,22 +103,25 @@
       const zone = document.createElement("td");
       td.after(zone);
       const parent = r.tp === "parent";
-      if (!parent && (!d.parent || !r.proposal?.formula || r.proposal.possible)) return;
+      if (!parent && !d.parent) return explain(show, "flow.preview.noParent");
+      if (!parent && !r.proposal?.formula) return explain(show, "flow.preview.noFormula");
+      if (!parent && r.proposal.possible) return explain(show, "flow.preview.possible");
       if (!parent && !r.ms2) zone.textContent = I18N.t("flow.tps.noSpectrum");
       zone.setAttribute("aria-busy", "true");
       pending.set(zone, async () => {
         if (!cache.has(r)) {
-          const preview = parent || r.ms2 ? render(r, d).catch(() => null) : null;
+          const preview = parent || r.ms2 ? render(r, d).catch(() => "flow.preview.failed") : "flow.preview.noScan";
           cache.set(r, preview);
         }
         const result = await cache.get(r);
         if (!td.isConnected) return;
         if (tiers.has(r)) zone.append(U.button(tiers.get(r), () => show.click()));
-        else if (!parent && r.ms2) zone.textContent = result === "missing-files" ? I18N.t("flow.preview.missingFiles") : "—";
-        if (!result || result === "missing-files") {
-          const notice = result ? I18N.t("flow.preview.missingFiles") : "";
-          if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show, notice);
-          else td.textContent = notice;
+        else if (!parent && r.ms2) zone.textContent = result === "flow.preview.missingFiles" ? I18N.t("flow.preview.missingFiles") : "—";
+        if (typeof result === "string") {
+          explain(show, r.proposal?.tentative && result === "flow.preview.unassigned" ? "flow.preview.tentative" : result);
+          const notice = show.title;
+          if (!parent && d.parent.proposal?.formula && !r.proposal.tentative && r.proposal.net) showChange(td, r.proposal, show, notice);
+          else if (result === "flow.preview.missingFiles") td.textContent = notice;
           return;
         }
         const { svg, label, count, region } = result;
