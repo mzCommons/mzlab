@@ -81,6 +81,7 @@
   },
   "MANUAL-FLOW-9410": {
     "branch": "codex/manual-flow-9410",
+    "checkout": "4ef1ebcd24484a6898970f21bb468095",
     "created": 1798580872,
     "expires": 1798595272,
     "lease": 14400,
