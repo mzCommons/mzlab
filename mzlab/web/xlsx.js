@@ -92,7 +92,7 @@ async function xlsxBuild(sheets) {
     ["xl/styles.xml", H + `<styleSheet xmlns="${SM}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
     ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, _sheetXml(s)]),
   ].map(([n, t]) => [n, enc.encode(t)]);
-  return zipPack(files);
+  return zipPack(/** @type {[string, Uint8Array][]} */ (files));
 }
 // download as .xlsx (name without extension is completed); a last sheet «Provenance» (PROV, schema provenance/1) by default; prov = the fields the export knows, or false for none (mzFinder)
 async function dlx(name, sheets, prov = undefined) {
