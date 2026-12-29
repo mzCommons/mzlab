@@ -17,7 +17,7 @@ def check_reactions(pg, modal):
     asked("metabolism_I_II")
     expect(ozone).to_be_disabled()
     assert water.get_attribute("title") == "Only for a degradation."
-    modal.get_by_label("Degradation (default)").check()
+    modal.get_by_label("Degradation", exact=True).check()
     expect(ozone).to_be_enabled()
     asked("photocatalysis+chlorination+ozonation")
     modal.get_by_label("Chlorine or bromide").uncheck()

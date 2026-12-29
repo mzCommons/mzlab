@@ -5,61 +5,82 @@ use super::dad::DadData;
 
 /// `/api/uvspec`: the UV spectrum (absorbance against wavelength) at the times `rt0`..`rt1`: the mean of the rows inside, or the nearest row when none falls inside. `None` for a non-finite time or an empty matrix.
 pub fn dad_spectrum_json(dad: &DadData, rt0: f64, rt1: f64) -> Option<String> {
+    use std::fmt::Write;
     if !rt0.is_finite() || !rt1.is_finite() {
         return None;
     }
     let rows = window_rows(dad, rt0.min(rt1), rt0.max(rt1))?;
-    let mut mean = vec![0.0f64; dad.channels()];
+    let nc = dad.channels();
+    let mut mean = vec![0.0f64; nc];
     for &i in &rows {
         for (m, &v) in mean.iter_mut().zip(dad.spectrum_at(i)?) {
             *m += f64::from(v);
         }
     }
-    let join = |v: &[f64], d: usize| {
-        v.iter()
-            .map(|x| format!("{x:.d$}"))
-            .collect::<Vec<_>>()
-            .join(",")
-    };
     let n = rows.len();
-    let mau: Vec<f64> = mean.iter().map(|m| m / n as f64).collect();
     let time_of = |i: Option<&usize>| i.and_then(|&i| dad.time_min.get(i)).copied();
-    Some(format!(
-        "{{\"nm\":[{}],\"mau\":[{}],\"rt0\":{},\"rt1\":{},\"n\":{n},\"unit\":\"mAU\"}}",
-        join(&dad.wavelengths_nm, 2),
-        join(&mau, 4),
+    let mut out = String::with_capacity(64 + nc * 18);
+    out.push_str("{\"nm\":[");
+    for (k, &x) in dad.wavelengths_nm.iter().enumerate() {
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{x:.2}");
+    }
+    out.push_str("],\"mau\":[");
+    for (k, &m) in mean.iter().enumerate() {
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{:.4}", m / n as f64);
+    }
+    let _ = write!(
+        out,
+        "],\"rt0\":{},\"rt1\":{},\"n\":{n},\"unit\":\"mAU\"}}",
         time_of(rows.first())?,
         time_of(rows.last())?
-    ))
+    );
+    Some(out)
 }
 
 /// `/api/uvxic`: the trace of the DAD at the wavelengths `nm0`..`nm1` (mean of the channels inside, or the nearest channel when none falls inside), as `{rt, y, nm0, nm1, n}`. `None` for a non-finite wavelength or an empty matrix.
 pub fn dad_wavelength_json(dad: &DadData, nm0: f64, nm1: f64) -> Option<String> {
+    use std::fmt::Write;
     if !nm0.is_finite() || !nm1.is_finite() {
         return None;
     }
     let cols = window_cols(dad, nm0.min(nm1), nm0.max(nm1))?;
-    let y: Vec<String> = (0..dad.points())
-        .map(|i| {
-            let row = dad.spectrum_at(i).unwrap_or_default();
-            let sum: f64 = cols
-                .iter()
-                .filter_map(|&j| row.get(j))
-                .map(|&v| f64::from(v))
-                .sum();
-            format!("{:.4}", sum / cols.len() as f64)
-        })
-        .collect();
-    let rt: Vec<String> = dad.time_min.iter().map(|t| format!("{t:.4}")).collect();
+    let np = dad.points();
     let nm_of = |j: Option<&usize>| j.and_then(|&j| dad.wavelengths_nm.get(j)).copied();
-    Some(format!(
-        "{{\"rt\":[{}],\"y\":[{}],\"nm0\":{},\"nm1\":{},\"n\":{}}}",
-        rt.join(","),
-        y.join(","),
+    let mut out = String::with_capacity(64 + np * 18);
+    out.push_str("{\"rt\":[");
+    for (k, &t) in dad.time_min.iter().enumerate() {
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{t:.4}");
+    }
+    out.push_str("],\"y\":[");
+    for i in 0..np {
+        if i > 0 {
+            out.push(',');
+        }
+        let row = dad.spectrum_at(i).unwrap_or_default();
+        let sum: f64 = cols
+            .iter()
+            .filter_map(|&j| row.get(j))
+            .map(|&v| f64::from(v))
+            .sum();
+        let _ = write!(out, "{:.4}", sum / cols.len() as f64);
+    }
+    let _ = write!(
+        out,
+        "],\"nm0\":{},\"nm1\":{},\"n\":{}}}",
         nm_of(cols.first())?,
         nm_of(cols.last())?,
         cols.len()
-    ))
+    );
+    Some(out)
 }
 
 /// Width of the proposed band (nm): λ ± 2 nm, the usual signal bandwidth of a DAD.

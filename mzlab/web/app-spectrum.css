@@ -55,3 +55,16 @@
 .flow-one .flow-picks i{display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-inline-end:.35em}
 .flow-one .flow-picks [aria-pressed="true"]{border-color:var(--accent);font-weight:600}
 .flow-one .flow-picks:empty,.flow-one .flow-scan>p:empty{display:none}
+.flow-one.flow-card{display:grid;gap:.9rem;align-content:start;min-width:0}
+.flow-one.flow-card>p{margin:0}
+.flow-one.flow-card h2{font-size:calc(18px*var(--tz,1))}
+.flow-one.flow-card .flow-card-line{display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-variant-numeric:tabular-nums}
+.flow-one.flow-card .flow-card-signal{display:grid;gap:.9rem}
+.flow-one.flow-card .flow-scan canvas{height:170px}
+.flow-one.flow-card .flow-card-structure{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.4rem 1rem;align-items:center}
+.flow-one.flow-card .flow-card-structure svg{display:block;width:100%;height:auto;max-height:180px;background:#fff;border-radius:6px}
+.flow-one.flow-card .flow-card-structure p{display:grid;gap:.2rem;margin:0}
+.flow-one.flow-card .flow-card-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#flow-review .flow-one.flow-card button.flow-close{min-width:28px;font-size:1.25rem;background:none;border-color:transparent}
+@media (pointer:coarse){.flow-one.flow-card :is(button,select,summary){min-width:44px;min-height:44px}}
+.flow-one.flow-card details .flow-part h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

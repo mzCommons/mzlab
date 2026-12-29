@@ -170,10 +170,33 @@ try:
               for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
               return null; }""", HR)
             assert formula, "a row of the table that a formula fits"
-            r = q.evaluate("""async ([names, query]) => { const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(names), tp: { query, candidates: [] } });
+            r = q.evaluate("""async ([names, query]) => {
+              await TPLAZY.load("flow-button.js", "flow-button-wait.js");
+              const sample = QTOOLS.guided.wait.preview(FLOW), rendered = [];
+              const stages = [], reads = [];
+              const onStage = s => {
+                stages.push(s);
+                const bytes = s.read();
+                reads.push(bytes);
+                rendered.push(sample.stage({ ...s, read: () => bytes }).then(() => sample.host.querySelectorAll("td").length));
+              };
+              const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(names), tp: { query, candidates: [] } }, { onStage });
               const path = 'mzlab/flow/batch/' + r.doc.groups[0].run + '/tpl.mzfeat', p = await FLOW.runners.web.kit.getPool();
-              return { json: r.json, doc: r.doc, table: await p.fs.exists(path) ? Array.from(await p.fs.read(path)) : null }; }""", [HR, formula])
+              const table = await p.fs.exists(path) ? await p.fs.read(path) : null;
+              const previews = await Promise.all(reads);
+              const cells = await Promise.all(rendered);
+              const late = sample.stage({ ...stages[0], read: async () => previews[0] });
+              sample.clear();
+              await late;
+              if (!sample.host.hidden || sample.host.childElementCount || cells.some(n => !n || n > 20))
+                throw Error("Invalid transient preview " + cells);
+              return { json: r.json, doc: r.doc, table: table && Array.from(table),
+                stages: stages.map(s => [s.group, s.stage]),
+                expired: (await Promise.all(stages.map(s => s.read()))).every(v => v === null),
+                identical: table && previews[1]?.length === table.length && table.every((v,i) => v === previews[1][i]) }; }""", [HR, formula])
             (g,) = r["doc"]["groups"]; assert g["state"] == "complete" and g["tp"]["status"] == "planned" and r["table"], (g, bool(r["table"]))
+            assert r["stages"] == [[g["group"], "groups"], [g["group"], "products"]], r["stages"]
+            assert r["expired"] and r.get("identical"), "temporary product preview must match the saved table and expire"
             same(r["json"], native("tp", room, HR, "--tp", formula))
             (tmp / "page.mzfeat").write_bytes(bytes(r["table"]))
             rows = [subprocess.run([*cli_command(), "table", "attrib", str(f), "--json"], cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout for f in (tmp / "page.mzfeat", tmp / "tp" / g["run"] / "tpl.mzfeat")]

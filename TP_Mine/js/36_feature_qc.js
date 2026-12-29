@@ -42,8 +42,8 @@
     doc.samples.forEach((/** @type {any} */ s, /** @type {number} */ i) => {
       const c = cs[i], inf = c.kind === "infusion";
       s.kind = inf ? "sample" : c.kind; s.time_min = s.time = inf ? null : c.time_min; s.time_unit = "min"; s.time_confirmed = s.time != null;
-      // without its series a file would count as a replicate of the other series at the same time
-      for (const k of ["series", "group", "replicate", "concentration", "concentration_unit", "istd", "sample_id", "reinjection"]) if (c[k] !== undefined) s[k] = c[k];
+      // without its series a file would count as a replicate of the other series at the same time; without its place and its batch a blank has no injection before it
+      for (const k of ["injection_order", "acquired", "batch", "series", "group", "replicate", "concentration", "concentration_unit", "istd", "sample_id", "reinjection"]) if (c[k] !== undefined) s[k] = c[k];
     });
     return JSON.stringify(doc);
   }

@@ -59,7 +59,7 @@
   const found = (/** @type {any} */ tp) => tp.state === "found" || tp.state === "formula";
   /** What the engine read in the text, and what each group does with it, as lines @param {any} doc flowbatch/1 @param {string} ion @param {(c: any) => void} choose */
   function reading(doc, ion, choose) {
-    const tp = doc.tp, lines = [chem(node("p"), tp.state === "found" ? [tp.name, tp.formula].filter(Boolean).join(", ") : I18N.t(READ[tp.state], { formula: tp.formula || "", reason: tp.reason || "" }), { formulas: [tp.formula] })];
+    const tp = doc.tp, lines = tp.state === "found" ? [node("strong", tp.name), chem(node("p"), tp.formula || "", { formulas: [tp.formula] })] : [chem(node("p"), I18N.t(READ[tp.state], { formula: tp.formula || "", reason: tp.reason || "" }), { formulas: [tp.formula] })];
     if (tp.state === "ambiguous") {
       const list = node("div");
       for (const c of tp.candidates || []) list.append(chem(button("", () => choose(c)), c.name + ", " + c.formula, { formulas: [c.formula] }));
@@ -67,8 +67,10 @@
     }
     const groups = found(tp) ? doc.groups.filter((/** @type {any} */ g) => g.tp) : [];
     for (const g of groups) {
-      const adduct = g.tp.adduct || ion, line = I18N.t(GROUP[g.tp.status], { mz: g.tp.expected_mz?.toFixed(4) || "", adduct });
-      lines.push(chem(node("p"), (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + line, { ions: [adduct] }));
+      const adduct = g.tp.adduct || ion, line = I18N.t(GROUP[g.tp.status], { mz: g.tp.expected_mz?.toFixed(4) || "", adduct }), searched = g.tp.status === "planned" || g.tp.status === "weak";
+      const p = chem(node("p"), (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + (searched ? adduct : line), { ions: [adduct] });
+      if (searched) p.title = line;
+      lines.push(p);
     }
     return { lines, groups };
   }
