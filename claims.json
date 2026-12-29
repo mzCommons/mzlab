@@ -1,4 +1,16 @@
 {
+  "AG-FEATURES-MEM": {
+    "branch": "ag/features-mem",
+    "created": 1798548335,
+    "expires": 1798562735,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/features_series.rs",
+      "crates/mzlab-cli/src/par.rs"
+    ],
+    "seen": 1798548335
+  },
   "FLOW-TIME-COLOURS": {
     "branch": "claude/flow-time-colours-9445",
     "checkout": "285df6dcf33a4d6fb5576dfed706702e",
