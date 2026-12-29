@@ -105,9 +105,7 @@ const BARRA = (() => {
   // ---------------------------------------------------------------- the list of commands
   // id: key of cmd.<id>.* in lang/; dom: id given to the toolbar button (kept for tests and scripts); ic: icon; panel: drawer panel the
   // button opens (its state is aria-pressed); items: ids of the commands in its menu; run: what it does; visible: when it exists; onBar: when its button is in the bar; needs: what the files must have (NEEDS, azioni.js), else grey with the reason.
-  const openRef = (/** @type {string} */ id) => window.QQQRef && QQQRef.open(id);
-  /** A tool that is a tab of the reference window: `data` = it reads the open files, so it shows only over Data. */
-  const refTab = (/** @type {string} */ id, /** @type {boolean} */ data, /** @type {string} */ d) => ({ bar: false, group: "tools", visible: () => (!data || inData()) && !!window.QQQRef && QQQRef.hasTab?.(id) !== false, ic: () => IC(d), run: () => openRef(id) });
+  const openRef = (/** @type {string} */ id) => window.QQQRef && QQQRef.open(id), refTab = (/** @type {string} */ id, /** @type {boolean} */ data, /** @type {string} */ d) => ({ bar: false, group: "tools", visible: () => (!data || inData()) && !!window.QQQRef && QQQRef.hasTab?.(id) !== false, ic: () => IC(d), run: () => openRef(id) });      // refTab: a tool that is a tab of the reference window; `data` = it reads the open files, so it shows only over Data.
   /** @type {any[]} */
   const CMD = [
     { id: "file", ic: () => ICONS.file, panel: "file", visible: () => inDataOrOpening() || landing(), run: () => (landing() && !inData() && (!_open || _tab === "file") ? toggleDrawer() : toggle("file")) },      // empty landing: File hides its own panel but always SELECTS itself when another tool is shown
