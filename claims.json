@@ -81,29 +81,6 @@
     ],
     "seen": 1798557517
   },
-  "MS2-MARK-TRUTH": {
-    "branch": "claude/project-thread-iqls5o",
-    "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
-    "created": 1798553197,
-    "expires": 1798567597,
-    "lease": 14400,
-    "owner": "claude-ms2-truth",
-    "paths": [
-      "crates/mzlab-core/src/ddafinestra.rs",
-      "crates/mzlab-core/src/hrroutes.rs",
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/isolated_ion.rs",
-      "mzlab/web/banco-scans.js",
-      "mzlab/web/dda-marcatori.js",
-      "mzlab/web/dda-naviga.js",
-      "mzlab/web/dda.js",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/msn-elenco.js",
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_dda_mark_truth.py"
-    ],
-    "seen": 1798553197
-  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
