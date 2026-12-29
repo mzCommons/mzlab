@@ -395,8 +395,9 @@ function ms2Subcommand(item, lab) {
     reg({ id, iconKey, group: "gen", order: -1, visible: (/** @type {CtxSpec} */ c) => c.p.level === 2 && !c.p.uv && !!window.MENUSUB,
       rows: (/** @type {CtxSpec} */ c) => ms2Annotations?.commands(c, id) || [] });
   }
-  // glycan compositions of the picked peak, or of the precursor of an MS² scan (glycan.js, loaded at the first use)
-  reg({ id: "spec.glycan", iconKey: "formula", group: "gen", order: 1, visible: (/** @type {CtxSpec} */ c) => !!c.a?.hrp && !c.p.uv && c.p.level < 3,
+  // glycan compositions of the picked peak, or of the precursor of an MS² scan (glycan.js, loaded at the first use);
+  // a rare command: in the last group, so a long menu keeps the frequent ones («Average MS2 of ion») on its first level
+  reg({ id: "spec.glycan", iconKey: "formula", group: "learn", visible: (/** @type {CtxSpec} */ c) => !!c.a?.hrp && !c.p.uv && c.p.level < 3,
     available: (/** @type {any} */ c) => c.has || c.p.level === 2, name: () => T("ctx.gly.open"), tip: () => T("ctx.gly.tip"),
     run: (/** @type {any} */ c) => import("./glycan.js").then(m => m.open(c), () => info(T("err.glycan.load"))) });
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has, tip: /** @param {any} c */ c => c.has ? "" : T("ctx.spec.nopeak"),

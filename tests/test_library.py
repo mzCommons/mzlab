@@ -155,6 +155,43 @@ def test_a_conversion_is_linked_to_its_original(lib, tmp_path):
     assert len(json.loads((lib.store / "state.json").read_text())["assets"]) == 4
 
 
+def test_assets_with_readable_names_are_recognized_by_their_hash(lib, tmp_path):
+    """The releases may show readable names: every command works as before, and a rename makes nothing be downloaded or uploaded twice."""
+    big, d, conv = tmp_path / "big.raw", tmp_path / "s.d", tmp_path / "big.mzML"
+    big.write_bytes(os.urandom(9000))
+    d.mkdir()
+    (d / "a.bin").write_bytes(b"a" * 70)
+    (d / "b.bin").write_bytes(b"b" * 80)
+    conv.write_bytes(b"<mzML/>")
+    own = ("--access", "public", "--vendor", "T", "--source", "s", "--license", "l")
+    rid = json.loads(lib("add", str(big), *own, "--part-size", "4096")[1])["added"]
+    assert lib("add", str(d), *own)[0] == 0
+    assert lib("add", str(conv), "--access", "public", "--of", rid, "--tool", "t", "--command", "c", "--variant", "profile")[0] == 0
+    before = lib("list", "--json", "--fresh")[1]
+
+    state = json.loads((lib.store / "state.json").read_text())
+    for x in state["assets"]:
+        x["name"] = f"Maker_run-{x['id']}" + (".json" if x["name"].endswith(".json") else ".raw")
+    (lib.store / "state.json").write_text(json.dumps(state))
+    (lib.store / "calls").write_text("")
+    assert sorted(json.loads(lib("list", "--json", "--fresh")[1]), key=lambda i: i["id"]) == json.loads(before)
+    assert not [c for c in (lib.store / "calls").read_text().split() if "/releases/assets/" in c]      # the metadata was in the cache
+
+    shutil.rmtree(lib.cache)
+    code, out, err = lib("fetch", "big.raw", "a.bin", "--with-conversions", "--json")
+    assert code == 0, err
+    files = {Path(f).name: Path(f).read_bytes() for o in json.loads(out) for f in o["files"]}
+    assert files == {"big.raw": big.read_bytes(), "a.bin": b"a" * 70, "b.bin": b"b" * 80, "big.mzML": b"<mzML/>"}
+    assert lib("verify", "--remote")[0] == 0
+    assert lib("add", str(big), *own, "--part-size", "4096")[0] == 0
+    assert len(json.loads((lib.store / "state.json").read_text())["assets"]) == len(state["assets"])
+    # an asset that no item names is still found, under the name it has
+    state["assets"].append({**state["assets"][0], "id": 99, "name": "left.raw", "digest": "sha256:" + "0" * 64})
+    (lib.store / "state.json").write_text(json.dumps(state))
+    code, out, _ = lib("verify", "--remote")
+    assert code == 1 and json.loads(out)["stray_assets"] == ["left.raw"]
+
+
 def test_usage_errors_and_unknown_names(lib, tmp_path):
     f = tmp_path / "x.raw"
     f.write_bytes(b"1")

@@ -21,6 +21,7 @@ pub mod format;
 pub mod frag_tol;
 pub mod inchikey;
 pub mod io;
+pub mod isofold;
 pub mod libinfo;
 pub mod libmatch_req;
 pub mod libset;

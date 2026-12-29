@@ -27,6 +27,7 @@ fn spectrum(name: &str, prec: f64, ei: bool) -> Spectrum {
         rt: None,
         ri: None,
         ei,
+        isolation: None,
     }
 }
 

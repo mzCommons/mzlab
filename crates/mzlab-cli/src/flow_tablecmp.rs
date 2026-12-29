@@ -9,6 +9,8 @@ use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
+use mzlab_feat::flow_kinetic_class::falls::fall_of;
+use mzlab_feat::flow_kinetic_class::{falls_needed, kinetic_class_text_from};
 use mzlab_feat::presence_noise::Kind;
 
 /// The steps of this file, chained into the list of `flow.rs`.
@@ -86,14 +88,22 @@ fn kinetic_class_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let samples = optional_samples(r, job)?;
     let sm = samples.as_ref().map(|s| s.1.as_slice());
     let params = noisy_params(r, job, Kind::KineticClass, &table, sm)?;
-    let report =
-        mzlab_feat::flow_kinetic_class::kinetic_class_text(&params, &table.0, &table.1, sm)?;
+    // the falls take nearly all the time; the bytes do not depend on the threads, every fit has its own random numbers
+    let points = falls_needed(&params, &table.0, &table.1, sm)?;
+    let workers = std::thread::available_parallelism().map_or(1, |w| w.get());
+    let falls = crate::par::par_map_with(workers, points.len(), |k| fall_of(&points[k]));
+    let report = kinetic_class_text_from(&params, &table.0, &table.1, sm, falls.clone())?;
     let mut made = Made::new("report", write_made(r, job, report, DataType::Report)?);
     if !mzlab_feat::flow_kinetic_cols::columns_on(&job.resolved.params)? {
         return Ok(made);
     }
-    let bytes =
-        mzlab_feat::flow_kinetic_cols::kinetic_class_table(&params, &table.0, &table.1, sm)?;
+    let bytes = mzlab_feat::flow_kinetic_cols::kinetic_class_table(
+        &params,
+        &table.0,
+        &table.1,
+        sm,
+        Some(falls),
+    )?;
     let out = r.work.join(format!("{}.features.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
     made.extra = Some(("features", r.keep(out, DataType::Table)?));

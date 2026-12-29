@@ -9,6 +9,7 @@ The Drawing view holds the Ketcher chemical editor, for molecules, fragments and
 - The formula and the monoisotopic mass under each structure.
 - The Δm above each arrow, the mass difference between the two structures it joins.
 - An XIC of a drawn structure opens with the same window as everywhere else.
+- A dashed bond at the end of a chain is an open end, for a polymer. It has no letter, on the page and in the exported pictures, and it is `*` in the SMILES.
 - "Editor tools" chooses which Ketcher tools are visible.
 - "Labels" (in the Editor menu, below the panel; "Drawing labels" in Search) chooses what is written on the drawing: formula, mass with its decimals, Δm on the arrows.
 

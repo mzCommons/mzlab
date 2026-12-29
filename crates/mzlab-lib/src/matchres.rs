@@ -6,9 +6,10 @@ use crate::error::Result;
 use crate::evidence_scope::Scope;
 use crate::frag_tol::FragTol;
 use crate::io::Source;
+use crate::isofold::Isotopes;
 use crate::libinfo::Kind;
 use crate::libset::LibSet;
-use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Query, Tol};
+use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Measured, Query, Tol};
 use crate::spec::Meta;
 mod specific;
 use analog::analog_match;
@@ -115,6 +116,8 @@ pub struct SpectrumMatch {
     pub cosine: f64,
     /// The entropy without the weak unmatched peaks of the query (`prep::entropy_denoised`), evidence for the levels; only in an identity search.
     pub entropy_denoised: Option<f64>,
+    /// The scores before the isotope peaks of the fragments were joined (`isofold.rs`); only when they were.
+    pub measured: Option<Measured>,
     /// Precursor and peaks of the library spectrum (intensities with maximum 1, as the query's): what the mirror plot draws.
     pub library_prec: f64,
     pub library_mz: Vec<f64>,
@@ -216,6 +219,8 @@ pub struct MatchResult {
     /// The query as the engine cleaned it (peaks with maximum 1): the other half of the mirror plot.
     pub query_mz: Vec<f64>,
     pub query_it: Vec<f64>,
+    /// What the isolation window held, when the isotope peaks of the fragments were joined.
+    pub isotopes: Option<Isotopes>,
     /// The polymer series of the query when the request asked for it (`polymer.rs`).
     pub polymer: Option<polymer::Series>,
     /// What tells the compounds named in `compare` apart (`compare.rs`).
@@ -236,6 +241,7 @@ impl MatchResult {
             compounds: Vec::new(),
             query_mz: Vec::new(),
             query_it: Vec::new(),
+            isotopes: None,
             polymer: None,
             compare: None,
             flags: None,
@@ -304,6 +310,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         entropy: 0.0,
         cosine: 0.0,
         entropy_denoised: None,
+        measured: None,
         library_prec: 0.0,
         library_mz: Vec::new(),
         library_it: Vec::new(),
@@ -316,6 +323,7 @@ fn identity_match(q: &Query, h: &Hit, frag: FragTol, mut m: SpectrumMatch) -> Sp
     m.score = h.entropy;
     m.entropy = h.entropy;
     m.entropy_denoised = Some(h.entropy_denoised);
+    m.measured = h.measured;
     m.cosine = h.cosine;
     m.library_prec = h.prec;
     m.library_mz = h.spec.mz.clone();
@@ -428,6 +436,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         compounds,
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
+        isotopes: q.measured.as_ref().map(|m| m.1),
         polymer: None,
         compare: None,
         flags: None,

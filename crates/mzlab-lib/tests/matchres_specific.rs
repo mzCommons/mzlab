@@ -27,6 +27,7 @@ fn spec(name: &str, prec: f64, mz: Vec<f64>) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

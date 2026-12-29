@@ -87,7 +87,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     found.push({ ...best, lib });
     for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
   }
-  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
+  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, measured: best ? best.measured || null : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });
   // every MS2 of a file: the best result of each (the query list comes from the page)
@@ -329,7 +329,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // old archives the engine could not convert: they stay listed with the reason (`legacyError`) and are not searched
   const MIGFAIL = /** @type {Map<string, { key: string, detail: string }>} */ (new Map());
   const ppmOf = (/** @type {{ unit: string }} */ t) => t.unit === "ppm";
-  const arrays = (/** @type {number[][]} */ peaks) => { const p = peaks.filter(x => x[1] > 0 && x[0] > 0); return [Float64Array.from(p, x => x[0]), Float64Array.from(p, x => x[1])]; };
+  const arrays = (/** @type {number[][]} */ peaks) => { const p = peaks.filter(x => x[1] > 0 && x[0] > 0); return [Float64Array.from(p, x => x[0]), Float64Array.from(p, x => x[1])]; }; const windowIn = (/** @type {any} */ w) => Float64Array.from(w && w.source !== "window_center" ? [w.lo, w.hi] : []);      // [low, high] of a scan with a precursor: the engine joins the isotope peaks when it holds M+1
   async function selection(/** @type {LibMsg} */ m) {
     const infos = await everyLibrary(), byId = new Map(infos.map(i => [i.id, i])), ids = /** @type {string[]} */ (m.ids && m.ids.length ? m.ids : infos.map(i => i.id));
     // an archive that is not converted (no engine, or it failed) has no search here: it is listed with its reason
@@ -343,7 +343,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), weak = 0;
     for (const id of wIds) {
       // spectra with no shared peak or only scores under 0.1 (`Hit::is_weak`) are not candidates: they are counted in `weak`
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge));
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge, windowIn(m.isolation)));
       weak += r.weak || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
@@ -357,7 +357,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const w = await wasm(); if (!w) throw needWasm();
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]), top = m.max || 10; let query = /** @type {LibSpecOut | null | undefined} */ (null);
     for (const id of wIds) {
-      const lib = await wlib(id), r = JSON.parse(lib.analogs(m.prec, m.pol, mz, it, m.frag, m.maxDelta ?? 200, top));
+      const lib = await wlib(id), r = JSON.parse(lib.analogs(m.prec, m.pol, mz, it, m.frag, m.maxDelta ?? 200, top, m.charge, windowIn(m.isolation)));
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
     }
@@ -373,7 +373,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     for (let n = 0; n < m.queries.length; n++) {
       const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]); let top = -1; from.push("");
       for (const L of libs) {
-        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag));
+        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag, Q.z ?? undefined, windowIn(Q.isolation)));
         addHits(found, r, L.name); if (r && r.ent > top) { top = r.ent; from[n] = L.id; }      // the library of the best hit: the first of equals, as the sort of withAlt
       }
       rows.push(rowOf(Q, withAlt(found)));

@@ -15,6 +15,25 @@ fn ask(state: &State, op: &str, p: &Value, body: &[u8]) -> Vec<u8> {
 }
 
 #[test]
+fn the_app_gives_the_lipid_amounts_of_the_engine() {
+    let names = "id,compound_name,method,adduct\n2,PC 34:1,matchedlipid,[M+H]+\n";
+    let body = pack(&[
+        (
+            "t.csv",
+            b"id,mz,rt,datafile:A.mzML:area\n1,700,5,1000\n2,760.5,5.1,500\n",
+        ),
+        ("n.csv", names.as_bytes()),
+        ("lipids/standards.csv", b"id,class,conc,unit\n1,PC,10,nM\n"),
+    ]);
+    for (op, text) in [("lipids", "\"value\":5"), ("lipids.csv", ",absolute,5,nM,")] {
+        let p = json!({"op": op, "polarity": "positive"});
+        let got = ask(&State::new(), "flow/import", &p, &body);
+        assert_eq!(got, route(op, "positive", &body).unwrap());
+        assert!(String::from_utf8(got).unwrap().contains(text));
+    }
+}
+
+#[test]
 fn the_app_gives_the_bytes_of_the_engine() {
     let state = State::new();
     let body = pack(&[("quant.csv", QUANT.as_bytes())]);

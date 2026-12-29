@@ -79,6 +79,7 @@ CASES = {
     "file convert": "",
     "table compare": "tablediff/a.mzfeat --ref s1",
     "quant semi": "tablediff/a.mzfeat --standards standards.csv",
+    "quant lipids": f"{ROOT}/tests/data/untargeted/mzmine/tabella_pos.csv --polarity positive --standards lipid_standards.csv",
     "quant carryover": "areas.csv --samples RUN/../samples.json",
     "sample design propose": "msn.mzML",
     "sample design canonical": "design.json",
@@ -118,6 +119,7 @@ ELSEWHERE = {
 SMALL = {
     "small.msp": "Name: Alpha\nPrecursorMZ: 177.1022\nNum Peaks: 2\n60.5 10\n50.5 100\n",
     "standards.csv": "id,conc\n1,10\n2,20\n",
+    "lipid_standards.csv": "id,class,conc,unit\n1,PC,10,nM\n",
     "areas.csv": "file,id,area,state\nmsn.mzML,1,10,detected\n",
     "design.json": '{"schema":"design/1","conditions":[{"name":"a","replicates":3,"levels":{}}],"reference":null,'
                    '"comparisons":[],"factors":[],"batches":[]}',

@@ -85,7 +85,7 @@ try:
         b = p.chromium.launch()
         def fresh(hide=True, demo=False, live=False):
             c = b.new_context(viewport={"width": 1400, "height": 1000}); pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
-            settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-5", "level": "L1", "hideNames": hide})
+            settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-6", "level": "L1", "hideNames": hide})
             if not demo:
                 pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.llm',%s);localStorage.setItem('mzlab.llm.consensus',%s);}catch(_){}"
                                    % (json.dumps(settings), json.dumps(json.dumps({"anthropic": {"classes": ["plan", "summary", "names", "peaks"]}}))))

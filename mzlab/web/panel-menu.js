@@ -56,6 +56,14 @@ window.PANELMENU = (() => {
     for (const it of out) if (move.size < need && it !== "-" && !it.sub && it.dim && it.tip && it.fn) move.add(it);
     for (let i = out.length - 1; i >= 0 && move.size < need; i--) { const it = out[i]; if (it !== "-" && !it.sub && !it.dim && (it.fn || it.fila) && !keeps(it)) move.add(it); }
     if (move.size < 2) return out;
+    // On a precursor flag the first DDA command averages the ion's scans.
+    // Prefer it over glycan search without changing the row budget.
+    const dda = out.find(it => it.id === "spec.dda");
+    const glycan = out.find(it => it.id === "spec.glycan");
+    if (dda && move.has(dda) && glycan && !move.has(glycan)) {
+      move.delete(dda);
+      move.add(glycan);
+    }
     const sub = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), name = T("ctx.more");
     for (const it of out) if (move.has(it)) sub.push(it); else rest.push(it);
     // «More» is always the last row: a grey row moved from the top must not push it above the usable entries

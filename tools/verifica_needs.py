@@ -65,6 +65,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_draw_drop_late": {"sito"},  # holds back the editor and a script of the built site
     "e2e_draw_input": {"wasm"},
     "e2e_draw_sidebar": {"wasm"},  # the active molecule panel loads molkit
+    "e2e_draw_open_ends": {"wasm"},  # an open chain has no formula: the formulas come from the drawing engine molkit
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine molkit
     "e2e_drop_libreria": {"sito"},
     "e2e_early_files": {"sito"},

@@ -56,6 +56,6 @@ def test_assistant_host_with_old_wording_fails():
 def test_kept_assistant_section_matches_the_consent_text():
     page = PRIVACY.read_text(encoding="utf-8")
     assert "<!-- assistant-on:" in page and "## The assistant (only if you turn it on)" in page
-    consent = (ROOT / "mzlab" / "web" / "lang" / "en" / "more-feat-lst.js").read_text(encoding="utf-8")
+    consent = (ROOT / "mzlab" / "web" / "lang" / "en" / "assistant.js").read_text(encoding="utf-8")
     for words in ("relay on Cloudflare", "Anthropic", "does not train", "Raw files never leave your computer", "f1, f2"):
         assert words in consent and words in page, words

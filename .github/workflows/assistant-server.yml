@@ -1,0 +1,72 @@
+# Publishes the server of the assistant (mzlab/proxy/, a Cloudflare Worker) or asks it one question, by hand only (docs/agenti/assistant-proxy.md, «Owner steps»).
+# It uses the repository secrets of feedback-worker.yml (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). The Anthropic key is never here: the owner adds it in the
+# Cloudflare dashboard, and until then the server answers «off». The server tests run first: red tests = nothing is published.
+name: assistant server
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "publish = put the server online (it stays off without its key); check = ask it one question (about 1 cent)"
+        type: choice
+        options: [publish, check]
+        default: publish
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-server
+  cancel-in-progress: false
+
+env:
+  SERVER: https://mzlab-assist-proxy.fedecrista.workers.dev
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.action == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: cloudflare
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Toolchain (version pinned in rust-toolchain.toml)
+        run: rustup show && rustup target add wasm32-unknown-unknown
+      - name: wasm-bindgen CLI (the version of Cargo.lock)
+        run: python3 tools/ci_tool.py wasm-bindgen
+      - name: Build
+        run: sh mzlab/proxy/build.sh
+      - name: Server tests
+        run: MZLAB_LLM_WASM_DIR="$PWD/mzlab/proxy/wasm" node --test mzlab/proxy/test/
+      - name: Publish
+        working-directory: mzlab/proxy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.173.1 deploy
+      # a new address takes a few seconds to answer everywhere
+      - name: How it answers now
+        run: |
+          for i in 1 2 3 4 5 6; do node mzlab/proxy/check.mjs "$SERVER" --want-off && exit 0; sleep 10; done
+          exit 1
+
+  check:
+    if: inputs.action == 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: node mzlab/proxy/check.mjs "$SERVER"
