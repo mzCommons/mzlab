@@ -243,7 +243,7 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   d.setAttribute("aria-labelledby", "figure-title");
   d.innerHTML = `<form method="dialog">
     <header><h2 id="figure-title"></h2><output></output></header>
-    <div class="figure-paper" tabindex="0"><img hidden></div>
+    <div class="figure-paper" tabindex="-1"><img hidden></div>
     <div class="figure-options"></div>
     <details class="figure-advanced"><summary><span></span><small></small></summary>
       <div class="figure-fields"></div>
@@ -424,6 +424,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
     current = undefined;
     save.disabled = copy.disabled = true;
     img.hidden = true;
+    paper.tabIndex = -1;
     img.alt = "";
     img.removeAttribute("src");
     output.textContent = "";
@@ -469,6 +470,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
       current = ("tiff" in result && result.tiff) || ("file" in result && result.file) || result.blob;
       img.alt = [t(shows), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
+      paper.tabIndex = 0;
       paper.classList.toggle("alpha", bg.value === "transparent");
       showDimensions(sizeText(result, sizes));
       save.disabled = false;
