@@ -52,6 +52,11 @@
 #flow-review .flow-setup .flow-rows label{flex:1 1 10rem}
 #flow-review .flow-setup .flow-rows>div:not([role])>span{flex:0 1 9rem}
 #flow-review .flow-setup .fl-form{max-width:46rem}
+/* beside the chromatogram the fields end at the divider */
+#flow-review .flow-setup .flow-two .fl-form{max-width:none;grid-template-columns:minmax(0,1fr) auto}
+#flow-review .flow-setup .flow-two .flow-rows{max-width:none}
+#flow-review .flow-setup .flow-two .flow-rows>div{display:grid;grid-template-columns:minmax(0,1fr) 9rem 2.2rem;gap:.3rem}
+#flow-review .flow-setup .flow-two .flow-rows input{width:100%}
 /* the chromatogram beside the settings of Find */
 .flow-setup .flow-figure svg{display:block;max-width:100%;font-family:inherit}
 .flow-setup .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
