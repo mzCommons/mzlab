@@ -1,8 +1,10 @@
 I18N.add("en", {
   "flow.goal.title": "What to look for",
   "flow.goal.all": "All signals",
-  "flow.goal.one": "Transformation products of one molecule",
-  "flow.goal.polymer": "Degradation products of a polymer",
+  "flow.goal.one": "One molecule",
+  "flow.goal.one.tip": "Look for the transformation products of one molecule",
+  "flow.goal.polymer": "One polymer",
+  "flow.goal.polymer.tip": "Look for the degradation products of a polymer",
   "flow.goal.polymer.legend": "Polymer",
   "flow.goal.polymer.short": "Polymers",
   "flow.goal.polymer.read": "Unit {unit}, chain lengths {n}.",

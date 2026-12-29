@@ -1,5 +1,6 @@
 {
   "flow.goal.polymer": "Third answer of 'What to look for' on the first screen of Flow.",
+  "flow.goal.polymer.tip": "Tooltip of the polymer answer of 'What to look for'.",
   "flow.goal.polymer.legend": "Flow, first screen: the form of a polymer in the choice of what to look for.",
   "flow.goal.polymer.short": "Short name of the polymer answer, in the menu of the Identify card of Flow.",
   "flow.goal.polymer.read": "What the engine read of the polymer; {unit} = repeat unit, {n} = range of chain lengths.",

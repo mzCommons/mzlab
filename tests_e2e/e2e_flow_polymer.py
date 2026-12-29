@@ -28,7 +28,7 @@ try:
         pg.evaluate(SPY)
         review.locator("#flow-step-files").click()
 
-        review.get_by_role("radio", name="Degradation products of a polymer").check()
+        review.get_by_role("radio", name="One polymer").check()
         unit, n = review.get_by_label("Repeat unit"), review.get_by_label("Chain lengths")
         expect(unit).to_be_focused()
         expect(review.get_by_role("combobox", name="Molecule to study")).to_be_hidden()

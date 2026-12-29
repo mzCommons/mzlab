@@ -123,7 +123,7 @@ try:
             return rows(pg)
 
         def molecule():
-            pg = page(RAW); review = pg.locator("#flow-review"); pg.get_by_label("Transformation products of one molecule").check()
+            pg = page(RAW); review = pg.locator("#flow-review"); pg.get_by_label("One molecule").check()
             start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(timeout=120000); start.click(); before = product_rows(pg); name, data = save(pg)
             folder = tmp / "tp"
             for path, text in pg.evaluate(FOLDER).items():

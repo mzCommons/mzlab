@@ -29,6 +29,18 @@ fn points(l: &mut dyn Reader, k: usize) -> Vec<(f64, f64)> {
     pairs.map(|(m, y)| (*m, f64::from(*y))).collect()
 }
 
+#[test]
+fn a_jsp_is_read_like_a_jpf_and_a_web_page_is_named() {
+    let mut l = open("day/a.jsp", jpf()).unwrap();
+    assert_eq!(
+        (l.format().id(), points(&mut *l, 0).len()),
+        ("jcamp", profile().len())
+    );
+    let page = b"\xef\xbb\xbf\n<%@ page language=\"java\" %><html></html>".to_vec();
+    let e = open("web/index.jsp", page).err().unwrap();
+    assert!(e.contains("err.file.notMass"), "{e}");
+}
+
 /// A mass spectrum with this in place of its points.
 fn one(points: &str) -> String {
     format!("##TITLE=x\n##JCAMP-DX=5\n##DATA TYPE=MASS SPECTRUM\n{points}")
