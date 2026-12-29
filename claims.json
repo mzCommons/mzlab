@@ -1,4 +1,29 @@
 {
+  "A11Y-NAMES-FLOW-TREE": {
+    "branch": "claude/project-thread-vo0lxq",
+    "created": 1798517777,
+    "expires": 1798532177,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/accessibility.md",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-compare.js",
+      "flow/lazy/flow-form.js",
+      "flow/lazy/flow-inspect.js",
+      "mzlab/web/app-base.css",
+      "mzlab/web/infusione-albero.js",
+      "mzlab/web/iso-form.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/e2e_flow_button_reports.py",
+      "tests_e2e/e2e_flow_one_plan.py",
+      "tests_e2e/e2e_infusione_albero.py",
+      "tests_e2e/e2e_iso_form.py"
+    ],
+    "seen": 1798517777
+  },
   "ALIGN-PLATEAU-ROWS": {
     "branch": "claude/align-plateau-9380",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
