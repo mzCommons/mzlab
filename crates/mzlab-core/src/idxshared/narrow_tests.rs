@@ -15,7 +15,6 @@ fn widened_bytes_are_those_of_the_64_bit_array() {
         real: 12,
         n: 1500,
     }];
-    let mut file = file;
     // whole, and requests that cut a value
     for (from, len) in [(0, wide.len()), (3, 5), (4093, 7000), (11_992, 8), (8, 0)] {
         let mut got = vec![0; len];

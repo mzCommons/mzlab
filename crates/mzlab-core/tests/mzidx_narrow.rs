@@ -76,6 +76,8 @@ fn wanted(off: f64, parity: Option<usize>) -> Vec<(usize, u64, u64)> {
                 .map(|(m, y)| (place, m, f64::from(y))),
         );
     }
+    // stable: equal m/z stay in the order of the scans
+    #[allow(clippy::disallowed_methods)] // a test builds what it expects
     all.sort_by(|a, b| a.1.total_cmp(&b.1));
     all.into_iter()
         .map(|(p, m, y)| (p, m.to_bits(), y.to_bits()))
