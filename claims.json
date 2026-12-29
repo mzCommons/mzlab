@@ -61,6 +61,7 @@
   },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-lnrgox",
+    "checkout": "4f38ba6f711247a4bd0517274998c87a",
     "created": 1798546594,
     "expires": 1798575394,
     "lease": 28800,
