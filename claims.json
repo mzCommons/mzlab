@@ -51,6 +51,7 @@
   },
   "FLOW-CADS-CLI-B": {
     "branch": "codex/flow-cads-report-9067",
+    "checkout": "7edef3b0252b49db962fcf812bb5fa9d",
     "created": 1798573933,
     "expires": 1798588333,
     "lease": 14400,
