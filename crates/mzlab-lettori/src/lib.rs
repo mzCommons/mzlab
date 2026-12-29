@@ -96,6 +96,15 @@ pub mod spc;
 pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
+#[cfg(any(
+    feature = "aperti",
+    feature = "hdf5",
+    feature = "mzdb",
+    feature = "mzpeak",
+    feature = "mzxml",
+    feature = "tutte"
+))]
+mod term_today;
 mod textcopy;
 #[cfg(any(
     feature = "hdf5",

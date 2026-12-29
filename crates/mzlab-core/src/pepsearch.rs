@@ -16,9 +16,11 @@ mod settings;
 mod spectra;
 pub mod table;
 
+pub(crate) use asked::Asked;
 pub use database::{Database, Left};
 pub use digest::Enzyme;
 pub use fasta::{Fasta, Protein};
+pub(crate) use fdr::q_values;
 pub use fdr::{confidence, Confidence, PeptideRow};
 pub use locate::SiteChance;
 pub use matching::{Hit, Spectrum};

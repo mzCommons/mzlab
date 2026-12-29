@@ -404,3 +404,40 @@ fn charge_aware_shifts_and_competing_adduct_explanations() {
     ));
     assert_eq!(rep.counts.diagnostic_absent_peaks, 0);
 }
+
+#[test]
+fn invalid_polarity_and_zero_charge_do_not_define_matching_strata() {
+    let params = CompareParams::default();
+    let mut parent = meta("parent", "CID", EnergyUnit::Ev, Some(20.0));
+    let mut product = meta("product", "CID", EnergyUnit::Ev, Some(20.0));
+    for sign in [-1, 1] {
+        parent.polarity = Some(sign);
+        product.polarity = Some(sign);
+        assert_eq!(
+            assess_comparability(&parent, &product, &params),
+            Comparability::Comparable
+        );
+    }
+    for invalid in [-2, 0, 2] {
+        product.polarity = Some(invalid);
+        for first in [Some(1), Some(invalid)] {
+            parent.polarity = first;
+            for (a, b) in [(&parent, &product), (&product, &parent)] {
+                assert_eq!(
+                    assess_comparability(a, b, &params),
+                    Comparability::Unassessable(vec![Reason::MissingPolarity])
+                );
+            }
+        }
+    }
+    parent.polarity = Some(1);
+    product.polarity = Some(1);
+    for (a, b) in [(0, 1), (1, 0), (0, 0)] {
+        parent.precursor_charge = Some(a);
+        product.precursor_charge = Some(b);
+        assert_eq!(
+            assess_comparability(&parent, &product, &params),
+            Comparability::Unassessable(vec![Reason::MissingCharge])
+        );
+    }
+}

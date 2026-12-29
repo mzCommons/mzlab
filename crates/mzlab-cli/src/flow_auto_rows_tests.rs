@@ -210,3 +210,27 @@ fn a_study_without_times_compares_its_conditions_and_a_timed_one_does_not() {
     let want = "conditions=a=acid*;b=base*";
     assert_eq!(conditions(&study, "hr", &set), (Some(want.into()), false));
 }
+
+#[test]
+fn formulas_asked_of_files_with_ms2_are_ordered_with_the_spectra_too() {
+    let ids = |acq: &str, sets: &[&str]| {
+        let r = asked(&series(acq, "hr", 1, FULL), sets).unwrap();
+        let g = &r.groups[0];
+        assert!(g.problems.is_empty(), "{:?}", g.problems);
+        let ids = g.plan.steps.iter().map(|s| s.id.clone());
+        ids.filter(|i| ["ms2", "fms"].contains(&i.as_str()))
+            .collect::<Vec<_>>()
+    };
+    for acq in ["dda", "ms2-targeted"] {
+        assert_eq!(ids(acq, &["frm.tol_ppm=5"]), ["ms2", "fms"]);
+        assert!(ids(acq, &[]).is_empty());
+    }
+    // without valid isolation windows a DIA file is planned on MS1 only
+    assert!(ids("dia", &["frm.tol_ppm=5"]).is_empty());
+    assert!(ids("full", &["frm.tol_ppm=5"]).is_empty());
+    let mut dia = series("dia", "hr", 1, FULL);
+    dia.iter_mut().for_each(|f| f.windows_ok = true);
+    let r = asked(&dia, &["frm.tol_ppm=5"]).unwrap();
+    let has = |id: &str| r.groups[0].plan.steps.iter().any(|s| s.id == id);
+    assert!(has("ms2") && has("fms"), "{:?}", r.groups[0].notes);
+}

@@ -97,7 +97,7 @@
         }
         const [all, one] = goals(), sorts = kinds();
         identify.hidden = !all;
-        if (all) fill(identify, [["all", text(all)], ...sorts.map((x, i) => /** @type {[string, string]} */ ([String(i), text(x).replace(/ \(default\)$/, "")]))], one?.checked ? String(Math.max(0, sorts.findIndex(x => x.checked))) : "all");
+        if (all) fill(identify, [["all", text(all)], ...sorts.map((x, i) => /** @type {[string, string]} */ ([String(i), text(x)]))], one?.checked ? String(Math.max(0, sorts.findIndex(x => x.checked))) : "all");
         for (const [id, select] of Object.entries({ find, align, identify })) view.picked(id, !select.hidden);
         if (!use.checked) view.say("identify", I18N.t("flow.setup.off"));
         draw();
