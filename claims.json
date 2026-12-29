@@ -143,6 +143,7 @@
   },
   "MOVE-FUZZ": {
     "branch": "claude/project-thread-nputcu",
+    "checkout": "f6b1dcca7b6d4b25b43cf443ebff06b0",
     "created": 1798578511,
     "expires": 1798585711,
     "lease": 7200,
