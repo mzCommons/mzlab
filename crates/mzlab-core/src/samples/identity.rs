@@ -76,7 +76,7 @@ mod tests {
         let a = Sample::new("first", "aa", 1);
         let b = Sample::new("second", "bb", 2);
         let targets = to_json(&[a.clone(), b.clone()]);
-        let keys = to_json(&[b.clone()]);
+        let keys = to_json(std::slice::from_ref(&b));
         let run = |keys: &str| {
             super::super::route_all(
                 "resolve_samples",
@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn study_keys_survive_reordering_and_renaming() {
         let mut a = Sample::new("first/raw", "aa", 1);
-        assert!(!to_json(&[a.clone()]).contains("injection_id"));
+        assert!(!to_json(std::slice::from_ref(&a)).contains("injection_id"));
         a.experiment_id = "series A".into();
         a.phase_id = "light".into();
         a.condition_id = "control".into();
