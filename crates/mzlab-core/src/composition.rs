@@ -131,7 +131,7 @@ const RATIO_RULES: [(&str, &str, f64, f64); 8] = [
     ("ClC", "Cl", 0.0, 0.8),
     ("BrC", "Br", 0.0, 0.8),
 ];
-const RULES: [&str; 10] = [
+pub(crate) const RULES: [&str; 10] = [
     "HC", "NC", "OC", "PC", "SC", "FC", "ClC", "BrC", "LEWIS", "SENIOR",
 ];
 const MAX_GRID: u64 = 3_000_000;
@@ -193,27 +193,29 @@ pub fn parse_elements(text: &str) -> Result<Ranges> {
         }
         i += 1;
         skip(&mut i);
-        let num = |i: &mut usize| -> Option<i64> {
+        let num = |i: &mut usize| -> Result<Option<i64>> {
             let a = *i;
             while *i < c.len() && c[*i].is_ascii_digit() {
                 *i += 1;
             }
-            (*i > a).then(|| {
-                c[a..*i]
-                    .iter()
-                    .collect::<String>()
-                    .parse()
-                    .unwrap_or(i64::MAX / 4)
-            })
+            if *i == a {
+                return Ok(None);
+            }
+            let n: i64 = c[a..*i]
+                .iter()
+                .collect::<String>()
+                .parse()
+                .map_err(|_| bad())?;
+            (n <= i64::MAX / 4).then_some(Some(n)).ok_or_else(bad)
         };
-        let lo = num(&mut i).ok_or_else(bad)?;
+        let lo = num(&mut i)?.ok_or_else(bad)?;
         let mut hi = lo;
         let save = i;
         skip(&mut i);
         if i < c.len() && c[i] == '-' {
             i += 1;
             skip(&mut i);
-            hi = num(&mut i).ok_or_else(bad)?;
+            hi = num(&mut i)?.ok_or_else(bad)?;
         } else {
             i = save;
         }
