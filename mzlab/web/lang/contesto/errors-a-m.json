@@ -364,5 +364,8 @@
   "err.deconv.input": "Error of the charge deconvolution (spectrum get --deconvolve, spec-deconv/1): {what} = the request member that is missing or unreadable (json, points).",
   "err.deconv.param": "Error of the charge deconvolution: {name} = the unknown member of the request.",
   "err.deconv.value": "Error of the charge deconvolution: {name} = the member whose value cannot be used.",
-  "err.layout.notLayout": "Error when a saved panel layout cannot be used; {detail} = short English reason (not JSON, or the schema is not layout/1)."
+  "err.layout.notLayout": "Error when a saved panel layout cannot be used; {detail} = short English reason (not JSON, or the schema is not layout/1).",
+  "err.mcp.apps.file": "The settings file of an AI app could not be used; {file} = its path, {why} = the reason.",
+  "err.mcp.apps.missing": "{app} = name of the AI app.",
+  "err.mcp.apps.unknown": "Command line only; {app} = the word typed, {apps} = the accepted ones."
 }

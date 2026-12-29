@@ -14,6 +14,7 @@ def check(browser):
     page.add_style_tag(path=WEB / "app-flow-results.css")
     page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
     page.locator("#flow-start").click()
+    expect(page.locator("#flow-review")).to_be_visible()   # it opens only once all the scripts of the page are there
     page.evaluate("""async () => {
       await TPLAZY.load("flow-button-overview.js");
       const U = QTOOLS.guided, host = document.querySelector("#flow-review");

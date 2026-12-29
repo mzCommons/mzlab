@@ -38,13 +38,13 @@ A red "!" marks a doubt, and its tooltip says which one. Common ones:
 | few points across the peak | the cycle is too slow for the peak |
 | below the calibration | the amount is outside the range of your standards |
 
-mzLab removes nothing because of a doubt. In weak peaks, "different shape" and the doubts on shares also come up by chance.
+mzLab removes nothing because of a doubt. "Different shape" and the doubts on shares come up only when the difference is larger than the number of ions explains. In a weak peak at the level of the background, "different shape" often means that part of the signal is not your peptide.
 
-"CSV" saves every ion of every run.
+"CSV" saves every ion of every run. Its column `counted` is the number of ions in the peak, empty when the trace does not show the size of one ion.
 
 ## What was compared
 
-The areas and the ratios were compared with public data that their authors had integrated in Skyline. On a QTRAP 5500 set, 99% of the areas were within 20%. On a TSQ Altis set the figure was 85%: its peaks have a wide foot, and the two programs do not always cut it at the same place. For PRM the areas of the two programs are not comparable, because mzLab takes the tallest point of an ion and Skyline adds the points of its profile. Only one PRM run was compared, so check your first PRM results by hand.
+The areas and the ratios were compared with public data that their authors had integrated in Skyline. On a QTRAP 5500 set, 99% of the areas were within 20%. On a TSQ Altis set the figure was 85%: its peaks have a wide foot, and the two programs do not always cut it at the same place. Thirteen PRM runs of four studies were compared too. mzLab chose the same peak for 132 of 135 peptides, and 39 of 41 ratios to the labelled standard were within 15%. PRM areas of the two programs are not comparable when the scans are saved as profiles, because mzLab takes the tallest point of an ion and Skyline adds the points of its profile.
 
 The window does not draw the peaks. To look at them, use the MRM panel or an extracted chromatogram.
 

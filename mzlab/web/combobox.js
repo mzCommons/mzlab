@@ -153,6 +153,7 @@ function cbRun(/** @type {CbState} */ s) {
 }
 
 function cbKey(/** @type {CbState} */ s, /** @type {KeyboardEvent} */ e) {
+  if (e.isComposing) return;  // The input method owns candidate selection and dismissal.
   const o = s.o;
   if (o.before && o.before(e)) return;
   const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };

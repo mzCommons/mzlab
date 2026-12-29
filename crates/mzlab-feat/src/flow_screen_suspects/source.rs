@@ -2,6 +2,7 @@
 //! Names, RT and fragments exist only in a CSV; a `.mzsus` v1 has the first block, the formula and the mass; one with the `listings` extension (the regulatory
 //! package) also has the full key, a name and the laws naming the row, cut to the lists of the mask.
 
+use super::polymer::{Oligomer, Row};
 use crate::regulatory::{Member, Package};
 use crate::sortc::SortC;
 use crate::suspects::Suspects;
@@ -24,6 +25,8 @@ pub struct Entry {
     pub fragments: Vec<f64>,
     /// Lists of the regulatory package that name the structure and pass the mask (`[]` for a file without the `listings` extension).
     pub memberships: Vec<Member>,
+    /// The oligomer a polymer row gives; `None` for a compound.
+    pub oligomer: Option<Box<Oligomer>>,
 }
 
 enum Rows {
@@ -108,6 +111,11 @@ impl Source {
         }
     }
 
+    /// Does the file hold a polymer?
+    pub fn has_polymer(&self) -> bool {
+        matches!(&self.rows, Rows::Csv(r) if r.iter().any(|e| e.oligomer.is_some()))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -152,6 +160,7 @@ impl Source {
                         rt: None,
                         fragments: Vec::new(),
                         memberships,
+                        oligomer: None,
                     })
                 })
                 .collect(),
@@ -223,14 +232,19 @@ fn is_key(s: &str) -> bool {
 }
 
 /// The rows of a user CSV: `name`, `inchikey` or `smiles`, `formula` or `mass` (neutral, monoisotopic), optional `rt` (min) and `fragments` (m/z separated by `;`).
-/// A row without a usable mass is skipped and counted.
+/// A row without a usable mass is skipped and counted. A polymer row (`polymer::Row`) has `n` and `smiles` with two `*` or `repeat_unit`, optional `ends` and `loss`.
 fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
     let text = String::from_utf8_lossy(bytes);
-    let mut lines = text.lines().filter(|l| !l.trim().is_empty());
-    let head: Vec<String> = split(lines.next().unwrap_or("").trim_start_matches('\u{feff}'))
-        .iter()
-        .map(|h| h.to_ascii_lowercase())
-        .collect();
+    let mut lines = (text.lines().enumerate()).filter(|(_, l)| !l.trim().is_empty());
+    let head: Vec<String> = split(
+        lines
+            .next()
+            .map_or("", |(_, l)| l)
+            .trim_start_matches('\u{feff}'),
+    )
+    .iter()
+    .map(|h| h.to_ascii_lowercase())
+    .collect();
     let col = |names: &[&str]| head.iter().position(|h| names.contains(&h.as_str()));
     let (cname, ckey, csmiles) = (
         col(&["name"]),
@@ -242,23 +256,29 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
         col(&["mass", "neutral_mass", "monoisotopic_mass"]),
     );
     let (crt, cfrag) = (col(&["rt", "rt_min"]), col(&["fragments", "fragment_mz"]));
-    let mut missing = Vec::new();
-    if ckey.is_none() && csmiles.is_none() {
-        missing.push("InChIKey or SMILES");
-    }
-    if cform.is_none() && cmass.is_none() {
-        missing.push("formula or mass");
-    }
-    if !missing.is_empty() {
-        return Err(Error::new("err.flow.screen.csv")
-            .with("file", name)
-            .with("missing", missing.join(" and ")));
+    let [cunit, cn, cends, closs] = ["repeat_unit", "n", "ends", "loss"].map(|c| col(&[c]));
+    let polymers = cn.is_some() && (cunit.is_some() || csmiles.is_some());
+    if !polymers {
+        let who = ckey.is_some() || csmiles.is_some();
+        needed(name, who, cform.is_some() || cmass.is_some())?;
     }
     let mut rows = Vec::new();
     let mut skipped = 0;
-    for line in lines {
+    for (at, line) in lines {
         let r = split(line);
         let get = |c: Option<usize>| c.and_then(|i| r.get(i)).map(String::as_str).unwrap_or("");
+        let polymer = Row {
+            name: get(cname),
+            smiles: get(csmiles),
+            unit: get(cunit),
+            n: get(cn),
+            ends: get(cends),
+            loss: get(closs),
+        };
+        if polymer.is_polymer() {
+            rows.extend(polymer.entries((name, at + 1))?);
+            continue;
+        }
         let number = |c: Option<usize>| get(c).parse::<f64>().ok().filter(|v| v.is_finite());
         let formula = get(cform);
         let mass = number(cmass).or_else(|| {
@@ -266,18 +286,15 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
                 .ok()
                 .map(|f| elements::mass(&f))
         });
-        let key = get(ckey).to_ascii_uppercase();
+        let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
+        let key = key.unwrap_or_default();
         let Some(mass) = mass.filter(|m| *m > 0.0) else {
             skipped += 1;
             continue;
         };
         rows.push(Entry {
-            skeleton: if is_key(&key) {
-                key[..14].to_string()
-            } else {
-                String::new()
-            },
-            inchikey: if is_key(&key) { key } else { String::new() },
+            skeleton: key.get(..14).unwrap_or_default().to_string(),
+            inchikey: key,
             name: get(cname).to_string(),
             smiles: get(csmiles).to_string(),
             formula: if formula.is_empty() {
@@ -292,8 +309,15 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
                 .filter_map(|v| v.trim().parse().ok())
                 .collect(),
             memberships: Vec::new(),
+            oligomer: None,
         });
     }
+    in_order(&mut rows);
+    Ok((rows, skipped))
+}
+
+/// By mass, the key of the search; the rest makes the order the same whatever the order of the file.
+fn in_order(rows: &mut [Entry]) {
     rows.sortc_by(|a, b| {
         a.mass
             .total_cmp(&b.mass)
@@ -302,5 +326,21 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             .then_with(|| a.smiles.cmp(&b.smiles))
             .then_with(|| a.formula.cmp(&b.formula))
     });
-    Ok((rows, skipped))
+}
+
+/// The columns a list of compounds cannot miss: who the suspect is and what it weighs.
+fn needed(file: &str, who: bool, weight: bool) -> Result<()> {
+    let mut missing = Vec::new();
+    if !who {
+        missing.push("InChIKey or SMILES");
+    }
+    if !weight {
+        missing.push("formula or mass");
+    }
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(Error::new("err.flow.screen.csv")
+        .with("file", file)
+        .with("missing", missing.join(" and ")))
 }

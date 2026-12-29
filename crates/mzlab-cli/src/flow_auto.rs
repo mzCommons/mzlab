@@ -25,7 +25,7 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
                  sample of a .wiff, FILE for all of them
   --file-time FILE=MIN  the sampling time of a sample in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib F    a spectral library to match the MS2 spectra with (repeatable); without one the match is left out and the group says so
-  --suspects F   a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
+  --suspects F   a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable); a CSV row with smiles *CC* and n 3-12 is a polymer
   --lists F      the regulatory lists (normative.mzsus, then the lists you imported) to look up the compounds --lib names, by InChIKey (repeatable)
   --set I.N=V    your value for a parameter of the plan; it wins over the preset and the estimates
   --tp MOLECULE  also search the transformation products of one molecule (name, synonym, formula or SMILES; the local catalog only, no network): HR groups get tp.generate,

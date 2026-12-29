@@ -3,7 +3,7 @@
 //! The published site (`https://mzcommons.github.io/mzlab/`, before the move `https://freeesta.github.io/mzlab/`) carries `static/manifest.json`: for every file its SHA-256 and size, the
 //! commit as `version` and `desktop_min`, the oldest native binary the web part works with. The app compares that manifest with its
 //! own copy (the one in `<app data>/web/static/manifest.json`, else the one embedded in the binary), downloads ONLY the files that
-//! differ, checks each SHA-256, builds the complete new folder next to the old one and swaps the two in a single rename. The protocol
+//! differ, checks each SHA-256 and builds the complete new folder next to the one in use; the next start shows it (`update_ready.rs`). The protocol
 //! of the window serves `<app data>/web/` first and the embedded copy second (`serve_override`), so a damaged folder (`validate_web`)
 //! is set aside and the embedded copy takes over. Network code lives only here, in the crate of the window.
 
@@ -20,6 +20,8 @@ mod applying;
 mod folder;
 #[path = "update_http.rs"]
 mod http;
+#[path = "update_ready.rs"]
+mod ready;
 #[path = "update_serve.rs"]
 mod serve;
 #[path = "update_sign.rs"]
@@ -28,7 +30,7 @@ pub mod sign;
 mod stamp;
 #[path = "update_trial.rs"]
 pub mod trial;
-pub use applying::{apply, apply_refetch};
+pub use applying::{apply, stage, stage_refetch};
 pub use http::Http;
 
 /// Where the site lives after the move to the mzCommons organization (`docs/agenti/org-move.md`).
@@ -51,15 +53,22 @@ const NATIVE: [&str; 3] = ["static/rust-worker.js", "static/desktop-shim.js", "s
 /// answers in their place (`tests/test_app_wasm_guard.py`). An update neither downloads, copies nor keeps them; `static/wasm-lib/` stays.
 const SITE_MODULES: [&str; 3] = ["static/wasm/", "static/wasm-feat/", "static/wasm-lettori/"];
 
-/// A file the app never reads: native part or site module.
+/// The packages of the spectral libraries (`static/librerie/<id>/`): the app takes the ones the user asks for from the site (`download.rs`), so with the
+/// pages they were 33 MB for nothing. The list `catalogo.json` stays.
+const LIBRARIES: &str = "static/librerie/";
+
+/// A file the app never reads: native part, site module or library package.
 fn replaced_by_native(rel: &str) -> bool {
-    NATIVE.contains(&rel) || SITE_MODULES.iter().any(|d| rel.starts_with(d))
+    NATIVE.contains(&rel)
+        || SITE_MODULES.iter().any(|d| rel.starts_with(d))
+        || rel.strip_prefix(LIBRARIES).is_some_and(|r| r.contains('/'))
 }
 
 const CSP_EXTRA: &str = " mzlab: http://mzlab.localhost ipc: http://ipc.localhost";
 const APP_CSS: &str = "<link rel=\"stylesheet\" href=\"static/app.css\">";
 const TITLEBAR_CSS: &str = "<link rel=\"stylesheet\" href=\"static/desktop-titlebar.css\">";
 const BROWSER_TAG: &str = "<script src=\"static/browser.js\"></script>";
+const SHIM_TAG: &str = "<script src=\"static/desktop-shim.js\"></script>\n<script src=\"static/desktop-menu.js\"></script>\n";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
@@ -320,7 +329,7 @@ pub fn check(local: &Manifest, remote: &Manifest, native: &str) -> Check {
     }
 }
 
-/// The page of the desktop is the page of the site with two changes (the same ones `prepare.py` makes).
+/// The page of the desktop is the page of the site with the changes `prepare.py` makes (a test compares them).
 pub fn patch_index(html: &str) -> Result<String, UpdateError> {
     let key = "connect-src 'self'";
     let at = html
@@ -336,11 +345,7 @@ pub fn patch_index(html: &str) -> Result<String, UpdateError> {
             "browser.js tag not found",
         ));
     }
-    let out = out.replacen(
-        BROWSER_TAG,
-        &format!("<script src=\"static/desktop-shim.js\"></script>\n{BROWSER_TAG}"),
-        1,
-    );
+    let out = out.replacen(BROWSER_TAG, &format!("{SHIM_TAG}{BROWSER_TAG}"), 1);
     // the title bar styles (the room for the macOS traffic lights): without this link an updated page drew them over the logo
     Ok(out.replacen(APP_CSS, &format!("{APP_CSS}{TITLEBAR_CSS}"), 1))
 }
@@ -369,11 +374,7 @@ pub fn recover(data: &Path, native: &str) {
         return;
     }
     let usable = |w: &Path| {
-        validate_web(w)
-            && fs::read(w.join(MANIFEST))
-                .ok()
-                .and_then(|b| parse_manifest(&b).ok())
-                .is_some_and(|m| native_ok(native, &m.desktop_min))
+        validate_web(w) && folder_manifest(w).is_some_and(|m| native_ok(native, &m.desktop_min))
     };
     if web.is_dir() && !usable(&web) {
         let _ = fs::remove_dir_all(&bad);
@@ -388,9 +389,11 @@ pub fn recover(data: &Path, native: &str) {
     }
 }
 
-/// `recover` after setting aside an updated folder that was made for another binary than this one (`embedded` = the manifest that came with it).
+/// `recover` after setting aside an updated folder that does not go with this binary (`embedded` = the manifest that came with it) and showing the
+/// one that waited for this start.
 pub fn recover_for(data: &Path, native: &str, embedded: &[u8]) {
-    stamp::drop_if_other_binary(data, embedded);
+    stamp::drop_if_other_binary(data, native, embedded);
+    ready::promote(data, native, embedded);
     recover(data, native);
 }
 
@@ -407,6 +410,11 @@ pub fn validate_web(web: &Path) -> bool {
             && fs::read(web.join(rel))
                 .is_ok_and(|b| b.len() as u64 == e.size && sha256_hex(&b) == e.sha256)
     })
+}
+
+/// The manifest of a folder of pages, if it has a good one.
+fn folder_manifest(web: &Path) -> Option<Manifest> {
+    parse_manifest(&fs::read(web.join(MANIFEST)).ok()?).ok()
 }
 
 /// The manifest of what the app shows now: the updated folder if there is one, else the embedded one.

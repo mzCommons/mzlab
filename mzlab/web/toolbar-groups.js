@@ -136,11 +136,15 @@ function installAddStrip() {
     const focus = document.activeElement;
     if (add.hidden === deck) {
       const restore = !deck && add.getAttribute("aria-expanded") === "true";
+      const command = restore ? focus?.getAttribute("data-cmd") : null;
       if (restore) BARRA.closeMenu(false);
       group.classList.toggle("deck", deck);
       add.hidden = !deck;
       if (deck && buttons.some(b => b === focus)) add.focus();
-      if (!deck && (focus === add || restore)) buttons.find(b => !b.disabled)?.focus();
+      if (!deck && (focus === add || restore)) {
+        const direct = buttons.find(b => !b.disabled && b.id === "np-" + command);
+        (direct ?? buttons.find(b => !b.disabled))?.focus({ preventScroll: true });
+      }
     }
   }
   group.classList.add("set");   // from here the script decides the fold (it must measure the labels, which the CSS fold hides): until then the container query in app.css does

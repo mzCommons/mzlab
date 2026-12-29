@@ -1,4 +1,10 @@
 {
+  "err.lipid.standards": "Error of the lipid amounts (quant lipids and the import window): the CSV of the internal standards; {detail} = the line and what is wrong.",
+  "warn.lipid.noLipids": "Warning of the lipid amounts: no name of the table was read as a lipid.",
+  "warn.lipid.standardNotInTable": "Warning of the lipid amounts: the id of a standard has no row in the table.",
+  "warn.lipid.relative": "Warning of the lipid amounts: at least one class is relative, not absolute.",
+  "warn.lipid.standardMissing": "Warning of the lipid amounts: a sample has signal for a class but its standard has no peak or is not given there.",
+  "warn.lipid.excluded": "Warning of the lipid amounts: named signals are not summed (another adduct, several classes, a name not read).",
   "warn.flow.handoff.memory": "Flow page, before Start. {file} is a file name, {need} the memory its peak detection asks for in MB, {high} the most this browser can give in MB.",
   "err.flow.report.duplicateFile": "Report input error. {file} is a repeated file name.",
   "err.flow.report.unknown": "Report input error. {report} is the requested report id.",
@@ -59,6 +65,7 @@
   "err.flow.massacc.references": "Engine error message; {line} = line number, {message} = message.",
   "err.flow.match.format": "Engine error message; {file} = file name.",
   "err.flow.param.type": "Engine error message; {detail} = technical detail, {instance} = step name, {param} = parameter name.",
+  "err.flow.param.unit": "Flow check error message; {unit} = the text written as repeating unit of a homologous series.",
   "err.flow.param.unknown": "Engine error message; {instance} = step name, {param} = parameter name.",
   "err.flow.port.missing": "Engine error message; {port} = input.",
   "err.flow.port.format": "Flow check error message; {ref} = source (file or instance.port), {writes} = format it writes (mzfeat, csv, filtri/1, ...), {reads} = formats the input reads, separated by « / ».",

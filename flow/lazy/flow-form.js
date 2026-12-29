@@ -6,7 +6,7 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // the values of an enum are codes in the descriptor; these are the words shown
   /** @type {Record<string, Record<string, string>>} */
-  const WORDS = { polarity: { "1": "positive", "-1": "negative", "0": "all scans" } };
+  const WORDS = { polarity: { "1": "positive", "-1": "negative", "0": "all scans" }, series: { both: "CH2 and CF2", all: "every common unit" }, unit: { all: "every common unit" } };
 
   /** the «ⓘ» of a field and its note: a click (or Enter) opens the note under the field, Esc, a second click or the focus elsewhere close it; the field points to the note (aria-describedby)
    * @param {any} field the control the note describes @param {string} label the name of the field @param {string} text one sentence @param {string} id unique id of the note
@@ -46,6 +46,11 @@
       const box = el("span", { class: "fl-meta", id }), n = pair(cur).map((/** @type {any} */ x, /** @type {number} */ k) => el("input", { type: "number", step: "any", value: x, "aria-label": `${p.title} ${k ? "to" : "from"}`, "data-fk": id + k }));
       for (const i of n) i.addEventListener("change", () => { const v = n.map((/** @type {any} */ x) => x.value === "" ? NaN : +x.value); set(v.some(Number.isNaN) ? null : v); });
       box.append(...n); return box;
+    }
+    if (p["x-liste"] === "unit") {
+      const f = /** @type {any} */ (window).KMDCALC.field(cur || "", p.examples.filter((/** @type {string} */ x) => /^[a-z]/.test(x)).map((/** @type {string} */ x) => [x, F.wordOf(name, x)]), { unit: p.title, formula: `${p.title}, formula`, other: "Other formula" }, () => set(f.get()));
+      f.select.id = id; f.select.dataset.fk = id; f.input.dataset.fk = id + "-formula"; f.box.classList.add("fl-meta");
+      return f.box;
     }
     if (p["x-liste"] && F.listeEditor) { const ed = F.listeEditor(p, cur, set, id); if (ed) return ed; }
     const num = p.type === "number" || p.type === "integer";

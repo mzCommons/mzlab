@@ -27,16 +27,18 @@
   /** save the files of an answer of the engine; returns the names saved @param {string} kind @param {string} root @param {{ files: any[] }} answer */
   async function deliver(kind, root, answer) {
     const W = /** @type {any} */ (window), enc = new TextEncoder(), files = answer.files;
-    if (W.loadScript) await W.loadScript("xlsx.js");   // xlsxBuild/zipStore load on first use
-    const bytes = /** @type {[string, Uint8Array][]} */ (files.map(f => [f.name, f.rows ? W.xlsxBuild(sheets(f.rows)) : enc.encode(f.text)]));
+    if (W.loadScript) await W.loadScript("xlsx.js");   // xlsxBuild/zipPack load on first use
     const single = files.length === 1 || (kind !== "evidence" && kind !== "publication" && kind !== "sirius");
     if (single) {
       const f = files[0];
       if (f.rows) await W.dlx(f.name, sheets(f.rows), false); else save(f.name, f.text, "text/plain;charset=utf-8");
       return [f.name];
     }
+    /** @type {[string, Uint8Array][]} */
+    const bytes = [];
+    for (const f of files) bytes.push([f.name, f.rows ? await W.xlsxBuild(sheets(f.rows)) : enc.encode(f.text)]);
     const stem = (kind === "evidence" ? "evidence_" : kind === "sirius" ? "sirius_" : "publication_") + (root || "campaign");
-    save(stem + ".zip", W.zipStore(bytes.map(([n, b]) => [stem + "/" + n, b])), "application/zip");
+    save(stem + ".zip", await W.zipPack(bytes.map(([n, b]) => [stem + "/" + n, b])), "application/zip");
     return [stem + ".zip"];
   }
 

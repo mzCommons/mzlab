@@ -889,7 +889,7 @@ function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({
     const done = (/** @type {string | null} */ v) => { if (sug) sug.detach(); d.close(); Q("#askok").onclick = Q("#askno").onclick = i.onkeydown = null; res(v); };
     Q("#askok").onclick = () => done(i.value.trim());
     Q("#askno").onclick = () => done(null);
-    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
+    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(i.value.trim()); } };
     d.oncancel = () => done(null);
     d.showModal(); i.focus(); const dot = opts.stem ? def.lastIndexOf(".") : -1; if (dot > 0) i.setSelectionRange(0, dot); else i.select();
   });
@@ -958,7 +958,10 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   // keyboard: arrows move, Enter/Space choose, Esc closes
   if (!m._kb) { m._kb = true; m.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
     const its = [...m.querySelectorAll('div[role^=menuitem]:not(.dim), div[aria-disabled=true]')].filter(x => !x.closest(".ctxsub")), i = its.indexOf(document.activeElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (its.length) its[(i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus(); }
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      if (its.length) its[e.key === "Home" ? 0 : its.length - 1].focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (its.length) its[(i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus(); }
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
     else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus({ preventScroll: m._ret.classList.contains("pbmenu") }); }
   }); }

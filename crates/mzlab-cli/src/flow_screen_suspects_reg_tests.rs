@@ -381,8 +381,11 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
     let imp = super::imported_tests::imported();
     std::fs::write(d.join("imp.mzsus"), &imp).unwrap();
     std::fs::write(d.join("samples.json"), roles()).unwrap();
-    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
-        {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
+    // a polymer whose oligomers have the masses of two rows of the table
+    let polymer = "name,repeat_unit,n,ends\nPolyx,C4H8O,1-3,C6H4N2O/O\n";
+    std::fs::write(d.join("polymer.csv"), polymer).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"polymer.csv","type":"library"},{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
+        {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus","file:polymer.csv"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
         {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"],"table":"file:table.mzfeat","samples":"file:samples.json"},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
     let (_, prov) =
         crate::flow::run_plan_cached(plan.as_bytes(), &d, &d.join("work"), 1, None, Some(false))
@@ -395,6 +398,8 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
     );
     let out = std::fs::read_to_string(d.join("work/s.json")).unwrap();
     assert!(out.contains("\"imported\":true"), "{out}");
+    assert!(out.contains("Polyx n=2 (C6H4N2O, O)"), "{out}");
+    assert!(out.contains("\"series\":[]"), "{out}");
     assert!(out.contains("\"matrix\":\"river\""), "{out}");
     let out = std::fs::read_to_string(d.join("work/r.json")).unwrap();
     assert!(out.contains("\"matrix\":\"river\""), "{out}");
@@ -404,6 +409,7 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
         for f in [
             "table.mzfeat",
             "normative.mzsus",
+            "polymer.csv",
             "imp.mzsus",
             "annot.json",
             "samples.json",

@@ -1,5 +1,5 @@
-//! `import`: a CSV/TSV of file name -> sample name, role and group laid over the samples of a set of files (`sample-import/1`). Each row is matched to a file
-//! (exact name, then case, then without the extension); what cannot be matched, what is ambiguous and what is repeated is reported with its evidence and every
+//! `import`: a CSV/TSV of file identity -> sample name, role and group laid over the samples of a set of files (`sample-import/1`). Each row is matched to a file
+//! (SHA-256 when supplied, otherwise exact name, then case, then without the extension); what cannot be matched, what is ambiguous and what is repeated is reported with its evidence and every
 //! automatic choice is logged. Nothing is refused for a finding: the user decides from the report.
 
 use super::csv::{detect, field_of, sep_of};
@@ -18,6 +18,8 @@ pub const SCHEMA: &str = "sample-import/1";
 struct Row {
     n: usize,
     key: String,
+    hash: String,
+    sub: String,
     name: String,
     role: String,
     group: String,
@@ -163,10 +165,16 @@ fn read_rows(
     let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let (file, name, role, group) = (at("file"), at("sample_id"), at("kind"), at("group"));
-    let file = file.ok_or_else(|| super::csv::bad(1, "file"))?;
+    let (hash, sub) = (at("sha256"), at("sub_sample"));
+    if file.is_none() && hash.is_none() {
+        return Err(super::csv::bad(1, "file"));
+    }
     let mut columns = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for (i, (h, _)) in head.iter().enumerate() {
+        if matches!(fields[i], Some("sha256" | "sub_sample")) && fields[..i].contains(&fields[i]) {
+            return Err(super::csv::bad(1, h));
+        }
         if h.trim().is_empty() || (fields[i].is_none() && !seen.insert(h.trim())) {
             return Err(super::csv::bad(1, h));
         }
@@ -176,7 +184,7 @@ fn read_rows(
             columns.push((i, column));
             continue;
         }
-        if ![Some(file), name, role, group].contains(&Some(i)) {
+        if ![file, hash, sub, name, role, group].contains(&Some(i)) {
             log.push(obj(&[
                 ("what", "ignored_column".into()),
                 ("row", "1".into()),
@@ -202,8 +210,10 @@ fn read_rows(
             Ok(Row {
                 extra: extras(r, &columns, k + 2)?,
                 n: k + 2,
-                key: r
-                    .get(file)
+                hash: cell(r, hash),
+                sub: cell(r, sub),
+                key: file
+                    .and_then(|i| r.get(i))
                     .map_or("", |c| crate::csv_safe::strip_guard(&c.0))
                     .to_string(),
                 name: cell(r, name),
@@ -263,6 +273,7 @@ fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
 
 /// Rows matched to files: for each file the rows (indices) that name it, and the rows that name none or several.
 fn match_rows(
+    samples: &[Sample],
     rows: &[Row],
     names: &[String],
     log: &mut Vec<String>,
@@ -270,13 +281,40 @@ fn match_rows(
     let mut by_file: Vec<Vec<usize>> = vec![Vec::new(); names.len()];
     let mut unmatched = Vec::new();
     for (k, r) in rows.iter().enumerate() {
-        let (rule, hit) = candidates(&r.key, names);
-        let why = if hit.is_empty() {
+        let (name_rule, named) = if r.key.trim().is_empty() {
+            ("exact", Vec::new())
+        } else {
+            candidates(&r.key, names)
+        };
+        let (rule, mut hit) = if r.hash.is_empty() {
+            (name_rule, named.clone())
+        } else {
+            (
+                "sha256",
+                samples
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| s.sha256.eq_ignore_ascii_case(&r.hash))
+                    .map(|(i, _)| i)
+                    .collect(),
+            )
+        };
+        if !r.sub.is_empty() {
+            hit.retain(|&i| samples[i].sub == r.sub);
+        }
+        // A stale name is allowed, but a name pointing elsewhere is a conflict.
+        let conflict =
+            !named.is_empty() && !hit.is_empty() && !hit.iter().any(|i| named.contains(i));
+        let why = if conflict {
+            "identity conflict"
+        } else if hit.is_empty() {
             "no file"
         } else {
             "ambiguous"
         };
-        if let [i] = hit.as_slice() {
+        if let [i] = hit.as_slice()
+            && !conflict
+        {
             by_file[*i].push(k);
             if rule != "exact" {
                 let m = format!("match:{rule}");
@@ -394,7 +432,7 @@ pub fn import(input: &str) -> Result<String> {
     let mut log = Vec::new();
     let rows = read_rows(&table, text, sep, &mut log)?;
     let names: Vec<String> = table.samples.iter().map(|s| s.file.clone()).collect();
-    let (by_file, unmatched) = match_rows(&rows, &names, &mut log);
+    let (by_file, unmatched) = match_rows(&table.samples, &rows, &names, &mut log);
     let st = settle(&mut table, &rows, &by_file, &mut log);
     let free: Vec<String> = (0..names.len())
         .filter(|&i| by_file[i].is_empty())

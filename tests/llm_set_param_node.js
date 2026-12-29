@@ -14,11 +14,11 @@ const page = () => {
 const fits = p => {
   if (p.enum) return p.enum[p.enum.length - 1];
   if (p.type === "boolean") return !p.default;
-  if (p.type === "string") return "x";
+  if (p.type === "string") return p["x-liste"] === "unit" ? "C4H8O2" : "x";
   if (p.type === "array") return [1000, 2000];
   return p.maximum != null ? p.maximum : p.minimum != null ? p.minimum + 1 : 1;
 };
-const wrong = p => p.enum ? ["not one of them"] : p.type === "boolean" ? ["yes please"] : p.type === "string" ? [{ a: 1 }] : p.type === "array" ? [[5]]
+const wrong = p => p.enum ? ["not one of them"] : p.type === "boolean" ? ["yes please"] : p.type === "string" ? [{ a: 1 }, ...(p["x-liste"] === "unit" ? ["x"] : [])] : p.type === "array" ? [[5]]
   : ["ten", ...(p.maximum != null ? [p.maximum + 1] : []), ...(p.minimum != null ? [p.minimum - 1] : [])];
 
 (async () => {
@@ -33,6 +33,7 @@ const wrong = p => p.enum ? ["not one of them"] : p.type === "boolean" ? ["yes p
         const before = JSON.stringify(S.plan), r = await T.call("flow_set_param", { instance: id, step: step.id, name, value: v });
         assert(!r.ok && r.content.error_key.startsWith("err.flow.param."), at + " " + JSON.stringify([v, r]));
         assert(r.content.params.takes, at + ": the model must read what it takes");
+        if (p["x-liste"] === "unit") assert(r.content.params.takes.examples.length, at + ": the model must read the known units");
         assert.strictEqual(JSON.stringify(S.plan), before, at + ": a refused value changed the plan"); n.refused++;
       }
       const v = fits(p), r = await T.call("flow_set_param", { instance: id, step: step.id, name, value: v });

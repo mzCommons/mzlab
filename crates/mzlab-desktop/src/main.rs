@@ -19,6 +19,7 @@ mod lib_zip_cmd;
 mod lights_cmd;
 #[cfg(target_os = "macos")]
 mod lights_mac;
+mod mcp_cmd;
 mod menu;
 mod open;
 mod pick;
@@ -137,10 +138,9 @@ fn json_or_error(r: Result<String, UpdateError>) -> String {
 fn do_check(app: &AppHandle) -> Result<String, UpdateError> {
     let local = update::local_manifest(&data_dir(app)?, &embedded_manifest(app))?;
     let remote = update::sign::fetch(&Http::new())?;
-    serde_json::to_string(&update::check(&local, &remote, NATIVE)).map_err(|e| UpdateError {
-        key: "update.error.io",
-        detail: e.to_string(),
-    })
+    let mut out = serde_json::json!(update::check(&local, &remote, NATIVE));
+    out["stages"] = true.into(); // `update_apply` leaves the page in use alone: it may run in silence
+    Ok(out.to_string())
 }
 
 fn do_apply(app: &AppHandle) -> Result<String, UpdateError> {
@@ -148,7 +148,7 @@ fn do_apply(app: &AppHandle) -> Result<String, UpdateError> {
     let local = update::local_manifest(&data, &embedded_manifest(app))?;
     let src = Http::new();
     let remote = update::sign::fetch(&src)?;
-    let files = update::apply_refetch(&data, &local, &remote, NATIVE, &src, |p| {
+    let files = update::stage_refetch(&data, &local, &remote, NATIVE, &src, |p| {
         let _ = app.emit("update-progress", p);
     })?;
     Ok(serde_json::json!({ "status": "ready", "files": files }).to_string())
@@ -171,7 +171,7 @@ async fn update_check(app: AppHandle) -> String {
         })
 }
 
-/// Downloads and verifies the changed files and swaps the folder; progress as `update-progress` events.
+/// Downloads and verifies the changed files; the next start shows them. Progress as `update-progress` events.
 #[tauri::command]
 async fn update_apply(app: AppHandle) -> String {
     if msstore::store_install() {
@@ -197,19 +197,6 @@ async fn release_check() -> String {
     tauri::async_runtime::spawn_blocking(|| release::check_any(&[release::API_NEW, release::API], env!("CARGO_PKG_VERSION")))
         .await
         .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
-}
-
-/// Opt-in: is there a build of main newer than this binary? JSON `{status:"newer", commit, date, url}` or `{status:"none"}`; never an error.
-#[tauri::command]
-async fn build_check() -> String {
-    if msstore::store_install() {
-        return r#"{"status":"none"}"#.to_string();
-    }
-    tauri::async_runtime::spawn_blocking(|| {
-        release::check_build(release::BUILD_API, release::binary_commit())
-    })
-    .await
-    .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
 }
 
 #[tauri::command]
@@ -442,7 +429,6 @@ fn main() {
             update_restart,
             update_watch::trial_report, update_watch::prev_state, update_watch::prev_restore,
             release_check,
-            build_check,
             selfupdate_app::selfupdate_check,
             selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_install_alone, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
             selfupdate_app::selfupdate_ok,
@@ -451,7 +437,7 @@ fn main() {
             data_cmd::data_list,
             data_cmd::data_register,
             data_cmd::data_register_folder,
-            data_cmd::data_forget,
+            data_cmd::data_forget, mcp_cmd::mcp_apps, mcp_cmd::mcp_choose_dir, mcp_cmd::mcp_connect,
             lib_get_config,
             lib_choose_dir,
             lib_set_external,
@@ -459,7 +445,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, open::page_again, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys,
+            open::take_opened, open::page_again, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys, menu::menu_state, menu::menu_ids,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,

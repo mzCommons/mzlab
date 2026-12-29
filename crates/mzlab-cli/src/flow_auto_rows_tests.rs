@@ -182,3 +182,31 @@ fn the_trend_needs_two_times_and_the_check_of_the_values_needs_nothing() {
         .iter()
         .any(|s| s.id == "trd" || s.id == "pls"));
 }
+
+/// The parameters of the comparison of the conditions, and whether a note says that they are a proposal.
+fn conditions(names: &[&str], res: &str, sets: &[&str]) -> (Option<String>, bool) {
+    let r = asked(&series("full", res, 1, names), sets).unwrap();
+    let g = &r.groups[0];
+    assert!(g.problems.is_empty(), "{:?}", g.problems);
+    let step = g.plan.steps.iter().find(|s| s.id == "cnd");
+    let one = |(k, v): &(String, Value)| format!("{k}={}", v.str().unwrap_or("true"));
+    let said = g.notes.iter().any(|n| n.starts_with("proposed from"));
+    (
+        step.map(|s| s.params.iter().map(one).collect::<Vec<_>>().join(" | ")),
+        said,
+    )
+}
+
+#[test]
+fn a_study_without_times_compares_its_conditions_and_a_timed_one_does_not() {
+    let study = ["blank_1.mzML", "acid_1.mzML", "acid_2.mzML", "base_1.mzML"];
+    for res in ["hr", "lr"] {
+        let want = "conditions=acid=acid_1.mzML,acid_2.mzML;base=base_1.mzML | proposed=true";
+        assert_eq!(conditions(&study, res, &[]), (Some(want.into()), true));
+        assert_eq!(conditions(FULL, res, &[]), (None, false));
+    }
+    // what the user writes is no proposal, and nothing is added to it
+    let set = ["cnd.conditions=a=acid*;b=base*"];
+    let want = "conditions=a=acid*;b=base*";
+    assert_eq!(conditions(&study, "hr", &set), (Some(want.into()), false));
+}

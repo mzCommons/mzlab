@@ -43,6 +43,13 @@ def check_search(page, row):
     search.press("Escape")
     assert search.input_value() == "" and menu.is_visible()
     search.press_sequentially("COPY list")
+    # Candidate navigation, confirmation and cancellation belong to the input method.
+    for key in ("ArrowDown", "ArrowUp", "Enter", "Escape"):
+        assert search.evaluate("""(input, key) => input.dispatchEvent(new KeyboardEvent("keydown", {
+            key, isComposing:true, bubbles:true, cancelable:true
+        }))""", key), key
+        assert menu.is_visible() and search.input_value() == "COPY list", key
+        assert search.evaluate("e => e === document.activeElement"), key
     search.press("ArrowDown")
     item = menu.get_by_role("menuitem", name="Copy list", exact=True)
     assert item.evaluate("e => e === document.activeElement")

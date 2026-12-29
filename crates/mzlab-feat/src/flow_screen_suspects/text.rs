@@ -149,6 +149,10 @@ pub(super) fn write(
         }
         o.raw("}");
     }
-    o.raw("]}");
+    o.raw("]");
+    if sources.iter().any(Source::has_polymer) {
+        super::polymer::write(&mut o, groups, rt);
+    }
+    o.raw("}");
     o.0
 }

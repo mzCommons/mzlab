@@ -49,7 +49,7 @@ Cloudflare Worker that forwards the site assistant's requests to the provider wi
 2) GitHub Actions, workflow «assistant server» (`.github/workflows/assistant-server.yml`, only by hand, environment `cloudflare`), action `publish`: builds, deploys and checks that the server answers «off» or works.
 3) Cloudflare dashboard, `mzlab-assist-proxy`, Settings, Variables and Secrets: secret `ANTHROPIC_KEY`. This switches the assistant on. `OWNER_SHA256` (SHA-256 of a phrase) is optional: it gives the owner the higher daily cap.
 4) The same workflow, action `check` (`mzlab/proxy/check.mjs`): one real question, about one cent.
-5) Then a chat opens the PR that puts the host in `proxy-host.js` and in the CSP and publishes the kept assistant section of `docs/users/privacy.md` (an HTML comment until then): `tests/test_privacy_csp.py` fails otherwise.
+5) Then a chat opens the PR that puts the host in `proxy-host.js` and in the CSP and publishes the kept assistant section of `docs/users/privacy.md` (an HTML comment until then) and drops «not switched on yet» from `docs/users/assistant-terms.md` and `docs/users/README.md`: `tests/test_privacy_csp.py` fails otherwise.
 - To turn off: `ASSIST_OFF` = 1 in the dashboard, or the key disabled in the Console.
 - When the tool catalog changes, publish the server before the site.
 

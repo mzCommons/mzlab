@@ -40,7 +40,7 @@
   window.sayLoading = function (job) {
     var tm = setInterval(function () {
       var word = window.I18N.t("inf.loading"), shown = Array.from(document.querySelectorAll(".toast-msg")).some(function (m) { return m.textContent === word; });
-      if (window.toast && !shown && !document.querySelector("dialog[open]")) window.toast(word);
+      if (window.toast && !shown && !document.querySelector("dialog[open]:not([data-page])")) window.toast(word);
     }, 800), end = function () { clearInterval(tm); };
     job.then(end, end); return job;
   };

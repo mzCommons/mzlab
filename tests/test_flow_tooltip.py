@@ -64,6 +64,9 @@ REWORDED = {
     "spectra.insilico.max_bonds": "A candidate is broken bond by bond up to this many bonds; the fragment tree cuts them all",
     "features.detect.centroid": "auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; "
     "on does it for every file with profile scans; off detects the profile points as they are",
+    # the unit of a series is any formula (SERIES-FREE-UNIT)
+    "table.kmd.unit": "Unit of the Kendrick mass: a formula such as C2H4O, or all to try every common unit",
+    "table.halogen.series": "Repeating unit of the homologous series searched: a formula such as C2H4O, both (CH2 and CF2), all (every common unit), or off",
     # the area is now measured from the foot of the peak, and `area_from` acts only on an area down to zero (FEATURE-AREA-FROM-BASE)
     "features.detect.area_from": "Xic integrates the quality trace of the row by trapezoid on the real retention times, so scans spaced unevenly by MS2 events keep their weight; "
     "an area from the foot is always this one; window (the former default) sums every point of the quality window over the row's scans.",

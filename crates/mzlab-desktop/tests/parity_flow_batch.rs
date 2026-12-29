@@ -454,27 +454,43 @@ fn an_installed_library_is_searched_from_its_folder() {
     assert_eq!(e.key, "err.flow.library.missing");
 }
 
-#[test]
-fn control_and_dose_names_give_the_same_samples_as_the_command() {
+/// The batch of these files in the app and with the command, and the files of the group that must have the same bytes.
+fn same_as_the_command(files: &[(&str, &str)], names: &[&str]) {
     let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
+    let (st, list) = held(root, files);
+    let q = json!({ "files": list, "preset": "auto", "sets": [], "libraries": [], "unreadable": [], "tp": null });
+    call(&st, "start", &q);
+    let at = |name: &str| root.join(name).display().to_string();
+    let paths: Vec<String> = files.iter().map(|(name, _)| at(name)).collect();
+    let out = at("cli");
+    let mut args = vec!["flow", "batch", "--out", &out];
+    args.extend(paths.iter().map(String::as_str));
+    cli(&args);
+    for n in names {
+        let read = |top: &str| std::fs::read(root.join(top).join("g1").join(n)).unwrap();
+        assert_eq!(read("flow/batch"), read("cli"), "{n}");
+    }
+}
+
+#[test]
+fn control_and_dose_names_give_the_same_samples_as_the_command() {
     let files = [
         ("SolventBlank01.mzML", "FullScan-0min.mzML"),
         ("C0__run.mzML", "FullScan-5min.mzML"),
         ("40ppm_5min.mzML", "FullScan-10min.mzML"),
         ("std_40ppm_10min.mzML", "FullScan-15min.mzML"),
     ];
-    let (st, list) = held(root, &files);
-    let q = json!({ "files": list, "preset": "auto", "sets": [], "libraries": [], "unreadable": [], "tp": null });
-    call(&st, "start", &q);
-    let paths = files.map(|(name, _)| root.join(name).display().to_string());
-    let out = root.join("cli").display().to_string();
-    let mut args = vec!["flow", "batch", "--out", &out];
-    args.extend(paths.iter().map(String::as_str));
-    cli(&args);
-    assert_eq!(
-        std::fs::read(root.join("flow/batch/g1/samples.json")).unwrap(),
-        std::fs::read(root.join("cli/g1/samples.json")).unwrap()
-    );
+    same_as_the_command(&files, &["samples.json"]);
+}
+
+#[test]
+fn the_conditions_of_a_study_without_times_are_those_of_the_command() {
+    let files = [
+        ("XA_dark_1.mzML", "FullScan-0min.mzML"),
+        ("XA_acid_1.mzML", "FullScan-10min.mzML"),
+        ("XA_base_1.mzML", "FullScan-30min.mzML"),
+    ];
+    same_as_the_command(&files, &["run/cnd.json", "run/cnd.csv"]);
 }
