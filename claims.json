@@ -1,1 +1,21 @@
-{}
+{
+  "FLOW-TP-CARD": {
+    "branch": "claude/project-thread-dvwkx9",
+    "created": 1798547941,
+    "expires": 1798562341,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-scan.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-card.js",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-scan.js",
+      "mzlab/web/app-spectrum.css",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/en/flow-compound.js",
+      "tests_e2e/e2e_flow_compound.py"
+    ],
+    "seen": 1798547941
+  }
+}
