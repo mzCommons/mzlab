@@ -850,6 +850,8 @@ usage: mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merg
   --interpret          add to the JSON the key `interpretation`: for each arc the neutral loss (name, formula, exact mass, ppm, reason, confidence) and the
                        activations that observed it (param interpret)
   --loss-ppm N         window of the loss match by mass, ppm of the precursor m/z (10) (param loss_ppm)
+  --loss-groups        add to the JSON the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional
+                       groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose; needs an adduct in --formula (param loss_groups)
   --rules              add to the JSON the key `rules`: the fragmentation rules of the table `fragrules/1` that the formulas alone decide (which rule explains the loss
                        of an arc, even-electron check, trap cut-off, composite and stepped losses) and the evidence `regola` of the candidates (param rules)
   --cutoff-q N         q of the trap cut-off, fragments below q/0.908 of the precursor m/z are not observable in a trap CID (0.25) (param cutoff_q)

@@ -338,7 +338,7 @@ impl ReadAt for DynRead<'_> {
     }
 }
 
-/// The optional keys of the query on the graph text: `interpret=1` and `rotture=1`, shared by the graph and its exports.
+/// The optional keys of the query on the graph text: `interpret=1`, `breaks=1` and `loss_groups=1`, shared by the graph and its exports.
 fn with_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> Result<String> {
     if q.get("interpret") == Some("1") {
         let ppm = match q.some("loss_ppm") {
@@ -368,6 +368,9 @@ fn with_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> Result<String>
             max_bonds: num("max_bonds", 2.0)?.clamp(1.0, 2.0) as u8,
         };
         j = mzlab_feat::chem::breaks::breaks_text(g, &j, o.smiles.as_deref(), par)?;
+    }
+    if o.retain_source {
+        j = mzlab_feat::chem::loss_report::groups_text(&j, g, o)?;
     }
     Ok(j)
 }

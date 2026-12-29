@@ -112,7 +112,7 @@ pub fn observed_report(
 pub struct Source<'a> {
     pub graph: &'a Graph,
     pub tree: &'a Tree,
-    pub scans: &'a [mzlab_core::idxread::Scan],
+    pub scans: &'a [mzlab_core::msngraph::ScanFacts],
     pub sha256_idx: &'a str,
 }
 
