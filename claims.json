@@ -15,6 +15,7 @@
   },
   "E2E-FLOW-FOCUS": {
     "branch": "claude/project-thread-a3i2b6",
+    "checkout": "34f88f4dfd5f4653bef963363eb3e946",
     "created": 1798573382,
     "expires": 1798584182,
     "lease": 10800,
