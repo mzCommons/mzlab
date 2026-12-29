@@ -26,6 +26,7 @@
   },
   "FLOW-PREVIEW-CHANGES": {
     "branch": "claude/project-thread-hl46tw",
+    "checkout": "3c6f8732e36f4692bd4fbff9e75c541b",
     "created": 1798546900,
     "expires": 1798554100,
     "lease": 7200,
