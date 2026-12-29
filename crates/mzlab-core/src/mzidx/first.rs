@@ -14,6 +14,8 @@ pub(super) struct Group {
     /// The same as seen after rounding the m/z to 32 bits (where a section holds `f32`: only level 1).
     pub(super) counts32: Vec<u32>,
     pub(super) n: u64,
+    /// Whether every m/z and every intensity of a group of level 2 or above is exactly a 32-bit number: its arrays are then written so (`narrow`).
+    pub(super) exact: [bool; 2],
     /// The peaks are kept rounded to 32 bits (`kept32`, 12 B a peak instead of 24): MS1 of a high-resolution file, whose sections hold `f32`.
     pub(super) f32: bool,
     /// In scan order; `pos` is the number of the scan in the file.
@@ -29,6 +31,7 @@ impl Group {
             counts: vec![0; NB],
             counts32: if level == 1 { vec![0; NB] } else { Vec::new() },
             n: 0,
+            exact: [level >= 2; 2],
             f32: f32 && level == 1,
             kept: Vec::new(),
             kept32: Vec::new(),
@@ -43,6 +46,18 @@ impl Group {
         self.kept32
             .get(i)
             .map(|p| (p.mz.to64(), p.it.to64(), p.pos))
+    }
+
+    #[allow(clippy::cast_possible_truncation)] // the cast is the question: does the value survive it
+    fn see_width(&mut self, sp: &Spectrum) {
+        // the bits, so that a value that only compares equal (-0.0, a NaN) keeps its 64 bits
+        let fits = |x: f64| f64::from(x as f32).to_bits() == x.to_bits();
+        if self.exact[0] {
+            self.exact[0] = sp.mz.iter().all(|&x| fits(x));
+        }
+        if self.exact[1] {
+            self.exact[1] = (0..sp.mz.len()).all(|j| fits(sp.intensity_f64(j)));
+        }
     }
 
     pub(super) fn held(&self) -> usize {
@@ -105,6 +120,7 @@ impl<'a> First<'a> {
             }
         };
         let g = &mut self.groups[gi];
+        g.see_width(sp);
         let n = sp.mz.len();
         let pos = self.visti as u32;
         if self.keep {

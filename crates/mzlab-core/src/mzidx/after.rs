@@ -147,6 +147,7 @@ fn tables(infos: &[Info], groups: &[Group]) -> Secs {
                 Box::new(Sec::<f64>::new(s.ids.len()))
             };
             groups_of(s, groups).for_each(|g| sec.assorbi(g));
+            sec.set_narrow(s.narrow);
             sec
         })
         .collect()
@@ -280,8 +281,14 @@ fn metadata(
     late_source: Option<&mut dyn FnMut() -> Result<String>>,
     out: &mut crc::Summed,
 ) -> Result<u64> {
-    // only a file with a section that shares its peaks needs a reader that knows of them
-    let version: u32 = if infos.iter().all(own_table) { 5 } else { 6 };
+    // only a file with a narrowed array, or a section that shares its peaks, needs a reader that knows of them
+    let version: u32 = if infos.iter().any(|s| s.narrow != [false; 2]) {
+        7
+    } else if infos.iter().all(own_table) {
+        5
+    } else {
+        6
+    };
     let mut meta =
         format!("{{\"format\":\"mzidx\",\"version\":{version},\"block\":16384,\"source\":");
     match late_source {
