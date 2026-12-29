@@ -55,6 +55,7 @@
   },
   "FLOW-PREVIEW-TRIM": {
     "branch": "claude/project-thread-e0cixv",
+    "checkout": "5d560a04cda3420c81e0270c308670f2",
     "created": 1798581613,
     "expires": 1798596013,
     "lease": 14400,
