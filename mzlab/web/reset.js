@@ -79,6 +79,9 @@ const RESET = (function () {
   async function wipe(mode = "all") {
     if (mode === "files") clearSpectrumChoices();
     const rep = { mode, opfs: [], idb: [], blocked: [], caches: [], sw: 0, keys: 0, errors: /** @type {string[]} */ ([]) };
+    // the desktop app: the recent files (full paths) are a file of the app, out of the store that ?riparti=1 clears
+    const tau = /** @type {any} */ (window).__TAURI__;
+    if (mode === "all" && tau) await wait(tau.core.invoke("recent_clear"), 3000);
     // the engine worker holds sync handles on the files: it must go first
     try { if (window.qqEngineStop) window.qqEngineStop(); } catch (e) { /* no engine */ }
     // OPFS, IndexedDB, caches and the worker registration are independent: they go at the same time, each with its own timeout
@@ -120,11 +123,12 @@ const RESET = (function () {
     if (mode === "files" && typeof nbSave === "function") await wait(Promise.resolve(nbSave(true)), 3000);
     window.QQ_RESETTING = true;
     const msg = document.getElementById("ldmsg"); if (msg && window.I18N) msg.textContent = I18N.t("reset.busy");
-    // «Files» in the desktop app is the same run: the wipe empties sessionStorage, and without the mark the reloaded page would be a new run (cold: notebook and lists gone)
+    // «Files» and «all» in the desktop app are the same run: the wipe empties sessionStorage, and without the mark the reloaded page would be a new run, whose cold
+    // start replaces ?riparti: «Delete everything» then kept the files, the drawing and the indexes as the last session
     let inRun = false; try { inRun = !!sessionStorage.getItem(RUN_KEY); } catch (e) { /* none */ }
     let rep;
     try { rep = await wipe(mode); } catch (e) { window.QQ_RESETTING = false; throw e; }
-    if (opt.mark || (mode === "files" && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
+    if (opt.mark || ((mode === "files" || mode === "all") && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
     if (opt.reload === false) return rep;
     const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") { u.searchParams.delete("reset"); u.searchParams.set("ripn", Date.now().toString(36)); } else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep); if (back) u.searchParams.set("riparti", back); }
     // the same address (a "#/data" hash and no parameter to drop) would only be a same-page jump: reload for real

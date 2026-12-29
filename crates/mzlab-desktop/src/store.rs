@@ -283,8 +283,16 @@ impl Store {
         })
     }
 
+    /// «Delete everything»: the saved molecules go (`dir` is the data folder).
+    pub(crate) fn forget_molecules(&mut self, dir: &Path) -> Result<()> {
+        match std::fs::remove_file(dir.join(MOLECULES_FILE)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(Error::new("err.store.write").with("name", MOLECULES_FILE).with("detail", e.to_string())),
+            _ => Ok(()),
+        }
+    }
+
     /// The molecules of the user, one canonical `molecules/1` document in `molecules.json` (the same bytes as `to_json`): `read` gives it (an empty one when there
-    /// is none yet), `write` checks the document, writes it in canonical form and keeps nothing else. Not touched by `clear`: they are not part of a session.
+    /// is none yet), `write` checks the document, writes it in canonical form and keeps nothing else. Not touched by `clear`: they are not part of a session (only «Delete everything» removes them).
     pub fn molecules(&mut self, op: &str, body: &str) -> Result<String> {
         let dir = self.dir();
         match op {

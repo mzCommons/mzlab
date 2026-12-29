@@ -181,8 +181,12 @@ impl crate::engine::State {
                 return Ok(false);
             }
         } else if p["scope"].as_str() != Some("files") {
-            // a full reset forgets the last session too (it holds full local paths)
+            // a full reset forgets the saved molecules, as the site does with its database, and the last session (it holds full local paths)
             if let Ok(dir) = st.data_dir() {
+                if let Err(e) = st.forget_molecules(&dir) {
+                    let _ = st.clear_scope(p); // the rest is cleared anyway, the failure is still told
+                    return Err(e);
+                }
                 match std::fs::remove_file(dir.join(FILE)) {
                     Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
                         let _ = st.clear_scope(p); // the rest is cleared anyway, the failure is still told
