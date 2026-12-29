@@ -1,18 +1,4 @@
 {
-  "C-BASE-9530": {
-    "branch": "codex/study-export-identity-9064",
-    "checkout": "238f8972549442b1ae62962fdbae7f6f",
-    "created": 1798558601,
-    "expires": 1798573001,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/tests/samples3/import_edges.rs",
-      "docs/schemi/sample-import-1.json"
-    ],
-    "seen": 1798558601
-  },
   "C-BASE-9540": {
     "branch": "codex/sample-identity-model-9063",
     "checkout": "93ba127784db473594562c14b0ee977b",
