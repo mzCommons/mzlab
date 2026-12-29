@@ -11,6 +11,20 @@
     ],
     "seen": 1798548335
   },
+  "LIB-SOURCES-9421": {
+    "branch": "codex/library-sources-9421",
+    "created": 1798548590,
+    "expires": 1798562990,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-cli/src/contract_no_file.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md"
+    ],
+    "seen": 1798548590
+  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-lnrgox",
     "checkout": "4f38ba6f711247a4bd0517274998c87a",
