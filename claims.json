@@ -42,20 +42,6 @@
     ],
     "seen": 1798518379
   },
-  "FLOW-9072": {
-    "branch": "codex/resume-status-9072",
-    "checkout": "d3e35606bac54366924e09670d211692",
-    "created": 1798517873,
-    "expires": 1798532273,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/flow_json.rs",
-      "crates/mzlab-cli/src/flow_json_tests.rs",
-      "crates/mzlab-cli/src/flow_run.rs"
-    ],
-    "seen": 1798517873
-  },
   "TABLE-ASSIGNMENT-CHECK": {
     "branch": "codex/assignment-check-9300",
     "checkout": "71de8859b6ac489a972102ba43e2a058",
