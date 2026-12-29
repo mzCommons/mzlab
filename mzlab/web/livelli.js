@@ -58,8 +58,21 @@ const LIVELLI = (() => {
   // first InChIKey block (or the name)
   const ikKey = c => { const k = String(c.ik || "").slice(0, 14).toUpperCase(); return k || ("n:" + String(c.name || "").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, "")); };
   // one compound: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
-  const nameKey = c => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
-  const same = (a, b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+  const nameKey = (c, raw = false) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); if (raw) return w.join(" "); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  // Flow identity only. Shorthand punctuation carries structural resolution (Rust: flow_level/identity.rs).
+  function lipid(c) {
+    if (!String(c.name || "").includes(":")) return "";
+    const m = /^(FA|CAR|CE|NAE|LPC|LPE|LPA|LPG|LPI|LPS|MG|PC|PE|PA|PG|PI|PS|DG|BMP|TG|LCL|CL|SPB|CER|CERP|HEXCER|HEX2CER|HEX3CER|SHEXCER|SM)(?= |\()(.+)$/.exec(nameKey(c, true).toUpperCase());
+    if (!m) return "";
+    let tail = m[2].replace(/ /g, "");
+    if (tail.startsWith("(") && tail.endsWith(")")) tail = tail.slice(1, -1);
+    if (!/^(?:O-|P-|[DTM])?\d+:\d/.test(tail)) return "";
+    return m[1] + " " + (tail.includes("/") ? tail : tail.split("_").sort().join("_"));
+  }
+  const same = (a, b) => {
+    const left = lipid(a), right = lipid(b);
+    if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
+    const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
   const groupOf = list => list.reduce((gs, c) => { const hit = gs.filter(x => x.some(m => same(m, c))), rest = gs.filter(x => !hit.includes(x)); return [...rest, [...hit.flat(), c].sort((a, b) => list.indexOf(a) - list.indexOf(b))]; }, []).sort((a, b) => list.indexOf(a[0]) - list.indexOf(b[0]));   // groups of one compound, in list order; a candidate that links groups merges them
   function ranked(cands, field) { return [...(cands || [])].filter(c => c && c[field] != null).sort((a, b) => b[field] - a[field]); }
   // lead of the first candidate over the first one with another structure (∞ when there is none)

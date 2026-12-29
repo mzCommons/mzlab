@@ -231,3 +231,16 @@ console.log(JSON.stringify({{ why: m.whyBelow(weak[0]), tab: m.tabLabel(weak), r
     assert r["tab"] == "Below the gates (2)" and r["none"] is True and r["row"].startswith("Does not pass: entropy 0.18")
     assert r["mixed"] == [False, "Candidates (2)", "", False, False]        # one hit passes: the table stays «Candidates»
     assert r["prec"] == "|Δ precursor| 7.3 ppm (needs ≤ 5.0 ppm)", r
+
+
+def test_lipid_rivals_preserve_resolution_in_both_orders():
+    cases = json.loads(Path(__file__).with_name("lipid_rivals.json").read_text(encoding="utf-8"))
+    result = lv("""
+      const key = x => x && "AAAAAAAAAAAAAA-" + x.repeat(10) + "-N";
+      return """ + json.dumps(cases) + """.map(([a,b,x,y]) => {
+        const pair = [c(.98,8,2,a,key(x)), c(.98,8,2,b,key(y))];
+        return [pair, pair.slice().reverse()].map(cands =>
+          [L.groupOf(cands).length, L.assess({cands, nScans:3}).proposed]);
+      });
+    """)
+    assert result == [[([1, "2a"] if same else [2, "3a"])] * 2 for *_, same in cases]
