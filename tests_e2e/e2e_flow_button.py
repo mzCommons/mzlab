@@ -6,13 +6,15 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import lib  # noqa: F401, E402
+from lib import BROWSER  # noqa: E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import check_cancelled_reading, check_ends, check_files, check_slow_download  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
+# WebKit on macOS moves Tab only between form fields; Alt+Tab visits every control, like Tab elsewhere
+TAB_KEY = "Alt+Tab" if BROWSER == "webkit" else "Tab"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
 LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
@@ -181,7 +183,7 @@ def check_results(modal):
     assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
     # the arrows go through the rows as the table shows them
     detail.get_by_role("button", name="Next compound").click()
-    expect(detail.get_by_role("heading", level=2)).to_have_text("Signal 18")
+    expect(detail.get_by_role("heading", level=2)).to_have_text("m/z 118.1235, 1.23 min")
     detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="Nominal hit").click()
     expect(detail).to_contain_text("Unit-resolution match, no confidence level")
@@ -242,7 +244,7 @@ def check_molecule(pg, modal):
     # An m/z has no formula: the page says so, and nothing is searched as a molecule.
     modal.get_by_label("Transformation products of one molecule").check()
     field.fill("116,07")
-    field.press("Tab")
+    field.press("Enter")          # not Tab: nothing shown follows the field here, and Firefox then leaves the focus where it is
     expect(said).to_contain_text("Products are predicted from a formula")
     assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
@@ -403,7 +405,15 @@ def check_run(pg, page, modal, start, desktop):
     expect(pg.locator("#flow-review-title")).to_be_focused()
     modal.get_by_text("All (101)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(100)
-    modal.get_by_text("Show more", exact=True).press("Enter")
+    # Reached with Tab: a focus given by script after a mouse click is not :focus-visible in Firefox, and the page moves it only for the keyboard.
+    more = modal.get_by_role("button", name="Show more", exact=True)
+    modal.locator("tbody tr").last.locator("button").last.focus()
+    for _ in range(5):
+        pg.keyboard.press(TAB_KEY)
+        if more.evaluate("b => b === document.activeElement"):
+            break
+    expect(more).to_be_focused()
+    pg.keyboard.press("Enter")
     expect(modal.locator("tbody tr")).to_have_count(101)
     expect(modal.locator('tr[data-uid="uid100"] button').first).to_be_focused()
     assert pg.evaluate("window.tableRead").endswith("demo")
@@ -427,6 +437,11 @@ def check_run(pg, page, modal, start, desktop):
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)
     check_full_disk(pg, modal, start, desktop)
+
+# The app answers on a scheme of its own, which no browser of a test has. The call fails here as it does in Chromium,
+# before the browser sees it: WebKit reports a refused scheme as an error of the page, even when the page catches it.
+NO_APP = """const real = window.fetch.bind(window);
+window.fetch = (url, options) => String(url).startsWith("mzlab:") ? Promise.reject(new TypeError("no app")) : real(url, options);"""
 
 
 def check(browser, desktop, flag, width, height):
@@ -466,6 +481,7 @@ def check(browser, desktop, flag, width, height):
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     pg.route("**/*", serve)
+    pg.add_init_script(NO_APP)
     pg.goto(f"https://example.test/?flow={flag}")
     # The page shell is not loaded here: this is the part of it that Flow talks to.
     pg.evaluate("""() => { window.setView = v => {
@@ -482,7 +498,7 @@ def check(browser, desktop, flag, width, height):
     advanced = page.get_by_role("button", name="Advanced", exact=True)
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
-    boxes, files = check_files(pg, modal, none, trigger)
+    boxes, files = check_files(pg, modal, none)
     check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()

@@ -15,11 +15,13 @@ def check_slow_download(pg, modal):
     assert pg.evaluate("window.taken") == [["a"]], pg.evaluate("window.taken")
 
 
-def check_files(pg, modal, none, trigger):
+def check_files(pg, modal, none):
     """The files open in Data are the ones on the page, also when they change while it is open; a closed list leaves some of them out."""
     boxes, files = modal.locator(".flow-files label:not(.flow-kind) input"), modal.locator(".flow-files > summary")
     expect(boxes).to_have_count(1)
     assert pg.evaluate("window.taken") == [["a"]]
+    # whatever it is: Safari on a Mac does not give the focus to the button the mouse clicked
+    held = pg.evaluate_handle("document.activeElement")
     pg.evaluate("""() => {
       window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
       E.files.push({file:"c",vis:true});
@@ -28,7 +30,7 @@ def check_files(pg, modal, none, trigger):
     expect(boxes).to_have_count(2)
     expect(modal).to_contain_text("full scan")
     expect(none).to_be_hidden()
-    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
+    assert pg.evaluate("e => e === document.activeElement", held)  # the page fills in without taking the focus
     expect(files).to_have_text("All 2 open files")
     expect(boxes.first).to_be_visible()
     kind = modal.get_by_label("Full scan, high resolution, positive")
