@@ -1,5 +1,7 @@
 """The cards of the Flow settings: the choice on a card and the panel of its step write the same edit, Identify can be left out of a run, and the row fits a desktop, a tablet and a phone."""
-# covers: flow/lazy/flow-button-picks.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-button-files.js, flow/lazy/flow-button-setup-css.js
+# covers: flow/lazy/flow-button-picks.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-button-files.js, flow/lazy/flow-button-setup-css.js, flow/lazy/flow-form.js, flow/lazy/flow-button-figures.js
+import re
+
 from playwright.sync_api import expect, sync_playwright
 
 from lib import ROOT, Run, build_feat, free_port, loaded
@@ -45,12 +47,28 @@ try:
         pg.wait_for_function("!window.asked.sets.length")
         expect(gap).to_have_value("0.1")
 
-        # Find signals: by hand opens the settings of the step; Automatic takes the edits away
+        # Find peaks: by hand opens the settings of the step; Automatic takes the edits away
         find.select_option("hand")
         panel = review.locator("#flow-panel-find")
         expect(panel).to_be_visible()
         assert panel.evaluate("p => p.contains(document.activeElement)"), "the first setting has the focus"
         height = panel.get_by_label("Minimum height (counts)", exact=True)
+        # the main settings in view, the rest under «More», the chromatogram of the time zero beside them
+        more, chart = panel.locator("details[data-more]").first, panel.get_by_role("img", name=re.compile("^FullScan-0min.mzML, Base peak chromatogram"))
+        expect(panel.get_by_role("heading", name="FullScan-0min", exact=True)).to_be_visible()
+        expect(panel.get_by_label("Algorithm", exact=True)).to_be_hidden()
+        expect(chart).to_be_visible()
+        expect(chart.locator(".level")).to_have_count(0)
+        height.fill("50000000")
+        height.press("Tab")
+        expect(chart.locator(".level")).to_have_count(1)        # a height typed is a line on the signal
+        more.locator("> summary").click()
+        points = panel.get_by_label("Minimum points", exact=True)
+        points.fill("4")
+        points.press("Tab")
+        expect(find.locator("option:checked")).to_have_text("2 settings changed")
+        expect(points).to_be_visible()      # an edit does not close «More»
+        panel.get_by_role("button", name="Back to default: Minimum points").click()
         height.fill("5000")
         height.press("Tab")
         expect(find.locator("option:checked")).to_have_text("1 setting changed")

@@ -157,6 +157,10 @@ fn with_query_keys(g: &Graph, mut j: String, o: &Options, q: &Query) -> mzlab_co
         };
         j = mzlab_feat::chem::breaks::breaks_text(g, &j, o.smiles.as_deref(), p)?;
     }
+    // `loss_groups=1` adds the key `loss_groups`, as `mzlab-cli msn graph --loss-groups` does
+    if o.retain_source {
+        j = mzlab_feat::chem::loss_report::groups_text(&j, g, o)?;
+    }
     Ok(j)
 }
 

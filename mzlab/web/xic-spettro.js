@@ -150,13 +150,14 @@
     if (!r) { r = document.createElement("div"); r.className = "xb-live sr-only"; r.setAttribute("role", "status"); r.setAttribute("aria-live", "polite"); p.el.appendChild(r); }
     r.textContent = msg;
   }
+  const loadLens = () => /** @type {Promise<unknown>} */ (loadScript("m:xic-lente.js"));
   /** @param {any} p @param {number} m @param {boolean} obs */
   function choose(p, m, obs) {
     const s = st(p);
     s.sel = { m, obs, tol: null };
     refresh(p); draw(p);
     say(p, T("xicbtn.picked", { ion: ionText(p, s.sel) }));
-    if (window.XICLENS) XICLENS.show(p, m);
+    if (window.XICLENS) XICLENS.show(p, m); else loadLens().then(() => XICLENS.show(p, m));      // at once when loaded: a click extracts right after and closes it
   }
   /** the labelled peaks of the spectrum in order of m/z @param {any} p */
   const labelled = p => [...new Set((p._a && p._a.lbls || []).filter((/** @type {any} */ l) => l.m != null).map((/** @type {any} */ l) => l.m))].sort((u, v) => u - v);
@@ -216,7 +217,7 @@
   // ---------------------------------------------------------------- the XIC follows the scan of the spectrum
   /** called after every drawing of the spectrum @param {any} p */
   function sync(p) {
-    if (window.XICLENS) XICLENS.sync(p);
+    if (window.XICLENS) XICLENS.sync(p); else loadLens();      // the lens (hover, keys) comes with the first spectrum drawn, not with the page
     findChannel(p);
     refresh(p);   // the buttons follow the level, the infusion and the lens switch
     const s = ST.get(p);

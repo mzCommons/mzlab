@@ -252,6 +252,7 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("prm peptide panel with a calibration curve", "quant peptides"),
     ("search a fasta database of proteins", "search peptides"),
     ("identify peptides in a dda run", "search peptides"),
+    ("identify n-glycopeptides and their site", "search glyco"),
     ("label free protein quantification of several runs", "quant proteins"),
     ("write mzidentml protein groups", "quant proteins"),
     ("tmt reporter ion protein quantification", "quant proteins"),

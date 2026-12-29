@@ -24,7 +24,7 @@ MS2 evidence, `wurcs.rs` text form, `answer.rs` order, confidence and JSON out),
 - Adducts: any adduct of one molecule that `ion mz` reads; several in one request must have the same polarity.
 - Fragments: B, C, Y and Z ions with losses of water, and marker ions. Cross-ring ions (A, X) and internal ions of derivatized glycans are not calculated.
 - With a free native end, B and Z have the same mass, and so have C and Y: the answer writes `B/Z` and `C/Y`.
-- Not covered: glycopeptides, multimers, partial derivatization, lactones and other modified sialic acids.
+- Glycopeptides are in [glycopeptide-search.md](glycopeptide-search.md). Not covered: multimers, partial derivatization, lactones and other modified sialic acids.
 - Search limit: 4,000,000 steps and 400 candidates judged, then `truncated: true`.
 
 ## Text forms

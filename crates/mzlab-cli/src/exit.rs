@@ -24,6 +24,7 @@ pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
     "err.pepsearch.fasta",
+    "err.pepsearch.glycan",
     "err.proteins.design",
     "err.proteins.designFile",
     "err.proteins.designRun",

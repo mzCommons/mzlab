@@ -291,10 +291,10 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
 }
 
 // A DIA window or an averaged DDA result cannot identify one selected precursor.
-/** @param {{f:{acq?:string|string[]}, d:{scans?:number, scan?:{prec?:unknown}}, prec?:unknown}} trace */
+/** @param {{f:{acq?:string|string[]}, d:{scans?:number, scan?:{prec?:unknown, named?:unknown}}, prec?:unknown}} trace */
 function tracePrecursor({ f, d, prec }) {
   if (f.acq?.includes("DIA")) return null;
-  const value = d.scan ? (d.scans === 1 ? d.scan.prec : null) : prec;
+  const value = d.scan ? (d.scans === 1 ? d.scan.named ?? d.scan.prec : null) : prec;
   const mz = typeof value === "string" ? Number(value) : value;
   return typeof mz === "number" && Number.isFinite(mz) && mz > 0 ? mz : null;
 }

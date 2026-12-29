@@ -56,17 +56,22 @@
     return { group: g.group, files, samples: await readText(g.group + "/samples.json"), record: { prov, run_report: await readText(g.run + "/report.json").catch(() => null), plan: await readText(g.run + "/plan.json").catch(() => null) } };
   };
 
-  /** the events of the engine since the last look, for the cards and the bar of the page @param {any} o @param {{ n: number }} seen @param {string[]} ids */
-  const tell = async (o, seen, ids) => {
+  /** the steps whose output the page draws while the run goes on, and the file of the run folder each one leaves */
+  const STAGES = /** @type {Record<string, [string, string]>} */ ({ "features.gapfill": ["groups", ".mzfeat"], "tp.link": ["products", ".mzfeat"], "tp.dig_lr": ["dig", ".json"] });
+
+  /** the events of the engine since the last look, for the cards and the bar of the page @param {any} o @param {{ n: number }} seen @param {string[]} ids @param {Map<string, string>} steps the step of each `group/instance` */
+  const tell = async (o, seen, ids, steps) => {
     const list = (await call("events", { since: seen.n })).value;
     seen.n += list.length;
     for (const { group, event: e } of list) {
       const stato = e.kind === "node" ? WORDS[e.state] : "";
       if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, frac: e.frac ?? null, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
+      const made = (stato === "done" || stato === "reused") && o.onStage && STAGES[steps.get(group + "/" + e.instance) || ""];
+      if (made) o.onStage({ group, stage: made[0], read: () => read(group + "/run/" + e.instance + made[1]).catch(() => null) });
     }
   };
 
-  /** @param {any} q @param {{ onEvent?: (e: any) => void }} [o] */
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void }} [o] */
   const start = async (q, o = {}) => {
     if (running) throw oops("err.cli.run.busy", { path: web.DIR });
     running = true; cancelled = false; last = q;
@@ -74,14 +79,15 @@
     let timer = 0, over = false;
     try {
       const b = await make(q), made = Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k))), ids = made.map(g => g.id);
+      const steps = new Map(made.flatMap(g => (web.ownOf(q, g)?.plan || g.plan).steps.map((/** @type {any} */ s) => /** @type {[string, string]} */ ([g.id + "/" + s.id, String(s.step).split("@")[0]]))));
       const plans = made.map(g => ({ group: g.id, own: web.ownOf(q, g) })).filter(g => g.own).map(({ group, own }) => ({ group, plan: JSON.stringify(own.plan), texts: own.texts }));
       b.free();
-      const follow = async () => { await tell(o, seen, ids).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
+      const follow = async () => { await tell(o, seen, ids, steps).catch(() => { /* the next look tries again */ }); if (!over) timer = window.setTimeout(follow, 300); };
       const job = call("start", { files: q.files, preset: q.preset || "auto", sets: q.sets || [], tp: q.tp || null, unreadable: q.unreadable || [], plans, libraries: (q.libraries || []).map((/** @type {any} */ l) => ({ name: l.name, sha256: l.sha256, text: l.text, kind: l.kind })) });
       timer = window.setTimeout(follow, 300);
       if (cancelled) call("cancel");
       const { text, value: doc } = await job.finally(() => { over = true; clearTimeout(timer); });
-      await tell(o, seen, ids).catch(() => { /* the document says how each file ended */ });
+      await tell(o, seen, ids, steps).catch(() => { /* the document says how each file ended */ });
       const groups = [];
       for (const g of doc.groups) groups.push(await left(g));
       return { json: text, doc, groups };

@@ -38,6 +38,15 @@ async function qaqcRoute(q, { rb, rpc }) {
   return r[0] === "E" ? { status: 400, text: r.slice(1) } : { status: 200, text: r };
 }
 
+/** `api/flowpreview` (the Preview of Flow: signal, parent, changes, group) from the indexes of the files. null = not served. @param {URLSearchParams} q  @param {{rb: any, rpc: (m: any) => Promise<any>}} env */
+async function flowPreviewRoute(q, { rb, rpc }) {
+  const ks = (q.get("k") || "").split(",").filter(Boolean).map(Number);
+  if (!ks.length || !ks.every(k => Number.isInteger(k) && k >= 0) || !(await rb.ready(ks))) return null;
+  const r = (await rpc({ op: "flowpreview", query: q.toString() })).info;
+  if (!r) return null;
+  return r[0] === "E" ? { status: 400, text: r.slice(1) } : { status: 200, text: r };
+}
+
 /** The routes of the Rust engine that need an index or no file at all: undefined = not one of them, null = not served, else { status, text }.
  * @param {string} path  @param {URLSearchParams} q  @param {{rb: any, rpc: (m: any) => Promise<any>, items: any[] | null}} env */
 export async function engineRoute(path, q, env) {
@@ -54,6 +63,7 @@ export async function engineRoute(path, q, env) {
   if (path === "/api/provenance") return { status: 200, text: (await env.rpc({ op: "lr_provenance", ctx: [...q].map(([k, v]) => [k, String(v).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/·/g, "-").trim()]).filter(kv => kv[1]).map(kv => " · " + kv[0] + "=" + kv[1]).join("") })).info };
   if (path === "/api/subxic") return await subxicRoute(q, env);
   if (path === "/api/qaqc") return await qaqcRoute(q, env);
+  if (path === "/api/flowpreview") return await flowPreviewRoute(q, env);
   if (path === "/api/tic_background") return await ticBackgroundRoute(q, env);
   if (/^\/api\/map(snap|punti|punti3d|tiles|cascade)?$/.test(path)) return await mapRoute(path, q, env);
   return undefined;
@@ -73,7 +83,7 @@ export async function statRoute(path, body, { rpc }) {
   // the whole answer of the search box (search/1): groups of rows with their action verbs
   if (path === "/api/search") return { status: 200, text: (await rpc({ op: "lr_search", body })).info };
   // the rows of a Thermo sequence file (sequence/1): the body is {name, data} with the bytes in base64 (lazy .wasm `sequence`, op `sequence` of the app; SLD-SURFACES)
-  if (path === "/api/sequence") { const b = JSON.parse(body); return { status: 200, text: (await rpc({ op: "sequence", name: String(b.name || ""), data: String(b.data || "") })).info }; }
+  if (path === "/api/sequence") { const b = JSON.parse(body); return { status: 200, text: (await rpc({ op: "sequence", name: String(b.name || ""), data: String(b.data || ""), run: b.run || null })).info }; }
   // masses, isotopes and fragments of a peptide in ProForma (peptide/1)
   if (path === "/api/peptide") return { status: 200, text: (await rpc({ op: "lr_peptide", body })).info };
   // the peptides of a list measured in the SRM or PRM runs `files` of the session (peptide-panel/1)

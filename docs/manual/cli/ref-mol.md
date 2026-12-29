@@ -199,7 +199,7 @@ See also: [`mol parent`](#mol-parent), `spectrum get`.
 
 ## `mol hilite`
 
-Evidence atom colors.
+Evidence colors.
 
 ```
 mzlab-cli mol hilite REQ.json|-
@@ -261,7 +261,7 @@ See also: `tp.generate`, [`mol parent`](#mol-parent), [`mol link`](#mol-link).
 
 ## `mol sel`
 
-Masses, atoms, rings.
+Masses, rings.
 
 ```
 mzlab-cli mol sel REQ.json|-
@@ -408,7 +408,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol product`
 
-Structures from MS2.
+MS2 structures.
 
 ```
 mzlab-cli mol product REQ.json|-

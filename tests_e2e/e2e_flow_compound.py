@@ -129,7 +129,7 @@ try:
             row = part.locator("tr[data-key^='0:']").first; row.locator("button").focus(); pg.keyboard.press("Enter"); x = lit(); assert x["peaks"] == x["rows"] == 1 and 0 < x["atoms"] < x["all"], x
             assert row.locator("button").get_attribute("aria-pressed") == "true"
             pg.keyboard.press("Enter"); one.get_by_role("heading", level=2).hover(); assert lit()["atoms"] == 0
-            place = part.locator(".tp-peak.for[data-side='0'] circle").first.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
+            dot = part.locator(".tp-peak.for[data-side='0'] circle").first; dot.scroll_into_view_if_needed(); place = dot.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
             # an atom to its peaks, with the pointer and with the keys
             atoms = part.locator(".tp-atom"); atoms.nth(3).hover(); x = lit(); assert x["atoms"] == 1 and x["peaks"] == x["rows"] > 0, x
             atoms.first.focus(); pg.keyboard.press("ArrowRight"); expect(atoms.nth(1)).to_be_focused(); assert re.match(r"Atom 2 of \d+, peaks: \d+$", atoms.nth(1).get_attribute("aria-label"))
@@ -251,8 +251,8 @@ try:
             # the table gives the card a place; here the test does, with what the page of the row is given
             pg.evaluate("() => { const c = QTOOLS.guided.compound, real = c.open; c.open = (from, rows, at, known) => { c.open = real; window.__row = { rows, at, known }; }; }")
             table.locator("tr[data-uid] button").filter(has_text=re.compile("^TP 333")).first.click(); pg.wait_for_function("window.__row")
-            pg.evaluate("() => { const { rows, at, known } = window.__row, host = document.createElement('div'); host.id = 'side'; host.style.cssText = 'width:410px;max-width:410px;justify-self:start;box-sizing:border-box;padding:12px'; document.querySelector('#flow-review').prepend(host); window.__back = 0; host.append(QTOOLS.guided.compound.page(rows[at], known(rows[at]), { back: () => { window.__back++; }, step: () => {}, n: at, of: rows.length })); }")
-            side = pg.locator("#side .flow-card"); expect(side.get_by_role("heading", level=2)).to_have_text("TP 333")
+            pg.evaluate("() => { const { rows, at, known } = window.__row, host = document.createElement('div'); host.id = 'side'; host.style.cssText = 'width:410px;max-width:410px;justify-self:start;box-sizing:border-box;padding:12px'; document.querySelector('#flow-review').prepend(host); window.__back = 0; rows[at].sample_to_blank = 3200; host.append(QTOOLS.guided.compound.page(rows[at], known(rows[at]), { back: () => { window.__back++; }, step: () => {}, n: at, of: rows.length })); }")
+            side = pg.locator("#side .flow-card"); expect(side.get_by_role("heading", level=2)).to_have_text("TP 333"); expect(side.get_by_text("3200×", exact=True)).to_have_count(1)
             expect(side.locator(".flow-pick svg")).to_be_visible(); expect(side.locator(".flow-scan canvas")).to_be_visible(); expect(side.locator(".flow-scan h3")).to_have_text(re.compile("^Mass spectrum at "))
             expect(side.get_by_role("heading", name="Area over time")).to_be_visible(); expect(side.locator(".flow-card-structure svg")).to_be_visible(timeout=60000)
             areas = side.locator("details"); expect(areas.locator(".flow-areas")).to_be_hidden(); areas.locator("summary").press("Enter"); expect(areas.locator(".flow-areas")).to_be_visible()

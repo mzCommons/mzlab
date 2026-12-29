@@ -1,13 +1,14 @@
 """The drawing of a Flow run that goes on (flow/lazy/flow-button-signals.js), as e2e_flow_button.py checks it."""
 import re
+from pathlib import Path
 
 from playwright.sync_api import expect
 
 
 def check_drawing(pg, page):
     """The drawing of the run: the signals of the files already read, with the numbers of the one under the pointer."""
-    canvas, words = page.get_by_role("img", name=re.compile("signals in")), page.locator(".flow-signals output")
-    expect(canvas).to_have_accessible_name("1,200 signals in 1 of 2 files")
+    canvas, words = page.get_by_role("img", name=re.compile("peaks in")), page.locator(".flow-signals output")
+    expect(canvas).to_have_accessible_name("1,200 peaks in 1 of 2 files")
     expect(words).to_be_hidden()
     box = canvas.bounding_box()
     # the last signal is at the right end of the line of its file, the first of two rows
@@ -18,7 +19,7 @@ def check_drawing(pg, page):
     pg.mouse.move(0, 0)
     expect(words).to_be_hidden()
     pg.evaluate("window.both = true; window.event({group:'one',passo:'det',stato:'running',parte:2,di:2})")
-    expect(canvas).to_have_accessible_name("2,400 signals in 2 of 2 files")
+    expect(canvas).to_have_accessible_name("2,400 peaks in 2 of 2 files")
     pg.evaluate("window.both = false")
 
 
@@ -34,6 +35,25 @@ def check_progress_text(running):
             step.textContent = original;
         }
     }"""), "long group names must wrap before Cancel"
+
+
+def check_group_names(pg):
+    """The bar names the group at work by what tells it from the others; one group has no name."""
+    pg.add_script_tag(path=Path(__file__).resolve().parent.parent / "mzlab/web/lang/en/flow-setup.js")
+    got = pg.evaluate("""() => {
+        const plan = (id, preset, polarity) => ({ id, preset, plan: { steps: [{ id: "f", step: "features.detect@1", params: polarity ? { polarity } : {} }, { id: "link", step: "tp.link@1" }] } });
+        const F = { nameOf: () => ["Align samples"] };
+        return [[plan("g1", "hrms", 1)], [plan("g1", "hrms", 1), plan("g2", "hrms", -1)], [plan("g1", "hrms", 1), plan("g2", "dia", 1)], [plan("g1", "hrms", 1), plan("g2", "hrms", 1)], [plan("g1"), plan("g2")]].map(plans => {
+            const host = document.createElement("div"); document.body.append(host);
+            const wait = QTOOLS.guided.wait.show({ host, visible: () => true }, F, { request: { files: [] }, plans }, () => {});
+            wait.event({ group: "g1", passo: "link", stato: "running", frac: .25 });
+            const said = host.querySelector("#flow-running p strong").textContent;
+            wait.end(host, ""); host.remove(); document.getElementById("flow-running")?.remove();
+            return said;
+        });
+    }""")
+    hrms = pg.evaluate("I18N.t('flow.start.hrms.ms1.dda')")
+    assert got == ["Align samples", "Positive: Align samples", f"{hrms}, positive: Align samples", f"Group 1, {hrms}, positive: Align samples", "Group 1: Align samples"], got
 
 
 def check_activity(pg):
@@ -62,7 +82,7 @@ def check_activity(pg):
     pg.emulate_media(reduced_motion="reduce")
     assert bar.evaluate(moves) == "none"
     pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 61000")
-    expect(bar.locator(".flow-clock")).to_have_text(re.compile(r"^ · 1:\d\d elapsed$"))      # a step without a count: only the time
+    expect(bar.locator(".flow-clock")).to_have_text(re.compile(r"^\s*1:\d\d elapsed$"))      # a step without a count: only the time
     expect(bar).to_have_attribute("data-activity", "live")
     pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 200000")
     expect(bar).to_have_attribute("data-activity", "stale")
@@ -86,6 +106,7 @@ def check_activity(pg):
         pg.evaluate("endLink()")
         expect(bar).to_have_count(0)
     pg.evaluate("delete performance.now")
+    check_group_names(pg)
 
 
 PARENT_DRAW = """

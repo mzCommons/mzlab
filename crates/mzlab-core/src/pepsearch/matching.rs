@@ -15,6 +15,8 @@ pub struct Spectrum {
     pub precursor_mz: f64,
     /// None or 0 when the file does not say it.
     pub charge: Option<i32>,
+    /// Broken by electrons (ETD, EThcD, ECD): c and z ions, which keep a glycan.
+    pub electrons: bool,
     pub mz: Vec<f64>,
     pub intensity: Vec<f64>,
 }
@@ -44,7 +46,7 @@ pub struct Hit {
 }
 
 /// The sum of the used intensities after the scaling: whole numbers, so that sums do not depend on their order.
-const TOTAL: f64 = 1e6;
+pub(super) const TOTAL: f64 = 1e6;
 
 /// Weight of the explained intensity beside the probability.
 const SHARE: f64 = 10.0;
@@ -85,13 +87,13 @@ impl Peaks {
     }
 
     /// Whether the spectrum was measured at `mz`.
-    fn reaches(&self, mz: f64) -> bool {
+    pub fn reaches(&self, mz: f64) -> bool {
         let ends = self.mz.first().zip(self.mz.last());
         ends.is_some_and(|(a, b)| (a - EDGE..=b + EDGE).contains(&mz))
     }
 
     /// The part of the measured m/z that the tolerances of the peaks cover.
-    fn chance(&self) -> f64 {
+    pub fn chance(&self) -> f64 {
         let n = self.mz.len() as f64;
         let mean = self.mz.iter().sum::<f64>() / n;
         let span = self.mz.last().unwrap_or(&0.0) - self.mz.first().unwrap_or(&0.0);
@@ -330,6 +332,39 @@ impl Search<'_> {
     }
 }
 
+/// What `one` gives for each of `n` spectra, in their order, worked by `threads` together (1 in the browser).
+pub(super) fn shared<T: Send>(
+    n: usize,
+    threads: usize,
+    one: impl Fn(usize) -> Option<T> + Sync,
+) -> Result<Vec<T>> {
+    let part = |from: usize, step: usize| -> Vec<(usize, T)> {
+        let mine = (from..n).step_by(step);
+        mine.filter_map(|k| one(k).map(|t| (k, t))).collect()
+    };
+    let threads = threads.clamp(1, n.max(1));
+    if threads == 1 {
+        return Ok(part(0, 1).into_iter().map(|p| p.1).collect());
+    }
+    let part = &part;
+    let mut out: Vec<(usize, T)> = std::thread::scope(|sc| {
+        let work: Vec<_> = (0..threads)
+            .map(|t| sc.spawn(move || part(t, threads)))
+            .collect();
+        work.into_iter()
+            .map(|w| {
+                w.join()
+                    .map_err(|_| crate::Error::work_stopped("peptide search"))
+            })
+            .collect::<Result<Vec<_>>>()
+    })?
+    .into_iter()
+    .flatten()
+    .collect();
+    crate::sortc::slice_by_key(&mut out, |p| p.0);
+    Ok(out.into_iter().map(|p| p.1).collect())
+}
+
 impl Database {
     /// The mass each variable modification adds.
     pub(super) fn added(&self) -> Vec<f64> {
@@ -344,32 +379,9 @@ impl Database {
     /// The best match of each spectrum that has one, in the order of the spectra. `threads` is how many work together (1 in the browser).
     pub fn search(&self, spectra: &[Spectrum], threads: usize) -> Result<Vec<Hit>> {
         let (factorials, loads) = (self.factorials(), self.added());
-        let part = |from: usize, step: usize| -> Vec<Hit> {
-            let mine = spectra.iter().enumerate().skip(from).step_by(step);
-            mine.filter_map(|(k, s)| self.search_one(k, s, &factorials, &loads))
-                .collect()
-        };
-        let threads = threads.clamp(1, spectra.len().max(1));
-        if threads == 1 {
-            return Ok(part(0, 1));
-        }
-        let part = &part;
-        let mut out: Vec<Hit> = std::thread::scope(|sc| {
-            let work: Vec<_> = (0..threads)
-                .map(|t| sc.spawn(move || part(t, threads)))
-                .collect();
-            work.into_iter()
-                .map(|w| {
-                    w.join()
-                        .map_err(|_| crate::Error::work_stopped("peptide search"))
-                })
-                .collect::<Result<Vec<_>>>()
-        })?
-        .into_iter()
-        .flatten()
-        .collect();
-        crate::sortc::slice_by_key(&mut out, |h| h.spectrum);
-        Ok(out)
+        shared(spectra.len(), threads, |k| {
+            self.search_one(k, &spectra[k], &factorials, &loads)
+        })
     }
 
     fn search_one(&self, k: usize, s: &Spectrum, factorials: &[f64], loads: &[f64]) -> Option<Hit> {

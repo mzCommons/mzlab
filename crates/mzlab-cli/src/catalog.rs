@@ -114,6 +114,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--label", "a name, or tmt6, itraq8, silac:K8+R10"),
     ("--design", "channels and samples, CSV"),
     ("--impurities", "reagent lot, CSV"),
+    ("--glycans", "human, mammal or FILE"),
     ("--mzid", "mzIdentML"),
     ("--mztab", "mzTab"),
     ("--limit", "rows (50)"),
