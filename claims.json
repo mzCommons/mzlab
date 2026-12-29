@@ -74,31 +74,6 @@
     ],
     "seen": 1798557942
   },
-  "FORMULA-BOTTOM-UP": {
-    "branch": "claude/project-thread-svyp4h",
-    "checkout": "b693e0ec53ef4fa7923820c31d087710",
-    "created": 1798557111,
-    "expires": 1798585911,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/attributio/review/explain.rs",
-      "crates/mzlab-feat/src/attributio/review/explain/table.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/bottom_up.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/bottom_up_tests.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
-      "crates/mzlab-feat/src/steps/ident_formula.rs",
-      "crates/mzlab-feat/src/untargeted/every.rs",
-      "crates/mzlab-feat/src/untargeted/formula_id.rs",
-      "docs/agenti/attributio-ms2.md",
-      "docs/schemi/steps-attributio-1.json",
-      "docs/schemi/tools-1.json",
-      "docs/users/flow-button.md"
-    ],
-    "seen": 1798557111
-  },
   "MATCH-FEW-PEAKS": {
     "branch": "claude/match-few-peaks",
     "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
