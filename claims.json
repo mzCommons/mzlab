@@ -1,4 +1,16 @@
 {
+  "SAMPLE-PHASE-9063": {
+    "branch": "codex/sample-phase-9063",
+    "created": 1798531610,
+    "expires": 1798546010,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/columns-samples.js",
+      "tests_e2e/e2e_sample_sort_time.py"
+    ],
+    "seen": 1798531610
+  },
   "SCAN-NODE-9419": {
     "branch": "codex/scan-node-9419",
     "checkout": "0757b25dae074387bd2a3ea0631405ca",
