@@ -65,5 +65,22 @@
       if (p._tp?.pop && p._spectrumList) box.render(p);
     }).catch(failed).finally(() => { p._listLoading = false; });
   }
-  window.TABPICCHI = { sync, filters, state: st, product, zoomed, indexedRows, open, save, item, tsv };
+  /** Restore only list preferences, never the live popover or a measured peak.
+   * @param {any} p @param {any} next */
+  function setFilters(p, next) {
+    const s = st(p);
+    p.spectrumFilter = filters(next);
+    Object.assign(s, p.spectrumFilter);
+    NBP.rememberSpectrum(p, "filter");
+    if (s.pop) {
+      for (const key of ["thr", "max", "sort"]) s.pop.querySelector('[data-f="' + key + '"]').value = s[key];
+      s.pop.querySelector('[data-f="lab"]').checked = s.lab;
+    }
+    sync(p);
+  }
+  COMMANDS.handler("spec.filters", {
+    read: p => JSON.stringify(filters(st(p))),
+    apply: (p, snap) => setFilters(p, JSON.parse(snap))
+  });
+  window.TABPICCHI = { setFilters, sync, filters, state: st, product, zoomed, indexedRows, open, save, item, tsv };
 })();

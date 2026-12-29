@@ -138,6 +138,10 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
     box.onchange = () => { update(box.checked); remember(p,state,list); };
     return label;
   }
+  function markSort() {
+    for (const th of headers.cells) th.removeAttribute("aria-sort");
+    headers.cells[sort].setAttribute("aria-sort", ascending ? "ascending" : "descending");
+  }
   function reorder(col, restore = false) {
     customSort = true;
     if (!restore) ascending = sort === col ? !ascending : true;
@@ -146,9 +150,8 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
     const order = Array.from(body.rows);
     order.sort((a,b) => (values[a.dataset.j] - values[b.dataset.j]) * (ascending ? 1 : -1));
     for (const row of order) body.append(row);
-    for (const h of headers.cells) h.removeAttribute("aria-sort");
+    markSort();
     const header = headers.cells[col];
-    header.setAttribute("aria-sort", ascending ? "ascending" : "descending");
     if (!restore) live.textContent = t("order", {name:header.textContent,order:t(ascending ? "asc":"desc")});
     if (!restore) scroll.scrollTop = 0;
   }
@@ -168,6 +171,11 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
       check(name, !th.hidden, show => {
         if (show) hidden.delete(i); else hidden.add(i);
         th.hidden = !show;
+        // Relative and absolute intensity share the same order. Keep the indicator visible.
+        if (!show && i === 2 && sort === i) {
+          sort = 1;
+          markSort();
+        }
         for (const tr of body.rows) tr.cells[i].hidden = !show;
       });
     });
@@ -188,8 +196,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
     else if (headers.cells.length) {
       sort = p._tp.sort === "mz" ? 0 : 1;
       ascending = sort === 0;
-      for (const th of headers.cells) th.removeAttribute("aria-sort");
-      headers.cells[sort].setAttribute("aria-sort", ascending ? "ascending" : "descending");
+      markSort();
     }
   }
   return {update, restore};
