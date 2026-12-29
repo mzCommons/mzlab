@@ -56,6 +56,20 @@ def test_a_result_is_read_by_its_port_within_the_rows_asked(page):
     assert o["port"]["bad"]["params"] == {"field": "port", "ports": ["stats", "log"]}
 
 
+def test_a_run_fills_the_sample_list_and_says_what_waited(page):
+    o = page["out"]
+    assert o["run"]["steps"] == {"vars": "skipped", "match": "done"} and o["run"]["not_run"] == {"vars": "Needs a run first"}
+    assert o["filled"] == ["input1.samples from Data", "typed.samples as typed"], "a list of the user is never written over"
+
+
+def test_the_library_candidates_are_read_best_first(page):
+    o = page["out"]
+    assert o["kept"] == ["match.json"] and (o["hits"]["rows"], o["hits"]["queries"]) == (3, 2)
+    assert [(h["query"], h["name"], h["candidates"]) for h in o["hits"]["top"]] == [(2, "Mosswort lactone", 1), (1, "Quillfeather acid", 2)]
+    assert o["hits"]["top"][0]["formula"] is None and o["hits"]["top"][1]["mass_error_ppm"] == 1.23
+    assert o["hits_refused"]["bad"]["error_key"] == "err.llm.rows.consent" and o["screen"]["rows"] is None
+
+
 def test_the_files_of_a_table_are_said_for_hide_file_names(page):
     """The machine hides the names (tests_e2e/e2e_llm_names.py); a file that is no longer open is known only from the table that was read."""
     assert page["out"]["read_names"] == ["blank run", "day 5"]

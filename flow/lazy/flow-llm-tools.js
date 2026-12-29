@@ -27,6 +27,20 @@
   };
   F.llmDiff = llmDiff;
 
+  /** the sample lists of the plan that hold nothing are written from the files open in Data, as the button of the page does: a step that reads one would wait for it. A list the user wrote is kept @param {any} S */
+  const fillSamples = async S => {
+    const empty = S.plan.inputs.filter((/** @type {any} */ i) => i.type === "samples" && !F.held(S, i.name)), doc = empty.length && F.samplesFromData ? F.samplesFromData() : null, mine = S.samples || {};
+    for (const i of empty) if (mine[i.name] || doc) await F.samplesSet(S, i, mine[i.name] || structuredClone(doc));
+    if (empty.length && S.redraw) S.redraw();
+  };
+  /** the library candidates a run of the browser made join the Results of their step, as the app does with every file @param {any} S @param {{id: string, name: string, text: string}[]} files */
+  const keepCandidates = (S, files) => {
+    for (const f of files) if (/^\{\s*"format"\s*:\s*"candidates\/1"/.test(f.text || "")) {
+      const all = S.results = S.results || {}, item = { type: "candidates", label: f.name, text: async () => f.text };
+      all[f.id] = [...(all[f.id] || []).filter((/** @type {any} */ r) => r.label !== f.name), item];
+    }
+  };
+
   /** runs the plan where the call says (web or this computer) and reports the state of each step @param {any} ctx @param {any} a @param {(plan: any) => any[]} problems */
   const runTool = async (ctx, a, problems) => {
     const S = ctx.S;
@@ -36,6 +50,7 @@
     if (!runner || !runner.available()) return bad("err.flow.unavailable", { executor: where });
     const found = problems(S.plan);
     if (found.length) return bad("err.flow.check", { count: found.length, first: found[0].error_key, instance: found[0].instance });
+    await fillSamples(S);
     ctx.runs.running = true; ctx.runs.states = {};
     S.llmRef = await ctx.llmRef();
     try {
@@ -43,8 +58,10 @@
       if (where === "desktop") for (const s of r.steps) ctx.runs.states[s.id] = s.error ? "error" : s.cached ? "reused" : "done";
       else for (const id of r.steps) ctx.runs.states[id] = ctx.runs.states[id] || "done";
       // the files of the run join the Results of their steps, as after a click on Run: the tools that read a result find them there
-      if (where === "desktop" && F.desktopKeep) F.desktopKeep(S, r); else if (F.webKeep) await F.webKeep(S);
-      return good({ executor: where, steps: ctx.runs.states });
+      if (where === "desktop" && F.desktopKeep) F.desktopKeep(S, r); else { keepCandidates(S, r.files || []); if (F.webKeep) await F.webKeep(S); }
+      // a step that waits for something ends the run without an error: said with its reason, or the assistant takes the run for whole
+      const V = F.liveView, held = Object.keys(ctx.runs.states).filter(id => ctx.runs.states[id] === "skipped").map(id => { const j = V && V.jobsOf(id).find((/** @type {any} */ x) => x.state === "blocked"); return [id, j ? V.look(j).title : "not run"]; });
+      return good({ executor: where, steps: ctx.runs.states, ...(held.length ? { not_run: Object.fromEntries(held) } : {}) });
     } catch (e) {
       const x = /** @type {any} */ (e);
       return bad(x && x.key || "err.flow.run", x && x.params);
@@ -91,7 +108,7 @@
   };
 
   /** the tools bound to one Flow page; `ctx`: {S, select(instance), propose(plan, note), edited(label), chart(spec), chartViews(), showChart(chart), facts(),
-   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), the other `ui_*` F.llmUi (flow-llm-ui.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
+   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), the other `ui_*` F.llmUi (flow-llm-ui.js), `library_*` F.llmLibraries (flow-llm-libraries.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
   const llmTools = ctx => {
     const S = ctx.S;
     const problems = (/** @type {any} */ plan) => F.validate(plan, S.reg).map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance || "", port: p.port || "", params: p.params || {} }));
@@ -155,7 +172,7 @@
     T.ui_show = a => F.llmShow(ctx, a);
     T.chart_make = a => chartTool(ctx, a);
     T.ask_user = async a => good(await ctx.askUser(a.questions || []));
-    Object.assign(T, factTools(ctx), F.llmUi(ctx), ctx.results.tools);
+    Object.assign(T, factTools(ctx), F.llmUi(ctx), F.llmLibraries(ctx), ctx.results.tools);
 
     return {
       /** one call of the model: {ok, content}; a tool that throws is a failed call, never a broken page @param {string} name @param {any} args */
