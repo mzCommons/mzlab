@@ -242,6 +242,17 @@
     ],
     "seen": 1798505297
   },
+  "OVERLAY-EXPORT-COLORS": {
+    "branch": "codex/overlay-colors-9082",
+    "created": 1798505425,
+    "expires": 1798519825,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "tests_e2e/e2e_figure_chrom_overlay.py"
+    ],
+    "seen": 1798505425
+  },
   "TP-POLYMER-PARENT": {
     "branch": "claude/tp-polymer-parent-9298",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
