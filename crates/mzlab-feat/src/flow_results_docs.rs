@@ -89,7 +89,7 @@ impl Docs {
     }
 
     /// The row of a list that has one line per row of the table, in its order; the m/z and the RT say whether it is this table.
-    fn at<'a>(doc: &'a Option<Value>, r: usize, mz: f64, rt: f64) -> Option<&'a Value> {
+    fn at(doc: &Option<Value>, r: usize, mz: f64, rt: f64) -> Option<&Value> {
         let row = list(doc.as_ref()?, "rows").get(r)?;
         same(mz, rt, row, "rt_min").then_some(row)
     }
