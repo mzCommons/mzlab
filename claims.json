@@ -132,6 +132,7 @@
   },
   "TABLE-PARITY-9300": {
     "branch": "codex/table-parity-9300",
+    "checkout": "8cbe4773e6fd4936a096555b30478373",
     "created": 1798581948,
     "expires": 1798596348,
     "lease": 14400,
