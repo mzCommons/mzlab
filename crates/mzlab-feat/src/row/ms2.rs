@@ -97,3 +97,14 @@ pub(super) fn write(o: &mut Out, ms2: Option<RowMs2>, s: &[Sample]) {
     list(o, &m.y);
     o.raw("}");
 }
+
+#[cfg(all(feature = "record", feature = "interp"))]
+impl RowMs2 {
+    /// Only singly charged, owned spectra can support the structural reading.
+    pub(super) fn owned_peaks(self) -> Vec<(f64, f64)> {
+        if !self.own || self.charge.is_some_and(|z| z.unsigned_abs() > 1) {
+            return Vec::new();
+        }
+        self.mz.into_iter().zip(self.y).collect()
+    }
+}

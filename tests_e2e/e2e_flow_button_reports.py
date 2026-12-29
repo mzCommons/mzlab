@@ -132,7 +132,7 @@ self.onmessage = e => { if (++attempts !== 3) dispatch(e); };
         if name == "fixture.wasm":
             return route.fulfill(body=b"fixture", content_type="application/wasm")
         scripts = {"engine.js": batch, "feat-desktop-pool.js": POOL, "table.js": table, "report.js": MODULE + PAYLOAD.replace("SUMMARY", evidence)}
-        if name == "report.js" and requests.count("report.js") > 1:
+        if name == "report.js" and requests.count("report.js") > 2:      # after the worker of the check and the one of the reports
             scripts[name] = scripts[name].replace("async function init() {}", "async function init() { await new Promise(() => {}); }")
         if name in scripts:
             return route.fulfill(body=scripts[name], content_type="text/javascript")
@@ -211,7 +211,7 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     expect(dialog).to_contain_text("detected: 2")
     dialog.get_by_text("Alpha, uid17", exact=True).click()
     expect(dialog).to_contain_text("101 / 101")
-    assert requests.count("fixture.wasm") == 1
+    assert requests.count("fixture.wasm") == 2      # the check of what is missing, then the reports
     dialog.get_by_text("Run selected reports", exact=True).click()
     cancel = dialog.get_by_role("button", name="Cancel", exact=True)
     expect(cancel).to_be_focused()

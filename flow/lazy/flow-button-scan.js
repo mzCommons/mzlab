@@ -108,6 +108,19 @@
     v.full.hidden = !v.zoom;
   }
 
+  /** More files than this are chosen from a list, not from a row of buttons. */
+  const BUTTONS = 8;
+  /** The choice of the file of the spectrum. @param {View} v */
+  function files(v) {
+    if (v.usable.length < 2) return;
+    if (v.usable.length <= BUTTONS) { for (const x of v.usable) pick(v.files, x.name, x === v.chosen, () => show(v, v.rt, x), x.colour, x.file); return; }
+    const list = document.createElement("select");
+    list.setAttribute("aria-label", t("files"));
+    for (const x of v.usable) list.add(new Option(x.name, x.file, false, x === v.chosen));
+    list.onchange = () => show(v, v.rt, v.usable[list.selectedIndex]);
+    v.files.append(list);
+  }
+
   /** One choice of a group of the heading. @param {HTMLElement} group @param {string} label @param {boolean} on @param {() => void} go @param {string} [colour] @param {string} [tip] */
   function pick(group, label, on, go, colour, tip) {
     const b = U.button(label, go);
@@ -123,7 +136,7 @@
     v.canvas.setAttribute("aria-label", name + ", " + v.chosen.name);
     const focused = v.section.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement).textContent : null;
     v.files.replaceChildren(); v.levels.replaceChildren();
-    if (v.usable.length > 1) for (const x of v.usable) pick(v.files, x.name, x === v.chosen, () => show(v, v.rt, x), x.colour, x.file);
+    files(v);
     const other = v.ms2 || offered(v);
     if (other) {
       pick(v.levels, t("ms"), !v.ms2, () => show(v, v.rt));
@@ -263,7 +276,7 @@
     const v = /** @type {View} */ ({ usable, row, unit, peak, chosen: most, rt: peak.apexRt ?? top, token: 0, ms2: null, shown: null, zoom: null, box: null, marks: new Map(), ...frame() });
     v.full.onclick = () => { v.zoom = null; paint(v); };
     zooming(v);
-    return { section: v.section, listen: (/** @type {HTMLElement} */ box) => { if (most) listen(v, box); }, hint: t("hint") };
+    return { section: v.section, listen: (/** @type {HTMLElement} */ box) => { if (most) listen(v, box); }, start: () => { if (most) show(v, v.rt); }, hint: t("hint") };
   }
   U.scan = { create };
 })();

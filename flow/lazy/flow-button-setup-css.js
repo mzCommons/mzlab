@@ -45,6 +45,7 @@
 .flow-setup .flow-molecule>div+div>label:first-child{grid-area:1/2}
 .flow-setup .flow-molecule .flow-parent-preview{grid-area:2/1}
 #flow-review .flow-setup .flow-molecule>.flow-tp-said{grid-area:2/2;align-self:center}
+#flow-review .flow-setup .flow-tp-said p{margin:.2rem 0}
 #flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-profile~label){grid-column:1/-1;margin:0}
 #flow-review .flow-setup .flow-molecule select{width:100%}
 #flow-review .flow-setup .flow-rows{max-width:34rem}
@@ -60,27 +61,38 @@
 #flow-review .flow-setup .flow-files-head>*{margin:0;padding:0;flex:none;padding-inline:0}
 #flow-review .flow-setup .flow-files-head button{padding-inline:.6rem}
 #flow-review .flow-setup .flow-files-head select{max-width:11rem;min-height:34px}
-.flow-setup .flow-files-list{max-height:min(24rem,46dvh);overflow:auto;overscroll-behavior:contain;margin:.4rem -4px 0;padding-inline:4px;border-top:1px solid var(--line)}
-#flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 8.5rem 5rem;gap:0 .6rem;min-height:38px;border-bottom:1px solid var(--line)}
+.flow-setup .flow-file input[type=checkbox]{width:18px;height:18px}
+.flow-setup .flow-files-list{max-height:min(24rem,46dvh);overflow:auto;overscroll-behavior:contain;margin:.4rem -4px 0;padding:0 4px 4px;border-top:1px solid var(--line)}
+#flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads){display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) 8.5rem 5rem;gap:0 .6rem;min-height:38px;border-bottom:1px solid var(--line)}
 #flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads)>label{padding-inline:.3rem}
-#flow-review .flow-setup .flow-files .flow-file>label span{overflow-wrap:anywhere;line-height:1.25}
+#flow-review .flow-setup .flow-files .flow-heads>label{grid-column:1/3}
+/* the name selects its file for the row above the list */
+#flow-review .flow-setup .flow-name{min-height:32px;min-width:0;margin:0 0 0 -.3rem;padding:.2rem .4rem;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;text-align:start;overflow-wrap:anywhere;line-height:1.25;cursor:pointer}
+#flow-review .flow-setup .flow-name:hover{background:var(--soft)}
+#flow-review .flow-setup .flow-name[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:600;box-shadow:none}
+#flow-review .flow-setup .flow-several:not([hidden]){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 8.5rem 5rem auto;gap:.4rem .6rem;margin:.4rem 0;padding:0}
+#flow-review .flow-setup .flow-several>*{margin:0;min-height:34px;width:100%}
+.flow-setup .flow-several output{align-content:center;font-variant-numeric:tabular-nums}
 #flow-review .flow-setup .flow-files .flow-heads{position:sticky;top:0;z-index:1;background:var(--soft);font-size:.9rem}
 #flow-review .flow-setup .flow-heads b{font-weight:600}
 #flow-review .flow-setup .flow-file>:is(select,input[type=text]){width:100%;grid-row:1;margin:0}
-.flow-setup .flow-file>select{grid-column:2}
-.flow-setup .flow-file>input[type=text]{grid-column:3}
+.flow-setup .flow-file>select{grid-column:3}
+.flow-setup .flow-file>input[type=text]{grid-column:4}
 /* the head of the column has the unit */
 .flow-setup .flow-file>label~span{display:none}
-#flow-review .flow-setup .flow-file .flow-condition{grid-row:2;grid-column:2/-1;width:100%;margin-block-end:.3rem}
+#flow-review .flow-setup .flow-file .flow-condition{grid-row:2;grid-column:3/-1;width:100%;margin-block-end:.3rem}
 #flow-review .flow-setup .flow-files~section{color:var(--muted);font-size:.9rem;padding-bottom:0}
 #flow-review .flow-setup .flow-files~section :is(h3,p){margin:.15rem 0;font-size:inherit;font-weight:400}
-@media(pointer:coarse){#flow-review .flow-setup :is(.flow-pick select,.flow-files-head select){min-height:44px}.flow-setup .flow-pick input{width:26px;height:26px}#flow-page .flow-setup .flow-steps>*{min-height:8.5rem}}
+@media(pointer:coarse){#flow-review .flow-setup :is(.flow-pick select,.flow-files-head select,.flow-name,.flow-several>*){min-height:44px}.flow-setup .flow-pick input{width:26px;height:26px}#flow-page .flow-setup .flow-steps>*{min-height:8.5rem}}
 @container(max-width:900px){
   .flow-setup .flow-files-head{position:static;justify-content:space-between}
-  #flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads){grid-template-columns:minmax(0,1fr) 7.2rem 4.4rem}
+  #flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads){grid-template-columns:auto minmax(0,1fr) 7.2rem 4.8rem}
+  #flow-review .flow-setup .flow-several:not([hidden]){grid-template-columns:minmax(0,1fr) 7.2rem 4.8rem auto}
   #flow-review .flow-setup .flow-files .flow-heads>label{grid-column:1/-1}
-  .flow-setup .flow-heads>label+span{grid-column:2}
+  .flow-setup .flow-heads>label+span{grid-column:3}
   .flow-setup .flow-heads>span{white-space:nowrap}
+  .flow-setup .flow-pick{padding-inline:.4rem}
+  #flow-review .flow-setup .flow-pick select{padding-left:.4rem;padding-right:20px!important}
   #flow-page .flow-setup .flow-row>*{gap:1.1rem}#flow-page .flow-setup .flow-steps>*+*::before{right:calc(100% + .1rem)}}
 /* narrow: the cards one under the other, each on one line with its choice; the arrows go down */
 @container(max-width:720px){
@@ -91,7 +103,9 @@
   #flow-page .flow-setup .flow-steps :is(span,em){grid-column:1}
   #flow-page .flow-setup .flow-steps :is(strong,small){grid-column:2;margin:0}
   .flow-setup .flow-pick{align-items:center;justify-content:flex-end;gap:.5rem}
-  #flow-review .flow-setup .flow-pick select{width:min(11rem,36%)}
+  #flow-review .flow-setup .flow-pick select{width:min(11rem,37%)}
+  #flow-review .flow-setup .flow-several:not([hidden]){grid-template-columns:minmax(0,1fr) 4.8rem auto}
+  .flow-setup .flow-several output{grid-column:1/-1}
   .flow-setup .flow-pick input{position:static}
   #flow-review .flow-setup>.flow-two:not([hidden]){display:block}
   .flow-setup .flow-two>:nth-child(2){border:0;border-top:1px solid var(--line);padding:.75rem 0 0;margin-top:.5rem}

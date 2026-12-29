@@ -1,7 +1,7 @@
 """The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structures a product
 can have stand beside its MS2, linked both ways, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_compound.py"""
-# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-scan.js, mzlab/web/picchi.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-reasons.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
+# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-card.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-scan.js, mzlab/web/picchi.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-reasons.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -246,6 +246,20 @@ try:
             pg.locator('#nav button[data-v="flow"]').click(); expect(one).to_be_visible()
             one.get_by_role("button", name="Results").click(); expect(one).to_have_count(0); assert pg.evaluate("document.activeElement.textContent").startswith("TP 333")
         step("Open in Data shows the XIC of every file; Results goes back to the row", data)
+
+        def card():
+            # the table gives the card a place; here the test does, with what the page of the row is given
+            pg.evaluate("() => { const c = QTOOLS.guided.compound, real = c.open; c.open = (from, rows, at, known) => { c.open = real; window.__row = { rows, at, known }; }; }")
+            table.locator("tr[data-uid] button").filter(has_text=re.compile("^TP 333")).first.click(); pg.wait_for_function("window.__row")
+            pg.evaluate("() => { const { rows, at, known } = window.__row, host = document.createElement('div'); host.id = 'side'; host.style.cssText = 'width:410px;max-width:410px;justify-self:start;box-sizing:border-box;padding:12px'; document.querySelector('#flow-review').prepend(host); window.__back = 0; host.append(QTOOLS.guided.compound.page(rows[at], known(rows[at]), { back: () => { window.__back++; }, step: () => {}, n: at, of: rows.length })); }")
+            side = pg.locator("#side .flow-card"); expect(side.get_by_role("heading", level=2)).to_have_text("TP 333")
+            expect(side.locator(".flow-pick svg")).to_be_visible(); expect(side.locator(".flow-scan canvas")).to_be_visible(); expect(side.locator(".flow-scan h3")).to_have_text(re.compile("^Mass spectrum at "))
+            expect(side.get_by_role("heading", name="Area over time")).to_be_visible(); expect(side.locator(".flow-card-structure svg")).to_be_visible(timeout=60000)
+            areas = side.locator("details"); expect(areas.locator(".flow-areas")).to_be_hidden(); areas.locator("summary").press("Enter"); expect(areas.locator(".flow-areas")).to_be_visible()
+            assert side.evaluate("e => e.scrollWidth <= e.clientWidth")
+            if os.environ.get("MZLAB_SHOT_CARD"): side.screenshot(path=os.environ["MZLAB_SHOT_CARD"])
+            side.get_by_role("button", name="Close the card").press("Enter"); assert pg.evaluate("window.__back") == 1
+        step("the card of a row shows signal, spectrum, areas over time and the changed zone, and closes", card)
         b.close()
 finally: srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
 for name, state in steps: print(f"{state:4} {name}")

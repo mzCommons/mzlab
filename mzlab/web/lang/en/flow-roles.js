@@ -7,5 +7,12 @@ I18N.add("en", {
   "flow.roles.control.pick": "Untreated file",
   "flow.roles.control.choose": "Choose…",
   "flow.roles.treated": "No treated file. Every file is marked as untreated, so there are no products to look for: change the roles below.",
-  "flow.roles.anyway": "Start without looking for products"
+  "flow.roles.anyway": "Start without looking for products",
+  "flow.several.title": "Role and time of selected files",
+  "flow.several.tip": "Select to set several files at once. Shift selects a range.",
+  "flow.several.count": "{n} selected",
+  "flow.several.none": "Click the names of the files to set",
+  "flow.several.role": "Role of selected files",
+  "flow.several.time": "Time of selected files, in minutes",
+  "flow.several.apply": "Apply"
 });

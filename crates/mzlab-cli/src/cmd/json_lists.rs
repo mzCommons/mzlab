@@ -96,6 +96,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "lib edit",
     "lib find",
     "lib manifest",
+    "lib sources",
     "msn lib add",
     "msn lib build",
     "msn lib search",
