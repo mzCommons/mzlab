@@ -1,6 +1,7 @@
 {
   "DRAW-EXPORT-9091": {
     "branch": "codex/draw-focus-9091",
+    "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
     "created": 1798519877,
     "expires": 1798534277,
     "lease": 14400,
