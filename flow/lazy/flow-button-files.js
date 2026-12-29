@@ -1,5 +1,5 @@
 // @ts-check
-// The files of a run in the Files step: closed it says how many of the open files go in, open it has a tick for each one, its role and its time, and why the
+// The files of a run in the Files step: a short list is open from the start; closed it says how many of the open files go in, open it has a tick for each one, its role and its time, and why the
 // engine leaves one out. The ticks are the ones of the file list beside the page (flow-button-ticks.js).
 (() => {
   "use strict";
@@ -9,6 +9,8 @@
   const MS2 = { full: "flow.file.no.ms2", sim: "flow.file.no.ms2", dda: "flow.file.ms2", dia: "flow.file.ms2", epi: "flow.file.ms2", "ms2-targeted": "flow.file.ms2" };
   /** Whether a file has spectra for a library search @param {any} f */
   U.hasMs2 = f => MS2[f.acquisition] === "flow.file.ms2";
+  /** A list this long is open from the start, with the role and the time of each file. A longer one would push the rest of the step away. */
+  const SHORT = 12;
   /** What the engine read in a file, in words @param {any} f */
   function facts(f) {
     const resolution = f.resolution === "hr" ? I18N.t("flow.file.high") : f.resolution === "lr" ? I18N.t("flow.file.unit") : f.resolution;
@@ -38,6 +40,7 @@
     const write = () => { const names = (/** @type {boolean} */ yes) => files.filter(f => on(f) === yes).map(f => f.name); U.ticks.set(names(true), names(false)); };
     const edit = () => { write(); draw(); changed(); };
     box.className = "flow-files";
+    /** @type {HTMLDetailsElement} */ (box).open = files.length <= SHORT;
     box.append(title);
     const table = document.createElement("button");
     table.type = "button";

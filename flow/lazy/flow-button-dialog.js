@@ -69,19 +69,21 @@
     return () => { selected.clear(); for (const c of area.querySelectorAll("input")) c.checked = false; };
   };
   /** The groups and the files left out, with a button for the plan of each group. The files and their roles are in the list of the step.
-   * @param {HTMLElement} status @param {HTMLElement} plansBox @param {any} preview @param {any[]} plans @param {any[]} libraries @param {any} sign the question of the polarity
+   * @param {HTMLElement} status @param {HTMLElement} read the kind of data, beside the preset: a group alone has its name there @param {HTMLElement} plansBox @param {any} preview @param {any[]} plans @param {any[]} libraries @param {any} sign the question of the polarity
    * @param {() => void} choose opens the libraries */
-  function describe(status, plansBox, preview, plans, libraries, sign, choose) {
+  function describe(status, read, plansBox, preview, plans, libraries, sign, choose) {
     sign.show(preview.doc);
     U.words.signs(preview.doc, plans);
+    const groups = preview.doc.groups;
+    read.textContent = groups.length === 1 ? U.words.group(groups[0], groups) : "";
     status.replaceChildren();
     plansBox.replaceChildren();
     for (const lib of libraries) if (lib.kind !== "lists") status.append(node("p", lib.name + ", " + U.megabytes(lib.bytes)));
-    for (const g of preview.doc.groups) {
+    for (const g of groups) {
       const plan = plans.find(p => p.id === g.group);
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
       const why = U.words.reason(g);
-      status.append(node("h3", U.words.group(g, preview.doc.groups)), ...(why ? [node("p", why)] : []));
+      status.append(...(groups.length > 1 ? [node("h3", U.words.group(g, groups))] : []), ...(why ? [node("p", why)] : []));
       for (const n of g.notes || []) if (!SAID.test(n) && !U.rows.skipped(n)) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
       if (estimate) status.append(node("p", I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb })));
       const most = estimate?.detect;
@@ -133,6 +135,27 @@
     box.append(...buttons);
     body.before(box);
     return box;
+  }
+  /** The preset and the kind of data it reads, beside the title. @param {HTMLElement} dialog @param {HTMLElement} pick @param {HTMLElement} read */
+  function heading(dialog, pick, read) {
+    const box = node("div");
+    box.className = "flow-read";
+    read.setAttribute("role", "status");
+    box.append(pick, read);
+    dialog.querySelector("h2")?.after(box);
+    return box;
+  }
+  /** Under the steps: the question of the run, always in view, beside the panel of the open step. @param {any} view @param {HTMLElement} notice @param {HTMLElement[]} goal */
+  function split(view, notice, ...goal) {
+    const both = node("div"), ask = node("div"), work = node("div");
+    view.box.className = "flow-setup";
+    both.className = "flow-split";
+    ask.append(...goal);
+    const said = ask.querySelector(".flow-tp-said");
+    said?.parentElement?.firstElementChild?.after(said);      // the name and the formula belong to the drawing
+    work.append(...view.box.querySelectorAll(":scope > .flow-panel"));
+    both.append(ask, work);
+    view.box.append(notice, both);
   }
   /** The plan of each group. @param {any} F @param {any} request */
   async function planned(F, request) {
@@ -186,7 +209,10 @@
         list.reset();
         update();
       });
-      view.panel("files").append(list.box, pick, sign.box, status);
+      status.className = "flow-status";
+      view.panel("files").append(list.box, sign.box, status);
+      const read = node("span"), top = heading(dialog, pick, read);
+      preset.onchange = () => update();      // outside the body, whose fields ask for the plan by themselves
       const molecule = U.molecule(q.files, () => {
         for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
         update();
@@ -197,7 +223,7 @@
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       const need = U.need();
-      view.box.prepend(molecule.box, need.box, notice);
+      split(view, notice, molecule.box, need.box);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
@@ -224,13 +250,13 @@
           const plans = await planned(F, { ...request, steps });
           if (turn !== revision || !dialog.open) return;
           for (const part of [list, conditions, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
-          describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
+          describe(status, read, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
           U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc, tp), mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
+          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); top.remove(); actions.remove(); resolve({ request, plans }); });
           checked(true);
         } catch (error) {
           if (turn === revision) { checked(false); status.textContent = U.reason(error); }

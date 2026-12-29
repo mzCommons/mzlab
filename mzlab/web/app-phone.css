@@ -163,12 +163,30 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review label,#flow-review details{display:block;padding:.4rem 0}
 #flow-review .flow-problem{color:var(--bad)}
 #flow-review label.flow-check{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;column-gap:.35rem}
-#flow-review .flow-goal{border:0;margin:0 0 1rem;padding:0}
+#flow-review .flow-goal{border:0;margin:0;padding:0}
+/* the settings: the preset beside the title, the steps, then the question of the run beside the panel of the step where both fit */
+#flow-review>.flow-read{flex:1 1 20rem;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;color:var(--muted)}
+#flow-review>h2:has(~.flow-read){flex-grow:0}
+#flow-review>.flow-read label{padding:0;color:var(--ink)}
+.flow-setup{container-type:inline-size}
+#flow-review .flow-split{display:grid;gap:1rem}
+#flow-review .flow-split>*{min-width:0;border:1px solid var(--line);border-radius:8px;padding:.75rem 1rem}
+#flow-review .flow-split .flow-files{position:relative}
+#flow-review .flow-split .flow-files>button{position:absolute;inset:0 0 auto auto;margin:0}
+#flow-review .flow-split .flow-files>summary{min-height:36px;box-sizing:border-box;padding-block:.4rem;margin-inline-end:8rem}
+#flow-review .flow-split .flow-rows label{flex-basis:11rem}
+#flow-review .flow-split .flow-rows span{flex:0 1 9rem}
+#flow-review .flow-status{border:0;margin:.5rem 0 0;padding:0;color:var(--muted)}
+#flow-review .flow-status p{margin:.4rem 0}
+@container(min-width:56rem){#flow-review .flow-split:not(:has(.flow-molecule[hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}}
 #flow-review .flow-goal legend{padding:0;font-weight:600}
 #flow-review .flow-goal>.flow-check{display:inline-grid;min-height:36px;align-items:center;padding:0;margin-inline-end:1.25rem;cursor:pointer}
-#flow-review .flow-molecule:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:0 1.25rem;align-items:start}
+#flow-review .flow-molecule:not([hidden]){display:grid;gap:0 1.25rem;align-items:start}
 #flow-review .flow-parent-preview img{display:block;width:100%;max-width:18rem;height:7rem;margin-top:.5rem;object-fit:contain;background:white;border-radius:6px}
-#flow-review .flow-molecule>.flow-tp-said{grid-column:1/-1}
+@container(min-width:30rem){
+  #flow-review .flow-molecule:not([hidden]){grid-template:auto 1fr/repeat(2,minmax(0,1fr))}
+  #flow-review .flow-molecule>:last-child{grid-area:1/2/3/3}
+}
 #flow-review .flow-molecule p{margin:.4rem 0}
 #flow-review .flow-molecule label:not(.flow-check){padding:0;font-size:.875rem;font-weight:600}
 #flow-review .flow-molecule select{display:block;margin-top:10px;min-height:34px;font-weight:400}
