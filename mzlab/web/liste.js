@@ -569,6 +569,21 @@ const LISTE = (() => {
     </tr>`;
   };
 
+  function wireChecks(/** @type {HTMLElement} */ container, /** @type {HTMLElement} */ elAddErr) {
+    /** @type {HTMLElement} */ (container.querySelector("#lst-check-btn")).onclick = async () => {
+      try { (await import("./target-review.js")).openAssignmentCheck(); }
+      catch { elAddErr.hidden = false; elAddErr.textContent = I18N.t("ac.failed"); }
+    };
+    // a target list to go through from the keyboard (target-review.js); the CSV is read in Rust like every list, and nothing is added to the lists
+    const elRev = /** @type {HTMLInputElement} */ (container.querySelector("#lst-review-file"));
+    /** @type {HTMLElement} */ (container.querySelector("#lst-review-btn")).onclick = () => elRev.click();
+    elRev.onchange = async () => {
+      const f = elRev.files && elRev.files[0]; elRev.value = ""; if (!f) return;
+      elAddErr.hidden = true;
+      try { const m = await import("./target-review.js"); await m.openTargetReview({ text: await FILESICURI.readText(f), name: f.name }); } catch (x_) { const x = /** @type {Lanciato} */ (x_); elAddErr.hidden = false; elAddErr.textContent = I18N.t(x.key || "workflow.err.invalidFormat", x.params); }
+    };
+  }
+
   function mount(/** @type {HTMLElement} */ container, /** @type {Bag} */ opt = {}) {
     if (!container) return;
     ensure();
@@ -666,18 +681,7 @@ const LISTE = (() => {
     const redrawAll_ = () => { renderSourceChecks(); render(); };
     const elAdd = /** @type {HTMLElement} */ (container.querySelector("#lst-add")), elFile = /** @type {HTMLInputElement} */ (container.querySelector("#lst-add-file"));
     /** @type {HTMLElement} */ (container.querySelector("#lst-add-btn")).onclick = () => elFile.click(); wireLab(container, !!opt.lab);
-    /** @type {HTMLElement} */ (container.querySelector("#lst-check-btn")).onclick = async () => {
-      try { (await import("./target-review.js")).openAssignmentCheck(); }
-      catch { elAddErr.hidden = false; elAddErr.textContent = I18N.t("ac.failed"); }
-    };
-    // a target list to go through from the keyboard (target-review.js); the CSV is read in Rust like every list, and nothing is added to the lists
-    const elRev = /** @type {HTMLInputElement} */ (container.querySelector("#lst-review-file"));
-    /** @type {HTMLElement} */ (container.querySelector("#lst-review-btn")).onclick = () => elRev.click();
-    elRev.onchange = async () => {
-      const f = elRev.files && elRev.files[0]; elRev.value = ""; if (!f) return;
-      elAddErr.hidden = true;
-      try { const m = await import("./target-review.js"); await m.openTargetReview({ text: await FILESICURI.readText(f), name: f.name }); } catch (x_) { const x = /** @type {Lanciato} */ (x_); elAddErr.hidden = false; elAddErr.textContent = I18N.t(x.key || "workflow.err.invalidFormat", x.params); }
-    };
+    wireChecks(container, elAddErr);
     elFile.onchange = () => { const f = elFile.files && elFile.files[0]; elFile.value = ""; if (f) addFile(f, elAddErr, redrawAll_); };
     /** @type {HTMLElement} */ (container.querySelector("#lst-add-tpl")).onclick = () => { if (typeof dl === "function") dl("known_mz_template.csv", TEMPLATE, "text/csv", { table: "reference-list-template" }); };
     elAdd.ondragover = (/** @type {DragEvent} */ e) => { e.preventDefault(); elAdd.style.background = "var(--soft,#f1f5f9)"; };
