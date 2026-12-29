@@ -74,6 +74,7 @@
   },
   "FLOW-COPY-WASM": {
     "branch": "claude/project-thread-sbf0ia",
+    "checkout": "f86306b8614948efa3b5f6cc1ca4ed53",
     "created": 1798587083,
     "expires": 1798601483,
     "lease": 14400,
