@@ -30,6 +30,7 @@
   },
   "BLANK-RATIO-SHOWN": {
     "branch": "claude/project-thread-m2e00g",
+    "checkout": "7a3a6c4146bb4aaeaf07b908baab7a17",
     "created": 1798553163,
     "expires": 1798567563,
     "lease": 14400,
