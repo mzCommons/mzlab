@@ -282,14 +282,13 @@ fn each_slab<R: ReadAt>(
                     slab.pos.clear();
                 }
             }
-            if slab.mz.len() == slab.mz.capacity()
+            if (slab.mz.len() == slab.mz.capacity()
                 || slab.it.len() == slab.it.capacity()
-                || slab.pos.len() == slab.pos.capacity()
+                || slab.pos.len() == slab.pos.capacity())
+                && let Err(e) = grow_slab(&mut slab)
             {
-                if let Err(e) = grow_slab(&mut slab) {
-                    err = Some(e);
-                    return;
-                }
+                err = Some(e);
+                return;
             }
             slab.mz.push(mz);
             slab.it.push(it);
