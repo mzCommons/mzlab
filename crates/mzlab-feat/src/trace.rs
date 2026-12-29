@@ -24,6 +24,8 @@ pub use crate::trace_base::{FLOOR, MIN_HEIGHT, SLAB_PEAKS, TOUCH_HEIGHT};
 /// The old path of the parameters of the detection, which live in `trace_params` so that `channels`, `quality` and `centwave` do not depend on `trace`.
 pub use crate::trace_params::{Params, LONG_TRACE, MAX_GAP, MIN_POINTS};
 
+mod topsnap;
+
 pub const CHANNEL_PPM: f64 = 4e-6;
 /// Scans of a series for the common mode: the shortest trace that `TraceBank` counts as persistent.
 const PERSISTENT_SCANS: usize = 400;
@@ -221,6 +223,8 @@ fn each_slab<R: ReadAt>(
 ) -> Result<()> {
     let n_peaks = index.sections[si].n_peaks;
     let max_slab = p.slab_peaks();
+    // a Fourier analyzer does not clip: its tops stay where they are
+    let clips = !crate::post::is_fourier(index, p.polarity);
     let mut slab = Slab {
         mz: Vec::new(),
         it: Vec::new(),
@@ -244,6 +248,9 @@ fn each_slab<R: ReadAt>(
             if slab.mz.len() >= max_slab {
                 let last = slab.mz[slab.mz.len() - 1];
                 if (mz - last) / mz * 1e6 >= SLAB_GAP_PPM {
+                    if clips {
+                        topsnap::snap(&mut slab, p)?;
+                    }
                     f(&slab)?;
                     slab.mz.clear();
                     slab.it.clear();
@@ -259,6 +266,9 @@ fn each_slab<R: ReadAt>(
         }
         a = b;
         progress(a as usize, n_peaks as usize);
+    }
+    if clips {
+        topsnap::snap(&mut slab, p)?;
     }
     f(&slab)
 }

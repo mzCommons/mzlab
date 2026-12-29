@@ -26,7 +26,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol anal`
 
-Mass, mass %, isotopes.
+Mass, isotopes.
 
 ```
 mzlab-cli mol anal REQ.json|-

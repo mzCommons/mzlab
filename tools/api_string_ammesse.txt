@@ -18,3 +18,7 @@ mzlab-lib-wasm/lib.rs::spectrum_export
 mzlab-lib-wasm/lib.rs::spectrum_export_options
 # the CSV of a table of peptides or spectra, made from the answer the page already holds: one row per match, a few MB at most, saved at once
 mzlab-pepsearch-wasm/lib.rs::peptide_csv
+# the same for the protein groups or the peptide ions
+mzlab-proteins-wasm/lib.rs::protein_csv
+# the answer of a study of proteins: groups and peptide ions, a few MB; the mzIdentML and the mzTab go out in pieces
+mzlab-proteins-wasm/lib.rs::json

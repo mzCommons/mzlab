@@ -35,6 +35,8 @@ const OUTPUTS: &[(&str, Option<&str>, Option<&str>)] = &[
     ("--figure", Some("raw profile"), None),
     ("--figure", Some("trace cascade"), None),
     ("--log", Some("quant targets"), None),
+    ("--mzid", Some("quant proteins"), None),
+    ("--mztab", Some("quant proteins"), None),
     ("--report", Some("file convert"), None),
 ];
 

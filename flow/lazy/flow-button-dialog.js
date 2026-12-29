@@ -81,9 +81,10 @@
       const plan = plans.find(p => p.id === g.group);
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
       const why = U.words.reason(g);
-      status.append(node("h3", U.words.group(g, preview.doc.groups)), ...(why ? [node("p", why)] : []));
+      const title = node("h3", U.words.group(g, preview.doc.groups));
+      if (estimate) title.title = I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb });
+      status.append(title, ...(why ? [node("p", why)] : []));
       for (const n of g.notes || []) if (!SAID.test(n) && !U.rows.skipped(n)) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
-      if (estimate) status.append(node("p", I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb })));
       const most = estimate?.detect;
       // the app answers `detect: null`: only a browser has a limit to name. Start stays on, the other files may still give a result
       if (most && estimate.high_mb && most.mb > estimate.high_mb) {
