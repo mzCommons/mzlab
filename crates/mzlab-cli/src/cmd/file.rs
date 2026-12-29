@@ -33,7 +33,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass m/z error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw log", "mzlab-cli raw log FILE --series ID [--out PATH]   .raw log series", crate::raw_cmd::log::run) .schema("raw-log/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw events", "mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument events", crate::raw_cmd::events::run) .schema("raw-events/1"),
     Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace", crate::raw_xic_cmd::xic_run)
@@ -87,7 +87,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("spectrum/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set N=V]   MS2 minus a reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set N=V]   MS2 minus reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
     Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),

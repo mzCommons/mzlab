@@ -1,5 +1,7 @@
 //! One searchable archive per authorized input. The caller owns traversal, permissions
-//! and publication. Use a fresh output per file and discard it on error.
+//! and destination selection. Native callers can publish directly to a fresh path.
+#[cfg(not(target_arch = "wasm32"))]
+mod native;
 use crate::build::{complete_index, BuildOpts, Builder};
 use crate::error::{Error, Result};
 use crate::format::MAGIC;
@@ -45,6 +47,15 @@ impl Batch {
         scratch: impl Scratch,
         out: &mut impl Sink,
     ) -> Result<Report> {
+        self.process(input, |digest| build(name, input, digest, scratch, out))
+    }
+
+    // Only committed outputs can be referenced by a later duplicate.
+    fn process(
+        &mut self,
+        input: &[u8],
+        commit: impl FnOnce(&str) -> Result<(Origin, u32)>,
+    ) -> Result<Report> {
         let index = self.next;
         self.next += 1;
         let key = sha256(&[input]);
@@ -52,28 +63,38 @@ impl Batch {
             return Ok(Report::Duplicate { first });
         }
         let digest = hex(&key);
-        let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
-        let (origin, spectra) =
-            if input.starts_with(&MAGIC) || base.to_ascii_lowercase().ends_with(".mzlib") {
-                let lib = Library::open(input, CACHE_BYTES)?;
-                lib.verify()?;
-                out.write_at(0, input)?;
-                let origin = if lib.is_indexed() {
-                    Origin::Indexed
-                } else {
-                    complete_index(&lib, out, scratch)?;
-                    Origin::Slim
-                };
-                (origin, lib.n_spectra())
-            } else {
-                text(base, input, &digest, scratch, out)?
-            };
+        let (origin, spectra) = commit(&digest)?;
         self.seen.insert(key, index);
         Ok(Report::Imported {
             origin,
             spectra,
             digest,
         })
+    }
+}
+
+fn build(
+    name: &str,
+    input: &[u8],
+    digest: &str,
+    scratch: impl Scratch,
+    out: &mut impl Sink,
+) -> Result<(Origin, u32)> {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
+
+    if input.starts_with(&MAGIC) || base.to_ascii_lowercase().ends_with(".mzlib") {
+        let lib = Library::open(input, CACHE_BYTES)?;
+        lib.verify()?;
+        out.write_at(0, input)?;
+        let origin = if lib.is_indexed() {
+            Origin::Indexed
+        } else {
+            complete_index(&lib, out, scratch)?;
+            Origin::Slim
+        };
+        Ok((origin, lib.n_spectra()))
+    } else {
+        text(base, input, digest, scratch, out)
     }
 }
 

@@ -65,6 +65,15 @@
     return Object.assign(svg, { at: { X, Y, from, to, floor: h - BOTTOM, ceiling: GAP } });
   }
 
+  /** The chromatogram of one file with a dashed line at some heights, for the choice of a threshold. A height over the largest signal has no line.
+   * @param {number} w @param {number} h @param {{ name: string, colour: string, rt: number[], y: number[] }} trace @param {number[]} heights */
+  function levels(w, h, trace, heights) {
+    const svg = signal(w, h, [trace], { apexRt: null, lo: null, hi: null }), { Y, ceiling } = svg.at;
+    svg.setAttribute("aria-label", [trace.name, I18N.t("flow.setup.bpc"), ...heights.map(sci)].join(", "));
+    for (const v of heights) if (Y(v) > ceiling) svg.append(el("path", { d: `M62 ${Y(v).toFixed(1)}H${w - GAP}`, class: "level" }), el("text", { x: w - GAP - 4, y: Y(v) - 4, "text-anchor": "end", class: "said" }, sci(v)));
+    return svg;
+  }
+
   /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
    * @param {number} w @param {number} h @param {any[]} points @param {number | null} parentTop @param {string} [unit] of the times
    * @param {string} [course] localized summary from the same report as the table */
@@ -203,5 +212,5 @@
     g.drawImage(image, 0, 0, canvas.width, canvas.height);
     return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error("png")), "image/png"));
   }
-  U.figures = { signal, overTime, isotopes, spectrum, annotated, fluid, png };
+  U.figures = { signal, levels, overTime, isotopes, spectrum, annotated, fluid, png };
 })();
