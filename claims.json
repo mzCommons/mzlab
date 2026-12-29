@@ -251,6 +251,7 @@
   },
   "TP-SIDECAR-CACHE-9429": {
     "branch": "codex/hypothesis-cache-9429",
+    "checkout": "1ee6fde47c3c475f8ceacde85173f04d",
     "created": 1798571595,
     "expires": 1798585995,
     "lease": 14400,
