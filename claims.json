@@ -18,26 +18,6 @@
     ],
     "seen": 1798571555
   },
-  "FLOW-CADS-CLI-B": {
-    "branch": "codex/flow-cads-report-9067",
-    "checkout": "7edef3b0252b49db962fcf812bb5fa9d",
-    "created": 1798573933,
-    "expires": 1798588333,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/samples_cmd.rs",
-      "crates/mzlab-cli/src/samples_cmd_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-sample.md",
-      "docs/manual/cli/reference.md"
-    ],
-    "seen": 1798573933
-  },
   "ION-SIMULATE-9420": {
     "branch": "codex/ion-simulate-9420",
     "checkout": "9e5f3338b20c4b608b182aaa150a2791",
