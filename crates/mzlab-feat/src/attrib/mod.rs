@@ -17,7 +17,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::Out;
 
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
-use crate::filters_blank::{blank_level, BlankOpts};
+use crate::filters_blank::{blank_level, covers, BlankOpts};
 use crate::filters_nts::reference_blanks;
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
@@ -156,15 +156,17 @@ struct Views<'a> {
 }
 
 impl Views<'_> {
-    /// The blank of a row as the blank filter takes it: the mean over the blanks, one without a peak counting as 0. `None` when no blank shows it.
-    fn blank_level(&self, r: usize) -> Option<f64> {
+    /// The mean of a row over some files as the blank filter takes it: a file without a peak counts as 0. `None` when no file measured the row.
+    fn mean_level(&self, r: usize, files: &[usize]) -> Option<f64> {
+        if !files.iter().any(|&f| covers(self.t, r, f)) {
+            return None;
+        }
         let opts = BlankOpts {
             detected_only: true,
             ..BlankOpts::default()
         };
         // no factor is read in area, so this cannot fail
-        let level = blank_level(self.t, None, &opts, r, &self.blanks).ok()?;
-        (level > 0.0).then_some(level)
+        blank_level(self.t, None, &opts, r, files).ok()
     }
 
     fn ident_of(&self, r: usize) -> Ident {
@@ -189,9 +191,11 @@ impl Views<'_> {
                 (Some(b), Some(s)) if s > 0.0 => Some(b / s),
                 _ => None,
             };
-            let level = self.blank_level(r);
+            let blank = self.mean_level(r, &self.blanks);
             let found = self.real.iter().filter_map(|&f| found_area(t, r, f));
-            let sb = level.and_then(|b| Some(found.reduce(f64::max)? / b));
+            let sb = blank
+                .filter(|&b| b > 0.0)
+                .and_then(|b| Some(found.reduce(f64::max)? / b));
             o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
@@ -245,6 +249,10 @@ impl Views<'_> {
                 .int(t.n_files as i64)
                 .raw(",\"blank_ratio\":")
                 .opt(br)
+                .raw(",\"sample_mean\":")
+                .opt(self.mean_level(r, &self.real))
+                .raw(",\"blank_mean\":")
+                .opt(blank)
                 .raw(",\"sample_to_blank\":")
                 .opt(sb)
                 .raw(",\"ms2\":");
@@ -265,7 +273,7 @@ impl Views<'_> {
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"cells\":[");
-            let level = self.blank_level(r);
+            let level = self.mean_level(r, &self.blanks).filter(|&b| b > 0.0);
             for f in 0..t.n_files {
                 let to_blank = level
                     .filter(|_| self.real.contains(&f))

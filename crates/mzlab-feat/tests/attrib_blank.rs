@@ -49,6 +49,10 @@ fn sample_to_blank_is_the_sample_over_the_blank() {
     );
     assert_eq!(num(&r[0], "sample_to_blank"), Some(34.0));
     assert_eq!(num(&r[0], "blank_ratio"), Some(0.03125));
+    assert_eq!(num(&r[0], "sample_mean"), Some(3.2e6));
+    assert_eq!(num(&r[0], "blank_mean"), Some(1.0e5));
+    // the blank is there and the signal is not in it: 0, not missing
+    assert_eq!(num(&r[1], "blank_mean"), Some(0.0));
     // no peak in the blank, or a blank of area zero: there is nothing to divide by
     assert_eq!(num(&r[1], "sample_to_blank"), None);
     assert_eq!(num(&r[2], "sample_to_blank"), None);
@@ -73,4 +77,6 @@ fn without_a_blank_file_there_is_no_ratio() {
     let r = rows(&["a.mzML", "b.mzML"], &[&[(ON, 1.0e6), (ON, 2.0e6)]]);
     assert_eq!(num(&r[0], "sample_to_blank"), None);
     assert_eq!(num(&r[0], "blank_ratio"), None);
+    assert_eq!(num(&r[0], "blank_mean"), None);
+    assert_eq!(num(&r[0], "sample_mean"), Some(1.5e6));
 }
