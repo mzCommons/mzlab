@@ -1,4 +1,18 @@
 {
+  "AG-CONVERT-BATCH": {
+    "branch": "ag/convert-batch",
+    "created": 1798577002,
+    "expires": 1798591402,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/convert_dry.rs",
+      "crates/mzlab-cli/src/convert_entries.rs",
+      "crates/mzlab-cli/src/convert_report.rs",
+      "crates/mzlab-cli/src/flow_inputs.rs"
+    ],
+    "seen": 1798577002
+  },
   "NIGHT-STABLE": {
     "branch": "claude/release-1.4.2-main",
     "checkout": "1752d31940e447258fc541b46b5172d7",
