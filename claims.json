@@ -78,5 +78,24 @@
       "flow/lazy/flow-button-rows.js"
     ],
     "seen": 1798531660
+  },
+  "TP-STRUCTURE-HYPOTHESIS-9429": {
+    "branch": "claude/project-thread-gvua7h",
+    "created": 1798532258,
+    "expires": 1798546658,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/tp_hypothesis.rs",
+      "crates/mzlab-feat/src/chem/tp_rank.rs",
+      "crates/mzlab-feat/src/chem/tp_structures.rs",
+      "crates/mzlab-feat/src/chem/tp_structures_tests.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/tp-structures-1.json",
+      "tests/data/tp_structures/cases.json"
+    ],
+    "seen": 1798532258
   }
 }
