@@ -53,6 +53,20 @@
     ],
     "seen": 1798579452
   },
+  "FLOW-PREVIEW-TRIM": {
+    "branch": "claude/project-thread-e0cixv",
+    "created": 1798581613,
+    "expires": 1798596013,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "docs/agenti/flow-preview.md",
+      "docs/agenti/index/flow-preview.md",
+      "flow/lazy/flow-button-degradation.js",
+      "tests_e2e/e2e_flow_preview.py"
+    ],
+    "seen": 1798581613
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
