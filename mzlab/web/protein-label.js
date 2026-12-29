@@ -24,7 +24,7 @@ const PROT_LABEL = (() => {
   const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
   const { label, box, ROW } = PSEA_VIEW;
   const ROLES = ["sample", "bridge", "blank", "none"];
-  const { asked } = PSEA_ASK;
+  const asked = PSEA_ASK.asked.peptides;
   asked.label ||= ""; asked.purity ||= ""; asked.reference ||= "";
   /** what the user wrote for the channels of each label @type {Record<string, ProtChannel[]>} */ const written = {};
   /** @type {{ design: ProtFile | null, impurities: ProtFile | null }} */ const files = { design: null, impurities: null };
