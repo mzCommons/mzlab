@@ -90,8 +90,8 @@ impl ScanCells {
         (nmz, w): (usize, i64),
         first: i64,
         row_of: impl Fn(usize) -> Option<usize>,
-    ) -> Result<Vec<f64>> {
-        let mut acc = crate::mapcells::zero_cells::<f64>(rows * nmz)?;
+    ) -> Result<Vec<f32>> {
+        let mut acc = crate::mapcells::zero_cells::<f32>(rows * nmz)?;
         let scans: Vec<(usize, usize)> = (0..self.n_scans)
             .filter_map(|p| row_of(p).map(|r| (p, r)))
             .collect();
@@ -100,7 +100,7 @@ impl ScanCells {
             for c in c0.max(0)..(c0 + w).min(self.ncell as i64) {
                 let cell = &self.cells[c as usize * self.n_scans..][..self.n_scans];
                 for &(p, row) in &scans {
-                    let (v, o) = (f64::from(cell[p]), &mut acc[row * nmz + j]);
+                    let (v, o) = (cell[p], &mut acc[row * nmz + j]);
                     if v > *o {
                         *o = v;
                     }
