@@ -117,6 +117,19 @@
     ],
     "seen": 1798581613
   },
+  "FORMULA-EXPORT-9288": {
+    "branch": "codex/class-exports-9288",
+    "created": 1798582816,
+    "expires": 1798597216,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-feat/src/flow_formula_ms1/classes.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/export.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/tests.rs"
+    ],
+    "seen": 1798582816
+  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
