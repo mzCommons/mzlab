@@ -109,10 +109,11 @@ pub(super) fn judge(ions: &mut [Option<Measured>], reference: &Reference, p: &Pa
                     (_, false) => IonFlag::ShareLow,
                 });
             }
-        } else if let (State::Low, Some(tall)) = (m.state, tall) {
-            if sure && expected * tall > 2.0 * p.min_sn * m.noise {
-                m.flags.push(IonFlag::Missing);
-            }
+        } else if let (State::Low, Some(tall)) = (m.state, tall)
+            && sure
+            && expected * tall > 2.0 * p.min_sn * m.noise
+        {
+            m.flags.push(IonFlag::Missing);
         }
     }
 }
