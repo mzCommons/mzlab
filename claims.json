@@ -42,6 +42,7 @@
   },
   "FLOW-FIND-PEAKS": {
     "branch": "claude/flow-find-peaks-name",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798565849,
     "expires": 1798573049,
     "lease": 7200,
