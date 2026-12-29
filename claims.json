@@ -58,6 +58,17 @@
     ],
     "seen": 1798501527
   },
+  "SCAN-RESIZE-9080": {
+    "branch": "codex/scan-resize-9080",
+    "created": 1798502719,
+    "expires": 1798517119,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "tests_e2e/e2e_strumenti.py"
+    ],
+    "seen": 1798502719
+  },
   "TARGETS-SATURATED": {
     "branch": "claude/project-thread-xtz020",
     "checkout": "8d11ef9fafaf4137b620a527de9e4fc0",
