@@ -13,6 +13,9 @@ const NULL: &str = "null";
 /// Sites with less than this chance are not written.
 const UNLIKELY: f64 = 0.01;
 
+/// Bytes of the table of spectra told at once.
+const PIECE: usize = 1 << 20;
+
 fn param(t: Term, value: &str) -> String {
     format!("[MS, {}, {}, {value}]", t.0, t.1)
 }
@@ -67,13 +70,20 @@ fn heads(name: &str, runs: usize) -> Vec<String> {
 impl Results {
     /// The study as mzTab 1.0.
     pub fn mztab(&self) -> String {
+        let mut all = String::new();
+        self.mztab_to(&mut |piece| all.push_str(piece));
+        all
+    }
+
+    /// The same, a piece at a time.
+    pub fn mztab_to(&self, to: &mut dyn FnMut(&str)) {
         let mut out = String::new();
         let matches = self.all_matches();
         self.metadata(&mut out);
         self.proteins_part(&mut out);
         self.ions_part(&mut out, &matches);
-        self.spectra_part(&mut out, &matches);
-        out
+        self.spectra_part(&mut out, &matches, to);
+        to(&out);
     }
 
     fn metadata(&self, out: &mut String) {
@@ -392,12 +402,16 @@ impl Results {
         or_null(&all.join(","))
     }
 
-    fn spectra_part(&self, out: &mut String, matches: &[Match]) {
+    fn spectra_part(&self, out: &mut String, matches: &[Match], to: &mut dyn FnMut(&str)) {
         let db = &self.study.db;
         let head = "PSH sequence PSM_ID accession unique database database_version search_engine search_engine_score[1] search_engine_score[2] modifications retention_time charge exp_mass_to_charge calc_mass_to_charge spectra_ref pre post start end opt_global_isotope";
         out.push('\n');
         line(out, &head.split(' ').map(String::from).collect::<Vec<_>>());
         for (k, m) in matches.iter().enumerate() {
+            if out.len() > PIECE {
+                to(out);
+                out.clear();
+            }
             let (h, sequence) = (m.hit, db.sequence(m.hit.peptide, false));
             let rules: Vec<usize> = h.spots.iter().map(|s| s.rule).collect();
             let shift = f64::from(h.isotope) * crate::elements::C13_STEP / f64::from(h.charge);

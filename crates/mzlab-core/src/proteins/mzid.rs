@@ -63,17 +63,22 @@ fn tolerance(name: &str, t: Tolerance) -> String {
     };
     let one = |acc: &str, side: &str| {
         format!(
-            r#"<cvParam cvRef="PSI-MS" accession="{acc}" name="search tolerance {side} value" value="{v}" unitCvRef="UO" unitAccession="{id}" unitName="{unit}"/>"#
+            r#"<cvParam cvRef="PSI-MS" accession="{acc}" name="{side}" value="{v}" unitCvRef="UO" unitAccession="{id}" unitName="{unit}"/>"#
         )
     };
-    let (plus, minus) = (one("MS:1001412", "plus"), one("MS:1001413", "minus"));
+    let (plus, minus) = (
+        one("MS:1001412", "search tolerance plus value"),
+        one("MS:1001413", "search tolerance minus value"),
+    );
     format!("<{name}>{plus}{minus}</{name}>\n")
 }
 
 /// The file while it is written, and the numbers the ids are made of.
 struct Writer<'a> {
     r: &'a Results,
+    /// Written and not yet told.
     out: String,
+    to: &'a mut dyn FnMut(&str),
     matches: Vec<Match<'a>>,
     /// The peptides with their modifications, by their text.
     peptides: BTreeMap<String, usize>,
@@ -82,6 +87,13 @@ struct Writer<'a> {
 impl Results {
     /// The study as mzIdentML 1.2.
     pub fn mzid(&self) -> String {
+        let mut all = String::new();
+        self.mzid_to(&mut |piece| all.push_str(piece));
+        all
+    }
+
+    /// The same, a piece at a time: it takes some 13 MB for each run.
+    pub fn mzid_to(&self, to: &mut dyn FnMut(&str)) {
         let matches = self.all_matches();
         let mut texts: BTreeMap<String, usize> = BTreeMap::new();
         for (k, m) in matches.iter().enumerate() {
@@ -92,6 +104,7 @@ impl Results {
         let mut w = Writer {
             r: self,
             out: String::from(HEAD),
+            to,
             matches,
             peptides,
         };
@@ -101,11 +114,16 @@ impl Results {
         w.protocols();
         w.data();
         w.out.push_str("</MzIdentML>\n");
-        w.out
+        w.tell();
     }
 }
 
 impl Writer<'_> {
+    fn tell(&mut self) {
+        (self.to)(&self.out);
+        self.out.clear();
+    }
+
     fn software(&mut self) {
         let version = crate::cite::VERSION;
         let _ = write!(
@@ -306,6 +324,7 @@ impl Writer<'_> {
         }
         self.out.push_str("</Inputs>\n<AnalysisData>\n");
         for k in 0..study.runs.len() {
+            self.tell();
             self.spectra(k);
         }
         self.groups();

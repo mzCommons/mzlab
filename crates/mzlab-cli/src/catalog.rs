@@ -106,6 +106,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--probe", "scans read"),
     ("--tic", "tic"),
     ("--fasta", "proteins"),
+    ("--mzid", "mzIdentML"),
+    ("--mztab", "mzTab"),
     ("--limit", "rows (50)"),
     ("--by", "search field"),
     ("--exact", "whole name"),

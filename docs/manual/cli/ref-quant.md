@@ -171,6 +171,36 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 See also: `ion peptide`, [`quant targets`](#quant-targets), [`quant ion-ratio`](#quant-ion-ratio).
 
+## `quant proteins`
+
+Label-free proteins.
+
+```
+mzlab-cli quant proteins FILE... --fasta F ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--fasta` | string | proteins |
+| `--set` | set | NAME=VALUE |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--threads` | int | threads |
+| `--format` | json\|csv | format |
+| `--out` | path | output |
+| `--mzid` | path | mzIdentML |
+| `--mztab` | path | mzTab |
+
+Output: Text, schema `protein-quant/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `search peptides`, [`quant peptides`](#quant-peptides), `ion peptide`.
+
 ## `quant carryover`
 
 Carry-over.

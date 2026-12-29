@@ -1,6 +1,6 @@
 # Proteins from peptides (`protein-quant/1`)
 
-Engine: `crates/mzlab-core/src/proteins.rs` and `proteins/`. From one or more data-dependent runs and a FASTA file: which proteins the peptides prove, how often a group is wrong, and how much of each there is in every run, without labels. The peptides come from the peptide search ([peptide-search.md](peptide-search.md)). There is no command and no window yet: they are the second part of #8902.
+Engine: `crates/mzlab-core/src/proteins.rs` and `proteins/`. From one or more data-dependent runs and a FASTA file: which proteins the peptides prove, how often a group is wrong, and how much of each there is in every run, without labels. The peptides come from the peptide search ([peptide-search.md](peptide-search.md)). Command: `quant proteins`; window: «Proteins».
 
 | File | What |
 |---|---|
@@ -33,6 +33,38 @@ Both are written from the same results, with the version of mzLab, the settings,
 
 - mzIdentML: peptides, sites with their chances, groups with same-set, sub-set and subsumable proteins. No amounts: the format has none.
 - mzTab 1.0 (type Quantification, mode Complete), which is not the mzTab-M of the feature tables. Each run is an assay and a study variable. The plain sums, the factors and the scans left out have no place in it.
+
+## How it was checked
+Rules and defaults were chosen on six runs of PXD001819 (yeast with 48 known human proteins, 12.5 and 25 fmol, LTQ Orbitrap). The limits were written in #8902 before the runs below were opened, and the rules did not change after.
+
+| Held-out runs | Limit | Found | |
+|---|---|---|---|
+| PXD000279, *E. coli* with UPS1 or UPS2, 4 + 4, Q Exactive: groups against the MaxQuant table of the deposit | 90 % | 102 % | passed |
+| same: background, median log2 ratio | 0 ± 0.1 | -0.007 | passed |
+| same: background within 0.5 of 0 | 90 % | 94.0 % (MaxQuant 95.3 %) | passed |
+| same: background, median CV of the replicates | 15 % | 9.4 and 9.6 % (MaxQuant 15.1 and 12.2 %) | passed |
+| same: known proteins, median distance from the true log2 ratio | 0.5 | 1.10 | **missed** |
+| same: that distance against MaxQuant, 28 common proteins | 1.1 times | 1.06 times | passed |
+| PXD001819, 5 against 50 fmol, 3 + 3: background, median log2 ratio | 0 ± 0.1 | -0.015 | passed |
+| same: background within 0.5 of 0 | 90 % | 95.4 % | passed |
+| same: background, median CV | 15 % | 2.5 and 3.3 % | passed |
+| same: known proteins, median distance from the true log2 ratio (3.32) | 0.5 | 0.24 | passed |
+| PXD001468, one HEK293 run with the proteins of *Arabidopsis* added: wrong groups at 1 % asked | 1.5 % | 1.64 % (44 of 4,705 foreign) | **missed** |
+
+- The first miss is an offset of the samples: proteins at the same nominal amount in UPS1 and UPS2 differ by about 1 in log2 for mzLab and for MaxQuant alike. Two of the 30 known proteins are far off for mzLab alone. Their nominal amount in UPS2 is a hundredth or less: probably another ion was measured in their place.
+- The second is an upper estimate, N(1 + 1/r)/total with r foreign proteins for each true one (10.1038/s41592-025-02719-x); the share of foreign groups alone is 0.94 %. With the same foreign proteins PXD000279 gave 1.62 % (31 of 2,220, 1.40 % alone) and the yeast runs 1.27 % (8 of 768). So with 1 % asked expect up to about 1.6 % of wrong groups, and ask for a lower `protq` where a wrong protein costs much.
+- No protein had a zero: what has no area is `null`.
+- mzIdentML and mzTab of six runs: valid for the official XSD and for jmzTab 3 (no message at level Info). pyteomics, OpenMS and jmzTab read the same groups, ions and spectra as the JSON.
+- mzLab does not carry identifications from one run to another: 83 % of the background values of PXD000279 are there, against 95 % in the MaxQuant table.
+- Time and memory, 4 processors: 8 Q Exactive runs in 175 s with 1.1 GB, 6 LTQ runs in 74 s with 0.8 GB. The `.wasm` has one thread: 40 s for each LTQ run.
+- Not tried on measured data: enzymes other than trypsin, timsTOF, several samples with different proteins.
+
+## Where it runs
+- CLI and MCP: `crates/mzlab-cli/src/protein_cmd.rs`.
+- App: `crates/mzlab-desktop/src/rpc_proteins.rs`, on the board of the peptide search: one search or study at a time. The two exports of the last study stay in memory, compressed.
+- Site: the lazy `.wasm` `proteins` (`crates/mzlab-proteins-wasm`) in the worker of the peptide search (`mzlab/web/pepsearch-worker.js`, asked by `rust-pepsearch.js`), one thread. The exports are kept as Blobs until the next study.
+- Window: `mzlab/web/protein-quant.js`. The settings of the search are those of `peptide-search.js`, in both windows.
+- Tests: `tests/test_proteins_wasm.py` and `parity_proteins.rs` on the invented runs of `tests/proteins_data.py`, whose ratios are known; `tests_e2e/e2e_protein_quant.py`.
 
 ## Not covered
 Transfer of identifications between runs, fractions, labels (#8903), negative mode, half-specific peptides, a test of significance between conditions.
