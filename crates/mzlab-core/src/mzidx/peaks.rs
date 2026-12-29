@@ -61,6 +61,28 @@ pub(super) trait Sect: rounds::Lent {
     fn finish(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
     /// The section of the scans `own` takes its peaks from this one, of the scans `all`: `finish` writes what it needs for that (`share`).
     fn share(&mut self, all: &[usize], own: &[usize], off: Offsets);
+    fn set_narrow(&mut self, narrow: [bool; 2]);
+}
+
+/// Writes the cells `b` of a column, `width` bytes each, from its peak `at` on. With `narrow` they are 64-bit ones that go to the file as 32.
+pub(super) fn write_column(
+    out: &mut dyn Output,
+    off: u64,
+    (at, width): (u64, usize),
+    b: &mut [u8],
+    narrow: bool,
+) -> Result<()> {
+    if !narrow {
+        return out.write_at(off + at * width as u64, b);
+    }
+    let n = b.len() / 8;
+    for i in 0..n {
+        let x = b.get(i * 8..i * 8 + 8).map_or(0.0, f64::of_le);
+        if let Some(to) = b.get_mut(i * 4..i * 4 + 4) {
+            f32::from64(x).le(to);
+        }
+    }
+    out.write_at(off + at * 4, b.get(..n * 4).unwrap_or_default())
 }
 
 #[derive(Clone, Default)]
@@ -80,6 +102,8 @@ pub(super) struct Offsets {
 }
 
 pub(super) struct Sec<T: Num> {
+    /// The m/z, the intensities: written as 32 bits although the section holds 64 (every value is exactly one of 32).
+    pub(super) narrow: [bool; 2],
     pub(super) counts: Vec<u32>,
     pub(super) before: Vec<u64>,
     /// Equal m/z are ordered by scan: the round holds peaks of more than one group (`carica`) or comes from the scratch file (`per_scansione`).
@@ -100,6 +124,7 @@ pub(super) struct Sec<T: Num> {
 impl<T: Num> Sec<T> {
     pub(super) fn new(n_scans: usize) -> Self {
         Sec {
+            narrow: [false; 2],
             counts: vec![0; NB],
             before: Vec::new(),
             per_scansione: false,
@@ -138,11 +163,11 @@ impl<T: Num> Sec<T> {
             for (c, p) in b.chunks_exact_mut(T::SIZE).zip(chunk) {
                 p.mz.le(c);
             }
-            out.write_at(off.mz + at * T::SIZE as u64, b)?;
+            write_column(out, off.mz, (at, T::SIZE), b, self.narrow[0])?;
             for (c, p) in b.chunks_exact_mut(T::SIZE).zip(chunk) {
                 p.it.le(c);
             }
-            out.write_at(off.inten + at * T::SIZE as u64, b)?;
+            write_column(out, off.inten, (at, T::SIZE), b, self.narrow[1])?;
             let b = self.bytes.get_mut(..chunk.len() * 4).unwrap_or_default();
             for (c, p) in b.chunks_exact_mut(4).zip(chunk) {
                 c.copy_from_slice(&(p.pos as i32).to_le_bytes());
@@ -262,8 +287,19 @@ impl<T: Num> Sect for Sec<T> {
         (self.shared.iter()).try_for_each(|s| s.finish(out, &self.totals))
     }
 
+    fn set_narrow(&mut self, narrow: [bool; 2]) {
+        self.narrow = narrow;
+    }
+
     fn share(&mut self, all: &[usize], own: &[usize], off: Offsets) {
         self.shared.push(share::Shared::new(all, own, off));
+    }
+}
+
+impl Info {
+    /// The bytes of an m/z and of an intensity in the file.
+    pub(super) fn stored_sizes(&self) -> [u64; 2] {
+        self.narrow.map(|n| if n || self.f32 { 4 } else { 8 })
     }
 }
 
@@ -273,6 +309,8 @@ pub(super) struct Info {
     pub(super) kind: u8,
     pub(super) ids: Vec<usize>,
     pub(super) f32: bool,
+    /// The m/z, the intensities are stored in 32 bits and read as 64 (`idxshared/narrow.rs`).
+    pub(super) narrow: [bool; 2],
     pub(super) n_peaks: u64,
     pub(super) off: Offsets,
     /// The section whose table has the peaks of this one (`share`).

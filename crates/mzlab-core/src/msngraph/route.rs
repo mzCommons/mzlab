@@ -3,7 +3,8 @@
 //! write the same bytes.
 
 use super::{
-    build, json, read, with_adduct, with_rules, Expectation, Graph, Input, Options, RuleParams,
+    build, json, read, with_adduct, with_rules, Expectation, Graph, Input, Kept, Options,
+    RuleParams,
 };
 use crate::error::{Error, Result};
 use crate::idxread::Scan;
@@ -80,6 +81,7 @@ pub fn from_request(get: &dyn Fn(&str) -> Option<String>) -> Result<(Options, Gr
         ppm_low: number(get, "low_ppm", d.ppm_low)?,
         evidence_min: number(get, "min_evidence", d.evidence_min as f64)? as usize,
         isotopi: get("isotopes").as_deref() == Some("1"),
+        retain_source: get("loss_groups").as_deref() == Some("1"),
         activation: text("activation"),
         formula: text("formula").map(|f| with_adduct(&f, &text("adduct").unwrap_or_default())),
         smiles: text("smiles"),
@@ -111,7 +113,14 @@ pub fn graph_json<M: Scansioni + ?Sized>(
     (name, sha): (&str, &str),
     (o, r): (&Options, &Grouping),
 ) -> Result<(Graph, String)> {
-    let (graph, json, _) = graph_json_with_tree(scans, m, (name, sha), (o, r))?;
+    let (mut graph, json, tree) = graph_json_with_tree(scans, m, (name, sha), (o, r))?;
+    if o.retain_source {
+        graph.kept = Some(Box::new(Kept {
+            tree,
+            scans: scans.iter().map(Into::into).collect(),
+            sha256_idx: sha.to_string(),
+        }));
+    }
     Ok((graph, json))
 }
 

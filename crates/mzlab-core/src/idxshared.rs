@@ -4,6 +4,9 @@
 
 use std::sync::Arc;
 
+mod narrow;
+use narrow::Narrow;
+
 use crate::error::{Error, Result};
 use crate::idxcheck::sum;
 use crate::idxread::{index_bytes, Index, ReadAt, Section, BLOCK};
@@ -46,6 +49,8 @@ struct Block {
 pub(crate) struct All {
     sections: Vec<Arc<Shared>>,
     kept: Vec<Block>,
+    /// The arrays stored in 32 bits (`narrow`).
+    pub(crate) narrow: Arc<[Narrow]>,
 }
 
 impl All {
@@ -54,6 +59,7 @@ impl All {
         All {
             sections: self.sections.clone(),
             kept: Vec::new(),
+            narrow: self.narrow.clone(),
         }
     }
 
@@ -126,7 +132,7 @@ impl<R: ReadAt> Index<R> {
         if (MADE..end).contains(&off) {
             return self.shared.made(&mut self.r, off, buf);
         }
-        index_bytes(&mut self.r, off, buf)
+        narrow::read(&mut self.r, &self.shared.narrow, off, buf)
     }
 
     /// How the section `si` shares the peaks of a table, if it does.
@@ -138,7 +144,9 @@ impl<R: ReadAt> Index<R> {
 
     /// Reads which sections share their peaks (`shared` of the meta), for an index just opened.
     pub(crate) fn find_shared(&mut self, meta: &Value, size: u64) -> Result<()> {
-        self.shared = All::default();
+        // the narrowed arrays (`find_narrow`, before this) stay: a shared section reads them from its table
+        self.shared.sections.clear();
+        self.shared.kept.clear();
         for (si, s) in meta
             .get("sections")
             .ok_or_else(bad)?
@@ -200,6 +208,7 @@ impl All {
             let n = ((s.before[k + 1] - peak) as usize).min(rest.len() / w);
             let (now, later) = rest.split_at_mut(n * w);
             (rest, peak) = (later, peak + n as u64);
+            let narrow = self.narrow.clone();
             let b = self.block(r, s, (i, k))?;
             if array == 2 {
                 now.copy_from_slice(b.pos[skip..skip + n].as_flattened());
@@ -210,7 +219,7 @@ impl All {
             let first = peaks[0] as usize;
             work.resize((peaks[n - 1] as usize + 1 - first) * w, 0);
             let at = s.real[array] + (k as u64 * BLOCK + first as u64) * w as u64;
-            index_bytes(r, at, &mut work)?;
+            narrow::read(r, &narrow, at, &mut work)?;
             if w == 4 {
                 pick::<4>(now, &work, peaks);
             } else {

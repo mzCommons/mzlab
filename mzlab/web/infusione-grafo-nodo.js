@@ -4,6 +4,7 @@
 import { G, TXT, rootText, useCandidate, fetchStrutture } from "./infusione-grafo-stato.js";
 import { rulesPanel } from "./infusione-grafo-regole.js";
 import { breaksPanel } from "./infusione-grafo-rotture.js";
+import { lossGroupsPanel } from "./infusione-grafo-gruppi.js";
 import { formulaHtml, prettyFormula, splitCharge } from "./msngrafo-vista.js";
 import { molSvg, pieceOf } from "./infusione-grafo-mol.js";
 
@@ -150,7 +151,7 @@ async function saveDrawing(/** @type {any} */ n) {
 /** Fills the panel of a node. `redo` asks for the graph again (a candidate was chosen), `again` draws the panel again. */
 export function nodePanel(/** @type {HTMLElement} */ host, /** @type {any} */ n, /** @type {{ redo: () => void, again: () => void }} */ cb) {
   if (!n) { host.innerHTML = ""; return; }
-  host.innerHTML = h`<h4>${I18N.t("msngrafo.node.title", { level: n.level, mz: n.mz.toFixed(4) })}</h4>` + candidates(n) + activationLine(n) + lossLine(n) + rulesPanel(n) + breaksPanel(n) + isolation(n) + unexplained(n) + warnings(n) + roNote() + drawBox(n);
+  host.innerHTML = h`<h4>${I18N.t("msngrafo.node.title", { level: n.level, mz: n.mz.toFixed(4) })}</h4>` + candidates(n) + activationLine(n) + lossLine(n) + rulesPanel(n) + lossGroupsPanel(n) + breaksPanel(n) + isolation(n) + unexplained(n) + warnings(n) + roNote() + drawBox(n);
   fillCuts(host, n);
   host.querySelectorAll(".ig-use").forEach(b => b.addEventListener("click", () => {
     useCandidate(n, /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.f)); cb.redo();

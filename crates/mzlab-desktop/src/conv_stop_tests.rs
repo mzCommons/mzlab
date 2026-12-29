@@ -85,3 +85,30 @@ fn removing_a_file_or_clearing_everything_empties_the_queue() {
     drop(busy);
     assert_eq!(st.busy_jobs().convert, 0); // a quit asks nothing of them; the other counts are shared by the tests
 }
+
+#[test]
+fn a_file_that_leaves_takes_its_mzml_and_delete_everything_empties_the_folder() {
+    let d = tempfile::tempdir().unwrap();
+    let st = crate::State::new();
+    st.set_data_folder(d.path().join("app"));
+    st.set_index_folder(d.path().join("idx")).unwrap();
+    let cache = d.path().join("mzml");
+    st.set_convert_folder(cache.clone());
+    let a = d.path().join("a.mzXML");
+    mzxml_file(&a, 3);
+    let older = cache.join("older");
+    std::fs::create_dir_all(&older).unwrap();
+    let outputs = || std::fs::read_dir(&cache).unwrap().count();
+    st.queue.add("a.mzXML", 0, &a);
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while st.queue.ready("a.mzXML").is_none() {
+        assert!(std::time::Instant::now() < end, "{}", st.queue.list());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(outputs(), 2);
+    st.rpc("lr_remove", &serde_json::json!({"name": "a.mzXML"}), &[])
+        .unwrap();
+    assert_eq!(outputs(), 1);
+    st.rpc("lr_clear", &serde_json::json!({}), &[]).unwrap();
+    assert_eq!(outputs(), 0);
+}

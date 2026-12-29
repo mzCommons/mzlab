@@ -34,6 +34,8 @@ usage: mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merg
   --interpret          add to the JSON the key `interpretation`: for each arc the neutral loss (name, formula, exact mass, ppm, reason, confidence) and the
                        activations that observed it (param interpret)
   --loss-ppm N         window of the loss match by mass, ppm of the precursor m/z (10) (param loss_ppm)
+  --loss-groups        add to the JSON the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional
+                       groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose; needs an adduct in --formula (param loss_groups)
   --rules              add to the JSON the key `rules`: the fragmentation rules of the table `fragrules/1` that the formulas alone decide (which rule explains the loss
                        of an arc, even-electron check, trap cut-off, composite and stepped losses) and the evidence `regola` of the candidates (param rules)
   --cutoff-q N         q of the trap cut-off, fragments below q/0.908 of the precursor m/z are not observable in a trap CID (0.25) (param cutoff_q)
@@ -198,6 +200,7 @@ pub fn parse_args(
             "--structures" => structures = Some(value(a.next(), &x)?),
             "--interpret" => interpret = true,
             "--loss-ppm" => loss_ppm = number(a.next(), &x)?,
+            "--loss-groups" => o.retain_source = true,
             "--rules" => rules = true,
             "--cutoff-q" => rules_p.cutoff_q = number(a.next(), &x)?,
             "--loss-tol-mda" => rules_p.toll_mda = number(a.next(), &x)?,
@@ -391,13 +394,16 @@ pub fn complete_cmd(
     Ok((done + "\n", out))
 }
 
-/// The graph text `j` of `g` with the keys `interpretation` and `breaks` the options ask for (also used by `msn lib add`).
+/// The graph text `j` of `g` with the keys `interpretation`, `breaks` and `loss_groups` the options ask for (also used by `msn lib add`).
 pub fn with_keys(a: &Args, g: &Graph, mut j: String) -> Result<String> {
     if let Some(ppm) = a.interpret {
         j = with_interpretation(&j, g, ppm);
     }
     if let Some(p) = a.cleavages {
         j = mzlab_feat::chem::breaks::breaks_text(g, &j, a.o.smiles.as_deref(), p)?;
+    }
+    if a.o.retain_source {
+        j = mzlab_feat::chem::loss_report::groups_text(&j, g, &a.o)?;
     }
     Ok(j)
 }
@@ -491,3 +497,6 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
 #[cfg(test)]
 #[path = "msn_graph_breaks_tests.rs"]
 mod breaks_tests;
+#[cfg(test)]
+#[path = "msn_graph_loss_groups_tests.rs"]
+mod loss_groups_tests;
