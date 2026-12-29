@@ -455,3 +455,39 @@ pub(crate) fn traces_in<R: ReadAt>(
     o.raw("}");
     Ok(o.0)
 }
+
+/// Measure one file's local peak evidence from full-resolution survey scans.
+/// Use the row display's polarity and mass tolerance, but never its decimation.
+/// The time window must include flanks outside the aligned centre ± radius.
+/// Missing coverage is unknown. Index read errors propagate to the caller.
+pub fn local_evidence<R: ReadAt>(
+    index: &mut Index<R>,
+    mz: f64,
+    look: &Look,
+    centre: f64,
+    radius: f64,
+    window: (f64, f64),
+) -> Result<Option<mzlab_core::peakq::local_evidence::Evidence>> {
+    let tol = crate::axis::half(mz, look.tol);
+    if !mz.is_finite()
+        || mz <= 0.0
+        || !tol.is_finite()
+        || tol <= 0.0
+        || !window.0.is_finite()
+        || !window.1.is_finite()
+        || !centre.is_finite()
+        || !radius.is_finite()
+        || radius < 0.0
+        || window.0 >= centre - radius
+        || window.1 <= centre + radius
+    {
+        return Ok(None);
+    }
+    let Some((si, _)) = section_pol(index, 1, look.pol) else {
+        return Ok(None);
+    };
+    let (_, time, signal) = xic_of(index, si, mz, tol, window)?;
+    Ok(mzlab_core::peakq::local_evidence::measure(
+        &time, &signal, centre, radius,
+    ))
+}

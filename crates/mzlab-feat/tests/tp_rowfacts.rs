@@ -382,3 +382,38 @@ fn quality_audit_finds_a_family_formula_without_promoting_the_row() {
     assert_eq!(found[0].reasons, Q_SHAPE);
     assert_eq!(filters::first_hidden(&filters::row_facts(&t)[1]), Some(0));
 }
+
+#[allow(dead_code)]
+mod common_quant;
+
+#[test]
+fn local_evidence_uses_the_requested_survey_polarity() {
+    use common_quant::{mzml, Ion, STEP};
+    use mzlab_core::idxread::Index;
+    use mzlab_core::mzidx::build_mzml_to_vec;
+    use mzlab_core::peakq::local_evidence::Support;
+    use mzlab_core::upload::prepare;
+    use mzlab_feat::row::{local_evidence, look};
+
+    let t = table();
+    let mz = t.mz[0];
+    let centre = t.rt[0];
+    let mut bytes = mzml(&[Ion(mz, centre, 1e5, 2.0 * STEP)], 7);
+    let size = bytes.len() as u64;
+    let prepared = prepare(&mut bytes, size, "treated.mzML").unwrap();
+    let data = build_mzml_to_vec(&prepared.table, &bytes, 64 << 20)
+        .unwrap()
+        .0;
+    let size = data.len() as u64;
+    let mut index = Index::open(data, size).unwrap();
+    let window = (centre - 1.0, centre + 1.0);
+    let mut inspect = |pol| {
+        let mut settings = look("", 0.0);
+        settings.pol = Some(pol);
+        local_evidence(&mut index, mz, &settings, centre, 4.0 * STEP, window).unwrap()
+    };
+    let peak = inspect(1).unwrap();
+    assert_eq!(peak.support(), Support::Coherent);
+    assert!(peak.offset.abs() < STEP);
+    assert!(inspect(-1).is_none());
+}
