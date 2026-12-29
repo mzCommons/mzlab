@@ -137,7 +137,7 @@ def check_whole(modal):
     region.focus()
     expect(region).to_be_focused()
     if region.evaluate("box => box.scrollWidth > box.clientWidth"):
-        region.press("ArrowRight")
+        region.press("ArrowRight", delay=300)      # held: WebKit on macOS animates the scroll of a key, and a tap can move nothing
         modal.page.wait_for_function("document.activeElement.scrollLeft > 0")
 
 
