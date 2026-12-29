@@ -1,6 +1,7 @@
 {
   "C-BASE-9530": {
     "branch": "codex/study-export-identity-9064",
+    "checkout": "238f8972549442b1ae62962fdbae7f6f",
     "created": 1798558601,
     "expires": 1798573001,
     "lease": 14400,
