@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tests" / "data" / "untargeted"
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 CASES = {
+    "lipid_table": ([], "positive"),
     "lipids": (["mzmine/tabella_pos.csv"], "positive"),
     "msdial": (["msdial/allineamento.txt"], "negative"),
     "mzmine": (["mzmine/tabella_pos.csv", "mzmine/annotazioni_pos.csv"], "positive"),
@@ -34,6 +35,11 @@ def unpack(b):
 def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
     names, polarity = CASES[case]
     files = [DATA / n for n in names]
+    if case == "lipid_table":
+        wide = tmp_path / "wide.csv"
+        wide.write_text("id,mz,rt,datafile:A.mzML:area,lipid_annotations:lipid_annotations,lipid_annotations:ion_adduct,lipid_annotations:comment\n"
+                        "1,500.1,1.0,10,PC 30:0,[M+H]+,MS1 only\n2,600.2,2.0,20,,,\n", encoding="utf-8")
+        files.append(wide)
     if case == "lipids":
         panel = tmp_path / "panel.csv"
         panel.write_text("id,method,compound_name\n1,matchedlipid,PC O-34:1\n"
@@ -57,6 +63,9 @@ def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
     assert (record.pop("agent")["platform"], native.pop("agent")["platform"]) == ("wasm", "native")
     assert record == native
     assert folder == ours
+    if case == "lipid_table":
+        only, = json.loads(folder["import.json"])["table"]["lipidAnnotations"]
+        assert (only["name"], only["comment"], only["featureIndex"]) == ("PC 30:0", "MS1 only", 0)
     if case == "mzmine":
         table = json.loads(folder["import.json"])["table"]
         evidence, = table["lipidAnnotations"]
