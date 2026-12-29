@@ -161,6 +161,17 @@
     ],
     "seen": 1798579395
   },
+  "LIBRARY-CACHE-9628": {
+    "branch": "codex/asset-cache-9628",
+    "created": 1798580037,
+    "expires": 1798594437,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "tests/test_library.py"
+    ],
+    "seen": 1798580037
+  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-7feezn",
     "checkout": "b36d817249024b1690f6e77f50b72f90",
