@@ -7,7 +7,7 @@ use super::fasta::{Fasta, Protein};
 use super::masses::Masses;
 use super::matching::Hit;
 use super::place::{loads, Load, Spot};
-use super::settings::{ModRule, Settings};
+use super::settings::{ModRule, Settings, Tolerance};
 use crate::error::{Error, Result};
 use crate::peptide::Site;
 
@@ -329,6 +329,33 @@ impl Database {
         &self.settings
     }
 
+    /// Other tolerances for the next spectra: the peptides do not depend on them.
+    pub fn set_tolerances(&mut self, precursor: Tolerance, fragment: Tolerance) {
+        (self.settings.precursor, self.settings.fragment) = (precursor, fragment);
+    }
+
+    /// m/z of a peptide without 13C, with one variable modification of each rule in `rules`.
+    pub(crate) fn ion_mz(&self, peptide: usize, rules: &[usize], charge: i32) -> f64 {
+        let variable = &self.settings.variable;
+        let added = rules.iter().map(|r| variable[*r].modification.atoms.mass());
+        let mass = self.entries[peptide].mass + added.sum::<f64>();
+        mass / f64::from(charge.max(1)) + self.masses.proton
+    }
+
+    /// All the proteins, in the order of the file.
+    pub fn all_proteins(&self) -> &[Protein] {
+        &self.proteins
+    }
+
+    /// The places in `all_proteins` of the proteins that hold a peptide, in order, each once.
+    pub fn protein_numbers(&self, peptide: usize) -> Vec<u32> {
+        let (from, to) = self.entries[peptide].places;
+        let places = self.places[from as usize..to as usize].iter();
+        let mut out: Vec<u32> = places.map(|p| self.protein_at(*p) as u32).collect();
+        out.dedup();
+        out
+    }
+
     /// Different peptides, each with one decoy.
     pub fn len(&self) -> usize {
         self.entries.len()
@@ -362,6 +389,33 @@ impl Database {
                 (&self.proteins[k], (place - self.starts[k]) as usize)
             })
             .collect()
+    }
+
+    /// The proteins that hold a peptide by their place in `all_proteins`, and where it starts in each, from 0.
+    pub(crate) fn starts(&self, peptide: usize) -> impl Iterator<Item = (u32, usize)> + '_ {
+        let (from, to) = self.entries[peptide].places;
+        self.places[from as usize..to as usize].iter().map(|place| {
+            let k = self.protein_at(*place);
+            (k as u32, (place - self.starts[k]) as usize)
+        })
+    }
+
+    /// The modifications of a target match: the site, the rule, and whether it is a fixed one.
+    pub(crate) fn modifications(&self, hit: &Hit) -> Vec<(Site, &ModRule, bool)> {
+        let e = &self.entries[hit.peptide];
+        let sequence = self.sequence_of(e);
+        let sites = std::iter::once(Site::NTerm)
+            .chain((0..sequence.len()).map(Site::Residue))
+            .chain(std::iter::once(Site::CTerm));
+        let mut out = vec![];
+        for site in sites {
+            let fixed = self.settings.fixed.iter();
+            let on = fixed.filter(|r| r.fits(site, sequence, e.protein_start));
+            out.extend(on.map(|r| (site, r, true)));
+            let spots = hit.spots.iter().filter(|s| s.site == site);
+            out.extend(spots.map(|s| (site, &self.settings.variable[s.rule], false)));
+        }
+        out
     }
 
     /// The matched peptide in the notation of `peptide`, every modification on its site.

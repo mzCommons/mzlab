@@ -58,7 +58,7 @@ See also: `file index`, [`raw info`](#raw-info).
 
 ## `raw masscal`
 
-Lock mass m/z error.
+Lock mass error.
 
 ```
 mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]
@@ -178,7 +178,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--side` | string | width, min |
 | `--gap` | string | side gap, min |
 | `--bin` | string | bin |
-| `--mz-range` | string | m/z range |
+| `--mz-range` | string | mz-range |
 | `--top` | string | by net, 0 all |
 | `--channel` | string | id |
 | `--ms-level` | string | MS level (1) |
@@ -187,7 +187,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | rows (50) |
-| `--full` | path | all parts + SHA-256 |
+| `--full` | path | parts, SHA-256 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
 
@@ -345,7 +345,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--mz-range` | string | m/z range |
+| `--mz-range` | string | mz-range |
 | `--list` | path | list |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |

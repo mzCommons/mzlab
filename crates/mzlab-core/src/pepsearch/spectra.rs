@@ -14,7 +14,7 @@ const PROBES: usize = 64;
 
 /// The spectra of a run, and the MS2 scans that are not one to search.
 #[derive(Debug, Default)]
-pub(super) struct Run {
+pub(crate) struct Run {
     pub spectra: Vec<Spectrum>,
     /// The scan of each spectrum: its position in the scan table.
     pub scans: Vec<usize>,
@@ -48,7 +48,7 @@ fn by_electrons(activation: &str) -> bool {
 
 impl<R: ReadAt> Routes<R> {
     /// Whether the survey and the product-ion scans are high resolution; a run without survey scans has them as its product ions.
-    pub(super) fn sharpness(&self) -> (bool, bool) {
+    pub(crate) fn sharpness(&self) -> (bool, bool) {
         let scans = &self.idx.scans;
         let product = group_is_hr(scans, false);
         let survey = scans.iter().any(|s| s.level == 1);
@@ -62,7 +62,7 @@ impl<R: ReadAt> Routes<R> {
         )
     }
 
-    pub(super) fn ms2_run(&mut self) -> Result<Run> {
+    pub(crate) fn ms2_run(&mut self) -> Result<Run> {
         let mut run = Run::default();
         for s in self.idx.scans.iter().filter(|s| s.level == 2) {
             run.ms2 += 1;

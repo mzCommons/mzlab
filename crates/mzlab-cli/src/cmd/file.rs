@@ -33,7 +33,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass m/z error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]   lock mass error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw log", "mzlab-cli raw log FILE --series ID [--out PATH]   .raw log series", crate::raw_cmd::log::run) .schema("raw-log/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw events", "mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument events", crate::raw_cmd::events::run) .schema("raw-events/1"),
     Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace", crate::raw_xic_cmd::xic_run)
@@ -48,7 +48,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   name table", |a| crate::samples_cmd::run(pre("table", a))),
     Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   name fields", |a| crate::samples_cmd::run(pre("preview", a))),
     Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
-    Entry::new("sample pair", "mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
+    Entry::new("sample pair", "mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   pairs, roles", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   samples of a file", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
     Entry::new("sample select", "mzlab-cli sample select FILE [--sample LIST]   LIST picks", |a| crate::samples_cmd::run(pre("select", a))).schema("sample-select/1").exits(&[0, 2, 4, 5]),
     Entry::new("sample design propose", "mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose", |a| crate::design_cmd::run(pre("propose", a)))
@@ -92,6 +92,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
+    Entry::new("lib sources", "mzlab-cli lib sources   public libraries", crate::lib_default_cmd::sources).schema("lib-sources/1").exits(&[0, 2]),
     Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match", crate::spectrum_cmd::match_run)
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),

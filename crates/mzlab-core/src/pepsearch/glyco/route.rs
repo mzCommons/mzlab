@@ -13,8 +13,8 @@ use crate::json::{round, Out};
 use crate::pepsearch::asked::{Asked, Shape};
 use crate::pepsearch::fdr::q_values;
 use crate::pepsearch::route::{
-    count, counts_json, list, place, search_parts, settings_json, stopped, yes, Facts, Proteins,
-    Step,
+    count, counts_json, fasta_json, list, place, search_parts, settings_json, stopped, yes, Facts,
+    Proteins, Step,
 };
 use crate::pepsearch::spectra::Run;
 use crate::pepsearch::Database;
@@ -150,7 +150,7 @@ impl Found {
             None => o.raw("null"),
         };
         o.raw("},\"fasta\":");
-        self.fasta.json(&mut o, &self.db);
+        fasta_json(&mut o, &self.fasta, &self.db);
         o.raw(",\"glycans\":{\"list\":").str(&self.list.0);
         o.raw(",\"sha256\":").str(&self.list.1);
         o.raw(",\"compositions\":")

@@ -19,7 +19,7 @@ use crate::peptide::Site;
 use crate::routes::{Query, Routes};
 
 /// Spectra searched between two calls of `step`.
-const BATCH: usize = 512;
+pub(crate) const BATCH: usize = 512;
 /// Damaged entries named in the answer; all are counted.
 const NAMED: usize = 20;
 
@@ -46,7 +46,7 @@ impl Proteins<'_> {
     }
 
     /// The proteins, and what the answer says of their file.
-    pub(super) fn facts(&self) -> Result<(Fasta, Facts)> {
+    pub(crate) fn facts(&self) -> Result<(Fasta, Facts)> {
         let fasta = self.read()?;
         let facts = Facts {
             name: self.name.to_string(),
@@ -73,19 +73,20 @@ struct Found {
     source: Option<String>,
 }
 
-pub(super) struct Facts {
-    name: String,
-    sha256: String,
-    proteins: usize,
-    decoys: usize,
-    damaged: Vec<String>,
+/// What the answer says of the FASTA file.
+pub(crate) struct Facts {
+    pub name: String,
+    pub sha256: String,
+    pub proteins: usize,
+    pub decoys: usize,
+    pub damaged: Vec<String>,
 }
 
-pub(super) fn count(n: usize) -> i64 {
+pub(crate) fn count(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
 
-pub(super) fn yes(b: bool) -> &'static str {
+pub(crate) fn yes(b: bool) -> &'static str {
     if b {
         "true"
     } else {
@@ -93,7 +94,7 @@ pub(super) fn yes(b: bool) -> &'static str {
     }
 }
 
-pub(super) fn list<T>(
+pub(crate) fn list<T>(
     o: &mut Out,
     items: impl IntoIterator<Item = T>,
     mut one: impl FnMut(&mut Out, T),
@@ -183,7 +184,7 @@ impl<R: ReadAt> Routes<R> {
 }
 
 /// Place of a site, from 1: 0 is the start of the chain, one more than the last residue its end.
-pub(super) fn place(site: Site, residues: usize) -> usize {
+pub(crate) fn place(site: Site, residues: usize) -> usize {
     match site {
         Site::NTerm => 0,
         Site::Residue(i) => i + 1,
@@ -191,25 +192,25 @@ pub(super) fn place(site: Site, residues: usize) -> usize {
     }
 }
 
-impl Facts {
-    pub(super) fn json(&self, o: &mut Out, db: &Database) {
-        let (f, left) = (self, &db.left);
-        o.raw("{\"name\":").str(&f.name);
-        o.raw(",\"sha256\":").str(&f.sha256);
-        o.raw(",\"proteins\":").int(count(f.proteins));
-        o.raw(",\"peptides\":").int(count(db.len()));
-        o.raw(",\"left\":{\"decoys\":").int(count(f.decoys));
-        o.raw(",\"damaged\":").int(count(f.damaged.len()));
-        o.raw(",\"damaged_names\":");
-        list(o, f.damaged.iter().take(NAMED), |o, n| {
-            o.str(n);
-        });
-        o.raw(",\"unknown_residue\":").int(count(left.unknown));
-        o.raw(",\"no_decoy\":").int(count(left.no_decoy)).raw("}}");
-    }
+/// The FASTA file, and what of it was left out.
+pub(crate) fn fasta_json(o: &mut Out, f: &Facts, db: &Database) {
+    let left = &db.left;
+    o.raw("{\"name\":").str(&f.name);
+    o.raw(",\"sha256\":").str(&f.sha256);
+    o.raw(",\"proteins\":").int(count(f.proteins));
+    o.raw(",\"peptides\":").int(count(db.len()));
+    o.raw(",\"left\":{\"decoys\":").int(count(f.decoys));
+    o.raw(",\"damaged\":").int(count(f.damaged.len()));
+    o.raw(",\"damaged_names\":");
+    list(o, f.damaged.iter().take(NAMED), |o, n| {
+        o.str(n);
+    });
+    o.raw(",\"unknown_residue\":").int(count(left.unknown));
+    o.raw(",\"no_decoy\":").int(count(left.no_decoy)).raw("}}");
 }
 
-pub(super) fn settings_json(o: &mut Out, a: &Asked) {
+/// The settings of a search.
+pub(crate) fn settings_json(o: &mut Out, a: &Asked) {
     let s = &a.settings;
     o.raw("{\"enzyme\":").str(s.enzyme.name());
     o.raw(",\"missed\":").int(count(s.missed));
@@ -335,7 +336,7 @@ impl Found {
             None => o.raw("null"),
         };
         o.raw("},\"fasta\":");
-        self.fasta.json(&mut o, &self.db);
+        fasta_json(&mut o, &self.fasta, &self.db);
         o.raw(",\"settings\":");
         settings_json(&mut o, &self.asked);
         o.raw(",\"spectra\":");

@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
+  const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "formula.ms2", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
     "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics",
     "table.kinetic_class", "tp.pillars", "table.trend", "table.conditions", "table.plausible"];
   const OUT = "mzlab/flow/";

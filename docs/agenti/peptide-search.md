@@ -37,7 +37,7 @@ Use: `Fasta::read`, `Database::new`, `Database::search(spectra, threads)`, `conf
 - Sites told apart: one ion met by chance is enough to bring the chance to 0.999, so a way the spectrum does not separate from the best one gets the same chance: two sites at 0.5 mean "one of these two". Separated means three ions or more for the best way among those that differ, at least one of them with the modification, plus one for each heavier ion of the other way.
 - The lighter ions alone are no proof: an ion that lost its phosphate as HPO3 has the same mass. Two sites side by side differ by two ions only, so they are always a group.
 
-Not covered: half-specific and free digestion, open search, neutral losses of the fragments, two peptides in one spectrum, protein inference and the error rate of proteins. Labelled residues with a, c, x or z ions are refused (`err.pepsearch.setting`, `series`).
+Not covered: half-specific and free digestion, open search, neutral losses of the fragments, two peptides in one spectrum. Proteins, their error rate and their amounts: [proteins.md](proteins.md). Labelled residues with a, c, x or z ions are refused (`err.pepsearch.setting`, `series`).
 
 ## How it was checked
 Public runs, read outside the repository. The numbers are totals. Other programs: Comet 2024.01 (E-value) and Sage 0.14.7, same FASTA and same settings, error rate computed with the same formula.

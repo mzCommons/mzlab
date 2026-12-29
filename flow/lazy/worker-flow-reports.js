@@ -27,6 +27,7 @@ self.onmessage = async ({ data }) => {
       provenance: parse(data.provenance), attrib: data.attrib };
     const run = (/** @type {any} */ q) => session.run(new TextEncoder().encode(JSON.stringify(q)));
     let result = run(request), map = null;
+    if (data.check) { self.postMessage({ ready: JSON.parse(result) }); return; }      // only what each report misses
     // The emerging-signals report reads explicit tracks. Given the campaigns in time order, propose them and run the report again on them.
     if (asked) {
       map = JSON.parse(engine.flow_report_map(JSON.stringify({ attrib: data.attrib, files: JSON.parse(result).inputs.files, settings: asked })));

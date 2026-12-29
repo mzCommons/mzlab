@@ -46,8 +46,8 @@ def run(browser):
     expect(dialog).to_contain_text("eligible: 2")
 
     sent = page.evaluate("window.sent")
-    assert [route for route, _ in sent] == ["flow/reports"], sent
-    request = sent[0][1]
+    assert sorted(route for route, _ in sent) == ["flow/reports", "flow/reports?op=ready"], sent      # the reports, and what each one misses
+    request = next(body for route, body in sent if route == "flow/reports")
     assert request["schema"] == "flow-report-input/1", request["schema"]
     assert sorted(request["reports"]) == ["blank", "quality"], request["reports"]
     assert [s["file"] for s in request["samples"]["samples"]] == ["a"], request["samples"]

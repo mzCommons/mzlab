@@ -129,7 +129,7 @@ See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), `tp.di
 
 ## `sample pair`
 
-Sample pairs, roles.
+Pairs, roles.
 
 ```
 mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]

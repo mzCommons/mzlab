@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Feature vs reference.
+Vs reference.
 
 ```
 mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
@@ -63,7 +63,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, ions, XICs, MS1, MS2.
+Row, XICs, MS1, MS2.
 
 ```
 mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
@@ -232,7 +232,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--hits` | path | library hits |
 | `--return` | path | SIRIUS or GNPS2 table |
 | `--from-sirius` | bool | ask the open SIRIUS |
-| `--name` | string | name, or file/sample |
+| `--name` | string | name or sample |
 | `--port` | int | local port |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
@@ -449,7 +449,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 
 ## `table polpair`
 
-Same mass in ESI+/ESI-.
+ESI+/ESI- pairs.
 
 ```
 mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]

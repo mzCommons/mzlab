@@ -11,7 +11,7 @@ pub enum Tolerance {
 }
 
 impl Tolerance {
-    pub(super) fn at(self, mass: f64) -> f64 {
+    pub(crate) fn at(self, mass: f64) -> f64 {
         match self {
             Tolerance::Ppm(p) => mass * p * 1e-6,
             Tolerance::Da(d) => d,

@@ -11,14 +11,14 @@ use crate::routes::Query;
 const LOW: Tolerance = Tolerance::Da(0.5);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum Shape {
+pub(crate) enum Shape {
     Json,
     /// One line for each spectrum, or for each peptide.
     Spectra,
     Peptides,
 }
 
-pub(super) struct Asked {
+pub(crate) struct Asked {
     pub settings: Settings,
     /// The rules as they were written, fixed and variable.
     pub rules: [Vec<String>; 2],

@@ -76,7 +76,10 @@ try:
             assert rows(pg) == ["c.mzML", "b.mzML"], rows(pg)
             assert pg.evaluate("document.activeElement.textContent.includes('c.mzML')"), "the focus stays on the list"
             # the list is asked to redraw while the button is pressed: the click still counts
-            pg.hover(".cpgx"); pg.mouse.down(); pg.evaluate("CartPunt.render()"); pg.mouse.up(); assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), rows(pg)
+            pg.evaluate("window.__on = []; for (const t of ['pointerdown', 'click']) addEventListener(t, e => __on.push(t + ' ' + e.target.outerHTML.slice(0, 120) + ' ' + e.clientX + ',' + e.clientY), { capture: true })")
+            box = lambda: pg.evaluate("(r => r && [r.x, r.y, r.width, r.height])(document.querySelector('.cpgx')?.getBoundingClientRect())")
+            pg.hover(".cpgx"); at = box(); pg.mouse.down(); pg.evaluate("CartPunt.render()"); pg.mouse.up()
+            assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), (rows(pg), "the button at", at, "now at", box(), pg.evaluate("__on"))
             pg.reload(); pg.wait_for_selector("#cartrestore", timeout=60000); assert rows(pg) == ["c.mzML"], rows(pg)
             assert "2 files removed" in pg.inner_text("#cartbody")
             assert pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.getFileHandle('a.mzML')).then(() => true)")

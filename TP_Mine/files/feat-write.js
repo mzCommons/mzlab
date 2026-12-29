@@ -43,3 +43,17 @@ export async function writeWhole(dir, name, bytes) {
   if (typeof part.move === "function") await part.move(dir, name);      // both arguments: WebKit rejects move(name), and then nothing of mzFinder is ever kept
   else { try { await put(name); } finally { await dir.removeEntry(tmp); } }
 }
+
+const KEEP_MS = 3600e3;
+/**
+ * A name of its own for the output `name` of `dir`: two exports of one kind run together (two mzTab-M of a plan), and the page may still read the file of the one before.
+ * Takes away the outputs of over an hour ago, which nobody reads any more.
+ * @param {any} dir @param {string} name @returns {Promise<string>}
+ */
+export async function ownName(dir, name) {
+  for await (const [n, h] of dir.entries()) {
+    const old = h.kind === "file" && Date.now() - (await h.getFile().catch(() => null))?.lastModified > KEEP_MS;
+    if (old) await dir.removeEntry(n).catch(() => {});      // another tab may hold it
+  }
+  return crypto.randomUUID() + "-" + name;
+}

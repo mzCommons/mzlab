@@ -313,6 +313,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["serve", "/nonexistent/site"],
     &["search", "peptides", "/nonexistent/r", "--fasta", "/x"],
     &["search", "glyco", "/nonexistent/r", "--fasta", "/x"],
+    &["quant", "proteins", "/nonexistent/r", "--fasta", "/x"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];
 #[path = "contract_no_file.rs"]

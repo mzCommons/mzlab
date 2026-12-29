@@ -19,7 +19,8 @@
     unmatched_peak: "flow.cal.why.unmatchedPeak", several_peaks: "flow.cal.why.severalPeaks", dilution: "flow.cal.why.dilution", missing_concentration: "flow.cal.why.missingConcentration",
     ambiguous_root: "flow.cal.why.ambiguousRoot", unit_converted: "flow.cal.why.unitConverted",
     batches_together: "flow.cal.why.batchesTogether", no_batch: "flow.cal.why.noBatch",
-    highest_standard_low: "flow.cal.why.highestLow", blank_high: "flow.cal.why.blankHigh", ion_ratio_failed: "flow.cal.why.ionRatio" });
+    highest_standard_low: "flow.cal.why.highestLow", blank_high: "flow.cal.why.blankHigh", ion_ratio_failed: "flow.cal.why.ionRatio",
+    no_recovery: "flow.cal.why.noRecovery", spike_outside_range: "flow.cal.why.spikeOutside" });
   const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
     sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
