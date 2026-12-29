@@ -39,12 +39,16 @@
     });
   }
   /** @param {HTMLTableCellElement} td @param {any} p @param {HTMLButtonElement} show */
-  function showChange(td, p, show) {
+  function showChange(td, p, show, notice = "") {
     // Only the engine's neutral difference, never an observed ion shift.
-    if (p.tentative || !p.net) return;
+    if (p.tentative || !p.net) {
+      td.textContent = notice;
+      return;
+    }
     const net = p.net === "—" ? "0" : p.net;
     const link = U.button("", () => show.click());
-    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.card.pil.col.change"), net].join(", "));
+    if (notice) link.title = notice;
+    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.card.pil.col.change"), net, notice].filter(Boolean).join(", "));
     link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
     td.append(link);
   }
@@ -92,12 +96,10 @@
         }
         const result = await cache.get(r);
         if (!td.isConnected) return;
-        if (!result) {
-          if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show);
-          return;
-        }
-        if (result === "missing-files") {
-          td.textContent = I18N.t("flow.preview.missingFiles");
+        if (!result || result === "missing-files") {
+          const notice = result ? I18N.t("flow.preview.missingFiles") : "";
+          if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show, notice);
+          else td.textContent = notice;
           return;
         }
         const { svg, label, count, region } = result;
