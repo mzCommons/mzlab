@@ -240,7 +240,11 @@ fn the_other_ions_of_a_row_have_their_spectra() {
     let bytes = write_table_like(&t, "{}", &Origin::default());
     let file = mse(None, true, 0.0);
     let text = ms2_text(&params(), &[("run.mzML", &file)], Some(&bytes)).unwrap();
-    assert_eq!(fragments(&text, "1@330.0666:M:210.0111"), wanted(2), "{text}");
+    assert_eq!(
+        fragments(&text, "1@330.0666:M:210.0111"),
+        wanted(2),
+        "{text}"
+    );
     for no in ["@331.0699", "@105.0777"] {
         assert!(!text.contains(no), "{text}");
     }
