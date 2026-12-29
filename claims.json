@@ -1,6 +1,7 @@
 {
   "FLOW-ALIGN-PARALLEL": {
     "branch": "claude/project-thread-o7h1fb",
+    "checkout": "efcc484c2af6459380093a80b0a481ff",
     "created": 1798571307,
     "expires": 1798600107,
     "lease": 28800,
