@@ -1,4 +1,26 @@
 {
+  "DRAW-POLYMER-ENDS": {
+    "branch": "claude/draw-repeat-unit-1798509101",
+    "created": 1798509415,
+    "expires": 1798516615,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/drawing-open-ends.md",
+      "docs/manual/tools/draw.md",
+      "mzlab/web/disegno-chains.js",
+      "mzlab/web/disegno-etichette.js",
+      "mzlab/web/disegno-open-ends.js",
+      "mzlab/web/disegno-tavolozza.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/en/draw-palette.js",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e_draw_open_ends.py",
+      "tools/tipi/manuale.d.ts",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798509415
+  },
   "LIP-COISOLATION-8894": {
     "branch": "codex/linked-survey-8894",
     "checkout": "782a6ecb339c424e9212c821266084b9",
