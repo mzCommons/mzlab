@@ -17,6 +17,18 @@
     ],
     "seen": 1798531660
   },
+  "FLOW-STUDY-REUSE": {
+    "branch": "codex/cache-inputs-9072",
+    "created": 1798538593,
+    "expires": 1798552993,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_cache.rs",
+      "crates/mzlab-cli/src/flow_cache_tests.rs"
+    ],
+    "seen": 1798538593
+  },
   "GLY-PEPTIDE": {
     "branch": "claude/project-thread-yi8e4q",
     "checkout": "2bae60a9cc3e4ac59a489c1b36df6577",
