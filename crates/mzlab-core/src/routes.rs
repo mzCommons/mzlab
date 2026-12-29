@@ -343,6 +343,16 @@ pub(crate) fn trace(rt: &[f64], y: &[f64]) -> String {
     o.0
 }
 
+pub(crate) fn trace_with_rt(rt_json: &str, y: &[f64]) -> String {
+    let mut o = Out(String::with_capacity(rt_json.len() + y.len() * 6 + 16));
+    o.raw("{\"rt\":")
+        .raw(rt_json)
+        .raw(",\"y\":")
+        .levels(y)
+        .raw("}");
+    o.0
+}
+
 /// The clock of the use of cached maps, one for the whole engine.
 pub(crate) fn next_tick() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
