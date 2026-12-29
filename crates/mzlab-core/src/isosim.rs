@@ -76,7 +76,7 @@ fn curve(lines: &[Peak], width: Width, points: u32, scale: f64) -> Result<Vec<Pe
         for p in lines {
             let d = (mz - p.mz) / sigma(p.mz);
             if d.abs() < 6.0 {
-                rel += p.rel * (-0.5 * d * d).exp();
+                rel += p.rel * libm::exp(-0.5 * d * d);
             }
         }
         out.push(Peak { mz, rel });
@@ -138,7 +138,10 @@ impl Simulation<'_> {
         let hi = (cd.center + 1.5 * cd.width).ceil() as i32;
         for charge in lo..=hi {
             let w = if cd.width > 0.0 {
-                2.0_f64.powf(-4.0 * ((f64::from(charge) - cd.center) / cd.width).powi(2))
+                libm::pow(
+                    2.0,
+                    -4.0 * ((f64::from(charge) - cd.center) / cd.width).powi(2),
+                )
             } else if f64::from(charge) == cd.center.round() {
                 1.0
             } else {

@@ -214,3 +214,10 @@ fn replace_json_only_accepts_synthetic_parameters() {
     assert!(simulate_text(&input.replace(r#""scale":420,"#, "")).is_err());
     assert!(simulate_text(&input.replace(r#""name":"#, r#""y":[],"name":"#)).is_err());
 }
+
+#[test]
+fn non_ascii_charge_suffix_is_rejected_without_panicking() {
+    for name in ["[M+2H]2＋", "[M-2H]2−", "[M+2H]2", "[M+2H]2-"] {
+        assert!(ion_of("C6H12O6", name).is_err());
+    }
+}
