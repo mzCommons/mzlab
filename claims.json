@@ -103,5 +103,23 @@
       "docs/agenti/levels.md"
     ],
     "seen": 1798566768
+  },
+  "STARTUP-WEIGHT-4": {
+    "branch": "claude/project-thread-wkd13r",
+    "created": 1798567077,
+    "expires": 1798577877,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/startup.md",
+      "mzlab/web/carica.js",
+      "mzlab/web/liste-panel.js",
+      "mzlab/web/liste.js",
+      "mzlab/web/shell.js",
+      "tests/test_provenienza.py",
+      "tools/site_packs.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798567077
   }
 }
