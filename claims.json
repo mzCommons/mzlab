@@ -12,20 +12,6 @@
     ],
     "seen": 1798562309
   },
-  "FLOW-RUN-TAIL": {
-    "branch": "claude/flow-run-tail",
-    "checkout": "ea79e70a976944a78f283a39771d7b00",
-    "created": 1798561931,
-    "expires": 1798576331,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "docs/agenti/measurements-rust.md",
-      "flow/lazy/flow-live.js",
-      "flow/lazy/flow-web-prov.js"
-    ],
-    "seen": 1798561931
-  },
   "ION-EVIDENCE-8987": {
     "branch": "claude/project-thread-vrxmhk",
     "checkout": "d9936bf8ec094ff8ae20df406793f3df",
