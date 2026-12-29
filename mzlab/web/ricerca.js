@@ -117,7 +117,7 @@ async function ricGoScan(/** @type {any} */ a) {
       // an MS2 scan of a file with survey scans shows in the MS2 panel, with its parent scan beside it
       const D = lv === 2 && window.DDA && DDA.trio(E.files[k]) ? await DDA.preload(k) : null, j = D?.idx.get(t.sid[i]);
       if (j != null) {
-        DDA.ensure(p); await DDA.showMs2(D, D.prec[j], j, k);
+        DDA.ensure(p); await DDA.showMs2(D, D.name[j], j, k);
         E.panels.find((/** @type {any} */ q) => q.dda && q.sid === t.sid[i])?.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
       } else ricShowScan(p, t.rt[i], k);
       return;
