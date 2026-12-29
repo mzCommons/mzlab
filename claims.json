@@ -69,5 +69,17 @@
       "tests_e2e/e2e_flow_suspects.py"
     ],
     "seen": 1798506135
+  },
+  "UI-ARRANGE-9085": {
+    "branch": "codex/arrange-menu-9085",
+    "created": 1798508053,
+    "expires": 1798522453,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/arrange.js",
+      "tests_e2e/e2e_affianca.py"
+    ],
+    "seen": 1798508053
   }
 }
