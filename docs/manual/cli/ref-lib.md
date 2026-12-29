@@ -110,3 +110,15 @@ mzlab-cli lib manifest ...
 Output: JSON, schema `lib-manifest/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+## `lib sources`
+
+Public libraries.
+
+```
+mzlab-cli lib sources
+```
+
+Output: JSON, schema `lib-sources/1`.
+
+Exit codes: 0 (ok), 2 (usage).
