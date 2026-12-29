@@ -26,6 +26,7 @@
   },
   "MATCH-FEW-PEAKS": {
     "branch": "claude/match-few-peaks",
+    "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
     "created": 1798557517,
     "expires": 1798571917,
     "lease": 14400,
