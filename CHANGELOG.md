@@ -13,6 +13,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Check again:** the areas that `quant targets` calls `ok` when the signal reached the limit of the detector. The top of such a peak is cut and its area is too small, and nothing said so. Now these peaks have the flag `saturated`, with a warning to dilute the sample. The areas do not change.
 - **Check again:** the carry-over in the Data page, in `quant carryover` and the drift correction in Flow, when the sample table came from the list of the files, or from a CSV without the column of the injection order. mzLab took the place of a file in the list as its place in the run, so it could report a carry-over that never happened, with no warning. Now that order is not known: mzLab gives no carry-over and no drift correction, and says why. An order that you write in the sample table is used as before. A sample table saved by an earlier version keeps the order of the list: check its `injection_order` column.
 - **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
+- Feature table, time-of-flight files: a strong peak that saturates the detector stays one row with its whole area, retention time and MS2. Before, only its tail could be kept, with no warning and often no name (#9440).
 
 ## [1.4.1] - 2026-12-28
 
