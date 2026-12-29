@@ -1,6 +1,7 @@
 {
   "DDA-FOCUS-9082": {
     "branch": "codex/dda-focus-9082",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798510702,
     "expires": 1798525102,
     "lease": 14400,
