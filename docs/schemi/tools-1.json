@@ -3267,17 +3267,17 @@
                 "anyOf":[
                   {
                     "type":"string",
-                    "description":"NAME=file,file;NAME=file, with * and ? in the names; a control named in a condition belongs to it, the others to every condition; left empty: the series of the samples file"
+                    "description":"NAME=file,file;NAME=file, controls included, * and ? allowed; empty: the series of the samples file"
                   },
                   {
                     "type":"string",
-                    "description":"Comma list of files that are controls whatever their role says, for example light without the reagent; * and ? work"
+                    "description":"Comma list of files that are controls whatever their role says; * and ? work"
                   },
                   {
                     "type":"number",
                     "minimum":0,
                     "default":3,
-                    "description":"A feature of a condition passes when its mean area is at least this many times the largest area in the controls"
+                    "description":"A condition passes with a mean area at least this many times the largest area of its controls"
                   },
                   {
                     "type":"number",

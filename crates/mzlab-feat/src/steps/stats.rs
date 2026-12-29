@@ -260,9 +260,9 @@ pub(super) fn trend() -> Step {
 /// `table.conditions`: in which conditions each feature is present, and whether their controls show it too (`flow_conditions`); no test, every row is kept.
 pub(super) fn conditions() -> Step {
     let params = vec![
-        Param::text("conditions", "Files of each condition").doc("NAME=file,file;NAME=file, with * and ? in the names; a control named in a condition belongs to it, the others to every condition; left empty: the series of the samples file"),
-        Param::text("controls", "More controls").doc("Comma list of files that are controls whatever their role says, for example light without the reagent; * and ? work"),
-        Param::number("factor", "Ratio to the control").min(0.0).default_num(RefOpts::default().factor).doc("A feature of a condition passes when its mean area is at least this many times the largest area in the controls"),
+        Param::text("conditions", "Files of each condition").doc("NAME=file,file;NAME=file, controls included, * and ? allowed; empty: the series of the samples file"),
+        Param::text("controls", "More controls").doc("Comma list of files that are controls whatever their role says; * and ? work"),
+        Param::number("factor", "Ratio to the control").min(0.0).default_num(RefOpts::default().factor).doc("A condition passes with a mean area at least this many times the largest area of its controls"),
         Param::number("min_share", "Share of the files").min(0.0).max(1.0).default_num(crate::flow_conditions::MIN_SHARE).advanced().doc("Share of the files of a condition that must have found the feature; a filled cell is not a find"),
         Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").advanced().doc("area or height; a CSV table carries areas only"),
         Param::boolean("proposed", "Proposed from the names").default_bool(false).advanced().doc("The report repeats it: the conditions come from the names of the files and nobody confirmed them"),

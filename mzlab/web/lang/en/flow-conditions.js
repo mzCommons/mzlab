@@ -7,7 +7,7 @@ I18N.add("en", {
   "flow.conditions.some": "{k} of {n}",
   "flow.conditions.proposed": "proposed from the file names",
   "flow.conditions.confirm": "Confirm",
-  "flow.conditions.confirm.tip": "Use these conditions. You can change the name beside each file",
+  "flow.conditions.confirm.tip": "Use these conditions, or change the name beside each file",
   "flow.conditions.field": "condition",
   "flow.conditions.of": "Condition of {file}",
   "flow.conditions.treated": "treated",
