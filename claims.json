@@ -41,25 +41,6 @@
     ],
     "seen": 1798566768
   },
-  "MCP-LIST-ROOM": {
-    "branch": "claude/mcp-list-room",
-    "checkout": "2bae60a9cc3e4ac59a489c1b36df6577",
-    "created": 1798567324,
-    "expires": 1798574524,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "crates/mzlab-cli/src/catalog_strings_tests.rs",
-      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
-      "crates/mzlab-cli/src/cmd/mcp/schema.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_schema.rs",
-      "docs/agenti/cli-catalog.md",
-      "docs/agenti/mcp.md",
-      "docs/schemi/commands-2.json"
-    ],
-    "seen": 1798567324
-  },
   "MS2-ROW-A1": {
     "branch": "claude/project-thread-iqls5o",
     "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
