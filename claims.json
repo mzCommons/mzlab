@@ -118,22 +118,5 @@
       "docs/agenti/mzfeat-tp.md"
     ],
     "seen": 1798512026
-  },
-  "WIN7-LAB-PCS": {
-    "branch": "claude/win7-release-1798510913",
-    "checkout": "5840caf12bce4d2697f7074af2eec43e",
-    "created": 1798512048,
-    "expires": 1798519248,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release.yml",
-      "docs/agenti/serve.md",
-      "docs/users/usb.md",
-      "tests/test_note_release.py",
-      "tools/note_release.py",
-      "tools/win7_package.py"
-    ],
-    "seen": 1798512048
   }
 }
