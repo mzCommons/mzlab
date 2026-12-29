@@ -1,4 +1,16 @@
 {
+  "FLOW-EXPORT-SIZE-B": {
+    "branch": "codex/flow-table-digests-9064",
+    "created": 1798567822,
+    "expires": 1798582222,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/row_mobility.rs",
+      "crates/mzlab-feat/src/row_split.rs"
+    ],
+    "seen": 1798567822
+  },
   "LIP-ADDUCT-8894": {
     "branch": "codex/class-adduct-8894",
     "checkout": "61b52e457d0b4b84bf18ac05a1f1952d",
