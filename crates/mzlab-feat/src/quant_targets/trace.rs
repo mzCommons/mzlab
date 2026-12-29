@@ -34,12 +34,26 @@ impl Trace {
         }
     }
 
-    /// The trace of a column: the one in `last` when the column is the same bit for bit.
+    /// The trace of a column: reuses `last` when both axes match bit-for-bit, and reuses the rounded `rt` axis when only `y` differs.
     pub fn of<'a>(last: &'a mut Option<Trace>, rt: &[f64], y: &[f64], p: &Params) -> &'a Trace {
-        let kept = last
-            .take()
-            .filter(|t| same(&t.raw.1, y) && same(&t.raw.0, rt));
-        last.insert(kept.unwrap_or_else(|| Trace::new(rt, y, p)))
+        let trace = match last.take() {
+            Some(t) if same(&t.raw.0, rt) => {
+                if same(&t.raw.1, y) {
+                    t
+                } else {
+                    let y_raw = y.to_vec();
+                    let y_rnd = rounded(y);
+                    Trace {
+                        peaks: peaks_of(&t.rt, &y_rnd, p.smooth_half, p.valley_pct),
+                        raw: (t.raw.0, y_raw),
+                        rt: t.rt,
+                        y: y_rnd,
+                    }
+                }
+            }
+            _ => Trace::new(rt, y, p),
+        };
+        last.insert(trace)
     }
 
     /// `rawxic::tallest` of the window.
