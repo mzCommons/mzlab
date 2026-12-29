@@ -79,3 +79,32 @@ Output: JSON, schema `peptide-search/1`.
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: `ion peptide`, `spectrum list`, `file convert`.
+
+## `search glyco`
+
+N-glycopeptides.
+
+```
+mzlab-cli search glyco FILE --fasta F ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--fasta` | string | proteins |
+| `--glycans` | string | human, mammal or FILE |
+| `--set` | set | NAME=VALUE |
+| `--threads` | int | threads |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--format` | json\|csv | format |
+| `--out` | path | output |
+
+Output: JSON, schema `glycopeptide-search/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`search peptides`](#search-peptides), `ion glycan`, `spectrum list`.
