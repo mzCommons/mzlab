@@ -1,17 +1,4 @@
 {
-  "E2E-FLOW-FOCUS": {
-    "branch": "claude/project-thread-a3i2b6",
-    "checkout": "34f88f4dfd5f4653bef963363eb3e946",
-    "created": 1798577463,
-    "expires": 1798584663,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/lib_flow_files.py"
-    ],
-    "seen": 1798577463
-  },
   "FLOW-ALIGN-PARALLEL": {
     "branch": "claude/project-thread-o7h1fb",
     "checkout": "efcc484c2af6459380093a80b0a481ff",
