@@ -56,18 +56,6 @@ pub fn write_hypothesis(
         return;
     }
     let zone_of = zones(parent, list);
-    let mut found: Vec<Zone> = vec![];
-    for i in (0..list.len()).filter(|i| a.kept[*i]) {
-        let z = zone_of[list[i].atoms[0]];
-        match found.iter_mut().find(|f| f.atoms.first() == Some(&z)) {
-            Some(f) => f.structures.push(i),
-            None => found.push(Zone {
-                atoms: vec![z],
-                mass: 0.0,
-                structures: vec![i],
-            }),
-        }
-    }
     let why = if r.own == 0 {
         Some("no_ms2")
     } else if unordered(parent, product) {
@@ -77,24 +65,7 @@ pub fn write_hypothesis(
     } else {
         None
     };
-    for f in &mut found {
-        let z = f.atoms[0];
-        f.atoms = (0..zone_of.len()).filter(|i| zone_of[*i] == z).collect();
-        f.mass = (0..list.len())
-            .filter(|i| zone_of[list[*i].atoms[0]] == z)
-            .map(|i| r.p[i])
-            .sum();
-        // with no order to tell, the zones and structures are in the order of the atoms, not of the probabilities
-        if why.is_none() {
-            f.structures
-                .sortc_by(|x, y| r.p[*y].total_cmp(&r.p[*x]).then(x.cmp(y)));
-        }
-    }
-    if why.is_none() {
-        found.sortc_by(|x, y| y.mass.total_cmp(&x.mass).then(x.atoms.cmp(&y.atoms)));
-    } else {
-        found.sortc_by(|x, y| x.atoms.cmp(&y.atoms));
-    }
+    let found = gather(list, &zone_of, r, a, why.is_none());
     o.str(if why.is_none() { "hypothesis" } else { "none" });
     if let Some(w) = why {
         o.raw(",\"reason\":").str(w);
@@ -133,6 +104,47 @@ pub fn write_hypothesis(
     o.raw("],\"more\":")
         .int(found.len().saturating_sub(ZONES) as i64);
     o.raw("}");
+}
+
+/// The zones that hold structures kept. With an order they go from the most to the least probable, each with its structures in the same way; without
+/// one, by atom, so that the list says nothing of the probabilities.
+fn gather(
+    list: &[Product],
+    zone_of: &[usize],
+    r: &Reading,
+    a: &Answer,
+    ordered: bool,
+) -> Vec<Zone> {
+    let mut found: Vec<Zone> = vec![];
+    for i in (0..list.len()).filter(|i| a.kept[*i]) {
+        let z = zone_of[list[i].atoms[0]];
+        match found.iter_mut().find(|f| f.atoms.first() == Some(&z)) {
+            Some(f) => f.structures.push(i),
+            None => found.push(Zone {
+                atoms: vec![z],
+                mass: 0.0,
+                structures: vec![i],
+            }),
+        }
+    }
+    for f in &mut found {
+        let z = f.atoms[0];
+        f.atoms = (0..zone_of.len()).filter(|i| zone_of[*i] == z).collect();
+        f.mass = (0..list.len())
+            .filter(|i| zone_of[list[*i].atoms[0]] == z)
+            .map(|i| r.p[i])
+            .sum();
+        if ordered {
+            f.structures
+                .sortc_by(|x, y| r.p[*y].total_cmp(&r.p[*x]).then(x.cmp(y)));
+        }
+    }
+    if ordered {
+        found.sortc_by(|x, y| y.mass.total_cmp(&x.mass).then(x.atoms.cmp(&y.atoms)));
+    } else {
+        found.sortc_by(|x, y| x.atoms.cmp(&y.atoms));
+    }
+    found
 }
 
 /// The peaks that speak most for (`sign` 1) or against (-1) one zone.
