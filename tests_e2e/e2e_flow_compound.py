@@ -33,7 +33,7 @@ try:
         pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce", permissions=["clipboard-read", "clipboard-write"]).new_page(); pg.set_default_timeout(120000)
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
         # the example files have no conjugate: the network of the run gets a loss on one product, as the engine writes it
-        pg.add_init_script("{ const parse = JSON.parse; JSON.parse = (...x) => { const v = parse(...x); if (v?.schema === 'rete/1') for (const n of v.nodes) if (n.tp_name === 'TP 333') n.loss = 'glucuronide'; return v; }; }")
+        pg.add_init_script("{ const parse = JSON.parse; JSON.parse = (...x) => { const v = parse(...x); if (v?.schema === 'rete/1') for (const n of v.nodes) if (n.tp_name === 'TP 333') n.loss = 'glucuronide'; if (v?.schema === 'attrib/1') for (const r of v.rows) if ('sample_to_blank' in r) r.sample_to_blank = 3200; return v; }; }")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         one, table = pg.locator("#flow-review .flow-one"), pg.locator("#flow-review .flow-table")
         copied = lambda: pg.evaluate("navigator.clipboard.read().then(async all => { const out = {}; for (const i of all) for (const t of i.types) { const b = await i.getType(t); out[t] = t.startsWith('text') ? await b.text() : b.size; } return out; })")
@@ -71,7 +71,7 @@ try:
         def product():
             table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
-            facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
+            facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation"); expect(facts.get_by_text("3200×", exact=True)).to_have_count(1)
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
