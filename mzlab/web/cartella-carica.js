@@ -109,13 +109,15 @@ const CartCarica = (() => {
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
     const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest);
-    const logs = mm.rest.filter(f => /^batchlog\.csv$/i.test(f.name) && /\.b\/$/i.test(dir(f)) && !hiddenIn(f));
-    const foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    // a Thermo sequence (.sld) of the folder is kept, not opened; a folder with nothing else opens it (drop-unico.js)
+    const seqs = mm.rest.filter(f => /\.sld$/i.test(f.name) && !hiddenIn(f)), others = mm.rest.filter(f => !seqs.includes(f));
+    const logs = others.filter(f => /^batchlog\.csv$/i.test(f.name) && /\.b\/$/i.test(dir(f)) && !hiddenIn(f));
+    const foreign = await Promise.all(others.map(AgilentD.foreignMs)), { ok, ignored } = split(others, new Set(others.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
     inOrder(ok, f => dir(f) + f.name); for (const l of [ag.runs, wr.runs]) inOrder(l, r => r.root);
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
     const skipped = ignored.length - logs.length;     // Batch logs are metadata, never standalone runs
     const ig = (skipped ? " " + T(skipped === 1 ? "cart.ignored.one" : "cart.ignored", { n: skipped }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
-    const n = ok.filter(f => !/\.ms\w+\.bin$/i.test(f.name)).length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
+    const n = ok.filter(f => !/\.ms\w+\.bin$/i.test(f.name)).length + ag.runs.length + wr.runs.length; if (seqs.length) SEQUENCES.give(seqs, !n && !meth.length && !skipped); if (!n && seqs.length && !meth.length && !skipped) { note(""); return; } if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
     const batches = logs.length ? await AgilentD.batchOrder(ag.runs, logs) : [];

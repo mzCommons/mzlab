@@ -7,6 +7,11 @@ SLD = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "sequence" / "synthetic
 fixture = tempfile.TemporaryDirectory(prefix="sequence_")
 JUNK = Path(fixture.name) / "not_a_sequence.sld"
 JUNK.write_bytes(b"this is not a sequence file")
+FOLDER = Path(fixture.name) / "batch"
+FOLDER.mkdir()
+(FOLDER / SLD.name).write_bytes(SLD.read_bytes())
+RUN = next((ROOT / "mzlab" / "web" / "esempi").glob("FullScan-0min*.mzML*"))
+(FOLDER / RUN.name).write_bytes(RUN.read_bytes())
 def drop(pg, path):
     """Drop the file on the page the way a user does: a DataTransfer with the File, a drop event on the body."""
     data = base64.b64encode(Path(path).read_bytes()).decode()
@@ -54,6 +59,16 @@ try:
             assert pg.locator("#seq-table tbody tr").count() == 3
             assert pg.evaluate("ST.files.length") == 0
         step("the Load file picker takes a sequence file to the same window", picked)
+        def kept(give):
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#bigdlg[open]')")
+            pg.evaluate("removeAllFiles(); SEQUENCES.clear()")
+            give()
+            wait_for_js(pg, "ST.files.length > 0 && !UPBUSY")
+            assert pg.locator("#bigdlg[open]").count() == 0, "no window when the sequence comes with runs"
+            pg.click("#seqtab")
+            pg.wait_for_selector("#bigdlg[open] #seq-table", timeout=90000)
+        step("picked with a run, the sequence waits behind its button", lambda: kept(lambda: pg.set_input_files("#pick", [str(SLD), str(RUN)])))
+        step("in a folder, the sequence waits behind its button", lambda: kept(lambda: pg.set_input_files("#pickdir", str(FOLDER))))
 finally:
     fixture.cleanup()
     r.close(); r.report()
