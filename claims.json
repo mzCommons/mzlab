@@ -27,6 +27,7 @@
   },
   "SCAN-NODE-9419": {
     "branch": "codex/scan-node-9419",
+    "checkout": "0757b25dae074387bd2a3ea0631405ca",
     "created": 1798530734,
     "expires": 1798545134,
     "lease": 14400,
