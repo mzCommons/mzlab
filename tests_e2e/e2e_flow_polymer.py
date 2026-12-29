@@ -1,5 +1,7 @@
 """The third answer of «What to look for»: a polymer. Its form asks for the repeat unit and the chain lengths, the run makes the table of the products and Export saves it."""
 # covers: flow/lazy/flow-button-tp.js, flow/lazy/flow-web-tp.js, flow/lazy/flow-button-export.js
+import re
+
 from playwright.sync_api import expect, sync_playwright
 
 from lib import ROOT, Run, build_feat, free_port, loaded
@@ -16,7 +18,7 @@ r = Run(port=free_port(), wd="/tmp/wd_flow_polymer")
 try:
     with sync_playwright() as p:
         pg = r.page(p, viewport={"width": 1440, "height": 900})
-        pg.set_input_files("#pick", [DEMO / f"HRMS-{t}min.mzML" for t in (0, 30)])
+        pg.set_input_files("#pick", [DEMO / f"HRMS-{t}min.mzML" for t in (0, 10)])
         pg.wait_for_function("ST.files.length === 2")
         loaded(pg)
         pg.locator("#flow-start").click()
@@ -43,6 +45,8 @@ try:
         pg.wait_for_function("window.asked?.tp?.polymer?.smiles === '*CC(Cl)*' && window.asked.tp.polymer.n === '3-5'")
         expect(review.get_by_text("Unit *CC(Cl)*, chain lengths 3-5.")).to_be_visible(timeout=60000)
 
+        pick = review.get_by_role("combobox", name="What to look for")
+        expect(pick).to_have_value("polymer")
         for width, height in ((1440, 900), (1280, 800), (1180, 820), (820, 1180), (390, 844)):
             pg.set_viewport_size({"width": width, "height": height})
             assert pg.evaluate(OVER) <= 0, (width, pg.evaluate(OVER))
@@ -54,11 +58,11 @@ try:
         expect(start).to_be_enabled(timeout=60000)
         start.click()
         expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=300000)
-        review.get_by_role("button", name="Export", exact=True).first.click()
+        review.get_by_role("tab", name=re.compile("^Export")).click()
         with pg.expect_download() as d:
             pg.get_by_role("button", name="Save the polymer products (CSV)").click()
         head = open(d.value.path(), encoding="utf-8").readline()
-        assert head.startswith("polymer,n,ends,loss,reaction,formula") and "datafile:HRMS-30min.mzML:area" in head, head
+        assert head.startswith("polymer,n,ends,loss,reaction,formula") and "datafile:HRMS-10min.mzML:area" in head, head
         errors = [e for e in r.errs if e[0] != "console.warning"]
         assert not errors, errors
         print("Flow polymer form passed")

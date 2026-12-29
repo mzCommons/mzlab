@@ -49,6 +49,7 @@
 #flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-profile~label){grid-column:1/-1;margin:0}
 #flow-review .flow-setup .flow-molecule select{width:100%}
 #flow-review .flow-setup .flow-molecule>.flow-polymer:not([hidden]){grid-area:1/1/span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;align-content:start;padding:0}
+.flow-setup .flow-polymer>div:nth-of-type(3){grid-column:1/-1}
 .flow-setup .flow-polymer label{display:grid;gap:.15rem;align-content:start;min-width:0}
 .flow-setup .flow-polymer input{width:100%;min-width:0;min-height:34px}
 .flow-setup .flow-polymer input[aria-invalid=true]{border-color:var(--bad)}

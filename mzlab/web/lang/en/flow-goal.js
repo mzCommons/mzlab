@@ -4,6 +4,7 @@ I18N.add("en", {
   "flow.goal.one": "Transformation products of one molecule",
   "flow.goal.polymer": "Degradation products of a polymer",
   "flow.goal.polymer.legend": "Polymer",
+  "flow.goal.polymer.short": "Polymers",
   "flow.goal.polymer.read": "Unit {unit}, chain lengths {n}.",
   "flow.goal.polymer.lowres": "Needs high resolution: these files cannot tell the chains apart.",
   "flow.goal.polymer.unit": "Repeat unit",
