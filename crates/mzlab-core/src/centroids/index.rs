@@ -112,7 +112,7 @@ fn peaks_by_section<R: ReadAt>(index: &mut Index<R>) -> Result<Peaks> {
 fn reduced<R: ReadAt>(
     index: &Index<R>,
     places: &[(usize, usize)],
-    by_section: &Peaks,
+    mut by_section: Peaks,
     e: &Estimate,
 ) -> (Vec<Spectrum>, (usize, usize)) {
     let mut flagged = (0, 0);
@@ -120,14 +120,22 @@ fn reduced<R: ReadAt>(
     let mut spectra: Vec<Spectrum> = Vec::with_capacity(index.scans.len());
     for (k, s) in index.scans.iter().enumerate() {
         let (si, pos) = places[k];
-        let (mz, y) = by_section[si].get(pos).cloned().unwrap_or_default();
+        let (mz, y) = by_section[si]
+            .get_mut(pos)
+            .map(std::mem::take)
+            .unwrap_or_default();
+        let intensity = if s.profile {
+            Vec::new()
+        } else {
+            y.iter().map(|&v| v as f32).collect()
+        };
         let mut sp = Spectrum {
             index: k,
             level: s.level,
             rt: s.rt,
             polarity: s.polarity,
             profile: s.profile,
-            intensity: y.iter().map(|&v| v as f32).collect(),
+            intensity,
             wide: Some(y),
             mz,
             ..Spectrum::default()
@@ -178,8 +186,7 @@ pub fn centroid_index<R: ReadAt>(index: &mut Index<R>, over: Over) -> Result<Opt
         e.params.wm = None;
     }
     e.params.k = over.threshold.unwrap_or(e.params.k);
-    let (spectra, flagged) = reduced(index, &places, &by_section, &e);
-    drop(by_section);
+    let (spectra, flagged) = reduced(index, &places, by_section, &e);
     e.merged = flagged.0;
     e.saturated = flagged.1;
     Ok(Some(Centroided {

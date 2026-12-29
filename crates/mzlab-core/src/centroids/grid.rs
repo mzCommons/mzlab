@@ -46,6 +46,15 @@ fn dense_fits(mz: &[f64], step: f64) -> bool {
 
 fn dense(mz: &[f64], y: &[f64], step: f64, buf: &mut Buf) {
     let last = ((mz[mz.len() - 1] - mz[0]) / step).round() as usize;
+    let need = last + 1;
+    if buf.x.capacity() < need {
+        let extra = need - buf.x.capacity();
+        buf.x.reserve(extra);
+    }
+    if buf.v.capacity() < need {
+        let extra = need - buf.v.capacity();
+        buf.v.reserve(extra);
+    }
     for b in 0..=last {
         buf.x.push(mz[0] + b as f64 * step);
         buf.v.push(0.0);
@@ -68,6 +77,14 @@ fn local_step(mz: &[f64], i: usize, step: f64) -> f64 {
 }
 
 fn sparse(mz: &[f64], y: &[f64], step: f64, buf: &mut Buf) {
+    if buf.x.capacity() < mz.len() {
+        let extra = mz.len() - buf.x.capacity();
+        buf.x.reserve(extra);
+    }
+    if buf.v.capacity() < mz.len() {
+        let extra = mz.len() - buf.v.capacity();
+        buf.v.reserve(extra);
+    }
     for i in 0..mz.len() {
         if i > 0 && mz[i] - mz[i - 1] > 1.5 * step {
             let s = local_step(mz, i, step);

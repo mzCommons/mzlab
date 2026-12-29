@@ -192,8 +192,13 @@ pub(super) fn reduce(
     buf: &mut Buf,
     flagged: &mut (usize, usize),
 ) {
-    let y: Vec<f64> = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
-    let c = centroids(&s.mz, &y, p, buf);
+    let c = match &s.wide {
+        Some(w) => centroids(&s.mz, w, p, buf),
+        None => {
+            let y: Vec<f64> = s.intensity.iter().map(|&v| f64::from(v)).collect();
+            centroids(&s.mz, &y, p, buf)
+        }
+    };
     flagged.0 += c.iter().filter(|c| c.flags & MERGED != 0).count();
     flagged.1 += c.iter().filter(|c| c.flags & SATURATED != 0).count();
     s.mz = c.iter().map(|c| c.mz).collect();

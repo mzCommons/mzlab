@@ -5,24 +5,54 @@
 use super::detect::Group;
 use super::{Buf, Centroid, Mode, Params, SHOULDER};
 
-/// Second derivative of the raw signal at `j` (quadratic fit over `l` points): c_k = 2 (k^2 - mu) / sum (k^2 - mu)^2.
-fn second(buf: &Buf, l: usize, (m, mu, den): (f64, f64, f64), j: usize) -> f64 {
+/// Second derivative of the raw signal at `j` using precomputed kernel weights.
+fn second_at(buf: &Buf, c: &[f64], j: usize) -> f64 {
+    let half = (c.len() - 1) / 2;
+    let v = &buf.v;
+    let n = v.len();
+    if j >= half && j + half < n {
+        return c
+            .iter()
+            .zip(&v[j - half..j + half + 1])
+            .fold(0.0, |acc, (&ck, &vj)| acc + ck * vj);
+    }
     let mut acc = 0.0;
-    for i in 0..l {
-        let t = j as isize + i as isize - (l as isize - 1) / 2;
-        if t >= 0 && (t as usize) < buf.v.len() {
-            acc += 2.0 * ((i as f64 - m).powi(2) - mu) / den * buf.v[t as usize];
+    for (i, &ck) in c.iter().enumerate() {
+        let t = j as isize + i as isize - half as isize;
+        if t >= 0 && (t as usize) < n {
+            acc += ck * v[t as usize];
         }
     }
     acc
 }
 
-/// The constants of `second` for a window of `l` points: (centre, mean of k^2, normaliser).
+/// The precomputed kernel of `second_at` for a window of `l` points (`l <= 15`).
+fn second_kernel(l: usize) -> ([f64; 15], usize) {
+    let m = ((l - 1) / 2) as f64;
+    let mu = m * (m + 1.0) / 3.0;
+    let den: f64 = (0..l).map(|i| ((i as f64 - m).powi(2) - mu).powi(2)).sum();
+    let mut k = [0.0f64; 15];
+    for (i, slot) in k[..l].iter_mut().enumerate() {
+        *slot = 2.0 * ((i as f64 - m).powi(2) - mu) / den;
+    }
+    (k, l)
+}
+
+#[cfg(test)]
 fn second_consts(l: usize) -> (f64, f64, f64) {
     let m = ((l - 1) / 2) as f64;
     let mu = m * (m + 1.0) / 3.0;
     let den: f64 = (0..l).map(|i| ((i as f64 - m).powi(2) - mu).powi(2)).sum();
     (m, mu, den)
+}
+
+#[cfg(test)]
+fn second(buf: &Buf, l: usize, (m, mu, den): (f64, f64, f64), j: usize) -> f64 {
+    let mut k = [0.0f64; 15];
+    for (i, slot) in k[..l].iter_mut().enumerate() {
+        *slot = 2.0 * ((i as f64 - m).powi(2) - mu) / den;
+    }
+    second_at(buf, &k[..l], j)
 }
 
 /// The residual window around `j` after the main Gaussian: (positive residual, its weighted m/z, highest value, background sum).
@@ -52,8 +82,8 @@ pub(super) fn find(
     x0: f64,
     area: f64,
 ) -> Vec<Centroid> {
-    let l = p.sg_len();
-    let consts = second_consts(l);
+    let (k_buf, k_len) = second_kernel(p.sg_len());
+    let kernel = &k_buf[..k_len];
     let dist = (0.6 * p.wb_at(buf, g.apex) as f64).ceil() as usize;
     let h = buf.s[g.apex] - buf.b[g.apex];
     let mut out = Vec::new();
@@ -65,7 +95,7 @@ pub(super) fn find(
             if j < g.lo as isize || j > g.hi as isize {
                 break;
             }
-            let v = second(buf, l, consts, j as usize);
+            let v = second_at(buf, kernel, j as usize);
             if v < 0.0 && best.is_none_or(|(b, _)| v < b) {
                 best = Some((v, j as usize));
             }

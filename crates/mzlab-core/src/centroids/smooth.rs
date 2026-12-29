@@ -14,18 +14,66 @@ pub(super) fn sg_coef(l: usize) -> Vec<f64> {
         .collect()
 }
 
+fn sg_coef_stack(l: usize) -> ([f64; 15], usize) {
+    debug_assert!(l <= 15);
+    let mut out = [0.0f64; 15];
+    let m = ((l - 1) / 2) as f64;
+    let den = (2.0 * m - 1.0) * (2.0 * m + 1.0) * (2.0 * m + 3.0);
+    for (i, slot) in out[..l].iter_mut().enumerate() {
+        let k = i as f64 - m;
+        *slot = 3.0 * (3.0 * m * m + 3.0 * m - 1.0 - 5.0 * k * k) / den;
+    }
+    (out, l)
+}
+
 /// `buf.s` = smoothed `buf.v` (zeros beyond the ends), negatives set to zero (only to look for maxima: areas use the raw values).
 pub(super) fn smooth(buf: &mut Buf, l: usize) {
-    let c = sg_coef(l);
     let m = (l - 1) / 2;
     let n = buf.v.len();
     buf.s.clear();
-    for j in 0..n {
+    if buf.s.capacity() < n {
+        let extra = n - buf.s.capacity();
+        buf.s.reserve(extra);
+    }
+    if l <= 15 {
+        let (buf_c, len) = sg_coef_stack(l);
+        let c = &buf_c[..len];
+        smooth_with(buf, c, m, n);
+    } else {
+        let c = sg_coef(l);
+        smooth_with(buf, &c, m, n);
+    }
+}
+
+fn smooth_with(buf: &mut Buf, c: &[f64], m: usize, n: usize) {
+    let v = &buf.v;
+    let left_end = m.min(n);
+    for j in 0..left_end {
         let mut acc = 0.0;
-        for (t, ck) in c.iter().enumerate() {
+        for (t, &ck) in c.iter().enumerate() {
             let i = j as isize + t as isize - m as isize;
             if i >= 0 && (i as usize) < n {
-                acc += ck * buf.v[i as usize];
+                acc += ck * v[i as usize];
+            }
+        }
+        buf.s.push(acc.max(0.0));
+    }
+    if n > 2 * m {
+        for j in m..n - m {
+            let mut acc = 0.0;
+            for (&ck, &vj) in c.iter().zip(&v[j - m..j + m + 1]) {
+                acc += ck * vj;
+            }
+            buf.s.push(acc.max(0.0));
+        }
+    }
+    let right_start = n.saturating_sub(m).max(left_end);
+    for j in right_start..n {
+        let mut acc = 0.0;
+        for (t, &ck) in c.iter().enumerate() {
+            let i = j as isize + t as isize - m as isize;
+            if i >= 0 && (i as usize) < n {
+                acc += ck * v[i as usize];
             }
         }
         buf.s.push(acc.max(0.0));
@@ -136,6 +184,10 @@ pub(super) fn background(buf: &mut Buf, wb: usize, mean: bool) {
         });
     }
     buf.b.clear();
+    if buf.b.capacity() < n {
+        let extra = n - buf.b.capacity();
+        buf.b.reserve(extra);
+    }
     let mut b = 0;
     for j in 0..n {
         while b + 1 < nb && cen[b + 1] <= j {
