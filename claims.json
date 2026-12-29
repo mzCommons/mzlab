@@ -1,4 +1,19 @@
 {
+  "9548": {
+    "branch": "claude/project-thread-e08zsa",
+    "created": 1798571431,
+    "expires": 1798585831,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/groups.rs",
+      "crates/mzlab-feat/tests/chem_rules.rs",
+      "crates/mzlab-feat/tests/graph.rs",
+      "crates/mzlab-feat/tests/hypo_nitrate.rs",
+      "docs/agenti/mzfeat-tp.md"
+    ],
+    "seen": 1798571431
+  },
   "FLOW-ALIGN-PARALLEL": {
     "branch": "claude/project-thread-o7h1fb",
     "checkout": "efcc484c2af6459380093a80b0a481ff",
