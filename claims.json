@@ -80,6 +80,7 @@
   },
   "UI-ONE-TOUR": {
     "branch": "claude/project-thread-l551au",
+    "checkout": "2e8aea654b8e40f1988ea0c0ed9e64f4",
     "created": 1798588463,
     "expires": 1798599263,
     "lease": 10800,
