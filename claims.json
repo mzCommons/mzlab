@@ -13,26 +13,6 @@
     ],
     "seen": 1798547811
   },
-  "MET-TARGET-PANEL": {
-    "branch": "claude/project-thread-lnrgox",
-    "checkout": "4f38ba6f711247a4bd0517274998c87a",
-    "created": 1798547428,
-    "expires": 1798576228,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_curve.rs",
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_checks.rs",
-      "crates/mzlab-ops/src/run/table/curve_read.rs",
-      "crates/mzlab-ops/src/run/table/curve_recovery.rs",
-      "crates/mzlab-ops/src/run/table/curve_recovery_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_tests.rs",
-      "docs/agenti/calibration.md",
-      "docs/schemi/steps-cli-1.json"
-    ],
-    "seen": 1798547428
-  },
   "PRO-INFERENCE": {
     "branch": "claude/project-thread-iuefqr",
     "checkout": "e95f61d6d1414bca8ec02e35f4fb84a2",
