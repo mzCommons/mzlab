@@ -1,6 +1,7 @@
 {
   "DRAW-POLYMER-ENDS": {
     "branch": "claude/project-thread-kcg8lz",
+    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
     "created": 1798504347,
     "expires": 1798518747,
     "lease": 14400,
