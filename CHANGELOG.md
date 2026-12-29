@@ -31,6 +31,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 
 ### Changed
+- **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
+
+### Changed
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
