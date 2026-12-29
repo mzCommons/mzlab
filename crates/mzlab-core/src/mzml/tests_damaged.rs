@@ -34,6 +34,7 @@ pub(crate) enum Bad {
     Base64,
     Zlib,
     NanRt,
+    HugeLength,
 }
 
 /// Six spectra and a TIC, the third spectrum (and the trace when `trace`) damaged as `bad` says: the spectra hold five peaks.
@@ -45,6 +46,11 @@ pub(crate) fn file(bad: Bad, trace: bool) -> Vec<u8> {
         let mut rt = format!("{}", i as f64 * 0.5);
         let (mut ma, mut ia) = (String::new(), String::new());
         let zl = matches!(bad, Bad::Zlib);
+        let declared_len = if i == 2 && matches!(bad, Bad::HugeLength) {
+            999_999_999
+        } else {
+            5
+        };
         if i == 2 {
             match bad {
                 Bad::NanMz => mz[1] = f64::NAN,
@@ -56,7 +62,7 @@ pub(crate) fn file(bad: Bad, trace: bool) -> Vec<u8> {
                     let z = zlib(&f64s(&mz));
                     ma = b64(&z[..z.len() / 2]);
                 }
-                Bad::Whole => {}
+                Bad::Whole | Bad::HugeLength => {}
             }
         }
         let enc = |v: &[f64]| b64(&if zl { zlib(&f64s(v)) } else { f64s(v) });
@@ -69,7 +75,7 @@ pub(crate) fn file(bad: Bad, trace: bool) -> Vec<u8> {
             },
         );
         s += &format!(
-            r#"<spectrum index="{i}" id="scan={i}" defaultArrayLength="5"><cvParam accession="MS:1000511" value="1"/><cvParam accession="MS:1000285" value="150"/><scanList count="1"><scan><cvParam accession="MS:1000016" value="{rt}" unitAccession="UO:0000031" unitName="minute"/></scan></scanList><binaryDataArrayList count="2">{}{}</binaryDataArrayList></spectrum>"#,
+            r#"<spectrum index="{i}" id="scan={i}" defaultArrayLength="{declared_len}"><cvParam accession="MS:1000511" value="1"/><cvParam accession="MS:1000285" value="150"/><scanList count="1"><scan><cvParam accession="MS:1000016" value="{rt}" unitAccession="UO:0000031" unitName="minute"/></scan></scanList><binaryDataArrayList count="2">{}{}</binaryDataArrayList></spectrum>"#,
             array("MS:1000514", zl, &mt),
             array("MS:1000515", zl, &it_t)
         );
@@ -127,6 +133,7 @@ fn each_damage_keeps_the_file_the_spectrum_and_the_others() {
         Bad::Base64,
         Bad::Zlib,
         Bad::NanRt,
+        Bad::HugeLength,
     ] {
         let b = file(bad, false);
         let want = run(&b, 0);

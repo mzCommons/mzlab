@@ -3,7 +3,7 @@
 
 use super::peaks_mobility::one_per_mz;
 use super::{Array, ArrayKind, Extra, Item, Mobility, Spec, Spectrum};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::mzmlarray::{decode_array, Inflate, Want};
 use crate::numarray::Num;
 
@@ -68,6 +68,20 @@ pub(crate) fn decode_peaks<'a>(
     Ok(p)
 }
 
+/// True when the encoded payload cannot physically produce `len` values (even at 4 bytes each and DEFLATE's 1032:1 max ratio).
+fn impossible_length(a: &Arr<'_>, len: usize) -> bool {
+    if len == 0 {
+        return false;
+    }
+    let raw_upper = (a.text.len() as u64).div_ceil(4).saturating_mul(3);
+    let max_bytes = if a.zlib {
+        raw_upper.saturating_mul(1032)
+    } else {
+        raw_upper
+    };
+    (len as u64).saturating_mul(4) > max_bytes
+}
+
 // not generic: one copy in the binary for every caller
 fn decode_all<'a>(
     arrays: &mut dyn Iterator<Item = Arr<'a>>,
@@ -76,6 +90,13 @@ fn decode_all<'a>(
 ) -> Result<Peaks> {
     let mut p = Peaks::default();
     for a in arrays {
+        if matches!(
+            a.kind,
+            ArrayKind::Mobility | ArrayKind::Mz | ArrayKind::Intensity
+        ) && impossible_length(&a, len)
+        {
+            return Err(Error::new("err.file.mzmlLengths"));
+        }
         match a.kind {
             ArrayKind::Mobility => {
                 p.mob = Some(decode_array(a.num, a.zlib, a.text, len, inf, Want::F64)?.0)
