@@ -80,7 +80,7 @@ async function saveProteins(what, from, which) {
 }
 const PROT = (() => {
   const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
-  const { asked, engine, runs, query, failure } = PSEA_ASK;
+  const { engine, runs, query, failure } = PSEA_ASK, asked = PSEA_ASK.asked.peptides;
   asked.protq ||= "1"; asked.common ||= "1";
   /** @type {File | null} */ let fasta = null;
   /** @type {{ text: string, doc: ProtDoc } | null} */ let last = null;

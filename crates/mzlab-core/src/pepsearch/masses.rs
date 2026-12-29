@@ -14,6 +14,9 @@ pub(super) struct Ends {
     pub mass: f64,
     /// No ion when proline follows the bond.
     pub not_before_proline: bool,
+    /// The ion keeps the glycan of its asparagine (c, z): the bonds of b and y break after the ones of the glycan.
+    #[cfg_attr(not(feature = "ms2annot"), allow(dead_code))]
+    pub keeps: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -73,6 +76,7 @@ impl Masses {
                 first,
                 mass: mz - proton - g,
                 not_before_proline: ion(b"GP", *series)?.is_none(),
+                keeps: !matches!(series, Series::A | Series::B | Series::X | Series::Y),
             });
         }
         Ok(Masses {
