@@ -56,6 +56,20 @@
     ],
     "seen": 1798506841
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-reds-29-dec",
+    "created": 1798507592,
+    "expires": 1798511192,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/spettro.js",
+      "tests_e2e/e2e_flow_compound.py",
+      "tests_e2e/e2e_glycan.py",
+      "tools/verifica.py"
+    ],
+    "seen": 1798507592
+  },
   "TP-POLYMER-PARENT": {
     "branch": "claude/tp-polymer-parent-9298",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
