@@ -39,7 +39,18 @@ fn what_cannot_be_searched_has_its_code() {
         (&[file, "--fasta", fasta, "--set", "colour=red"], 2),
         (&[file, "--fasta", fasta, "--set", "q=2"], 2),
         (&[file, "--fasta", fasta, "--threads", "0"], 2),
-        (&[file, "--fasta", fasta, "--set", "length=100-100", "--set", "missed=0"], 1),
+        (
+            &[
+                file,
+                "--fasta",
+                fasta,
+                "--set",
+                "length=100-100",
+                "--set",
+                "missed=0",
+            ],
+            1,
+        ),
         (&[file, "--fasta", "/nonexistent/p.fasta"], 4),
         (&["/nonexistent/r.mzML", "--fasta", fasta], 4),
     ] {
