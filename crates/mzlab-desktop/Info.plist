@@ -13,5 +13,232 @@
   <string>mzLab opens the data files that you keep on this disk. They are not copied to other computers.</string>
   <key>NSNetworkVolumesUsageDescription</key>
   <string>mzLab opens the data files that you keep on this network folder. They are not sent anywhere else.</string>
+  <!-- the types of the data files: without a declaration macOS gives a file a made-up type (`dyn.…`), and then no program can be set as its default.
+       `.raw` is missing on purpose: macOS already declares it. tests/assoc.rs compares the list with src/assoc.rs -->
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mzml</string>
+      <key>UTTypeDescription</key><string>mzML mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzml</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mzxml</string>
+      <key>UTTypeDescription</key><string>mzXML mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzxml</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mzmlb</string>
+      <key>UTTypeDescription</key><string>mzMLb mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzmlb</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.imzml</string>
+      <key>UTTypeDescription</key><string>imzML mass spectrometry image</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>imzml</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mzdata</string>
+      <key>UTTypeDescription</key><string>mzData mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzdata</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mz5</string>
+      <key>UTTypeDescription</key><string>mz5 mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mz5</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mzpeak</string>
+      <key>UTTypeDescription</key><string>mzPeak mass spectrometry data (draft 0.9)</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzpeak</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mzdb</string>
+      <key>UTTypeDescription</key><string>mzDB mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzdb</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.gaml</string>
+      <key>UTTypeDescription</key><string>GAML analytical data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gaml</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.animl</string>
+      <key>UTTypeDescription</key><string>AnIML analytical data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>animl</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.wiff</string>
+      <key>UTTypeDescription</key><string>SCIEX WIFF mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>wiff</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.scan</string>
+      <key>UTTypeDescription</key><string>SCIEX WIFF scan companion (opens its .wiff)</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>scan</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.t2d</string>
+      <key>UTTypeDescription</key><string>SCIEX TOF/TOF spectrum</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>t2d</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.lcd</string>
+      <key>UTTypeDescription</key><string>Shimadzu LCD data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>lcd</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.qgd</string>
+      <key>UTTypeDescription</key><string>Shimadzu QGD data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>qgd</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.gcd</string>
+      <key>UTTypeDescription</key><string>Shimadzu GCD data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gcd</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.xms</string>
+      <key>UTTypeDescription</key><string>Varian / Bruker triple quadrupole mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>xms</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.sms</string>
+      <key>UTTypeDescription</key><string>Varian ion trap mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sms</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.u2</string>
+      <key>UTTypeDescription</key><string>Bruker HyStar diode array spectra</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>u2</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.uep</string>
+      <key>UTTypeDescription</key><string>Waters UNIFI mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>uep</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.uimf</string>
+      <key>UTTypeDescription</key><string>UIMF ion mobility mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>uimf</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mbi</string>
+      <key>UTTypeDescription</key><string>MOBILion ion mobility mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mbi</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.jpf</string>
+      <key>UTTypeDescription</key><string>JEOL MassCenter spectrum</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>jpf</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.ffc</string>
+      <key>UTTypeDescription</key><string>JEOL AccuTOF run of a FastFlight digitizer</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>ffc</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.peg</string>
+      <key>UTTypeDescription</key><string>LECO GC time-of-flight mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>peg</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.smp</string>
+      <key>UTTypeDescription</key><string>LECO GC time-of-flight mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>smp</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mea</string>
+      <key>UTTypeDescription</key><string>G.A.S. ion mobility data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mea</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.itm</string>
+      <key>UTTypeDescription</key><string>IONTOF SIMS raw data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>itm</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.ita</string>
+      <key>UTTypeDescription</key><string>IONTOF SIMS analysis</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>ita</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.itmx</string>
+      <key>UTTypeDescription</key><string>IONTOF SIMS data set</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>itmx</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.itax</string>
+      <key>UTTypeDescription</key><string>IONTOF SIMS data views</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>itax</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.epos</string>
+      <key>UTTypeDescription</key><string>Atom probe ions</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>epos</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.rhit</string>
+      <key>UTTypeDescription</key><string>Atom probe hits</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>rhit</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.mcd</string>
+      <key>UTTypeDescription</key><string>Hyperion imaging mass cytometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mcd</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.qmp</string>
+      <key>UTTypeDescription</key><string>Pfeiffer Quadera gas analysis traces</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>qmp</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.sac</string>
+      <key>UTTypeDescription</key><string>Quadstar gas analysis scans</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sac</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.datx</string>
+      <key>UTTypeDescription</key><string>Advion expression CMS run</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>datx</string></array></dict>
+    </dict>
+  </array>
 </dict>
 </plist>
