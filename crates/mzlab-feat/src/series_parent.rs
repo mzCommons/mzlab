@@ -19,6 +19,8 @@ pub struct Parent {
     pub rt: Option<f64>,
     /// The SMILES of the parent (`smiles`, or `neutral` when it is not a formula), for the fragmentation tree.
     pub smiles: Option<String>,
+    /// The set of reactions of the rule file the products were made with, empty for the default one.
+    pub profile: String,
 }
 
 pub fn parent(parent_json: &str) -> Result<Parent, String> {
@@ -62,6 +64,7 @@ pub fn parent(parent_json: &str) -> Result<Parent, String> {
             .and_then(Value::f64)
             .filter(|r| r.is_finite() && *r >= 0.0),
         smiles,
+        profile: text("profile").unwrap_or_default().to_string(),
     })
 }
 
