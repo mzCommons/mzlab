@@ -138,3 +138,29 @@ fn a_decoy_never_joins_a_target() {
     assert_ne!(found.groups[0].decoy, found.groups[1].decoy);
     assert_eq!(infer(&[]), Inference::default());
 }
+
+#[test]
+fn groups_with_one_peptide_of_their_own_have_an_error_rate_of_their_own() {
+    let mut list = targets(&[
+        (&[1], 50.0),
+        (&[1], 30.0),
+        (&[2], 45.0),
+        (&[2], 25.0),
+        (&[3], 40.0),
+        (&[4], 20.0),
+    ]);
+    list.push(Evidence {
+        proteins: vec![5],
+        score: 35.0,
+        decoy: true,
+    });
+    let found = infer(&list);
+    let q = |protein: u32| {
+        let mut all = found.groups.iter();
+        all.find(|g| g.members == [protein]).unwrap().q
+    };
+    // two peptides each: (0 decoys + 1) / 2, whatever one-peptide decoys score
+    assert_eq!((q(1), q(2)), (Some(0.5), Some(0.5)));
+    // one each: (0 + 1) / 1 above the decoy, (1 + 1) / 2 below it
+    assert_eq!((q(3), q(4)), (Some(1.0), Some(1.0)));
+}
