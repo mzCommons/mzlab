@@ -1,6 +1,6 @@
 """MS2 row: above the Full Scan of a DDA trio, one button per precursor of the scan in m/z order, tied to the dots on the peaks.
 A button and its dot open the same MS2 without zooming the Full Scan; the pointer on a dot lights its button; the count opens the list."""
-# covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/app-data-toolbar.css
+# covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/app-spectrum.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
