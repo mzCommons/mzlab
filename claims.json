@@ -95,5 +95,17 @@
       "docs/schemi/flowdry-1.json"
     ],
     "seen": 1798572158
+  },
+  "FLOW-ZERO-DIGEST-B": {
+    "branch": "codex/flow-table-digests-9064",
+    "created": 1798572749,
+    "expires": 1798587149,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-ops/src/run/table/sample_keys.rs",
+      "crates/mzlab-ops/src/run/table/sample_keys_tests.rs"
+    ],
+    "seen": 1798572749
   }
 }
