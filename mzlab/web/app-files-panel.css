@@ -70,7 +70,10 @@
 /* The menu title opts the shared renderer into the file menu surface. Its rows are what follows the title, not `#ctx:has() row`:
    that form makes a text write in any panel restyle the whole panel (e2e_hover_restyle). */
 :is(#ctx:has(>.menu-title),#ctx .menu-title~* .ctxsub,#fpop){
-  box-sizing:border-box;width:302px;min-width:0;max-width:calc(100vw - 16px);
+  width:302px;min-width:0;max-width:calc(100vw - 16px)
+}
+:is(#ctx:has(>.menu-title),#ctx .menu-title~* .ctxsub,#fpop,#stmenu){
+  box-sizing:border-box;
   padding:7px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
   font-size:calc(15px*var(--tz,1));line-height:1.35;box-shadow:0 22px 50px -14px #20152636,0 3px 9px #19132414
 }
@@ -80,8 +83,8 @@
 #ctx .menu-title :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ctx .menu-title small,#fpop .fgh{font-size:.87em;color:var(--muted)}
 #ctx .menu-title~hr{margin:6px 0}
-:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]){display:flex;align-items:center;gap:12px;padding:4px 11px}
-:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]),#fpop label{
+:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]),#stmenu button{display:flex;align-items:center;gap:12px;padding:4px 11px}
+:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]),#fpop label,#stmenu button{
   box-sizing:border-box;min-height:var(--menu-row,39px);
   border-radius:9px;white-space:normal;overflow-wrap:anywhere
 }
@@ -92,8 +95,8 @@
 #ctx .menu-title~* .ck,#ctx .menu-title~[data-key]::after,#ctx .menu-title~* [data-key]::after,#ctx .menu-trace{margin-inline-start:auto}
 #ctx .menu-trace{border-radius:50%;width:12px;height:12px}
 #ctx .menu-trace,#fpop i:empty{flex:none;box-shadow:0 0 0 1px var(--line)}
-:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]):is(:hover,:focus-visible,[aria-expanded=true]):not(.dim),#fpop label:is(:hover,:focus-within){background:var(--soft)}
-:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]):focus-visible,#fpop label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]):is(:hover,:focus-visible,[aria-expanded=true]):not(.dim),#fpop label:is(:hover,:focus-within),#stmenu button:is(:hover,:focus-visible):not(.dim){background:var(--soft)}
+:is(#ctx .menu-title~[role^=menuitem],#ctx .menu-title~* [role^=menuitem]):focus-visible,#fpop label:has(:focus-visible),#stmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 :is(#ctx .menu-title~.dim,#ctx .menu-title~* .dim){font-style:italic}
 #ctx .menu-title~div:has(.remove){color:var(--bad)}
 #fpop .fpb{padding:4px 30px 9px 11px;border-bottom:1px solid var(--line)}
@@ -104,5 +107,5 @@
 #fpop label:has(:checked){font-weight:600}
 #fpop .fn{min-width:0}
 @media(pointer:coarse){
-  #ctx:has(>.menu-title),#fpop,#ctx .menu-title~* .ctxsub [role^=menuitem]{--menu-row:44px;min-height:44px}
+  #ctx:has(>.menu-title),#fpop,#stmenu,#ctx .menu-title~* .ctxsub [role^=menuitem]{--menu-row:44px;min-height:44px}
 }

@@ -71,17 +71,15 @@ header .hq:focus-visible{outline-offset:1px}header .hq[data-help=header]{border-
 #pal-e{color:var(--muted);padding:8px 12px;font-size:.9em}#pal-e:empty{display:none}
 .pal-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (pointer:coarse){#pal-l li{min-height:44px}.pal-f input,.pal-f select{min-height:44px}}
-#stmenu{position:fixed;z-index:7100;min-width:190px;max-width:min(340px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column;gap:1px}
-#stmenu button{display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:var(--r-ctl);color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1));white-space:normal;min-height:30px}
-#stmenu button:hover,#stmenu button:focus-visible{background:var(--sel)}
-#stmenu button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#stmenu{position:fixed;z-index:7100;min-width:min(190px,calc(100vw - 16px));max-width:min(340px,calc(100vw - 16px));display:flex;flex-direction:column}
+#stmenu button{text-align:left;border:0;background:transparent;color:var(--ink);cursor:pointer;font:inherit;flex:none}
 #stmenu button .mi{display:inline-flex;color:var(--accent);flex:none;width:16px}
 #stmenu button[aria-checked=true]{font-weight:700}
 #stmenu button.dim{color:var(--muted);cursor:default}#stmenu button.dim .mi{color:inherit}#stmenu button.dim:hover{background:none}
 #stmenu button[aria-checked=true]::after{content:"";margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 #stmenu .mh{font-size:calc(11px*var(--tz,1));font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 10px 2px}
 #stmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
-@media (pointer:coarse){#stbar{height:40px;min-height:40px}#stbar .tb{min-height:40px;min-width:40px}#stmenu button{min-height:40px}}
+@media (pointer:coarse){#stbar{height:40px;min-height:40px}#stbar .tb{min-height:40px;min-width:40px}}
 #sb-header{display:flex;align-items:center;padding:calc(var(--sp-2) - 1px) 8px;border-bottom:1px solid var(--line);flex:none;margin:0}   /* 31 px with the line: it ends where the 32 px file bar beside it ends (the pane border takes the first pixel) */
 #sb-title{font-size:calc(12px*var(--tz,1));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-dock-btn{background:transparent;border:0;padding:2px 4px;min-width:24px;min-height:24px;cursor:pointer;color:var(--muted);border-radius:var(--r-ctl);display:inline-flex;align-items:center;justify-content:center}
