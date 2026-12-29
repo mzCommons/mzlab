@@ -1,7 +1,5 @@
 //! The labelled forms of the peptides of a database (SILAC): each is one more entry beside the plain one.
 
-use std::collections::HashMap;
-
 use super::{Database, Entry};
 use crate::error::Result;
 use crate::pepsearch::ModRule;
@@ -31,17 +29,16 @@ impl Database {
             return;
         }
         let first = |e: &Entry| e.places.0;
-        let mut plain: HashMap<u32, u32> = HashMap::with_capacity(self.entries.len());
-        for (k, e) in self
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.label == 0)
-        {
-            plain.insert(first(e), k as u32);
+        // `places` starts are dense, so a list does the work of a hash map
+        let most = self.entries.iter().map(first).max().unwrap_or(0) as usize;
+        let mut plain = vec![0; most + 1];
+        for (k, e) in self.entries.iter().enumerate() {
+            if e.label == 0 {
+                plain[first(e) as usize] = k as u32;
+            }
         }
         self.plain = (self.entries.iter())
-            .map(|e| plain.get(&first(e)).copied().unwrap_or(0))
+            .map(|e| plain[first(e) as usize])
             .collect();
     }
 
