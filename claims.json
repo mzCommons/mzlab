@@ -62,20 +62,6 @@
     ],
     "seen": 1798537165
   },
-  "LIB-MIX-9422": {
-    "branch": "codex/mixed-index-9422",
-    "checkout": "13eee371d78d4121951a5ec3ab5c68fb",
-    "created": 1798537010,
-    "expires": 1798551410,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-lib/src/import.rs",
-      "crates/mzlab-lib/src/lib.rs",
-      "crates/mzlab-lib/tests/import.rs"
-    ],
-    "seen": 1798537010
-  },
   "SLD-QUIET": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
