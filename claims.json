@@ -111,6 +111,7 @@
   },
   "LIB-ASSET-NAMES": {
     "branch": "claude/project-thread-64dks2",
+    "checkout": "4e818d2bbe914c689c073794cb62d4a9",
     "created": 1798504196,
     "expires": 1798518596,
     "lease": 14400,
