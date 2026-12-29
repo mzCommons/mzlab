@@ -95,6 +95,28 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 6 (output write o
 
 See also: `features.group`, [`ion mz`](#ion-mz).
 
+## `ion simulate`
+
+Synthetic isotope spectrum.
+
+```
+mzlab-cli ion simulate FILE.json|- [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output |
+
+Output: JSON, schema `isotope-simulation/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`ion pattern`](#ion-pattern), [`ion fit`](#ion-fit).
+
 ## `ion fit`
 
 Pattern vs spectrum.

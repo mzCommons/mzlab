@@ -8,6 +8,9 @@ use crate::Outcome;
 #[path = "ion_fit_cmd.rs"]
 pub(crate) mod fit;
 
+#[path = "ion_simulate_cmd.rs"]
+pub(crate) mod simulate;
+
 pub const HELP: &str = "mzlab-cli ion pattern: the unit-resolution isotope pattern of a formula with an adduct, as JSON.
 
 usage: mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
