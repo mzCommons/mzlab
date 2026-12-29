@@ -55,5 +55,24 @@
       "crates/mzlab-core/tests/assignment_check.rs"
     ],
     "seen": 1798512660
+  },
+  "XLSX-DEFLATE": {
+    "branch": "claude/xlsx-deflate",
+    "created": 1798513205,
+    "expires": 1798542005,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/30_untarget_fair.js",
+      "TP_Mine/js/38_feature_export.js",
+      "TP_Mine/js/53_attributio_export.js",
+      "docs/agenti/export-data.md",
+      "docs/agenti/startup.md",
+      "mzlab/web/xlsx.js",
+      "tests/test_untarget_export.py",
+      "tests/test_xlsx.py",
+      "tests_e2e/e2e_untarget.py"
+    ],
+    "seen": 1798513205
   }
 }
