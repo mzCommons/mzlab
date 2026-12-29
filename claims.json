@@ -71,6 +71,7 @@
   },
   "FLOW-WAIT-MAP": {
     "branch": "claude/project-thread-c9v3td",
+    "checkout": "426f2b41613041068870b479ee278eff",
     "created": 1798554553,
     "expires": 1798568953,
     "lease": 14400,
