@@ -152,6 +152,20 @@
     ],
     "seen": 1798551714
   },
+  "STARTUP-WEIGHT-3": {
+    "branch": "claude/project-thread-wkd13r",
+    "created": 1798552972,
+    "expires": 1798563772,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/fast-viewer.md",
+      "mzlab/web/carica.js",
+      "mzlab/web/xic-spettro.js",
+      "tools/site_packs.py"
+    ],
+    "seen": 1798552972
+  },
   "TP-POLYMER-PARENT": {
     "branch": "claude/project-thread-qtj540",
     "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
