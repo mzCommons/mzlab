@@ -49,5 +49,19 @@
       "docs/agenti/cli-agenti.md"
     ],
     "seen": 1798571333
+  },
+  "TOUR-SPECTRA-TEXT": {
+    "branch": "claude/project-thread-x0blbp",
+    "created": 1798571370,
+    "expires": 1798585770,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/tour.js",
+      "mzlab/web/tour-story.js",
+      "tests_e2e/e2e_tour.py",
+      "tests_e2e/e2e_tour_story.py"
+    ],
+    "seen": 1798571370
   }
 }
