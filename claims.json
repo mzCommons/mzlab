@@ -124,20 +124,6 @@
     ],
     "seen": 1798583038
   },
-  "NIGHT-STABLE": {
-    "branch": "release/1.4",
-    "checkout": "4f6f2e371e31444fa9d3176a24157d48",
-    "created": 1798584924,
-    "expires": 1798588524,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "flow/lazy/flow-button-roles.js",
-      "tests_e2e/e2e_flow_disk_names.py"
-    ],
-    "seen": 1798584924
-  },
   "UI-LIBRARIES-DIRECT": {
     "branch": "claude/project-thread-mixggu",
     "checkout": "22adaba0c4c84a0ebd4d8f88e57407b7",
