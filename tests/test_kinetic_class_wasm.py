@@ -108,10 +108,10 @@ process.stdout.write(w.flow_kinetic_class(params, name, tab, smp, falls));"""
 
 def test_the_falls_fitted_in_shares_give_the_same_bytes(work):
     quant = ROOT / "flow" / "lazy" / "flow-web-quant.js"
-    # the file with the compounds first, then two without: the rows fall, over the three times a fall needs
+    # the file with the compounds first, then two without: the rows fall, over the three times a fall needs (no T0: a row at 0 in every treated file is background)
     doc = json.loads((work / "samples.json").read_text(encoding="utf-8"))
-    for k, (kind, time) in enumerate([("sample", 10.0), ("sample", 5.0), ("t0", 0.0)]):
-        doc["samples"][k].update(kind=kind, series="A", time=time, time_min=time)
+    for k, time in enumerate([20.0, 10.0, 5.0]):
+        doc["samples"][k].update(kind="sample", series="A", time=time, time_min=time)
     (work / "falling.json").write_text(json.dumps(doc), encoding="utf-8")
     args = ["{}", "gap.mzfeat", str(work / "run" / "gap.mzfeat"), str(work / "falling.json")]
     whole = run("node", "-e", NODE, str(work / "pkg"), *args).stdout
