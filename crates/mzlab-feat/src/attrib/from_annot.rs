@@ -47,12 +47,24 @@ pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident
         for r in doc.get("rows").map_or(&[][..], Value::arr) {
             if let Some(id) = id_of(&text(r, "id")) {
                 let rivals = rivals_of(r);
-                let alternatives = rivals.iter().map(|v| v.name.clone()).collect();
+                let original = text(r, "name");
+                let label = text(r, "common_label");
+                let name = if label.is_empty() {
+                    original.clone()
+                } else {
+                    label
+                };
+                let mut alternatives: Vec<_> = rivals.iter().map(|v| v.name.clone()).collect();
+                if original != name && !original.is_empty() {
+                    alternatives.retain(|v| v != &original && v != &name);
+                    alternatives.insert(0, original);
+                }
+
                 out.push((
                     id,
                     Ident {
                         level: text(r, "level"),
-                        name: text(r, "name"),
+                        name,
                         alternatives,
                         rivals,
                         ..Ident::default()
@@ -107,6 +119,14 @@ mod tests {
         assert_eq!(v[0].1.rivals[0].failed, vec!["mass".to_string()]);
         assert_eq!((v[1].0, v[1].1.name.as_str()), (3, ""));
         assert_eq!(v[1].1.alternatives, vec!["Delta".to_string()]);
+    }
+
+    #[test]
+    fn summary_retains_the_original_hit_without_a_separate_hits_file() {
+        let annot = r#"{"rows":[{"id":"1","name":"PC 16:0/18:1","common_label":"PC 16:0_18:1","rivals":[{"name":"PC 18:1/16:0"}]}]}"#;
+        let v = identities_from(annot, "").unwrap();
+        assert_eq!(v[0].1.name, "PC 16:0_18:1");
+        assert_eq!(v[0].1.alternatives, ["PC 16:0/18:1", "PC 18:1/16:0"]);
     }
 
     #[test]
