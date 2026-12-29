@@ -25,6 +25,36 @@
     ],
     "seen": 1798541421
   },
+  "FLOW-SETUP-COMPACT": {
+    "branch": "claude/flow-setup-9445",
+    "created": 1798541514,
+    "expires": 1798563114,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-files.js",
+      "flow/lazy/flow-button-picks.js",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-signals.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button-wait.js",
+      "mzlab/web/lang/contesto/flow-setup.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-setup.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_conditions.py",
+      "tests_e2e/e2e_flow_files_choice.py",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_roles.py",
+      "tests_e2e/e2e_flow_sample_entry.py",
+      "tests_e2e/e2e_flow_setup.py",
+      "tests_e2e/lib_flow_files.py"
+    ],
+    "seen": 1798541514
+  },
   "RAW-READ-AHEAD": {
     "branch": "claude/raw-read-ahead",
     "checkout": "5f521297034d44a38ebc4afbca05c075",
