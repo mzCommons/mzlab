@@ -44,6 +44,18 @@
     ],
     "seen": 1798567524
   },
+  "MANUAL-FLOW-9410": {
+    "branch": "codex/manual-flow-9410",
+    "created": 1798569405,
+    "expires": 1798583805,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "docs/manual/guides/flow-reports.md",
+      "tools/manual_shots.py"
+    ],
+    "seen": 1798569405
+  },
   "phase-confirm-9067": {
     "branch": "codex/phase-confirm-9067",
     "checkout": "323d5add176f48d6bfb11a12dbcd28e8",
