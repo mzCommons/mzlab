@@ -78,32 +78,16 @@ const PSEA_VIEW = (() => {
   }
   return { fields, result, table };
 })();
-const PSEA = (() => {
-  const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
+/** what the window asks of the page and of the engine: the open runs, the settings, a scan on screen, a table */
+const PSEA_ASK = (() => {
   /** what was chosen, kept while the page is open */
   const asked = /** @type {Record<string, string>} */ ({ enzyme: "trypsin", fixed: "Carbamidomethyl@C", variable: "Oxidation@M; Acetyl@protein:N-term", missed: "2", maxvar: "2", prec: "", frag: "", charges: "2-4", length: "7-50", series: "b,y", q: "1" });
-  /** @type {File | null} */ let fasta = null;
-  /** @type {{ text: string, doc: PseaDoc, name: string } | null} */ let last = null;
-  /** the search that runs, with what it told last @type {{ step: PseaStep | null } | null} */ let now = null;
-  let run = "", said = "", wrong = "", find = "";
-  let which = /** @type {"peptides" | "spectra"} */ ("peptides");
-  /** the window on screen: a search goes on when it is closed @type {HTMLElement | null} */ let root = null;
-  const at = (/** @type {string} */ id) => /** @type {any} */ (root && root.querySelector("#psea-" + id));
-  // the reference window may show something else by now
-  const live = () => !!at("go");
   const base = (/** @type {any} */ f) => String(f.file || "").split("#")[0];
   const engine = () => /** @type {any} */ (window).MZLAB_RUST;
-
   function runs() {
     /** @type {Map<string, { name: string, label: string }>} */ const all = new Map();
     for (const f of typeof E === "undefined" ? [] : E.files) if (f && !f.gone && !f._pre && base(f) && !all.has(base(f))) all.set(base(f), { name: base(f), label: base(f) });
     return [...all.values()];
-  }
-  /** the file on screen is the one to search first */
-  function first() {
-    const all = runs(), shown = typeof E === "undefined" ? null : E.files[E.cur];
-    if (!all.some(r => r.name === run)) run = shown && !shown.gone ? base(shown) : all[0]?.name || "";
-    return all;
   }
   /** an empty field is the choice of the engine */
   function query() {
@@ -113,7 +97,47 @@ const PSEA = (() => {
     for (const k of ["fixed", "variable"]) if (!asked[k].trim()) q.set(k, "none");
     return q.toString();
   }
-
+  /** @param {{ error?: string }} r */
+  function failure(r) {
+    let j = null;
+    try { j = JSON.parse(r.error || ""); } catch (_) { /* a text of the browser */ }
+    return I18N.err(j || { error_key: "error.memoryBudget", params: {} }).message;
+  }
+  /** an MS2 scan with its Full Scan beside it in a data-dependent file, else in a panel of its own @param {number} n @param {{ doc: PseaDoc, name: string }} last */
+  async function open(n, last) {
+    const G = /** @type {any} */ (window), mine = E.files.filter((/** @type {any} */ f) => f && !f.gone && base(f) === last.name), m = last.doc.matches.find(x => x.scan === n);
+    /** @type {HTMLDialogElement} */ (document.querySelector("#refdlg")).close();
+    const trio = mine.find((/** @type {any} */ f) => G.DDA && G.DDA.trio(f)), f = mine.find((/** @type {any} */ x) => x.kind === ESP.ms2 && x.polarity !== "negative");
+    if (trio || !f || !m) { if (mine.length) { await loadScript("ricerca.js"); await G.RICERCA.goScan({ n, k: E.files.indexOf(trio || mine[0]) }); } return; }
+    const d = 0.001;
+    reveal(openWithUndo(addPanel("spec", { k: f.k, level: 2, prec: m.mz, r0: m.rt - d, r1: m.rt + d, title: ptProduct(m.mz), tab: f.kind })));
+  }
+  /** @param {{ text: string, name: string }} last @param {"peptides" | "spectra"} which */
+  async function saveCsv(last, which) {
+    const r = await engine().rpc({ op: "lr_pepsearch_csv", body: last.text, table: which });
+    if (r.info !== undefined) saveBlob(new Blob([r.info], { type: "text/csv" }), `${last.name}-${which}.csv`);
+    else if (window.toast) window.toast(failure(r));
+  }
+  return { asked, base, engine, runs, query, failure, open, saveCsv };
+})();
+const PSEA = (() => {
+  const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
+  const { asked, base, engine, runs, query, failure } = PSEA_ASK;
+  /** @type {File | null} */ let fasta = null;
+  /** @type {{ text: string, doc: PseaDoc, name: string } | null} */ let last = null;
+  /** the search that runs, with what it told last @type {{ step: PseaStep | null } | null} */ let now = null;
+  let run = "", said = "", wrong = "", find = "";
+  let which = /** @type {"peptides" | "spectra"} */ ("peptides");
+  /** the window on screen: a search goes on when it is closed @type {HTMLElement | null} */ let root = null;
+  const at = (/** @type {string} */ id) => /** @type {any} */ (root && root.querySelector("#psea-" + id));
+  // the reference window may show something else by now
+  const live = () => !!at("go");
+  /** the file on screen is the one to search first */
+  function first() {
+    const all = runs(), shown = typeof E === "undefined" ? null : E.files[E.cur];
+    if (!all.some(r => r.name === run)) run = shown && !shown.gone ? base(shown) : all[0]?.name || "";
+    return all;
+  }
   /** what changes while a search runs */
   function state() {
     if (!live()) return;
@@ -127,24 +151,9 @@ const PSEA = (() => {
     if (at("msg").textContent !== wrong) at("msg").textContent = wrong;
   }
 
-  /** an MS2 scan with its Full Scan beside it in a data-dependent file, else in a panel of its own @param {number} n */
-  async function open(n) {
-    const G = /** @type {any} */ (window), mine = E.files.filter((/** @type {any} */ f) => f && !f.gone && base(f) === last?.name), m = last?.doc.matches.find(x => x.scan === n);
-    /** @type {HTMLDialogElement} */ (document.querySelector("#refdlg")).close();
-    const trio = mine.find((/** @type {any} */ f) => G.DDA && G.DDA.trio(f)), f = mine.find((/** @type {any} */ x) => x.kind === "ms2" && x.polarity !== "negative");
-    if (trio || !f || !m) { if (mine.length) { await loadScript("ricerca.js"); await G.RICERCA.goScan({ n, k: E.files.indexOf(trio || mine[0]) }); } return; }
-    const d = 0.001;
-    reveal(openWithUndo(addPanel("spec", { k: f.k, level: 2, prec: m.mz, r0: m.rt - d, r1: m.rt + d, title: ptProduct(m.mz), tab: f.kind })));
-  }
-  async function saveCsv() {
-    if (!last) return;
-    const r = await engine().rpc({ op: "lr_pepsearch_csv", body: last.text, table: which });
-    if (r.info !== undefined) saveBlob(new Blob([r.info], { type: "text/csv" }), `${last.name}-${which}.csv`);
-    else if (window.toast) window.toast(failure(r));
-  }
   function rows() {
     at("rows").innerHTML = last ? PSEA_VIEW.table(last.doc, which, find) : "";
-    for (const b of root ? root.querySelectorAll("[data-scan]") : []) /** @type {HTMLElement} */ (b).onclick = () => open(+(/** @type {HTMLElement} */ (b).dataset.scan || 0));
+    for (const b of root ? root.querySelectorAll("[data-scan]") : []) /** @type {HTMLElement} */ (b).onclick = () => { if (last) PSEA_ASK.open(+(/** @type {HTMLElement} */ (b).dataset.scan || 0), last); };
   }
   function draw() {
     if (!live()) return;
@@ -154,17 +163,11 @@ const PSEA = (() => {
     for (const b of out.querySelectorAll("[data-t]")) b.onclick = () => { which = b.dataset.t; draw(); out.querySelector(`[data-t="${which}"]`).focus(); };
     /** @type {ReturnType<typeof setTimeout> | undefined} */ let wait;
     at("find").oninput = () => { find = at("find").value; clearTimeout(wait); wait = setTimeout(rows, 150); };
-    at("csv").onclick = saveCsv;
+    at("csv").onclick = () => { if (last) PSEA_ASK.saveCsv(last, which); };
     at("json").onclick = () => { if (last) saveBlob(new Blob([last.text], { type: "application/json" }), `${last.name}-peptides.json`); };
     rows();
   }
 
-  /** @param {{ error?: string }} r */
-  function failure(r) {
-    let j = null;
-    try { j = JSON.parse(r.error || ""); } catch (_) { /* a text of the browser */ }
-    return I18N.err(j || { error_key: "error.memoryBudget", params: {} }).message;
-  }
   async function go() {
     if (now || !fasta || !run) return;
     const mine = now = { step: /** @type {PseaStep | null} */ (null) }, name = run;

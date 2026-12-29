@@ -58,7 +58,7 @@ def fits(pg, w, h, th):
 def shows_the_scan(pg):
     pg.set_viewport_size({"width": 1440, "height": 900}); before = pg.evaluate("E.panels.length")
     n = pg.locator("#psea-table [data-scan]").nth(40).inner_text(); pg.locator("#psea-table [data-scan]").nth(40).click()
-    wait_for_js(pg, "!document.querySelector('#refdlg').open"); pg.wait_for_timeout(1500)
+    wait_for_js(pg, "!document.querySelector('#refdlg').open"); wait_for_js(pg, f"E.panels.length > {before}")
     s = pg.evaluate("(()=>{const p=E.panels.at(-1);return [E.panels.length,p.type,p.level,p.prec]})()"); assert s[:3] == [before + 1, "spec", 2], (s, before, n)
     if os.environ.get("SHOTS"): pg.screenshot(path=f"{os.environ['SHOTS']}/psea-scan.png")
 r = Run(port=8984, wd="/tmp/wd_peptide_search")

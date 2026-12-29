@@ -14,3 +14,5 @@ mzlab-msngrafo-wasm/lib.rs::msn_graph_export
 mzlab-lib-wasm/lib.rs::spectrum_export
 # the options of the export dialog (spectrum-export-options/1): formats, adducts and one instrument type, under 1 KB
 mzlab-lib-wasm/lib.rs::spectrum_export_options
+# the CSV of a table of peptides or spectra, made from the answer the page already holds: one row per match, a few MB at most, saved at once
+mzlab-pepsearch-wasm/lib.rs::peptide_csv
