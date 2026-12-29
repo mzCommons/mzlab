@@ -88,6 +88,9 @@ try:
         expect(identify).to_be_focused()
         review.locator("#flow-step-identify").click()
         expect(molecule).to_be_visible()      # the one box of the molecule is in the panel that is open
+        # The rule for the tolerance of Align must not squeeze the rows of Identify
+        row = review.locator(".flow-rows:not(.flow-one-row) > div").last
+        assert row.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').pop() !== '35.2px'"), "narrow units"
 
         # Arrows move along the cards, and the choice of a card is a control of its own
         review.locator("#flow-step-identify").press("ArrowRight")

@@ -37,7 +37,17 @@
 #flow-review .flow-setup>.flow-two:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 1rem;align-content:start}
 .flow-setup .flow-two>*{grid-column:1;min-width:0}
 .flow-setup .flow-two>:nth-child(2){grid-column:2;grid-row:1/span 9;border-inline-start:1px solid var(--line);padding-inline-start:1rem}
-#flow-review .flow-setup .flow-goal{margin:0;padding:0}
+#flow-review .flow-setup .flow-goal{margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 1.25rem}
+#flow-review .flow-setup .flow-goal>legend{float:inline-start;margin-inline-end:auto}
+#flow-review .flow-setup .flow-goal>.flow-check{margin:0}
+.flow-setup .flow-goal>.flow-molecule{flex:1 1 100%}
+#flow-review .flow-setup .flow-parent-preview img{height:5.25rem}
+/* the three drawings of the Preview share one height, so five files fit a 900 px window */
+.flow-setup .flow-pv-map svg{max-width:27rem}
+/* the reactions on one line, what the water held on the next */
+#flow-review .flow-setup .flow-profile>.flow-water{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem}
+#flow-review .flow-setup .flow-water>legend{float:inline-start;font-size:.875rem}
+#flow-review .flow-setup .flow-water>.flow-check{margin:0}
 /* the molecule: its name and ion on one line, what the engine read beside the drawing, the reactions under them */
 #flow-review .flow-setup .flow-molecule:not([hidden]){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.4rem 1rem;align-items:start}
 .flow-setup .flow-molecule>div:not([hidden],.flow-tp-said){display:contents}
@@ -54,9 +64,9 @@
 #flow-review .flow-setup .fl-form{max-width:46rem}
 /* beside the chromatogram the fields end at the divider */
 #flow-review .flow-setup .flow-two .fl-form{max-width:none;grid-template-columns:minmax(0,1fr) auto}
-#flow-review .flow-setup .flow-two .flow-rows{max-width:none}
-#flow-review .flow-setup .flow-two .flow-rows>div{display:grid;grid-template-columns:minmax(0,1fr) 9rem 2.2rem;gap:.3rem}
-#flow-review .flow-setup .flow-two .flow-rows input{width:100%}
+#flow-review .flow-setup .flow-one-row{max-width:none}
+#flow-review .flow-setup .flow-one-row>div{display:grid;grid-template-columns:minmax(0,1fr) 9rem 2.2rem;gap:.3rem}
+#flow-review .flow-setup .flow-one-row input{width:100%}
 /* the chromatogram beside the settings of Find */
 .flow-setup .flow-figure svg{display:block;max-width:100%;font-family:inherit}
 .flow-setup .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}

@@ -61,7 +61,7 @@ try:
         time = lambda pg, n: pg.get_by_label(f"Time of {n}.mzML, in minutes")
         row = lambda pg, n: pg.evaluate("n => { const f = ST.files.find(x => x.name === n + '.mzML'); return [f.role, f.time ?? null]; }", n)
         def molecule(pg):
-            pg.get_by_label("Transformation products of one molecule").check()
+            pg.get_by_label("One molecule").check()
             box = pg.locator(".flow-molecule input").first; box.fill("timolol")
             pg.wait_for_function("document.querySelector('.flow-molecule input').getAttribute('aria-expanded') === 'true'")
             box.press("ArrowDown"); box.press("Enter")

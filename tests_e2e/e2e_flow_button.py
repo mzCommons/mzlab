@@ -113,7 +113,7 @@ export const createDesktopPool = () => ({table: async (kind, p) => {
 
 
 def study(modal):
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     modal.get_by_label("Molecule to study").fill("Testamol")
     modal.get_by_label("Molecule to study").press("Enter")
     expect(modal.locator(".flow-tp-said")).to_contain_text("Testamol")
@@ -181,7 +181,7 @@ def check_results(modal):
     assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
     # the arrows go through the rows as the table shows them
     detail.get_by_role("button", name="Next compound").click()
-    expect(detail.get_by_role("heading", level=2)).to_have_text("Signal 18")
+    expect(detail.get_by_role("heading", level=2)).to_have_text("m/z 118.1235, 1.23 min")
     detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="Nominal hit").click()
     expect(detail).to_contain_text("Unit-resolution match, no confidence level")
@@ -200,7 +200,7 @@ def check_molecule(pg, modal):
     field, said = modal.get_by_label("Molecule to study"), modal.locator(".flow-tp-said")
     card = tab(modal, "Identify")
     expect(field).to_be_hidden()
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     expect(field).to_be_focused()
     expect(said).to_contain_text("Without a molecule")
     expect(modal.locator(".flow-goal select")).to_be_hidden()
@@ -226,7 +226,7 @@ def check_molecule(pg, modal):
     assert pg.evaluate("window.drawn.at(-1)") == "C"
     modal.get_by_label("All signals", exact=True).check()
     expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     expect(preview).to_be_visible()
     modal.locator(".flow-goal select").select_option("[M+Na]+")
     expect(said).to_contain_text("[M+Na]+")
@@ -240,7 +240,7 @@ def check_molecule(pg, modal):
     expect(field).to_be_hidden()
     pg.wait_for_function("!('tp' in window.asked)")
     # An m/z has no formula: the page says so, and nothing is searched as a molecule.
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     field.fill("116,07")
     field.press("Tab")
     expect(said).to_contain_text("Products are predicted from a formula")
