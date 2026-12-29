@@ -127,6 +127,13 @@ def shot_side(pg) -> None:
     side(pg, "addloss", "calculator.png")
 
 
+def shot_formulas_menu(pg) -> None:
+    load(pg, HR[:1])
+    pg.locator("#stbar [data-cmd=form]:visible .tb-car").click()
+    menu = pg.locator('[role="menu"]:visible').filter(has_text="Peptide search")
+    menu.screenshot(path=str(OUT / "formulas-menu.png"))
+
+
 def shot_scan_menu(pg) -> None:
     load(pg, HR[:1])
     scan = pg.locator("#stbar .tb-split:visible").filter(has_text="Scan")
@@ -188,7 +195,7 @@ def shot_draw(pg) -> None:
     pg.screenshot(path=str(OUT / "draw.png"))
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "search": shot_search, "side": shot_side, "scans": shot_scans, "scan-menu": shot_scan_menu, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
+SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "search": shot_search, "side": shot_side, "scans": shot_scans, "scan-menu": shot_scan_menu, "formulas-menu": shot_formulas_menu, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
 
 
 def main(names: list[str]) -> int:
