@@ -78,21 +78,6 @@
     ],
     "seen": 1798506379
   },
-  "FLOW-POOL-SHARED": {
-    "branch": "claude/tp-link-speed",
-    "checkout": "8ae411928f374bd6b3cac79ce91988fc",
-    "created": 1798505884,
-    "expires": 1798527484,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/compat-safari.md",
-      "docs/agenti/flow-web.md",
-      "flow/lazy/flow-web-run.js",
-      "tests/test_feat_pool_budget.py"
-    ],
-    "seen": 1798505884
-  },
   "LIPID-RIVALS-8938": {
     "branch": "codex/flow-lipid-rivals-8938",
     "checkout": "f9d2d7c420774c6ca03f4eaa294b1643",
