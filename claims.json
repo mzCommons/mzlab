@@ -1,4 +1,17 @@
 {
+  "AG-CLI-INTERRUPT": {
+    "branch": "ag/cli-interrupt",
+    "created": 1798546774,
+    "expires": 1798561174,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/archive_gather.rs",
+      "crates/mzlab-cli/src/flow_export.rs",
+      "crates/mzlab-cli/src/flow_export_tests.rs"
+    ],
+    "seen": 1798546774
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "created": 1798546703,
