@@ -26,18 +26,5 @@
       "docs/agenti/cli-flow.md"
     ],
     "seen": 1798520569
-  },
-  "TABLE-ASSIGNMENT-CHECK": {
-    "branch": "codex/assignment-check-9300",
-    "checkout": "71de8859b6ac489a972102ba43e2a058",
-    "created": 1798520752,
-    "expires": 1798535152,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "docs/agenti/wasm-caps-log.md",
-      "tools/moduli/rotte.toml"
-    ],
-    "seen": 1798520752
   }
 }
