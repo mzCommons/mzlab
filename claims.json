@@ -79,22 +79,6 @@
     ],
     "seen": 1798510702
   },
-  "LIP-COISOLATION-8894": {
-    "branch": "codex/linked-survey-8894",
-    "checkout": "782a6ecb339c424e9212c821266084b9",
-    "created": 1798509280,
-    "expires": 1798523680,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/libmatch_req/coisolation.rs",
-      "crates/mzlab-lib/tests/window_search.rs",
-      "docs/schemi/libmatch-1.json",
-      "docs/schemi/libmatch-coisolation-1.json"
-    ],
-    "seen": 1798509280
-  },
   "TP-FILTER-HALOGEN-LOSS": {
     "branch": "claude/tp-halogen-loss-9324",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
