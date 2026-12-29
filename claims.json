@@ -1,16 +1,4 @@
 {
-  "AG-INDEX-MEM": {
-    "branch": "ag/index-mem",
-    "created": 1798552555,
-    "expires": 1798566955,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/mzidx/runs.rs",
-      "crates/mzlab-core/src/mzidx_spill.rs"
-    ],
-    "seen": 1798552555
-  },
   "APP-MZML-SPACE": {
     "branch": "claude/mzml-cache-cap",
     "created": 1798552693,
