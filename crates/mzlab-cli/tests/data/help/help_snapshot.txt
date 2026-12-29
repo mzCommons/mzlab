@@ -14,7 +14,7 @@ text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain err
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table
-       mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
+       mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XICs, MS1, MS2
        mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   slots
@@ -30,11 +30,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]   polarity pairs
-       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   same mass in ESI+/ESI-
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs
        mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
-       mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
+       mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
@@ -141,7 +141,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
@@ -160,7 +160,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   ion m/z, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
-       mzlab-cli ion peptide TEXT ...   peptide masses, ions
+       mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -174,7 +174,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search peptides FILE --fasta F ...   peptides from MS2
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
-       mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
+       mzlab-cli mol anal REQ.json|-   mass, isotopes
        mzlab-cli mol check REQ.json|-   drawing faults
        mzlab-cli mol cip REQ.json|-   R/S and E/Z
        mzlab-cli mol fukui REQ.json|-   Fukui indices
@@ -212,7 +212,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh script
        mzlab-cli completions fish   fish script
-       mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands; --find by task
+       mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands
        mzlab-cli schema [--list | NAME]   JSON Schemas
        mzlab-cli licenses   crate licenses
        mzlab-cli report [--note TEXT]   error report
@@ -237,7 +237,7 @@ text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain err
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table
-       mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
+       mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XICs, MS1, MS2
        mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   slots
@@ -253,11 +253,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]   polarity pairs
-       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   same mass in ESI+/ESI-
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs
        mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
-       mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
+       mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
@@ -364,7 +364,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
@@ -383,7 +383,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   ion m/z, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
-       mzlab-cli ion peptide TEXT ...   peptide masses, ions
+       mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -397,7 +397,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search peptides FILE --fasta F ...   peptides from MS2
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
-       mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
+       mzlab-cli mol anal REQ.json|-   mass, isotopes
        mzlab-cli mol check REQ.json|-   drawing faults
        mzlab-cli mol cip REQ.json|-   R/S and E/Z
        mzlab-cli mol fukui REQ.json|-   Fukui indices
@@ -435,7 +435,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh script
        mzlab-cli completions fish   fish script
-       mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands; --find by task
+       mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands
        mzlab-cli schema [--list | NAME]   JSON Schemas
        mzlab-cli licenses   crate licenses
        mzlab-cli report [--note TEXT]   error report
@@ -460,7 +460,7 @@ text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain err
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table
-       mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
+       mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XICs, MS1, MS2
        mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   slots
@@ -476,11 +476,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]   polarity pairs
-       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   same mass in ESI+/ESI-
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs
        mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
-       mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
+       mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
@@ -587,7 +587,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak candidates TRACE.csv|- [--set N=V...]   real-elution peaks
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
-       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
+       mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
@@ -606,7 +606,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set N=V,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   ion m/z, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
-       mzlab-cli ion peptide TEXT ...   peptide masses, ions
+       mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -620,7 +620,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search peptides FILE --fasta F ...   peptides from MS2
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
-       mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
+       mzlab-cli mol anal REQ.json|-   mass, isotopes
        mzlab-cli mol check REQ.json|-   drawing faults
        mzlab-cli mol cip REQ.json|-   R/S and E/Z
        mzlab-cli mol fukui REQ.json|-   Fukui indices
@@ -658,7 +658,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh script
        mzlab-cli completions fish   fish script
-       mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands; --find by task
+       mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands
        mzlab-cli schema [--list | NAME]   JSON Schemas
        mzlab-cli licenses   crate licenses
        mzlab-cli report [--note TEXT]   error report

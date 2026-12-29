@@ -20,7 +20,7 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energ
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
-| `--precursor-tol` | string | precursors: nom, Da or Nppm |
+| `--precursor-tol` | string | nom, Da or Nppm |
 | `--merge-energies` | bool | join the energies |
 | `--summary` | bool | numbers only |
 | `--out` | path | output |
