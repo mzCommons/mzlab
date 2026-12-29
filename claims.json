@@ -1,6 +1,7 @@
 {
   "FLOW-BLANK": {
     "branch": "claude/project-thread-bwv1a7",
+    "checkout": "793df216ee4c480ab710bbc14758ca50",
     "created": 1798558183,
     "expires": 1798565383,
     "lease": 7200,
