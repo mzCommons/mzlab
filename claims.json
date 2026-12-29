@@ -42,22 +42,6 @@
     ],
     "seen": 1798506841
   },
-  "LIPID-RIVALS-8938": {
-    "branch": "codex/flow-lipid-rivals-8938",
-    "checkout": "f9d2d7c420774c6ca03f4eaa294b1643",
-    "created": 1798506276,
-    "expires": 1798520676,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/flow_level/identity.rs",
-      "crates/mzlab-feat/src/flow_level/mod.rs",
-      "mzlab/web/livelli.js",
-      "tests/lipid_rivals.json",
-      "tests/test_livelli.py"
-    ],
-    "seen": 1798506276
-  },
   "OPEN-WITH-ONE-CLICK": {
     "branch": "claude/project-thread-hdsca7",
     "checkout": "0729afdb020d45428dd550becceaff10",
