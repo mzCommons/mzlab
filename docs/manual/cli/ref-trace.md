@@ -68,7 +68,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--whole` | bool | every point, no cap |
 | `--id` | string | step or channel id |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
-| `--rt-ref` | string | RT reference |
+| `--rt-ref` | string | rt-ref |
 | `--background` | string | SPEC |
 
 Output: JSON, schema `trace/1`.
@@ -121,7 +121,7 @@ mzlab-cli trace mobility FILE ...
 | `--da` | string | Da |
 | `--ppm` | string | ppm |
 | `--band` | string | mobility A,B |
-| `--mz-range` | string | m/z range |
+| `--mz-range` | string | mz-range |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
