@@ -46,5 +46,16 @@
       "tests_e2e/e2e_sample_sort_time.py"
     ],
     "seen": 1798533315
+  },
+  "SCAN-NODE-9419": {
+    "branch": "codex/scan-node-9419",
+    "created": 1798533408,
+    "expires": 1798547808,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs"
+    ],
+    "seen": 1798533408
   }
 }
