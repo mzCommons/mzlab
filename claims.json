@@ -38,6 +38,7 @@
   },
   "UI-FORMAT-9077": {
     "branch": "codex/format-menu-9077",
+    "checkout": "aa26111fc5ea48b1a9b71b518ce26e10",
     "created": 1798515904,
     "expires": 1798530304,
     "lease": 14400,
