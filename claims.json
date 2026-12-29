@@ -43,5 +43,18 @@
       "mzlab/web/app-phone.css"
     ],
     "seen": 1798535638
+  },
+  "TP-GEN2": {
+    "branch": "codex/metabolism-gen2-9435",
+    "created": 1798535849,
+    "expires": 1798550249,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_auto_profile_tests.rs",
+      "crates/mzlab-cli/src/flow_auto_tp_tests.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs"
+    ],
+    "seen": 1798535849
   }
 }
