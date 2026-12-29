@@ -84,6 +84,7 @@
   },
   "PRO-INFERENCE": {
     "branch": "claude/project-thread-iuefqr",
+    "checkout": "e95f61d6d1414bca8ec02e35f4fb84a2",
     "created": 1798540548,
     "expires": 1798569348,
     "lease": 28800,
