@@ -172,18 +172,5 @@
       "mzlab/web/lang/en/flow-compound.js"
     ],
     "seen": 1798565961
-  },
-  "sample-id-persistence-9063": {
-    "branch": "codex/sample-id-persistence-9063",
-    "checkout": "11116ba6b867446d8a15e14c69a90525",
-    "created": 1798565541,
-    "expires": 1798579941,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/samples-doc.js",
-      "tests_e2e/e2e_samples_save.py"
-    ],
-    "seen": 1798565541
   }
 }
