@@ -170,10 +170,10 @@ impl Views<'_> {
             let (d, ta, fi) = t.state_counts(r);
             let cell = t.cell(r, self.active.min(t.n_files.saturating_sub(1)));
             let shown = t.n_files > 0 && !no_peak(t.state[cell]);
-            let br = match (mean_area(t, r, &self.blanks), mean_area(t, r, &self.real)) {
-                (Some(b), Some(s)) if s > 0.0 => Some(b / s),
-                _ => None,
-            };
+            let (blank, sample) = (mean_area(t, r, &self.blanks), mean_area(t, r, &self.real));
+            // `blank_ratio` is blank over sample; `sample_to_blank` is the number a reader sees, the larger the better
+            let over = |a: Option<f64>, b: Option<f64>| Some(a? / b.filter(|x| *x > 0.0)?);
+            let (br, sb) = (over(blank, sample), over(sample, blank));
             o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
@@ -227,6 +227,8 @@ impl Views<'_> {
                 .int(t.n_files as i64)
                 .raw(",\"blank_ratio\":")
                 .opt(br)
+                .raw(",\"sample_to_blank\":")
+                .opt(sb)
                 .raw(",\"ms2\":");
             ms2_of(t, r, o);
             o.raw(",\"tp\":")

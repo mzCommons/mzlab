@@ -5,7 +5,7 @@
 
 mod columns;
 mod evidence;
-mod polymer;
+pub(crate) mod polymer;
 pub(crate) mod presence;
 mod source;
 mod text;

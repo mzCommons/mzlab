@@ -2,6 +2,9 @@
 //! Both are read on the same line: recovery = (found in the spike − found unspiked) / added, in the injected solution. Numbers only, no verdict;
 //! a spike that cannot be compared is logged with the reason and counts in `n` only.
 
+use mzlab_core::json::Value;
+
+use super::super::quant::param;
 use super::checks::{cv, mean, same};
 use super::*;
 
@@ -158,6 +161,51 @@ impl<'a> Run<'a> {
         }
         o.raw("]");
     }
+}
+
+/// `spikes`: `[sample, added amount, unspiked]` rows, for a table that cannot hold the role (the sample table of the Data view); a list, or its JSON as text.
+pub(in super::super) fn spikes(params: &[(String, Value)]) -> Result<Vec<(String, f64, String)>> {
+    let bad = || bad_param("spikes", "expected [sample, added amount, unspiked] rows");
+    let value = match param(params, "spikes") {
+        None => return Ok(Vec::new()),
+        Some(Value::Str(s)) if s.trim().is_empty() => return Ok(Vec::new()),
+        Some(Value::Str(s)) => mzlab_core::json::parse(s.as_bytes()).map_err(|_| bad())?,
+        Some(v) => v.clone(),
+    };
+    let Value::Arr(rows) = value else {
+        return Err(bad());
+    };
+    rows.iter()
+        .map(|row| match row.arr() {
+            [Value::Str(s), added, Value::Str(u)] if !s.is_empty() && !u.trim().is_empty() => {
+                let added = added.f64().filter(|a| *a > 0.0 && a.is_finite());
+                Ok((s.clone(), added.ok_or_else(bad)?, u.clone()))
+            }
+            _ => Err(bad()),
+        })
+        .collect()
+}
+
+/// The samples of `spikes` become `spike` rows of the standards, whatever role they had but `standard`: a line never loses a point unseen.
+pub(super) fn apply_spikes(set: &Settings, stds: &mut Vec<Std>) -> Result<()> {
+    for (sample, added, unspiked) in &set.spikes {
+        if stds
+            .iter()
+            .any(|t| t.sample == *sample && t.role == "standard")
+        {
+            return Err(bad_param("spikes", sample));
+        }
+        if !stds.iter().any(|t| t.sample == *sample) {
+            stds.push(Std::unlisted(sample));
+        }
+        for t in stds.iter_mut().filter(|t| t.sample == *sample) {
+            t.role = "spike";
+            t.conc = Some(*added);
+            t.unit = String::new();
+            t.unspiked.clone_from(unspiked);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

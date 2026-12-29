@@ -142,6 +142,11 @@ impl Ord for Key {
     }
 }
 
+/// Whether two slices hold the same bits.
+fn same_bits(a: &[f64], b: &[f64]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
+}
+
 fn median3(y: &[f64]) -> Vec<f64> {
     let n = y.len();
     (0..n)
@@ -291,12 +296,28 @@ pub fn lr_auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, p: LrAutoParam
         let m = p.half.min((n - 1) / 2).max(1);
         (m, m)
     } else {
-        (auto_half(&det, None), auto_half(&det, ion))
+        // without counts the wide window is the narrow one: the same call, so the same number
+        let narrow = auto_half(&det, None);
+        (
+            narrow,
+            if ion.is_none() {
+                narrow
+            } else {
+                auto_half(&det, ion)
+            },
+        )
     };
     out.half = m;
     let s = savgol(&det, 2 * m + 1, 2);
-    // a peak is judged by its height with the narrow window too: the wide one lowers a small peak, it must not hide it
-    let sharp = savgol(&spikeless(&g.first), 2 * narrow + 1, 2);
+    // a peak is judged by its height with the narrow window too: the wide one lowers a small peak, it must not hide it. Where the first fit is the
+    // fit that was kept and the window is the same, the narrow copy is the wide one
+    let own;
+    let sharp: &[f64] = if narrow == m && same_bits(&g.first, &g.above) {
+        &s
+    } else {
+        own = savgol(&spikeless(&g.first), 2 * narrow + 1, 2);
+        &own
+    };
     // noise of the smoothed copy: the raw noise times the root of the central weight of the quadratic filter
     let w0 = sg_variance(m);
     let thr = noise * sg_variance(narrow).sqrt();

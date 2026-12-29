@@ -35,8 +35,13 @@ pub(super) fn sections(table: &ScanTable, groups: &[Group]) -> (Vec<Info>, Vec<(
                         groups.iter().filter(of).map(|g| g.n).sum()
                     };
                     let n_peaks = count(kind);
+                    let narrow = [0, 1].map(|c| {
+                        let of = |g: &&Group| g.level == level && ammette(kind, g.polarity);
+                        n_peaks > 0 && groups.iter().filter(of).all(|g| g.exact[c])
+                    });
                     // the section of all the scans of the level is made first
                     let whole = (infos.iter()).position(|s| s.level == level && s.kind == 0);
+                    let source = whole.filter(|_| share::shares(n_peaks, count(0)));
                     infos.push(Info {
                         level,
                         kind,
@@ -44,7 +49,9 @@ pub(super) fn sections(table: &ScanTable, groups: &[Group]) -> (Vec<Info>, Vec<(
                         f32: level == 1 && table.hr1,
                         n_peaks,
                         off: Offsets::default(),
-                        table: whole.filter(|_| share::shares(n_peaks, count(0))),
+                        // a section that shares its peaks reads them as the table stores them
+                        narrow: source.map_or(narrow, |t| infos[t].narrow),
+                        table: source,
                     });
                     infos.len() - 1
                 }
@@ -70,6 +77,7 @@ pub(super) fn layout(infos: &mut [Info]) -> u64 {
         let s = &mut infos[si];
         let n = s.ids.len() as u64;
         let isz = if s.f32 { 4 } else { 8 };
+        let [mz_sz, it_sz] = s.stored_sizes();
         let nf = s.n_peaks.div_ceil(BLOCK);
         let mut at = |size: u64| {
             pos += pad(pos);
@@ -91,8 +99,8 @@ pub(super) fn layout(infos: &mut [Info]) -> u64 {
             (s.off.mz, s.off.inten, s.off.pos) = (o.mz, o.inten, o.pos);
             s.off.before = at(8 * peaks.div_ceil(BLOCK));
         } else {
-            s.off.mz = at(isz * s.n_peaks);
-            s.off.inten = at(isz * s.n_peaks);
+            s.off.mz = at(mz_sz * s.n_peaks);
+            s.off.inten = at(it_sz * s.n_peaks);
             s.off.pos = at(4 * s.n_peaks);
         }
     }

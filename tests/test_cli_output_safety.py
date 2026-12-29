@@ -97,6 +97,7 @@ CASES = {
     "flow save": "RUN --force",
     "flow archive": "RUN --force",
     "flow signals": "RUN/../signals.mzfeatf",
+    "flow preview": "signal msn.mzML",
 }
 # Commands whose --out is a folder: a file already in it stays, and no other file has a final name.
 FOLDERS = {

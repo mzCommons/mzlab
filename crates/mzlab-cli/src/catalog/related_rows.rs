@@ -153,6 +153,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli flow signals det-a.mzfeatf --top 50"),
     r("flow results", "download export the results table of a run compounds csv excel xlsx every file area height filter mz rt area ms2 products like mzmine", &["flow tables", "flow report", "table attrib"])
         .ex("mzlab-cli flow results run --tp-only --out products.xlsx"),
+    r("flow preview", "preview before start parent peak height per time total signal per file new gone signals map changes between two files replicates differs flowpreview/1", &["flow signals", "trace xic"])
+        .ex("mzlab-cli flow preview changes t30.mzML t0.mzML"),
     r("flow command", "replay a run rerun script repeat the run again shell", &["flow record", "flow verify", "flow run"]),
     r("flow defaults", "default parameter value limit unit set key off when empty what can i change", &["flow steps", "flow check", "estimate"]),
     r("commands", "find search help catalog task", &["schema", "flow steps"]),
