@@ -36,7 +36,14 @@ try:
             inputs[0].fill("10"); inputs[0].dispatch_event("change")
             inputs[1].fill("abc"); inputs[1].dispatch_event("change")
             assert inputs[1].get_attribute("aria-invalid") == "true", "a text in a number column is flagged"
+            alert = pg.locator(sel).nth(1).locator("..").get_by_role("alert")
+            assert alert.is_visible() and alert.inner_text() == pg.evaluate("I18N.t('load.cols.bad')")
+            assert inputs[1].get_attribute("aria-describedby") == alert.get_attribute("id")
+            inputs[1].dispatch_event("change")
+            assert alert.count() == 1
             inputs[1].fill("2,5"); inputs[1].dispatch_event("change")
+            assert alert.count() == 0
+            assert not inputs[1].get_attribute("aria-describedby") and not inputs[1].get_attribute("aria-invalid")
             assert pg.evaluate("Object.values(NB.sampleEx['X_t000min.mzML']).join('|')") == "10|2.5"
         step("values are typed and checked", fill)
         def export():

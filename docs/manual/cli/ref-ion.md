@@ -48,7 +48,7 @@ Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
 
 ## `ion peptide`
 
-Peptide masses, ions.
+Peptide ions.
 
 ```
 mzlab-cli ion peptide TEXT ...
