@@ -90,6 +90,20 @@
     ],
     "seen": 1798512627
   },
+  "TABLE-ASSIGNMENT-CHECK": {
+    "branch": "codex/assignment-check-9300",
+    "created": 1798512660,
+    "expires": 1798527060,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-core/src/molecules/assignments.rs",
+      "crates/mzlab-core/src/molecules/mod.rs",
+      "crates/mzlab-core/src/molecules/routes.rs",
+      "crates/mzlab-core/tests/assignment_check.rs"
+    ],
+    "seen": 1798512660
+  },
   "TP-FILTER-HALOGEN-LOSS": {
     "branch": "claude/tp-halogen-loss-9324",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
