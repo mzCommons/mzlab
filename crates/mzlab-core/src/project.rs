@@ -17,7 +17,7 @@ const STD_WORDS: [&str; 10] = [
 const OTHER: [&str; 4] = ["scan", "xml", "txt", "csv"];
 
 /// File name without a REAL extension: 'std_0.5ppm' keeps its decimals.
-fn stem(name: &str) -> String {
+pub(crate) fn stem(name: &str) -> String {
     let base = crate::runname::base(name);
     let other = |e: &str| OTHER.iter().any(|o| o.eq_ignore_ascii_case(e));
     match base.rsplit_once('.') {

@@ -1,4 +1,4 @@
-//! The native executors of `table.compare@1`, `table.kinetic_class@1`, `table.trend@1` (`trend/1`) and `tp.pillars@1` (`mzlab_feat::flow_pillars`, `pillars/1`): every feature of a `.mzfeat` against the reference and blank columns (`mzlab_core::statcmp`), written as `compare/1`.
+//! The native executors of `table.compare@1`, `table.kinetic_class@1`, `table.trend@1` (`trend/1`), `table.conditions@1` (`conditions/1`) and `tp.pillars@1` (`mzlab_feat::flow_pillars`, `pillars/1`): every feature of a `.mzfeat` against the reference and blank columns (`mzlab_core::statcmp`), written as `compare/1`.
 //! The samples file is optional (it gives roles and times; without it the times come from the file names). The text is the one `table compare` prints and the
 //! browser writes (`mzlab_feat::flow_compare`); the class of each feature per condition is `mzlab_feat::flow_kinetic_class` (`kinetic-class/1`). Called by `flow.rs`.
 
@@ -16,6 +16,7 @@ pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
     ("table.compare", Exec::File("report", compare_job)),
     ("table.kinetic_class", Exec::Made(kinetic_class_job)),
     ("table.trend", Exec::File("report", trend_job)),
+    ("table.conditions", Exec::Made(conditions_job)),
     ("tp.pillars", Exec::File("report", pillars_job)),
     ("tp.scheme", Exec::Made(crate::flow_network::scheme_job)),
 ];
@@ -119,6 +120,25 @@ fn trend_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     write_made(r, job, text, DataType::Report)
 }
 
+/// `table.conditions`: `conditions/1` of the table with the optional samples file, and the same as a sheet.
+fn conditions_job(r: &FileRunner, job: &Job) -> Result<Made> {
+    use mzlab_feat::flow_conditions::{conditions_csv, conditions_text};
+    let table = read_one(r, job, "table")?;
+    let samples = optional_samples(r, job)?;
+    let text = conditions_text(
+        &job.resolved.params,
+        &table.0,
+        &table.1,
+        samples.as_ref().map(|s| s.1.as_slice()),
+    )?;
+    let sheet = conditions_csv(&text)?;
+    let mut made = Made::new("report", write_made(r, job, text, DataType::Report)?);
+    let out = r.work.join(format!("{}.csv", job.instance.id));
+    crate::flow_out::lock::put(&out, sheet)?;
+    made.extra = Some(("sheet", r.keep(out, DataType::Report)?));
+    Ok(made)
+}
+
 fn optional_samples(r: &FileRunner, job: &Job) -> Result<Option<(String, Vec<u8>)>> {
     let wired = job
         .inputs
@@ -160,6 +180,10 @@ pub(crate) mod pillars_tests;
 #[cfg(test)]
 #[path = "flow_trend_tests.rs"]
 mod trend_tests;
+
+#[cfg(test)]
+#[path = "flow_conditions_tests.rs"]
+mod conditions_tests;
 
 #[cfg(test)]
 #[path = "flow_fileresp_tests.rs"]

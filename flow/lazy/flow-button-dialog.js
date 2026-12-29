@@ -4,8 +4,8 @@
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
-  /** The notes of the engine that the page already tells in its own words: the box of the molecule, the tick of the regulatory lists. */
-  const SAID = /^(TP search|unit resolution: tp|no kinetics|the regulatory lists are not used|(tp\.link|the search for products) needs a (treated file|file to compare))/;
+  /** The notes of the engine that the page already tells in its own words: the box of the molecule, the tick of the regulatory lists, the conditions of the files. */
+  const SAID = /^(TP search|proposed from the file names|the conditions name files|unit resolution: tp|no kinetics|the regulatory lists are not used|(tp\.link|the search for products) needs a (treated file|file to compare))/;
   /** @param {File} file */
   async function library(file) {
     const bytes = await file.arrayBuffer();
@@ -162,13 +162,13 @@
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, F, lists, q) {
     return new Promise(resolve => {
-      const { preset, pick, label, libs } = controls(q), sign = polarity(), list = U.files(q.files, () => update());
+      const { preset, pick, label, libs } = controls(q), sign = polarity(), sets = /** @type {Map<string, string>} */ (new Map()), conditions = U.conditionFields(sets, () => update()), list = U.files(q.files, () => update(), conditions);
       const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div"), notice = node("div");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
       advanced.append(node("summary", I18N.t("flow.start.advanced")), options);
-      const view = U.steps.row(), sets = /** @type {Map<string, string>} */ (new Map());
+      const view = U.steps.row();
       const status = node("section");
       status.setAttribute("aria-live", "polite");
       let revision = 0;
@@ -223,7 +223,7 @@
           if (turn !== revision || !dialog.open) return;
           const plans = await planned(F, { ...request, steps });
           if (turn !== revision || !dialog.open) return;
-          for (const part of [list, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
+          for (const part of [list, conditions, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));

@@ -56,7 +56,7 @@
   /** What stands under the name. @param {any} r @param {any} d @param {any} m measured */
   function facts(r, d, m) {
     const p = r.proposal || {}, product = r.tp !== "parent" && (!!p.net || r.tp === "tp"), over = d.info.decision?.decided || d.info.level;
-    const traits = d.traits(r), course = d.course(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    const traits = d.traits(r), course = d.course(r), conditions = d.conditions.of(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
     const net = p.tentative ? "" : p.net;      // a tentative formula has a part of its own
     return el("dl", "flow-facts",
       r.mz != null && fact("m/z", [d.mass(r) + (r.adduct && d.digits > 1 ? NB : ""), r.adduct && d.digits > 1 ? chem(node("span"), r.adduct, { ions: [r.adduct] }) : null, copy(t("copy", { what: "m/z" }), () => ({ "text/plain": d.mass(r) }))]),
@@ -66,6 +66,7 @@
       product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t("lossTip")),
       course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
       course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
+      conditions && U.conditions.words(conditions) && fact(I18N.t("flow.conditions.title"), [U.conditions.words(conditions)]),
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),

@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.background, table.compare and table.trend in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen`, `flow_background`, `flow_compare`, `flow_trend` and `flow_kinetic_class` of the `flowtab` .wasm (loaded when one of
+// Flow (administrator mode): table.stats, table.pca, table.kmd, table.halogen, table.background, table.compare, table.trend and table.conditions in this browser. The texts are `flow_stats`, `flow_pca`, `flow_kmd`, `flow_halogen`, `flow_background`, `flow_compare`, `flow_trend` and `flow_kinetic_class` of the `flowtab` .wasm (loaded when one of
 // these steps runs): `mzlab_feat::flow_stat`, the functions `flow run` calls, so stat/1, the PCA answer, the Kendrick text and compare/1 are the same bytes (compare/1 names its table: the file name the native run reads, `tab.name`). The table is the alignment (or gap filling)
 // of the same plan, kept in OPFS, or the table a `table.filter` view of it stands for (`F.liveJobs.tableOf`); `samples` and `design` are files of the plan (their text in S.samplesJson). The text is kept like the other results, under the key of the job. English only.
 (() => {
@@ -7,10 +7,10 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // step -> the .wasm function and the plan files it reads besides the table
   /** @type {Record<string, [string, string[]]>} */
-  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples", "hits", "keys", "levels"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]] };
+  const OPS = { "table.stats": ["flow_stats", ["samples", "design"]], "table.pca": ["flow_pca", ["samples"]], "table.kmd": ["flow_kmd", []], "table.halogen": ["flow_halogen", []], "table.background": ["flow_background", ["samples", "hits", "keys", "levels"]], "table.compare": ["flow_compare", ["samples"]], "table.kinetic_class": ["flow_kinetic_class", ["samples"]], "table.trend": ["flow_trend", ["samples", "levels"]], "table.conditions": ["flow_conditions", ["samples"]] };
   // the plan files a step may leave unwired (an empty text goes to the .wasm)
   /** @type {Record<string, string[]>} */
-  const OPTIONAL = { "table.background": ["samples", "hits", "keys", "levels"], "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"] };
+  const OPTIONAL = { "table.background": ["samples", "hits", "keys", "levels"], "table.compare": ["samples"], "table.kinetic_class": ["samples"], "table.trend": ["samples", "levels"], "table.conditions": ["samples"] };
   const STEPS = Object.keys(OPS);
   /** the words of the warnings of the step on its card (`ev.note` of flow-live.js), none when it has none @param {any} x @param {any} inst @param {string[] | undefined} w */
   const note = (x, inst, w) => { if (w && w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
@@ -55,13 +55,15 @@
     // table.kinetic_class with columns on also keeps the table with the class columns (OPFS, under the key of the job; the port `features`): a cached report without it runs again
     const cols = fn === "flow_kinetic_class" && ({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) }).columns === "on", tpath = J().DIR + key + ".features.mzfeat";
     const keepTable = () => x.files.set(inst.id + ".features", { id: inst.id, name: inst.id + ".features.mzfeat", key: key + ".features" });
-    if (hit && (!cols || await J().has(p, tpath))) { if (cols) keepTable(); x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    // table.conditions also writes the same as a sheet, kept with the report (port `sheet`)
+    const both = fn === "flow_conditions", keepSheet = async (/** @type {any} */ bundle) => { if (bundle) { const s = { id: inst.id, name: inst.id + ".csv", text: bundle.sheet }; x.files.set(inst.id + ".sheet", s); await F.webMsn.keep(s.name, s.text); } };
+    if (hit && (!both || hit.bundle) && (!cols || await J().has(p, tpath))) { if (cols) keepTable(); await keepSheet(hit.bundle); x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(x, inst, hit.warnings); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
       /** @type {Record<string, any>} */
       const m = { params };
-      const own = fn === "flow_compare" || fn === "flow_kinetic_class" || fn === "flow_trend";
+      const own = fn === "flow_compare" || fn === "flow_kinetic_class" || fn === "flow_trend" || fn === "flow_conditions";
       if (own) m.name = tab.name;
       m.table = await tab.read();
       ports.forEach((port, i) => { m[port] = enc(/** @type {string} */ (texts[i])); });
@@ -75,11 +77,11 @@
         text = await p.ident("flowtab", fn, m);
       } catch (e) { throw asError(e); }
       if (cols) { await p.fs.write(tpath, (await p.ident("flowtab", "flow_table_with_kin", { table: m.table, kin: (await p.ident("flowtab", "flow_kinetic_block", m, true)).bytes }, true)).bytes.slice()); keepTable(); }
-      const r = { name: inst.id + ".json", text };
+      const r = { name: inst.id + ".json", text, ...(both ? { bundle: { sheet: await p.ident("flowtab", "flow_conditions_csv", { report: text }) } } : {}) };
       // a comparison that compared nothing ends ok with `warn.stats.nothingCompared` (`flow_stats_warnings`, the keys `flow run` records)
       const warnings = fn === "flow_stats" ? JSON.parse(await p.ident("flowtab", "flow_stats_warnings", { text })) : [];
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
-      x.files.set(inst.id, { id: inst.id, ...r });
+      x.files.set(inst.id, { id: inst.id, name: r.name, text }); await keepSheet(r.bundle);
       await x.call("finished", { job: j, result: warnings.length ? { ms: performance.now() - t0, warnings } : { ms: performance.now() - t0 } });
     });
   };
