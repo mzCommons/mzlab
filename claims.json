@@ -1,27 +1,4 @@
 {
-  "FLOW-SCAN-CLICK": {
-    "branch": "claude/project-thread-dvwkx9",
-    "checkout": "6af3f83c3df54527aa6df9c2223f2805",
-    "created": 1798540764,
-    "expires": 1798555164,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-scan.md",
-      "docs/agenti/index/flow-scan.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-figures.js",
-      "flow/lazy/flow-button-scan.js",
-      "mzlab/web/app-spectrum.css",
-      "mzlab/web/lang/contesto/flow-compound.json",
-      "mzlab/web/lang/en/flow-compound.js",
-      "mzlab/web/numeri.js",
-      "mzlab/web/picchi.js",
-      "tests_e2e/e2e_flow_compound.py"
-    ],
-    "seen": 1798540764
-  },
   "FLOW-SETUP-COMPACT": {
     "branch": "claude/flow-setup-9445",
     "checkout": "285df6dcf33a4d6fb5576dfed706702e",
