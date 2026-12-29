@@ -22,24 +22,6 @@
     ],
     "seen": 1798565380
   },
-  "CONT-PLASTIC-ADDITIVES-TAG": {
-    "branch": "claude/project-thread-difivp",
-    "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
-    "created": 1798566453,
-    "expires": 1798580853,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/src/feat_background.rs",
-      "docs/agenti/background-ions.md",
-      "docs/manual/tools/contaminants.md",
-      "flow/lazy/flow-bg-tag.js",
-      "flow/lazy/flow-views-features.js",
-      "tests/test_flow_bg_tag.py"
-    ],
-    "seen": 1798566453
-  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
