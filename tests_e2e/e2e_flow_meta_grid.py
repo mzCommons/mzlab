@@ -42,7 +42,7 @@ try:
             rows.append("\t".join([f"{'TW' if i % 2 else 'MQ'}-{c}-T{t}", "sample", "TW" if i % 2 else "MQ", c, f"{'TW' if i % 2 else 'MQ'}-{c}", str(t)]))
         pg.click(f"{g} [role=gridcell][aria-colindex='3'][data-r='0']")
         ms, said = pg.evaluate("""async text => { const sc = document.querySelector('.flx-imp [role=grid]'), dt = new DataTransfer(); dt.setData('text/plain', text);
-            const t0 = performance.now(); sc.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); return [performance.now() - t0, document.querySelector('.flx-imp').innerText]; }""", "\n".join(rows) + "\n")
+            const t0 = performance.now(); sc.dispatchEvent(Object.defineProperty(new Event('paste', {bubbles: true, cancelable: true}), 'clipboardData', {value: dt})); return [performance.now() - t0, document.querySelector('.flx-imp').innerText]; }""", "\n".join(rows) + "\n")
         check("paste 240x6 under 300 ms", ms < 300, ms)
         check("paste says", "cells written" in said, said[:300])          # read in the same task as the paste: the check that follows the edit replaces this line with its own summary
         check("cell value", pg.locator(f"{g} [data-r='1'][data-c='2']").inner_text() == "MQ-N2-T0" or pg.locator(f"{g} [data-r='1'][data-c='2']").inner_text() == "TW-N2-T0", pg.locator(f"{g} [data-r='1'][data-c='2']").inner_text())
@@ -58,7 +58,7 @@ try:
         pg.keyboard.press("Enter"); pg.keyboard.type("ZZ-C-T3"); pg.keyboard.press("Escape")
         check("esc cancels", pg.locator(f"{g} [data-r='1'][data-c='2']").inner_text() != "ZZ-C-T3" and pg.locator(f"{g} input").count() == 0)
         check("focus back after esc", pg.evaluate("document.activeElement.dataset.r + ',' + document.activeElement.dataset.c") == "1,2")
-        pg.keyboard.press("Enter"); pg.keyboard.press("Control+a"); pg.keyboard.type("ZZ-C-T3"); pg.keyboard.press("Tab")
+        pg.keyboard.press("Enter"); pg.keyboard.press("ControlOrMeta+a"); pg.keyboard.type("ZZ-C-T3"); pg.keyboard.press("Tab")
         check("tab commits and moves right", pg.locator(f"{g} [data-r='1'][data-c='2']").inner_text() == "ZZ-C-T3" and pg.evaluate("document.activeElement.dataset.c") == "3", pg.evaluate("document.activeElement.outerHTML.slice(0,100)"))
         pg.keyboard.press("ArrowUp"); pg.keyboard.press("Shift+ArrowDown"); pg.keyboard.press("Shift+ArrowDown"); pg.keyboard.press("Control+d")
         check("ctrl+d fills down", pg.evaluate("[0,1,2].map(r => document.querySelector(`.flx-imp [data-r='${r}'][data-c='3']`).textContent).every(t => t === 'sample')"))
