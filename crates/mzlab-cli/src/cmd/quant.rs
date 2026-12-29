@@ -18,7 +18,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 2, 3, 4, 5, 6]),
     Entry::new(
         "quant lipids",
-        "mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class",
+        "mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipids by class",
         quant_lipids_cmd::run,
     )
     .schema("lipid-amounts/1")
