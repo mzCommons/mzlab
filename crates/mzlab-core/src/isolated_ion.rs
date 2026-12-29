@@ -99,7 +99,25 @@ pub fn isolated_ion_of(
     isolated_ion(selected, window, picked, charge)
 }
 
+/// How far outside its window a selected ion still counts as isolated (typed targets have two decimals).
+const WINDOW_SLACK: f64 = 0.01;
+
 impl Scan {
+    /// The m/z an MS2 is named by (title, list, grouping): the selected ion, unless it lies outside the isolation window of an MS2 (the instrument
+    /// isolated another peak, often an isotope); then the isolated one. `isolated_ion` differs: it answers which compound to search.
+    pub fn named_ion(&self) -> Option<f64> {
+        let selected = self.precursor.filter(|p| *p > 0.0);
+        let Some((lo, hi)) = self.iso else {
+            return selected;
+        };
+        let inside = |m: f64| lo - WINDOW_SLACK <= m && m <= hi + WINDOW_SLACK;
+        if self.level != 2 || selected.is_some_and(inside) {
+            return selected.or(Some((lo + hi) / 2.0));
+        }
+        let picked = self.path.as_ref().and_then(|p| p.last()).map(|p| p.0);
+        Some(picked.filter(|m| inside(*m)).unwrap_or((lo + hi) / 2.0))
+    }
+
     /// The precursor of a library search (`isolated_ion`), `None` when the scan states none. A neutral-loss scan keeps the centre of its window (`prec`).
     pub fn isolated_ion(&self) -> Option<f64> {
         if self.kind_name() == Some("NL") {
@@ -180,6 +198,25 @@ mod tests {
             Some(300.1234),
             "a window that is not centred on the ion"
         );
+    }
+
+    #[test]
+    fn an_ms2_is_named_by_what_was_isolated() {
+        let named = |level, selected, window| {
+            crate::idxread::Scan {
+                level,
+                precursor: selected,
+                iso: window,
+                ..Default::default()
+            }
+            .named_ion()
+        };
+        let w = Some((301.3, 302.9));
+        assert_eq!(named(2, Some(300.1), w), Some((301.3 + 302.9) / 2.0));
+        assert_eq!(named(2, Some(301.5), w), Some(301.5));
+        assert_eq!(named(2, None, w), Some((301.3 + 302.9) / 2.0));
+        assert_eq!(named(3, Some(300.1), w), Some(300.1));
+        assert_eq!(named(2, Some(300.1), None), Some(300.1));
     }
 
     #[test]

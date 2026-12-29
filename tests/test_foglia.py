@@ -56,7 +56,7 @@ def test_one_drawing_shared_by_every_panel():
     assert len(re.findall(r'<svg class="leaf"', HTML)) == 1
     bar = (WEB / "barra.js").read_text(encoding="utf-8")
     assert "EMPTYLEAF" in bar and "svg.leaf" in bar and "baseLeaf" in bar
-    for f in ("liste.js", "tables.js", "calc-qui-ui.js"):
+    for f in ("liste-panel.js", "tables.js", "calc-qui-ui.js"):
         assert "EMPTYLEAF" in (WEB / f).read_text(encoding="utf-8"), f
 
 

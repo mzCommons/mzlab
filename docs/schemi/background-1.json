@@ -45,6 +45,8 @@
      "bg_hit": {"type": "string", "description": "Name of the best library hit of the row (with bg_ms2); empty when none."},
      "bg_entropy": {"type": ["number", "null"], "description": "Score of the best hit (with bg_ms2); null when none or not scored by entropy."},
      "bg_peaks": {"type": ["integer", "null"], "description": "Peaks the best hit shares with the row spectrum (with bg_ms2); null when none."},
+     "bg_fragments": {"type": "array", "items": {"type": "number"}, "description": "Only with MS2 spectra (port spectra) and a listed ion with published fragments, for a row that has a spectrum: the fragments seen. Empty = none, and a series or constant-area level is taken back."},
+     "bg_fragments_listed": {"type": "integer", "description": "How many fragments the list gives for the ion (with bg_fragments)."},
      "bg_identity": {"type": "string", "description": "Name annot.level gives the row, only when it is known at level 1, 2 or 3 (with the optional annot/1)."},
      "bg_identity_level": {"type": "string", "description": "Level of that identity, e.g. 2a (with bg_identity)."},
      "bg_reason": {"type": "string", "description": "The list entry, the window and the rule that gave the level."},

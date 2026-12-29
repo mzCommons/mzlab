@@ -72,6 +72,20 @@ pub fn samples_pair(input: &str) -> Result<String, JsValue> {
     text(mzlab_core::samples::pair_route(input))
 }
 
+/// Where the run `run` sits in the sequence of the bytes (`run_order/1`); `injection_ul` and `method_file` are what the run recorded.
+#[wasm_bindgen]
+pub fn sequence_run(
+    bytes: &[u8],
+    name: &str,
+    run: &str,
+    injection_ul: Option<f64>,
+    method_file: Option<String>,
+) -> Result<String, JsValue> {
+    text(mzlab_core::sequence::read(bytes, name).map(|s| {
+        mzlab_core::sequence::run_order(&s, name, run, injection_ul, method_file.as_deref())
+    }))
+}
+
 /// The `sequence/1` document of the bytes of a `.sld` file named `name` (the name only goes to the notices).
 #[wasm_bindgen]
 pub fn sequence(bytes: &[u8], name: &str) -> Result<String, JsValue> {

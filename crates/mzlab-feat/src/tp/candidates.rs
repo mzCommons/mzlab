@@ -287,7 +287,8 @@ pub fn candidates_json(o: &mut Out, c: &[FitCandidate]) {
 }
 
 /// The keys a ranked candidate adds: `score`, `cuts` (null = no piece), `d_o`, `d_h`, `shared`, `losses`, `explained`, `m1`, `shape`, and `group` when the formula
-/// takes a conjugation group, and `loss` when the MS2 of the row loses a conjugation group (glucuronide, sulfate).
+/// takes a conjugation group, and `loss` when the MS2 of the row loses a conjugation group (glucuronide, sulfate) or a nitrogen oxide
+/// of a new N-O2 group.
 fn ranked_json(o: &mut Out, k: &Ranked) {
     let part = |v: Option<f64>| v.map(|v| round(v, 3));
     o.raw(",\"score\":").num(round(k.score, 2));

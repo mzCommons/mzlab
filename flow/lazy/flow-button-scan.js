@@ -53,13 +53,23 @@
 
   /** Where a mark sits: on the trace of its file. @param {any} at @param {Trace} x @param {Fragmented} m */
   const place = (at, x, m) => ({ x: at.X(m.rt), y: Math.max(at.ceiling + 8, at.Y(x.y[near(x.rt, m.rt)] || 0) - 3) });
-  /** The line of a time, with its minutes. @param {Element} layer @param {any} at @param {number} time @param {string} cls */
-  function line(layer, at, time, cls) {
+  /** The line of a time, with its minutes. @param {Element} layer @param {any} at @param {number} time @param {string} cls @param {string} [name] of the curve pointed at */
+  function line(layer, at, time, cls, name) {
     const x = at.X(Math.min(at.to, Math.max(at.from, time))), right = x > at.X(at.to) - 62;
     layer.append(svgEl("line", { x1: x, x2: x, y1: at.ceiling, y2: at.floor, class: "flow-cursor " + cls }),
-      svgEl("text", { x: right ? x - 4 : x + 4, y: at.ceiling + 10, "text-anchor": right ? "end" : "start", class: "said" }, time.toFixed(2) + NB + "min"));
+      svgEl("text", { x: right ? x - 4 : x + 4, y: at.ceiling + 10, "text-anchor": right ? "end" : "start", class: "said" }, (name ? name + ", " : "") + time.toFixed(2) + NB + "min"));
   }
-  /** What lies over the chromatogram: the marks, the time picked and the one under the pointer. @param {View} v @param {number | null} [pointed] */
+  /** The curve nearest the pointer at its time, when there is more than a couple to tell apart. @param {View} v @param {{ time: number, y: number } | null} p @param {any} at */
+  function curve(v, p, at) {
+    if (!p || v.usable.length <= 2) return null;
+    let found = null, best = REACH;
+    for (const x of v.usable) {
+      const value = x.y[near(x.rt, p.time)] || 0, far = Math.abs(at.Y(value) - p.y);
+      if (value > 0 && far < best) { best = far; found = x; }
+    }
+    return found;
+  }
+  /** What lies over the chromatogram: the marks, the time picked and the one under the pointer, with the name of its curve. @param {View} v @param {{ time: number, y: number } | null} [pointed] */
   function over(v, pointed = null) {
     const svg = drawn(v), at = svg?.at;
     if (!at) return;
@@ -72,7 +82,9 @@
       layer.append(mark);
     }
     if (!v.section.hidden) line(layer, at, v.rt, "picked");
-    if (pointed != null) line(layer, at, pointed, "under");
+    const named = curve(v, pointed, at), curves = [...svg.querySelectorAll("polyline.line")];
+    for (const [i, c] of curves.entries()) c.classList.toggle("lit", named === v.usable[i]);
+    if (pointed) line(layer, at, pointed.time, "under", named?.name);
     svg.append(layer);
   }
 
@@ -191,7 +203,7 @@
       const p = place(at, trace, m), far = Math.hypot(p.x - x, p.y - 4 - y);
       if (far < best) { best = far; hit = { trace, m }; }
     }
-    return { time, hit, inside: x >= left - REACH && x <= right + REACH };
+    return { time, y, hit, inside: x >= left - REACH && x <= right + REACH };
   }
   /** The arrows walk the scans of the chosen file, Enter shows the one picked. @param {View} v @param {KeyboardEvent} e */
   function walk(v, e) {
@@ -210,7 +222,7 @@
     box.setAttribute("aria-valuemin", String(Math.min(...v.usable.map(x => x.rt[0]))));
     box.setAttribute("aria-valuemax", String(Math.max(...v.usable.map(x => x.rt[x.rt.length - 1]))));
     slider(v);
-    box.addEventListener("pointermove", e => { if (e.pointerType === "mouse") over(v, under(v, e)?.time ?? null); });
+    box.addEventListener("pointermove", e => { if (e.pointerType === "mouse") over(v, under(v, e)); });
     box.addEventListener("pointerleave", () => over(v));
     box.addEventListener("click", e => {
       const p = under(v, e);

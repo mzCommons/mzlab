@@ -6,13 +6,10 @@
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
   const { node, chem } = U;
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.one.${key}`, params);
-  /** More files than this, and the chromatogram names times in place of files. */
-  const MANY = 8;
-
-  /** One colour for each time when the series has replicates or many files: the legend then names the times. @param {any[]} files */
+  /** One colour for each time when the series has replicates: the legend then names the times. @param {any[]} files */
   function series(files) {
     const times = files.map(s => s.time).filter(x => x != null), repeated = new Set(times).size < times.length;
-    if (!repeated && files.length <= MANY) return { files, keys: files.map(s => [s.colour, s.name]) };
+    if (!repeated) return { files, keys: U.compound.kit.keys(files) };
     const of = new Map();
     for (const s of files) { const key = s.time ?? s.name.replace(/ \(\d+\)$/, ""); if (!of.has(key)) of.set(key, { colour: s.colour, name: s.name.replace(/ \(\d+\)$/, "") }); }
     return {
@@ -98,7 +95,7 @@
     at.said.setAttribute("role", "status");
     at.signal.append(at.said);
     head(box, r, d, nav);
-    const list = el("details", "", el("summary", "", t("cardAreasByFile"), el("small", "", t("cardFiles", { n: files.length }))), kit.areas(m, r.tp !== "parent" && r.tp !== "none" && m.parentTop > 0));
+    const list = el("details", "", el("summary", "", t("cardAreasByFile"), el("small", "", t("cardFiles", { n: files.length }))), kit.areas(m, r.tp !== "parent" && r.tp !== "none" && m.parentTop > 0, kit.againstControl(d, r)));
     const all = nav.details && U.button(t("cardDetails"), nav.details);
     box.append(at.signal, course(r, d, m) || "", at.structure, list, el("div", "flow-card-actions", !d.imported && at.data, all));
     read(at, r, d, m);

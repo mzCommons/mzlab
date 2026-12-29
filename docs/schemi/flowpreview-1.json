@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flowpreview/1",
+  "title": "flowpreview/1: what the Preview box of Flow shows before Start",
+  "description": "The answer of `mzlab-cli flow preview KIND FILE...`, of `api/flowpreview` of the site and of the `flowpreview` call of the app: numbers read from the indexes of the files, no verdict. `kind` is signal (the total signal of each file), parent (the height of one ion in each file near the time of its strongest point), changes (the groups of cells the first file has and the second, the reference, lacks, and the other way) or group (replicates: the median number of changes of each file against the others and `odd` when it is far above). A file has `k`, its position in the request. Code: crates/mzlab-core/src/flowpreview.rs.",
+  "type": "object",
+  "required": ["schema", "kind"],
+  "properties": {
+    "schema": { "const": "flowpreview/1" },
+    "kind": { "enum": ["signal", "parent", "changes", "group"] },
+    "files": {
+      "type": "array",
+      "description": "signal: k, signal, scans. parent: k, height. group: k, median, odd.",
+      "items": {
+        "type": "object",
+        "required": ["k"],
+        "properties": {
+          "k": { "type": "integer" },
+          "signal": { "type": "number", "description": "Sum of the intensities of the MS1 scans (counts)." },
+          "scans": { "type": "integer" },
+          "height": { "type": "number", "description": "Highest point of the trace within the window of the time of the parent (counts)." },
+          "median": { "type": "number" },
+          "odd": { "type": "boolean" }
+        }
+      }
+    },
+    "mz": { "type": "number", "description": "parent: the ion asked." },
+    "rt": { "type": "number", "description": "parent: the time (min) of the highest point over all the files." },
+    "file": { "type": "integer", "description": "changes: the position of the first file." },
+    "reference": { "type": "integer", "description": "changes: the position of the reference." },
+    "hr": { "type": "boolean", "description": "changes: cells of 5 ppm (true) or of 1 Da." },
+    "scale": { "type": "number", "description": "changes: the median ratio of the cells strong in both files, 1 when there are too few." },
+    "shared": { "type": "integer", "description": "changes: the number of cells strong in both files." },
+    "new": { "$ref": "#/$defs/side" },
+    "gone": { "$ref": "#/$defs/side" }
+  },
+  "$defs": {
+    "side": {
+      "type": "object",
+      "required": ["blobs", "top"],
+      "properties": {
+        "blobs": { "type": "integer", "description": "How many groups of cells." },
+        "top": {
+          "type": "array",
+          "description": "The tallest 300 groups.",
+          "items": {
+            "type": "object",
+            "required": ["rt", "mz", "height", "cells"],
+            "properties": {
+              "rt": { "type": "number" },
+              "mz": { "type": "number" },
+              "height": { "type": "number" },
+              "cells": { "type": "integer" },
+              "rt0": { "type": "number" },
+              "rt1": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
