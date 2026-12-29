@@ -67,6 +67,7 @@
   },
   "ISO-REPLACE-9420": {
     "branch": "codex/isotope-replace-9420",
+    "checkout": "801eb9a31b6041fb8cdda1f918cda7c7",
     "created": 1798564816,
     "expires": 1798579216,
     "lease": 14400,
