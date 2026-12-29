@@ -1,16 +1,4 @@
 {
-  "AG-FEAT-MEM": {
-    "branch": "ag/feat-mem",
-    "created": 1798582423,
-    "expires": 1798596823,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/centwave.rs",
-      "crates/mzlab-feat/src/trace.rs"
-    ],
-    "seen": 1798582423
-  },
   "APP-UPDATE-MENU": {
     "branch": "claude/project-thread-66tj12",
     "checkout": "ba47b40b2ce44cab9b21782fe4995d7d",
