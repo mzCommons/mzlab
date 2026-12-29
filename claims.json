@@ -1,6 +1,7 @@
 {
   "DIALOG-IME-9089": {
     "branch": "codex/dialog-ime-9089",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798512572,
     "expires": 1798526972,
     "lease": 14400,
