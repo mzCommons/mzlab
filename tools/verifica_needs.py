@@ -68,6 +68,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_draw_steps_arrow": {"wasm"},  # the mass difference over the pair comes from the drawing engine molkit
     "e2e_draw_open_ends": {"wasm"},  # an open chain has no formula: the formulas come from the drawing engine molkit
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine molkit
+    "e2e_draw_table_focus": {"wasm"},  # the molecule and isotope plot use molkit
     "e2e_drop_libreria": {"sito"},
     "e2e_early_files": {"sito"},
     "e2e_feat_cache": {"wasm"},  # builds the feature module itself with wasm-bindgen
