@@ -11,5 +11,32 @@
       "crates/mzlab-ops/src/run/feat/parent_check_tests.rs"
     ],
     "seen": 1798562309
+  },
+  "ION-EVIDENCE-8987": {
+    "branch": "claude/project-thread-vrxmhk",
+    "created": 1798562758,
+    "expires": 1798591558,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence_tests.rs",
+      "crates/mzlab-feat/src/chem/tp_structures.rs",
+      "crates/mzlab-feat/src/interp/mod.rs",
+      "crates/mzlab-feat/src/lib.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/tp-structures-1.json",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-ions.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-ions.js",
+      "tests/data/tp_structures/cases.json",
+      "tests_e2e/e2e_flow_reasons.py"
+    ],
+    "seen": 1798562758
   }
 }
