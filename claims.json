@@ -78,6 +78,17 @@
     ],
     "seen": 1798512529
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/release-pause-1.4.2",
+    "created": 1798512627,
+    "expires": 1798516227,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/release/AUTO"
+    ],
+    "seen": 1798512627
+  },
   "TP-FILTER-HALOGEN-LOSS": {
     "branch": "claude/tp-halogen-loss-9324",
     "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
