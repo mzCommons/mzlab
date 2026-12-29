@@ -319,6 +319,9 @@ fn the_exports_name_the_samples_and_their_reagents() {
     let results = study(&[("protq", "0.1"), ("label", "silac:K8")], &[pairs()]).unwrap();
     let tab = results.mztab();
     assert!(tab.contains("[MS, MS:1002612, SILAC heavy reagent, K8]"));
+    assert!(tab.contains("\t[UNIMOD, UNIMOD:259, Label:13C(6)15N(2), ]"));
+    let heavy = "fixedMod=\"false\" massDelta=\"8.014199\" residues=\"K\"";
+    assert!(results.mzid().contains(heavy));
 }
 
 #[test]

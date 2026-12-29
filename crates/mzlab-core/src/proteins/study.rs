@@ -223,7 +223,10 @@ impl Study {
         if !r.idx.scans.iter().any(|s| s.level == 2) {
             return Err(Error::new("err.pepsearch.noMs2").with("name", name));
         }
-        let asked = Asked::of(&self.query, r.sharpness())?;
+        let mut asked = Asked::of(&self.query, r.sharpness())?;
+        if let Some(l) = &self.label {
+            asked.settings.labels.clone_from(&l.forms);
+        }
         self.db
             .set_tolerances(asked.settings.precursor, asked.settings.fragment);
         let run = r.ms2_run()?;

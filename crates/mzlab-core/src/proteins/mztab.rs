@@ -96,8 +96,9 @@ impl Results {
         m(
             "description",
             format!(
-                "Proteins of {} run(s), label-free. FASTA file {} (SHA-256 {sha})",
+                "Proteins of {} run(s), {}. FASTA file {} (SHA-256 {sha})",
                 study.runs.len(),
+                study.label.as_ref().map_or("label-free", |l| &l.name),
                 study.facts.name
             ),
         );
@@ -156,16 +157,24 @@ impl Results {
     /// The modifications asked, one line for each residue or end they name.
     fn rules(&self, out: &mut String) {
         let first = &self.study.runs[0].asked;
+        // the heavy residues of a label: a peptide has them all or none
+        let s = &first.settings;
+        let variable: Vec<ModRule> = s
+            .variable
+            .iter()
+            .chain(s.labels.iter().flatten())
+            .cloned()
+            .collect();
         let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
         for (name, rules, none) in [
             (
                 "fixed_mod",
-                &first.settings.fixed,
+                &s.fixed,
                 ("MS:1002453", "No fixed modifications searched"),
             ),
             (
                 "variable_mod",
-                &first.settings.variable,
+                &variable,
                 ("MS:1002454", "No variable modifications searched"),
             ),
         ] {
