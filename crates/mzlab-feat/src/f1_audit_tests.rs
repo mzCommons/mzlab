@@ -1,5 +1,5 @@
 use super::*;
-use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
+use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR, REASON_BROAD};
 
 fn peak(file: usize, time: f64) -> Observation {
     Observation {
