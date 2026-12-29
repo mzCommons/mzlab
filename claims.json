@@ -305,43 +305,5 @@
       "crates/mzlab-feat/tests/classes/decoys.rs"
     ],
     "seen": 1798504511
-  },
-  "TP-RULES-NITRATE": {
-    "branch": "claude/project-thread-ed8g3b",
-    "checkout": "024a8f9cb8354bdeb703cb6ac1311096",
-    "created": 1798503003,
-    "expires": 1798546203,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/data/regole_tp_3.json",
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_link_member_tests.rs",
-      "crates/mzlab-cli/src/flow_link_tests.rs",
-      "crates/mzlab-feat/src/chem/groups.rs",
-      "crates/mzlab-feat/src/chem/rules.rs",
-      "crates/mzlab-feat/src/flow_pillars.rs",
-      "crates/mzlab-feat/src/flow_scheme.rs",
-      "crates/mzlab-feat/src/flow_scheme_react.rs",
-      "crates/mzlab-feat/src/hypo/rules.rs",
-      "crates/mzlab-feat/src/interp/json.rs",
-      "crates/mzlab-feat/src/network/run.rs",
-      "crates/mzlab-feat/src/series_parent.rs",
-      "crates/mzlab-feat/tests/graph.rs",
-      "crates/mzlab-feat/tests/hypo_nitrate.rs",
-      "crates/mzlab-feat/tests/hypo_rules2.rs",
-      "crates/mzlab-feat/tests/network_interp.rs",
-      "crates/mzlab-ops/src/run/feat/run.rs",
-      "crates/mzlab-ops/src/run/feat/run_dig.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "docs/agenti/flow-batch.md",
-      "docs/agenti/flow-button.md",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/regole_tp-3.json",
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/lang/en/flow-button.js"
-    ],
-    "seen": 1798503003
   }
 }
