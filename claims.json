@@ -120,5 +120,17 @@
       "tests/test_samples.py"
     ],
     "seen": 1798516140
+  },
+  "SPECTRUM-VISIBLE-SORT": {
+    "branch": "codex/spectrum-visible-sort-9086",
+    "created": 1798517008,
+    "expires": 1798531408,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1798517008
   }
 }
