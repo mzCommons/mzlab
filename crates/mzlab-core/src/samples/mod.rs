@@ -16,6 +16,7 @@ mod csv_tests;
 mod facts;
 mod file_names;
 mod from_file;
+mod identity;
 mod import;
 mod injections;
 mod json;
@@ -25,6 +26,7 @@ mod letter_times;
 mod model;
 mod name_preview;
 mod names;
+pub use identity::resolve_samples;
 mod order;
 #[cfg(test)]
 mod order_tests;
@@ -104,6 +106,14 @@ pub const TIME_UNITS: [&str; 4] = ["s", "min", "h", "d"];
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Sample {
     pub file: String,
+    // Optional study keys are persisted independently of the display name and row position.
+    pub channel_id: String,
+    pub condition_id: String,
+    pub experiment_id: String,
+    pub injection_id: String,
+    pub phase_id: String,
+    pub reactor_id: String,
+
     /// The sample inside a file that holds several (index or inner name); empty for one sample per file.
     pub sub: String,
     /// A re-injection of a sample (ID suffix `-R`): a distinct injection that the kinetics leave out.
