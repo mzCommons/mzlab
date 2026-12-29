@@ -94,6 +94,7 @@
   },
   "TP-STRUCTURE-HYPOTHESIS-9429": {
     "branch": "claude/project-thread-gvua7h",
+    "checkout": "afb9bd628e2b4eccba95ccabf0a8c2ef",
     "created": 1798532258,
     "expires": 1798546658,
     "lease": 14400,
