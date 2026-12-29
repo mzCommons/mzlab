@@ -142,6 +142,7 @@
   },
   "UI-LIBRARIES-DIRECT": {
     "branch": "claude/project-thread-mixggu",
+    "checkout": "22adaba0c4c84a0ebd4d8f88e57407b7",
     "created": 1798582523,
     "expires": 1798596923,
     "lease": 14400,
