@@ -149,6 +149,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.ms2links.table",
     "err.pillars.table",
     "err.semi.table",
+    "err.lipid.standards",
     "err.card.decisions",
     "err.card.uv",
     "err.tags.read",
