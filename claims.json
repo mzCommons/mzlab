@@ -14,6 +14,18 @@
     ],
     "seen": 1798578017
   },
+  "FEAT-RELATION-HIDES-COMPOUND": {
+    "branch": "codex/flow-relations-9603",
+    "created": 1798578190,
+    "expires": 1798592590,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/family/roles.rs",
+      "crates/mzlab-feat/src/family/roles_tests.rs"
+    ],
+    "seen": 1798578190
+  },
   "FLOW-ALIGN-PARALLEL": {
     "branch": "claude/project-thread-o7h1fb",
     "checkout": "efcc484c2af6459380093a80b0a481ff",
