@@ -1,7 +1,9 @@
 use super::super::tp_structures::structures_json;
-use super::lost;
+use super::{lost, write};
+use crate::chem::graph::Mol;
+use crate::comparability::FragmentOutcome;
 use mzlab_core::elements::parse_formula;
-use mzlab_core::json::{parse, Value};
+use mzlab_core::json::{parse, Out, Value};
 
 fn said(extra: &str) -> Value {
     let text = format!(
@@ -11,23 +13,88 @@ fn said(extra: &str) -> Value {
 }
 
 fn list(v: &Value, key: &str) -> Vec<usize> {
-    v.get("where").unwrap().get(key).unwrap().arr().iter().map(|a| a.f64().unwrap() as usize).collect()
+    v.get("where")
+        .unwrap()
+        .get(key)
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|a| a.f64().unwrap() as usize)
+        .collect()
+}
+
+fn kept(mz: f64, competing: usize) -> FragmentOutcome {
+    FragmentOutcome::Retained {
+        parent_mz: mz,
+        parent_charge: None,
+        tp_mz: mz,
+        ppm_err: 0.0,
+        competing,
+        corr_group: None,
+    }
+}
+
+fn moved(mz: f64) -> FragmentOutcome {
+    FragmentOutcome::Shifted {
+        parent_mz: mz,
+        parent_charge: None,
+        tp_mz: mz - 14.0157,
+        ppm_err: 0.0,
+        delta_mz: -14.0157,
+        competing: 0,
+        corr_group: None,
+    }
+}
+
+fn placed(outcomes: &[FragmentOutcome]) -> (Vec<usize>, Vec<usize>, Value) {
+    let graph = Mol::parse("CN(C)CCc1ccccc1").unwrap();
+    let (parent, product) = (
+        parse_formula("C10H15N").unwrap(),
+        parse_formula("C9H13N").unwrap(),
+    );
+    let mut o = Out::default();
+    write(&mut o, &graph, outcomes, &parent, &product, None, true);
+    let v = parse(format!("{{{}}}", &o.0[1..]).as_bytes()).unwrap();
+    let (s, c) = (list(&v, "stays"), list(&v, "changes"));
+    (s, c, v)
 }
 
 #[test]
 fn the_parent_fragments_place_what_stays_and_what_changes() {
-    let v = said(r#""ms2":[[44.0495,60],[91.0542,100]],"parent_ms2":[[58.0651,100],[91.0542,30],[150.1277,20]],"#);
-    let w = v.get("where").unwrap();
-    assert!(w.get("skipped").unwrap().is_null());
-    assert_eq!(w.get("lost").unwrap().str(), Some("CH2"));
-    let (stays, changes) = (list(&v, "stays"), list(&v, "changes"));
+    // C3H8N (the nitrogen end) moved by the lost CH2; C7H7 and C8H9 kept: the ring side stays, the nitrogen end changes
+    let (stays, changes, v) = placed(&[moved(58.0651), kept(91.0542, 0), kept(105.0699, 0)]);
+    assert_eq!(
+        v.get("where").unwrap().get("lost").unwrap().str(),
+        Some("CH2")
+    );
     assert!(!stays.is_empty() && !changes.is_empty());
-    assert!(stays.iter().all(|a| !changes.contains(a)), "an atom is in one zone only");
-    // the ring that carries the retained ion is kept, the nitrogen end that moved is not
-    assert!(stays.contains(&5) && changes.contains(&1));
-    // the precursor ion alone says nothing about where
-    let v = said(r#""ms2":[[136.1121,60]],"parent_ms2":[[150.1277,100]],"#);
-    assert_eq!(v.get("where").unwrap().get("skipped").unwrap().str(), Some("no_ion"));
+    assert!(
+        stays.iter().all(|a| !changes.contains(a)),
+        "an atom is in one zone only"
+    );
+    assert!(
+        stays.iter().all(|a| *a >= 3),
+        "the nitrogen end is not kept: {stays:?}"
+    );
+    assert!(changes.contains(&1), "{changes:?}");
+}
+
+#[test]
+fn one_kept_ion_or_a_competing_one_does_not_say_an_atom_stays() {
+    let (stays, _, _) = placed(&[moved(58.0651), kept(91.0542, 0)]);
+    assert!(stays.is_empty(), "{stays:?}");
+    let (stays, _, _) = placed(&[moved(58.0651), kept(91.0542, 1), kept(105.0699, 1)]);
+    assert!(stays.is_empty(), "{stays:?}");
+}
+
+#[test]
+fn the_precursor_alone_says_nothing_about_where() {
+    let (stays, changes, v) = placed(&[moved(150.1277)]);
+    assert!(stays.is_empty() && changes.is_empty());
+    assert_eq!(
+        v.get("where").unwrap().get("skipped").unwrap().str(),
+        Some("no_ion")
+    );
 }
 
 #[test]
@@ -37,7 +104,10 @@ fn without_two_spectra_there_is_nothing_to_place() {
         (r#""ms2":[[44.0495,60]],"#, "no_parent_ms2"),
     ] {
         let v = said(extra);
-        assert_eq!(v.get("where").unwrap().get("skipped").unwrap().str(), Some(why));
+        assert_eq!(
+            v.get("where").unwrap().get("skipped").unwrap().str(),
+            Some(why)
+        );
         assert!(list(&v, "stays").is_empty() && list(&v, "changes").is_empty());
     }
 }
@@ -46,7 +116,15 @@ fn without_two_spectra_there_is_nothing_to_place() {
 fn only_a_plain_loss_gives_a_formula() {
     let f = |s: &str| parse_formula(s).unwrap();
     assert_eq!(lost(&f("C10H15N"), &f("C9H13N")).as_deref(), Some("CH2"));
-    assert_eq!(lost(&f("C10H15N"), &f("C10H15NO")), None, "an addition is no loss");
-    assert_eq!(lost(&f("C10H15ClN"), &f("C10H16N")), None, "a swap is no plain loss");
+    assert_eq!(
+        lost(&f("C10H15N"), &f("C10H15NO")),
+        None,
+        "an addition is no loss"
+    );
+    assert_eq!(
+        lost(&f("C10H15ClN"), &f("C10H16N")),
+        None,
+        "a swap is no plain loss"
+    );
     assert_eq!(lost(&f("C10H15N"), &f("C10H15N")), None);
 }

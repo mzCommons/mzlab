@@ -383,6 +383,44 @@ impl FragmentTree {
         found.iter().map(|f| f.map_or(0.0, |f| f.quality)).collect()
     }
 
+    /// Every piece that explains the ion `mz` within `tol`, best first (a piece once, at its best hydrogen shift): where several explain it, which one the
+    /// ion comes from is not told.
+    pub fn candidates(&self, depth: usize, pol: &str, mz: f64, tol: Tolerance) -> Vec<Fragment> {
+        let z = if pol == "POS" { 1.0 } else { -1.0 };
+        let h = elements::mass_of("H").unwrap_or(0.0);
+        let mut best: BTreeMap<u128, Fragment> = BTreeMap::new();
+        for (piece, cost) in self.pieces(depth) {
+            let (mass, odd) = self.weight(piece);
+            let ion = mass + z * elements::PROTON;
+            let shifts = cost.cuts.min(MAX_SHIFT);
+            let most = self.hydrogens(piece) + z as i32;
+            for moved in (-shifts).max(-most)..=shifts {
+                let at = ion + f64::from(moved) * h;
+                if (mz - at).abs() > tol.da + at * tol.ppm * 1e-6 {
+                    continue;
+                }
+                let radical = odd ^ (moved.rem_euclid(2) == 1);
+                let quality = HALF_ENERGY / (HALF_ENERGY + cost.energy)
+                    * if radical { ODD_ELECTRON } else { 1.0 }
+                    * libm::pow(PER_HYDROGEN, f64::from(moved.abs()));
+                if best.get(&piece).is_none_or(|b| quality > b.quality) {
+                    best.insert(
+                        piece,
+                        Fragment {
+                            quality,
+                            mz: at,
+                            atoms: piece,
+                            moved,
+                        },
+                    );
+                }
+            }
+        }
+        let mut out: Vec<Fragment> = best.into_values().collect();
+        out.sortc_by(|a, b| b.quality.total_cmp(&a.quality));
+        out
+    }
+
     /// The fragment that explains each peak best, in the order of `peaks`; of two equally good ones the nearer in m/z.
     pub fn fragments(
         &self,
