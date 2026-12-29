@@ -1,16 +1,4 @@
 {
-  "AG-CACHE-ROBUST": {
-    "branch": "ag/cache-robust",
-    "created": 1798535772,
-    "expires": 1798550172,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/idx_cache_tests.rs"
-    ],
-    "seen": 1798535772
-  },
   "FEAT-WASM-SIZE": {
     "branch": "claude/project-thread-qkkzgf",
     "checkout": "b5754e15822f4457a357cec880d6b890",
