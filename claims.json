@@ -188,18 +188,5 @@
       "tests_e2e/e2e_togli_caricamento.py"
     ],
     "seen": 1798551927
-  },
-  "sample-numeric-9063": {
-    "branch": "codex/sample-numeric-9063",
-    "checkout": "11116ba6b867446d8a15e14c69a90525",
-    "created": 1798551322,
-    "expires": 1798565722,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "tests_e2e/e2e_columns_samples.py"
-    ],
-    "seen": 1798551322
   }
 }
