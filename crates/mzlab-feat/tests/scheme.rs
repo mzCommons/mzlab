@@ -331,6 +331,11 @@ fn parent_mapping_keeps_symmetry_and_never_selects_a_drawing() {
     );
     let supported = r#"{"atoms":[0,2],"status":"supported","n_support":2,"n_against":0}"#;
     for (record, status) in [(fixture, "excluded"), (region.as_str(), "undistinguished")] {
+        for field in ["informative", "n_support"] {
+            let key = format!(r#""{field}":"#);
+            let fractional = record.replace(&key, &format!("{key}1."));
+            assert!(mapping(&fractional).is_null(), "{field} in {status}");
+        }
         let other = format!(r#"{{"atoms":[1],"status":"{status}"}}"#);
         let overlap = other.replace("[1]", "[1,2]");
         assert!(mapping(&record.replace(&other, &overlap)).is_null());
