@@ -155,6 +155,14 @@ pub(super) fn assign(
             })
         })
         .collect();
+    // A few coincident scans cannot establish an ambiguous dependency (#9603).
+    // Keep the arc for inspection and allow definitive assignments on short traces.
+    deps.retain(|d| {
+        d.role != ROLE_UNDETERMINED
+            || [d.dep, d.par]
+                .iter()
+                .all(|&row| !matches!(f.npts.get(row as usize), Some(1..=5)))
+    });
     sortc::any_by(&mut deps, |a, b| {
         a.dep
             .cmp(&b.dep)
@@ -277,3 +285,7 @@ pub(super) fn reading_points(a: &Arc, fragment: bool) -> f32 {
         .map(|p| p.points)
         .sum()
 }
+
+#[cfg(test)]
+#[path = "roles_tests.rs"]
+mod tests;
