@@ -1,5 +1,0 @@
-{
-  "flow.find.count": "Beside the filters of the results table, when a filter is set; {n} = rows that pass, {all} = rows of the tab.",
-  "flow.find.rowsShown": "Choice in Download table: only the rows on screen; {n} = how many.",
-  "flow.find.rowsAll": "Choice in Download table: every row of the results; {n} = how many."
-}

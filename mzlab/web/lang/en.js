@@ -42,7 +42,6 @@
     "flow-dig",
     "flow-export",
     "flow-files",
-    "flow-find",
     "flow-follow",
     "flow-goal",
     "flow-import",
