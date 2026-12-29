@@ -22,6 +22,36 @@
     ],
     "seen": 1798540764
   },
+  "FLOW-SETUP-COMPACT": {
+    "branch": "claude/flow-setup-9445",
+    "created": 1798541284,
+    "expires": 1798562884,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-files.js",
+      "flow/lazy/flow-button-picks.js",
+      "flow/lazy/flow-button-roles.js",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-signals.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button-wait.js",
+      "mzlab/web/lang/contesto/flow-setup.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-setup.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_conditions.py",
+      "tests_e2e/e2e_flow_files_choice.py",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_roles.py",
+      "tests_e2e/e2e_flow_sample_entry.py",
+      "tests_e2e/e2e_flow_setup.py",
+      "tests_e2e/lib_flow_files.py"
+    ],
+    "seen": 1798541284
+  },
   "MET-UNTARGET-ID": {
     "branch": "claude/untargeted-id-8891",
     "checkout": "f500c1788c074a6a95411c59738fc417",
