@@ -1,6 +1,7 @@
 {
   "FLOW-9411": {
     "branch": "codex/group-memory-9411",
+    "checkout": "f9a0649e1eac4ed6be94a05f4cc7e96b",
     "created": 1798528726,
     "expires": 1798543126,
     "lease": 14400,
