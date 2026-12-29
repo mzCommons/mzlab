@@ -1,27 +1,4 @@
 {
-  "FLOW-SETUP-FIT": {
-    "branch": "claude/flow-setup-fit",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798568506,
-    "expires": 1798575706,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-setup-css.js",
-      "flow/lazy/flow-button-tolerance.js",
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/lang/contesto/flow-setup.json",
-      "mzlab/web/lang/en/flow-goal.js",
-      "mzlab/web/lang/en/flow-setup.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_roles.py",
-      "tests_e2e/e2e_flow_save_open.py",
-      "tests_e2e/e2e_flow_setup.py"
-    ],
-    "seen": 1798568506
-  },
   "LIP-ADDUCT-8894": {
     "branch": "codex/class-adduct-8894",
     "checkout": "61b52e457d0b4b84bf18ac05a1f1952d",
