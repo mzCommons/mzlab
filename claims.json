@@ -115,18 +115,6 @@
     ],
     "seen": 1798581701
   },
-  "LOCK-PEPDIA": {
-    "branch": "claude/lock-pepdia-1.4.2-1798581500",
-    "checkout": "b3a9e06afc714967902e7627fb5a3c68",
-    "created": 1798581512,
-    "expires": 1798585112,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock"
-    ],
-    "seen": 1798581512
-  },
   "UI-LIBRARIES-DIRECT": {
     "branch": "claude/project-thread-mixggu",
     "checkout": "22adaba0c4c84a0ebd4d8f88e57407b7",
