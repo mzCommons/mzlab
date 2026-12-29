@@ -30,20 +30,6 @@
     ],
     "seen": 1798537662
   },
-  "FLOW-UNIT-REASON": {
-    "branch": "claude/project-thread-r7a2ow",
-    "checkout": "43b1a209f54044c4a3a46290a41d2b8b",
-    "created": 1798537165,
-    "expires": 1798551565,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/tp-structures.md",
-      "flow/lazy/flow-button-structures.js",
-      "tests_e2e/e2e_flow_reasons.py"
-    ],
-    "seen": 1798537165
-  },
   "SLD-QUIET": {
     "branch": "claude/project-thread-85l8by",
     "checkout": "49e4013e2bc64689a74999c25b3fd039",
