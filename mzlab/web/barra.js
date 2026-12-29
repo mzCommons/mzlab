@@ -105,6 +105,7 @@ const BARRA = (() => {
   // ---------------------------------------------------------------- the list of commands
   // id: key of cmd.<id>.* in lang/; dom: id given to the toolbar button (kept for tests and scripts); ic: icon; panel: drawer panel the
   // button opens (its state is aria-pressed); items: ids of the commands in its menu; run: what it does; visible: when it exists; onBar: when its button is in the bar; needs: what the files must have (NEEDS, azioni.js), else grey with the reason.
+  const openRef = (/** @type {string} */ id) => window.QQQRef && QQQRef.open(id), refTab = (/** @type {string} */ id, /** @type {boolean} */ data, /** @type {string} */ d) => ({ bar: false, group: "tools", visible: () => (!data || inData()) && !!window.QQQRef && QQQRef.hasTab?.(id) !== false, ic: () => IC(d), run: () => openRef(id) });      // refTab: a tool that is a tab of the reference window; `data` = it reads the open files, so it shows only over Data.
   /** @type {any[]} */
   const CMD = [
     { id: "file", ic: () => ICONS.file, panel: "file", visible: () => inDataOrOpening() || landing(), run: () => (landing() && !inData() && (!_open || _tab === "file") ? toggleDrawer() : toggle("file")) },      // empty landing: File hides its own panel but always SELECTS itself when another tool is shown
@@ -112,50 +113,50 @@ const BARRA = (() => {
     { id: "calc", dom: "np-calc2", ic: () => QI("calc"), onBar: () => !(inDataOrOpening() || landing()), run: () => window.calcToggleFloat && window.calcToggleFloat() },
     { id: "addloss", dom: "np-addloss", ic: () => QI("ad"), panel: "addloss", run: () => toggle("addloss") },
     { id: "lists", feature: "lists", bar: false, group: "tools", dom: "np-liste", ic: () => QI("liste"), panel: "lists", run: () => toggle("lists") },
-    { id: "qaqc", feature: "qaqc", dom: "np-qaqc", ic: () => ICONS.qaqc, panel: "qaqc", visible: () => inData(), run: () => toggle("qaqc") },
-    { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => window.QQQRef && QQQRef.open("pt") },
+    { id: "qaqc", feature: "qaqc", dom: "np-qaqc", ic: () => ICONS.qaqc, panel: "qaqc", visible: inData, run: () => toggle("qaqc") },
+    { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => openRef("pt") },
     // HR only (after a separator): two menus and one direct button
     { id: "scan", hr: true, lr: () => scanFiles(), items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
-    { id: "form", hr: true, items: ["cmp", "iso", "pep", "psea"], ic: () => ICONS[_last.form] },
+    { id: "form", hr: true, items: ["cmp", "iso", "pep", "psea", "prot"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, lr: eiFiles, whyHr: "why.hrEi", ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", lr: () => scanFiles(), ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
     { id: "lst", item: "scan", lr: () => scanFiles(), ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
-    { id: "fil", bar: false, group: "hr", hrOnly: true, visible: () => inData(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
+    { id: "fil", bar: false, group: "hr", hrOnly: true, visible: inData, ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
     { id: "alb", item: "scan", hrOnly: true, ic: () => ICONS.alb, panel: "alb", needs: "msn", run: () => pick("scan", "alb") },
     { id: "gra", item: "scan", hrOnly: true, ic: () => ICONS.gra, panel: "gra", needs: "infOne", run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
     { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },
-    { id: "pep", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("pep") !== false, ic: () => IC('<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>'), run: () => window.QQQRef && QQQRef.open("pep") },   { id: "ppan", bar: false, group: "tools", visible: () => !!window.QQQRef && QQQRef.hasTab?.("ppan") !== false, ic: () => IC('<path d="M2 13.5h12M3 11.5c1.6 0 1.6-7 3.2-7s1.6 7 3.2 7"/><path d="M7.6 11.5c1.6 0 1.6-4.5 3.2-4.5s1.6 4.5 3.2 4.5" stroke-dasharray="1.6 1.4"/>'), run: () => window.QQQRef && QQQRef.open("ppan") }, { id: "psea", bar: false, group: "tools", visible: () => inData() && !!window.QQQRef && QQQRef.hasTab?.("psea") !== false, ic: () => IC('<circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.1 3.1M5 8l2-2 2 2"/>'), run: () => window.QQQRef && QQQRef.open("psea") },
+    { id: "pep", ...refTab("pep", false, '<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>') },   { id: "ppan", ...refTab("ppan", false, '<path d="M2 13.5h12M3 11.5c1.6 0 1.6-7 3.2-7s1.6 7 3.2 7"/><path d="M7.6 11.5c1.6 0 1.6-4.5 3.2-4.5s1.6 4.5 3.2 4.5" stroke-dasharray="1.6 1.4"/>') }, { id: "psea", ...refTab("psea", true, '<circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.1 3.1M5 8l2-2 2 2"/>') }, { id: "prot", ...refTab("prot", true, '<path d="M2 13.5h12M4 11.5v-4M8 11.5v-8M12 11.5v-5"/><circle cx="8" cy="2.6" r="1"/>') },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
-    { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
+    { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: inData, ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
-    { id: "smooth", bar: false, group: "graphs", visible: () => inData(), ic: () => IC('<path d="M2 11c2.5 0 3-6 6-6s3.5 6 6 6"/>'),
+    { id: "smooth", bar: false, group: "graphs", visible: inData, ic: () => IC('<path d="M2 11c2.5 0 3-6 6-6s3.5 6 6 6"/>'),
       run: () => { const q = E.active; if (q && E.panels.includes(q) && ["chrom", "xic", "mrm"].includes(q.type)) { pushFields(q, "history.smooth"); q.smooth = !q.smooth; ctl(q); draw(q); uiSave(); } else nearMsg(I18N.t("cmd.smooth.none")); } },
     // command palette (also reachable from the 🔍 button and Ctrl/⌘ K)
     { id: "search", bar: "end", dom: "tb-search", group: "app", ic: () => ICONS.search, run: () => { loadScript("paletta.js").then(() => PALETTE.open()); } },
     // commands that live elsewhere on the page: found by the palette, never in the bar (group: where they are)
-    { id: "method", bar: false, group: "graphs", ic: () => IC('<rect x="3" y="2.5" width="10" height="11.5" rx="1.6"/><path d="M6 6h4M6 9h4M6 12h2"/>'), visible: () => inData(), run: () => clickEl("#np-method") },
+    { id: "method", bar: false, group: "graphs", ic: () => IC('<rect x="3" y="2.5" width="10" height="11.5" rx="1.6"/><path d="M6 6h4M6 9h4M6 12h2"/>'), visible: inData, run: () => clickEl("#np-method") },
     { id: "subref", bar: false, group: "graphs", ic: () => IC('<path d="M2 11c2 0 2-6 4-6s2 6 4 6 2-3 4-3"/><path d="M2 13.5h12" stroke-dasharray="2 2"/>'), visible: () => inData() && window.SUBREF && tabFiles().length > 1, run: () => window.SUBREF && SUBREF.toggle() },
-    { id: "gradient", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ramp"), needs: "grad", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.have(q)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "grad" ? null : "grad"; }); draw(p); uiSave(); } } },
-    { id: "pressure", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("gauge"), needs: "press", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.pressHave(q) && !isAnalog(q.kind)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "press" ? null : "press"; }); draw(p); uiSave(); } } },
+    { id: "gradient", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ramp"), needs: "grad", visible: inData, run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.have(q)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "grad" ? null : "grad"; }); draw(p); uiSave(); } } },
+    { id: "pressure", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("gauge"), needs: "press", visible: inData, run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.pressHave(q) && !isAnalog(q.kind)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "press" ? null : "press"; }); draw(p); uiSave(); } } },
     { id: "marker", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("flag"), visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.markN != null), run: () => { const p = specHere((/** @type {Bag} */ a) => a.markN != null); if (p) { COMMANDS.run("spec.display", p, () => { p.mk = markNext(p); }); draw(p); uiSave(); } } },
     { id: "nocont", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("filter"), visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.hrp), run: () => { const p = specHere((/** @type {Bag} */ a) => a.hrp); if (p) { COMMANDS.run("spec.display", p, () => { p.noCont = !p.noCont; }); draw(p); uiSave(); } } },
     { id: "openms2", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ms2"), visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
-    { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => AZIONI_ICONE.svg("save"), visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
+    { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => AZIONI_ICONE.svg("save"), visible: inData, run: () => window.RAPPORTO && RAPPORTO.export("html") },
     { id: "settings", bar: false, group: "app", ic: () => IC('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'), run: () => clickEl("#np-set") },
     { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "chrom", visible: () => inData() && addable("chrom"), run: () => clickEl(addSel("chrom")) },
     { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && addable("spec"), run: () => clickEl(addSel("spec")) },
     { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), needs: "full", visible: () => inData() && addable("map"), run: () => clickEl(addSel("map")) },
-    { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", needs: "scans", visible: () => inData(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
+    { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", needs: "scans", visible: inData, run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },
     { id: "mrm", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12M4 13V9M7 13V4M10 13V7"/>'), needs: "mrm", visible: () => inData() && shown("#np-mrm"), run: () => clickEl("#np-mrm") },
-    { id: "closeall", bar: false, group: "graphs", ic: () => IC('<rect x="4.5" y="4.5" width="9" height="9" rx="1.3"/><path d="M11.5 2.5h-7a2 2 0 0 0-2 2v7M7.4 7.4l3.2 3.2M10.6 7.4l-3.2 3.2"/>'), visible: () => inData(), run: () => clickEl("#np-closeall") },
-    { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: () => inData(), run: () => setSide("left") },
-    { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: () => inData(), run: () => setSide("right") },
-    { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: () => inData(), run: () => toggleDrawer() },
+    { id: "closeall", bar: false, group: "graphs", ic: () => IC('<rect x="4.5" y="4.5" width="9" height="9" rx="1.3"/><path d="M11.5 2.5h-7a2 2 0 0 0-2 2v7M7.4 7.4l3.2 3.2M10.6 7.4l-3.2 3.2"/>'), visible: inData, run: () => clickEl("#np-closeall") },
+    { id: "sideL", bar: false, group: "panel", ic: () => ICONS.left, visible: inData, run: () => setSide("left") },
+    { id: "sideR", bar: false, group: "panel", ic: () => ICONS.right, visible: inData, run: () => setSide("right") },
+    { id: "panel", bar: false, group: "panel", ic: () => ICONS.panel, visible: inData, run: () => toggleDrawer() },
     // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
-    { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
+    { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: inData, run: () => toggle("stat") },
     { id: "libs", bar: false, group: "tools", ic: () => ICONS.libraries, run: () => window.LIB && LIB.open() },      // load, download and manage the spectral libraries: any file, or none
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
     { id: "bio", bar: false, link: true, ic: () => ICONS.ext, run: () => window.openBT && window.openBT() }
@@ -164,7 +165,7 @@ const BARRA = (() => {
   const lateCmds = () => {
     const addCmd = (/** @type {any} */ c) => { if (!CMD.some(x => x.id === c.id)) CMD.push(c); };
     (/** @type {any} */ (window).DRAW_CMDS || []).forEach((/** @type {any} */ c) => addCmd({ ...c, ic: () => IC(c.icon) }));      // Draw (disegno-riquadri.js): the cards of its Editor menu
-    ["layoutsave", "layoutapply"].forEach(id => addCmd({ id, bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 7h11M7 7v6.5"/>'), visible: () => inData(), run: () => loadScript("m:view-layout.js").then(() => /** @type {any} */ (window).VIEWLAYOUT[id === "layoutsave" ? "save" : "open"]()) }));    // Save / Apply panel layout (view-layout.js)
+    ["layoutsave", "layoutapply"].forEach(id => addCmd({ id, bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 7h11M7 7v6.5"/>'), visible: inData, run: () => loadScript("m:view-layout.js").then(() => /** @type {any} */ (window).VIEWLAYOUT[id === "layoutsave" ? "save" : "open"]()) }));    // Save / Apply panel layout (view-layout.js)
     if (window.MAPPA) MAPPA.CMDS.filter((/** @type {Bag} */ c) => c.views.includes("map")).forEach((/** @type {Bag} */ c) => addCmd({ id: c.id, bar: false, group: "graphs", ic: () => MAPPA.SV(MAPPA.ICO[c.ic]), visible: () => inData() && MAPPA.paletteOk(c), run: () => MAPPA.paletteRun(c.id) }));
     // the arrangement of the panel in use (actions disp.* of actions/1, registered by arrange.js): only in the palette, for the active panel when the action applies to it
     const dispCtx = () => { const p = typeof E !== "undefined" ? E.active : null; return p && p.el ? { view: p.type, p } : null; };
@@ -463,7 +464,7 @@ const BARRA = (() => {
     if (id === "calc") { opt = { ...opt, calc: true }; id = "addloss"; }           // the calculator is the top of that page: unfolded and focused
     // the page lives only in the side panel: from another view (Disegno) it brings the student back to Dati, never a floating window
     if (id === "addloss" && !(inDataOrOpening() || landing()) && typeof setView === "function") setView("data");
-    if (id === "ptable") { if (window.QQQRef) QQQRef.open("pt"); return false; }
+    if (id === "ptable") { openRef("pt"); return false; }
     if (!dock() || inFlow() && id !== "file" || !validTab(id)) return false;
     const wasOpen = _open;
     if (wasOpen && _tab !== id && validTab(_tab)) _prev = _tab;
@@ -490,7 +491,7 @@ const BARRA = (() => {
   }
 
   function toggle(/** @type {string} */ id) {
-    const away = !(inData() || landing()) && /** @type {Record<string, () => void>} */ ({ calc: () => window.calcToggleFloat && window.calcToggleFloat(), adducts: () => window.QQQRef && QQQRef.open("ad"), losses: () => window.QQQRef && QQQRef.open("ls"), addloss: () => window.QQQRef && QQQRef.open(_sub === "losses" ? "ls" : "ad"), lists: () => FEATURES.lists && window.LISTE && LISTE.open() })[id];      // outside Dati (Disegno, Tabui, Flow) the drawer is hidden: the calculator and the lists open their windows; Adducts & losses lives only in the side panel, so it goes back to Dati (show())
+    const away = !(inData() || landing()) && /** @type {Record<string, () => void>} */ ({ calc: () => window.calcToggleFloat && window.calcToggleFloat(), adducts: () => openRef("ad"), losses: () => openRef("ls"), addloss: () => openRef(_sub === "losses" ? "ls" : "ad"), lists: () => FEATURES.lists && window.LISTE && LISTE.open() })[id];      // outside Dati (Disegno, Tabui, Flow) the drawer is hidden: the calculator and the lists open their windows; Adducts & losses lives only in the side panel, so it goes back to Dati (show())
     if (away) away(); else if (_open && _tab === id) { const back = _prev && _prev !== id && validTab(_prev) ? _prev : (id !== "file" && landing() && !inData() ? "file" : ""); _prev = ""; if (back) { show(back); _prev = ""; } else close(true); } else show(id);      // a second click goes back to the previous tool (the file list on the empty landing); with none to go back to, it hides the panel
   }
 
