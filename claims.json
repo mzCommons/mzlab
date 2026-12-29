@@ -88,5 +88,17 @@
       "tests_e2e/e2e_hr_isotopi.py"
     ],
     "seen": 1798564816
+  },
+  "sample-id-persistence-9063": {
+    "branch": "codex/sample-id-persistence-9063",
+    "created": 1798565541,
+    "expires": 1798579941,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/samples-doc.js",
+      "tests_e2e/e2e_samples_save.py"
+    ],
+    "seen": 1798565541
   }
 }
