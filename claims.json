@@ -101,33 +101,6 @@
     ],
     "seen": 1798538571
   },
-  "SLD-COPIES": {
-    "branch": "claude/project-thread-85l8by",
-    "checkout": "49e4013e2bc64689a74999c25b3fd039",
-    "created": 1798540575,
-    "expires": 1798554975,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/own-files.js",
-      "crates/mzlab-desktop/tests/e2e_shim_flow_drop.py",
-      "docs/agenti/sequence.md",
-      "mzlab/web/app-sidebar.css",
-      "mzlab/web/cartella-carica.js",
-      "mzlab/web/drop-unico.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/contesto/sequence.json",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/lang/en/sequence.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/sequence-window.js",
-      "mzlab/web/shell.js",
-      "tests/test_cartella_carica.py",
-      "tests_e2e/e2e_sequence.py"
-    ],
-    "seen": 1798540575
-  },
   "TP-REACTIONS-DEGRADATION": {
     "branch": "claude/project-thread-aprfq5",
     "checkout": "791c0878dc3543b9ac5ed6084398c672",
