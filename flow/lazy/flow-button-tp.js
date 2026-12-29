@@ -137,8 +137,8 @@
   /** The choice of the reactions: Degradation or Metabolism, and under Degradation the boxes of what the water held (grey for a metabolism, with the reason in the tooltip).
    * `profile()` is the name for the engine; `set(name)` shows a name again. */
   function reactionChoice() {
-    const box = node("fieldset"), water = node("fieldset"), radio = (/** @type {string} */ key, /** @type {boolean} */ on) => answer(key, on, "flow-tp-profile", key + ".tip");
-    const degradation = radio("flow.tp.profile.degradation", true), metabolism = radio("flow.tp.profile.metabolism", false);
+    const box = node("fieldset"), water = node("fieldset"), radio = (/** @type {string} */ key, /** @type {string} */ tip, /** @type {boolean} */ on) => answer(key, on, "flow-tp-profile", tip);
+    const degradation = radio("flow.tp.profile.degradation", "flow.tp.profile.degradation.tip", true), metabolism = radio("flow.tp.profile.metabolism", "flow.tp.profile.metabolism.tip", false);
     const boxes = REACTIONS.water.map(([id, key]) => ({ id, ...answer(key, false, "") }));
     box.className = "flow-profile";
     water.className = "flow-water";
