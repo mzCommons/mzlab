@@ -12,20 +12,6 @@
     ],
     "seen": 1798512507
   },
-  "FORMULA-CLASSES": {
-    "branch": "codex/formula-classes-9288",
-    "checkout": "a3edac6822b245aead8a2b9fbdd49fba",
-    "created": 1798512605,
-    "expires": 1798527005,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms1.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1/classes.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1/classes/tests.rs"
-    ],
-    "seen": 1798512605
-  },
   "LIP-CLIENT-8894": {
     "branch": "codex/linked-survey-8894",
     "checkout": "782a6ecb339c424e9212c821266084b9",
