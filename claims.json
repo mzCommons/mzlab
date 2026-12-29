@@ -1,4 +1,16 @@
 {
+  "AG-SUM-SPECTRA-SPEED": {
+    "branch": "ag/sum-spectra-speed",
+    "created": 1798578996,
+    "expires": 1798593396,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/hrscans.rs",
+      "crates/mzlab-core/src/spectrum.rs"
+    ],
+    "seen": 1798578996
+  },
   "DRAW-SIDE-KEY": {
     "branch": "claude/project-thread-dvwkx9",
     "checkout": "6af3f83c3df54527aa6df9c2223f2805",
