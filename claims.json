@@ -72,19 +72,5 @@
       "tests_e2e/e2e_flow_web_prov.py"
     ],
     "seen": 1798516162
-  },
-  "UI-FORMAT-9077": {
-    "branch": "codex/format-menu-9077",
-    "checkout": "aa26111fc5ea48b1a9b71b518ce26e10",
-    "created": 1798515904,
-    "expires": 1798530304,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-landing.css",
-      "mzlab/web/conversione.js",
-      "tests_e2e/e2e_samples_table.py"
-    ],
-    "seen": 1798515904
   }
 }
