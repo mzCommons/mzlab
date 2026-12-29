@@ -38,6 +38,25 @@ fn rivals_of(row: &Value) -> Vec<Rival> {
         .collect()
 }
 
+fn identity(r: &Value) -> Ident {
+    let rivals = rivals_of(r);
+    let mut alternatives: Vec<_> = rivals.iter().map(|v| v.name.clone()).collect();
+    let mut name = text(r, "name");
+    let label = text(r, "common_label");
+    if !label.is_empty() && label != name && !name.is_empty() {
+        alternatives.retain(|v| v != &name && v != &label);
+        alternatives.insert(0, name);
+        name = label;
+    }
+    Ident {
+        level: text(r, "level"),
+        name,
+        alternatives,
+        rivals,
+        ..Ident::default()
+    }
+}
+
 /// The identities of an `annot/1` text, and the alternatives of a `candidates/1` text (`""` for none). A query that is not a row id is skipped.
 pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident)>> {
     let bad = || Error::new("err.attrib.read");
@@ -46,30 +65,7 @@ pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident
         let doc = parse(annot.as_bytes()).map_err(|_| bad())?;
         for r in doc.get("rows").map_or(&[][..], Value::arr) {
             if let Some(id) = id_of(&text(r, "id")) {
-                let rivals = rivals_of(r);
-                let original = text(r, "name");
-                let label = text(r, "common_label");
-                let name = if label.is_empty() {
-                    original.clone()
-                } else {
-                    label
-                };
-                let mut alternatives: Vec<_> = rivals.iter().map(|v| v.name.clone()).collect();
-                if original != name && !original.is_empty() {
-                    alternatives.retain(|v| v != &original && v != &name);
-                    alternatives.insert(0, original);
-                }
-
-                out.push((
-                    id,
-                    Ident {
-                        level: text(r, "level"),
-                        name,
-                        alternatives,
-                        rivals,
-                        ..Ident::default()
-                    },
-                ));
+                out.push((id, identity(r)));
             }
         }
     }
