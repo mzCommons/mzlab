@@ -92,7 +92,7 @@ try:
         def menu_state():
             m = ctx.new_page(); ids = ["cmd.xic", "cmd.compare", "cmd.keys", "cmd.ptable", "file.closeall", "file.export", "view.sidebar"]
             m.add_init_script("window.__MENU_IDS = %s;" % json.dumps(ids))
-            m.goto("http://127.0.0.1:8864/index.html")
+            m.goto(f"http://127.0.0.1:{PORT}/index.html")
             m.wait_for_function("!!window.__MENU_STATE && window.__MENU_STATE['cmd.keys'] === true", timeout=60000)
             st = m.evaluate("window.__MENU_STATE")
             assert st["cmd.ptable"] and not any(st[k] for k in ("cmd.xic", "cmd.compare", "file.closeall", "file.export", "view.sidebar")), st
