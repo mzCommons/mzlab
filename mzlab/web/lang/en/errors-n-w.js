@@ -308,6 +308,7 @@ I18N.add("en", {
   "err.publink.whole": "{host} sends only whole files. Take the whole archive.",
   "err.publink.notZip": "{name} is not a .zip. Only a .zip can be looked into.",
   "err.pair.param": "The value «{value}» of {name} cannot be used: see the range and the adduct forms in the help of table pair.",
+  "warn.quant.targets.saturated": "The detector reached its limit in one or more peaks (flag saturated): their areas are too small. Dilute the sample.",
   "warn.quant.targets.noBlank": "No file name matches the blank pattern: no row is flagged in_blank.",
   "warn.quant.targets.noStandard": "No file name matches the standard pattern: the ion ratios have no reference and are not judged.",
   "warn.quant.targets.noIonScale": "Ion scale on: in some files the method values give no time of a point and no ion quantum was accepted, so their ion columns are empty (the log names the missing field of each file).",

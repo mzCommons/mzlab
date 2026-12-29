@@ -141,7 +141,11 @@ fn row_of(
     let flags = if hit.is_none() && !measured(rt, window) {
         vec!["no_scans"]
     } else {
-        flags(&hit, edge, p)
+        let mut f = flags(&hit, edge, p);
+        if hit.as_ref().is_some_and(|h| gates::saturated(rt, y, h)) {
+            f.push("saturated");
+        }
+        f
     };
     let ions = scale.map(|s| ions::of_hit(s, hit.as_ref(), rt, y));
     Row {
@@ -428,6 +432,9 @@ impl Job {
         }
         if rows.iter().any(|r| r.state() == "forced") {
             warn("warn.quant.targets.forced", &mut warnings);
+        }
+        if rows.iter().any(|r| r.flags.contains(&"saturated")) {
+            warn("warn.quant.targets.saturated", &mut warnings);
         }
         for r in rows.iter_mut() {
             if in_blank[r.target] && !blank[r.file] && r.hit.is_some() {
