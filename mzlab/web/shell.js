@@ -104,10 +104,7 @@ const mixedText=(/** @type {{ name: string }[]} */ m,file="")=>{const ns=/** @ty
 // the experiment type is a plain menu of the types with the current one selected (the detected one unless the user picked another, remembered per file); the detection reason is the tooltip
 const expSel=(/** @type {FileRiga} */ f,/** @type {string} */ attr,/** @type {string | null | undefined} */ cur,/** @type {string} */ auto,/** @type {string} */ tip)=>`<select ${attr} data-auto="${esc(auto)}" class="sm" aria-label="${I18N.t("load.table.experiment")} ${esc(f.name)}" title="${esc(tip)}">${TIPOF.KINDS.map((/** @type {string} */ k)=>`<option value="${k}" ${k===(cur||auto)?"selected":""}>${expn(k,f)}</option>`).join("")}</select>`;
 const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>${esc(mixedText(f.mixed,f.name))}</b>`:f.kind in GORD&&!ESP.traces(f)?expSel(f,`data-exp="${esc(f.name)}"`,TIPOF.manual(f.name),f.kindAuto||f.kind,TIPOF.why(f))+(f.polarity==="mixed"?` <span class="muted sm">${I18N.t("load.exp.polMixed")}</span>`:""):f.kind?`<b>${expn(f.kind,f)}</b>`:`<span class="muted">${I18N.t("load.exp.unread")}</span>`;
-const expCell=(/** @type {FileRiga} */ f,/** @type {string | undefined} */ series)=>{
-  const mode=expWhy(f,expCell0(f));
-  return series ? `${mode} <bdi class="sm">${esc(series)}</bdi>` : mode;
-};
+const expCell=(/** @type {FileRiga} */ f,/** @type {string | undefined} */ series)=>expWhy(f,expCell0(f))+(series?` <bdi class="sm">${esc(series)}</bdi>`:"");
 // the types of the files change in place (table, viewer, XIC button) and the table is sorted again
 // the loading table follows the Files panel (rename, delete, group, role, experiment), repainted unless the student is typing in it; roles, times and concentrations of the open files go into the rows first: one source of truth
 /** The open file of each row, by the name of the row: the first part of a file with several ("x.mzML#MS1"). */
