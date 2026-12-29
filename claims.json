@@ -61,6 +61,7 @@
   },
   "FLOW-TRACE-SCALE": {
     "branch": "claude/flow-trace-scale-9450",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798536283,
     "expires": 1798547083,
     "lease": 10800,
