@@ -54,19 +54,6 @@
     ],
     "seen": 1798553141
   },
-  "FLOW-STUDY-SAMPLES-B": {
-    "branch": "codex/sample-identity-model-9063",
-    "checkout": "9a011d55fd1247728456c61f86a6cc40",
-    "created": 1798554762,
-    "expires": 1798569162,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/samples/identity.rs",
-      "crates/mzlab-core/src/samples/mod.rs"
-    ],
-    "seen": 1798554762
-  },
   "FLOW-WAIT-MAP": {
     "branch": "claude/project-thread-c9v3td",
     "checkout": "426f2b41613041068870b479ee278eff",
