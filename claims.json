@@ -1,18 +1,4 @@
 {
-  "9287": {
-    "branch": "claude/project-thread-e08zsa",
-    "checkout": "9e1678c2ded94ea5825d4f39d6202972",
-    "created": 1798574092,
-    "expires": 1798588492,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "TP_Mine/data/regole_tp_3.json",
-      "crates/mzlab-feat/tests/hypo_water.rs",
-      "docs/agenti/flow-batch.md"
-    ],
-    "seen": 1798574092
-  },
   "E2E-FLOW-FOCUS": {
     "branch": "claude/project-thread-a3i2b6",
     "checkout": "34f88f4dfd5f4653bef963363eb3e946",
