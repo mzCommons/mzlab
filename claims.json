@@ -64,6 +64,7 @@
   },
   "JEOL-JSP": {
     "branch": "claude/jeol-jsp",
+    "checkout": "ab6df1584b1648ee8d8e5761e3b2c45a",
     "created": 1798559459,
     "expires": 1798573859,
     "lease": 14400,
