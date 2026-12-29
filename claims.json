@@ -92,5 +92,18 @@
       "crates/mzlab-feat/tests/flow_level_lipid_summary.rs"
     ],
     "seen": 1798577426
+  },
+  "MANUAL-FLOW-9410": {
+    "branch": "codex/manual-flow-9410",
+    "created": 1798578283,
+    "expires": 1798592683,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "docs/manual/guides/flow-reports.md",
+      "docs/manual/img/flow-start.png",
+      "tools/manual_shots.py"
+    ],
+    "seen": 1798578283
   }
 }
