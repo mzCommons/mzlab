@@ -83,5 +83,24 @@
       "tests_e2e/e2e_spectrum_list_menu.py"
     ],
     "seen": 1798508964
+  },
+  "UI-FLOW-DIALOG-LEFTOVER": {
+    "branch": "codex/flow-dialog-9289",
+    "created": 1798509098,
+    "expires": 1798523498,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/area-copia.js",
+      "mzlab/web/azioni-esc.js",
+      "mzlab/web/carica.js",
+      "mzlab/web/history.js",
+      "mzlab/web/new-file-watch.js",
+      "mzlab/web/predefinito.js",
+      "mzlab/web/print-page.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_annulla.py"
+    ],
+    "seen": 1798509098
   }
 }
