@@ -52,17 +52,5 @@
       "tests_e2e/e2e_flow_reasons.py"
     ],
     "seen": 1798561907
-  },
-  "TP-RULES-NITRATE": {
-    "branch": "claude/project-thread-qtj540",
-    "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
-    "created": 1798561841,
-    "expires": 1798576241,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-feat/tests/hypo_halogen.rs"
-    ],
-    "seen": 1798561841
   }
 }
