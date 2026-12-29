@@ -108,7 +108,7 @@ pub enum Part {
 }
 
 fn median(mut v: Vec<usize>) -> f64 {
-    v.sort_unstable();
+    crate::sortc::slice_ord(&mut v);
     match v.len() {
         0 => 0.0,
         n if n % 2 == 1 => v[n / 2] as f64,

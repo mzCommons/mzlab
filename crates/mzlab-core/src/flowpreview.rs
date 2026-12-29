@@ -44,7 +44,7 @@ impl Cells {
             } else {
                 libm::floor(mz + 0.2)
             };
-            if !(0.0..MASK as f64).contains(&m) || rt < 0.0 || !(y > 0.0) {
+            if !(0.0..MASK as f64).contains(&m) || rt < 0.0 || y.is_nan() || y <= 0.0 {
                 continue;
             }
             let key = ((libm::floor(rt / RT_CELL) as u64) << SH) | m as u64;
@@ -52,7 +52,7 @@ impl Cells {
             *v = v.max(y as f32);
         }
         let mut cells: Vec<(u64, f32)> = acc.into_iter().collect();
-        cells.sort_unstable_by_key(|c| c.0);
+        crate::sortc::slice_by_key(&mut cells, |c| c.0);
         Cells {
             hr,
             keys: cells.iter().map(|c| c.0).collect(),
@@ -168,7 +168,9 @@ fn blobs(hr: bool, keys: &[u64], vals: &[f32]) -> Vec<Blob> {
         });
     }
     // the tallest first; equal heights in time order
-    out.sort_by(|a, b| b.height.total_cmp(&a.height).then(a.rt.total_cmp(&b.rt)));
+    crate::sortc::slice_by(&mut out, |a, b| {
+        b.height.total_cmp(&a.height).then(a.rt.total_cmp(&b.rt))
+    });
     out
 }
 
@@ -239,10 +241,10 @@ impl<R: ReadAt> Routes<R> {
     /// The cells of the MS1 scans of the file (cached for the next question); `None` when it has none.
     pub fn preview_cells(&mut self) -> Result<Option<Arc<Cells>>> {
         let hr = self.idx.hr1();
-        if let Some((h, c)) = &self.preview {
-            if *h == hr {
-                return Ok(Some(c.clone()));
-            }
+        if let Some((h, c)) = &self.preview
+            && *h == hr
+        {
+            return Ok(Some(c.clone()));
         }
         let Some(si) = self.idx.section_of(1, self.pol) else {
             return Ok(None);
