@@ -43,6 +43,7 @@
   },
   "FLOW-SETUP-COMPACT": {
     "branch": "claude/flow-several-9445",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798546718,
     "expires": 1798557518,
     "lease": 10800,
