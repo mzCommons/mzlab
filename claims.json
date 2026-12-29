@@ -11,23 +11,6 @@
     ],
     "seen": 1798543088
   },
-  "FLOW-TP-STREAM": {
-    "branch": "codex/flow-stages-9428",
-    "checkout": "a80e5a7884f34ee8853f46943151c5da",
-    "created": 1798542822,
-    "expires": 1798557222,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-live.js",
-      "flow/lazy/flow-run-ui.js",
-      "flow/lazy/flow-tables.js",
-      "flow/lazy/flow-web-batch.js",
-      "flow/lazy/flow-web-ui.js",
-      "tests_e2e/e2e_flow_web_batch.py"
-    ],
-    "seen": 1798542822
-  },
   "RAW-READ-AHEAD": {
     "branch": "claude/raw-read-ahead",
     "checkout": "5f521297034d44a38ebc4afbca05c075",
