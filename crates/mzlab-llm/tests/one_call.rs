@@ -59,7 +59,7 @@ fn the_request_forces_the_structure_shape_and_carries_only_the_task() {
     let body = parse(req.body.as_bytes()).unwrap();
     assert_eq!(
         body.get("model").and_then(Value::str),
-        Some("claude-sonnet-5-5")
+        Some("claude-sonnet-5-6")
     );
     let fmt = json(body.get("output_config").unwrap());
     assert!(

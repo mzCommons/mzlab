@@ -1,16 +1,18 @@
-# The anonymous public proxy of the mzLab assistant (docs/agenti/assistant-proxy.md). No secret here: ANTHROPIC_KEY and OWNER_SHA256 are set with
-# `npx wrangler secret put` (docs/agenti/assistant-proxy.md, «Passi del proprietario»). Logs are off: nothing of a request is ever written anywhere.
+# The anonymous public proxy of the mzLab assistant (docs/agenti/assistant-proxy.md, «Owner steps»), published by .github/workflows/assistant-server.yml.
+# No secret here: without ANTHROPIC_KEY, which only the owner adds in the Cloudflare dashboard, every request is answered «off». `ASSIST_OFF` = 1 in the same
+# place switches it off again, and `keep_vars` keeps it across deploys. Logs are off: nothing of a request is ever written anywhere.
 name = "mzlab-assist-proxy"
 main = "adapters/cloudflare.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
 logpush = false
+keep_vars = true
 
 [build]
 command = "sh build.sh"
 
 [vars]
-PHASE = "0"
+PHASE = "1"
 
 [observability]
 enabled = false

@@ -76,6 +76,20 @@
     });
   };
 
+  /** why a value would not fit, tried on a copy of the plan: the plan stays as it is, and the model reads what the parameter takes. Null when the edit adds no such problem
+   * @param {any} S @param {any} inst @param {any} step @param {{name: string, value: any}} a @param {(i: any) => void} set */
+  const refused = (S, inst, step, a, set) => {
+    const copy = JSON.parse(JSON.stringify(S.plan)), i = F.instanceOf(copy, inst.id);
+    const own = (/** @type {any} */ plan) => F.validate(plan, S.reg).filter((/** @type {any} */ p) => p.instance === inst.id && /^err\.flow\.(param\.|algorithm|preset)/.test(p.key));
+    const had = new Set(own(copy).map((/** @type {any} */ p) => JSON.stringify(p)));
+    set(i);
+    const p = own(copy).find((/** @type {any} */ x) => !had.has(JSON.stringify(x)));
+    if (!p) return null;
+    const known = F.declared(step, F.effective(inst, step).algorithm), hit = known.find((/** @type {any} */ x) => x[0] === a.name);
+    const pick = (/** @type {any} */ d) => Object.fromEntries(["type", "minimum", "maximum", "enum", "unit"].flatMap(k => (d[k] === undefined ? [] : [[k, d[k]]])));
+    return { key: p.key, params: { ...p.params, param: a.name, changed: false, ...(hit ? { takes: pick(hit[1]) } : { names: known.map((/** @type {any} */ x) => x[0]) }) } };
+  };
+
   /** the tools bound to one Flow page; `ctx`: {S, select(instance), propose(plan, note), edited(label), chart(spec), chartViews(), showChart(chart), facts(),
    * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
   const llmTools = ctx => {
@@ -110,11 +124,14 @@
       flow_set_param: a => {
         const inst = F.instanceOf(S.plan, a.instance), s = inst && stepOf(inst.step);
         if (!inst || !s) return bad("err.llm.tool.args", { field: "instance" });
-        edit(`Set ${a.name} of ${inst.id}`, () => {
-          if (a.name === "algorithm") F.setAlgorithm(inst, s, a.value);
-          else if (a.name === "preset") F.setPreset(inst, a.value);
-          else F.setParam(inst, s, a.name, a.value);
-        });
+        const set = (/** @type {any} */ i) => {
+          if (a.name === "algorithm") F.setAlgorithm(i, s, a.value);
+          else if (a.name === "preset") F.setPreset(i, a.value);
+          else F.setParam(i, s, a.name, a.value);
+        };
+        const no = refused(S, inst, s, a, set);
+        if (no) return bad(no.key, no.params);
+        edit(`Set ${a.name} of ${inst.id}`, () => set(inst));
         return good({ instance: inst.id, name: a.name, params: inst.params || {}, problems: problems(S.plan).filter((/** @type {any} */ p) => p.instance === inst.id) });
       },
       flow_remove_step: a => {
