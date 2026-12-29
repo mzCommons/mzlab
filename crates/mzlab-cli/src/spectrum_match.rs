@@ -413,6 +413,15 @@ pub fn run(args: Vec<String>) -> Outcome {
 }
 
 fn acquisition_fields(o: &mut Out, v: &Value) {
+    // Do not infer a link from the nearest survey or copy IDs from the evidence.
+    if v.get("coisolation").is_some() {
+        for key in ["source_id", "scan_id", "coisolation"] {
+            if let Some(value) = v.get(key) {
+                o.raw(",").str(key).raw(":");
+                mzlab_core::json::write_value(o, value);
+            }
+        }
+    }
     if let Some(kind) = v.get("acquisition").and_then(Value::str) {
         o.raw(",\"acquisition\":")
             .str(kind)

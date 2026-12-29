@@ -65,6 +65,40 @@ fn a_window_on_an_isotope_peak_is_the_same_in_the_app_the_cli_and_the_wasm() {
     assert_eq!(v["isotopes"]["isolated"], 1);
     assert_eq!(v["isotopes"]["monoisotopic"], false);
     assert!(v["compounds"][0]["spectra"][0]["measured"]["entropy"].is_number());
+    assert!(v.get("coisolation").is_none());
+    linked_surveys();
+}
+
+fn linked_surveys() {
+    let mut q = json!({
+        "acquisition":"DDA", "window_lo":211.0, "window_hi":212.7, "charge":1,
+        "source_id":"sample", "scan_id":"fragment",
+        "coisolation":{
+            "schema":"libmatch-coisolation/1", "provenance":"synthetic resolved survey",
+            "source_id":"sample", "scan_id":"fragment", "survey_scan_id":"survey",
+            "target_id":"selected", "polarity":1, "window_lo":211.0, "window_hi":212.7,
+            "coverage":{"complete":true, "lo":211.0, "hi":212.7},
+            "precursors":[{"id":"selected","mz":211.2,"independent":true,"polarity":1}]
+        }
+    });
+    assert_eq!(same_everywhere(&q)["coisolation"]["status"], "clean");
+    q["coisolation"]["precursors"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"other","mz":211.5,"independent":true,"polarity":1}));
+    assert_eq!(same_everywhere(&q)["coisolation"]["status"], "mixed");
+    q["scan_id"] = json!("another");
+    assert_eq!(
+        same_everywhere(&q)["coisolation"]["reason"],
+        "scan_mismatch"
+    );
+    q["scan_id"] = json!("fragment");
+    q["window_lo"] = json!(211.7);
+    q["coisolation"]["window_lo"] = json!(211.7);
+    assert_eq!(
+        same_everywhere(&q)["coisolation"]["reason"],
+        "target_outside_window"
+    );
 }
 
 /// One request, with the members of `window` added, through the app, the CLI and the `.wasm`.
