@@ -27,18 +27,6 @@
     ],
     "seen": 1798584140
   },
-  "CI-LOCK-GUARD": {
-    "branch": "claude/project-thread-i6ka2f",
-    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
-    "created": 1798583780,
-    "expires": 1798598180,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_cargo_lock.py"
-    ],
-    "seen": 1798583780
-  },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
     "checkout": "6cb247620bf1443daccec50d4cdd27e4",
