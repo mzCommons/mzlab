@@ -234,8 +234,8 @@ mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
-| `--merge-energies` | bool | group scans across collision energies |
+| `--precursor-tol` | string | nom, Da or Nppm |
+| `--merge-energies` | bool | join the energies |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output |
 
