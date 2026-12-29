@@ -32,6 +32,18 @@
     ],
     "seen": 1798519930
   },
+  "FLOW-9072": {
+    "branch": "codex/resume-status-9072",
+    "created": 1798520569,
+    "expires": 1798534969,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-flow.md"
+    ],
+    "seen": 1798520569
+  },
   "LIST-SCOPE-9086": {
     "branch": "codex/spectrum-visible-sort-9086",
     "checkout": "ce9dddc119794aaa809da34afa8f71b7",
