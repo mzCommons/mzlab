@@ -106,5 +106,20 @@
       "tools/manual_shots.py"
     ],
     "seen": 1798578283
+  },
+  "RELEASE-CLAIM-BASE": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798578410,
+    "expires": 1798592810,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/release.md",
+      "tests/test_pre_pr.py",
+      "tools/agent_checkpoint.py",
+      "tools/pre_pr.py",
+      "tools/verifica_aree.py"
+    ],
+    "seen": 1798578410
   }
 }
