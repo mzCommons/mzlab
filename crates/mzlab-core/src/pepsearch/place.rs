@@ -12,7 +12,7 @@ pub struct Spot {
 
 /// Some variable modifications together, each as often as it is on the peptide, and the mass they add.
 #[derive(Debug, Clone, PartialEq)]
-pub(super) struct Load {
+pub(crate) struct Load {
     /// Indices of the rules, rising; the same index twice is two copies.
     pub rules: Vec<usize>,
     pub mass: f64,
@@ -42,7 +42,7 @@ pub(super) fn loads(variable: &[ModRule], most: usize) -> Vec<Load> {
 }
 
 /// Every way to put `rules` on the peptide: `sites[r]` are the sites of rule `r`, rising. Two modifications never share a site.
-pub(super) fn placements(rules: &[usize], sites: &[Vec<Site>], mut each: impl FnMut(&[Spot])) {
+pub(crate) fn placements(rules: &[usize], sites: &[Vec<Site>], mut each: impl FnMut(&[Spot])) {
     fn go(
         rules: &[usize],
         sites: &[Vec<Site>],

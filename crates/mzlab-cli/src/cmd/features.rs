@@ -396,7 +396,7 @@ Entry::new(
 .exits(&[0, 2, 4, 6]),
 Entry::new(
     "quant union",
-    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets",
+    "mzlab-cli quant union TABLE.csv... ...   series as targets",
     crate::quant_union_cmd::run,
 )
 .schema("union/1")
