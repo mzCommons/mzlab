@@ -41,21 +41,6 @@
     ],
     "seen": 1798561332
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/load-speed",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798561150,
-    "expires": 1798564750,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
-      "crates/mzlab-desktop/src/read_ahead.rs"
-    ],
-    "seen": 1798561150
-  },
   "SMILES-NITRO-3": {
     "branch": "claude/smiles-nitro",
     "checkout": "586435d505d24afeb7bd104d9304e110",
