@@ -1,5 +1,5 @@
 """Trace opacity affects only the selected on-screen stroke."""
-# covers: mzlab/web/grafici.js, mzlab/web/panel-menu.js, mzlab/web/app-panels.css
+# covers: mzlab/web/eventi.js, mzlab/web/grafici.js, mzlab/web/panel-menu.js, mzlab/web/app-panels.css
 from lib import ROOT, Run, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load
 
@@ -32,6 +32,28 @@ def paint(pg, exporting=False):
     }""", exporting)
 
 
+def check_anchor_and_layout(pg):
+    x = pg.evaluate("""() => {
+        const cv = chart.cv, r = cv.getBoundingClientRect(), x = Math.floor(r.right - 32);
+        cv.dispatchEvent(new MouseEvent("contextmenu", {clientX:x, clientY:r.top + r.height / 2, bubbles:true, cancelable:true}));
+        return x;
+    }""")
+    pg.locator("#ctx").wait_for()
+    assert pg.locator("#ctx").evaluate("(m,x) => m.getBoundingClientRect().right < x", x)
+    pg.keyboard.press("Escape")
+    dialog = open_control(pg)
+    layout = dialog.get_by_role("combobox", name="Trace layout")
+    layout.select_option("stk")
+    pg.keyboard.press("Escape")
+    wait_for_js(pg, "document.activeElement === chart.cv")
+    assert pg.evaluate("chart.mode !== 'stk'")
+    for mode in ("stk", "ovl"):
+        dialog = open_control(pg)
+        layout.select_option(mode)
+        dialog.get_by_role("button", name="Apply").click()
+        wait_for_js(pg, f"chart.mode === '{mode}' && document.activeElement === chart.cv")
+
+
 with sync_playwright() as pw:
     run = Run(port=free_port(), wd="/tmp/wd_trace_opacity")
     try:
@@ -48,10 +70,11 @@ with sync_playwright() as pw:
         assert not paint(pg)["faded"]
         pg.evaluate("E.files.forEach(f=>f.vis=true); syncBrowse(); redrawAll()")
         wait_for_js(pg, "chart._a?.sr?.length===2 && chart._a.chromFigure?.()")
+        check_anchor_and_layout(pg)
         before = paint(pg, True)
         pg.evaluate("draw(chart)")
         dialog = open_control(pg)
-        select = dialog.get_by_role("combobox", name="Trace")
+        select = dialog.get_by_role("combobox", name="Trace", exact=True)
         select.select_option(index=1)
         slider.press("ArrowLeft")
         assert dialog.locator("output").inner_text() == "95%"

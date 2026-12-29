@@ -74,6 +74,22 @@ window.PANELMENU = (() => {
   const levels = new WeakMap();
   const traceKey = (/** @type {any} */ s) => s.tid == null ? s.key : JSON.stringify([s.k, s.tid]);
   const opacity = (/** @type {any} */ p, /** @type {any} */ s) => EXPORTING || p._exp ? 1 : (levels.get(p)?.get(traceKey(s)) ?? 1);
+  // Stage the panel's supported layouts without changing the chart until Apply.
+  function layoutChoice(/** @type {HTMLElement} */ panel, /** @type {HTMLElement | null} */ footer) {
+    const source = panel.querySelector('select[data-o="mode"]:enabled:not([hidden])');
+    if (!footer || !(source instanceof HTMLSelectElement)) return;
+    const label = document.createElement("label"), choice = document.createElement("select");
+    label.append(T("ctl.mode.aria"), choice);
+    for (const option of Array.from(source.options)) choice.append(option.cloneNode(true));
+    choice.value = source.value;
+    footer.before(label);
+    return () => {
+      if (!source.isConnected || source.disabled || source.value === choice.value) return false;
+      source.value = choice.value;
+      source.dispatchEvent(new Event("change", {bubbles:true}));
+      return true; // The panel change handler redraws the plot.
+    };
+  }
   function editOpacity(/** @type {Ctx} */ c) {
     const p = c.p, traces = p._a?.sr;
     if (!traces?.length) return;
@@ -90,6 +106,7 @@ window.PANELMENU = (() => {
     </form>`;
     const select = dialog.querySelector("select"), slider = dialog.querySelector("input"), value = dialog.querySelector("output");
     if (!select || !slider || !value) return;
+    const applyLayout = traces.length > 1 ? layoutChoice(p.el, dialog.querySelector("footer")) : null;
     for (const s of traces) select.add(new Option(s.name));
     select.selectedIndex = Math.max(0, traces.findIndex((/** @type {any} */ s) => s.k === (c.k ?? E.cur)));
     const selected = () => traces[select.selectedIndex];
@@ -106,7 +123,7 @@ window.PANELMENU = (() => {
       if (dialog.returnValue === "apply") {
         if (!levels.has(p)) levels.set(p, new Map());
         levels.get(p).set(traceKey(selected()), slider.valueAsNumber / 100);
-        draw(p);
+        if (!applyLayout?.()) draw(p);
       }
       dialog.remove();
       (origin?.isConnected && origin !== document.body ? origin : p.cv).focus({ preventScroll: true });
