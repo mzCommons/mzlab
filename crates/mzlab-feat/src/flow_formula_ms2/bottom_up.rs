@@ -2,9 +2,9 @@
 //! joined to the list (bottom-up search, as in BUDDY, doi:10.1038/s41592-023-01850-x; our own code, #9479).
 
 use mzlab_core::composition::{adduct_atoms, compose, parse_elements, Opts as ComposeOpts};
+use mzlab_core::elements::{parse_formula, Formula};
 use mzlab_core::error::Result;
 use mzlab_core::json::{self, Value};
-use mzlab_core::elements::{parse_formula, Formula};
 use mzlab_lib::spec::Spectrum;
 
 use super::ReviewSettings;
@@ -111,18 +111,13 @@ pub(super) fn extra(
         .and_then(Value::str)
         .map(String::from)
         .or(search.ion);
-    let Some(ion) = ion else { return Ok(Vec::new()) };
+    let Some(ion) = ion else {
+        return Ok(Vec::new());
+    };
     let Some((add, sign)) = adduct_atoms(&ion) else {
         return Ok(Vec::new());
     };
-    let (m, y, _) = prep_ms2(&sp.mz, &sp.it, mz, s.rel_min);
-    let mut peaks: Vec<(f64, f64)> = m
-        .into_iter()
-        .zip(y)
-        .filter(|p| p.0 < mz - 1.5)
-        .collect();
-    peaks.sortc_by(|a, b| b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0)));
-    peaks.truncate(PEAKS);
+    let peaks = main_peaks(s, mz, sp);
     if peaks.len() < MIN_PEAKS {
         return Ok(Vec::new());
     }
@@ -166,6 +161,38 @@ pub(super) fn extra(
     for p in &peaks {
         frags.push((p.1.sqrt(), fragments(p.0, sign < 0, s.ppm_frag)?));
     }
+    let scored = choose(new, &frags, (mz, &obs), &o)?;
+    scored
+        .into_iter()
+        .take(SCORED)
+        .map(|(_, c)| {
+            let mut v = candidate_value(&c, with_pattern)?;
+            if let Value::Obj(o) = &mut v {
+                o.push(("from".to_string(), Value::Str("ms2".to_string())));
+            }
+            Ok(v)
+        })
+        .collect()
+}
+
+/// The most intense peaks under the precursor.
+fn main_peaks(s: &ReviewSettings, mz: f64, sp: &Spectrum) -> Vec<(f64, f64)> {
+    let (m, y, _) = prep_ms2(&sp.mz, &sp.it, mz, s.rel_min);
+    let mut peaks: Vec<(f64, f64)> = m.into_iter().zip(y).filter(|p| p.0 < mz - 1.5).collect();
+    peaks.sortc_by(|a, b| b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0)));
+    peaks.truncate(PEAKS);
+    peaks
+}
+
+/// The hits of the wider search worth a place in the list: (share of the fragments + MS1 score, candidate), best first. `frags` has for each main peak
+/// the root of its intensity and its formulas.
+fn choose(
+    new: Vec<(&Candidate, Formula)>,
+    frags: &[(f64, Vec<Formula>)],
+    (mz, obs): (f64, &[(f64, f64)]),
+    o: &Opts,
+) -> Result<Vec<(f64, Candidate)>> {
+    let with_pattern = !obs.is_empty();
     let total: f64 = frags.iter().map(|f| f.0).sum();
     let mut ranked: Vec<(f64, f64, &Candidate)> = new
         .iter()
@@ -184,24 +211,14 @@ pub(super) fn extra(
     let mut scored = Vec::with_capacity(ranked.len());
     for (_, share, c) in ranked {
         let c = match with_pattern {
-            true => with_fit(c, mz, &obs, &o)?,
+            true => with_fit(c, mz, obs, o)?,
             false => c.clone(),
         };
         let ms1 = if with_pattern { c.score } else { c.mass_term };
         scored.push((share + ms1, c));
     }
     scored.sortc_by(|a, b| b.0.total_cmp(&a.0).then(a.1.formula.cmp(&b.1.formula)));
-    scored
-        .into_iter()
-        .take(SCORED)
-        .map(|(_, c)| {
-            let mut v = candidate_value(&c, with_pattern)?;
-            if let Value::Obj(o) = &mut v {
-                o.push(("from".to_string(), Value::Str("ms2".to_string())));
-            }
-            Ok(v)
-        })
-        .collect()
+    Ok(scored)
 }
 
 /// `c` with its MS1 score on the observed isotope peaks: the search again, held to its own formula.

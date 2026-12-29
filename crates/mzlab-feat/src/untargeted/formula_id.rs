@@ -3,6 +3,10 @@
 //! This layer only wires them and explains the choice: the program chooses (the candidate with the best score), the caller can always change it and sees why.
 //! The confidence of a candidate is its share of the sum of the scores of the list, never an identification. Used by mzFinder (Tabui, administrator mode).
 
+#[path = "every.rs"]
+mod every;
+pub(crate) use every::{candidate_value, every};
+
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts as ComposeOpts, Ranges};
 use mzlab_core::error::{Error, Result};
@@ -392,34 +396,6 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
         chosen,
         alternatives,
     })
-}
-
-/// Hits of one m/z that `every` scores: more than any mass and tolerance of a small molecule gives.
-const EVERY: usize = 5000;
-
-/// Every formula of the ion at `mz` (charge 1) within `o.tol_ppm` in the written `o.elements` that breaks no rule, with its MS1 score on the observed
-/// isotope peaks `obs`. The candidates of `identify` without its cut, for the MS2 of a feature to choose among them.
-pub(crate) fn every(mz: f64, obs: Vec<(f64, f64)>, o: &Opts) -> Result<Vec<Candidate>> {
-    let all = Opts {
-        max_results: EVERY,
-        ..o.clone()
-    };
-    let r = ranges(o, &[])?;
-    let (mut found, _) = search(mz, 1, obs, &r, &all)?;
-    found.retain(|c| c.rules_failed.is_empty());
-    Ok(found)
-}
-
-/// `c` as the object of a candidate of `to_json`, scored as in a list of `identify` (with or without an isotope pattern).
-pub(crate) fn candidate_value(c: &Candidate, with_pattern: bool) -> Result<Value> {
-    let mut c = c.clone();
-    if !with_pattern {
-        c.score = 0.0;
-    }
-    c.why = reasons(&c, with_pattern);
-    let mut out = Out::default();
-    write_candidate(&mut out, &c);
-    json::parse(out.0.as_bytes())
 }
 
 /// The combined score of `compose` as its weighted mean: the mass term and, with a pattern, the isotope term (the weights of `compose`).
