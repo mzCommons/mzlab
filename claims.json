@@ -14,6 +14,19 @@
     ],
     "seen": 1798581836
   },
+  "CELL-ARROW-KEYS": {
+    "branch": "claude/project-thread-03529q",
+    "created": 1798582031,
+    "expires": 1798596431,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "flow/lazy/flow-button-roles.js",
+      "mzlab/web/campi.js",
+      "tests_e2e/e2e_cell_keys.py"
+    ],
+    "seen": 1798582031
+  },
   "DATA-DISABLED-REASONS": {
     "branch": "codex/disabled-reasons-9624",
     "checkout": "3da8347bc6014bf599d6bda9dd5a4fec",
