@@ -16,6 +16,7 @@
   },
   "FIGURE-OPTIONS-9087": {
     "branch": "codex/figure-empty-focus-9087",
+    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
     "created": 1798519930,
     "expires": 1798534330,
     "lease": 14400,
