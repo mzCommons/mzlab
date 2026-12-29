@@ -192,8 +192,8 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precur
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--node` | string | full MSn path |
-| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
-| `--merge-energies` | bool | group scans across collision energies |
+| `--precursor-tol` | string | precursors: nom, Da or Nppm |
+| `--merge-energies` | bool | join the energies |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |

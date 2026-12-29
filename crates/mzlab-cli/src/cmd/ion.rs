@@ -25,7 +25,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("ion match", "mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be", crate::plain::match_mz_cmd::run).schema("mz-match/1").exits(&[0, 2, 4, 6]),
     Entry::new("search", "mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box", crate::plain::search_cmd::run).schema("search/1"),
     Entry::new("search commands", "mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search", crate::plain::search_commands_cmd::run).schema("cmd-fuzzy/1").exits(&[0, 1, 2, 4]),
-    Entry::new("search peptides", "mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2", crate::plain::peptide_search_cmd::run).schema("peptide-search/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("search peptides", "mzlab-cli search peptides FILE --fasta F ...   peptides from MS2", crate::plain::peptide_search_cmd::run).schema("peptide-search/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("ion elements", "mzlab-cli ion elements   periodic table", crate::plain::elements_cmd::run).schema("elements/1").exits(&[0, 2, 6]),
     Entry::new("mol label", "mzlab-cli mol label REQ.json|-   formula, masses", crate::mol_label_cmd::run).schema("label/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol anal", "mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes", crate::mol_label_cmd::run_anal).schema("analysis/1").exits(&[0, 1, 2, 4, 6]),

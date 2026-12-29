@@ -87,7 +87,7 @@ mzlab-cli file inventory FILE.wiff... [--full]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--full` | bool | all parts + SHA-256 |
+| `--full` | bool | parts, SHA-256 |
 | `--out` | path | output |
 
 Output: JSON.

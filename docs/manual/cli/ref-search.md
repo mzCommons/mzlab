@@ -54,7 +54,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `search peptides`
 
-Peptides of a FASTA in MS2.
+Peptides from MS2.
 
 ```
 mzlab-cli search peptides FILE --fasta F ...

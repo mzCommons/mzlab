@@ -8,10 +8,10 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 |---|---|---|
 | `--json` | bool | JSON on stdout |
 | `--cache` | path | index cache (MZLAB_CACHE); not db normative |
-| `--max-runtime` | string | time limit: 90s, 20m |
+| `--max-runtime` | string | limit: 90s, 20m |
 | `--function` | string | Waters: 2=lock\|ms1\|ms2 |
 | `--lock-mass` | string | off: measured m/z |
-| `--help` | bool | usage, exit 0 |
+| `--help` | bool | usage |
 
 ## Exit codes
 

@@ -24,10 +24,10 @@ use crate::{exit, Outcome};
 const GLOBAL: &[(&str, &str)] = &[
     ("--json", "JSON on stdout"),
     ("--cache", "index cache (MZLAB_CACHE); not db normative"),
-    ("--max-runtime", "time limit: 90s, 20m"),
+    ("--max-runtime", "limit: 90s, 20m"),
     ("--function", "Waters: 2=lock|ms1|ms2"),
     ("--lock-mass", "off: measured m/z"),
-    ("--help", "usage, exit 0"),
+    ("--help", "usage"),
 ];
 
 /// What a flag means, by name; the usage line says only its value.
@@ -93,11 +93,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--precursor", "m/z"),
     ("--loss", "Da or formula"),
     ("--unlink", "unlink"),
-    (
-        "--precursor-tol",
-        "precursor grouping: nom, positive Da or ppm suffix",
-    ),
-    ("--merge-energies", "group scans across collision energies"),
+    ("--precursor-tol", "precursors: nom, Da or Nppm"),
+    ("--merge-energies", "join the energies"),
     ("--summary", "numbers only"),
     ("--strict", "check hashes"),
     ("--rules", "rules"),
@@ -110,7 +107,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--name", "name, or file/sample"),
     ("--text", "text table"),
     ("--match", "list compatible"),
-    ("--full", "all parts + SHA-256"),
+    ("--full", "parts, SHA-256"),
     ("--probe", "scans read"),
     ("--tic", "tic"),
     ("--fasta", "proteins"),
