@@ -123,6 +123,7 @@
   },
   "FLOW-CENTROID-COPY": {
     "branch": "claude/flow-centroid-copy-179851670528508",
+    "checkout": "6dc48b6561484961b3f72f8bf4fc51be",
     "created": 1798516718,
     "expires": 1798523918,
     "lease": 7200,
