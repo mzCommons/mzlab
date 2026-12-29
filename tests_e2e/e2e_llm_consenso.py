@@ -44,7 +44,7 @@ try:
         def demo_try():
             pg.click("#flx-assistant-try"); pg.wait_for_selector("dialog[open]", timeout=60000)
             assert "relay on Cloudflare" in pg.inner_text("dialog[open]")
-            pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
+            pg.check("#llm-c-adult"); pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
             assert pg.inner_text("#flx-llm-level") == "L1" and "file names hidden" in pg.inner_text("#flx-llm-demo")
             assert pg.locator("#flx-llm [data-chip]").count() == 2 and pg.locator("#flx-assistant-try").count() == 0
             pg.evaluate("t => window.MZLAB_LLM_AGENT.replay(t, false)", REC_DEMO)
@@ -167,7 +167,12 @@ try:
                 q.click("dialog[open] summary >> nth=1")
                 prev = q.inner_text("#llm-c-sent")
                 assert host + "/v1/messages" in prev and "x-mzlab-session" in prev and '"model"' in prev and "Explain these files" in prev, prev[:300]
-                q.click("#llm-c-ok"); q.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
+                assert not q.is_checked("#llm-c-adult") and "18 or over" in d, "never ticked in advance"
+                assert q.locator("dialog[open] a[href$='/docs/users/assistant-terms.md']").count() == 1 and q.locator("dialog[open] a[href$='/docs/users/privacy.md']").count() == 1
+                q.click("#llm-c-ok")
+                assert q.locator("dialog[open]").count() == 1 and q.evaluate("document.activeElement.id") == "llm-c-adult" and "Tick this box" in q.evaluate("document.activeElement.validationMessage")
+                assert "mzlab-demo" not in q.evaluate("sessionStorage.getItem('mzlab.llm.consensus') || ''") and not [u for u in urls if u.startswith(host + "/v1")], "nothing is sent without it"
+                q.check("#llm-c-adult"); q.click("#llm-c-ok"); q.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
                 assert "mzlab-demo" in q.evaluate("sessionStorage.getItem('mzlab.llm.consensus') || ''")
                 assert "mzlab-demo" not in q.evaluate("localStorage.getItem('mzlab.llm.consensus') || ''"), "the demo consent is per visit"
                 assert q.locator("#llm-owner-box").is_hidden(), "no passphrase field before the proxy asks for it"
