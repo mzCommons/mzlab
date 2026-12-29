@@ -41,6 +41,7 @@
   },
   "ASSIST-QC-METHODS": {
     "branch": "claude/project-thread-2ozqd3",
+    "checkout": "dbedc5bc018e4cf0a8c7747d66ec2137",
     "created": 1798516700,
     "expires": 1798523900,
     "lease": 7200,
