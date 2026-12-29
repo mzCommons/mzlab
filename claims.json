@@ -59,20 +59,6 @@
     ],
     "seen": 1798531660
   },
-  "FLOW-TRACE-SCALE": {
-    "branch": "claude/flow-trace-scale-9450",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798536032,
-    "expires": 1798546832,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-figures.js",
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_trend_point.py"
-    ],
-    "seen": 1798536032
-  },
   "TP-GEN2": {
     "branch": "codex/metabolism-gen2-9435",
     "checkout": "fb2a231e0d704b89939ed330d4314f25",
