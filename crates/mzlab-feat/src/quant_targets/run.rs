@@ -453,8 +453,7 @@ impl Job {
                 &self.targets,
                 self.p.rt_ref != RtRef::Off,
                 self.p.ions,
-                ratios.as_deref(),
-                &pairs,
+                ratios.as_deref().map(|r| (r, &*pairs)),
             ),
             log: text::log(
                 &self.p,
