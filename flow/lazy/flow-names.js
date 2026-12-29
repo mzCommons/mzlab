@@ -70,7 +70,7 @@
     "features.pair": ["Pair polarities", "process", "Pairs the features of the positive and the negative method by neutral mass and RT, to see which species show in both polarities."],
     "features.union": ["Join series", "process", "Joins the feature tables of several series into one target list, so every cell of the campaign is measured once."],
     "table.kmd": ["Kendrick mass defect", "search", "Lists the series of ions that share the same mass defect."],
-    "table.halogen": ["Halogen groups and series", "search", "Finds the rows with a chlorine or bromine pattern and the series that differ by CH2 or CF2, with the evidence."],
+    "table.halogen": ["Halogen groups and series", "search", "Finds the rows with a chlorine or bromine pattern and the series that differ by a repeating unit, with the evidence."],
     "table.background": ["Known background ions", "search", "Tags the rows that match a known background ion, with the level and the reason."],
     "table.pca": ["Explore with PCA", "process", "Shows how the samples group along the main components."],
     "table.stats": ["Compare conditions", "process", "Tests each compound between the conditions of the design."],

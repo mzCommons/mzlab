@@ -78,6 +78,16 @@ const KMDVIEW = (() => {
         + `<td class="num">${s.n}</td><td class="num">${s.members.length}</td><td class="num">${fmt(s.kmd, 4)}</td><td class="num">${fmt(s.spanMDa, 2)}</td><td>${eh(stepsText(s))}</td><td class="num">${fmt(s.rho, 2)}</td></tr>`).join("")
       + `</tbody></table></div>`;
   }
+  /** The series of every unit of the list (unit "all"), and the units with none. */
+  function unitsTable(all) {
+    const mz = i => fmt((all.rows.find(r => r.i === i) || {}).mz, 4), none = all.units.filter(u => !u.series.length).map(u => u.id);
+    const rows = all.units.flatMap(u => u.series.map(s => `<tr data-unit="${eh(u.id)}" data-first="${s.members[0]}" tabindex="0" role="button" aria-label="${eh(t("kmd.all.aria", { unit: u.id, m: s.members.length }))}">`
+      + `<td>${eh(u.id)}</td><td class="num">${s.members.length}</td><td class="num">${mz(s.members[0])}–${mz(s.members[s.members.length - 1])}</td><td>${eh(stepsText(s))}</td><td class="num">${fmt(s.rho, 2)}</td></tr>`));
+    return `<p class="sm" role="status">${eh(t("kmd.all.sum", { n: all.rows.length, s: rows.length, u: all.units.length }))}</p>`
+      + (rows.length ? `<h4 class="sm" style="margin:8px 0 2px">${t("kmd.all.title")}</h4><div class="qq-scroll"><table class="qq-tab" id="kmd-units"><thead><tr><th scope="col">${t("kmd.unit")}</th><th scope="col">${t("kmd.col.members")}</th><th scope="col">m/z</th>`
+        + `<th scope="col">${t("kmd.col.steps")}</th><th scope="col">${t("kmd.col.rt")}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "")
+      + (none.length ? `<p class="sm">${eh(t("kmd.all.none", { units: none.join(", ") }))}</p>` : "");
+  }
   function visibleRows(res, selSer) {
     const list = selSer != null ? res.series[selSer - 1].members.map(i => res.rows.find(r => r.i === i)) : res.rows.slice().sort((a, b) => (a.series ? 0 : 1) - (b.series ? 0 : 1) || a.kmd - b.kmd || a.km - b.km);
     return list.filter(Boolean);
@@ -89,6 +99,6 @@ const KMDVIEW = (() => {
         + `<td class="num">${eh(r.id)}</td><td class="num">${fmt(r.mz, 4)}</td><td class="num">${fmt(r.rt, 2)}</td><td class="num">${fmt(r.km, 4)}</td><td class="num">${fmt(r.kmd, 4)}</td><td class="num">${r.series || "–"}</td></tr>`).join("")
       + `</tbody></table></div>` + (list.length > shown.length ? `<p class="sm">${eh(t("kmd.more", { n: shown.length, m: list.length }))}</p>` : "");
   }
-  return { plotSvg, pointG, pinG: KMDVIEW_PIN.pinG, tipOf, plotTable, seriesTable, featTable, stepsText, fmt };
+  return { plotSvg, pointG, pinG: KMDVIEW_PIN.pinG, tipOf, plotTable, seriesTable, unitsTable, featTable, stepsText, fmt };
 })();
 window.KMDVIEW = KMDVIEW;

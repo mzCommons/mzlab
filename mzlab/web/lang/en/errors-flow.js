@@ -116,6 +116,7 @@ I18N.add("en", {
   "err.flow.lookup.value": "Write what to look for: the value is empty, or for the precursor it is not a number.",
   "err.flow.param.range": "This value is outside the allowed range.",
   "err.flow.param.type": "The value of {param} in {instance} is not of the right type ({detail}).",
+  "err.flow.param.unit": "\"{unit}\" is not a repeating unit: write a formula, for example C2H4O.",
   "err.flow.param.unknown": "The step {instance} has no parameter named {param}.",
   "err.flow.plan": "The flow has no plan to run.",
   "err.flow.port.missing": "The input {port} is not connected: connect a source.",

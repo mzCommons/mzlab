@@ -3466,7 +3466,9 @@
                   "miss_ratio",
                   "rt_min_step",
                   "rt_max_step",
-                  "min_members"
+                  "min_members",
+                  "max_missing",
+                  "series_charge"
                 ]
               },
               "value":{
@@ -3477,9 +3479,9 @@
                     "description":"Search the rows that carry Cl or Br from the isotope rows above them"
                   },
                   {
-                    "enum":["both","CH2","CF2","off"],
+                    "type":"string",
                     "default":"both",
-                    "description":"Repeating unit of the homologous series searched: CH2, CF2, both, or none"
+                    "description":"Repeating unit of the homologous series searched: a formula such as C2H4O, both (CH2 and CF2), all (every common unit), or off"
                   },
                   {
                     "type":"number",
@@ -3539,7 +3541,20 @@
                     "default":3,
                     "description":"A series member elutes at most this much later than the one before"
                   },
-                  {"type":"integer","minimum":2,"default":3,"description":"Rows a homologous series needs"}
+                  {"type":"integer","minimum":2,"default":3,"description":"Rows a homologous series needs"},
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "maximum":3,
+                    "description":"Members that may be missing between two rows of a series; absent: 0 for CH2 and CF2, 1 for the other units"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":4,
+                    "default":1,
+                    "description":"Charge of the ions of a series: at charge z they differ by the unit divided by z"
+                  }
                 ]
               }
             },
@@ -3602,16 +3617,26 @@
           {
             "properties":{
               "step":{"const":"table.kmd@1"},
-              "name":{"enum":["unit","tol_mda","min_members"]},
+              "name":{"enum":["unit","tol_mda","min_members","charge"]},
               "value":{
                 "anyOf":[
-                  {"enum":["CF2","CF2O","C2F4","CH2"],"default":"CF2","description":"Unit of the Kendrick mass"},
+                  {
+                    "type":"string",
+                    "default":"CF2",
+                    "description":"Unit of the Kendrick mass: a formula such as C2H4O, or all to try every common unit"
+                  },
                   {"type":"number","minimum":0,"default":3,"description":"Width of the KMD window of a series"},
                   {
                     "type":"integer",
                     "minimum":2,
                     "default":3,
                     "description":"Distinct nominal Kendrick masses a series needs"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":4,
+                    "description":"Charge of the ions of a series (default 1): at charge z they differ by the unit divided by z"
                   }
                 ]
               }

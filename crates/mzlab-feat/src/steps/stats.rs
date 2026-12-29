@@ -2,6 +2,7 @@
 //! never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
 
 use crate::plausible::Limits;
+use mzlab_core::kendrick::{common_ids, ALL, MAX_CHARGE};
 use mzlab_core::statcmp::fileresp::BAND;
 use mzlab_core::statref::{RefOpts, FLOOR};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
@@ -116,9 +117,13 @@ pub(super) fn pca() -> Step {
 /// `table.kmd`: the Kendrick mass defect and the candidate series of a repeating unit (`stat::analyse`).
 pub(super) fn kmd() -> Step {
     let params = vec![
-        Param::choice("unit", "Repeating unit", &["CF2", "CF2O", "C2F4", "CH2"])
-            .default_str("CF2")
-            .doc("Unit of the Kendrick mass"),
+        Param::formula("unit", "Repeating unit", {
+            let mut v = common_ids();
+            v.push(ALL);
+            v
+        })
+        .default_str("CF2")
+        .doc("Unit of the Kendrick mass: a formula such as C2H4O, or all to try every common unit"),
         Param::number("tol_mda", "KMD window")
             .min(0.0)
             .default_num(3.0)
@@ -129,13 +134,18 @@ pub(super) fn kmd() -> Step {
             .min(2.0)
             .default_num(3.0)
             .doc("Distinct nominal Kendrick masses a series needs"),
+        Param::integer("charge", "Charge of the series")
+            .min(1.0)
+            .max(MAX_CHARGE)
+            .doc("Charge of the ions of a series (default 1): at charge z they differ by the unit divided by z")
+            .advanced(),
     ];
     Step {
         ins: vec![Port::new("table", DataType::Table, "Feature table")],
         outs: vec![Port::new("report", DataType::Report, "Kendrick values per ion and the candidate series").format("kmd/1")],
         params,
         runs_in: flowtab(),
-        errors: vec!["error.badStatInput"],
+        errors: vec!["err.stat.kmd.unit", "error.badStatInput"],
         ..Step::core(
             "table.kmd",
             "Kendrick mass defect",

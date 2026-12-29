@@ -189,6 +189,12 @@ fn param(o: &mut Out, p: &Param) {
         key(o, "default");
         value(o, v);
     }
+    if !p.examples.is_empty() {
+        key(o, "examples");
+        list(o, &p.examples, |o, e| {
+            o.str(e);
+        });
+    }
     if let Some(u) = p.unit {
         key(o, "x-unit");
         o.str(u);

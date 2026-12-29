@@ -11,12 +11,37 @@
   /** A group of accurate-mass files. @param {any} g */
   const accurate = g => g.preset === "hrms" || g.preset === "dia";
   /** the line a switch writes, the value it starts with and the files it needs; `step`: off takes every setting of the step away */
+  /** The unit of the homologous series, under the line of chlorine and bromine: a second setting of the step, `hal.series`, written only when it is not CH2 and CF2. The engine says whether a text is a unit.
+   * @param {Map<string, string>} sets @param {() => void} changed */
+  function series(sets, changed) {
+    const key = "hal.series", start = "both", box = node("div"), name = node("label", I18N.t("flow.traits.series")), said = node("small");
+    const write = () => { if (field.get() === start) sets.delete(key); else if (field.get()) sets.set(key, field.get()); };
+    const field = /** @type {any} */ (window).KMDCALC.field(start, [[start, I18N.t("flow.traits.series.both")], ["all", I18N.t("kmd.unit.all")]], { unit: I18N.t("flow.traits.series"), formula: I18N.t("kmd.unit.formula"), other: I18N.t("kmd.unit.other") }, () => { write(); changed(); });
+    box.className = "flow-unit";
+    said.id = "hal-series-said"; said.className = "flow-problem";
+    said.setAttribute("role", "alert");
+    field.select.id = name.htmlFor = "hal-series";
+    field.select.removeAttribute("aria-label");
+    field.input.setAttribute("aria-describedby", said.id);
+    box.append(name, field.box, said);
+    return {
+      box, write,
+      /** @param {any} doc flowbatch/1 @param {boolean} on the step is in the plan */
+      show(doc, on) {
+        box.hidden = !on;
+        if (on && !field.box.contains(document.activeElement)) field.set(sets.get(key) || start);
+        const bad = on && doc.groups.some((/** @type {any} */ g) => g.problem?.error_key === "err.flow.param.unit"), text = bad ? I18N.t("err.flow.param.unit", { unit: sets.get(key) || "" }) : "";
+        if (said.textContent !== text) said.textContent = text;
+        if (bad) field.input.setAttribute("aria-invalid", "true"); else field.input.removeAttribute("aria-invalid");
+      },
+    };
+  }
   const ALIGN = [
     { key: "flt.blank_ratio", start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none", able: (/** @type {any} */ doc) => most(doc, "blank") > 0 },
     { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
   ];
   const IDENTIFY = [...[["frm.tol_ppm", "flow.formulas.list"], ["bkg.ppm", "flow.traits.background"], ["hal.ppm", "flow.traits.halogen"]].map(([key, text]) =>
-    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) })),
+    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate), ...(key === "hal.ppm" ? { more: series } : {}) })),
     { key: "trd.min_fold", step: "trd.", start: 2, text: "flow.course.trend", unit: "flow.course.trend.unit", why: "flow.course.trend.none", able: (/** @type {any} */ _, /** @type {any[]} */ plans) => plans.some(timed) },
     { key: "pls.width_max", step: "pls.", start: 30, text: "flow.course.odd", unit: "flow.course.odd.unit", why: "flow.start.choose.a.file", able: (/** @type {any} */ doc) => doc.groups.length > 0 }];
   /** A group with samples at two times or more. @param {any} p */
@@ -44,24 +69,28 @@
       label.append(tick, I18N.t(rule.text));
       line.append(label, value, unit);
       box.append(line);
+      const more = rule.more && rule.more(sets, changed);
+      if (more) box.append(more.box);
       const edit = () => {
         value.disabled = !tick.checked;
         if (!tick.checked) for (const k of [...sets.keys()]) { if (rule.step ? k.startsWith(rule.step) : k === rule.key) sets.delete(k); }
         else if (value.valueAsNumber > 0) sets.set(rule.key, String(value.valueAsNumber));
         else return;                      // half written: the last value stays
+        if (more && tick.checked) more.write();
         changed();
       };
       tick.onchange = value.onchange = edit;
-      return { rule, line, tick, value };
+      return { rule, line, tick, value, more };
     });
     // one press for them all; pressed again, none
     const all = U.button(I18N.t("flow.rows.all"), () => {
       const on = rows.some(r => !r.tick.disabled && !r.tick.checked);
-      for (const { rule, tick, value } of rows) {
+      for (const { rule, tick, value, more } of rows) {
         if (tick.disabled || tick.checked === on) continue;
         tick.checked = on;
         for (const k of [...sets.keys()]) if (k.startsWith(rule.step || rule.key)) sets.delete(k);
         if (on) sets.set(rule.key, value.value || String(rule.start));
+        if (on && more) more.write();
       }
       changed();
     });
@@ -72,12 +101,13 @@
       box,
       /** The values of the plan, and which rules these files can have. @param {any} doc flowbatch/1 @param {any[]} plans */
       show(doc, plans) {
-        for (const { rule, line, tick, value } of rows) {
+        for (const { rule, line, tick, value, more } of rows) {
           const set = sets.get(rule.key), able = rule.able(doc, plans);
           tick.checked = set != null;
           tick.disabled = !able && set == null;
           value.disabled = set == null;
           if (set != null && document.activeElement !== value) value.value = set;
+          if (more) more.show(doc, set != null);
           line.title = tick.title = able ? "" : I18N.t(rule.why);
         }
         all.disabled = rows.every(r => r.tick.disabled);
