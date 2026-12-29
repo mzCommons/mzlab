@@ -100,32 +100,6 @@
     ],
     "seen": 1798558740
   },
-  "TOF-SATURATED-TOP-LOST": {
-    "branch": "claude/project-thread-4n6kxv",
-    "checkout": "ea8420ddfede4d6b8e8e75d53ba3ed62",
-    "created": 1798557838,
-    "expires": 1798586638,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "TP_Mine/js/40_tabui_testi.js",
-      "TP_Mine/js/44_tp_riga.js",
-      "crates/mzlab-feat/src/f1_audit.rs",
-      "crates/mzlab-feat/src/f1_audit_tests.rs",
-      "crates/mzlab-feat/src/interp/filters.rs",
-      "crates/mzlab-feat/src/lib.rs",
-      "crates/mzlab-feat/src/pipeline.rs",
-      "crates/mzlab-feat/src/quality.rs",
-      "crates/mzlab-feat/src/row.rs",
-      "crates/mzlab-feat/src/topmark.rs",
-      "crates/mzlab-feat/src/topmark_tests.rs",
-      "docs/agenti/mzfeat-table.md",
-      "docs/agenti/mzfeat.md",
-      "docs/schemi/row-2.json"
-    ],
-    "seen": 1798557838
-  },
   "UI-ROW-REMOVE": {
     "branch": "claude/project-thread-d1ng6a",
     "checkout": "6131769987bc4758b7129eaa1e26b69e",
