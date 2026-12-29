@@ -53,29 +53,6 @@
     ],
     "seen": 1798561907
   },
-  "MS2-MARK-FIX": {
-    "branch": "claude/project-thread-iqls5o",
-    "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
-    "created": 1798562083,
-    "expires": 1798569283,
-    "lease": 7200,
-    "owner": "claude-ms2-marks",
-    "paths": [
-      "crates/mzlab-core/src/ddafinestra.rs",
-      "crates/mzlab-core/src/hrroutes.rs",
-      "crates/mzlab-core/src/hrscans.rs",
-      "crates/mzlab-core/src/isolated_ion.rs",
-      "mzlab/web/banco-scans.js",
-      "mzlab/web/dda-marcatori.js",
-      "mzlab/web/dda-naviga.js",
-      "mzlab/web/dda.js",
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/msn-elenco.js",
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_dda_mark_truth.py"
-    ],
-    "seen": 1798562083
-  },
   "TP-RULES-NITRATE": {
     "branch": "claude/project-thread-qtj540",
     "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
