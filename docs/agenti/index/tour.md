@@ -1,1 +1,1 @@
-| guided tour: chapters, invitation, end choice, the story of the example files | `docs/agenti/tour.md` |
+| guided tour: chapters, invitation, end choice | `docs/agenti/tour.md` |

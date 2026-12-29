@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// Guided tour of the Dati view: low-resolution (chapters 1-2), Disegno (3, tour-draw.js), high-resolution (4, tour-hr.js) and the story of the example files (5, tour-story.js).
+// Guided tour of the Dati view: low-resolution (chapters 1-2), Disegno (3, tour-draw.js), and high-resolution (4, tour-hr.js).
 // Global object TOUR, no external libraries. Pure JS, accessible dialog and spotlight.
 
 function computePosition(rect, dialogWidth, dialogHeight, vw, vh) {
@@ -149,9 +149,9 @@ const TOUR = (() => {
 
   let cap1 = STEPS_CAP1, cap2 = STEPS_CAP2;
   // the chapters loaded on first use: script and global (their steps in the order of the tour)
-  const LAZY = { 3: ["tour-draw.js", "TOURDRAW"], 4: ["tour-hr.js", "TOURHR"], 5: ["tour-story.js", "TOURSTORY"] };
+  const LAZY = { 3: ["tour-draw.js", "TOURDRAW"], 4: ["tour-hr.js", "TOURHR"] };
   let capHr = /** @type {any[]} */ ([]);
-  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? TOURDRAW.steps : cap === 4 ? capHr : cap === 5 ? TOURSTORY.steps : cap2;
+  const stepsOf = (/** @type {number} */ cap) => cap === 1 ? cap1 : cap === 3 ? TOURDRAW.steps : cap === 4 ? capHr : cap2;
 
   let active = false;
   let curCap = 1;
@@ -169,7 +169,6 @@ const TOUR = (() => {
   // A name, not the file objects: a later upload rebuilds E.files
   /** @type {string | null} */ let exampleName = null;
   const exampleLive = () => exampleName ? E.files.filter(f => !f.gone && (f.file || "").split("#")[0] === exampleName) : [];
-  let waiting = 0;      // the loading the step on screen waits for
 
   /** @returns {HTMLButtonElement | null} */
   function infoButton() { return document.querySelector("button.hq[data-help=header]"); }
@@ -399,26 +398,8 @@ const TOUR = (() => {
 
   const stopTryTimer = () => { clearInterval(tryTimer); tryTimer = provaState = null; };
 
-  // a step of the story whose files are not open yet: the bubble stays where it is, says so and keeps «Skip tour»; the step is shown when they are
-  const waitFiles = step => {
-    const me = ++waiting, dlg = document.getElementById("tour-dialog"), say = I18N.t("tour.story.wait");
-    getLiveEl().textContent = say;
-    if (dlg) {
-      dlg.setAttribute("aria-busy", "true");
-      dlg.querySelector("#tour-txt").textContent = say;
-      dlg.querySelectorAll(".tour-try, .tour-btns").forEach(x => x.remove());
-      dlg.querySelector("#tour-btn-skip")?.focus();
-      updatePosition();
-    }
-    step.load().catch(e => { console.error(e); }).then(ok => {
-      // the files did not open (no network, a file of the student's came in): the page has said why, and the tour does not ask for them again and again
-      if (active && me === waiting) { if (ok) renderStep(true); else TOUR.salta(); }
-    });
-  };
-
-  const renderStep = (loaded = false) => {
+  const renderStep = () => {
     stopTryTimer();
-    waiting++;
     const list = stepsOf(curCap);
     if (curStep >= list.length) {
       if (curCap === 1) {
@@ -431,7 +412,6 @@ const TOUR = (() => {
 
     let step = list[curStep];
     if (curLeave) { const f = curLeave; curLeave = null; f(); }
-    if (step.load && !loaded && !step.ready()) { waitFiles(step); return; }
     if (step.prep) { const back = step.prep(); if (typeof back === "function") curLeave = back; }
 
     let targetEl = step.target();
@@ -458,7 +438,6 @@ const TOUR = (() => {
     const provaText = step.prova ? I18N.t(`tour.${step.id}.try`) : "";
 
     const dlg = getDialogEl();
-    dlg.removeAttribute("aria-busy");
     const isCap1End = curCap === 1 && curStep === list.length - 1;
     const isCap2End = curCap !== 1 && curStep === list.length - 1;
 
@@ -673,11 +652,7 @@ const TOUR = (() => {
     disegno: () => TOUR.inizia(3, 0),
     // the tour of the high-resolution bench (tour-hr.js): its own chapter; like Disegno it leaves the Dati invitation alone
     hr: () => TOUR.inizia(4, 0),
-    // the story of the example files (tour-story.js), from the step where it was left
-    story: () => loadScript("tour-story.js").then(() => TOURSTORY.start()).catch(console.error),
-
     fine: () => {
-      if (curCap === 5) TOURSTORY.left(0);
       if (curCap < 3) saveState("done");
       TOUR.chiudiEScegli();
     },
@@ -685,15 +660,13 @@ const TOUR = (() => {
     // Esc, «Skip tour» and «Finish» all end the same way: a tour that loaded its own example file asks what to do with it
     salta: () => {
       if (curCap < 3) saveState("skipped");
-      if (curCap === 5) TOURSTORY.left(curStep);
       TOUR.chiudiEScegli();
     },
 
     chiudiEScegli: () => {
-      const story = curCap === 5, ask = story ? TOURSTORY.names().length > 0 : curCap !== 3 && exampleLive().length > 0;
+      const ask = curCap !== 3 && exampleLive().length > 0;
       TOUR.chiudi();
       if (!ask) return;
-      if (story) { loadScript("tour-dopo.js").then(() => TOURSCELTA.apri({ many: true, keep: () => {}, remove: TOURSTORY.remove })).catch(console.error); return; }
       loadScript("tour-dopo.js").then(() => TOURSCELTA.apri({ keep: () => { exampleName = null; }, remove: () => TOUR.togliEsempio() })).catch(console.error);
     },
 
@@ -713,7 +686,6 @@ const TOUR = (() => {
 
     chiudi: () => {
       stopTryTimer();
-      waiting++;
       if (curLeave) { const f = curLeave; curLeave = null; f(); }
       active = false;
       currentTargetEl = targetOf = null;

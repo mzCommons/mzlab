@@ -54,7 +54,7 @@ try:
         step("folder missing: notice with Chrome and Edge only, links in a new tab, the site works behind it", folder)
         def tour_first():
             pg = load(b, "?cap-off=cartellaLocale", w=1280, h=800); wait_for_js(pg, f"document.querySelector('{N}')")
-            pg.click("#demobtn"); pg.click("#demostory")
+            wait_for_js(pg, "!!window.TOUR"); pg.evaluate("TOUR.caricaEsempio()")
             wait_for_js(pg, "document.querySelector('#tour-dialog') && document.querySelector('#tour-dialog').getAttribute('aria-busy') !== 'true'")
             assert not pg.is_visible(N), "the notice lies over the guided tour"
             pg.keyboard.press("Escape"); pg.click("#tour-sc-resta"); assert pg.is_visible(N), "the notice must return after the tour"
