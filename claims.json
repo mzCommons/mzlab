@@ -1,27 +1,4 @@
 {
-  "C-BASE-9569": {
-    "branch": "codex/flow-cads-report-9067",
-    "checkout": "89efcc3506ac486dbe6f6c5dad2e42ac",
-    "created": 1798565380,
-    "expires": 1798579780,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/samples_cmd.rs",
-      "crates/mzlab-cli/src/samples_cmd_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/photocatalysis.rs",
-      "crates/mzlab-core/src/samples/photocatalysis_json.rs",
-      "crates/mzlab-core/src/samples/photocatalysis_tests.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-sample.md",
-      "docs/manual/cli/reference.md"
-    ],
-    "seen": 1798565380
-  },
   "FILE-COLOURS-MANY": {
     "branch": "claude/file-colours-many",
     "checkout": "285df6dcf33a4d6fb5576dfed706702e",
