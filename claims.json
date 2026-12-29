@@ -75,30 +75,6 @@
     ],
     "seen": 1798559117
   },
-  "NITRO-LOSS-TIP": {
-    "branch": "claude/nitro-loss-note",
-    "checkout": "2fde72113521482fba0411cdbbd51090",
-    "created": 1798558717,
-    "expires": 1798601917,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/nitrogen_loss.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-feat/tests/hypo_halogen.rs",
-      "crates/mzlab-feat/tests/tp_candidates.rs",
-      "docs/schemi/rete-1.json",
-      "docs/schemi/tp-2.json",
-      "flow/lazy/flow-button-compound.js",
-      "mzlab/web/lang/contesto/flow-compound.json",
-      "mzlab/web/lang/en/flow-compound.js"
-    ],
-    "seen": 1798558717
-  },
   "SMILES-NITRO-2": {
     "branch": "claude/smiles-nitro",
     "checkout": "586435d505d24afeb7bd104d9304e110",
