@@ -8,6 +8,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Added
 - **JEOL `.jsp`**: the spectra that MassCenter of JEOL saves as `.jsp` open like its `.jpf`, on the site, in the app and in the CLI (#9513).
+- **N-glycopeptides** in the "Peptide search" window (site and app) and `search glyco`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
 - **Where a run sits in a sequence**: with a Thermo sequence (.sld) loaded with the runs, the Method window shows the row of the run, the blank and the standard injected before and after it, and any injection volume or instrument method the sequence planned differently. The CLI does the same with `file method FILE --sequence X.sld`.
 - **Plastic additives**: the list of known contaminants from plastics has more antioxidants and their breakdown products, light stabilisers, slip agents and plasticisers, and the antistatic agents made from ethoxylated alkylamines. Each entry gives its use and source. Rows of a table that match get a tag and stay in the table. A Flow plan with MS2 spectra also says which published fragments of the alkylamines they show (#9299).
@@ -41,6 +42,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- **Desktop app, loading many files**: the mzML copies made in the background now start when all the files are loaded and open. Before, they read the disk while the last files were opening, which could add several seconds.
 - **× on a file that is still loading** takes it out of the list at once, also while it is being read; the other files go on, the removed one does not come back and can be given again. A file cancelled while others load no longer stays as «Cancelled».
 - **SMILES of nitro compounds and N-oxides** are read as the parent of a Flow products search, in the search box and in suspect lists. A SMILES with charges that cancel out was refused before; an ion alone still is (#9544).
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full.

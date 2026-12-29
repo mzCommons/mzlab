@@ -111,6 +111,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--probe", "scans read"),
     ("--tic", "tic"),
     ("--fasta", "proteins"),
+    ("--glycans", "human, mammal or FILE"),
     ("--mzid", "mzIdentML"),
     ("--mztab", "mzTab"),
     ("--limit", "rows (50)"),
