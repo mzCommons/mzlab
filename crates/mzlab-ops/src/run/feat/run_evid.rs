@@ -92,12 +92,10 @@ fn measured_facts<O: ReadAt>(
     (parent, t0): (Option<(f64, f64)>, &[usize]),
     unit: bool,
     spec: (&Recipe, Option<&TpRoles>),
-    src: RowSources<O>,
+    src: &mut RowSources<O>,
     budget: &MemBudget,
 ) -> Result<RowMeasures> {
-    let RowSources {
-        stored, mut open, ..
-    } = src;
+    let RowSources { stored, open, .. } = src;
     let mut feats = Vec::new();
     let mut held = 0;
     for k in 0..stored.count() {
@@ -127,7 +125,7 @@ fn measured_facts<O: ReadAt>(
     };
     let blanks = spec.1.map_or(&[][..], |x| &x.blank[..]);
     let spectra: Vec<Option<(Peaks, f32)>> = time("proofs: ms2 spectra", || {
-        mzlab_feat::ms2spec::spectra_with(&ctx, &mut open, &ms2, blanks)
+        mzlab_feat::ms2spec::spectra_with(&ctx, open, &ms2, blanks)
     })?
     .0
     .into_iter()
@@ -159,7 +157,7 @@ fn measured_or_none<O: ReadAt>(
     hypo: &HypoRun,
     parent: (Option<(f64, f64)>, &[usize]),
     spec: (&Recipe, Option<&TpRoles>),
-    src: Option<RowSources<O>>,
+    src: Option<&mut RowSources<O>>,
     budget: &MemBudget,
     unit: bool,
 ) -> Result<RowMeasures> {
@@ -209,36 +207,16 @@ fn add_candidates(
 }
 
 /// The products by score (`tp::score`): the rows that formed, with the MS2 and the M+1/M measured on each.
-fn rank(
-    tp: &mut TpBlock,
-    hypo: &HypoRun,
-    (mz, k): (f64, &Ranking),
-    aligned: &Aligned,
-    seen: &RowMeasures,
-    family: &[bool],
-) {
-    tp.rank(&Rank {
-        aligned,
-        hyps: &hypo.registry.hyps,
-        formula: &hypo.parent,
-        mz,
-        spec: seen.parent.as_ref(),
-        polarity: hypo.registry.polarity,
-        pieces: &k.pieces,
-        spectra: &|r| seen.spectra.get(r)?.as_ref().map(|s| &s.0),
-        m1: &seen.m1,
-        min_score: k.min_score,
-        family,
-    });
-}
+#[path = "run_local.rs"]
+mod local;
 
 /// The view of the products: the roles of the rows (`tp_block`) and then their formulas, with a score when the products are ranked. A unit-resolution table
 /// is never ranked: a formula needs the exact mass.
-fn products_of(
+fn products_of<O: ReadAt>(
     (inp, hypo, meta): (&Inputs, &HypoRun, &Value),
     (minutes, roles, parent): (&[f64], Option<&TpRoles>, Option<(f64, f64)>),
     seen: &RowMeasures,
-    (aligned, signs, ranking): (&Aligned, &[Signs], Option<&Ranking>),
+    (aligned, signs, source): (&Aligned, &[Signs], Option<RowSources<O>>),
     family: &[bool],
 ) -> Result<TpBlock> {
     let unit = is_unit(meta);
@@ -259,11 +237,21 @@ fn products_of(
             signs,
         )
     });
-    match (ranking, parent) {
-        (Some(k), Some((mz, _))) if !unit => {
+    let ranking = source.as_ref().and_then(|s| s.ranking);
+    match (source, ranking, parent) {
+        (Some(mut src), Some(k), Some((mz, _))) if !unit => {
+            let treated = roles.map_or(&[][..], |r| r.treated.as_slice());
             time("proofs: ranking", || {
-                rank(&mut tp, hypo, (mz, k), aligned, seen, family)
-            });
+                local::rank(
+                    &mut tp,
+                    hypo,
+                    (mz, k),
+                    aligned,
+                    seen,
+                    family,
+                    (&mut src, treated),
+                )
+            })?;
         }
         _ => add_candidates(&mut tp, hypo, unit, aligned, &seen.spectra),
     }
@@ -315,13 +303,13 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
         parent: parent_kinetics(&forms, &times, &y, None),
         pseudo: mzlab_feat::trace::FLOOR * 3.0,
     };
-    let ranking = src.as_ref().and_then(|s| s.ranking);
+    let mut src = src;
     let seen = measured_or_none(
         &aligned,
         hypo,
         (parent, &t0),
         (r, roles),
-        src,
+        src.as_mut(),
         budget,
         is_unit(&meta),
     )?;
@@ -345,7 +333,7 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
         (&inp, hypo, &meta),
         (minutes, roles, parent),
         &seen,
-        (&aligned, &signs, ranking),
+        (&aligned, &signs, src),
         &family,
     )?;
     let mut tp = tp;
