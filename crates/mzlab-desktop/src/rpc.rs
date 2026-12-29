@@ -392,7 +392,7 @@ impl State {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine
                 let b = self.indexer()?;
-                let stopped = p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).fold(false, |a, n| b.cancel(n) | a);
+                let stopped = p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).fold(false, |a, n| { self.queue.cancel(Some(n)); b.cancel(n) | a });
                 if stopped { crate::job_signal::note_cancel(); }                            // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }

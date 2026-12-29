@@ -176,6 +176,7 @@ impl State {
     /// `lr_remove`: the file leaves the list and its indexes leave the folder with it, as on the site.
     fn forget_lr(&self, name: &str) -> Result<()> {
         self.store.lock().unwrap_or_else(|e| e.into_inner()).remove(name)?;
+        self.abandon(Some(name))?;
         self.indexer()?.remove_all(name);
         Ok(())
     }
@@ -254,6 +255,15 @@ impl State {
         }
     }
 
+    /// The work of a file that left the list (of every file with none) stops: its index builds and its conversion.
+    fn abandon(&self, name: Option<&str>) -> Result<()> {
+        if self.indexer()?.abandon(name) {
+            crate::job_signal::note_cancel();
+        }
+        self.queue.forget(name);
+        Ok(())
+    }
+
     /// Empties the store. A cold start first keeps the files of the run that ends as the last session; `stay`: they could not be kept, nothing is cleared.
     fn clear_lr(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
         eng.idx.retain(|k, _| *k < LR_BASE);
@@ -266,6 +276,7 @@ impl State {
         if !self.clear_store(p)? {
             return text(json!({ "stay": true }).to_string());
         }
+        self.abandon(None)?;
         text(self.clear_indexes(p)?) // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
     }
 
