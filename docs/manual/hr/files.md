@@ -14,6 +14,8 @@ Orbitrap and Q-TOF files hold survey scans (MS1) and fragmentation scans (MS²) 
 
 **MZmine lipids.** Import a feature table with its annotations CSV. Two `matchedlipid` rows for one ID remain separate in `import.json` under `table.lipidAnnotations`. Each keeps its source row, name, level, score and adduct. The zero-based `featureIndex` is null for missing or repeated IDs. `shorthand` is the standard name at the level the source supports: `PC 16:0/18:1` reported as a molecular species reads `PC 16:0_18:1`. These are source reports, not confirmed structures. With a CSV of internal standards the import window also gives [amounts by class](https://github.com/mzCommons/mzlab/blob/main/docs/users/lipid-amounts.md), absolute or relative.
 
+The feature table alone also works, but MZmine writes only the first lipid of each feature there, so add the annotations CSV to get every candidate. A lipid with the same name and adduct in both files is one entry: `comment` then says if MZmine matched it on the precursor mass only, and `tableRow`, `tableColumns` and `tableValues` hold the cells of the feature table. If the names differ, for example `PC 34:1` and `PC 16:0_18:1`, both entries stay.
+
 ## Profile or centroid
 
 Centroided data (the vendor's peak picking) are the right input and are much lighter than profile data. With MSConvert (ProteoWizard) from a Thermo file:

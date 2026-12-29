@@ -706,7 +706,7 @@ async function image(/** @type {string} */ format) {
   const whole = await K.getKet(), raw = ketWithoutMech(ketWithoutPartials(whole, K)), gen = (/** @type {DrawKet} */ k) => indigo(() => K.generateImage(k, { outputFormat: "svg", backgroundColor: "255,255,255" }));
   let svgText = null, used = raw;
   if (labelsOn()) { try { svgText = addExportLabels(await (await gen(raw)).text(), JSON.parse(raw)); } catch (_) { svgText = null; } }   // real SVG text
-  if (!svgText) svgText = await (await gen(used = ketWithLabels(raw))).text();                                                              // fallback: Ketcher text objects
+  if (!svgText) svgText = await (await import("./disegno-testo.js")).pictureText(used = ketWithLabels(raw), gen);                                                              // fallback: Ketcher text objects
   const po = /"MZLAB/.test(whole) && await offsetByMark(gen, used); if (po) svgText = addExportMech(K, addExportPartials(K, svgText, po, po.sc), po, po.sc);       // brackets and Δ of the partial structures (disegno-parziali.js)
   svgText = padSvg(svgText, 16);
   const clear = Q("#ex-nobg").checked && (format === "png" || format === "svg");       // transparent background: PNG and SVG only (JPEG has no transparency)

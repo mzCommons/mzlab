@@ -9,6 +9,7 @@
 .sl-modes button[aria-disabled=true] {cursor:default}
 .sl-list {display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border-inline-start:1px solid var(--line);font-size:calc(13px*var(--tz,1));background:var(--panel)}
 .sl-scroll {overflow:auto;scroll-padding-top:48px}
+.sl-reference:not(:empty) {position:sticky;inset-inline-start:0;padding:4px 7px;color:var(--muted);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .sl-list table {width:100%;border-spacing:0;font-variant-numeric:tabular-nums}
 .sl-list :is(th,td) {text-align:right;padding:0 7px;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sl-list th:has(button) {padding:0}
