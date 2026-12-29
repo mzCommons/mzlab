@@ -5,8 +5,8 @@
 (() => {
   "use strict";
   const G = /** @type {any} */ (window), U = G.QTOOLS.guided, { node } = U;
-  const CSS = `.flow-pv{container-type:inline-size}.flow-pv-grid{display:grid;grid-template-columns:1fr;gap:16px;min-height:150px}.flow-pv h4{margin:0;font-size:.95rem}.flow-pv .flow-pv-sub{margin:2px 0 6px;color:var(--muted);font-size:.85rem}
-.flow-pv section{min-width:0}.flow-pv-svg{width:100%;height:auto;display:block;overflow:visible}.flow-pv-svg text{stroke:none;paint-order:normal;font-weight:400}.flow-pv-grid{stroke:var(--line);stroke-width:1}.flow-pv-tick{fill:var(--muted);font-size:10px}
+  const CSS = `.flow-pv{container-type:inline-size;width:100%}.flow-pv-grid{display:grid;grid-template-columns:1fr;gap:16px;min-height:150px}.flow-pv h4{margin:0;font-size:.95rem}.flow-pv .flow-pv-sub{margin:2px 0 6px;color:var(--muted);font-size:.85rem}
+.flow-pv-part{min-width:0}.flow-pv-svg{width:100%;height:auto;display:block;overflow:visible}.flow-pv-svg text{stroke:none;paint-order:normal;font-weight:400}.flow-pv-grid{stroke:var(--line);stroke-width:1}.flow-pv-tick{fill:var(--muted);font-size:10px}
 .flow-pv-line{fill:none;stroke:var(--accent);stroke-width:2}.flow-pv-dot{stroke:var(--panel);stroke-width:1.5}.flow-pv-rows{display:grid;gap:4px}.flow-pv-rows>div{display:grid;grid-template-columns:5.5rem 1fr 3rem;gap:8px;align-items:center;font-size:.85rem}
 .flow-pv-rows>div>span:last-child{text-align:end;font-variant-numeric:tabular-nums}.flow-pv-bar{display:block;height:12px;border-radius:2px}.flow-pv-odd .flow-pv-bar,.flow-pv-odd-bar{outline:2px solid var(--warn);outline-offset:1px}
 .flow-pv-note{margin:6px 0 0;font-size:.85rem}.flow-pv-note b{padding:2px 8px;border-radius:4px;background:color-mix(in srgb,var(--warn) 18%,transparent);font-weight:600}.flow-pv-cap{margin:2px 0 0;text-align:center;color:var(--muted);font-size:.85rem}
@@ -14,7 +14,7 @@
 .flow-pv-key i{display:inline-block;width:9px;height:9px;margin-inline-end:4px;border-radius:50%;background:#c4500a}.flow-pv-key.gone i{background:#1c58b8;border-radius:0;transform:rotate(45deg) scale(.85)}
 .flow-pv-pt{opacity:.85}.flow-pv-on{stroke:var(--ink);stroke-width:2;opacity:1}.flow-pv-map svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.flow-pv-tip{position:absolute;z-index:2;padding:4px 8px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:.8rem;pointer-events:none;white-space:nowrap}
 .flow-pv-wait{min-height:90px;display:grid;place-items:center;color:var(--muted);font-size:.85rem}
-@container (min-width:520px){.flow-pv-grid{grid-template-columns:1fr 1fr}.flow-pv-map{grid-column:1/-1}}@container (min-width:860px){.flow-pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,2fr)}.flow-pv-map{grid-column:auto}}
+@container (min-width:520px){.flow-pv-grid{grid-template-columns:1fr 1fr}.flow-pv-map{grid-column:1/-1}}@container (min-width:860px){.flow-pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,2fr)}.flow-pv-map{grid-column:auto}.flow-pv-two{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 @container (max-width:519px){.flow-pv-rows>div{grid-template-columns:4.5rem 1fr 2.5rem}}`;
   /** The names of the files and their slots in the engine, from the session of the page. */
   const slots = async () => {
@@ -57,8 +57,8 @@
     if (!style) { style = document.createElement("style"); style.textContent = CSS; document.head.append(style); }
     const wait = () => { const w = node("div", I18N.t("flow.pv.wait")); w.className = "flow-pv-wait"; return w; };
     const part = (/** @type {string} */ cls, /** @type {string} */ title, /** @type {string} */ sub) => {
-      const s = node("section"), h = node("h4", I18N.t(title)), p = node("p", sub), plot = node("div");
-      s.className = cls;
+      const s = node("div"), h = node("h4", I18N.t(title)), p = node("p", sub), plot = node("div");
+      s.className = "flow-pv-part " + cls;
       p.className = "flow-pv-sub";
       plot.append(wait());
       s.append(h, p, plot);
@@ -79,7 +79,7 @@
     legend.append(heading, pick);
     const root = node("div"), grid = node("div");
     root.className = "flow-pv";
-    grid.className = "flow-pv-grid";
+    grid.className = "flow-pv-grid" + (withParent ? "" : " flow-pv-two");
     root.setAttribute("aria-busy", "true");
     grid.append(...(withParent ? [parentBox.s] : []), signal.s, map.s);
     root.append(grid);
