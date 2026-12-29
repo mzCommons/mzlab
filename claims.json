@@ -1,17 +1,4 @@
 {
-  "C-BASE-9501": {
-    "branch": "codex/parent-endpoint-9068",
-    "checkout": "d8ad38664ad44f08b06ae7e430d73f34",
-    "created": 1798562309,
-    "expires": 1798576709,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-ops/src/run/feat/parent_check.rs",
-      "crates/mzlab-ops/src/run/feat/parent_check_tests.rs"
-    ],
-    "seen": 1798562309
-  },
   "C-BASE-9569": {
     "branch": "codex/flow-cads-report-9067",
     "checkout": "89efcc3506ac486dbe6f6c5dad2e42ac",
