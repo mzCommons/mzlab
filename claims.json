@@ -1,6 +1,7 @@
 {
   "ADD-FOCUS-9084": {
     "branch": "codex/add-focus-9084",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798509823,
     "expires": 1798524223,
     "lease": 14400,
