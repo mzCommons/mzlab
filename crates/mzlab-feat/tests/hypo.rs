@@ -411,6 +411,36 @@ fn the_formula_filter_is_off_by_default_and_logs_what_it_drops() {
     }));
 }
 
+#[test]
+fn the_formula_filter_keeps_the_products_that_lost_a_halogen() {
+    let on = |parent: &'static str| {
+        let inp = Inputs { parent, ..none() };
+        let p = HypoParams {
+            formula_filter: true,
+            max_steps: 2,
+            ..HypoParams::default()
+        };
+        generate(&rules(), &inp, &p).unwrap()
+    };
+    // one Cl, two Cl and one Br: replaced by H or OH, once and twice
+    for (parent, products) in [
+        ("C12H18ClNO", &["C12H19NO", "C12H19NO2"][..]),
+        (
+            "C14H11Cl2NO2",
+            &["C14H12ClNO2", "C14H12ClNO3", "C14H13NO2", "C14H13NO4"],
+        ),
+        ("C10H12BrNO", &["C10H13NO", "C10H13NO2"]),
+    ] {
+        let r = on(parent);
+        for f in products {
+            assert!(r.hyps.iter().any(|h| h.formula == *f), "{parent}: {f}");
+        }
+        assert_eq!(r.filter.as_ref().unwrap().m2_off, 0, "{parent}");
+    }
+    // another element that moves the ratio still counts: a reference no formula of this parent has leaves nothing
+    assert_eq!(filtered(2, Some(0.9), &[]).len(), 0);
+}
+
 fn gen_run(p: HypoParams) -> Registry {
     generate(&rules(), &none(), &p).unwrap()
 }
