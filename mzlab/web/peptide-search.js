@@ -40,7 +40,12 @@ const PSEA_GLYCO = (() => {
     pick.onchange = () => { if (pick.value === "file") { file.value = ""; file.click(); } else now.glycans = pick.value; show(box); };
     file.onchange = () => { if (file.files[0]) { now.list = file.files[0]; now.glycans = "file"; } show(box); };
   }
-  return { now, text, glycan, glycanSite, show, bind };
+  const rate = (/** @type {number} */ q) => (100 * q).toFixed(2);
+  /** the three answers of a glycopeptide, side by side @type {[string, boolean, (m: any) => string][]} */
+  const RATES = [["psea.c.peptideQ", true, m => rate(m.peptide_q)], ["psea.c.glycanQ", true, m => rate(m.glycan_q)]];
+  /** what the columns with a hint say */
+  const TIPS = /** @type {Record<string, string>} */ ({ "psea.c.score": "psea.c.score.tip", "psea.c.q": "psea.c.q.tip", "psea.c.sites": "psea.c.sites.tip", "psea.c.ions": "psea.c.ions.tip", "psea.c.ppm": "psea.c.ppm.tip", "psea.c.glycan": "psea.c.glycan.tip", "psea.c.site": "psea.c.site.tip", "psea.c.peptideQ": "psea.c.peptideQ.tip", "psea.c.glycanQ": "psea.c.glycanQ.tip", "psea.c.peptideIons": "psea.c.ions.tip", "psea.c.glycanIons": "psea.c.glycanIons.tip" });
+  return { now, text, glycan, glycanSite, rate, RATES, TIPS, show, bind };
 })();
 /** the markup: the fields and the two tables */
 const PSEA_VIEW = (() => {
@@ -77,17 +82,14 @@ const PSEA_VIEW = (() => {
   const place = (m, at) => at === 0 ? t("psea.nterm") : at > m.sequence.length ? t("psea.cterm") : m.sequence[at - 1] + at;
   const sites = (/** @type {PseaMatch} */ m) => m.sites.map(s => `<span style="white-space:nowrap">${EH(s.mod)} ${EH(place(m, s.at))} ${Math.round(100 * s.chance)}%</span>`).join("<br>");
   const goes = (/** @type {number} */ n) => `<button type="button" class="link" data-scan="${n}" title="${EH(t("psea.scan.tip"))}">${n}</button>`;
-  const rate = (/** @type {number} */ q) => (100 * q).toFixed(2);
   const held = (/** @type {string[]} */ p, /** @type {boolean} */ decoy) => {
     if (decoy) return `<i>${EH(t("psea.decoy"))}</i>`;
     return `<span title="${EH(p.join("\n"))}">${EH(p.slice(0, 2).join(", "))}${p.length > 2 ? ` +${p.length - 2}` : ""}</span>`;
   };
   const ties = (/** @type {PseaMatch} */ m) => m.ties.length ? ` <small class="muted" title="${EH(m.ties.join("\n"))}">${EH(t("psea.ties", { n: m.ties.length }))}</small>` : "";
 
-  const { glycan, glycanSite } = PSEA_GLYCO;
+  const { glycan, glycanSite, rate, RATES, TIPS } = PSEA_GLYCO;
   const holders = (/** @type {any} */ p) => held([...new Set(/** @type {string[]} */ (p.proteins.map((/** @type {{ accession: string }} */ x) => x.accession)))], p.decoy);
-  /** the three answers of a glycopeptide, side by side @type {[string, boolean, (m: any) => string][]} */
-  const RATES = [["psea.c.peptideQ", true, m => rate(m.peptide_q)], ["psea.c.glycanQ", true, m => rate(m.glycan_q)]];
 
   /** a column: the key of its name, whether it holds numbers, its cell @type {Record<string, [string, boolean, (m: any) => string][]>} */
   const COLUMNS = {
@@ -99,7 +101,6 @@ const PSEA_VIEW = (() => {
     glycospectra: [["psea.c.peptide", false, m => EH(m.peptide)], ["psea.c.glycan", false, glycan], ["psea.c.site", false, glycanSite], ["psea.c.scan", true, m => goes(m.scan)], ["psea.c.rt", true, m => m.rt.toFixed(2)], ["psea.c.mz", true, m => m.mz.toFixed(4)], ["psea.c.z", true, m => String(m.charge)],
       ["psea.c.ppm", true, m => m.ppm.toFixed(1).replace(/^-(0\.0)$/, "$1")], ["psea.c.peptideIons", true, m => m.peptide_ions.join("/")], ["psea.c.glycanIons", true, m => m.glycan_ions.join("/")], ["psea.c.score", true, m => m.score.toFixed(1)], ...RATES, ["psea.c.proteins", false, holders]],
   };
-  const TIPS = /** @type {Record<string, string>} */ ({ "psea.c.score": "psea.c.score.tip", "psea.c.q": "psea.c.q.tip", "psea.c.sites": "psea.c.sites.tip", "psea.c.ions": "psea.c.ions.tip", "psea.c.ppm": "psea.c.ppm.tip", "psea.c.glycan": "psea.c.glycan.tip", "psea.c.site": "psea.c.site.tip", "psea.c.peptideQ": "psea.c.peptideQ.tip", "psea.c.glycanQ": "psea.c.glycanQ.tip", "psea.c.peptideIons": "psea.c.ions.tip", "psea.c.glycanIons": "psea.c.glycanIons.tip" });
   const NAMES = /** @type {Record<string, string>} */ ({ peptides: "psea.peptides", glycopeptides: "psea.glycopeptides", spectra: "psea.spectra" });
   const words = (/** @type {any} */ r) => `${r.peptide || ""} ${r.sequence} ${r.glycan || ""} ${r.proteins.map((/** @type {any} */ p) => p.accession || p).join(" ")}`.toLowerCase();
 

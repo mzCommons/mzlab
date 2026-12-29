@@ -165,7 +165,7 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 ## Rules for the agent
 - The CLI uses no network (`normative build` and `insilico pack` do, and say so) and reads/writes only the paths it is given; never delete user files.
 - At unit resolution an m/z is a candidate, not an identification.
-- Keep the evidence (scores, parameters, versions) in the answer; the `prov.json` has them.
+- Keep the evidence (scores, parameters, versions) in the answer; `prov.json` has them.
 - `mzlab-cli file list DIR --json` (`folder/1`): what «Open folder» lists, one row per file and per .D / .d / Waters .raw folder (`bundle`, `members`); exit 4 if DIR is missing.
 - Policy for new functions (`AGENTS.md`): every function is also reachable from the CLI and made for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress/errors on stderr, a check or `--dry-run` where sensible, a row in the agent catalogs (`flow steps --json`, `llm tools`). A function with no CLI route is incomplete, like a parity gap.
 
