@@ -1,4 +1,17 @@
 {
+  "CHART-MENU-KEYS-9078": {
+    "branch": "codex/chart-menu-keys-9078",
+    "created": 1798507240,
+    "expires": 1798521640,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/menu-sotto.js",
+      "tests_e2e/e2e_menu_viewport.py"
+    ],
+    "seen": 1798507240
+  },
   "FLOW-8586": {
     "branch": "codex/ims-parity-8586",
     "checkout": "6f6e79db1d88468eb91e06a6a2ebc69c",
