@@ -52,19 +52,6 @@
     ],
     "seen": 1798577128
   },
-  "GROUPS-NITRO-ESTER": {
-    "branch": "codex/flow-nitro-9548",
-    "checkout": "011738fa74764eb791a82ba54a961d83",
-    "created": 1798577279,
-    "expires": 1798591679,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/chem/groups.rs",
-      "crates/mzlab-feat/src/chem/groups_tests.rs"
-    ],
-    "seen": 1798577279
-  },
   "PRO-LABEL-QUANT": {
     "branch": "claude/project-thread-iuefqr",
     "checkout": "e95f61d6d1414bca8ec02e35f4fb84a2",
