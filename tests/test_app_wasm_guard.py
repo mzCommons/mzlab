@@ -20,6 +20,7 @@ ALLOWED = {
     "impronta-worker.js": "imported only through rust-worker.js",
     "rust-bridge.js": "supervisor of the engine worker; in the app the worker is native and answers ready, the .wasm compile is unused",
     "browser.js": "preload hint of the engine .wasm; a miss in the app costs one 404, the engine is native",
+    "pepsearch-worker.js": "started only by rust-pepsearch.js, a part of the engine worker of the site; the app answers with rpc_pepsearch.rs",
     "peaks-worker.js": "qualita.js sends the same operations to rpc op peaks in the app (peaks-kernel.js)",
     "esporta-dati-worker.js": "esporta-dati.js sends zip/unzip to the native routes in the app; the worker keeps only op opfs there",
     "normative-importa.js": "libreria-normative.js uses the normative/* routes of the app",

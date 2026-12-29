@@ -257,6 +257,7 @@
   "err.read.inchi": "Engine error message of the text reader; {text} = the text typed.",
   "err.pepsearch.fasta": "Peptide search error; No placeholders.",
   "err.pepsearch.empty": "Peptide search error; No placeholders.",
+  "err.pepsearch.noMs2": "Peptide search error; No placeholders.",
   "err.pepsearch.setting": "Peptide search error; {name} = the name of the setting (length, fragment, series...), not translated.",
   "err.pepsearch.modRule": "Peptide search error; {text} = the text written by the user.",
   "err.peptide.syntax": "Peptide error; {at} = position of the character, from 1; {found} = the character, empty at the end of the text.",

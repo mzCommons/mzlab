@@ -215,6 +215,7 @@
     "../../mzlab/web/tavola-periodica.js",
     "../../mzlab/web/peptide.js",
     "../../mzlab/web/peptide-panel.js",
+    "../../mzlab/web/peptide-search.js",
     "../../mzlab/web/tables.js",
     "../../mzlab/web/barra.js",
     "../../mzlab/web/ricerca.js",

@@ -13,6 +13,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Peptide | masses, isotopes and expected fragments of a peptide |
+| Peptide search | the peptides of a FASTA file in the MS2 spectra of a run |
 | Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
 | Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
 | Search | everything else (Ctrl/⌘+K) |

@@ -84,6 +84,8 @@ pub(crate) mod peak_window_cmd;
 pub(crate) mod peaks_in;
 #[path = "peptide_cmd.rs"]
 pub(crate) mod peptide_cmd;
+#[path = "peptide_search_cmd.rs"]
+pub(crate) mod peptide_search_cmd;
 #[path = "ref_list_builtin.rs"]
 pub(crate) mod ref_list_builtin;
 #[path = "ref_list_cmd.rs"]

@@ -1,0 +1,9 @@
+{
+  "psea.found": "Outcome of a peptide search; {s} = accepted spectra, {all} = spectra searched, {p} = peptides, {q} = limit on false matches in per cent.",
+  "psea.tols": "Tolerances the search used; {prec} and {frag} = a number with its unit, for example 10 ppm.",
+  "psea.damaged": "{n} = number of proteins of the FASTA file that could not be read, {names} = the first names.",
+  "psea.leftDecoys": "{n} = number of decoy entries found in the FASTA file and not used.",
+  "psea.doing": "Progress; {n} = spectra done, {all} = spectra to do.",
+  "psea.most": "Under a long table; {n} = rows shown, {all} = rows found.",
+  "psea.ties": "Beside a peptide; {n} = number of other peptides that explain the spectrum equally well."
+}

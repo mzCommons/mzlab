@@ -105,6 +105,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--full", "all parts + SHA-256"),
     ("--probe", "scans read"),
     ("--tic", "tic"),
+    ("--fasta", "proteins"),
     ("--limit", "rows (50)"),
     ("--by", "search field"),
     ("--exact", "whole name"),

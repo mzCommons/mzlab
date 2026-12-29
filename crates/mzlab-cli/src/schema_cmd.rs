@@ -21,6 +21,7 @@ embed!(
     "ccs-1.json",
     "peptide-1.json",
     "peptide-panel-1.json",
+    "peptide-search-1.json",
     "assist-roles-1.json",
     "carryover-1.json",
     "channels-1.json",
