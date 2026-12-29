@@ -211,3 +211,36 @@ fn physical_series_requires_unambiguous_compatible_measurements() {
     .is_none());
     assert!(irradiation_series(&[zero, light, light], "A").is_none());
 }
+
+#[test]
+fn report_preserves_clock_and_denominators() {
+    let input = r#"{"observations":[
+        {"id":"end","reactor":"R","phase":"light","measured":40,"unit":"mg/L","irradiation_min":15},
+        {"id":"start","reactor":"R","phase":"initial","measured":100,"unit":"mg/L"},
+        {"id":"dark","reactor":"R","phase":"adsorbed","measured":80,"unit":"mg/L","adsorption_min":30}
+    ]}"#;
+    let out = crate::samples::route_all("photocatalysis", input).unwrap();
+    assert_eq!(report_json(input).unwrap(), out);
+    let doc = crate::json::parse(out.as_bytes()).unwrap();
+    let rows = doc.get("rows").unwrap().arr();
+    for (i, key, amount, percent) in [
+        (0, "light_removal", 80., 50.),
+        (0, "total_removal", 100., 60.),
+        (2, "apparent_adsorption", 100., 20.),
+    ] {
+        let ratio = rows[i].get(key).unwrap();
+        assert_eq!(ratio.get("denominator").unwrap().f64(), Some(amount));
+        assert_eq!(ratio.get("percent").unwrap().f64(), Some(percent));
+    }
+    assert_eq!(
+        rows[2]
+            .get("observation")
+            .unwrap()
+            .get("adsorption_min")
+            .unwrap()
+            .f64(),
+        Some(30.)
+    );
+    assert!(report_json(&input.replace("start", "end")).is_err());
+    assert!(report_json(&input.replace("adsorbed", "dark")).is_err());
+}
