@@ -30,6 +30,7 @@
   },
   "FLOW-TRACE-REASON-B": {
     "branch": "codex/flow-production-traces-9009",
+    "checkout": "9fd9a1f43f0c43a6abc00ddfd0972fd2",
     "created": 1798575487,
     "expires": 1798589887,
     "lease": 14400,
