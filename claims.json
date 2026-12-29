@@ -107,5 +107,18 @@
       "mzlab/web/tpmine-loader.js"
     ],
     "seen": 1798564033
+  },
+  "LIP-TIE-8938": {
+    "branch": "codex/tied-rival-8938",
+    "created": 1798566768,
+    "expires": 1798581168,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-feat/src/flow_level/rivals.rs",
+      "crates/mzlab-feat/tests/flow_level_states.rs",
+      "docs/agenti/levels.md"
+    ],
+    "seen": 1798566768
   }
 }
