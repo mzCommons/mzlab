@@ -1,5 +1,6 @@
 // @ts-check
 // One gate for typed numbers (<input type=number> or data-num) before the field's handlers: a refused text gets its old value back and one calm note.
+// Last block: ↑ ↓ and Enter walk a column of fields (a table column, or every `data-col` field of one name).
 // data-num, space-separated: «a:b» bounds, «>a» exclusive, «i» integer, «v» empty allowed, last «a» auto, «<=ID» / «>=ID» against field #ID.
 (() => {
   /** @type {WeakMap<HTMLInputElement, string>} */
@@ -80,4 +81,45 @@
     if (x) { e.preventDefault(); e.stopImmediatePropagation(); refuse(x, why(x)); x.focus(); }
   }, true);
   /** @type {any} */ (window).CAMPI = { num, note, why, spec };
+})();
+// Typing down a list: Enter and ↓ go to the field below, Shift+Enter and ↑ to the one above, with its text selected.
+// A column is the same cell of a table, or every field with the same data-col. A widget that used the key (defaultPrevented) keeps it.
+(() => {
+  /** @param {Element | null} x @returns {x is HTMLInputElement} */
+  const typed = x => x instanceof HTMLInputElement && (x.type === "text" || x.type === "number") &&
+    !x.matches("[list],[role=combobox],[aria-autocomplete],[aria-expanded]");
+  /** @param {HTMLInputElement} x the fields of its column, itself among them, in page order */
+  function column(x) {
+    const usable = (/** @type {Element} */ i) => i === x || (typed(i) && !i.disabled && !i.readOnly && i.getClientRects().length > 0);
+    if (x.dataset.col) return [...document.querySelectorAll(`input[data-col="${CSS.escape(x.dataset.col)}"]`)].filter(usable);
+    const cell = x.closest("td"), table = cell?.closest("table");
+    if (!cell || !table) return [];
+    const at = cell.cellIndex, n = [...cell.querySelectorAll("input")].indexOf(x);
+    return [...table.rows].map(r => r.cells[at]?.querySelectorAll("input")[n]).filter(i => !!i && usable(i));
+  }
+  /** the field a key has just reached: a table that draws itself again after the edit puts the caret at the end, so it is selected once more */
+  let reached = /** @type {{ el: HTMLInputElement, label: string, until: number } | null} */ (null);
+  document.addEventListener("keydown", e => {
+    reached = null;
+    const x = /** @type {Element} */ (e.target), enter = e.key === "Enter";
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || !typed(x)) return;
+    if (!enter && (e.shiftKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown"))) return;
+    const fields = column(x);
+    if (!fields.length) return;
+    const next = /** @type {HTMLInputElement | undefined} */ (fields[fields.indexOf(x) + (e.key === "ArrowUp" || e.shiftKey ? -1 : 1)]);
+    // the arrows never step a number in a list; at the end of one, Enter still commits as usual
+    if (!enter && (next || x.type === "number")) e.preventDefault();
+    if (!next) return;
+    e.preventDefault();
+    reached = { el: next, label: next.getAttribute("aria-label") || "", until: Date.now() + 1000 };
+    next.focus();
+    next.select();
+  });
+  document.addEventListener("pointerdown", () => { reached = null; }, true);
+  document.addEventListener("focusin", e => {
+    const x = /** @type {Element} */ (e.target), r = reached;
+    if (!r || x === r.el || !r.label || Date.now() > r.until || !typed(x) || x.getAttribute("aria-label") !== r.label) return;
+    r.el = x;
+    queueMicrotask(() => x.select());      // after the code that focused it has placed its caret
+  });
 })();

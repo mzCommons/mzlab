@@ -71,6 +71,7 @@
         input.autocomplete = "off";
         input.hidden = true;
         input.className = "flow-condition";
+        input.dataset.col = "flow-condition";      // walked like a column (campi.js)
         input.placeholder = t("field");
         input.setAttribute("aria-label", t("of", { file }));
         input.onchange = write;
