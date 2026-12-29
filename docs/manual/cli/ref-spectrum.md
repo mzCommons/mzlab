@@ -24,7 +24,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--sum` | bool | sum |
-| `--fill-ms` | string | fill time, ms |
+| `--fill-ms` | string | time, ms |
 | `--minus` | path | blank file |
 | `--minus-sample` | string | blank |
 | `--minus-rt` | string | blank RT, min |
@@ -192,8 +192,8 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precur
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--node` | string | full MSn path |
-| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
-| `--merge-energies` | bool | group scans across collision energies |
+| `--precursor-tol` | string | nom, Da or Nppm |
+| `--merge-energies` | bool | join the energies |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |

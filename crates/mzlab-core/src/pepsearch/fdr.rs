@@ -30,7 +30,7 @@ pub struct Confidence {
 
 /// The q-value of each `(score, decoy)`: (decoys + 1) / targets among all the ones with at least its score, and never lower for a better score.
 /// Equal scores enter together.
-pub(super) fn q_values(scores: &[(f64, bool)]) -> Vec<f64> {
+pub(crate) fn q_values(scores: &[(f64, bool)]) -> Vec<f64> {
     let mut order: Vec<usize> = (0..scores.len()).collect();
     sortc::slice_by(&mut order, |a, b| scores[*b].0.total_cmp(&scores[*a].0));
     let mut out = vec![1.0; scores.len()];
