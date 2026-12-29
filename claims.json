@@ -1,17 +1,4 @@
 {
-  "AG-CONVERT-SPEED": {
-    "branch": "ag/convert-speed",
-    "created": 1798546483,
-    "expires": 1798560883,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/index.rs",
-      "crates/mzlab-core/src/mzmlwrite/reindex.rs",
-      "crates/mzlab-core/src/mzmlwrite/spectrum.rs"
-    ],
-    "seen": 1798546483
-  },
   "FLOW-PREVIEW-CHANGES": {
     "branch": "claude/project-thread-hl46tw",
     "checkout": "3c6f8732e36f4692bd4fbff9e75c541b",
