@@ -32,6 +32,7 @@
   },
   "QUIT-STALE-JOBS": {
     "branch": "claude/stop-removed-jobs",
+    "checkout": "209f899eb9074d6aa6addcb2a865595a",
     "created": 1798538007,
     "expires": 1798552407,
     "lease": 14400,
