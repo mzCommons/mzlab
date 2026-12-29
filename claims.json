@@ -42,6 +42,29 @@
     ],
     "seen": 1798552527
   },
+  "FLOW-FIND-PANEL": {
+    "branch": "claude/flow-find-9445",
+    "created": 1798553141,
+    "expires": 1798567541,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-figures.js",
+      "flow/lazy/flow-button-roles.js",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button-ticks.js",
+      "flow/lazy/flow-form.js",
+      "mzlab/web/lang/en/flow-setup.js",
+      "tests_e2e/e2e_flow_one_plan.py",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_flow_roles.py",
+      "tests_e2e/e2e_flow_setup.py"
+    ],
+    "seen": 1798553141
+  },
   "FLOW-STUDY-SAMPLES-B": {
     "branch": "codex/sample-identity-model-9063",
     "checkout": "9a011d55fd1247728456c61f86a6cc40",
