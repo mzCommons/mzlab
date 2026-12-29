@@ -39,7 +39,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full.
-- **Desktop app: a folder of Thermo `.raw` files loads about twice as fast** from a USB disk. Each file is now read once, in order, before its scans are decoded, and the next one is read while the one before is decoded.
+- **Desktop app: a folder of Thermo `.raw` files loads almost three times as fast** from a USB disk. Each file is now read once, in order, with plain reads, before its scans are decoded, and the next one is read while the one before is decoded.
 - **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
 - **Shorter settings**: "Spectral libraries" (it is in the menu Libraries of the toolbar) and "Test builds" are gone. An app that had "Test builds" on goes back to the releases by itself, with the next one (#9270).
 - **Library match of a scan that isolated M+1**: the isotope peaks of the fragments are added to their fragment before the comparison, so the right compound no longer scores low. The scores as measured stay in view. "What is it?" says "Window on M+1" and opens the scan of the same peak that isolated M; in the CLI, `raw ms2 checks --at RT`. In the site, the app, the CLI and Flow (#9269).

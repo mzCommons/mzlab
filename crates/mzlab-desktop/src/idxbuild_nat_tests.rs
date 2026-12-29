@@ -259,30 +259,26 @@ fn a_read_of_a_whole_file_stops_between_two_pieces_and_gives_the_same_bytes() {
     assert_eq!(reads, 2);
 }
 
-/// The pass before the decoding reads every byte of a `.raw` once, in order, and nothing of a file the cache would not hold or of another kind.
+/// The pass before the decoding reads a whole `.raw`, and nothing of a file the cache would not hold, of another kind or that is not there.
 #[test]
 fn the_read_ahead_reads_a_raw_once_unless_it_is_too_big() {
-    struct Seen(Arc<std::sync::Mutex<Vec<(u64, usize)>>>);
-    impl ReadAt for Seen {
-        fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<(), mzlab_core::Error> {
-            self.0.lock().unwrap().push((off, buf.len()));
-            Ok(())
-        }
-    }
-    let dim = (PIECE + 5) as u64;
-    let reads = |name: &str, most: u64| {
-        let seen = Arc::default();
-        let data = Box::new(Seen(Arc::clone(&seen)));
-        let members = vec![Member {
-            name: name.into(),
-            dim,
-            data,
-            sha1: None,
-        }];
-        crate::read_ahead::ahead(FileSet { members }, most, &Default::default()).unwrap();
-        seen.lock().unwrap().clone()
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s.RAW");
+    let dim = crate::read_ahead::PIECE as u64 + 5;
+    std::fs::File::create(&path).unwrap().set_len(dim).unwrap();
+    let go = AtomicBool::new(false);
+    let taken = |name: &str, at: &std::path::Path, most: u64| {
+        let members = [(name.to_string(), at.to_path_buf())];
+        crate::read_ahead::ahead(&members, most, &go)
+            .unwrap()
+            .is_some()
     };
-    assert_eq!(reads("s.RAW", dim), [(0, PIECE), (PIECE as u64, 5)]);
-    assert!(reads("s.raw", dim - 1).is_empty());
-    assert!(reads("s.wiff", dim).is_empty());
+    assert!(!taken("s.raw", &path, dim - 1));
+    assert!(!taken("s.wiff", &path, dim));
+    assert!(!taken("s.raw", &dir.path().join("gone.raw"), dim));
+    assert!(taken("s.RAW", &path, dim));
+    let mut file = std::fs::File::open(&path).unwrap();
+    assert_eq!(crate::read_ahead::pass(&mut file, &go).unwrap(), dim);
+    let stopped = crate::read_ahead::pass(&mut file, &AtomicBool::new(true));
+    assert_eq!(stopped.unwrap_err().key, "err.load.cancelled");
 }
