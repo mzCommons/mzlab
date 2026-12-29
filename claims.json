@@ -115,6 +115,7 @@
   },
   "RAW-READ-AHEAD": {
     "branch": "claude/raw-read-ahead",
+    "checkout": "5f521297034d44a38ebc4afbca05c075",
     "created": 1798538571,
     "expires": 1798552971,
     "lease": 14400,
