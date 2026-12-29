@@ -52,6 +52,7 @@
   },
   "TOUR-SPECTRA-TEXT": {
     "branch": "claude/project-thread-x0blbp",
+    "checkout": "2b5ccc3e7ba64c7c94d5908aea1d4a9b",
     "created": 1798571370,
     "expires": 1798585770,
     "lease": 14400,
