@@ -25,6 +25,7 @@
   },
   "FLOW-9068": {
     "branch": "codex/parent-controls-9068",
+    "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
     "created": 1798514306,
     "expires": 1798528706,
     "lease": 14400,
