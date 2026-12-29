@@ -1,7 +1,7 @@
 // Snapshot the selected plot before opening the dialog. Never redraw the live panel.
 // Supply only identifier-free pixels and scientific labels. Pass identifiers separately.
-// Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
-import { captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, paintScene, svgScene, VECTOR } from "./figure-scene.js";
+// Keep the captured units, zoom and values. Only the export can hide labels and axes.
+import { captionLines, captureSpectrum, checkDesktopFormats, desktopFigure, desktopTiff, paintScene, svgScene, VECTOR } from "./figure-scene.js";
 import { pngWithMeta, softwareFields } from "./png-meta.js";
 
 /** @param {string} key
@@ -42,31 +42,6 @@ export function snapshotPanel({ cv, anns, _a }, fields = {}) {
     paint(/** @type {CanvasRenderingContext2D} */ target, /** @type {number} */ y) { target.drawImage(g.canvas, 0, y); },
     release() { g.canvas.width = g.canvas.height = 1; }
   });
-}
-
-// Wrap even unbroken file names. Do not squeeze text or clip the ends of the plot.
-/** @param {CanvasRenderingContext2D} g
- * @param {string} text
- * @param {number} width */
-function captionLines(g, text, width) {
-  const lines = [];
-  let line = "";
-  for (const word of text.match(/\s+|\S+/g) || []) {
-    if (line && g.measureText(line + word).width > width) {
-      lines.push(line);
-      line = "";
-    }
-    for (const char of word) {
-      if (g.measureText(line + char).width > width) {
-        if (!line) throw new RangeError(t("limit"));
-        lines.push(line);
-        line = "";
-      }
-      line += char;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
 }
 
 // One worker per open vector preview. Reuse its verified Rust module across edits.
@@ -169,7 +144,7 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
   if (width * height > areaLimit) throw new RangeError(t("limit"));
   const drawn = vector?.source || redraw;
   const keyLines = keys ? keys.flatMap((key, i) => legend[i].map(text => ({text, color:key.color}))) : [];
-  const scene = drawn && svgScene(drawn, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines});
+  const scene = drawn && svgScene(drawn, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines}, include);
   if (vector && scene) {
     if (pdf && scene.primitives.some(p => p.Label && /[^ -~]/.test(p.Label.text))) throw new PdfTextError();
     const dpi = pdf ? Math.round(96 * snap.ratio) : 96;
@@ -236,6 +211,29 @@ function control(parent, name, items) {
   return input;
 }
 
+/** @param {HTMLElement} fields @param {ReturnType<typeof captureSpectrum>} source */
+function plotOptions(fields, source) {
+  const group = document.createElement("fieldset"), fixed = document.createElement("p");
+  fixed.className = "figure-fixed";
+  fixed.textContent = t("fixed");
+  group.className = "figure-layers";
+  group.setAttribute("aria-label", t("layers"));
+  if (source) {
+    const names = ["axes", "axisTitles"];
+    if (source.peakCount) names.push("peakLabels");
+    for (const name of names) {
+      const input = control(group, name);
+      if (input instanceof HTMLInputElement) input.checked = true;
+    }
+  }
+  group.hidden = fixed.hidden = true;
+  fields.prepend(group, fixed);
+  return (/** @type {boolean} */ editable) => {
+    group.disabled = group.hidden = !editable;
+    fixed.hidden = editable;
+  };
+}
+
 /** @param {ReturnType<typeof snapshotPanel>} snap */
 function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   const d = document.createElement("dialog");
@@ -243,7 +241,7 @@ function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   d.setAttribute("aria-labelledby", "figure-title");
   d.innerHTML = `<form method="dialog">
     <header><h2 id="figure-title"></h2><output></output></header>
-    <div class="figure-paper" tabindex="0"><img hidden></div>
+    <div class="figure-paper" tabindex="-1"><img hidden></div>
     <div class="figure-options"></div>
     <details class="figure-advanced"><summary><span></span><small></small></summary>
       <div class="figure-fields"></div>
@@ -386,7 +384,7 @@ function printScale(scale, tiff) {
   if (!(scale instanceof HTMLSelectElement)) return;
   const value = String(printDpi);
   scale.querySelector(`option[value="${value}"]`)?.remove();
-  if (tiff) scale.add(new Option(printDpi + " dpi", value, false, true));
+  if (tiff) scale.add(new Option(t("print", {dpi:printDpi}), value, false, true));
 }
 
 /** @param {ReturnType<typeof figureDialog>} ui @param {() => Blob | undefined} current */
@@ -415,6 +413,7 @@ function copyFeedback(ui, current) {
 function previewController(ui, snap, encoder, source, vectorOnly) {
   const { d, save, copy, img, paper, fields, scale, bg, disclosure, output, note, format } = ui;
   const probing = format && window.MZLAB_DESKTOP ? checkDesktopFormats(format, d) : null;
+  const layers = plotOptions(fields, source);
   let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
   const showDimensions = copyFeedback(ui, () => current);
@@ -424,6 +423,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
     current = undefined;
     save.disabled = copy.disabled = true;
     img.hidden = true;
+    paper.tabIndex = -1;
     img.alt = "";
     img.removeAttribute("src");
     output.textContent = "";
@@ -445,6 +445,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
       output.textContent = t("vectorUnavailable");
       return;
     }
+    layers(!!source && (!!vector || (tiff && Number(scale.value) === printDpi)));
     const [saves, waits, shows, sizes, fails] = WORDS[kind];
     save.textContent = t(saves);
     copy.hidden = kind !== "svg";
@@ -453,7 +454,7 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
     if (!vector) encoder.dispose();
     output.textContent = waits && t(waits);
     try {
-      const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
+      const flags = Object.fromEntries([...fields.querySelectorAll("input")].filter(f => f.matches(":enabled")).map(f => [f.name, f.checked]));
       // Keep the text in this export only. Never copy a panel annotation into this field.
       const annotation = note.value.slice(0, note.maxLength).replace(/[\r\n]+/g, " ").trim();
       const view = annotation ? { ...snap, fields: { ...snap.fields, annotation } } : snap;
@@ -469,8 +470,9 @@ function previewController(ui, snap, encoder, source, vectorOnly) {
       current = ("tiff" in result && result.tiff) || ("file" in result && result.file) || result.blob;
       img.alt = [t(shows), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
+      paper.tabIndex = 0;
       paper.classList.toggle("alpha", bg.value === "transparent");
-      showDimensions(sizeText(result, sizes));
+      showDimensions(sizeText(result, kind === "svg" && flags.axisTitles === false ? "svgNoTitles" : sizes));
       save.disabled = false;
       copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
