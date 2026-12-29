@@ -43,19 +43,5 @@
       "docs/agenti/classes.md"
     ],
     "seen": 1798567524
-  },
-  "phase-confirm-9067": {
-    "branch": "codex/phase-confirm-9067",
-    "checkout": "323d5add176f48d6bfb11a12dbcd28e8",
-    "created": 1798569265,
-    "expires": 1798583665,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/samples-doc.js",
-      "mzlab/web/samples-phase.js",
-      "tests_e2e/e2e_samples_phase.py"
-    ],
-    "seen": 1798569265
   }
 }
