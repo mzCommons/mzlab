@@ -50,6 +50,7 @@
   },
   "LIB-MIX-9422": {
     "branch": "codex/mixed-index-9422",
+    "checkout": "13eee371d78d4121951a5ec3ab5c68fb",
     "created": 1798537010,
     "expires": 1798551410,
     "lease": 14400,
