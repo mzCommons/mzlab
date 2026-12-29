@@ -119,9 +119,14 @@ fn write_quality(o: &mut Out, q: Option<&RowQ>) {
                 .raw(",\"fwhm\":")
                 .opt(fin(q.q_fwhm))
                 .raw(",\"flags\":[");
-            let flags = [(Q_SHAPE, "shape"), (Q_SNR, "snr"), (Q_POINTS, "points"), (REASON_TOP, "top")]
-                .into_iter()
-                .filter(|(b, _)| q.qreason & b != 0);
+            let flags = [
+                (Q_SHAPE, "shape"),
+                (Q_SNR, "snr"),
+                (Q_POINTS, "points"),
+                (REASON_TOP, "top"),
+            ]
+            .into_iter()
+            .filter(|(b, _)| q.qreason & b != 0);
             for (i, (_, w)) in flags.enumerate() {
                 o.raw(if i > 0 { "," } else { "" }).str(w);
             }
