@@ -104,7 +104,7 @@
     "ft.tab.slots": "The slots of this feature: what the table holds, its source, what fills the empty ones.",
     "ft.tab.quality": "Peak shape, signal/noise, width, M+1 isotope, presence in blank and t0.",
     "ft.peak.borders": "Start and end of the peak (median of the files that detected it).",
-    "ft.q.flags": "Peak warnings: irregular shape, low signal/noise, few points.",
+    "ft.q.flags": "Peak warnings: irregular shape, low signal/noise, few points, top of the peak not in the row (the signal at this m/z goes higher just outside it, so the area is not that of the whole peak).",
     "ft.adduct": "Ion the engine chose for this row ([M+H]+, [M+Na]+…) and the neutral mass it gives.",
     "ft.decided": "The level you decide. Kept in the browser for this series and written in the exports.",
     "ft.more": "Other results of the series, one open at a time.",

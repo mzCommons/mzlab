@@ -12,7 +12,7 @@ use crate::aligned::{
 };
 use crate::hypo::{SRC_CLEAVAGE, SRC_FAMILY, SRC_IMPORTED, SRC_NETWORK, SRC_RULE, SRC_SUSPECT};
 use crate::norm::measured;
-use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
+use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR, REASON_TOP};
 use crate::rowident::{adduct_names, SRC_DETECTED};
 use crate::rowlook::section_pol;
 pub use crate::rowlook::{look, Look};
@@ -117,7 +117,7 @@ fn write_quality(o: &mut Out, q: Option<&RowQ>) {
                 .raw(",\"fwhm\":")
                 .opt(fin(q.q_fwhm))
                 .raw(",\"flags\":[");
-            let flags = [(Q_SHAPE, "shape"), (Q_SNR, "snr"), (Q_POINTS, "points")]
+            let flags = [(Q_SHAPE, "shape"), (Q_SNR, "snr"), (Q_POINTS, "points"), (REASON_TOP, "top")]
                 .into_iter()
                 .filter(|(b, _)| q.qreason & b != 0);
             for (i, (_, w)) in flags.enumerate() {
