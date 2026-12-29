@@ -280,8 +280,10 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
     const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
     const setPop = (/** @type {boolean} */ o) => { S.pop = o; if (!o) S.cat = false; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
-    add.onclick = () => setPop(pop.hidden);
-    pop.onkeydown = e => { if (e.key === "Escape" && !pop.hidden && !(/** @type {HTMLElement} */ (e.target)).closest(".cat-box")) { setPop(false); add.focus(); e.stopPropagation(); } };
+    add.onclick = e => {
+      setPop(pop.hidden);
+      if (!pop.hidden && !e.detail) pop.querySelector("button")?.focus();
+    };
     const fin = /** @type {HTMLInputElement} */ (b.querySelector("#idn-fin")), din = /** @type {HTMLInputElement} */ (b.querySelector("#idn-din"));
     /** @type {HTMLElement} */ (b.querySelector("#idn-file")).onclick = () => { setPop(false); fin.click(); }; /** @type {HTMLElement} */ (b.querySelector("#idn-dir")).onclick = () => { setPop(false); din.click(); };
     fin.onchange = () => { load([...(fin.files || [])]); fin.value = ""; }; din.onchange = () => { load([...(din.files || [])]); din.value = ""; };

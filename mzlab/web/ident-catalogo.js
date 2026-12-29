@@ -42,5 +42,33 @@ export function menu(/** @type {HTMLElement} */ host, /** @type {{ cat?: boolean
   };
   btn.onclick = () => (box.hidden ? fill() : set(false));
   if (st.cat) fill();   // the panel redraws while the list is open (libraries load, results arrive): keep it open
-  host.onkeydown = e => { if (e.key === "Escape" && !box.hidden) { set(false); btn.focus(); e.stopPropagation(); } };
+  window.addEventListener("keydown", libraryKey, true);
+}
+
+// Handle the innermost level before the narrow Files sheet captures Escape.
+// One listener across redraws, with no references to detached panels.
+function libraryKey(/** @type {KeyboardEvent} */ e) {
+  const el = e.target;
+  if (e.defaultPrevented || e.isComposing || !(el instanceof HTMLElement) || !el.closest("#idn-add, #idn-pop")) return;
+  const add = document.getElementById("idn-add"), pop = document.getElementById("idn-pop");
+  if (!add || !pop) return;
+  if (e.key === "Escape" && !pop.hidden) {
+    const trigger = pop.querySelector("button[aria-expanded=true]");
+    const back = trigger instanceof HTMLElement ? trigger : add;
+    e.preventDefault(); e.stopPropagation();
+    back.click(); back.focus();
+    return;
+  }
+  if (el.closest("#cat-box") || e.altKey || e.ctrlKey || e.metaKey) return;
+  const down = e.key === "ArrowDown", up = e.key === "ArrowUp";
+  if (!down && !up && (el === add || !["Home", "End"].includes(e.key))) return;
+  const rows = Array.from(pop.querySelectorAll("button[role=menuitem]:enabled"));
+  if (!rows.length) return;
+  e.preventDefault(); e.stopPropagation();
+  if (pop.hidden) add.click();
+  const i = rows.findIndex(row => row === el);
+  const next = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1
+    : i < 0 ? (up ? rows.length - 1 : 0) : (i + (up ? -1 : 1) + rows.length) % rows.length;
+  const row = rows[next];
+  if (row instanceof HTMLElement) row.focus();
 }

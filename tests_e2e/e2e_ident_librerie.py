@@ -313,6 +313,23 @@ try:
             pg.wait_for_function("document.activeElement.id === 'cat-b'", timeout=15000)
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#cat-box').hidden") is True
         step("«Libraries ▾» → «Download…»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
+        def library_keys():
+            pg.locator("#idn-add").press("Escape")
+            for width in (820, 390, 1500):
+                pg.set_viewport_size({"width": width, "height": 1000})
+                pg.evaluate("BARRA.setTab('idn')")
+                pg.locator("#idn-add").press("ArrowDown")
+                for key, target in [("End", "idn-dir"), ("ArrowUp", "idn-file"), ("Home", "cat-b")]:
+                    pg.keyboard.press(key)
+                    assert pg.evaluate("document.activeElement.id") == target, (width, key)
+                pg.keyboard.press("Enter")
+                pg.locator("#cat-box a").first.focus()
+                for trigger in ("cat-b", "idn-add"):
+                    pg.keyboard.press("Escape")
+                    assert pg.evaluate("BARRA.isOpen() && document.activeElement.id") == trigger, (width, trigger)
+                    assert pg.get_attribute("#" + trigger, "aria-expanded") == "false"
+            pg.set_viewport_size({"width": 1500, "height": 1500})
+        step("Libraries keyboard navigation and nested Escape in sheets and docked", library_keys)
         step("nothing left the site (the catalog menu opens no connection)", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
 except Exception as e:
