@@ -1,4 +1,18 @@
 {
+  "FAMILY-FORMATE-ISF": {
+    "branch": "claude/family-formate-isf",
+    "created": 1798557007,
+    "expires": 1798571407,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/family/evidence.rs",
+      "crates/mzlab-feat/tests/family_formate.rs",
+      "crates/mzlab-feat/tests/family_parity.rs",
+      "docs/agenti/mzfinder-untargeted.md"
+    ],
+    "seen": 1798557007
+  },
   "FORMULA-BOTTOM-UP": {
     "branch": "claude/project-thread-svyp4h",
     "checkout": "b693e0ec53ef4fa7923820c31d087710",
