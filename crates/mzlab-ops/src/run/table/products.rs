@@ -5,7 +5,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_feat::samples::Sample;
 use mzlab_feat::table::Aligned;
 
-use super::core::load;
+use super::core::{load, load_with_recipe};
 
 /// The `tptab/1` of a table: the rows of the JSON list `rows_json` (indices of the table), or, empty, the rows of the view `tp/2`, with their numbers and the controls.
 /// The series come from `samples_json` too, so the page, the app and the CLI give one text for one table.
@@ -76,4 +76,30 @@ fn text<R: ReadAt>(
     name_series(&mut s, &cs);
     let changes = changes_of(r, size, &t)?;
     mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), Some((&cs, infos)), &changes)
+}
+
+/// The `row-evidence/1` of a table: the products, the library matches and the formulas of the rows joined by id, or the shortlist with the rows it leaves out.
+/// `asked_json` is the request of `mzlab_feat::row_evidence::Asked::from_json`; it carries the `candidates/1` and `formulas/1` documents of the run.
+pub fn row_evidence_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    asked_json: &str,
+) -> Result<String> {
+    use mzlab_feat::row_evidence::{to_json, Asked, Table};
+    let asked = Asked::from_json(asked_json)?;
+    let (t, mut s, recipe) = load_with_recipe(r, size, samples_json)?;
+    let rows = asked.rows(&t)?;
+    let names = mzlab_feat::store::table_names(r, size)?;
+    let cs = conditions(samples_json, &names)?;
+    name_series(&mut s, &cs);
+    let changes = changes_of(r, size, &t)?;
+    let products =
+        mzlab_feat::tp::table_json_with(&t, &s, Some(&rows), Some((&cs, &[])), &changes)?;
+    let table = Table {
+        products: &mzlab_core::json::parse(products.as_bytes())?,
+        parent_ion: mzlab_feat::interp_read::parent_ion(r, size)?,
+        mz_tol_da: mzlab_feat::tabcheck::Options::of_recipe(&recipe).mz_tol_da,
+    };
+    to_json(&table, &asked)
 }

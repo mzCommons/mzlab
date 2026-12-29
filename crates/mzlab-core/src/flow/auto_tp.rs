@@ -229,14 +229,25 @@ fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> 
 }
 
 /// The parameters of `tp.generate`; the adduct only when it is not the one of the polarity.
-fn generate_params(polarity: &str, adduct: &str, cap: u32) -> Vec<(&'static str, String)> {
+fn generate_params(
+    profile: &str,
+    polarity: &str,
+    adduct: &str,
+    cap: u32,
+) -> Vec<(&'static str, String)> {
+    // Include phase II conjugates of phase I products in both generation and filtering.
+    let depth = if profile == "metabolism_I_II" {
+        "2"
+    } else {
+        "1"
+    };
     let mut params = vec![
         ("polarity", polarity.to_string()),
-        ("max_steps", "1".into()),
+        ("max_steps", depth.into()),
         ("max_per_generation", cap.to_string()),
         ("generation_log", "true".into()),
         ("formula_filter", "true".into()),
-        ("filter_steps", "1".into()),
+        ("filter_steps", depth.into()),
     ];
     if !by_polarity(adduct) {
         let mut name = Out::default();
@@ -259,7 +270,7 @@ fn hr_steps(
     (time_known, treated, structure): (bool, bool, bool),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
-    let params = generate_params(polarity, adduct, cap);
+    let params = generate_params(&req.profile, polarity, adduct, cap);
     step(
         o,
         "tpg",

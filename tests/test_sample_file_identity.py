@@ -208,3 +208,16 @@ def test_document_replicates_distinguish_concentration_units():
     const reopened = saved.map(s => ({file:s.file, ...SAMPLES_DOC.fields(s)}));
     assert.deepEqual(SAMPLES_DOC.session(reopened).map(s => s.replicate), [1, 1, 2, 2, 3]);
     """)
+
+
+def test_unknown_time_unit_preserves_time_and_confirmation_during_import():
+    run(r"""
+    E.files = ["a", "b", "c", "d", "e"].map(file => ({file, type:"sample", time:17, tconf:false}));
+    Object.assign(E.files[1], {time:0, tconf:true});
+    const result = samples.importTsv("filename,time,time_unit,replicate\n" +
+      "a,0,weeks,R1\nb,8,constructor,R2\nc,2,h,R3\nd,,min,R4\ne,0,,R5\n");
+    assert.deepEqual(E.files.map(f => [f.time, f.tconf, f.rep]), [
+      [17,false,"R1"], [0,true,"R2"], [120,true,"R3"], [null,true,"R4"], [0,true,"R5"]
+    ]);
+    assert.deepEqual([...result.warnings], ["a: weeks", "b: constructor"]);
+    """)

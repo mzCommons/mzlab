@@ -120,3 +120,16 @@ def test_a_methods_text_with_a_number_the_run_does_not_have_is_not_shown(page):
     assert wrong["bad"]["error_key"] == "err.methods.numbers" and wrong["bad"]["params"]["unknown"][0]["value"] == "7"
     assert "5 ppm" in o["methods_shown"] and "7 ppm" not in o["methods_shown"] and "Save methods text" in o["methods_shown"]
     assert o["methods_asked"][0] == ["flowtab", "flow_methods_facts", '{"schema":"run-report/2"}', 2], "the record of the run and the roles of its files"
+
+
+def test_the_evidence_of_the_rows_joins_the_matches_of_the_run(page):
+    """`row_evidence` and `row_shortlist` send the documents of the run to the engine by the name of their step, need the consent for the rows, and keep what was put back."""
+    out = page["out"]
+    assert out["evidence_refused"]["bad"]["error_key"] == "err.llm.rows.consent"
+    one, missing, short, kept = out["evidence"]
+    assert one["rows"][0]["show"] == {"show": "show_row", "args": {"table": "gap", "row": 1}}
+    assert missing["bad"]["error_key"] == "err.llm.show.row"
+    assert short["left_out"] == [{"reason": "same_ion", "count": 1, "rows": [{"id": 2, "mz": 202, "rt": 2, "kept_id": 1}]}]
+    assert kept["left_out"] == [] and kept["kept_count"] == 2
+    asked = out["evidence_asked"]
+    assert [a["candidates"] for a in asked] == [[["match", 3]]] * 3 and [a.get("keep") for a in asked] == [None, [], [2]]
