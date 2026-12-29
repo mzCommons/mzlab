@@ -1,0 +1,8 @@
+uscita = "wasm-feat/peppanel"
+pacchetto = "mzlab-peppanel-wasm"
+chiavi = { peppanel = 41 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 368640
+misura = 334908
+nota = "quant peptides: the peptides of a list measured in SRM and PRM runs (PRO-TARGET-PANEL); lazy, loaded when the Peptide panel window first measures. Joined to `peptide` it took it from 222,984 to 378,448 B, above the 10 % a cap may rise, for everyone who opens the Peptide window; alone 334,908 B (152,680 with gzip); with mzlab-core at \"s\" 281,122 B at the same speed, a change of tools/cargo_wasm.sh still to make; cap = measurement x 1.10 rounded to 4 KiB"

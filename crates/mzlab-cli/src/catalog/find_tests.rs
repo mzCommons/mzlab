@@ -248,6 +248,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("figure svg of the isotope pattern fit", "ion fit"),
     ("b and y ions of a phosphorylated peptide", "ion peptide"),
     ("mass of a peptide with oxidation", "ion peptide"),
+    ("light to heavy ratio of peptides in srm runs", "quant peptides"),
+    ("prm peptide panel with a calibration curve", "quant peptides"),
     ("cosine of two ms2 spectra", "spectrum compare"),
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
     ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),

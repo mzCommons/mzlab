@@ -76,6 +76,8 @@ export async function statRoute(path, body, { rpc }) {
   if (path === "/api/sequence") { const b = JSON.parse(body); return { status: 200, text: (await rpc({ op: "sequence", name: String(b.name || ""), data: String(b.data || "") })).info }; }
   // masses, isotopes and fragments of a peptide in ProForma (peptide/1)
   if (path === "/api/peptide") return { status: 200, text: (await rpc({ op: "lr_peptide", body })).info };
+  // the peptides of a list measured in the SRM or PRM runs `files` of the session (peptide-panel/1)
+  if (path === "/api/peptide_panel") return { status: 200, text: (await rpc({ op: "lr_peptide_panel", body })).info };
   if (path === "/api/read") return { status: 200, text: (await rpc({ op: "lr_read", body })).info };
   // the formulas of the peaks of an MS2 spectrum, losses against a reference (ms2-annot/1)
   if (path === "/api/ms2annot") return { status: 200, text: (await rpc({ op: "lr_ms2annot", body })).info };

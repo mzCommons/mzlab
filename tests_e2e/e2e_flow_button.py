@@ -14,7 +14,7 @@ from lib_ring import check_rings  # noqa: E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -235,6 +235,8 @@ def check_molecule(pg, modal):
     # The set of reactions: the default is not sent (a run without a choice is the run of before), the other one goes in the request.
     modal.get_by_label("Metabolism, phase I and II").check()
     pg.wait_for_function("window.asked.tp.profile === 'metabolism_I_II'")
+    modal.get_by_label("Photolysis with nitrate or nitrite").check()
+    pg.wait_for_function("window.asked.tp.profile === 'nitrate_photolysis'")
     modal.get_by_label("Photocatalysis (default)").check()
     pg.wait_for_function("!('profile' in window.asked.tp)")
     modal.get_by_text("Reset", exact=True).click()

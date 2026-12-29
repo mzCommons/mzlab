@@ -38,6 +38,8 @@ pub struct Measured {
     pub area: f64,
     pub height: f64,
     pub sn: f64,
+    /// The noise of its trace.
+    pub noise: f64,
     /// The highest point between the two times.
     pub rt: f64,
     pub points: usize,

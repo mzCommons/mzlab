@@ -25,7 +25,7 @@
   const names = (said, file) => new RegExp("^" + bare(said.trim()).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i").test(bare(file));
   /** The conditions of a plan: of its parameters, else the series of the samples. @param {any} p a plan with its samples @returns {{ all: Condition[], proposed: boolean, controls: string } | null} */
   function planned(p) {
-    const step = p.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("table.conditions@"));
+    const step = p.plan?.steps?.find((/** @type {any} */ s) => s.step.startsWith("table.conditions@"));
     if (!step) return null;
     const samples = (typeof p.samples === "string" ? JSON.parse(p.samples) : p.samples)?.samples || [], given = step.params?.conditions, controls = step.params?.controls || "";
     const control = (/** @type {any} */ s) => /^(t0|blank|dark)/i.test(s.kind || "") || controls.split(",").some((/** @type {string} */ c) => c && names(c, s.file));
