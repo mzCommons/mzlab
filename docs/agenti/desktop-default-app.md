@@ -17,6 +17,7 @@ The switch shows what the system answers after the change, never what was asked.
   The Finder sees only the last extension: `.wiff.scan` is the `scan` type, and `.raw` is a type that macOS declares for camera photos (`com.panasonic.raw-image`), so the row says that photos go with it. Off: the program that had the type, else another that opens it; without any, mzLab keeps the type and the window says so.
 - **Windows**: the user's registry (`Software\Classes`).
   A type without a sealed choice of the user (`UserChoice`) changes at once. For the others Windows lets only the user decide: the window names them and opens the page of mzLab in the default apps (`ms-settings:defaultapps?registeredAppUser=mzLab`, Windows 11; the general page in Windows 10), for which the app registers its `Capabilities`. Back in the window, the switches are read again.
+  In the `OpenWithProgids` list (seen in CI): mzLab alone there opens the type without a default value, so off takes it out of the list; mzLab beside the default of another program makes Windows ask the user at the next double click.
   `<class>_backup` holds the program that had the type, `mzLab_choice` the choice (`1`, `0`). The portable copy writes the classes too. A Store install has a private registry: there only the settings page.
 
 ## What the installers do

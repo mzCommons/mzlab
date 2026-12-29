@@ -8,6 +8,8 @@ use std::path::Path;
 
 type Handle = isize;
 const HKCU: Handle = 0x8000_0001_u32 as i32 as isize;
+/// The types of the user over the ones of the machine.
+const HKCR: Handle = 0x8000_0000_u32 as i32 as isize;
 const REG_SZ: u32 = 1;
 const RRF_RT_REG_SZ: u32 = 2;
 /// ASSOCF_INIT_IGNOREUNKNOWN: a type of nobody has no program, instead of the window that asks for one.
@@ -84,12 +86,16 @@ fn text(buf: &[u16]) -> String {
 
 /// A text value under HKEY_CURRENT_USER; the empty name is the default value of the key.
 fn get(key: &str, name: &str) -> Option<String> {
+    get_in(HKCU, key, name)
+}
+
+fn get_in(root: Handle, key: &str, name: &str) -> Option<String> {
     let mut buf = [0u16; 1024];
     let mut size = size_of_val(&buf) as u32;
     // SAFETY: both strings end with NUL, `buf` is writable for `size` bytes
     let rc = unsafe {
         RegGetValueW(
-            HKCU,
+            root,
             wide(key).as_ptr(),
             wide(name).as_ptr(),
             RRF_RT_REG_SZ,
@@ -170,6 +176,24 @@ fn file_name(p: &str) -> String {
         .to_ascii_lowercase()
 }
 
+/// The program file of a command of the registry (`"C:\\a b\\x.exe" "%1"`, with or without quotes).
+fn program_of(command: &str) -> Option<String> {
+    let c = command.trim_start();
+    if let Some((quoted, _)) = c.strip_prefix('"').and_then(|r| r.split_once('"')) {
+        return Some(quoted.to_string());
+    }
+    let end = c.to_ascii_lowercase().find(".exe")? + 4;
+    c.get(..end).map(str::to_string)
+}
+
+/// The program that the default value of `.ext` names. Windows does not start it while another one is new in the "Open with" list (it asks the user first,
+/// seen in CI), but the type is still of that program.
+fn named(ext: &str) -> Option<String> {
+    let class = get_in(HKCR, &format!(".{ext}"), "").filter(|c| !c.is_empty())?;
+    let command = get_in(HKCR, &format!("{class}\\shell\\open\\command"), "")?;
+    program_of(&command).map(|p| file_name(&p))
+}
+
 /// Who opens `.ext`. `exe`: this program, or any installed copy of it with the same file name.
 pub fn seen_one(ext: &str, exe: &str) -> Seen {
     let _com = Com::new();
@@ -181,23 +205,18 @@ pub fn seen_one(ext: &str, exe: &str) -> Seen {
     let file = Some(file_name(&program)).filter(|f| !f.is_empty());
     Seen {
         ours,
-        by: ask(ext, FRIENDLY_NAME).or(file).filter(|_| !nobody),
+        by: ask(ext, FRIENDLY_NAME)
+            .or(file)
+            .filter(|_| !nobody)
+            .or_else(|| named(ext).filter(|f| *f != file_name(exe))),
     }
 }
 
 /// The class of a type of the installer, written here for a copy that no installer registered (the portable one) or whose program has moved.
 fn ensure_class(class: &str, exe: &str) -> Result<(), String> {
     let key = format!("{CLASSES}{class}\\shell\\open\\command");
-    let program = |c: String| {
-        let c = c.trim_start();
-        let quoted = c.strip_prefix('"').and_then(|r| r.split_once('"'));
-        let end = c.to_ascii_lowercase().find(".exe").map(|i| i + 4);
-        quoted
-            .map(|q| q.0.to_string())
-            .or_else(|| end.map(|e| c[..e].to_string()))
-    };
     if get(&key, "")
-        .and_then(program)
+        .and_then(|c| program_of(&c))
         .is_some_and(|p| Path::new(&p).is_file())
     {
         return Ok(());

@@ -69,6 +69,9 @@ fn a_type_goes_to_mzlab_and_back_to_the_program_that_had_it() {
     let beside = log("mzLab in the list beside it, as the installer leaves it");
     put(&list, OTHER, "").unwrap();
     log("both in the list");
+    set_one(EXT, OURS, &exe, true).unwrap();
+    log("turned on over a program of the list: Windows may ask first");
+    set_one(EXT, OURS, &exe, false).unwrap();
     remove(&list, OTHER);
     remove(&list, OURS);
 
