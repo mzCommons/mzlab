@@ -212,7 +212,8 @@ function review(j, decisions, key, digest, name) {
 export function openAssignmentCheck() {
   const dlg = document.createElement("dialog");
   dlg.className = "exdlg";
-  dlg.style.width = "min(900px, 94vw)";
+  dlg.style.width = "900px";
+  dlg.style.maxWidth = "94vw";
   dlg.setAttribute("aria-label", T("ac.title"));
   dlg.innerHTML = h`<h3>${T("ac.title")}</h3>
     <label>${T("ac.input")}<textarea rows="4" autofocus style="display:block;width:100%;box-sizing:border-box"></textarea></label>
@@ -221,6 +222,9 @@ export function openAssignmentCheck() {
     <button type="button" data-close>${T("tr.close")}</button>
     <p role="status"></p><button type="button" data-save hidden>${T("ac.download")}</button>
     <div style="max-height:42vh;overflow:auto" tabindex="0" role="region" aria-label="${T("ac.issues")}" hidden></div>`;
+  if (matchMedia("(pointer: coarse)").matches) {
+    dlg.querySelectorAll("button,input").forEach(el => { /** @type {HTMLElement} */ (el).style.minHeight = "44px"; });
+  }
   const text = /** @type {HTMLTextAreaElement} */ (dlg.querySelector("textarea"));
   const file = /** @type {HTMLInputElement} */ (dlg.querySelector("input"));
   const check = /** @type {HTMLButtonElement} */ (dlg.querySelector("[data-check]"));
@@ -277,7 +281,7 @@ export function openAssignmentCheck() {
 function assignmentRows(data) {
   const table = document.createElement("table");
   const header = table.createTHead().insertRow();
-  for (const title of [T("ac.line"), T("ac.issues"), T("ac.calc"), T("ac.error"), T("ac.hint"), ...data.header]) {
+  for (const title of [T("ac.line"), T("ac.issues"), T("ac.calc") + " " + T("tr.col.mz"), T("ac.error"), T("ac.hint"), ...data.header]) {
     const th = document.createElement("th");
     th.scope = "col"; th.textContent = title; header.append(th);
   }

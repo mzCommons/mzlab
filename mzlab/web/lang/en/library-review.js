@@ -20,7 +20,7 @@ I18N.add("en", {
   "ac.failed": "Could not check the table. Check the file and column headers.",
   "ac.line": "Line",
   "ac.issues": "Findings",
-  "ac.calc": "Calculated ion mass",
+  "ac.calc": "Calculated",
   "ac.error": "Error (ppm)",
   "ac.hint": "Possible match",
   "ac.duplicate": "Same ion and retention time as line",
