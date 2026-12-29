@@ -153,12 +153,18 @@ function sampleRepLabel(key) {
 
 // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, bad (its unit is not known), rep}], cols: [names in the header], warnings: [text]}
 function parseSampleTable(text, types) {
-  // «# mzLab ...» = provenance line of our own exports
-  const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim() !== "" && !l.startsWith("#") && !/^sep=[,;\t]\s*$/.test(l));      // «sep=;» = a line some spreadsheets write
+  const lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+  const skip = (/** @type {string} */ l) => !l.trim() || l.startsWith("#") || /^sep=[,;\t]\s*$/.test(l);
   const warn = [];
-  if (!lines.length) return { rows: [], cols: [], warnings: ["empty"] };
-  const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-  const head = tableCells(lines[0], sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  const first = lines.findIndex(l => !skip(l));
+  if (first < 0) return { rows: [], cols: [], warnings: ["empty"] };
+  const header = lines[first];
+  const sep = header.includes("\t") ? "\t" : header.includes(";") ? ";" : ",";
+  const head = tableCells(header, sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  // Never turn a keyed import into a name-only match.
+  if (!head.includes("sha256") && !head.includes("sub_sample")) {
+    for (const [i, h] of head.entries()) if (h === "file" || h === "file_name") head[i] = "filename";
+  }
   const seen = new Map();
   for (const [i, name] of head.entries()) {
     if (!name || seen.has(name)) {
@@ -171,7 +177,26 @@ function parseSampleTable(text, types) {
   if (col("filename") < 0) return { rows: [], cols: head, warnings: ["filename"] };
   const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
   const rows = [];
-  const records = lines.slice(1).map(line => tableCells(line, sep));
+  // Only skip comments and blank lines between records, never inside a quoted field.
+  const records = [];
+  let start = first + 1, quoted = false;
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
+    if (!quoted && skip(line)) { start = i + 1; continue; }
+    let fieldStart = !quoted;
+    for (let j = 0; j < line.length; j++) {
+      if (line[j] === '"' && (quoted || fieldStart)) {
+        if (quoted && line[j + 1] === '"') j++;
+        else quoted = !quoted;
+      }
+      fieldStart = !quoted && line[j] === sep;
+    }
+    if (!quoted) {
+      records.push(tableCells(lines.slice(start, i + 1).join("\n"), sep));
+      start = i + 1;
+    }
+  }
+  if (quoted) return { rows: [], cols: head, warnings: [], widthError: records.length + 1 };
   const broken = records.findIndex(cells => cells.length !== head.length);
   if (broken >= 0) return { rows: [], cols: head, warnings: [], widthError: broken + 1 };
   records.forEach((raw, i) => {
