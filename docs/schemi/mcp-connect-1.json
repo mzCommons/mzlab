@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mcp-connect/1",
+  "title": "mcp-connect/1: what `mzlab-cli mcp --connect APP --root FOLDER` or `--disconnect APP` changed, with `--json`",
+  "description": "`file`: the settings file of the app, or the extension file (`mzLab.mcpb`) written for Claude Desktop. `copy`: the copy of the settings file as it was before mzLab changed it the first time, null when no copy was needed. `changed`: false when the file already said this. With `dry_run` true nothing is written and `changed` says what would happen. Code: crates/mzlab-cli/src/cmd/mcp/apps/mod.rs.",
+  "type": "object",
+  "required": ["schema", "action", "app", "file", "copy", "changed", "dry_run"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mcp-connect/1" },
+    "action": { "enum": ["connect", "disconnect"] },
+    "app": { "enum": ["claude", "codex", "lmstudio"] },
+    "file": { "type": "string" },
+    "copy": { "type": ["string", "null"] },
+    "changed": { "type": "boolean" },
+    "dry_run": { "type": "boolean" }
+  }
+}

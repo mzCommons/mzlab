@@ -158,6 +158,11 @@ function uipRestore() {            // theme, colours, reading and high-resolutio
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipSetOpening(true); QA11Y.write({}); });
   uipSave(); uipApply();
 }
+/** the button of the window that connects the AI apps of this computer (ai-apps.js); grey on the site, with the reason */
+function aiAppsRow(T, esc) {
+  const app = !!window.MZLAB_DESKTOP, tip = T(app ? "aiapps.open.tip" : "aiapps.open.site");
+  return `<div class="imp-fld imp-solo"><button id="uip-aiapps" type="button" title="${esc(tip)}"${app ? ' aria-haspopup="dialog"' : ' aria-disabled="true" style="opacity:.45;cursor:default"'}>${T("aiapps.open")}</button></div>`;
+}
 /** @type {((e: KeyboardEvent) => void) | null} */ let uipEsc = null;
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
@@ -189,7 +194,7 @@ function uipOpen(btn) {
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
   d.innerHTML = `<div class="a-hd"><h2>${T("settings.title")}</h2><button type="button" class="x" id="uip-x" aria-label="${esc(T("settings.close"))}" title="${esc(T("settings.close.tip"))}"></button></div>`
     + list + flat("uip-g-data", "data", "settings.g.data", dataItems) + flat("uip-g-app", "app", "settings.g.app", appItems)
-    + (prof === "research" && window.FEATURES && FEATURES.flow ? grp("uip-g-llm", "app", "llm.g", '<div id="uip-llm"></div>', false, "llm.g.tip") : "") + grp("uip-g-diag", "cont", "settings.g.diag", mem ? mem.html : "", false, "settings.g.diag.tip")
+    + (prof === "research" && window.FEATURES && FEATURES.flow ? grp("uip-g-llm", "app", "llm.g", '<div id="uip-llm"></div>' + aiAppsRow(T, esc), false, "llm.g.tip") : "") + grp("uip-g-diag", "cont", "settings.g.diag", mem ? mem.html : "", false, "settings.g.diag.tip")
     + `<div class="row"><button type="button" id="uip-reset" title="${esc(T("settings.reset.title"))}">${T("settings.reset")}</button></div>`;
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
@@ -198,6 +203,8 @@ function uipOpen(btn) {
   if (mem) mem.bind(d);
   const on = (/** @type {string} */ sel, /** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { const el = d.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   const radio = (/** @type {string} */ name, /** @type {(v: string) => void} */ fn) => d.querySelectorAll(`input[name="${name}"]`).forEach(r => r.addEventListener("change", e => { if (/** @type {HTMLInputElement} */ (e.target).checked) fn(/** @type {HTMLInputElement} */ (e.target).value); }));
+  // an AI app starts a program of this computer: only the desktop app can register itself (the button is grey on the site, with the reason)
+  on("#uip-aiapps", "click", () => { if (window.MZLAB_DESKTOP) loadScript("ai-apps.js").then(() => /** @type {any} */ (window).AIAPPS.open()); });
   const llmBox = /** @type {HTMLElement | null} */ (d.querySelector("#uip-llm"));
   if (llmBox) {         // only with the administrator mode (or in the desktop app), and only a switch: the module llm/ is fetched when the assistant is on or the user turns it on
     const go = (/** @type {boolean} */ turnOn) => import("./llm/llm-impostazioni.js").then(m => m.mount(llmBox, { C, T }, turnOn)).catch(() => { llmBox.textContent = T("err.llm.module"); });

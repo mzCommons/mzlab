@@ -184,6 +184,7 @@
     "../../mzlab/web/predefinito.js",
     "../../mzlab/web/predefinito-disegno.js",
     "../../mzlab/web/predefinito-dialogo.js",
+    "../../mzlab/web/ai-apps.js",
     "../../mzlab/web/disegno-variabile.js",
     "../../mzlab/web/rapporto-flow.js",
     "../../mzlab/web/livelli-1.js",

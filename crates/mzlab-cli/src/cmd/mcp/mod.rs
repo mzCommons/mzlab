@@ -1,9 +1,11 @@
 //! `mzlab-cli mcp`: a stdio MCP server over the CLI. Every tool runs a command in-process (`crate::execute`), so the JSON and the exit code are
 //! those of the shell; the tools come from the command table. `--share` is set only here, on the command line, never by a call.
 
+pub mod apps;
 mod config;
 mod log;
 mod notes;
+mod own;
 mod paths;
 pub(crate) use paths::everyday;
 mod plan;
@@ -41,6 +43,9 @@ It runs on stdio, so an assistant such as Claude Desktop or Cowork can use mzLab
 usage: mzlab-cli mcp --root FOLDER [--share none|summary|tables] [--peaks]
        mzlab-cli mcp --config desktop|code --root FOLDER [--share none|summary|tables] [--peaks] [--json]
        mzlab-cli mcp --list-tools [--peaks] [--json]
+       mzlab-cli mcp --apps [--json]
+       mzlab-cli mcp --connect APP --root FOLDER [--share none|summary|tables] [--peaks] [--dry-run] [--json]
+       mzlab-cli mcp --disconnect APP [--dry-run] [--json]
 
   --root FOLDER      every path a tool reads or writes stays inside it; the log is FOLDER/mcp-log.jsonl (created if missing)
   --share LEVEL      what a result may carry back to the assistant, fixed here and never changed by a tool: none (counts, sizes, hashes),
@@ -49,8 +54,13 @@ usage: mzlab-cli mcp --root FOLDER [--share none|summary|tables] [--peaks]
                      Your consent, given here and never by a tool; without it no peak list leaves (needed for a model to read an MS2 spectrum)
   --config CLIENT    print, and start nothing, what registers this program as the mzlab server: desktop = the block for Claude Desktop's
                      claude_desktop_config.json, code = the `claude mcp add` line of Claude Code (--json: mcp-config/1)
+  --apps             the AI apps of this computer: found, connected, last used (--json: mcp-apps/1)
+  --connect APP      register mzLab in an AI app, keeping the rest of its settings and a copy of the file: codex (ChatGPT and Codex), lmstudio.
+                     claude writes FOLDER/mzLab.mcpb: open it and Claude Desktop asks to install it (--json: mcp-connect/1)
+  --disconnect APP   take only mzLab out of the settings of codex or lmstudio; restart the app after either
+  --dry-run          with --connect and --disconnect: say what would change and write nothing
   --list-tools       print the tools (the `tools` of `tools/list`) and exit; one tool per command, a new command appears by itself
-  --json             accepted (the server output is always JSON); with --config it gives mcp-config/1
+  --json             accepted (the server output is always JSON); with --config, --apps, --connect it gives their document
 
 Tools: every command except `flow run` (named by its path: flow_check), plan_propose, plan_review, plan_execute (runs only a reviewed plan
 whose inputs still have the SHA-256 of the review) and read_output. Raw spectra, mzML and vendor files are never returned (with --peaks the peaks of `spectrum get`, `spectrum ions` and `raw ms2` are); nothing deletes
@@ -101,12 +111,17 @@ fn usage(message: String) -> Outcome {
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let (mut root, mut share, mut list, mut peaks) = (None, Share::Summary, false, false);
     let (mut client, mut json) = (None, false);
+    let mut own = own::Own::default();
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--list-tools" => list = true,
             "--json" => json = true,
             "--peaks" => peaks = true,
+            "--dry-run" => own.dry = true,
+            "--apps" => own.list = true,
+            "--connect" => own.connect = Some(it.next().unwrap_or_default()),
+            "--disconnect" => own.disconnect = Some(it.next().unwrap_or_default()),
             "--config" => client = it.next(),
             "--root" => root = it.next(),
             "--share" => match it.next().as_deref().and_then(Share::parse) {
@@ -116,6 +131,9 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
             "--help" => return Outcome::ok(HELP.as_bytes().to_vec()),
             _ => return usage(format!("unknown argument {a}")),
         }
+    }
+    if own.asked() {
+        return own.answer(root, share.name(), peaks, json);
     }
     if let Some(c) = client {
         let Some(r) = root else {
