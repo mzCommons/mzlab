@@ -100,6 +100,32 @@ try:
         review.locator("#flow-step-identify").press("ArrowRight")
         expect(review.locator("#flow-step-export")).to_be_focused()
 
+        tabs = review.get_by_role("tablist")
+        def selected(step):
+            tab = review.locator("#flow-step-" + step)
+            expect(tab).to_be_focused()
+            expect(tab).to_have_attribute("aria-selected", "true")
+            expect(review.locator("#flow-panel-" + step)).to_be_visible()
+
+        pg.set_viewport_size({"width": 720, "height": 450})
+        expect(tabs).to_have_attribute("aria-orientation", "vertical")
+        selected("export")
+        pg.keyboard.press("ArrowDown")
+        selected("files")
+        pg.keyboard.press("ArrowUp")
+        selected("export")
+        pg.keyboard.press("Home")
+        selected("files")
+        pg.keyboard.press("ArrowRight")
+        selected("files")
+        pg.set_viewport_size({"width": 820, "height": 1180})
+        expect(tabs).to_have_attribute("aria-orientation", "horizontal")
+        selected("files")
+        pg.keyboard.press("ArrowRight")
+        selected("find")
+        pg.keyboard.press("ArrowLeft")
+        selected("files")
+
         for width, height_ in ((1920, 1080), (1280, 800), (1180, 820), (820, 1180), (390, 800)):
             pg.set_viewport_size({"width": width, "height": height_})
             pg.wait_for_function(f"({FITS})().apart < 2")

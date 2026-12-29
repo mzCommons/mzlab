@@ -114,9 +114,17 @@
       list.append(tab);
       box.append(panel);
     }
+    // The setup grid stacks by container width, independently of the viewport.
+    if (setup) new ResizeObserver((_, observer) => {
+      if (!list.isConnected) return observer.disconnect();
+      const stacked = tabs.get(STEPS[0]).offsetTop !== tabs.get(STEPS[1]).offsetTop;
+      list.setAttribute("aria-orientation", stacked ? "vertical" : "horizontal");
+    }).observe(list);
     list.onkeydown = (/** @type {KeyboardEvent} */ e) => {
       const at = STEPS.findIndex(id => tabs.get(id) === document.activeElement);
-      const to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? STEPS.length - 1 : -9;
+      const vertical = list.getAttribute("aria-orientation") === "vertical";
+      const next = vertical ? "ArrowDown" : "ArrowRight", previous = vertical ? "ArrowUp" : "ArrowLeft";
+      const to = e.key === next ? at + 1 : e.key === previous ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? STEPS.length - 1 : -9;
       if (at < 0 || to === -9) return;
       e.preventDefault();
       open(STEPS[(to + STEPS.length) % STEPS.length], true);
