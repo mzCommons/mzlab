@@ -188,6 +188,7 @@
   },
   "OPEN-WITH-ONE-CLICK": {
     "branch": "claude/project-thread-3cxlto",
+    "checkout": "16f3225909cf42c5800392182e168489",
     "created": 1798571482,
     "expires": 1798582282,
     "lease": 10800,
