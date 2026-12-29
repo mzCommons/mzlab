@@ -101,6 +101,22 @@
     ],
     "seen": 1798582839
   },
+  "FORMULA-RUN-RERANK": {
+    "branch": "claude/formula-run-rerank",
+    "created": 1798583038,
+    "expires": 1798611838,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_formula_ms2.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/feature.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/shared.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/shared_tests.rs",
+      "docs/agenti/attributio-ms2.md",
+      "docs/users/flow-button.md"
+    ],
+    "seen": 1798583038
+  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
