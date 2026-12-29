@@ -90,19 +90,6 @@
     ],
     "seen": 1798559117
   },
-  "FLOW-STUDY-SAMPLES-B": {
-    "branch": "codex/sample-identity-model-9063",
-    "checkout": "9a011d55fd1247728456c61f86a6cc40",
-    "created": 1798559537,
-    "expires": 1798573937,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/samples/identity.rs",
-      "crates/mzlab-core/src/samples/identity_tests.rs"
-    ],
-    "seen": 1798559537
-  },
   "JEOL-JSP": {
     "branch": "claude/jeol-jsp",
     "checkout": "ab6df1584b1648ee8d8e5761e3b2c45a",
