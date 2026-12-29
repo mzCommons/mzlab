@@ -10,14 +10,15 @@ const ESC = (() => {
   const voci = [];
   // what owns Esc by itself: context menu, correction menu, small pop-ups, help box, settings, dialogs; the load notice only while the focus is inside it
   // (shell.js closes it only then, and it stays open beside the data: left out of the condition, an open notice would switch Esc off for the whole view)
-  const PROPRI = "dialog[open],#ctx:not([hidden]),.corrm:not([hidden]),#subpop:not([hidden]),#helppop:not([hidden]),#uipset,#stmenu,#unopen:not([hidden]):focus-within";
+  // Flow keeps its page dialog open behind Data. Its own shortcuts still take precedence while Flow is active.
+  const PROPRI = "dialog[open]:not([data-page]),#ctx:not([hidden]),.corrm:not([hidden]),#subpop:not([hidden]),#helppop:not([hidden]),#uipset,#stmenu,#unopen:not([hidden]):focus-within";
   /** @param {{ id: string, prio: number, aperto: () => boolean, chiudi: () => void }} v */
   function registra(v) {
     const i = voci.findIndex(x => x.id === v.id); if (i >= 0) voci.splice(i, 1);
     voci.push(v); voci.sort((a, b) => a.prio - b.prio);
   }
   /** The entry that the next Esc would run (null: nothing of the registry is open). */
-  const prossimo = () => (document.querySelector(PROPRI) || (typeof PALETTE !== "undefined" && PALETTE.isOpen) || window.CLOSABLE?.top()) ? null : voci.find(v => v.aperto()) || null;
+  const prossimo = () => ((typeof S !== "undefined" && S.view === "flow") || document.querySelector(PROPRI) || (typeof PALETTE !== "undefined" && PALETTE.isOpen) || window.CLOSABLE?.top()) ? null : voci.find(v => v.aperto()) || null;
   /** @param {KeyboardEvent} e */
   function premi(e) {
     if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
