@@ -253,7 +253,7 @@ const CONVROWS = {
   // a row; `mem` describes the members without their names (".wiff 1.2 MB + .wiff.scan 57.0 MB", for the diagnosis)
   add(/** @type {string} */ name, /** @type {string} */ state, /** @type {string | undefined} */ mem) {
     const r = this.find(name), now = Date.now();
-    if (r && !CONV_FINAL.includes(r.state) || this.skip.has(name)) return;      // removed with ×: no stage of its loading brings the row back
+    if (r && !CONV_FINAL.includes(r.state) || this.skip.has(name)) return;
     if (r) this.rows.splice(this.rows.indexOf(r), 1);
     if (!this.pos.has(name)) this.pos.set(name, this.pos.size);
     this.rows.push({ name, state, pc: null, sub: null, t0: now, seen: now, tr: [`0.0 s ${state}`], last: "", mem: mem || "" });
