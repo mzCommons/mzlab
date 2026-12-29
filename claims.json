@@ -14,6 +14,7 @@
   },
   "FEAT-HEADLESS-STEADY-TOP": {
     "branch": "claude/project-thread-4n6kxv",
+    "checkout": "ea8420ddfede4d6b8e8e75d53ba3ed62",
     "created": 1798564459,
     "expires": 1798593259,
     "lease": 28800,
