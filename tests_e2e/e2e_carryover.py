@@ -50,6 +50,8 @@ try:
             b = pg.locator("#manint [data-carry]")
             b.wait_for(timeout=30000)
             assert not b.is_disabled(), b.get_attribute("title")
+            # the synthetic files have no start time: the ones typed in the table
+            pg.evaluate("NB.sampleEx = {'C_FullMass-t0.mzML': {acq: '2031-02-03 10:00'}, 'wash_1.mzML': {acq: '2031-02-03 10:30'}}")
             b.click()
             pg.wait_for_selector("#carry-dlg[open] .carry-tab tbody tr", timeout=60000)
             cells = pg.locator("#carry-dlg .carry-tab tbody tr").first.locator("td").all_inner_texts()
@@ -65,7 +67,6 @@ try:
             pg.wait_for_function("!document.querySelector('#carry-dlg[open]')", timeout=10000)
         step("the dialog shows the wash after the sample with the engine's percent", dialog)
         def by_time():
-            # the synthetic files have no start time: the order of the list, and the dialog says so
             def seen(times):
                 pg.evaluate("t => { NB.sampleEx = Object.fromEntries(Object.entries(t).map(([f, acq]) => [f, {acq}])); }", times)
                 pg.locator("#manint [data-carry]").click()
@@ -75,15 +76,16 @@ try:
                 pg.keyboard.press("Escape")
                 pg.wait_for_function("!document.querySelector('#carry-dlg[open]')", timeout=10000)
                 return cells[2], said
+            # without the times the list is not the order of the run: no injection before the wash, and the dialog says why
             before, said = seen({})
-            assert before == "C_FullMass-t0.mzML" and "file list" in said, (before, said)
+            assert before == "" and "not known" in said, (before, said)
             # the wash ran first although it is the last of the list: nothing was injected before it
             before, said = seen({"C_FullMass-t0.mzML": "2031-02-03 10:30", "wash_1.mzML": "2031-02-03 10:00"})
             assert before == "" and "start times" in said, (before, said)
             before, said = seen({"C_FullMass-t0.mzML": "2031-02-03 10:00", "wash_1.mzML": "2031-02-03 10:30"})
             assert before == "C_FullMass-t0.mzML" and "start times" in said, (before, said)
             seen({})
-        step("the start times of the files give the order, else the list, and the dialog says which", by_time)
+        step("only the start times of the files give the order; without them the dialog says that it is not known", by_time)
         def refresh():
             result = pg.evaluate("""async () => {
                 const previous = MANTR.csv(), fetch0 = window.fetch, open0 = CARRYOVER.open;

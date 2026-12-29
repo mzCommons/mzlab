@@ -11,7 +11,7 @@ For each ion of an area table and each blank of a `samples/1`, the area left in 
 
 ## Rules
 - Order: `injection_order` when every sample has a place of its own (`order_source` = `injection_order`). Otherwise `unknown`: every blank is listed with `position` 0, no `previous` and reason `order_unknown`, never paired by the order of the list.
-- The card of the page sends the start time of each file (`COLS.started`) with place 0, so the engine numbers them. When a file has no time, or two are equal, it sends the order of the list. A line in the dialog says which order was used.
+- The card of the page sends the start time of each file (`COLS.started`) with place 0, so the engine numbers them. When a file has no time, or two are equal, there is no carry-over and a line in the dialog says why.
 - A blank = role `blank` (any `blank_kind`: solvent, procedure, wash); every other role is a loaded injection. `position` counts the blanks since that injection (1, 2, ...). A blank before any injection: `previous` null, reason `no_previous`.
 - Table columns (header case ignored; `,`, `;` or tab): `area` (required), `file` (else `sample`), `id` (else `channel` and `label` joined by ` / `), optional `state` (else `detected` with an area, `absent` without). Skip manual totals with empty bounds. A sample named `sum` with measured bounds is an injection. Match repeated windows by their bounds. For duplicate keys the first row wins and the report counts the rest in `duplicates`.
 - Match full paths before basenames and stems. Supply `sub_sample` when a literal filename could also be a `file@sub_sample` shortcut. Keep quoted spaces in names. Unmatched files appear in `unmatched_files`.

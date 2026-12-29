@@ -253,7 +253,7 @@ I18N.add("en", {
   "carry.note": "Area left in each blank, as a percentage of the last non-blank injection. Nothing is removed.",
   "carry.duplicates": "Multiple windows share a file and ion. Only the first was used. Give each window a distinct label and run again.",
   "carry.order.time": "Order of injection: start times of the files",
-  "carry.order.list": "Order of injection: the file list (not every file has its own start time)",
+  "carry.order.unknown": "Not computed: the order of injection is not known. Each file needs its own start time.",
   "carry.none": "No integrated window to measure.",
   "carry.fail": "Carry-over could not be measured.",
   "carry.csv": "Download the carry-over CSV",
