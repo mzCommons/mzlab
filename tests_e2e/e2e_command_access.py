@@ -69,7 +69,7 @@ def routes(pg, loaded=False):
             displaced.extend(ids)
         press("Escape")
         assert opener.evaluate("b => document.activeElement === b")
-    expected = ["file", "libs", "lists", "addloss", "ptable", "search"]
+    expected = ["file", "libraries", "addloss", "ptable", "search"]      # Libraries opens its window (libs and lists are tabs of it)
     if loaded:
         expected.extend(("hdr", "lst"))
     assert sorted(found) == sorted(expected), found
@@ -149,7 +149,7 @@ try:
         assert displaced, "Expected phone overflow"
         dispatch(pg)
         pg.locator("#stbar [data-cmd=libraries]").tap()
-        pg.wait_for_selector("#stmenu [data-cmd=libs]")
+        pg.wait_for_selector("#libdlg[open]")
         pg.keyboard.press("Escape")
         assert pg.locator("#stbar [data-cmd=libraries]:focus").count()
         assert not [e for e in r.errs if e[0] in ("pageerror", "console.error")], r.errs

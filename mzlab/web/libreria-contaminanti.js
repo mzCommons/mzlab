@@ -1,5 +1,5 @@
 // @ts-check
-// The «Contaminants» tab of the Library window: a button to the Contaminants window (liste.js, where each built-in list of contaminants and background ions is a filter
+// The «Contaminants» tab of the Library window: the Contaminants panel (liste.js, where each built-in list of contaminants and background ions is a filter
 // and the laboratory list lives), and the published tables that cannot be reproduced as links. Also the shared reader of contaminanti.json (the file the window and the
 // mass-accuracy check read). A match is a candidate, never an identification.
 
@@ -25,15 +25,14 @@ export function prepare() {
   return pending;
 }
 
-/** The tab only points to the Contaminants window, where the sources are filters; the published tables that cannot be copied stay here as links. */
+/** The tab is the Contaminants panel itself (liste.js), where the sources are filters; the published tables that cannot be copied stay below it as links. */
 export async function mount(/** @type {HTMLElement} */ box) {
+  const panel = el("div");
+  box.replaceChildren(panel);
+  if (G.LISTE) G.LISTE.mount(panel);
   let doc;
-  try { doc = await prepare(); } catch (_) { box.textContent = t("lib.cont.err"); return; }
-  const open = el("button", { type: "button", id: "lib-cont-open", text: t("lib.cont.open") });
-  open.addEventListener("click", () => { if (G.LISTE) G.LISTE.open(); });
+  try { doc = await prepare(); } catch (_) { box.append(el("p", { class: "sm", text: t("lib.cont.err") })); return; }
+  if (panel.parentElement !== box) return;      // drawn again or closed meanwhile
   const links = (doc.links || []).map((/** @type {any} */ x) => el("li", {}, el("a", { href: x.url, target: "_blank", rel: "noopener noreferrer", text: x.name }), " ", el("span", { class: "sm muted", text: t("lib.cont.link.note", { license: x.license }) })));
-  box.replaceChildren(el("legend", { class: "sm", text: t("lib.cont.title"), title: t("lib.cont.intro") }),
-    el("p", { class: "sm", text: t("lib.cont.intro") }), el("div", { class: "lib-list-controls" }, open),
-    el("p", { class: "sm muted", text: t("lib.cont.candidate") }),
-    ...(links.length ? [el("details", {}, el("summary", { text: t("lib.cont.sources") }), el("div", { class: "sm", text: t("lib.cont.links") }), el("ul", { class: "sm" }, ...links))] : []));
+  if (links.length) box.append(el("details", {}, el("summary", { text: t("lib.cont.sources") }), el("div", { class: "sm", text: t("lib.cont.links") }), el("ul", { class: "sm" }, ...links)));
 }

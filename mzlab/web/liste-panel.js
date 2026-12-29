@@ -299,7 +299,7 @@ const LISTE_PANEL = parts => {
         elTbody.insertAdjacentHTML("beforeend", rows + tail);
         if (elCount) elCount.textContent = cut ? I18N.t("lst.count.cut", { n, m: items.length }) : I18N.t("lst.count", { n: items.length });
         const sentinel = elTbody.querySelector("#lst-more");
-        if (sentinel) { moreObs?.disconnect(); moreObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { root: elWrap.closest("#refdlg") ? elWrap : null }); moreObs.observe(sentinel); }
+        if (sentinel) { moreObs?.disconnect(); moreObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { root: elWrap.closest("#refdlg, #libdlg") ? elWrap : null }); moreObs.observe(sentinel); }
       };
       more();
     }

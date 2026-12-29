@@ -23,7 +23,7 @@ const BARRA = (() => {
   const MAIN = new Set(["file", "libraries", "idn"]);
   const LEVELS = ["all", "main", "none"];
   const HYST = 8;                   // px of slack before labels return
-  const LIBRARIES = ["libs", "lists"];
+  const LIBRARIES = ["libs", "lists"];      // the sections of the one Libraries window: their commands have no button of their own
   const OLD_IDS = /** @type {Record<string, string>} */ ({ labcont: "lists" });      // the laboratory list is a section of the one Contaminants window: the old command id still opens it
 
   let _tab = "file", _dataTab = "";
@@ -455,7 +455,7 @@ const BARRA = (() => {
     const own = c.item ? byId(c.item) : c;
     const el = root.querySelector(`[data-cmd="${own.id}"]`);
     if (el && el.offsetParent !== null) return el.classList.contains("tb-split") ? el.querySelector(".tb-main") : el;
-    if (LIBRARIES.includes(own.id)) return root.querySelector('[data-cmd="libraries"]');      // no button of its own: closing returns to the Libraries menu button
+    if (LIBRARIES.includes(own.id)) return root.querySelector('[data-cmd="libraries"]');      // no button of its own: closing returns to the Libraries button
     return root.querySelector(`[data-cmd="${_dropped.get(own.id)}"]`);
   }
 
@@ -559,7 +559,7 @@ const BARRA = (() => {
   // ---------------------------------------------------------------- toolbar
   function btnHtml(/** @type {Bag} */ c, /** @type {string} */ extra = "") {
     const dom = c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : c.dom ? ` id="${c.dom}"` : "";
-    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : spoken(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
+    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu || c.win ? lab(c) : spoken(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
   }
   const EHs = (/** @type {unknown} */ s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -578,7 +578,7 @@ const BARRA = (() => {
     const common = CMD.filter(c => !c.hr && !c.item && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
     const hr = CMD.filter(c => c.hr);
     const menu = (/** @type {string} */ id) => btnHtml({ id, menu: true, ic: () => ICONS[id] });
-    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") : "")).join("");
+    let h = common.map(c => btnHtml(c) + (c.id === "file" ? btnHtml({ id: "libraries", win: true, ic: () => ICONS.libraries }) : "")).join("");
     h += `<span class="tb-sep" role="separator" aria-orientation="vertical" data-hrgrp="1"></span>`;
     h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb")) + (c.id === "scan" ? menu("chemistry") : "")).join("");
     h += menu("more") + `<span class="tb-sep" role="separator" aria-orientation="vertical" data-sep2="1"></span>`;
@@ -586,7 +586,7 @@ const BARRA = (() => {
     bar.innerHTML = h;
     bar.querySelectorAll("button[data-cmd]").forEach((/** @type {HTMLElement} */ b) => {
       const c = byId(b.dataset.cmd);
-      b.onclick = () => { if (c) c.run(null, b); else openGroupMenu(b); };
+      b.onclick = () => { if (c) c.run(null, b); else if (b.dataset.cmd === "libraries") byId("libs").run(); else openGroupMenu(b); };      // Libraries opens its window at once: the lists are tabs of it
     });
     bar.querySelectorAll("[data-cmd-main]").forEach((/** @type {HTMLElement} */ b) => {
       b.onclick = () => { _opener = null; toggleItem(lastOk(byId(b.dataset.cmdMain))); };
@@ -815,7 +815,7 @@ const BARRA = (() => {
   function openGroupMenu(/** @type {HTMLElement} */ anchor) {
     if (anchor.getAttribute("aria-expanded") === "true") return closeMenu(true);
     const group = anchor.dataset.cmd;
-    const ids = group === "libraries" ? LIBRARIES : CMD.filter(c => _dropped.get(c.id) === group).map(c => c.id);
+    const ids = CMD.filter(c => _dropped.get(c.id) === group).map(c => c.id);
     const rows = anchor.dataset.cmdCar ? groupRows(byId(anchor.dataset.cmdCar)) : ids.flatMap(/** @returns {Bag[]} */ id => {
       const c = byId(id);
       if (!onBar(c)) return [];

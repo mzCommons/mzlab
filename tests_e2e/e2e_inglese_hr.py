@@ -58,7 +58,7 @@ try:
         step("candidate formulas window", formulas)
         def libs():
             pg.evaluate("LIB.open()"); pg.wait_for_timeout(1200)
-            assert "Spectral libraries" in pg.inner_text("#libdlg"); it = italian(pg); assert not it, it
+            assert "Libraries" in pg.inner_text("#libdlg"); it = italian(pg); assert not it, it
             pg.evaluate("document.getElementById('libdlg').close()")
         step("libraries window", libs)
         def menus():

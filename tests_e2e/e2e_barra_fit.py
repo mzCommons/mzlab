@@ -58,10 +58,16 @@ try:
                     pg.keyboard.press("ArrowRight" if i else "Home")
                     focused = stops.evaluate_all("bs => bs.map(b => b === document.activeElement && (b.dataset.cmd || b.dataset.cmdMain || b.dataset.cmdCar))")
                     assert focused == [cmd], (w, cmd, focused)
-                    if cmd in ("libraries", "chemistry"):
+                    if cmd == "libraries":
+                        assert pg.get_attribute("#stbar [data-cmd=libraries]", "aria-haspopup") is None
+                        pg.keyboard.press("Enter"); pg.wait_for_selector("#libdlg[open]")
+                        assert not pg.is_visible("#stmenu") and pg.locator("#libdlg [role=tab]").count() == 3
+                        pg.keyboard.press("Escape"); pg.wait_for_selector("#libdlg", state="hidden")
+                        stops.first.focus()
+                    if cmd == "chemistry":
                         pg.keyboard.press("Enter")
                         items = pg.locator("#stmenu [role^=menuitem]")
-                        expected = ["libs", "lists"] if cmd == "libraries" else ["addloss", "ptable"]
+                        expected = ["addloss", "ptable"]
                         assert items.evaluate_all("bs => bs.map(b => b.dataset.cmd)") == expected, (w, cmd)
                         pg.keyboard.press("Home")
                         pg.keyboard.press("ArrowDown")
