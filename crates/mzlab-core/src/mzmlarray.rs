@@ -184,7 +184,10 @@ fn unbase64_into(text: &str, out: &mut Vec<u8>) -> Result<bool> {
             {
                 return Err(Error::new("err.file.base64").with("detail", e));
             }
-            let clean: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+            let clean: Vec<u8> = text
+                .bytes()
+                .filter(|b| !matches!(b, b'\t'..=b'\r' | b' '))
+                .collect();
             if clean.is_empty() {
                 return Ok(false);
             }
