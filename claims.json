@@ -65,6 +65,28 @@
     ],
     "seen": 1798551591
   },
+  "MET-TARGET-PANEL": {
+    "branch": "claude/calibration-recovery-view",
+    "created": 1798552031,
+    "expires": 1798573631,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_curve.rs",
+      "crates/mzlab-ops/src/run/table/curve.rs",
+      "crates/mzlab-ops/src/run/table/curve_params.rs",
+      "crates/mzlab-ops/src/run/table/curve_read.rs",
+      "crates/mzlab-ops/src/run/table/curve_recovery.rs",
+      "crates/mzlab-ops/src/run/table/curve_recovery_tests.rs",
+      "docs/manual/data/integration.md",
+      "docs/schemi/steps-cli-1.json",
+      "mzlab/web/lang/contesto/qcal.json",
+      "mzlab/web/lang/en/qcal.js",
+      "mzlab/web/quancurve.js",
+      "tests_e2e/e2e_quancurve.py"
+    ],
+    "seen": 1798552031
+  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
