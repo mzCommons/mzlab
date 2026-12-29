@@ -42,6 +42,19 @@
     ],
     "seen": 1798547222
   },
+  "FLOW-TIME-COLOURS": {
+    "branch": "claude/flow-time-colours-9445",
+    "created": 1798547811,
+    "expires": 1798558611,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/colori.md",
+      "mzlab/web/sfumature.js",
+      "tests_e2e/e2e_file_colors.py"
+    ],
+    "seen": 1798547811
+  },
   "MANUAL-SEARCH-9410": {
     "branch": "codex/manual-search-9410",
     "checkout": "43c2f66b32d34e60ad03cee4ee569965",
