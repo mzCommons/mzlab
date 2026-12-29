@@ -15,20 +15,6 @@
     ],
     "seen": 1798516327
   },
-  "CHART-ANCHOR-9078": {
-    "branch": "codex/trace-opacity-9078",
-    "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
-    "created": 1798518549,
-    "expires": 1798532949,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "mzlab/web/panel-menu.js",
-      "tests_e2e/e2e_trace_opacity.py"
-    ],
-    "seen": 1798518549
-  },
   "SAMPLE-SORT-9063": {
     "branch": "codex/series-sort-9063",
     "checkout": "112ed45bd34f41dca3f9b95b321a2e59",
