@@ -77,5 +77,5 @@ const DESKUPDAUTO = (() => {
       if (on && !stop && Date.now() - rest >= STEPS[Math.min(tries, STEPS.length - 1)] * 1000) step = count();
     }, 1000);
   }
-  return { watch, cancel: () => cancel() };      // cancel: the switch of the test builds changed what is on offer
+  return { watch, cancel: () => cancel() };      // cancel: a check by hand asks again what is on offer
 })();
