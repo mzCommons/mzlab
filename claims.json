@@ -61,5 +61,23 @@
       "tests/test_flow_package_wasm.py"
     ],
     "seen": 1798519770
+  },
+  "SUSPECT-CSV-COLUMNS": {
+    "branch": "claude/suspect-csv-columns-9379",
+    "created": 1798519983,
+    "expires": 1798563183,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_screen_suspects/columns.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/columns_tests.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/polymer.rs",
+      "crates/mzlab-feat/src/flow_screen_suspects/source.rs",
+      "crates/mzlab-feat/tests/screen_polymer.rs",
+      "docs/agenti/suspects.md",
+      "docs/schemi/screen-1.json"
+    ],
+    "seen": 1798519983
   }
 }
