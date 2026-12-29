@@ -283,6 +283,22 @@ pub fn probe_plan(text: &[u8], dir: &Path, work: &Path) -> mzlab_core::Result<(u
         let list: Vec<String> = problems.iter().map(problem_text).collect();
         mzlab_core::flow::check_error(&problems).with("problems", list.join(" "))
     })?;
+    probe(&plan, FileRunner::cached(dir, work, None, Some(false)))
+}
+
+/// `probe_plan` of a checked plan whose inputs are already found (`flow run --dry-run --out`): `fresh` reuses nothing.
+pub(crate) fn probe_found(
+    plan: &Plan,
+    found: HashMap<String, PathBuf>,
+    out: &Path,
+    fresh: bool,
+) -> mzlab_core::Result<(usize, usize)> {
+    let mut runner = FileRunner::located(out, found, Vec::new(), None, fresh);
+    runner.progress = None;
+    probe(plan, runner)
+}
+
+fn probe(plan: &Plan, runner: FileRunner) -> mzlab_core::Result<(usize, usize)> {
     let seen = Arc::new(Mutex::new(HashMap::<String, bool>::new()));
     let log = seen.clone();
     let done: DoneFn = Arc::new(move |id, _, _, cached, _| {
@@ -290,10 +306,10 @@ pub fn probe_plan(text: &[u8], dir: &Path, work: &Path) -> mzlab_core::Result<(u
         let all = m.entry(id.to_string()).or_insert(true);
         *all &= cached;
     });
-    let mut runner = FileRunner::cached(dir, work, None, Some(false)).with_done(Some(done));
+    let mut runner = runner.with_done(Some(done));
     runner.probe = true;
     // not `run_checked`: it saves the cache, and a probe leaves the index as it is
-    mzlab_core::flow::execute(&plan, &steps(), &runner, 1)?;
+    mzlab_core::flow::execute(plan, &steps(), &runner, 1)?;
     let seen = seen.lock().unwrap_or_else(|e| e.into_inner());
     let reused = seen.values().filter(|c| **c).count();
     let total = plan

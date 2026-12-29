@@ -90,6 +90,8 @@ pub(crate) mod peptide_cmd;
 pub(crate) mod peptide_search_cmd;
 #[path = "protein_cmd.rs"]
 pub(crate) mod protein_cmd;
+#[path = "quant_dia_cmd.rs"]
+pub(crate) mod quant_dia_cmd;
 #[path = "ref_list_builtin.rs"]
 pub(crate) mod ref_list_builtin;
 #[path = "ref_list_cmd.rs"]
