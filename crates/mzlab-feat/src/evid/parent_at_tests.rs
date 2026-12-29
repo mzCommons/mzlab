@@ -74,3 +74,29 @@ fn a_row_with_a_peak_in_the_t0_comes_first() {
     assert_eq!(rows(&table(&[late, own]), None, &[]), [0, 1]);
     assert_eq!(rows(&table(&[late, filled]), None, &[0]), [0, 1]);
 }
+
+#[test]
+fn a_trace_beside_the_parent_is_left_out_whatever_its_place() {
+    let one = |mz: f64, rt: f64| (vec![(mz, rt, ROLE_M)], SEEN);
+    // the trace comes first, is nearer in m/z and in the same peak: no step may take it for the parent
+    let ions = [one(300.0, 5.0), one(300.001, 5.2)];
+    let mut t = table(
+        &ions
+            .iter()
+            .map(|(m, s)| (m.as_slice(), *s))
+            .collect::<Vec<_>>(),
+    );
+    t.area = vec![10.0, 900.0, 900.0, 100.0, 50.0, 20.0];
+    assert_eq!(rows(&t, None, &[0]), [1]);
+    assert_eq!(rows(&t, Some(5.1), &[0]), [1]);
+    // asked at a time where only the trace is, the trace is given
+    assert_eq!(rows(&t, Some(4.8), &[0]), [0]);
+    // comparable rows and an unknown t0 keep both
+    t.area[0] = 10.1;
+    assert_eq!(rows(&t, Some(5.1), &[0]), [0, 1]);
+    assert_eq!(rows(&t, None, &[]), [0, 1]);
+    // in a wide window (unit resolution) a weak ion of another mass is not a trace
+    t.area[0] = 1.0;
+    t.mz[1] = 300.3;
+    assert_eq!(places(&t, 300.0, 0.5, None, &[0]).len(), 2);
+}

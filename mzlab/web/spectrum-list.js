@@ -69,6 +69,8 @@ function buildList(layout, options) {
   scroll.tabIndex = 0;
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", t("measured"));
+  const reference = add(scroll, "div");
+  reference.className = "sl-reference";
   const table = add(scroll, "table");
   add(table, "caption", t("measured")).className = "sr-only";
   const headers = add(add(table, "thead"), "tr");
@@ -76,8 +78,6 @@ function buildList(layout, options) {
   const footer = add(list, "footer");
   const count = add(footer, "span");
   count.setAttribute("role", "status");
-  const reference = add(footer, "span");
-  reference.className = "sr-only";      // what 100 % means (whole spectrum or the visible range): for screen readers, not a line of the footer
   const live = add(footer, "span");
   live.className = "sr-only";
   live.setAttribute("role", "status");
@@ -458,7 +458,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     copyAll.disabled = !state.data?.mz.length;
     count.textContent = rows.size ? I18N.t("tabp.rows",{n:rows.size}) : t("none");
     const inView = p.zoom && p.nrm !== "scan" && p.nrm !== "all";
-    reference.textContent = rows.size ? t(inView ? "zoom" : "all") : "";
+    reference.textContent = rows.size ? I18N.t("axis.intensity") + " · " + t(inView ? "zoom" : "all") : "";
     if (key !== null) select(state.data,key);
     restoreFocus(state, focusKey, scroll);
   }

@@ -55,9 +55,9 @@
     const { pool } = await F.batch.tables();
     const bytes = (/** @type {string} */ name) => run ? F.batch.read(run + "/" + name).then((/** @type {Uint8Array} */ b) => b, () => null) : null;
     const text = async (/** @type {string} */ name) => { const kept = group?.files?.find((/** @type {any} */ f) => f.name === name)?.text; if (kept != null) return kept; const b = await bytes(name); return b ? new TextDecoder().decode(b) : null; };
-    const stems = files.map(f => f.replace(/\.[^.]+$/, ""));
-    const estimates = await Promise.all(stems.map(n => text("est-" + n + ".json")));
-    const dets = await Promise.all(stems.map(async n => { const b = await bytes("det-" + n + ".mzfeatf"); return b ? (G.MZLAB_DESKTOP ? base64(b) : b) : null; }));
+    const roots = await U.programs.whyRoots(files, await text("plan.json"), await text("prov.json"));
+    const estimates = await Promise.all(roots.map(n => n ? text("est-" + n + ".json") : null));
+    const dets = await Promise.all(roots.map(async n => { const b = n ? await bytes("det-" + n + ".mzfeatf") : null; return b ? (G.MZLAB_DESKTOP ? base64(b) : b) : null; }));
     const paths = await Promise.all(files.map(async f => (await U.programs.indexes(F, [f])).paths[0] || ""));
     const request = JSON.stringify({ ...query, estimates, filter: await text("flt.json"), filter_products: await text("tpv.json"), hypotheses: await text("tpg.json"), parent: query.parent || await text("parent.json") });
     const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");

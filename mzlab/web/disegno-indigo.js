@@ -1,6 +1,7 @@
 // @ts-check
 // One queue for every Ketcher conversion (Indigo): its structure service never answers when two calls overlap. `indigo` orders the calls
 // of draw.js (SMILES of a piece, getSmiles, partial export, image export); `oneAtATime` orders the ones Ketcher starts by itself (getMolfile, setMolecule).
+import { drawableTexts } from "./disegno-testo.js";
 let indigoQ = /** @type {Promise<any>} */ (Promise.resolve());
 /**
  * Runs `fn` after the calls queued before it. A slot is released after 20 s at most, so a call that never answers cannot block the ones behind it.
@@ -25,6 +26,7 @@ export function oneAtATime(ketcher) {
     const call = service[name];
     if (typeof call !== "function") continue;
     service[name] = (/** @type {any[]} */ ...args) => {
+      if (name === "generateImageAsBase64") args[0] = drawableTexts(args[0]);      // every picture: export, copy and Ketcher's own window
       const run = queue.then(() => call.apply(service, args));
       queue = Promise.race([run.then(() => {}, () => {}), new Promise(ok => setTimeout(ok, 20000))]);
       return run;

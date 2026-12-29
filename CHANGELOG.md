@@ -23,8 +23,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Lock mass correction on or off** for Waters UNIFI packages: a row in the «Scan functions» menu of the file, `--lock-mass off` in the CLI and in the MCP tools, `lock_mass` in a Flow plan. Off, the m/z are as the instrument measured them (#8738).
 - Runs of the first JEOL AccuTOF (`MsData.FFC` with `MsData.FFT`) open on the site, in the app and in the CLI. The run has no mass calibration: write two or more known peaks in `MsData.mzcal` to get the spectra, otherwise only the total and base peak traces open (#8729).
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
+- **Reopen last session in the app** is under the example files and lists the names of the files. Over 12 files it shows the first ten, and "Show all" shows the others.
+
+### Changed
+- **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 
 ### Fixed
+- **Channel menu of the chromatogram**: with several files open, the pump pressure was listed twice for the same curves; now it is one row. The temperatures of the instrument sit behind one closed row, "Temperatures". The TIC rows say what they hold: "TIC, MS¹ full scans", "TIC, MS² fragment scans", "TIC, MS¹ + MS²". The row of all scans, chosen alone, used to draw the MS¹ scans only; now it draws the sum it names. "Base Peak" is the MS¹ one also beside other traces.
 - **Ion ratios in "Calibration"**: the quantifier lost its check when a second qualifier had no peak in that sample, or when two isomers share the precursor, and in rare cases it could show the check of the other isomer. A clean blank no longer gives the message that samples have no peak or are out of range (#8890).
 - **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).
 - **Formulas with subscript counts**: `C₁₂H₂₂O₁₁`, as copied from a page or a paper, reads as `C12H22O11` in the engine, so also in the CLI, in Flow and in library search. An adduct such as `[M+NH₄]+` reads too (#9013).
