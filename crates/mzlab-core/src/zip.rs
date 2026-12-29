@@ -92,7 +92,11 @@ fn zip_with(files: &[(&str, &[u8])], deflate: Option<Deflate>) -> Result<Vec<u8>
         return Err("zip: archive over 4 GiB".into());
     }
     // a deflated archive is a fraction of its data: room for all of it would only hold memory
-    let mut out = Vec::with_capacity(if deflate.is_some() { 0 } else { total as usize / 2 });
+    let mut out = Vec::with_capacity(if deflate.is_some() {
+        0
+    } else {
+        total as usize / 2
+    });
     let mut central = Vec::new();
     for (name, data) in files {
         let nl = u16::try_from(name.len()).map_err(|_| "zip: name too long".to_string())?;

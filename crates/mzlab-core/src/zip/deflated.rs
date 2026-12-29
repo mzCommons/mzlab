@@ -81,7 +81,10 @@ mod tests {
         assert!(z.len() < 1000);
         assert_eq!(z, zip_deflated(&files).unwrap());
         let back = unzip(&z).unwrap();
-        assert!(back.iter().zip(files).all(|(a, b)| a.0 == b.0 && a.1 == b.1));
+        assert!(back
+            .iter()
+            .zip(files)
+            .all(|(a, b)| a.0 == b.0 && a.1 == b.1));
         assert_eq!(back.len(), 3);
         // entries that do not shrink stay stored, so an archive of only those opens with the stored reader
         let tiny = zip_deflated(&files[1..]).unwrap();
