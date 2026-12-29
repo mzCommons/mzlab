@@ -195,6 +195,15 @@ fn switch(step: &str, k: &str, v: &Value, allow_on: bool) -> Result<crate::lrscr
         .ok_or_else(|| bad(step, k, v))
 }
 
+/// The optional per-cell columns of `features.align`.
+fn set_cell_column(r: &mut Recipe, k: &str, on: bool) {
+    if k == "cell_snr" {
+        r.align.ion.cell_snr = on;
+    } else {
+        r.align.ion.cell_window = on;
+    }
+}
+
 /// The parameters of the retention-time warp of `features.align`.
 fn set_warp(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
     let num = || v.f64().ok_or_else(|| bad(step, k, v));
@@ -298,11 +307,8 @@ fn set(r: &mut Recipe, step: &str, k: &str, v: &Value) -> Result<()> {
         ("features.align", "drop_artefacts") => {
             r.align.ion.drop_artefacts = v.bool().ok_or_else(|| bad(step, k, v))?
         }
-        ("features.align", "cell_snr") => {
-            r.align.ion.cell_snr = v.bool().ok_or_else(|| bad(step, k, v))?
-        }
-        ("features.align", "cell_window") => {
-            r.align.ion.cell_window = v.bool().ok_or_else(|| bad(step, k, v))?
+        ("features.align", "cell_snr" | "cell_window") => {
+            set_cell_column(r, k, v.bool().ok_or_else(|| bad(step, k, v))?)
         }
         ("features.align", "split_gap") => r.align.ion.split_gap = Some(num()?),
         ("features.align", "rt_warp" | "rt_coarse_gap" | "rt_span" | "rt_inlier" | "rt_seed") => {

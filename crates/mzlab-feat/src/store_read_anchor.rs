@@ -32,3 +32,20 @@ pub(crate) fn read_anchor_cols(r: &mut dyn ReadAt, size: u64) -> Result<AnchorCo
         npts: o.col(r, size, "npts", "u16", None, u16::from_le_bytes)?,
     })
 }
+
+impl Opened {
+    /// The whole array `name`, or none when the container was written without it.
+    pub(super) fn opt_col<R: ReadAt + ?Sized, T, const N: usize>(
+        &self,
+        r: &mut R,
+        size: u64,
+        name: &str,
+        dtype: &str,
+        dec: fn([u8; N]) -> T,
+    ) -> Result<Vec<T>> {
+        if !self.has(name) {
+            return Ok(Vec::new());
+        }
+        self.col(r, size, name, dtype, None, dec)
+    }
+}
