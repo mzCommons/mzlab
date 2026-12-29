@@ -14,6 +14,7 @@
   },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
+    "checkout": "0aad871f74ae46c08ae00499faceb40f",
     "created": 1798549640,
     "expires": 1798564040,
     "lease": 14400,
