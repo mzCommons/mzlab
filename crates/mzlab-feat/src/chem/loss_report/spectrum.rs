@@ -1,10 +1,10 @@
 //! The groups behind the losses of ONE pooled MS2 spectrum under a formula the user chose for its precursor («if the formula is X»). A pooled spectrum has no
 //! scan ancestry, so nothing here is evidence: the key says `basis: "assumed_formula"`, the root formula is the user's, a fragment formula counts only when the
 //! strict window alone picks it (the rule of `loss_groups`), and no structure is read. Same rules, same supports and same `gas-loss/1` as `groups_text`.
-use super::groups::{basis, resolved, Setting};
+use super::groups::{basis, resolved, GroupBasis, Setting};
 use super::{report, Observation};
 use mzlab_core::json::Out;
-use mzlab_core::msngraph::{graph_from_peaks, Activation, DirectFragment, Options};
+use mzlab_core::msngraph::{graph_from_peaks, Activation, DirectFragment, Graph, Options};
 
 /// `loss_groups` of a spectrum: `formula` is the neutral formula the user chose, `positive` the polarity (`[M+H]+` or `[M-H]-`), `peaks` (m/z, intensity) the MS2.
 /// A spectrum with no arc that a cited rule names gives an empty `arcs`; one whose precursor the formula cannot explain gives `skipped`.
@@ -69,32 +69,40 @@ pub fn spectrum_groups(formula: &str, positive: bool, mz: f64, peaks: &[(f64, f6
             .raw(&text)
             .raw(r#","support":["#);
         let others: Vec<(usize, &str)> = arcs.iter().copied().filter(|a| a.0 != node).collect();
-        for (i, b) in basis(root, (node, product), &others, &set).iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" });
-            let own: Vec<&str> = b.own.iter().map(|r| r.id.as_str()).collect();
-            o.raw(r#"{"group":"#).str(b.group).raw(r#","own_rules":"#).strs(&own);
-            o.raw(r#","weak_only":"#)
-                .raw(if b.weak_only() { "true" } else { "false" });
-            o.raw(r#","ions":["#);
-            for (k, (n, rs)) in b.ions.iter().enumerate() {
-                o.raw(if k > 0 { "," } else { "" });
-                let mut ids: Vec<&str> = rs.iter().map(|r| r.id.as_str()).collect();
-                ids.sort_unstable();
-                ids.dedup();
-                o.raw(r#"{"to":"#)
-                    .str(&format!("n{n}"))
-                    .raw(r#","mz":"#)
-                    .num(mzlab_core::json::round(g.nodes[*n].mz, 4))
-                    .raw(r#","loss":"#)
-                    .str(&rs[0].formula)
-                    .raw(r#","rules":"#)
-                    .strs(&ids)
-                    .raw("}");
-            }
-            o.raw("]}");
-        }
+        support(&mut o, &g, &basis(root, (node, product), &others, &set));
         o.raw("]}");
     }
     o.raw("]}");
     o.0
+}
+
+/// The `support` items of one arc: each group with the rules of the arc that name it and the other ions that point to it.
+fn support(o: &mut Out, g: &Graph, groups: &[GroupBasis]) {
+    for (i, b) in groups.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        let own: Vec<&str> = b.own.iter().map(|r| r.id.as_str()).collect();
+        o.raw(r#"{"group":"#)
+            .str(b.group)
+            .raw(r#","own_rules":"#)
+            .strs(&own);
+        o.raw(r#","weak_only":"#)
+            .raw(if b.weak_only() { "true" } else { "false" });
+        o.raw(r#","ions":["#);
+        for (k, (n, rs)) in b.ions.iter().enumerate() {
+            o.raw(if k > 0 { "," } else { "" });
+            let mut ids: Vec<&str> = rs.iter().map(|r| r.id.as_str()).collect();
+            ids.sort_unstable();
+            ids.dedup();
+            o.raw(r#"{"to":"#)
+                .str(&format!("n{n}"))
+                .raw(r#","mz":"#)
+                .num(mzlab_core::json::round(g.nodes[*n].mz, 4))
+                .raw(r#","loss":"#)
+                .str(&rs[0].formula)
+                .raw(r#","rules":"#)
+                .strs(&ids)
+                .raw("}");
+        }
+        o.raw("]}");
+    }
 }
