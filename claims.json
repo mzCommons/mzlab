@@ -110,5 +110,18 @@
       "tests_e2e/e2e_groups_for.py"
     ],
     "seen": 1798510129
+  },
+  "UI-IDENT-KEYS-9080": {
+    "branch": "codex/ident-keys-9080",
+    "created": 1798510836,
+    "expires": 1798525236,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/ident-catalogo.js",
+      "mzlab/web/ident-pannello.js",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1798510836
   }
 }
