@@ -47,6 +47,7 @@
   },
   "FLOW-REPORTS-CHOICE": {
     "branch": "claude/flow-reports-9449",
+    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
     "created": 1798545211,
     "expires": 1798556011,
     "lease": 10800,
