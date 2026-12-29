@@ -68,6 +68,7 @@
   },
   "MS2-MARK-FIX": {
     "branch": "claude/project-thread-iqls5o",
+    "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
     "created": 1798562083,
     "expires": 1798569283,
     "lease": 7200,
