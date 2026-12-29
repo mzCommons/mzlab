@@ -1,24 +1,4 @@
 {
-  "CHROM-MENU-LABELS": {
-    "branch": "claude/project-thread-a0ghvj",
-    "checkout": "72b4530d86b248eb815de2560387471d",
-    "created": 1798502556,
-    "expires": 1798509756,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "docs/agenti/instrument-log.md",
-      "mzlab/web/canali.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js",
-      "tests_e2e/e2e_canali.py",
-      "tests_e2e/e2e_canali_selettore.py",
-      "tests_e2e/e2e_due_pressioni.py",
-      "tests_e2e/e2e_registro.py"
-    ],
-    "seen": 1798502556
-  },
   "DIALOG-NOTICE-WRAP": {
     "branch": "codex/dialog-visual-9089",
     "checkout": "ce9dddc119794aaa809da34afa8f71b7",
