@@ -7,6 +7,11 @@ use crate::trace_base::{BYTES_PER_PEAK, FLOOR, MIN_HEIGHT, SLAB_PEAKS};
 
 pub const MIN_POINTS: u32 = 5;
 pub const LONG_TRACE: u32 = 400;
+/// MS1 scans farther apart than this (seconds; DIA with many windows) give a narrow peak fewer than `MIN_POINTS` points, so a tall one needs `SPARSE_POINTS`.
+pub const SPARSE_CYCLE_S: f64 = 2.0;
+pub const SPARSE_POINTS: u32 = 3;
+/// Tall means this many times `min_height`: below it, short traces of sparse runs are mostly not confirmed by a denser run.
+pub const SPARSE_HEIGHT: f64 = 20.0;
 /// Scans a trace may miss between two of its points (0 = consecutive scans), as `gapfill::Params::max_gap`.
 pub const MAX_GAP: u32 = 1;
 
@@ -41,6 +46,17 @@ pub struct Params {
     pub budget: usize,
     /// How the traces become peaks; only the wavelet model shows in the text of the recipe.
     pub peak: Peak,
+}
+
+impl Params {
+    /// The points a trace of height `top` needs when the MS1 scans are `dt` seconds apart. A `min_points` raised by the user is kept.
+    pub(crate) fn points_needed(&self, top: f64, dt: f64) -> u32 {
+        let sparse = dt > SPARSE_CYCLE_S && self.min_points == MIN_POINTS;
+        match sparse && top >= SPARSE_HEIGHT * self.min_height {
+            true => SPARSE_POINTS,
+            false => self.min_points,
+        }
+    }
 }
 
 impl Default for Params {
