@@ -196,22 +196,6 @@
     ],
     "seen": 1798546758
   },
-  "TOF-SATURATED-TOP-LOST": {
-    "branch": "claude/project-thread-4n6kxv",
-    "checkout": "ea8420ddfede4d6b8e8e75d53ba3ed62",
-    "created": 1798548741,
-    "expires": 1798577541,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-feat/src/trace.rs",
-      "crates/mzlab-feat/src/trace/topsnap.rs",
-      "crates/mzlab-feat/src/trace/topsnap_tests.rs",
-      "docs/agenti/mzfeat.md"
-    ],
-    "seen": 1798548741
-  },
   "TP-STRUCTURE-HYPOTHESIS-B": {
     "branch": "codex/flow-hypothesis-step-9429",
     "checkout": "49f33ec36e714c7a8a93306fc323054a",
