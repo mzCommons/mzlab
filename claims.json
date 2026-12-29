@@ -117,28 +117,6 @@
     ],
     "seen": 1798553197
   },
-  "NITRO-LOSS-NOTE": {
-    "branch": "claude/nitro-loss-note",
-    "checkout": "2fde72113521482fba0411cdbbd51090",
-    "created": 1798555044,
-    "expires": 1798598244,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/nitrogen_loss.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-feat/tests/hypo_halogen.rs",
-      "crates/mzlab-feat/tests/tp_candidates.rs",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/rete-1.json",
-      "docs/schemi/tp-2.json"
-    ],
-    "seen": 1798555044
-  },
   "RAW-READ-PLAIN": {
     "branch": "claude/load-speed",
     "checkout": "e70b46f61f73433094f890421b028c93",
