@@ -351,7 +351,7 @@ def test_identity_runs_the_same_mixture_in_dda_and_in_dia(tmp_path, monkeypatch)
     assert IS.build("orbitrap", 1)[0]["compounds"] == truth["compounds"]                                       # same seed, same mixture
 
 
-def _trace(mz, apex, height=5000.0):
+def _mixture_trace(mz, apex, height=5000.0):
     """Points of one file: an ion that elutes at `apex` (min) over 120 scans, and a second one far away that gives the median."""
     rt = np.arange(120) / 60
     y = height * np.exp(-0.5 * ((rt - apex) / 0.03) ** 2)
@@ -364,13 +364,13 @@ def test_a_mixture_gives_the_time_of_its_standards_and_a_shifted_series_its_own(
     standards = [std("1", "a", "C10H12N2O", "AAAA-X-N"), std("2", "b", "C9H10O3", "BBBB-X-N"), std("2", "c", "C9H10O3", "CCCC-X-N"), std("4", "d", "C8H8O", "DDDD-X-N")]
     mz = X.protonated("C10H12N2O")
     assert mz == pytest.approx(177.1022, abs=1e-4)
-    files = {"PestMix1_1ng": _trace(mz, 1.0), "PestMix2_1ng": _trace(X.protonated("C9H10O3"), 0.5), "Blank": _trace(400.0, 1.0)}
+    files = {"PestMix1_1ng": _mixture_trace(mz, 1.0), "PestMix2_1ng": _mixture_trace(X.protonated("C9H10O3"), 0.5), "Blank": _mixture_trace(400.0, 1.0)}
     a, b, c = X.times(standards, files)
     assert a["rt"] == pytest.approx(1.0, abs=0.02) and not a["isomers"] and b["isomers"] and c["isomers"] and b["rt"] is None
-    assert X.times(standards, {**files, "Blank": _trace(mz, 1.0)})[0]["rt"] is None                  # as high in the blank: no time
-    late, same = X.shifted([a, b], [_trace(mz, 1.3)])
+    assert X.times(standards, {**files, "Blank": _mixture_trace(mz, 1.0)})[0]["rt"] is None                  # as high in the blank: no time
+    late, same = X.shifted([a, b], [_mixture_trace(mz, 1.3)])
     assert late["rt"] == pytest.approx(1.3, abs=0.02) and same["rt"] is None
-    assert X.shifted([a], [_trace(mz, 1.7)])[0]["rt"] == a["rt"]                                      # too far: another compound
+    assert X.shifted([a], [_mixture_trace(mz, 1.7)])[0]["rt"] == a["rt"]                                      # too far: another compound
 
 
 def test_the_library_without_the_standards_keeps_the_other_isomers(tmp_path):
