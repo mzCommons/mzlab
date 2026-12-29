@@ -1,17 +1,4 @@
 {
-  "EMPTY-PANEL-FOCUS": {
-    "branch": "codex/empty-panel-focus-9002",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798503549,
-    "expires": 1798517949,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/lista-file-menu.js",
-      "tests_e2e/e2e_panel_file_chooser.py"
-    ],
-    "seen": 1798503549
-  },
   "FLOW-9064": {
     "branch": "codex/study-columns-9064",
     "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
