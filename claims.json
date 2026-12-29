@@ -1,17 +1,4 @@
 {
-  "AG-MCP-ROBUST": {
-    "branch": "ag/mcp-robust",
-    "created": 1798549225,
-    "expires": 1798563625,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/log.rs",
-      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
-      "crates/mzlab-cli/tests/mcp_server_process.rs"
-    ],
-    "seen": 1798549225
-  },
   "CONT-PLASTIC-ADDITIVES": {
     "branch": "claude/project-thread-difivp",
     "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
