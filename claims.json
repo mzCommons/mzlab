@@ -108,6 +108,18 @@
     ],
     "seen": 1798516700
   },
+  "FIGURE-EMPTY-FOCUS": {
+    "branch": "codex/figure-empty-focus-9087",
+    "created": 1798517096,
+    "expires": 1798531496,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/figure-preview.js",
+      "tests_e2e/e2e_figure_preview_race.py"
+    ],
+    "seen": 1798517096
+  },
   "FLOW-9064": {
     "branch": "codex/import-preview-9064",
     "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
