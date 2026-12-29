@@ -168,7 +168,7 @@
             "type": "boolean"
           },
           "stdout": {
-            "description": "The whole listing writes it as one string of words: `--json` stands for `json_flag`, a word with a `/` is the schema, another one the format. With no format it is text when `--json` is there, else json. `commands --json PATH...` writes the object.",
+            "description": "The whole listing writes it as one string of words: `--json` stands for `json_flag`, a word with a `/` is the schema (a bare `/N`: its name is the path with `-` for the spaces), another one the format. With no format it is text when `--json` is there, else json. `commands --json PATH...` writes the object.",
             "type": [
               "object",
               "string"
