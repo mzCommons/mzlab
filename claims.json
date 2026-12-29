@@ -61,5 +61,19 @@
       "tests_e2e/e2e_flow_find.py"
     ],
     "seen": 1798559117
+  },
+  "NIGHT-STABLE": {
+    "branch": "claude/load-speed",
+    "created": 1798561150,
+    "expires": 1798564750,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/src/idxbuild_nat.rs",
+      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
+      "crates/mzlab-desktop/src/read_ahead.rs"
+    ],
+    "seen": 1798561150
   }
 }
