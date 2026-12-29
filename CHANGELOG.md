@@ -29,13 +29,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Changed
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
+- **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
 
 ### Changed
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
-- **"Possible carryover" of a Flow table** gives the percentage and the injection before each blank again: the order, the start time and the batch of the sample list did not reach the list, which said "order not known" for every blank.
-- **Two mzTab-M or CSV exports in one Flow plan** no longer stop each other in the browser: each export writes a file of its own.
+- **Desktop app: a folder of Thermo `.raw` files loads about twice as fast** from a USB disk. Each file is now read once, in order, before its scans are decoded, and the next one is read while the one before is decoded.
 - **Desktop app: removing files stops their work**: after «Delete everything», removing a file or «Cancel», the app no longer keeps indexing and converting those files in the background, and quitting no longer asks about them.
 - **Shorter settings**: "Spectral libraries" (it is in the menu Libraries of the toolbar) and "Test builds" are gone. An app that had "Test builds" on goes back to the releases by itself, with the next one (#9270).
 - **Library match of a scan that isolated M+1**: the isotope peaks of the fragments are added to their fragment before the comparison, so the right compound no longer scores low. The scores as measured stay in view. "What is it?" says "Window on M+1" and opens the scan of the same peak that isolated M; in the CLI, `raw ms2 checks --at RT`. In the site, the app, the CLI and Flow (#9269).
@@ -48,6 +48,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Formulas with subscript counts**: `C₁₂H₂₂O₁₁`, as copied from a page or a paper, reads as `C12H22O11` in the engine, so also in the CLI, in Flow and in library search. An adduct such as `[M+NH₄]+` reads too (#9013).
 - **Agilent, Waters, Bruker, mzDB and mz5 copies whose settings or calibration lost their end**: an Agilent Q-TOF folder with a cut `DefaultMassCal.xml` opened with other masses and no notice. Now the file opens and a notice says that the masses can be wrong. A notice also says when the method of an Agilent run, or the collision energies, compound names, method or stage positions of a Waters run, lost a part. A Bruker `.d`, an mzDB, an mz5 or an mzXML that ends early or in zeros is told too (#9130).
 - **JCAMP-DX files and imzML images whose end is missing**: a `.jdx` cut between two spectra, and an `.ibd` that ends in zeros, no longer read as whole. The file opens, and a notice says how many spectra are missing (#9130).
+- **"Possible carryover" of a Flow table** gives the percentage and the injection before each blank again: the order, the start time and the batch of the sample list did not reach the list, which said "order not known" for every blank.
+- **Two mzTab-M or CSV exports in one Flow plan** no longer stop each other in the browser: each export writes a file of its own.
 - **LECO, Bruker MALDI, Shimadzu Axima and GRAMS copies whose end was never written**: a `.peg`, a `.smp`, a `fid`, a `.cal` or a `.spc` that ends in zeros no longer reads as whole. The file opens with what arrived, and a notice says that a part is missing (#9130).
 - **Waters copies whose end was never written**: a `.raw` folder with zeros at the end of an index, of the transition counts, of `_FUNCTNS.INF`, of `_CHROMS.INF` or of a detector trace no longer reads as whole. The scans and points without data are left out and counted, and the missing names, products and calibration lines are named (#9130).
 - **Shimadzu copies with a few missing bytes at the end**: a `.qgd` or `.lcd` whose last counts were never written no longer reads as whole. The file opens, and a notice says how many records are damaged (#9130).
@@ -63,6 +65,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - A Bruker FT-ICR folder with the signal alone (`ser` or `fid`) now says when a copy lost the end of its method, of its list of the scans or of its signals, also when zeros are in its place. Before, an MS2 run could be shown as MS1, or the last spectra as empty, with no notice.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
+- **SCIEX runs with a `.wiff.scan` of more than 4 GB** are read to the end. Before, the spectra after the first 4 GB (the last part of the run) were left out, with the warning "damaged file" (#9470).
 
 ## [1.4.1] - 2026-12-28
 

@@ -199,7 +199,7 @@ function removeAllFiles(/** @type {any[] | null} */ fs = null, /** @type {string
   const files = (fs || E.files.filter(f => !f.gone)).map(fileRemoval);
   const rs = rows.concat(files); if (!rs.length) return;      // the rows first: the last step repaints
   // the whole list: the summary of the loading goes too (its failed and cancelled lines have no row to remove)
-  if (!fs) CONVROWS.clearDone();
+  if (!fs) { CONVROWS.clearDone(); if (typeof SEQUENCES !== "undefined") SEQUENCES.clear(); }
   const take = () => {
     rows.forEach((r, i) => r.take(i < rs.length - 1));
     const batch = {};

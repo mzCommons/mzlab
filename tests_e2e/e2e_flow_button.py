@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
@@ -232,13 +233,7 @@ def check_molecule(pg, modal):
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
     assert pg.evaluate("window.asked.tp.confirmed")
-    for label, profile in [("Metabolism, phase I and II", "metabolism_I_II"),
-                           ("Photolysis with nitrate or nitrite", "nitrate_photolysis"),
-                           ("Chlorination (possible bromide)", "chlorination"), ("Ozonation", "ozonation")]:
-        modal.get_by_label(label).check()
-        pg.wait_for_function("p => window.asked.tp.profile === p", arg=profile)
-    modal.get_by_label("Photocatalysis (default)").check()
-    pg.wait_for_function("!('profile' in window.asked.tp)")
+    check_reactions(pg, modal)
     modal.get_by_text("Reset", exact=True).click()
     expect(field).to_have_value("")
     expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
@@ -499,7 +494,8 @@ def check(browser, desktop, flag, width, height):
     }""")
     expect(boxes).to_have_count(1)
     start = modal.get_by_role("button", name="Start")
-    files.click()
+    if not boxes.is_visible():
+        files.click()
     boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()

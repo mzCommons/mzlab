@@ -136,9 +136,16 @@ try:
             assert any("?" in row[2] for row in before[1:])
             assert len(after) == len(before)
             assert after[0] == before[0]  # The stored parent drawing is unchanged.
-            for original, reopened in zip(before[1:], after[1:]):
+            # Without traces, even the two drawings fall back to their confirmed changes.
+            changes = ["0", "−H2 +O2", "+O", "+O2", "−H2"]
+            previews = other.locator("#flow-review .flow-table tbody td.tp-preview")
+            expect(previews).to_have_count(len(changes) + 1)
+            for i, (original, reopened, change) in enumerate(zip(before[1:], after[1:], changes, strict=True), 1):
+                button = previews.nth(i).get_by_role("button")
+                expect(button).to_have_attribute("title", "Open raw files")
+                expect(button).to_have_accessible_name(re.compile(r".+, Change, " + re.escape(change) + r", Open raw files$"))
                 expected = original.copy()
-                expected[2] = "Open raw files|"
+                expected[2] = change + "|"
                 assert reopened == expected, (original, reopened)
             assert save(other)[1] == data
             pg.context.close(); other.context.close()

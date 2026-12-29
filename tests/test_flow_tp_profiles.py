@@ -14,17 +14,21 @@ def usable():
 
 
 def offered():
+    """Every set of the rule file the page can ask for: the base of the degradation, the sets of the water, and the metabolism."""
     js = (ROOT / "flow" / "lazy" / "flow-button-tp.js").read_text(encoding="utf-8")
-    block = re.search(r"const PROFILES = \[(.*?)\];", js, re.S).group(1)
-    return re.findall(r'\["(\w+)", "flow\.tp\.profile\.\w+"\]', block)
+    block = re.search(r"const REACTIONS = \{(.*?)\};", js, re.S).group(1)
+    base = re.search(r'base: "(\w+)"', block).group(1)
+    water = re.findall(r'\["(\w+)", "flow\.tp\.water\.\w+"\]', block)
+    return [base, re.search(r'metabolism: "(\w+)"', block).group(1)] + water
 
 
 def test_the_page_offers_every_usable_set_of_reactions_and_no_other():
-    assert offered() == usable(), "a set added to or frozen in regole_tp_3.json goes in PROFILES of flow-button-tp.js, with its text in lang/en/flow-button.js"
+    assert sorted(offered()) == sorted(usable()), "a set added to or frozen in regole_tp_3.json goes in REACTIONS of flow-button-tp.js, with its text in lang/en/flow-button.js"
+    assert offered()[0] == usable()[0], "the base of the degradation is the default set of the rule file"
 
 
 def test_each_offered_set_has_its_text():
     lang = (ROOT / "mzlab" / "web" / "lang" / "en" / "flow-button.js").read_text(encoding="utf-8")
     js = (ROOT / "flow" / "lazy" / "flow-button-tp.js").read_text(encoding="utf-8")
-    for key in re.findall(r'"(flow\.tp\.profile\.\w+)"\]', js):
+    for key in re.findall(r'"(flow\.tp\.(?:water|profile)\.\w+)"', js):
         assert f'"{key}":' in lang, key

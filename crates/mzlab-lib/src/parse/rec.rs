@@ -30,7 +30,7 @@ keys! {
     RtInSeconds = "rtinseconds", RetentionTime = "retentiontime", Rt = "rt", RtInMinutes = "rtinminutes",
     RetentionTimeMin = "retentiontimemin",
     Ri = "ri", RetentionIndex = "retentionindex", Kovats = "kovats", KovatsRi = "kovatsri", KovatsRetentionIndex = "kovatsretentionindex", ColumnName = "columnname",
-    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype", MsLevel = "mslevel", IsolationWindow = "isolationwindow",
+    Ionization = "ionization", IonizationType = "ionizationtype", Ionisation = "ionisation", SpectrumType = "spectrumtype", MsLevel = "mslevel", IsolationWindow = "isolationwindow", ScanWindow = "scanwindow",
     Form = "form", Mw = "mw", Cas = "cas#", CasNo = "casno", NistNo = "nist#", Comments = "comments",
 }
 
@@ -507,7 +507,7 @@ pub(super) fn finish(
         rt,
         ri,
         ei: ei || (prec == 0.0 && stated_ri.is_some()),
-        isolation: c.get(&[K::IsolationWindow]).and_then(range),
+        isolation: scan_range(c.get(&[K::IsolationWindow]), c.get(&[K::ScanWindow])),
     })
 }
 
