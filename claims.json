@@ -103,6 +103,7 @@
   },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
+    "checkout": "6cb247620bf1443daccec50d4cdd27e4",
     "created": 1798583038,
     "expires": 1798611838,
     "lease": 28800,
