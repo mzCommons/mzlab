@@ -13,6 +13,7 @@
   },
   "E2E-SAMPLE-DRAWER": {
     "branch": "codex/sample-drawer-9620",
+    "checkout": "ae6c74d367c345f589d52e6c4d236e21",
     "created": 1798579152,
     "expires": 1798593552,
     "lease": 14400,
