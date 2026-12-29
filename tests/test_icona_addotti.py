@@ -6,6 +6,8 @@ from css_all import app_css
 
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 ICONS = (WEB / "icons-modi.js").read_text(encoding="utf-8")
+# the start the 24x24 icons share, written out where it is used: the checks below read the icon the page gets
+ICONS = ICONS.replace("${S24}", re.search(r"S24 = '([^']*)'", ICONS)[1])
 CSS = app_css(WEB)
 
 
