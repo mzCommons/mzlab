@@ -1,4 +1,17 @@
 {
+  "BLANK-REFERENCE-MAX": {
+    "branch": "claude/project-thread-m2e00g",
+    "created": 1798562197,
+    "expires": 1798569397,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attrib/against.rs",
+      "crates/mzlab-feat/tests/attrib_blank.rs",
+      "docs/agenti/attrib.md"
+    ],
+    "seen": 1798562197
+  },
   "FLOW-COMPOUND-READ": {
     "branch": "claude/project-thread-dvwkx9",
     "checkout": "6af3f83c3df54527aa6df9c2223f2805",
