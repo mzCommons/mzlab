@@ -50,6 +50,7 @@
   },
   "FLOW-UNIT-REASON": {
     "branch": "claude/project-thread-r7a2ow",
+    "checkout": "43b1a209f54044c4a3a46290a41d2b8b",
     "created": 1798537165,
     "expires": 1798551565,
     "lease": 14400,
