@@ -5,6 +5,7 @@
 //       `lipids` and `lipids.csv` answer { info }, the amounts by class (the body also holds lipids/standards.csv)
 //   { op: "write", body }       the packed members of a package: answers { bytes }
 //   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
+//   { op: "results", body }     the packed table and files of a run with a request.json: answers { bytes }, the table of the results as CSV or workbook, or the ids a filter keeps
 //   { op: "needs" | "revise", body }  a packed run (and a new library): answers { text }, what the page must bring or `library-revision/1` (docs/agenti/flow-library-revision.md)
 //   { op: "sheet" | "tables", run, samples, registry, table }  a run-report/2, its samples/1, the step/1 list and, when it searched for products, the .mzfeat with them: answers { bytes }, the workbook of its methods and results, or { text }, the same sheets as JSON
 import { load } from "./worker-flow-wasm.js";
@@ -43,8 +44,8 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ bytes }, [bytes.buffer]);
       return;
     }
-    if (data.op === "write") {
-      const bytes = pack.flow_package("write", "{}", data.body);
+    if (data.op === "write" || data.op === "results") {
+      const bytes = pack.flow_package(data.op, "{}", data.body);
       self.postMessage({ bytes }, [bytes.buffer]);
       return;
     }

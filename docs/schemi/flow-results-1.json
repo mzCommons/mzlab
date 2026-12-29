@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flow-results/1",
+  "title": "flow-results/1: the rows of the results table that a filter keeps",
+  "description": "The answer of `mzlab-cli flow results RUNDIR --json` and of the page: the ids of the rows the filters keep, in order, and how many rows there are without the filters. Code: crates/mzlab-feat/src/flow_results.rs.",
+  "type": "object",
+  "required": ["schema", "total", "ids"],
+  "properties": {
+    "schema": {"const": "flow-results/1"},
+    "total": {"type": "integer", "minimum": 0, "description": "rows before the filters"},
+    "ids": {"type": "array", "items": {"type": "integer", "minimum": 1}, "description": "ids of the table, in the order of the file"}
+  }
+}

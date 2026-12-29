@@ -1,0 +1,104 @@
+//! Tests of the table of the results on invented rows: the columns, what each file of the run adds, the filters and both formats.
+
+use super::*;
+use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use crate::recipe::Recipe;
+use crate::samples::propose;
+use crate::store::{write_table, Origin};
+
+fn table() -> Vec<u8> {
+    let mut t = Aligned::with_capacity(2, 3);
+    for (mz, rt, a, b) in [
+        (200.1, 5.0, 1000.0, 500.0),
+        (216.1, 3.0, 0.0, 300.0),
+        (150.0, 8.0, 40.0, 40.0),
+    ] {
+        t.mz.push(mz);
+        t.rt.push(rt);
+        for v in [a, b] {
+            t.area.push(v);
+            t.height.push((v / 10.0) as f32);
+            t.apex_rt.push(rt as f32);
+            t.width.push(0.1);
+            t.state
+                .push(if v > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
+        }
+    }
+    write_table(&t, &Recipe::default(), &Origin::default())
+}
+
+const DIG: &str = r#"{"parent_ok":true,"rows":[
+{"table_row":0,"ref_rt":5.0,"label":"parent","name":"Drug","formula":"C10H12O","steps":0},
+{"table_row":1,"ref_rt":3.0,"label":"likely","tp_name":"TP 216","formula":"C10H12O2","steps":1,"net_change":"+O"}]}"#;
+const BKG: &str = r#"{"schema":"background/1","rows":[{"mz":150.0,"rt":8.0,"bg_ion":"PEG n=3 [M+H]+","bg_level":"2+"}]}"#;
+
+fn made(request: &str, format: &str) -> Vec<u8> {
+    let table = table();
+    let samples = propose(&["zero.mzML", "ten.mzML"].map(|n| (n.to_string(), String::new())));
+    let files = [("dig.json", DIG), ("bkg.json", BKG)];
+    let input = Inputs {
+        table: &table,
+        samples: &samples,
+        parent: r#"{"name":"Drug","formula":"C10H12O"}"#,
+        files: &files,
+    };
+    build(&input, request, format).expect("table")
+}
+
+fn csv(request: &str) -> Vec<Vec<String>> {
+    String::from_utf8(made(request, "csv"))
+        .unwrap()
+        .lines()
+        .map(|l| l.split(',').map(String::from).collect())
+        .collect()
+}
+
+fn column(rows: &[Vec<String>], name: &str) -> Vec<String> {
+    let at = rows[0].iter().position(|h| h == name).expect(name);
+    rows[1..].iter().map(|r| r[at].clone()).collect()
+}
+
+#[test]
+fn every_row_has_what_the_run_says_and_every_file() {
+    let t = csv("");
+    assert!(t.iter().all(|r| r.len() == t[0].len()));
+    assert_eq!(column(&t, "name"), ["Drug", "TP 216", ""]);
+    assert_eq!(column(&t, "role"), ["parent", "product", ""]);
+    assert_eq!(column(&t, "formula_status"), ["proposed", "tentative", ""]);
+    assert_eq!(column(&t, "delta_mz_parent"), ["0", "16", "-50.1"]);
+    // a leading sign is quoted as in every CSV of mzLab, so a spreadsheet does not read it as a formula
+    assert_eq!(column(&t, "reaction"), ["", "'+O", ""]);
+    assert_eq!(column(&t, "contaminant")[2], "PEG n=3 [M+H]+");
+    assert_eq!(column(&t, "datafile:zero:area"), ["1000", "", "40"]);
+    assert_eq!(column(&t, "datafile:ten:height"), ["50", "30", "4"]);
+    assert_eq!(
+        column(&t, "datafile:zero:feature_state"),
+        ["DETECTED", "ABSENT", "DETECTED"]
+    );
+    assert_eq!(column(&t, "max_area"), ["1000", "300", "40"]);
+}
+
+#[test]
+fn filters_keep_the_rows_that_pass_them_all() {
+    let ids = |request: &str| column(&csv(request), "id");
+    assert_eq!(ids(r#"{"filter":{"mz_min":180,"mz_max":210}}"#), ["1"]);
+    assert_eq!(ids(r#"{"filter":{"rt_max":6,"area_min":400}}"#), ["1"]);
+    assert_eq!(ids(r#"{"filter":{"tp":true}}"#), ["1", "2"]);
+    assert_eq!(ids(r#"{"filter":{"text":"peg"}}"#), ["3"]);
+    assert_eq!(ids(r#"{"filter":{"text":"216"}}"#), ["2"]);
+    assert_eq!(ids(r#"{"filter":{"ms2":true}}"#), Vec::<String>::new());
+    assert_eq!(ids(r#"{"ids":[3,1],"filter":{"area_min":100}}"#), ["1"]);
+    let answer = String::from_utf8(made(r#"{"filter":{"tp":true}}"#, "ids")).unwrap();
+    assert_eq!(
+        answer,
+        r#"{"schema":"flow-results/1","total":3,"ids":[1,2]}"#
+    );
+}
+
+#[test]
+fn the_workbook_holds_the_same_table() {
+    let book = made("", "xlsx");
+    assert!(book.starts_with(b"PK"));
+    let text = String::from_utf8_lossy(&book).into_owned();
+    assert!(text.contains("datafile:ten:area") && text.contains("Compounds"));
+}

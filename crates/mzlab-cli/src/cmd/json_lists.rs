@@ -25,6 +25,7 @@ pub(super) const JSON_FLAG: &[&str] = &[
     "flow tables",
     "flow missing",
     "flow signals",
+    "flow results",
     "table card",
     "table compare",
     "table pfas",
