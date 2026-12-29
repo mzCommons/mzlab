@@ -1,28 +1,4 @@
 {
-  "DRAW-POLYMER-ENDS": {
-    "branch": "claude/project-thread-kcg8lz",
-    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
-    "created": 1798504290,
-    "expires": 1798518690,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/drawing.md",
-      "docs/manual/tools/draw.md",
-      "mzlab/web/disegno-analisi.js",
-      "mzlab/web/disegno-etichette.js",
-      "mzlab/web/disegno-indigo.js",
-      "mzlab/web/disegno-molfile.js",
-      "mzlab/web/disegno-open-ends.js",
-      "mzlab/web/disegno-riepilogo.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/vendor/README.md",
-      "shots/taglio-preview.png",
-      "tests_e2e/e2e_draw_open_ends.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798504290
-  },
   "FLOW-9064": {
     "branch": "codex/study-columns-9064",
     "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
