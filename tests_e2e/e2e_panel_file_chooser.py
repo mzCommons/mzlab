@@ -127,6 +127,19 @@ try:
                 q.keyboard.press("Escape"); wait_for_js(q, "!document.querySelector('#fpop')")
                 q.set_viewport_size({"width": w, "height": h}); frames(q, 3)
             step(f"{tag}: in a short window the list stays in the viewport, beside its chip, and scrolls inside", flip_and_scroll)
+
+            def empty_focus():
+                frames(q, 4)
+                open_chooser(q)
+                q.keyboard.press("Shift+Tab")
+                assert q.evaluate("document.activeElement.dataset.all") == "0"
+                q.keyboard.press("Enter")
+                wait_for_js(q, "!E.panels.length")
+                q.keyboard.press("Escape")
+                wait_for_js(q, "!document.querySelector('#fpop')")
+                frames(q, 4)
+                assert q.is_visible("#stbar [data-cmd=file]:focus-visible"), "return to Files when no chip remains"
+            step(f"{tag}: Escape after None returns keyboard focus to Files", empty_focus)
             q.context.close()
 
     print("\n".join(f"{n}: {s}" for n, s in steps))
