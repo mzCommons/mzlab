@@ -34,11 +34,17 @@ fn the_views_are_one_two_three() {
 /// `cmd.<id>` is a command of the page: the one list of the toolbar and Search has it, so the menu cannot drift from them.
 #[test]
 fn every_command_entry_is_a_command_of_the_page() {
-    let web = concat!(env!("CARGO_MANIFEST_DIR"), "/../../mzlab/web/");
-    let js: String = ["barra.js", "search-commands.js"]
-        .iter()
-        .map(|f| std::fs::read_to_string(format!("{web}{f}")).expect(f))
-        .collect();
+    // each file by its whole path: a folder here would make every web change run the Rust tests (tools/ci_inputs.py)
+    let js: String = [
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../mzlab/web/barra.js"),
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../mzlab/web/search-commands.js"
+        ),
+    ]
+    .iter()
+    .map(|f| std::fs::read_to_string(f).expect(f))
+    .collect();
     let mut n = 0;
     for i in items() {
         if let Some(id) = i.id.strip_prefix("cmd.") {
