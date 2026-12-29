@@ -48,7 +48,7 @@ pub fn write_hypothesis(
     res: Resolution,
     product: &Formula,
 ) {
-    o.raw(",\"hypothesis\":{\"tier\":");
+    o.raw("{\"tier\":");
     if a.says != "open" {
         o.str("answer").raw(",\"zone\":");
         super::tp_structures::atoms(o, &a.zone);

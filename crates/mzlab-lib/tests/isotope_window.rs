@@ -141,3 +141,63 @@ fn the_flow_reads_the_window_of_the_mgf() {
     assert_eq!(run("ISOLATION_WINDOW=300.3500 301.8500\n"), plain);
     assert_eq!(run("ISOLATION_WINDOW=x\n"), plain);
 }
+
+/// `spectra.match` on MGF records against `library()`.
+#[cfg(feature = "flow")]
+fn flow(mgf: &str) -> Vec<Value> {
+    let params = r#"{"precursor_ppm":10,"tol_da":0.02,"top_n":5,"min_score":0.1,"min_shared":1}"#;
+    let text = mzlab_lib::flowmatch::match_json(
+        "spectra.match",
+        "",
+        params,
+        ("q.mgf", mgf.as_bytes()),
+        ("l.mzlib", &library()),
+    );
+    let doc: Value = serde_json::from_str(&text.unwrap()).unwrap();
+    doc["hits"].as_array().unwrap().clone()
+}
+
+#[cfg(feature = "flow")]
+fn record(id: &str, line: &str, peaks: &[(f64, f64)]) -> String {
+    let peaks: String = (peaks.iter())
+        .map(|p| format!("{} {}\n", p.0, p.1))
+        .collect();
+    format!("BEGIN IONS\nTITLE=a\nSPECTRUMID={id}\nPEPMASS={PREC}\nIONMODE=Positive\n{line}{peaks}END IONS\n")
+}
+
+/// A scan from m/z 100 cannot show the fragment at 80.05: it counts against the compound only when the scan could have seen it.
+#[cfg(feature = "flow")]
+#[test]
+fn a_library_peak_the_scan_could_not_see_does_not_count() {
+    let seen = &M[1..];
+    let whole = flow(&record("a", "", seen));
+    let hits = flow(&record("a", "SCAN_WINDOW=100.0000 900.0000\n", seen));
+    assert!(whole[0]["score"].as_f64().unwrap() < 0.95, "{whole:?}");
+    assert!(whole[0].get("score_measured").is_none());
+    assert!(hits[0]["score"].as_f64().unwrap() > 0.9999, "{hits:?}");
+    assert_eq!(hits[0]["score_measured"], whole[0]["score"]);
+    assert_eq!(
+        (&hits[0]["shared"], &hits[0]["library_peaks"]),
+        (&json!(3), &json!(4))
+    );
+    // a scan that could see every peak changes nothing, a scan that could see none finds nothing
+    let wide = flow(&record("a", "SCAN_WINDOW=50.0000 900.0000\n", seen));
+    assert_eq!(wide, whole);
+    assert!(flow(&record("a", "SCAN_WINDOW=400.0000 900.0000\n", seen)).is_empty());
+}
+
+/// The spectra of the other ions of a row are ranked with the row, after its own; a name of the user that only looks like a tag stays a name.
+#[cfg(feature = "flow")]
+#[test]
+fn the_other_ions_of_a_row_name_the_row() {
+    let own = record("7", "", &[(90.0, 5.0)]);
+    let hits = flow(&(own + &record("7@301.1000:M", "", &M) + &record("x@301.1000:mine", "", &M)));
+    assert_eq!(hits.len(), 2, "{hits:?}");
+    assert_eq!(hits[0]["query"], "7");
+    assert_eq!(hits[0]["ion"]["role"], "M");
+    assert_eq!(hits[1]["query"], "x@301.1000:mine");
+    assert!(hits[1].get("ion").is_none());
+    // with the m/z of the row, the library spectrum must have it: 180.02 is a fragment of the compound, 190.02 is an ion that only elutes with it
+    assert_eq!(flow(&record("7@301.1000:M:180.0200", "", &M)).len(), 1);
+    assert!(flow(&record("7@301.1000:undetermined:190.0200", "", &M)).is_empty());
+}
