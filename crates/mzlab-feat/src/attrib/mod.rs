@@ -17,6 +17,8 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::Out;
 
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
+use crate::filters_blank::{blank_level, BlankOpts};
+use crate::filters_nts::reference_blanks;
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
 use crate::tp_block::status_word;
@@ -66,13 +68,14 @@ pub(crate) struct Rival {
     pub(crate) why: String,
 }
 
+/// The area of a peak the detection found: nothing for a filled or an empty cell.
+fn found_area(t: &Aligned, r: usize, f: usize) -> Option<f64> {
+    let c = t.cell(r, f);
+    (!no_peak(t.state[c]) && t.state[c] != CELL_FILLED).then(|| t.area[c])
+}
+
 fn mean_area(t: &Aligned, r: usize, files: &[usize]) -> Option<f64> {
-    let v: Vec<f64> = files
-        .iter()
-        .map(|&f| t.cell(r, f))
-        .filter(|&c| !no_peak(t.state[c]) && t.state[c] != CELL_FILLED)
-        .map(|c| t.area[c])
-        .collect();
+    let v: Vec<f64> = files.iter().filter_map(|&f| found_area(t, r, f)).collect();
     (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
 }
 
@@ -153,6 +156,17 @@ struct Views<'a> {
 }
 
 impl Views<'_> {
+    /// The blank of a row as the blank filter takes it: the mean over the blanks, one without a peak counting as 0. `None` when no blank shows it.
+    fn blank_level(&self, r: usize) -> Option<f64> {
+        let opts = BlankOpts {
+            detected_only: true,
+            ..BlankOpts::default()
+        };
+        // no factor is read in area, so this cannot fail
+        let level = blank_level(self.t, None, &opts, r, &self.blanks).ok()?;
+        (level > 0.0).then_some(level)
+    }
+
     fn ident_of(&self, r: usize) -> Ident {
         let id = self.t.id(r);
         self.who
@@ -170,10 +184,14 @@ impl Views<'_> {
             let (d, ta, fi) = t.state_counts(r);
             let cell = t.cell(r, self.active.min(t.n_files.saturating_sub(1)));
             let shown = t.n_files > 0 && !no_peak(t.state[cell]);
-            let (blank, sample) = (mean_area(t, r, &self.blanks), mean_area(t, r, &self.real));
-            // `blank_ratio` is blank over sample; `sample_to_blank` is the number a reader sees, the larger the better
-            let over = |a: Option<f64>, b: Option<f64>| Some(a? / b.filter(|x| *x > 0.0)?);
-            let (br, sb) = (over(blank, sample), over(sample, blank));
+            // `blank_ratio` is mean blank over mean sample; `sample_to_blank` is the number a reader sees: the largest sample over the blank
+            let br = match (mean_area(t, r, &self.blanks), mean_area(t, r, &self.real)) {
+                (Some(b), Some(s)) if s > 0.0 => Some(b / s),
+                _ => None,
+            };
+            let level = self.blank_level(r);
+            let found = self.real.iter().filter_map(|&f| found_area(t, r, f));
+            let sb = level.and_then(|b| Some(found.reduce(f64::max)? / b));
             o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
@@ -247,7 +265,11 @@ impl Views<'_> {
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"cells\":[");
+            let level = self.blank_level(r);
             for f in 0..t.n_files {
+                let to_blank = level
+                    .filter(|_| self.real.contains(&f))
+                    .and_then(|b| Some(found_area(t, r, f)? / b));
                 let c = t.cell(r, f);
                 let st = t.state[c];
                 let on = !no_peak(st);
@@ -275,7 +297,7 @@ impl Views<'_> {
                     Some(s) => o.num(f64::from(*s)),
                     None => o.raw("null"),
                 };
-                o.raw("}");
+                o.raw(",\"to_blank\":").opt(to_blank).raw("}");
             }
             o.raw("]}");
         }
@@ -431,7 +453,7 @@ pub(crate) fn document(
         who,
         rows_uid,
         evid: Vec::new(),
-        blanks: kind("blank"),
+        blanks: reference_blanks(samples),
         real: kind("sample"),
         active,
         order: order.all(t),

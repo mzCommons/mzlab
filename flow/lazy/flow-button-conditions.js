@@ -13,7 +13,7 @@
     const box = node("details"), items = node("ul");
     box.className = "flow-conditions";
     box.append(node("summary", t(all.length === 1 ? "one" : "count", { n: all.length }) + (proposed ? ", " + t("proposed") : "")), items, ...more);
-    for (const c of all) items.append(node("li", (c.name || t("treated")) + ": " + c.treated.join(", ") + ". " + (c.controls.length ? t("control", { files: c.controls.join(", ") }) : I18N.t("flow.conditions.control.none"))));
+    for (const c of all) items.append(node("li", (c.name || t("treated")) + ": " + c.treated.join(", ") + ". " + (c.controls.length ? t(c.blank ? "blank" : "control", { files: c.controls.join(", ") }) : I18N.t("flow.conditions.control.none"))));
     return box;
   }
 
@@ -113,16 +113,19 @@
     // the file has a line for each row of the table it read, in its order; the products of a molecule are another table, matched by m/z and RT
     for (const [i, row] of doc ? rows.entries() : []) {
       const is = (/** @type {any} */ r) => r && U.rows.same({ mz: r.mz, rt: r.rt_min }, row), one = is(doc.rows[i]) ? doc.rows[i] : doc.rows.find(is);
-      if (one) of.set(row, { only: one.treated_only === true, cells: one.cells.map((/** @type {any} */ c, /** @type {number} */ k) => ({ ...c, name: doc.conditions[k].name || t("treated") })) });
+      if (one) of.set(row, { only: one.treated_only === true, cells: one.cells.map((/** @type {any} */ c, /** @type {number} */ k) => ({ ...c, name: doc.conditions[k].name || t("treated"), blank: !!doc.conditions[k].blank })) });
     }
     return { doc, of: (/** @type {any} */ row) => of.get(row) };
   }
+  /** The word of a key, said of the blank when the controls are blanks. @param {string} key @param {any} c @param {any} [params] */
+  const about_ = (key, c, params) => t(c.blank ? key + ".blank" : key, params);
+  const state = (/** @type {any} */ c) => c.state === "in_control" ? about_("state.in", c) : t("state." + STATE[c.state]);
   /** one condition in words: the state, the mean area, the files and the ratio to the control @param {any} c */
-  const detail = c => [c.name + ": " + (c.state === "treated_only" && c.ratio != null ? t("above") : t("state." + STATE[c.state])), c.mean > 0 && t("area", { v: I18N.sciE(c.mean), k: c.n_found, n: c.n }),
-    c.ratio != null ? t("ratio", { v: c.ratio.toPrecision(3) }) : c.control === 0 && HERE.includes(c.state) && I18N.t("flow.conditions.ratio.none")].filter(Boolean).join("\n");
+  const detail = c => [c.name + ": " + (c.state === "treated_only" && c.ratio != null ? about_("above", c) : state(c)), c.mean > 0 && t("area", { v: I18N.sciE(c.mean), k: c.n_found, n: c.n }),
+    c.ratio != null ? about_("ratio", c, { v: c.ratio.toPrecision(3) }) : c.control === 0 && HERE.includes(c.state) && about_("ratio.none", c)].filter(Boolean).join("\n");
   const here = (/** @type {any} */ x) => x.cells.filter((/** @type {any} */ c) => HERE.includes(c.state));
   /** The conditions a row is in, each with its ratio to the control. @param {any} x of `found` */
-  const words = x => here(x).map((/** @type {any} */ c) => c.name + " (" + (c.ratio != null ? t("ratio", { v: c.ratio.toPrecision(3) }) : t("state." + STATE[c.state])) + ")").join(", ");
+  const words = x => here(x).map((/** @type {any} */ c) => c.name + " (" + (c.ratio != null ? about_("ratio", c, { v: c.ratio.toPrecision(3) }) : state(c)) + ")").join(", ");
   /** @param {string} tag @param {Record<string, string | number>} at */
   function mark(tag, at) {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -163,7 +166,8 @@
     for (const state of Object.keys(STATE).filter(s => doc.conditions.some((/** @type {any} */ c) => c.counts[s]))) {
       const one = node("span"), svg = mark("svg", { width: EACH, height: HIGH, class: "flow-marks", "aria-hidden": "true" });
       svg.append(...sign(state, EACH / 2));
-      one.append(svg, state === "treated_only" ? t("only", { v: doc.params.factor }) : t("state." + STATE[state]));
+      const blank = doc.conditions.every((/** @type {any} */ c) => c.blank || !c.controls.length);
+      one.append(svg, state === "treated_only" ? about_("only", { blank }, { v: doc.params.factor }) : state === "in_control" ? about_("state.in", { blank }) : t("state." + STATE[state]));
       key.append(one);
     }
     key.className = "flow-key";
