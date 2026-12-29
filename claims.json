@@ -52,6 +52,7 @@
   },
   "GLY-PEPTIDE": {
     "branch": "claude/project-thread-yi8e4q",
+    "checkout": "2bae60a9cc3e4ac59a489c1b36df6577",
     "created": 1798571408,
     "expires": 1798578608,
     "lease": 7200,
