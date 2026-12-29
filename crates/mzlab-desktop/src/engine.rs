@@ -108,6 +108,8 @@ pub struct State {
     pub(crate) reports: Mutex<crate::flow_progress::Reports>,
     /// the peptide search that runs (`rpc_pepsearch.rs`)
     pub(crate) peptides: crate::rpc_pepsearch::Board,
+    /// the files of the last protein study (`rpc_proteins.rs`)
+    pub(crate) exports: crate::rpc_proteins::Exports,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

@@ -39,7 +39,7 @@ WORTH = 6              # a difference is kept when it is at most 1/6 of the modu
 # What the page asks for, one after the other, when a file opens: a first visit takes them ahead in one small pack (`first_visit` in build_site.py)
 OPENING = ("amplifica", "columns-samples", "dad-mrm", "dda-marcatori", "dda-naviga", "decima", "empty-hint", "file-tones", "formati-noti", "groups-tab", "infusione", "infusione-albero", "infusione-menu", "lettori-worker",
            "libreria-corpo", "ms2-annotations", "new-file-watch", "panel-menu", "peaks-kernel", "peaks-worker", "rust-scalda", "spectrum-list", "spettro-ident", "tic-fondo-ui", "tic-provvisorio",
-           "wiff-choose", "wiff-pair", "xic-provvisorio")
+           "wiff-choose", "wiff-pair", "xic-lente", "xic-provvisorio")
 
 
 def start_files(out: Path) -> set[str]:

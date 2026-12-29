@@ -137,7 +137,7 @@ def with_formulas(run: Path, group: str, folder: Path, library: Path, cli: Path)
     def go(name: str) -> None:
         (run / f"{name}.mzflow.json").write_text(json.dumps(plan), encoding="utf-8")
         with (run / f"{name}.log").open("w", encoding="utf-8") as log:
-            subprocess.run([str(cli), "flow", "run", str(run / f"{name}.mzflow.json"), *inputs, "--out", str(at)], check=True, stdout=subprocess.DEVNULL, stderr=log)
+            subprocess.run([str(cli), "flow", "run", str(run / f"{name}.mzflow.json"), *inputs, "--out", str(at), "--budget-mb", "6000"], check=True, stdout=subprocess.DEVNULL, stderr=log)
 
     links = []
     if all(s["id"] != "ms2" for s in plan["steps"]):                # the preset of a DDA run reads its MS2 without writing them
@@ -152,12 +152,12 @@ def with_formulas(run: Path, group: str, folder: Path, library: Path, cli: Path)
     go("formulas")
 
 
-def candidates(path: Path) -> dict[str, list[str]]:
-    """Row id -> the neutral formulas of its protonated ion, best first."""
+def candidates(path: Path, adduct: str = "[M+H]+") -> dict[str, list[str]]:
+    """Row id -> the neutral formulas of its ion `adduct`, best first."""
     doc = json.loads(path.read_text(encoding="utf-8"))
     if "features" in doc:                                           # formula.ms1
-        return {str(f["id"]): [c["neutral"] for c in (f.get("result") or {}).get("candidates", [])] for f in doc["features"] if f.get("ion") == "[M+H]+"}
-    return {str(c["feature"]): [x["formula"] for x in g["candidates"] if x["adduct"] == "[M+H]+"] for g in doc["spectra"] for c in g["candidates"][:1]}
+        return {str(f["id"]): [c["neutral"] for c in (f.get("result") or {}).get("candidates", [])] for f in doc["features"] if f.get("ion") == adduct}
+    return {str(c["feature"]): [x["formula"] for x in g["candidates"] if x["adduct"] == adduct] for g in doc["spectra"] for c in g["candidates"][:1]}
 
 
 def one(out: Path, instrument: str, seed: int, cli: Path) -> list[dict]:
