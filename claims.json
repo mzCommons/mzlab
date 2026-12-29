@@ -114,6 +114,7 @@
   },
   "TABLE-IME-9079": {
     "branch": "codex/table-ime-9079",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798508964,
     "expires": 1798523364,
     "lease": 14400,
