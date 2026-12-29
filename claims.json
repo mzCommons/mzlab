@@ -66,6 +66,17 @@
     ],
     "seen": 1798561907
   },
+  "MS2-MARK-FIX": {
+    "branch": "claude/project-thread-iqls5o",
+    "created": 1798562056,
+    "expires": 1798569256,
+    "lease": 7200,
+    "owner": "claude-ms2-marks",
+    "paths": [
+      "mzlab/web/msn-elenco.js"
+    ],
+    "seen": 1798562056
+  },
   "TP-RULES-NITRATE": {
     "branch": "claude/project-thread-qtj540",
     "checkout": "73b03f88b00344edb74d3a4fe4926c1b",
