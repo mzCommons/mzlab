@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use super::{Inputs, Request, Results, Row};
-use crate::aligned::{no_peak, Aligned, NO_FILE};
+use crate::aligned::{Aligned, NO_FILE};
 use crate::attrib::Ident;
 use crate::export_write::columns;
 use crate::flow_results_docs::{text, Docs, Named};
@@ -212,11 +212,9 @@ impl Run {
         let level = self.who.get(&id).map_or("", |x| x.level.as_str());
         let (course, half_life) = docs.course(r, mz, rt, role == "parent");
         let (halogen, series) = docs.halogen(mz, rt);
-        let mut areas = (0..t.n_files).filter_map(|f| {
-            let c = t.cell(r, f);
-            (!no_peak(t.state[c]) && t.area[c].is_finite()).then(|| t.area[c])
-        });
-        let max_area = areas.next().map(|first| areas.fold(first, f64::max));
+        let max_area = (0..t.n_files)
+            .filter_map(|f| t.measured(r, f))
+            .reduce(f64::max);
         let cond = docs.conditions(r, mz, rt);
         let notes = [
             docs.evidence(id),

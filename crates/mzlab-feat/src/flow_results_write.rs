@@ -120,7 +120,7 @@ impl Results {
         for f in 0..t.n_files {
             let c = t.cell(r.row, f);
             let on = !no_peak(t.state[c]);
-            line.push(number(on.then(|| t.area[c]), 1));
+            line.push(number(t.measured(r.row, f), 1));
             line.push(number(on.then(|| f64::from(t.height[c])), 1));
             line.push(Cell::Word(state_word(t.state[c]).to_uppercase()));
         }
