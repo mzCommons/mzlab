@@ -71,6 +71,30 @@
     ],
     "seen": 1798508897
   },
+  "PRO-TARGET-PANEL": {
+    "branch": "claude/peptide-panel-weak",
+    "created": 1798509248,
+    "expires": 1798516448,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/peptide_panel.rs",
+      "crates/mzlab-core/src/peptide_panel/chance.rs",
+      "crates/mzlab-core/src/peptide_panel/chance_tests.rs",
+      "crates/mzlab-core/src/peptide_panel/measure.rs",
+      "crates/mzlab-core/src/peptide_panel/pick.rs",
+      "crates/mzlab-core/src/peptide_panel/result.rs",
+      "crates/mzlab-core/src/peptide_panel/route/out.rs",
+      "crates/mzlab-core/src/peptide_panel/shares.rs",
+      "docs/agenti/peptide-panel.md",
+      "docs/manual/tools/peptide-panel.md",
+      "docs/schemi/peptide-panel-1.json",
+      "tests/test_peptide_skyline.py",
+      "tools/peptide_skyline.py"
+    ],
+    "seen": 1798509248
+  },
   "TABLE-IME-9079": {
     "branch": "codex/table-ime-9079",
     "checkout": "ce9dddc119794aaa809da34afa8f71b7",
