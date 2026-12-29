@@ -26,6 +26,23 @@
     ],
     "seen": 1798564459
   },
+  "FLOW-EXPORT-DIGEST-B": {
+    "branch": "codex/flow-table-digests-9064",
+    "created": 1798564733,
+    "expires": 1798579133,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/store_read.rs",
+      "crates/mzlab-ops/src/run/table/core.rs",
+      "crates/mzlab-ops/src/run/table/pol.rs",
+      "crates/mzlab-ops/src/run/table/products.rs",
+      "crates/mzlab-ops/src/run/table/sample_keys.rs",
+      "crates/mzlab-ops/src/run/table/sample_keys_tests.rs",
+      "crates/mzlab-ops/src/run/table/uv.rs"
+    ],
+    "seen": 1798564733
+  },
   "FLOW-WAIT-MAP": {
     "branch": "claude/project-thread-c9v3td",
     "checkout": "426f2b41613041068870b479ee278eff",
