@@ -27,6 +27,7 @@
   },
   "FLOW-STUDY-REUSE": {
     "branch": "claude/flow-study-reuse-9072",
+    "checkout": "ea79e70a976944a78f283a39771d7b00",
     "created": 1798557942,
     "expires": 1798572342,
     "lease": 14400,
