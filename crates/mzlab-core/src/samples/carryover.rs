@@ -37,14 +37,14 @@ pub struct Row {
     pub blk: Option<Area>,
     /// Blank area / previous area x 100, rounded only on export; none when one of them has no number.
     pub percent: Option<f64>,
-    /// `measured`, `no_previous`, `not_in_table`, `previous_absent`, `previous_zero` or `blank_absent`.
+    /// `measured`, `order_unknown`, `no_previous`, `not_in_table`, `previous_absent`, `previous_zero` or `blank_absent`.
     pub reason: &'static str,
 }
 
 /// The whole answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
-    /// `injection_order` when every sample has one, else `document` (the order of the samples in the document).
+    /// `injection_order` when every sample has a place of its own, else `unknown`: no blank is paired.
     pub order_source: &'static str,
     pub threshold: Option<f64>,
     pub ids: Vec<String>,
@@ -179,7 +179,7 @@ fn manual_id(ion: [&str; 3], columns: [bool; 3]) -> String {
     parts.join(" / ")
 }
 
-/// The report of `samples` (any order; sorted by `injection_order` when every one has it) and the area table `text`.
+/// The report of `samples` (any order; sorted by `injection_order`, no pair when it is not known) and the area table `text`.
 pub fn carryover(samples: &[Sample], text: &str, threshold: Option<f64>) -> Result<Report> {
     build(samples, text, threshold, false)
 }
@@ -191,8 +191,8 @@ pub fn plan(samples: &[Sample], text: &str) -> Result<Report> {
 
 fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) -> Result<Report> {
     let mut order: Vec<&Sample> = samples.iter().collect();
-    let by_order = !order.is_empty() && order.iter().all(|s| s.order > 0);
-    if by_order {
+    let known = Sample::in_run_order(samples);
+    if known {
         crate::sortc::slice_by_key(&mut order, |s| s.order);
     }
     let t = read_table(text, &order, dry_run)?;
@@ -215,14 +215,18 @@ fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) 
             continue;
         }
         pos += 1;
-        blanks.push((si, pos, last));
+        // without a known order no blank has an injection before it (position 0)
+        blanks.push(if known { (si, pos, last) } else { (si, 0, None) });
     }
     let name = |i: usize| injection(&order[i].file, &order[i].sub);
     let measured = if dry_run { &[][..] } else { t.ids.as_slice() };
     for (ii, id) in measured.iter().enumerate() {
         for &(si, pos, last) in &blanks {
             let (prev, blk) = (last.and_then(|p| cell(p, ii)), cell(si, ii));
-            let (percent, reason) = measure(last.is_some(), &prev, &blk);
+            let (percent, reason) = match known {
+                true => measure(last.is_some(), &prev, &blk),
+                false => (None, "order_unknown"),
+            };
             rows.push(Row {
                 id: id.clone(),
                 blank: name(si),
@@ -237,11 +241,7 @@ fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) 
         }
     }
     Ok(Report {
-        order_source: if by_order {
-            "injection_order"
-        } else {
-            "document"
-        },
+        order_source: if known { "injection_order" } else { "unknown" },
         threshold,
         ids: t.ids,
         rows,

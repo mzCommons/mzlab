@@ -53,12 +53,16 @@ pub(super) fn opt_text(v: &Value, k: &str, allowed: &[&str]) -> Result<Option<St
     }
 }
 
+/// The place of an injection: 0 = not known.
+fn place(v: &Value) -> Result<u32> {
+    match number(v, "injection_order")? {
+        Some(0.0) => Ok(0),
+        _ => whole(v, "injection_order"),
+    }
+}
+
 fn read_one(v: &Value) -> Result<Sample> {
-    let mut c = Sample::new(
-        &text(v, "file")?,
-        &text(v, "sha256")?,
-        whole(v, "injection_order")?,
-    );
+    let mut c = Sample::new(&text(v, "file")?, &text(v, "sha256")?, place(v)?);
     c.kind = text(v, "kind")?;
     c.time_unit = text(v, "time_unit")?;
     if !TYPES.contains(&c.kind.as_str()) || !TIME_UNITS.contains(&c.time_unit.as_str()) {

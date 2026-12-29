@@ -65,3 +65,11 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
     }
     (list, roles)
 }
+
+/// The note of a group with a blank or a QC beside other files: the list of the files is not the order of the run.
+pub(super) fn order_note(roles: &[Role]) -> Option<String> {
+    let reads = |r: &Role| matches!(r.role.as_str(), "blank" | "qc" | "pool");
+    (roles.iter().any(reads) && !roles.iter().all(reads)).then(|| {
+        "the order of injection is not known. Carry-over and drift are not computed".to_string()
+    })
+}

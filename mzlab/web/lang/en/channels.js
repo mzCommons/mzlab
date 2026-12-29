@@ -252,6 +252,7 @@ I18N.add("en", {
   "carry.title": "Carry-over",
   "carry.note": "Area left in each blank, as a percentage of the last non-blank injection. Nothing is removed.",
   "carry.duplicates": "Multiple windows share a file and ion. Only the first was used. Give each window a distinct label and run again.",
+  "carry.order.unknown": "The order of injection is not known, so the carry-over is not computed.",
   "carry.none": "No integrated window to measure.",
   "carry.fail": "Carry-over could not be measured.",
   "carry.csv": "Download the carry-over CSV",
