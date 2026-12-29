@@ -38,23 +38,6 @@
     ],
     "seen": 1798509280
   },
-  "LIPID-RIVALS-8938": {
-    "branch": "codex/flow-lipid-rivals-8938",
-    "checkout": "f9d2d7c420774c6ca03f4eaa294b1643",
-    "created": 1798508897,
-    "expires": 1798523297,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-core/src/compound_name.rs",
-      "crates/mzlab-feat/src/flow_level/identity.rs",
-      "crates/mzlab-lib-wasm/src/identity_key.rs",
-      "crates/mzlab-lib/src/compound.rs",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_livelli.py"
-    ],
-    "seen": 1798508897
-  },
   "NIGHT-STABLE": {
     "branch": "claude/night-windows-parts",
     "checkout": "1752d31940e447258fc541b46b5172d7",
