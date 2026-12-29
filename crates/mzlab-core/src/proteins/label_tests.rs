@@ -15,7 +15,7 @@ use crate::routes::Routes;
 fn atoms(all: &[(&str, i64)]) -> Atoms {
     let mut out = Atoms::default();
     for (el, n) in all {
-        out.counts.insert((*el).into(), (*n).try_into().unwrap());
+        out.counts.insert((*el).into(), *n);
     }
     out
 }
@@ -219,7 +219,7 @@ fn forms_that_lie_on_each_other_are_told_apart() {
     let read = |light: f64, heavy: f64, neighbour: f64| {
         let mut r = survey(light, heavy, neighbour, &iso);
         let mut all = r
-            .silac_areas(&[family.clone()], Tolerance::Ppm(5.0))
+            .silac_areas(std::slice::from_ref(&family), Tolerance::Ppm(5.0))
             .unwrap();
         all.remove(0).unwrap()
     };

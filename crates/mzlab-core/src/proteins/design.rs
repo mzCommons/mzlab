@@ -100,10 +100,7 @@ fn table(text: &str, channels: &[&str]) -> Result<Vec<Row>> {
             line: *line,
             file: cell(file).to_string(),
             plex: cell(plex).to_string(),
-            channel: channels
-                .iter()
-                .position(|c| same(&c))
-                .ok_or_else(|| wrong(*line))?,
+            channel: channels.iter().position(same).ok_or_else(|| wrong(*line))?,
             name: name.to_string(),
             role,
         });

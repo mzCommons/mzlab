@@ -106,11 +106,11 @@ impl Study {
         let (fasta, facts) = proteins.facts()?;
         let choices = Choices::of(q, label.as_ref())?;
         let db = Database::new(fasta, &asked.settings)?;
-        if let Some(text) = &choices.reference {
-            if !db.all_proteins().iter().any(|p| p.accession.contains(text)) {
-                let e = Error::new("err.request.badValue").with("name", "reference");
-                return Err(e.with("value", text));
-            }
+        if let Some(text) = &choices.reference
+            && !db.all_proteins().iter().any(|p| p.accession.contains(text))
+        {
+            let e = Error::new("err.request.badValue").with("name", "reference");
+            return Err(e.with("value", text));
         }
         Ok(Study {
             query,
