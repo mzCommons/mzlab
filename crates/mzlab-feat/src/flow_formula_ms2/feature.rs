@@ -165,11 +165,12 @@ pub(super) fn text(
             let mz = feat.get("mz").and_then(Value::f64);
             if let (Some(sp), Some(mz), Some(result)) = (sp, mz, entry(&mut feat, "result")) {
                 let old = result.get("candidates").map(Value::arr).unwrap_or(&[]);
-                if single(result) && !old.is_empty() {
-                    if let Some(order) = order_of(alg, s, mz, sp, old) {
-                        reorder(result, &order);
-                        set(&mut feat, "ms2", Value::Bool(true));
-                    }
+                if single(result)
+                    && !old.is_empty()
+                    && let Some(order) = order_of(alg, s, mz, sp, old)
+                {
+                    reorder(result, &order);
+                    set(&mut feat, "ms2", Value::Bool(true));
                 }
             }
             out.raw(if first { "" } else { "," });
