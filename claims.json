@@ -323,6 +323,7 @@
   },
   "SLD-RUN-ORDER": {
     "branch": "claude/project-thread-85l8by",
+    "checkout": "49e4013e2bc64689a74999c25b3fd039",
     "created": 1798551714,
     "expires": 1798566114,
     "lease": 14400,
