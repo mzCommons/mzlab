@@ -41,7 +41,7 @@ I18N.add("en", {
   "llm.level.L0": "Only advise",
   "llm.level.L0.title": "It proposes and you do everything",
   "llm.level.L1": "Ask first",
-  "llm.level.L1.title": "It asks before each change",
+  "llm.level.L1.title": "It asks once, then does the whole request",
   "llm.level.L2": "Work alone",
   "llm.level.L2.title": "It works by itself and shows each change, with Undo",
   "llm.l2max": "Changes per request when it works alone",

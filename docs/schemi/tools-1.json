@@ -4901,6 +4901,41 @@
           }
         ]
       }
+    },
+    {
+      "name":"ui_state",
+      "class":"read",
+      "description":"What is on screen now: view, open files, panels with their id, side panel, open window, selected row, running job.",
+      "input_schema":{"type":"object","additionalProperties":false,"properties":{},"required":[]}
+    },
+    {
+      "name":"ui_commands",
+      "class":"read",
+      "description":"The commands of the program by id: those that work now with their name, the others with the reason. With `panel`, the actions of that panel.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{"panel":{"type":"integer","description":"The id of a panel in ui_state."}},
+        "required":[]
+      }
+    },
+    {
+      "name":"ui_run",
+      "class":"ui",
+      "description":"Run one command or panel action by the id ui_commands gives. It returns the new state, or the reason why it did nothing.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "id":{"type":"string","description":"Id of the command or action."},
+          "panel":{"type":"integer","description":"The id of a panel in ui_state."},
+          "at":{
+            "type":"number",
+            "description":"Where on the panel: RT in min on a trace or a map, m/z on a spectrum."
+          }
+        },
+        "required":["id"]
+      }
     }
   ]
 }

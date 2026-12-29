@@ -91,7 +91,7 @@
   };
 
   /** the tools bound to one Flow page; `ctx`: {S, select(instance), propose(plan, note), edited(label), chart(spec), chartViews(), showChart(chart), facts(),
-   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
+   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), the other `ui_*` F.llmUi (flow-llm-ui.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
   const llmTools = ctx => {
     const S = ctx.S;
     const problems = (/** @type {any} */ plan) => F.validate(plan, S.reg).map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance || "", port: p.port || "", params: p.params || {} }));
@@ -155,7 +155,7 @@
     T.ui_show = a => F.llmShow(ctx, a);
     T.chart_make = a => chartTool(ctx, a);
     T.ask_user = async a => good(await ctx.askUser(a.questions || []));
-    Object.assign(T, factTools(ctx), ctx.results.tools);
+    Object.assign(T, factTools(ctx), F.llmUi(ctx), ctx.results.tools);
 
     return {
       /** one call of the model: {ok, content}; a tool that throws is a failed call, never a broken page @param {string} name @param {any} args */
