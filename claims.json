@@ -283,19 +283,6 @@
     ],
     "seen": 1798504717
   },
-  "MENU-AVG-MS2-BURIED": {
-    "branch": "codex/avg-ms2-menu-9325",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798504264,
-    "expires": 1798518664,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/panel-menu.js",
-      "tests_e2e/e2e_hr_dda2.py"
-    ],
-    "seen": 1798504264
-  },
   "MOTIF-TIES-8894": {
     "branch": "codex/motif-ties-8894",
     "checkout": "0bc13aef81b9410599aa4be5c30c8150",
