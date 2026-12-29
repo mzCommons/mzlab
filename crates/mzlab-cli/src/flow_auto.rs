@@ -32,7 +32,7 @@ usage: mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--polarity P] [
                  tp.link, tp.filter and the search of the missing ones, unit-resolution groups the weak tp.dig_lr apart, MRM groups none; one generation, at most 100 formulas
   --tp-adduct A  [M+H]+, [M+Na]+, [M+NH4]+, [M-H]- or [M+Cl]- (default: by the polarity of the group)
   --tp-max N     formulas kept per generation (default 100)
-  --tp-profile P  the set of reactions of the rule file: photocatalysis (default) or metabolism_I_II; written in parent.json
+  --tp-profile P  the set of reactions of the rule file: photocatalysis (default), metabolism_I_II or nitrate_photolysis; written in parent.json
   --tp-confirmed  the roles and times of the files are confirmed: only then the kinetics step is planned
   --out FOLDER   write FOLDER/GROUP/mzflow.json and samples.json per group (run one: flow run FOLDER/g1/mzflow.json --in FOLDER/g1)
   --dry-run      write nothing (the default without --out); the answer is the same
