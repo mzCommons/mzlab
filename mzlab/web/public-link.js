@@ -1,13 +1,15 @@
 // @ts-check
 // «Open link» on the start page (docs/agenti/public-link.md): a dialog that takes the address, the DOI, the accession or the USI of a public record, lists the files mzLab opens and gives the
 // chosen ones to the page as if they had been dropped. Nothing is asked of an archive before the button is pressed, and the requests hold the public code only. On the site the
-// worker public-link-worker.js downloads into the browser storage; in the app the engine does (`MZLAB_PUBLIC` of desktop-shim.js). Loaded by shell.js at the first click.
+// worker public-link-worker.js downloads into the browser storage; in the app the engine does (`MZLAB_PUBLIC` of desktop-shim.js). «Look inside» reads
+// the list of a .zip without the archive, so one file of it can be taken. A USI goes on to its scan. Loaded by shell.js at the first click, or for an address with ?open=.
 import { ZIPOPEN } from "./zip-open.js";
 
 const W = /** @type {any} */ (window);
 /** @typedef {{ name: string, known: boolean, bytes: number | null, files: { path: string, url: string, bytes: number | null }[] }} PubRun */
-/** @typedef {{ archive: string, id: string, page: string, title: string, license: string, wanted: string | null, runs: PubRun[] }} PubDoc */
-/** @typedef {{ list(link: string): Promise<PubDoc>, get(runs: PubRun[], on: (got: number) => void): Promise<File[]>, stop(): void }} Source */
+/** @typedef {{ archive: string, id: string, page: string, title: string, license: string, wanted: string | null, scan: number | null, runs: PubRun[] }} PubDoc */
+/** a run of the list; `zip`: the archive of the record it lies in @typedef {PubRun & { zip?: string }} Row */
+/** `look` is missing in an app older than this page @typedef {{ list(link: string): Promise<PubDoc>, look?(zip: string): Promise<PubDoc>, get(runs: Row[], on: (got: number) => void): Promise<File[]>, stop(): void }} Source */
 
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
 const size = (/** @type {number} */ b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
@@ -25,12 +27,15 @@ function site() {
   });
   return {
     async list(link) { return JSON.parse((await call({ op: "list", link })).doc); },
+    async look(name) { return JSON.parse((await call({ op: "look", name })).doc); },
     async get(runs, on) {
-      const files = runs.flatMap(r => r.files), tag = ZIPOPEN.tag();
+      const files = runs.flatMap(r => r.zip ? [{ path: r.name, url: "", zip: r.zip, bytes: r.bytes || 0 }] : r.files.map(({ path, url }) => ({ path, url }))), tag = ZIPOPEN.tag();
       ZIPOPEN.adopt(files.map((_, i) => `gz~${tag}~${i}.zip`));
-      const r = await call({ op: "get", files: files.map(({ path, url }) => ({ path, url })), tag }, on);
-      return r.files.map((/** @type {[string, File]} */ [path, file]) => {
+      const r = await call({ op: "get", files, tag }, on);
+      return r.files.map((/** @type {[string, File]} */ [path, file], /** @type {number} */ i) => {
         const cut = path.lastIndexOf("/") + 1;
+        // a run out of an archive comes as a .zip of its own: the page unpacks it like a dropped one
+        if ("zip" in files[i]) return new File([file], path.slice(cut) + ".zip");
         return CartCarica.setDir(new File([file], path.slice(cut)), path.slice(0, cut));
       });
     },
@@ -44,6 +49,7 @@ function site() {
 
 /** @type {Source} */ const from = W.MZLAB_PUBLIC || site();
 /** @type {PubDoc | null} */ let doc = null;
+/** what the boxes of the list stand for, by their value @type {Row[]} */ let rows = [];
 /** a list or a download under way; a new one, or Cancel, makes the old one stale */
 let turn = 0, busy = false;
 
@@ -65,15 +71,26 @@ function dialog() {
   $("form").onsubmit = (/** @type {Event} */ e) => { e.preventDefault(); if (!busy) (doc ? open : list)(d).catch(x => tell(d, x)); };
   $("#pl-in").oninput = () => { halt(d); clear(d); };
   $("#pl-find").oninput = () => { const q = $("#pl-find").value.trim().toLowerCase(); for (const li of d.querySelectorAll("li")) /** @type {HTMLElement} */ (li).hidden = !(li.textContent || "").toLowerCase().includes(q); };
-  $("#pl-list").onchange = () => button(d);
+  $("#pl-list").onchange = (/** @type {Event} */ e) => {
+    // the whole archive or files of it, not both
+    const box = /** @type {HTMLInputElement} */ (e.target), row = rows[+box.value];
+    if (box.checked) for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (d.querySelectorAll("li input:checked"))) if (i !== box && (rows[+i.value].zip === row.name || row.zip === rows[+i.value].name)) i.checked = false;
+    button(d);
+  };
+  $("#pl-list").onclick = (/** @type {Event} */ e) => { const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (b && !busy) look(d, b).catch(x => tell(d, x)); };
   $("#pl-no").onclick = () => d.close();
-  d.addEventListener("close", () => halt(d));
+  d.addEventListener("close", () => {
+    halt(d);
+    // the address did its work: a reload does not open the dialog again
+    const u = new URL(location.href);
+    if (u.searchParams.has("open")) { u.searchParams.delete("open"); history.replaceState(history.state, "", u); }
+  });
   return d;
 }
 
 const part = (/** @type {HTMLElement} */ d, /** @type {string} */ id) => /** @type {any} */ (d.querySelector("#pl-" + id));
-/** the runs that are ticked @param {HTMLElement} d @returns {PubRun[]} */
-const ticked = d => doc ? [...d.querySelectorAll("li input:checked")].map(i => /** @type {PubDoc} */ (doc).runs[+/** @type {HTMLInputElement} */ (i).value]) : [];
+/** the runs that are ticked @param {HTMLElement} d @returns {Row[]} */
+const ticked = d => doc ? [...d.querySelectorAll("li input:checked")].map(i => rows[+/** @type {HTMLInputElement} */ (i).value]) : [];
 /** the size of the runs, null when the archive does not tell the one of every file @param {PubRun[]} runs */
 const total = runs => runs.reduce((/** @type {number | null} */ s, r) => s === null || r.bytes === null ? null : s + r.bytes, 0);
 
@@ -87,7 +104,7 @@ function button(d) {
 function work(d, on) {
   busy = on;
   const bar = part(d, "bar"); bar.hidden = !on; bar.removeAttribute("value");
-  for (const i of d.querySelectorAll("li input")) /** @type {HTMLInputElement} */ (i).disabled = on;
+  for (const i of d.querySelectorAll("li input,li button")) /** @type {HTMLInputElement} */ (i).disabled = on;
   d.toggleAttribute("aria-busy", on); button(d);
 }
 /** @param {HTMLElement} d */
@@ -104,6 +121,38 @@ function tell(d, e) {
   if (!doc) { part(d, "in").setAttribute("aria-invalid", "true"); part(d, "in").focus(); }
 }
 
+/** the runs mzLab opens, a line each @param {Row[]} runs @param {(r: Row) => boolean} on which are ticked */
+const lines = (runs, on) => runs.filter(r => r.known).map(r => {
+  const li = document.createElement("li"), lb = document.createElement("label"), box = document.createElement("input"), nm = document.createElement("span"), sz = document.createElement("small");
+  box.type = "checkbox"; box.value = String(rows.push(r) - 1); box.checked = on(r);
+  nm.textContent = r.name; nm.title = r.name; sz.textContent = r.bytes === null ? "" : size(r.bytes);
+  lb.append(box, nm, sz); li.append(lb);
+  if (from.look && !r.zip && /\.zip$/i.test(r.name)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "linkbtn"; b.value = box.value; b.textContent = T("publink.look"); b.title = T("publink.look.tip"); b.setAttribute("aria-label", T("publink.look.aria", { name: r.name }));
+    li.append(b);
+  }
+  return li;
+});
+
+/** the files inside an archive, below its line @param {HTMLElement} d @param {HTMLButtonElement} b */
+async function look(d, b) {
+  const zip = rows[+b.value], mine = ++turn, msg = part(d, "msg"), li = /** @type {HTMLElement} */ (b.parentElement);
+  msg.classList.remove("bad"); work(d, true); msg.textContent = T("publink.listing");
+  const got = await /** @type {NonNullable<Source["look"]>} */ (from.look)(zip.name);
+  if (mine !== turn) return;
+  work(d, false); msg.textContent = "";
+  const sub = lines(got.runs.map(r => ({ ...r, zip: zip.name })), () => false);
+  if (!sub.length) { msg.textContent = T("publink.look.none", { name: zip.name }); b.focus(); return; }
+  const ul = document.createElement("ul"); ul.setAttribute("aria-label", zip.name); ul.append(...sub);
+  b.remove(); li.append(ul); find(d);
+  const whole = /** @type {HTMLInputElement} */ (li.querySelector("input")); whole.checked = false; button(d);
+  /** @type {HTMLElement} */ (sub[0].querySelector("input")).focus();
+}
+
+/** the filter is there for a long list @param {HTMLElement} d */
+function find(d) { part(d, "find").hidden = d.querySelectorAll("li").length < 12; }
+
 /** asks the archive for the files of the record @param {HTMLElement} d */
 async function list(d) {
   const link = part(d, "in").value.trim(), mine = ++turn;
@@ -115,15 +164,9 @@ async function list(d) {
   doc = got; work(d, false);
   const a = d.querySelector("#pl-title a"), known = got.runs.filter(r => r.known), other = got.runs.length - known.length;
   /** @type {HTMLAnchorElement} */ (a).href = got.page; /** @type {HTMLElement} */ (a).textContent = got.title || `${got.archive} ${got.id}`;
-  part(d, "find").hidden = known.length < 12; part(d, "find").value = "";
-  const wanted = (/** @type {PubRun} */ r) => known.length === 1 || (!!got.wanted && (r.name === got.wanted || r.name.split("/").pop() === got.wanted.split("/").pop() || r.files.some(f => f.path === got.wanted)));
-  part(d, "list").replaceChildren(...got.runs.flatMap((r, i) => {
-    if (!r.known) return [];
-    const li = document.createElement("li"), lb = document.createElement("label"), box = document.createElement("input"), nm = document.createElement("span"), sz = document.createElement("small");
-    box.type = "checkbox"; box.value = String(i); box.checked = wanted(r);
-    nm.textContent = r.name; nm.title = r.name; sz.textContent = r.bytes === null ? "" : size(r.bytes);
-    lb.append(box, nm, sz); li.append(lb); return [li];
-  }));
+  part(d, "find").value = ""; rows = [];
+  part(d, "list").replaceChildren(...lines(got.runs, r => known.length === 1 || wants(got, r)));
+  find(d);
   part(d, "rec").hidden = !known.length;
   part(d, "msg").textContent = !known.length ? T("publink.none") : other ? T(other === 1 ? "publink.other.one" : "publink.other", { n: other }) : "";
   if (W.MZLAB_PUBLIC && known.length) part(d, "go").title = T("publink.where");
@@ -131,6 +174,22 @@ async function list(d) {
   const first = /** @type {HTMLElement | null} */ (d.querySelector("li input:checked") || d.querySelector("li input"));
   if (ticked(d).length) part(d, "go").focus(); else first?.focus();
   first?.scrollIntoView({ block: "nearest" });
+}
+
+/** is it the file that the link names? @param {PubDoc} x @param {PubRun} r */
+const wants = (x, r) => !!x.wanted && (r.name === x.wanted || r.name.split("/").pop() === x.wanted.split("/").pop() || r.files.some(f => f.path === x.wanted));
+
+/** the scan of a USI, once its file is open: the file is shown and its cursor goes there @param {number} n @param {Set<string>} before the names of the files that were open */
+async function goScan(n, before) {
+  const pause = () => new Promise(ok => setTimeout(ok, 200));
+  /** @type {any} */ let f;
+  // the file opens after it is read, which for a big one takes minutes; it is given up when nothing is being opened
+  for (let idle = 0; !f && idle < 25; idle = UPBUSY || E.pending?.length ? 0 : idle + 1) { await pause(); f = E.pending?.length ? null : E.files.find((/** @type {any} */ x) => !x._pre && !x.gone && !before.has(x.file)); }
+  if (!f) return;
+  await loadScript("ricerca.js");
+  if (!f.vis) soloFile(f);
+  for (let i = 0; i < 50 && !E.panels.some((/** @type {any} */ p) => p.type === "chrom" && p._a?.sr?.length); i++) await pause();
+  await W.RICERCA.goScan({ n, k: f.k });
 }
 
 /** downloads what is ticked and gives it to the page @param {HTMLDialogElement} d */
@@ -150,12 +209,23 @@ async function open(d) {
     msg.textContent = sum ? T("publink.loading.of", { done: size(got), total: size(sum) }) : T("publink.loading", { done: size(got) });
   });
   if (mine !== turn) return;
+  const scan = doc?.scan, named = runs.length === 1 && doc && wants(doc, runs[0]), before = new Set(typeof E === "undefined" ? [] : E.files.map((/** @type {any} */ f) => f.file));
   work(d, false); d.close(); clear(d); part(d, "in").value = "";
   await CartCarica.give(files, "data");
+  if (scan != null && named) await goScan(scan, before);
 }
 
 export const PUBLINK = {
-  show() { const d = dialog(); button(d); d.showModal(); part(d, "in").select(); },
+  /** @param {string} [text] what an address with ?open= brings: written in the field, asked only when the button is pressed */
+  show(text) {
+    const d = dialog();
+    if (d.open) return;
+    if (text) { part(d, "in").value = text; clear(d); }
+    button(d); d.showModal();
+    if (text) part(d, "go").focus(); else part(d, "in").select();
+  },
 };
 W.PUBLINK = PUBLINK;
+const asked = new URLSearchParams(location.search).get("open");
+if (asked) PUBLINK.show(asked);
 export default PUBLINK;

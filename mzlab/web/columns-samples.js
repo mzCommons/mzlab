@@ -17,6 +17,8 @@ window.COLS = (() => {
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
   // acquisition time the open files state ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook. Kept by content, not by name: another file may take the same name
   const dates = /** @type {Map<string | MzFile, string>} */ (new Map()), flying = /** @type {Map<string | MzFile, Promise<void>>} */ (new Map());
+  // the time that gives the order of injection: a file without its start time has the one it was made at, as `file info` says it
+  const begun = /** @type {Map<string | MzFile, string>} */ (new Map());
   const idOf = (/** @type {MzFile} */ f) => f.sha256 ? `${f.file}|${f.sha256}` : f;
   const entry = (/** @type {string} */ name, gone = false) => E.files.find((/** @type {MzFile} */ x) => !!x.gone === gone && fileBase(x.file) === name), live = (/** @type {string} */ name) => entry(name);
   const fromFile = (/** @type {string} */ name) => { const f = live(name) || entry(name, true); return f && dates.get(idOf(f)) || ""; };      // a file just taken out keeps its date while its row is there
@@ -44,14 +46,24 @@ window.COLS = (() => {
   const timeHead = (/** @type {string} */ units) => `<th scope="col" class="num"${sortOn("time") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("time", t("load.table.time.col"))} ${units}</th>`;
 
   // The default view follows CONVROWS.rank (arrival). Sorting only the view keeps edit indices intact.
-  /** @param {{ f: { time?: number | null, ugrp?: string, role?: string } }[]} entries */
+  /** @param {{ f: { name: string, time?: number | null, ugrp?: string, role?: string } }[]} entries */
   function orderTimes(entries) {
     if (!sortOn("time")) return;
     const groups = new Map(), direction = sorted.dir === "ascending" ? 1 : -1;
-    for (const { f } of entries) if (!groups.has(f.ugrp || "")) groups.set(f.ugrp || "", groups.size);
+    // Preserve first appearance of user groups and, within each, explicit sample series.
+    // Use the same eligible channel that supplies the displayed time and role.
+    const samples = openRows(), ranks = new Map(), experiments = new Map();
+    for (const { f } of entries) {
+      const group = f.ugrp || "", experiment = samples.get(f.name)?.cx?.series || "";
+      if (!groups.has(group)) { groups.set(group, groups.size); experiments.set(group, new Map()); }
+      const members = experiments.get(group);
+      if (!members.has(experiment)) members.set(experiment, members.size);
+      ranks.set(f, members.get(experiment));
+    }
     entries.sort(({ f: a }, { f: b }) => {
       const group = groups.get(a.ugrp || "") - groups.get(b.ugrp || "");
       if (group) return group;
+      if (ranks.get(a) !== ranks.get(b)) return ranks.get(a) - ranks.get(b);
       if (a.time == null || b.time == null) return Number(a.time == null) - Number(b.time == null);
       return Number(b.role === "dark") - Number(a.role === "dark") || direction * (a.time - b.time);
     });
@@ -187,11 +199,17 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     const k = f.k, r = await J(`api/metodo?k=${k}`).catch(() => null), now = live(n);
     if (!r || !now || now.k !== k || idOf(now) !== id) return;      // asked by index: the file may have left, or moved, in the meantime
     const o = (r.method || {}).origin || {}, a = typeof o.acquired === "string" ? o.acquired : "";
-    dates.set(id, a);
+    dates.set(id, a); begun.set(id, a || (typeof o.file_created === "string" ? o.file_created : ""));
     const c = /** @type {HTMLInputElement | undefined} */ ([...document.querySelectorAll("#flist input[data-xk=acq]")].find(x => /** @type {HTMLElement} */ (x).dataset.xf === n));
     if (!c || document.activeElement === c || (c.value !== "" && !c.classList.contains("fromfile"))) return;
     c.value = shown(a); c.classList.toggle("fromfile", !!a);
     if (a) c.title = t("load.cols.fromfile"); else c.removeAttribute("title");
+  }
+  /** when the run of an open file started, for the order of injection (ISO 8601; the typed text wins), null when nobody says it @param {string} n @returns {Promise<string | null>} */
+  async function started(n) {
+    await readOne(n);
+    const typed = (values()[n] || {}).acq, f = live(n);
+    return String(typed ?? "").trim() || f && begun.get(idOf(f)) || null;
   }
   let queue = /** @type {string[]} */ ([]), readers = 0;
   /** asks the open files of the table for their acquisition time, two at a time */
@@ -284,5 +302,5 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     }).join("\n");
   }
   const api = { st, save, values, redraw, def };
-  return { n, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, api };
+  return { n, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, started, api };
 })();

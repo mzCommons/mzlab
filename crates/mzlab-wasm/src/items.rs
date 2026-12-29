@@ -144,6 +144,18 @@ impl Engine {
     }
 }
 
+#[wasm_bindgen]
+impl Engine {
+    /// The traces of a peptide panel in the file at `slot` (`target_traces::answer`): the module `peptide` writes the request and measures them.
+    pub fn target_traces(&mut self, slot: u32, size: f64, read: Function, request: &str) -> Result<Vec<u8>, JsValue> {
+        let r = self.idx.get(&slot).ok_or_else(no_index)?;
+        let end = r.idx.scans.last().map_or(0, |s| s.end);
+        let mut m = self.nat.mzml(slot, read, size)?;
+        let chroms = r.idx.layout.chromatograms(&mut m, end).map_err(|e| error_json(&e))?;
+        mzlab_core::target_traces::answer(&mut m, &chroms, &r.idx.scans, request).map_err(|e| error_json(&e))
+    }
+}
+
 impl Engine {
     /// The mzML of the file at `slot` without its chromatogram list (the optical matrix routes do not need it).
     fn mzml_of(&mut self, slot: u32, size: f64, read: Function) -> Result<Mzml<Src<'_>>, JsValue> {

@@ -37,7 +37,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
                    sample of a .wiff, NAME for all of them
   --file-time F=M  the sampling time of the sample F in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib FILE       a spectral library for the MS2 match (repeatable)
-  --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
+  --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable); a CSV row with smiles *CC* and n 3-12 is a polymer
   --lists FILE     the regulatory lists (normative.mzsus, then the lists you imported) to look up the compounds --lib names, by InChIKey (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
   --plan G=FILE    group G runs your plan (mzflow/2) as it is, not the automatic one; its other inputs (samples.json, parent.json, libraries, suspect lists) are read beside it,
@@ -45,7 +45,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
   --tp-max N       formulas kept per generation (default 100)
-  --tp-profile P   the set of reactions: photocatalysis (default) or metabolism_I_II
+  --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation
   --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)

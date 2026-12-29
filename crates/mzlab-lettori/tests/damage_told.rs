@@ -10,6 +10,7 @@ mod common_axima;
 mod common_baf;
 mod common_element;
 mod common_exchange;
+mod common_fastflight;
 mod common_flex;
 mod common_ftms;
 mod common_ims;
@@ -25,6 +26,7 @@ mod common_sqlite;
 mod common_t2d;
 mod common_thermo_multi_uv;
 mod common_traces;
+mod common_uep;
 mod common_uimf;
 mod common_waters;
 mod common_xms;
@@ -44,50 +46,45 @@ const PLACES: usize = 48;
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
+const EMPTY: &str = "in a continuous image a pixel of zeros is an empty one (a processed one is told, open_imzml.rs)";
+const NO_END: &str =
+    "cut right after a spectrum with all its points: some programs never write the end of a block";
+const QUIET: &str = "the invented counts have no noise, so zeros at the end are like the others (told in bruker_flex.rs, with noise)";
+const PLAIN: &str = "the invented frames are stored as they are; the packed ones of an instrument do not unpack from zeros, and are told";
+const COUNTS: &str = "counts of zero at the end are values too";
+const BY_HAND: &str = "a text the user writes: a number cut short is another number";
+const OFF: &str = "zeros at the end of a trace are values too: whole runs have them after the detector goes off, or in a transition with no ions";
+/// The damage is seen where most of nine scans keep the total that their record states (`agilent/points_check.rs`): these runs have two.
+const FEW_SCANS: &str = "too few scans to know that the points add up to the total";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
-/// A branch that is not merged yet stops this one: listed or gone, the test passes. The line goes when the branch is in.
-const IN_WORK: &str = "SHORT-COPY-REST, #8839";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
-    ("agilent", "IMSFrame.bin", "blank", OPEN),
-    ("agilent", "MSD1.MS", "blank", OPEN),
-    ("agilent", "MSMassCal.bin", "blank", OPEN),
-    ("agilent", "MSMassCal.bin", "cut", OPEN),
-    ("agilent", "MSPeak.bin", "blank", OPEN),
-    ("agilent", "MSProfile.bin", "blank", OPEN),
-    ("agilent", "MSScan.bin", "blank", OPEN),
-    ("agilent", "data.ms", "blank", OPEN),
-    ("agilent", "dataSim.ms", "blank", OPEN),
-    ("andi", "cdf", "blank", OPEN),
-    ("axima", "cal", "blank", OPEN),
-    ("bruker", "analysis.tdf_bin", "blank", OPEN),
-    ("bruker", "analysis.tsf_bin", "blank", OPEN),
-    ("brukerflex", "fid", "blank", OPEN),
-    ("brukerftms", "apexAcquisition.method", "blank", OPEN),
-    ("brukerftms", "apexAcquisition.method", "cut", OPEN),
-    ("brukerftms", "scan.xml", "blank", OPEN),
-    ("brukerftms", "scan.xml", "cut", OPEN),
-    ("brukerftms", "ser", "blank", OPEN),
+    ("agilent", "MSPeak.bin", "blank", FEW_SCANS),
+    ("agilent", "MSProfile.bin", "blank", FEW_SCANS),
+    ("andi", "cdf", "blank", OFF),
+    ("bruker", "analysis.tdf_bin", "blank", PLAIN),
+    ("bruker", "analysis.tsf_bin", "blank", PLAIN),
+    ("brukerflex", "fid", "blank", QUIET),
     ("exchange", "dta", "cut", NO_COUNT),
-    ("exchange", "mea", "blank", OPEN),
+    ("exchange", "mea", "blank", COUNTS),
     ("exchange", "mgf", "cut", NO_COUNT),
     ("exchange", "ms1", "cut", NO_COUNT),
     ("exchange", "ms2", "cut", NO_COUNT),
     ("exchange", "pkl", "cut", NO_COUNT),
-    ("exchange", "spc", "blank", OPEN),
+    ("exchange", "spc", "blank", COUNTS),
     ("exchange", "txt", "cut", NO_COUNT),
     ("exchange", "xy", "cut", NO_COUNT),
-    ("imzml", "ibd", "blank", OPEN),
+    ("fastflight", "fft", "blank", COUNTS),
+    ("fastflight", "mzcal", "cut", BY_HAND),
+    ("imzml", "ibd", "blank", EMPTY),
     ("iontof", "ita", "blank", OPEN),
     ("iontof", "ita", "cut", OPEN),
     ("iontof", "itm", "blank", OPEN),
     ("iontof", "itm", "cut", OPEN),
     ("iontof", "itmx", "blank", OPEN),
     ("iontof", "itmx", "cut", OPEN),
-    ("jcamp", "jdx", "blank", OPEN),
-    ("jcamp", "jdx", "cut", OPEN),
-    ("leco", "peg", "blank", OPEN),
-    ("leco", "smp", "blank", OPEN),
+    ("jcamp", "jdx", "blank", NO_END),
+    ("jcamp", "jdx", "cut", NO_END),
     ("rare", "bin", "blank", OPEN),
     ("rare", "epos", "blank", OPEN),
     ("rare", "im", "blank", OPEN),
@@ -99,23 +96,12 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("rare", "sac", "blank", OPEN),
     ("rare", "xml", "blank", OPEN),
     ("rare", "xml", "cut", OPEN),
-    ("shimadzu", "lcd", "blank", OPEN),
-    ("shimadzu", "lcd", "cut", IN_WORK),
-    ("shimadzu", "qgd", "blank", OPEN),
-    ("thermo", "raw", "blank", OPEN),
     ("traces", "arw", "cut", NO_COUNT),
-    ("traces", "ch", "blank", OPEN),
-    ("traces", "gcd", "blank", OPEN),
-    ("traces", "res", "blank", OPEN),
-    ("waters", "_CHRO001.DAT", "blank", OPEN),
-    ("waters", "_CHRO001.DAT", "cut", OPEN),
-    ("waters", "_CHROMS.INF", "blank", OPEN),
-    ("waters", "_FUNC001.IDX", "blank", OPEN),
-    ("waters", "_FUNC002.DAT", "blank", OPEN),
-    ("waters", "_FUNC002.IDX", "blank", OPEN),
-    ("waters", "_FUNCTNS.INF", "blank", OPEN),
-    ("waters", "_HEADER.TXT", "cut", OPEN),
-    ("xms", "xms", "blank", OPEN),
+    ("traces", "ch", "blank", OFF),
+    ("traces", "gcd", "blank", OFF),
+    ("traces", "res", "blank", OFF),
+    ("waters", "_CHRO001.DAT", "cut", NO_COUNT),
+    ("xms", "xms", "blank", OFF),
 ];
 
 /// What a reader gave: the points of every scan and trace by name, and whether it said that something is missing.
@@ -186,6 +172,7 @@ fn folder(family: &str) -> &'static [&'static str] {
         "brukerflex" => names::BRUKER_FLEX,
         "brukerftms" => names::BRUKER_FTMS,
         "brukeryep" => names::BRUKER_YEP,
+        "fastflight" => names::FASTFLIGHT,
         "imzml" => names::IMZML,
         "sciex" => names::SCIEX,
         "waters" => names::WATERS,
@@ -293,9 +280,9 @@ fn a_damaged_run_is_told_or_known() {
     let new: Vec<_> = found.iter().filter(|(k, _)| !known.contains(*k)).collect();
     let gone: Vec<_> = KNOWN
         .iter()
-        .filter(|(f, m, d, why)| {
+        .filter(|(f, m, d, _)| {
             let key = (f.to_string(), m.to_string(), d.to_string());
-            *why != IN_WORK && !found.contains_key(&key)
+            !found.contains_key(&key)
         })
         .collect();
     assert!(new.is_empty(), "silent, not in KNOWN: {new:#?}");

@@ -177,6 +177,80 @@ fn a_copy_cut_short_keeps_the_whole_frames() {
     }
 }
 
+/// The end of a file is blank inside its last record: the frame keeps what is left of it, and is counted.
+#[test]
+fn a_frame_whose_record_ends_blank_is_said() {
+    let whole = folder(&frames(), 1);
+    for (name, zeros) in [("IMSFrame.bin", 2), ("IMSFrame.bin", 34)] {
+        let mut m = whole.clone();
+        let b = part(&mut m, name);
+        let n = b.len();
+        b[n - zeros..].fill(0);
+        let mut l = open(&m);
+        assert_eq!(l.index(0).unwrap().len(), 4, "{name} {zeros}");
+        let lost = l.losses(0).unwrap();
+        assert_eq!((lost.lost(), lost.cause), (1, "warn.agilent.damaged"));
+        assert!(!l.scan(0, 3).unwrap().mz.is_empty());
+    }
+}
+
+/// `MassCalOffset` of a frame is the place of its record in `MSMassCal.bin`. A record lost to a cut or to zeros, also one that keeps only its first
+/// part, stays out of the mean and is said. With none left no frame has a mass: never the ones of `DefaultMassCal.xml` in silence.
+#[test]
+fn a_calibration_that_lost_records_is_said() {
+    let whole = folder(&frames(), 1);
+    let len = 72 + 84 * CAL.len();
+    let note = |l: &mut dyn Reader| {
+        l.method(0)
+            .unwrap()
+            .contains("the calibration of 2 of 4 frames")
+    };
+    let mut l = open(&whole);
+    assert!(!note(&mut *l) && !l.losses(0).unwrap().partial());
+    let first = |i: usize| (CAL[0].0 * (X0 + i as f64 * DX - CAL[0].1)).powi(2);
+    // between the two records, after the slope of the second, inside its last value that is not zero
+    for at in [156, 168, 191] {
+        for blank in [false, true] {
+            let mut m = whole.clone();
+            let b = part(&mut m, "MSMassCal.bin");
+            b.truncate(at);
+            b.resize(if blank { len } else { at }, 0);
+            let mut l = open(&m);
+            assert!(note(&mut *l), "{at} {blank}");
+            let losses = l.losses(0).unwrap();
+            assert_eq!((losses.lost(), losses.cause), (0, "warn.agilent.massCal"));
+            assert!(losses.partial());
+            let s = l.scan(0, 0).unwrap();
+            let want = frames()[0].sum();
+            let got = counts(&s);
+            assert_eq!(got.len(), want.len());
+            assert!(got
+                .iter()
+                .zip(want.keys())
+                .all(|(g, i)| close(g.0, first(*i))));
+        }
+    }
+    for at in [0, 72, 80] {
+        let mut m = whole.clone();
+        let b = part(&mut m, "MSMassCal.bin");
+        b.truncate(at);
+        b.resize(len, 0);
+        let e = open(&m).scan(0, 0).unwrap_err();
+        assert_eq!(e.key, "err.file.agilentCalibration", "{at}");
+    }
+    // a run whose frames have no record of their own is whole without the file
+    let mut m = whole.clone();
+    m.retain(|(n, _)| !n.contains("MSMassCal"));
+    let b = part(&mut m, "IMSFrame.bin");
+    let row = (b.len() - 100) / frames().len();
+    for r in b[100..].chunks_exact_mut(row) {
+        r[row - 10..row - 2].fill(0);
+    }
+    let mut l = open(&m);
+    assert!(!l.scan(0, 0).unwrap().mz.is_empty());
+    assert!(!l.method(0).unwrap().contains("the calibration of"));
+}
+
 /// The PNNL PreProcessor drops the weak points and leaves `FrameTic` with their counts; the sum beside the bins is that of the ones left.
 #[test]
 fn a_reduced_run_opens_and_a_frame_without_a_bin_is_still_lost() {

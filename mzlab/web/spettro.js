@@ -362,7 +362,7 @@ function ms2MenuRows(items, lab) {
   const note = rows.find(it => it.id === "spec.annotate");
   if (note) note.aria = note.label = I18N.t("ctx.ms2.note");
   out.push("-");
-  group("menu.ms2Formulas", I18N.t("ctx.ms2.formulas"), "formula", rows.filter(it => ["spec.ms2Formulas", "spec.generate", "spec.fmClear", "spec.iso", "spec.deconv"].includes(it.id)));
+  group("menu.ms2Formulas", I18N.t("ctx.ms2.formulas"), "formula", rows.filter(it => ["spec.ms2Formulas", "spec.generate", "spec.glycan", "spec.fmClear", "spec.iso", "spec.deconv"].includes(it.id)));
   group("menu.ms2Losses", I18N.t("ctx.spec.losses"), "measure", rows.filter(it => it.id === "spec.ms2Losses" || it.id === "spec.measure"));
   // Active isotope controls stay directly accessible until the overlay is removed.
   ["spec.isoView", "spec.isoOff", "spec.cont"].forEach(take);
@@ -395,6 +395,11 @@ function ms2Subcommand(item, lab) {
     reg({ id, iconKey, group: "gen", order: -1, visible: (/** @type {CtxSpec} */ c) => c.p.level === 2 && !c.p.uv && !!window.MENUSUB,
       rows: (/** @type {CtxSpec} */ c) => ms2Annotations?.commands(c, id) || [] });
   }
+  // glycan compositions of the picked peak, or of the precursor of an MS² scan (glycan.js, loaded at the first use);
+  // a rare command: in the last group, so a long menu keeps the frequent ones («Average MS2 of ion») on its first level
+  reg({ id: "spec.glycan", iconKey: "formula", group: "learn", visible: (/** @type {CtxSpec} */ c) => !!c.a?.hrp && !c.p.uv && c.p.level < 3,
+    available: (/** @type {any} */ c) => c.has || c.p.level === 2, name: () => T("ctx.gly.open"), tip: () => T("ctx.gly.tip"),
+    run: (/** @type {any} */ c) => import("./glycan.js").then(m => m.open(c), () => info(T("err.glycan.load"))) });
   reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has, tip: /** @param {any} c */ c => c.has ? "" : T("ctx.spec.nopeak"),
     name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).then(() => nearMsg(T("int.copy.done")), () => nearMsg(T("mapnav.copyFail"))); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan

@@ -1,5 +1,5 @@
 # e2e_barra_fit: the toolbar fits across desktop, tablet and phone widths (nothing overflows, the labels step down as the room shrinks), fit() forces few layouts, and Ctrl+B still toggles the drawer
-# covers: mzlab/web/barra.js, mzlab/web/toolbar-groups.js
+# covers: mzlab/web/barra.js, mzlab/web/toolbar-groups.js, mzlab/web/app-header.css, mzlab/web/app-files-panel.css
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -79,12 +79,58 @@ try:
                     pg.wait_for_selector("#refdlg[open]")
                     pg.keyboard.press("Escape")
         step("fixed visual and keyboard order, icon-only settings, Search restores focus and opens a dropped tool", keyboard)
+        def resize_menu():
+            scan = pg.locator('#stbar [data-cmd-car="scan"]')
+            pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 4)
+            scan.press("Enter"); pg.keyboard.press("ArrowDown")
+            menu = pg.locator("#stmenu")
+            rows = menu.locator("button")
+            assert rows.evaluate_all("bs => bs.every(b => b.offsetHeight >= 39)")
+            try:
+                cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+                frames(pg, 3)
+                assert pg.evaluate("matchMedia('(pointer:coarse)').matches")
+                assert rows.evaluate_all("bs => bs.length > 0 && bs.every(b => b.offsetHeight >= 44)")
+            finally:
+                cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+            pg.set_viewport_size({"width": 1024, "height": 768}); frames(pg, 4)
+            assert menu.locator('[data-cmd="lst"]:focus').count() == 1
+            assert menu.evaluate("""m => {
+                const r = m.getBoundingClientRect(), a = document.querySelector('#stbar [data-cmd-car="scan"]').getBoundingClientRect();
+                return r.left >= 0 && r.right <= innerWidth && r.left < a.right && r.right > a.left;
+            }""")
+            pg.set_viewport_size({"width": 390, "height": 844}); frames(pg, 4)
+            pg.evaluate("Q('#stbar').style.maxWidth = '156px'; BARRA.fit()")
+            assert scan.is_hidden() and scan.get_attribute("aria-expanded") == "false"
+            assert not menu.count() and pg.locator('#stbar [data-cmd="more"]:focus').count() == 1
+            pg.keyboard.press("Enter")
+            assert menu.locator('[data-cmd="lst"]').is_visible()
+            pg.keyboard.press("Escape")
+            pg.evaluate("Q('#stbar').style.maxWidth = ''; BARRA.fit()")
+        step("Scan follows its trigger after resize and returns focus to More when folded", resize_menu)
         def ctrlb():
             pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 3)
             before = pg.evaluate("BARRA.isOpen()")
             pg.keyboard.press("Control+b"); frames(pg, 3)
             assert pg.evaluate("BARRA.isOpen()") != before, "Ctrl+B did not toggle the drawer"
         step("Ctrl+B toggles the drawer (merged keydown handler)", ctrlb)
+        def unfold_add():
+            pg.evaluate("BARRA.close(false)")
+            pg.set_viewport_size({"width": 500, "height": 900})
+            pg.wait_for_selector("#np-add-panel", state="visible")
+            pg.locator("#np-add-panel").press("Enter")
+            pg.wait_for_selector("#stmenu")
+            pg.keyboard.press("Home")
+            pg.keyboard.press("ArrowDown")
+            assert pg.is_visible('#stmenu [data-cmd="spec"]:focus')
+            count = pg.evaluate("E.panels.length")
+            pg.set_viewport_size({"width": 1440, "height": 900})
+            pg.wait_for_selector("#np-spec", state="visible")
+            assert not pg.is_visible("#stmenu")
+            assert pg.is_visible("#np-spec:focus")
+            assert pg.evaluate("E.panels.length") == count
+        step("Unfolding Add preserves the focused command without activating it", unfold_add)
+
         def add_strip():
             def check(w, panel):
                 pg.set_viewport_size({"width": w, "height": 900})

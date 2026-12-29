@@ -42,6 +42,19 @@ pub const BRUKER_FLEX: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of the FT-ICR runs kept in `.mcf` containers (docs/agenti/bruker-mcf.md).
+pub const BRUKER_MCF: &[(&str, &str)] = &[
+    ("lines of a spectrum that has a profile", OUT_OF_MODEL),
+    (
+        "parameters of each spectrum beyond spot, precursor and polarity",
+        OUT_OF_MODEL,
+    ),
+    (
+        "results of the maker's programs next to the data (the containers after the raw ones, peaks.sqlite)",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.UIMF` files (docs/agenti/uimf.md).
 pub const UIMF: &[(&str, &str)] = &[
     ("spectrum and drift time of each single scan", OUT_OF_MODEL),
@@ -152,6 +165,13 @@ pub const AXIMA_RUN: &[(&str, &str)] = &[
     ("points of the calibration", OUT_OF_MODEL),
 ];
 
+/// `MsData.FFC` and `MsData.FFT` of the first AccuTOF (docs/agenti/fastflight.md).
+pub const FASTFLIGHT: &[(&str, &str)] = &[
+    ("tables of the run (AcquisitionData)", NOT_DECODED),
+    ("analog traces (Analog1, Analog2)", NOT_DECODED),
+    ("settings of the digitizer", NOT_DECODED),
+];
+
 /// `.raw` files of TotalChrom (docs/agenti/small-formats.md).
 pub const TOTALCHROM: &[(&str, &str)] = &[
     ("settings of the chromatograph in the method", NOT_DECODED),
@@ -194,6 +214,19 @@ pub const VARIAN_XMS: &[(&str, &str)] = &[
     ),
     (
         "tables of the tuning and method of the chromatograph",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.uep` packages (docs/agenti/waters-uep.md).
+pub const UEP: &[(&str, &str)] = &[
+    ("flags of each point", NOT_DECODED),
+    (
+        "methods of the instruments, mass calibration and tuning",
+        OUT_OF_MODEL,
+    ),
+    (
+        "peaks, components and results of the maker's program",
         OUT_OF_MODEL,
     ),
 ];
@@ -377,6 +410,19 @@ pub const QUADSTAR: &[(&str, &str)] = &[
     ),
     (
         "values over the full scale of the detector: the file has no number for them",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.datx` files of the Advion expression CMS.
+pub const ADVION: &[(&str, &str)] = &[
+    (
+        "points of zero between the first and the last of a run of them",
+        OUT_OF_MODEL,
+    ),
+    ("log of the run", OUT_OF_MODEL),
+    (
+        "traces the maker's program computes (.scalar)",
         OUT_OF_MODEL,
     ),
 ];

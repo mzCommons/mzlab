@@ -56,7 +56,7 @@ try:
         step("tree with levels, aria and a short title", tree)
         def two():
             before = pg.evaluate("E.panels.find(p => p.type==='chrom').channels")
-            pg.click(".can-pop [role=treeitem][data-group^='ms|1']"); ready(pg); frames(pg, 6)
+            pg.click(".can-pop [role=treeitem][data-group^='ms|2'] >> nth=0"); ready(pg); frames(pg, 6)      # beside MS¹, the trace of a panel with no choice
             c = pg.evaluate("E.panels.find(p => p.type==='chrom').channels"); assert c and len(c) == 2, (before, c)
             ns = pg.evaluate("E.panels.find(p => p.type==='chrom')._a.sr.length"); assert ns >= 4, ns
         step("two channels over several files = more traces", two)
@@ -66,11 +66,10 @@ try:
             assert any("MS" in n and "B_FullMass-t0" in n for n in names), names
         step("one trace per file and channel (named for the data table)", table)
         def keys():
-            pg.focus(".can-pop [role=treeitem][aria-selected=true]")
+            pg.focus(".can-pop [role=treeitem][aria-selected=true] >> nth=-1")
             pg.keyboard.press("ArrowDown"); pg.keyboard.press(" "); ready(pg)
             c = pg.evaluate("E.panels.find(p => p.type==='chrom').channels"); assert c and len(c) >= 2, c
-            tip = "!document.querySelector('#qtip').hidden"
-            if pg.evaluate(tip): pg.keyboard.press("Escape"); assert not pg.evaluate(tip)      # a row in focus for 0.85 s shows its tooltip, and that takes the first Esc
+            pg.evaluate("document.dispatchEvent(new Event('qtip:hide'))")      # a row in focus for 0.85 s shows its tooltip, and that takes the first Esc: put away the visible one and the one still waiting
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('.can-pop').hidden")
         step("keyboard: arrows, space, Escape", keys)
         def size():

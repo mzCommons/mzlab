@@ -10,7 +10,23 @@ function groupSeen(/** @type {string} */ h){let a=[];try{a=JSON.parse(ssGet(NOMI
 function groupMark(/** @type {string} */ h){SEEN_GROUPS.add(h);try{const a=JSON.parse(ssGet(NOMI.KEY("unopen"))||"[]");a.push(h);ssSet(NOMI.KEY("unopen"),JSON.stringify(a.slice(-50)))}catch(e){}}
 function namesCut(/** @type {string[]} */ a,/** @type {number} */ max){return a.slice(0,max).map(esc).join(", ")+(a.length>max?"…":"")}
 // ONE notice for the whole loading: files that cannot be opened in the browser (count + collapsible list), unknown formats and read errors, one line per kind
-function closeUnopen(){const u=$("#unopen");u.hidden=true;u.textContent=""}
+const closeUnopen = (() => {
+  /** @type {HTMLElement | null} */ let previous = null;
+  const notice = typeof document === "undefined" ? null : document.getElementById("unopen");
+  notice?.addEventListener("focusin", e => {
+    const from = e.relatedTarget;
+    if (from instanceof Node && notice.contains(from)) return;
+    previous = from instanceof HTMLElement ? from : null;
+  });
+  return () => {
+    const u = $("#unopen");
+    const target = u.contains(document.activeElement) ? previous : null;
+    previous = null;
+    u.hidden = true;
+    u.textContent = "";
+    if (target?.isConnected) target.focus();
+  };
+})();
 /** An mzML of the list with spectra missing (cut, or opened while it was still being copied: the copy may hold its final size from the start) is read again when it is given again: it may be whole now. */
 const readInPart=(/** @type {string} */ name)=>/\.mzml(\.gz)?$/i.test(name)&&(/** @type {any} */ (window).MZLAB_LR?.missing?.get(name)||0)>0;
 /** The rows of the list that given mzML files are: file -> name of its row, null when it is none of them; a file with nothing to compare is not in the map. A row is the file when it has

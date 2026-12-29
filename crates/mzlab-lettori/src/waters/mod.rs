@@ -18,6 +18,7 @@ mod inf;
 mod load;
 mod lzrw3;
 mod mend;
+mod mobcal;
 mod mrm;
 mod scans;
 mod sides;

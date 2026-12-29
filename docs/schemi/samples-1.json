@@ -234,7 +234,8 @@
      },
      "injection_order": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 0,
+      "description": "The place of the injection in the run, from 1; 0 = not known. When every file has 0, the reader takes the order from `acquired`."
      },
      "istd": {
       "type": "boolean"

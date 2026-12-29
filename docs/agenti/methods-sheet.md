@@ -18,6 +18,17 @@ at its byte cap, and a run already writes the record the workbook is made from. 
   values the user changed, the ones the plan set or the ones measured on the files. The engine starts when Export opens (`whenOpen` of `flow-button-steps.js`).
   Without the `run-report/2` of the run the button is off and says why. A table of another program has no run here, so no block.
 
+## A methods text with only the numbers of the run
+Engine `crates/mzlab-feat/src/methods/check.rs`. `facts(run, samples)` is Markdown: every parameter, the versions, the library files and the
+rows at each level. `check(run, samples, written)` gives `methods-check/1`: `ok`, how many `numbers` it read and `unknown`, each number that is not in the
+facts with its line. A word with a digit (a version, a hash, a file name) must be written as in the facts. `0.05` and `0.050` are one number.
+The check says that a number is in the record, not that it stands beside the right parameter: the reader checks that.
+- CLI: `flow report RUNDIR --facts` and `flow report RUNDIR --check TEXT.md [--samples S.json]`. A text with an unknown number gives exit 3 and the document
+  under `report` of the `error/1`.
+- Site: `flow_methods_facts`, `flow_methods_check` of `flowtab`. App: `flow/methods?op=facts|check` (the text is `text.md` in the pack).
+- Assistant: tool `methods_text` (`flow/lazy/flow-llm-quality.js`). Without a text it returns the facts. A text that fails the check is not shown. One that passes
+  is a card with "Save .md". Beside it, `series_qc` gives `series-qc/1` and the `ui_show` arguments that open the plots of the rows it names.
+
 ## Inputs
 - `run`: the `run-report/2` record of the run. Another schema is `err.run_report.prov`.
 - `samples` (optional): the `samples/1` of its files. Without it the role, time and condition columns stay empty.

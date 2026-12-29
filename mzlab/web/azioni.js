@@ -9,7 +9,7 @@
  * @typedef {{ id: string, group: string, views: string[], iconKey?: string, menu?: boolean, barra?: boolean,
  *   visible?: (c: Context) => boolean, available?: (c: Context) => boolean, checked?: (c: Context) => boolean,
  *   name?: (c: Context) => string, aria?: (c: Context) => string, menuLabel?: (c: Context) => string, tip?: (c: Context) => string, svg?: (c: Context) => string,
- *   needs?: string | ((c: Context) => string), shortcut?: Shortcut, run?: (c: Context) => any, order?: number, doubleClick?: (c: Context) => boolean, doubleClickOrder?: number, rows?: (c: Context) => Row[], [k: string]: any }} Action
+ *   needs?: string | ((c: Context) => string), asks?: "delete" | "send", shortcut?: Shortcut, run?: (c: Context) => any, order?: number, doubleClick?: (c: Context) => boolean, doubleClickOrder?: number, rows?: (c: Context) => Row[], [k: string]: any }} Action
  * @typedef {{ key?: string, code?: string, mod?: boolean, alt?: boolean, shift?: boolean, where: "chart" | "view", label?: string }} Shortcut
  *   key = `e.key` (lower case); code = `e.code` (Alt+1-3); mod = Ctrl, ⌘ on the Mac; where = "chart": focus on a chart, "view": anywhere; label = i18n key
  * @typedef {{ name: string, aria?: string, tip?: string, check?: boolean | null, dim?: boolean, info?: boolean, icon?: string, run: () => any }} Row
@@ -233,7 +233,7 @@ const KEYS = (() => {
   const withKey = view => actions.filter(a => a.shortcut && (a.views.includes(view) || a.views.includes("*")));
   // the text field or dialog that keeps its own keys
   /** @param {EventTarget | null} t */
-  const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
+  const inTextField = t => !!document.querySelector("dialog[open]:not([data-page])") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   /** The panel whose chart has the focus. @param {EventTarget | null} t */
   const panelOf = t => (typeof E === "undefined" || !(t instanceof Element)) ? null : E.panels.find((/** @type {any} */ q) => q.el && (q.cv === t || q.el === t)) || null;
   /** The context of a key on a chart, Shift+F10 too: the cursor point, or on a spectrum the peak chosen with the arrows, then the one of the XIC button, then the highest visible one. @param {any} p @param {KeyboardEvent} e */
@@ -256,7 +256,7 @@ const KEYS = (() => {
     if (e.defaultPrevented || e.isComposing || e.repeat || typeof E === "undefined") return;
     if (e.key === "Shift" || e.key === "Control" || e.key === "Alt" || e.key === "Meta") return;
     const combo = e.ctrlKey || e.metaKey || e.altKey;
-    if (document.querySelector("dialog[open]")) return;
+    if (document.querySelector("dialog[open]:not([data-page])")) return;      // data-page: a part of the Flow page, which stays open behind the other views
     if (!combo && inTextField(e.target)) return;
     // the letters of a chart: only with the focus on it
     const p = combo ? null : panelOf(e.target);

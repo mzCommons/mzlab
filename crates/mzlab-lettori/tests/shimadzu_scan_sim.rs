@@ -5,7 +5,7 @@ mod common;
 
 use common::shimadzu::*;
 use mzlab_core::mzml::ChromKind;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED};
 
 fn open(b: Vec<u8>) -> Box<dyn Reader> {
     let fs = FileSet {
@@ -53,6 +53,30 @@ fn zeros_over_a_full_scan_are_told_as_damage() {
     assert_eq!(l.scan(0, 1).unwrap_err().key, "err.file.scanImplausible");
     let lost = l.losses(0).unwrap();
     assert_eq!((lost.read, lost.declared), (5, 6));
+}
+
+/// The instrument writes the sum of the points of a record as its TIC. The last TIC as zeros, or the last counts, are the end of a copy that did not arrive:
+/// the run keeps its records and says that one is damaged. A whole run says nothing.
+#[test]
+fn an_end_of_zeros_does_not_agree_with_the_tic_and_is_told() {
+    for b in [qgd(6), qgd_scan_sim(3), qgd_mrm(4), lcd2020(3), lcd_tlm(4)] {
+        let mut whole = open(b.clone());
+        assert_eq!(whole.losses(0).unwrap().cause, "");
+        let n = whole.index(0).unwrap().len();
+        let tic = whole.chromatogram(0, "TIC").unwrap().intensity;
+        let stream: Vec<u8> = (tic.iter())
+            .flat_map(|v| (*v as u64).to_le_bytes())
+            .collect();
+        let at = b.windows(stream.len()).position(|w| w == stream).unwrap();
+        for lost in [1, 2] {
+            let mut b = b.clone();
+            b[at + stream.len() - 8 * lost..at + stream.len()].fill(0);
+            let mut l = open(b);
+            assert_eq!(l.index(0).unwrap().len(), n, "every scan stays");
+            let told = l.losses(0).unwrap();
+            assert_eq!((told.lost(), told.cause), (lost, SPECTRUM_DAMAGED));
+        }
+    }
 }
 
 /// The width code 1 is 4 bytes, and the top bit of the intensity is not counts.

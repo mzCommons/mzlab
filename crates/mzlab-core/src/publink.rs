@@ -7,8 +7,12 @@ use crate::json::{self, Out, Value};
 use crate::zipread;
 
 mod check;
+mod far;
+mod inside;
 mod link;
 pub use check::Check;
+pub use far::{Cut, Far};
+pub use inside::Look;
 pub use link::{read, Archive, Link};
 
 /// The only hosts a list or a file may come from, redirects included.
@@ -53,6 +57,8 @@ pub struct Remote {
     pub url: String,
     pub bytes: Option<u64>,
     pub md5: Option<String>,
+    /// Its place in the list of the `.zip` it lies in (`Record::far`), when the record is the inside of one.
+    pub entry: Option<usize>,
 }
 
 /// What opens as one item: a file, a `.d` or `.raw` folder, a `.wiff` with its `.wiff.scan`.
@@ -80,6 +86,8 @@ pub struct Record {
     files: Vec<Remote>,
     page: usize,
     done: bool,
+    /// The `.zip` of the record whose files these are: its path and what its directory says.
+    inside: Option<(String, Far)>,
 }
 
 /// `s` percent-encoded; `/` stays when `slash`.
@@ -129,6 +137,7 @@ impl Record {
             files: Vec::new(),
             page: 0,
             done: false,
+            inside: None,
         };
         // the address of one PRIDE file needs no list
         if let Some((url, name)) = r.link.direct() {
@@ -137,6 +146,7 @@ impl Record {
                 url,
                 bytes: None,
                 md5: None,
+                entry: None,
             });
             r.done = true;
         }
@@ -236,6 +246,7 @@ impl Record {
                 url,
                 bytes,
                 md5,
+                entry: None,
             });
         }
     }
@@ -377,7 +388,7 @@ impl Record {
         let mut v: Vec<Run> = at
             .into_iter()
             .map(|(name, files)| Run {
-                known: files.iter().any(|f| opens(&f.path)),
+                known: files.iter().any(inside::known),
                 name,
                 files,
             })
@@ -429,6 +440,11 @@ impl Record {
             .raw(",\"wanted\":");
         match &self.link.file {
             Some(f) => o.str(f),
+            None => o.raw("null"),
+        };
+        o.raw(",\"inside\":");
+        match &self.inside {
+            Some((zip, _)) => o.str(zip),
             None => o.raw("null"),
         };
         o.raw(",\"scan\":").opt(self.link.scan.map(f64::from));

@@ -200,8 +200,14 @@ pub(crate) fn with_heads(l: Losses, headers: usize, cause: &str) -> Losses {
     if cause == mzlab_core::readers::WIFF_NO_MASSES {
         return l.with_unnamed(headers);
     }
-    l.with_headers(headers)
-        .with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
+    let l = match cause {
+        mzlab_core::readers::AGILENT_MASS_CAL if headers > 0 => {
+            l.with_other_mz(mzlab_core::readers::AGILENT_MASS_CAL)
+        }
+        mzlab_core::readers::SETTINGS_CUT => l.with_settings_cut(headers > 0),
+        _ => l.with_headers(headers),
+    };
+    l.with_rebuilt_header(cause == mzlab_core::readers::HEADER_REBUILT)
         .with_lost_recalibration(cause == mzlab_core::readers::BRUKER_RECALIBRATION)
 }
 

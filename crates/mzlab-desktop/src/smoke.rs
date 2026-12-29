@@ -54,6 +54,7 @@ const PROBE: &str = r#"(final => {
       readyState: document.readyState, files: ready ? document.querySelectorAll('#flst input[type=checkbox]').length : null, pending: ready ? E.pending.length : null, errors: window.__smokeErrs } };
   /*FLOW-STATE*/
   const send = () => window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
+  if (opened && /Macintosh/.test(navigator.userAgent)) {/*MAC-LIGHTS*/}
   if (!opened || !/Windows/.test(navigator.userAgent)) { send(); return; }
   // Windows: the title bar drawn by the page against the window below it (caption_win.rs); each entry is what the driver compares
   (async () => {
@@ -79,6 +80,13 @@ const PROBE: &str = r#"(final => {
     send();
   })();
 })"#;
+
+/// macOS: the window buttons against the header (`lights_mac.rs`), in the start that also follows the links.
+const MAC_LIGHTS: &str = if cfg!(target_os = "macos") {
+    include_str!("smoke_lights.js")
+} else {
+    ""
+};
 
 static DONE: AtomicBool = AtomicBool::new(false);
 /// Start of the process (`clock`), the page's ready mark and the engine's busy time at that mark, for `times`.
@@ -246,6 +254,7 @@ fn probe() -> String {
     PROBE
         .replace("FILES", &files_wanted().to_string())
         .replace("LINKS", &links.to_string())
+        .replace("/*MAC-LIGHTS*/", if links { MAC_LIGHTS } else { "" })
         .replace(
             "/*FLOW-RUN*/",
             if flow { super::smoke_flow::RUN } else { "" },
@@ -289,7 +298,7 @@ pub async fn smoke_report(app: AppHandle, ok: bool, mut state: serde_json::Value
         if mzlab_desktop::msstore::store_install() {
             state["updates"] = serde_json::json!([
                 super::update_check(app.clone()).await,
-                super::selfupdate_app::selfupdate_check(app.clone(), false, None).await
+                super::selfupdate_app::selfupdate_check(app.clone(), false).await
             ]);
         }
         finish(&app, ok, state);

@@ -1,9 +1,9 @@
 // @ts-check
 // @ts-strict
-// Minimal .xlsx writer (no library): an Excel file is a zip of a few XML files. Here the zip is "stored" (no compression)
-// with a CRC32 per file, which every reader accepts. Numbers are real numeric cells, text is written inline.
+// Minimal .xlsx writer (no library): an Excel file is a zip of a few XML files. Each part is compressed by the browser
+// (deflate, about a sixth of the size), with a CRC32 per file. Numbers are real numeric cells, text is written inline.
 //
-//   xlsxBuild([{ name: "Data", head: ["RT (min)", "Intensity (cps)"], rows: [[1.2, 3400], ...], widths: [14, 18] }, ...]) -> Uint8Array
+//   xlsxBuild([{ name: "Data", head: ["RT (min)", "Intensity (cps)"], rows: [[1.2, 3400], ...], widths: [14, 18] }, ...]) -> Promise<Uint8Array>
 //   dlx("nome.xlsx", sheets)       downloads it (works in the local program and in the browser version: Blob)
 //   dlc("nome.xlsx", sheets)       the first sheet as .csv (same name, same data)
 //
@@ -13,21 +13,30 @@ const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 const _crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function xlsxCrc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = _crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 
-// zip without compression: files = [[name, Uint8Array], ...]
-function zipStore(files) {
+/** `data` as raw deflate, or null to store it: a browser without the stream, or bytes that do not shrink. @param {Uint8Array} data @returns {Promise<Uint8Array | null>} */
+async function _deflate(data) {
+  if (typeof CompressionStream !== "function") return null;
+  let stream;
+  try { stream = new CompressionStream("deflate-raw"); } catch (_) { return null; }       // the constructor refuses a format it lacks
+  const out = new Uint8Array(await new Response(new Blob([/** @type {any} */ (data)]).stream().pipeThrough(stream)).arrayBuffer());
+  return out.length < data.length ? out : null;
+}
+
+/** a zip of `files` = [[name, bytes], ...], one compressed at a time @param {[string, Uint8Array][]} files @returns {Promise<Uint8Array>} */
+async function zipPack(files) {
   const enc = new TextEncoder(), now = new Date();
   const dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
   const parts = [], central = []; let off = 0;
-  for (const [name, data] of files) {
-    const nm = enc.encode(name), crc = xlsxCrc32(data);
+  for (const [name, raw] of files) {
+    const nm = enc.encode(name), crc = xlsxCrc32(raw), small = await _deflate(raw), data = small || raw, method = small ? 8 : 0;
     const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
-    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, raw.length, true);
     lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
     parts.push(new Uint8Array(lh.buffer), nm, data);
     const ch = new DataView(new ArrayBuffer(46));
-    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
-    ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true);
+    ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, raw.length, true);
     ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
     central.push(new Uint8Array(ch.buffer), nm);
     off += 30 + nm.length + data.length;
@@ -65,7 +74,7 @@ function _sheetXml(sh) {
   return x + `</sheetData></worksheet>`;
 }
 
-function xlsxBuild(sheets) {
+async function xlsxBuild(sheets) {
   const enc = new TextEncoder(), used = new Set();
   const names = sheets.map((s, i) => {                       // Excel: at most 31 characters, none of []:*?/\ , unique
     let n = String(s.name || "Foglio" + (i + 1)).replace(/[\[\]:*?\/\\]/g, "-").slice(0, 31) || "Foglio" + (i + 1), k = 2, b = n;
@@ -83,12 +92,12 @@ function xlsxBuild(sheets) {
     ["xl/styles.xml", H + `<styleSheet xmlns="${SM}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
     ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, _sheetXml(s)]),
   ].map(([n, t]) => [n, enc.encode(t)]);
-  return zipStore(files);
+  return zipPack(/** @type {[string, Uint8Array][]} */ (files));
 }
 // download as .xlsx (name without extension is completed); a last sheet «Provenance» (PROV, schema provenance/1) by default; prov = the fields the export knows, or false for none (mzFinder)
 async function dlx(name, sheets, prov = undefined) {
   if (prov !== false) sheets = await PROV.sheets(sheets, prov || {});
-  dl(/\.xlsx$/i.test(name) ? name : name + ".xlsx", xlsxBuild(sheets), XLSX_MIME);
+  dl(/\.xlsx$/i.test(name) ? name : name + ".xlsx", await xlsxBuild(sheets), XLSX_MIME);
 }
 // CSV of the FIRST sheet (the data: the extra sheets, metadata and provenance, are not repeated): UTF-8 with BOM. `o` = {sep, dec}: "," and "." by default;
 // dlc() writes "," and "." (English convention). Numbers keep their full precision. A text cell that a spreadsheet would run as a formula (starts with = + - @ tab CR) gets a leading ' like csv_safe in the engine (#4920).
@@ -109,4 +118,4 @@ async function dlc(name, sheets, prov = undefined) {
   }
   dl(name.replace(/\.xlsx$/i, "") + ".csv", "\ufeff" + text, "text/csv;charset=utf-8", false);
 }
-if (typeof module !== "undefined") module.exports = { xlsxBuild, zipStore, xlsxCrc32, csvBuild };
+if (typeof module !== "undefined") module.exports = { xlsxBuild, zipPack, xlsxCrc32, csvBuild };

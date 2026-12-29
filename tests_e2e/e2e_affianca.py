@@ -51,6 +51,18 @@ try:
             assert [len(x) for x in rows()] == [1, 1, 1], rows()
             assert pg.evaluate("document.querySelector('.arrange-prev') === null")
         step("Esc cancels the drag", esc)
+        def menu_keys():
+            grip = pg.evaluate_handle("stackOrder().at(-1).el.querySelector('.arrange-grip')").as_element()
+            grip.press("Enter")
+            items = pg.locator(".arrange-menu [role=menuitem]")
+            items.first.wait_for()
+            for key, target in [("End", items.last), ("Home", items.first), ("ArrowUp", items.last)]:
+                pg.keyboard.press(key)
+                assert target.evaluate("b => b === document.activeElement"), key
+            pg.keyboard.press("Escape")
+            assert grip.evaluate("g => g === document.activeElement && g.getAttribute('aria-expanded') === 'false'")
+            assert [len(x) for x in rows()] == [1, 1, 1], rows()
+        step("Arrange menu: Enter opens, End and Home reach both ends, arrows wrap and Escape restores focus", menu_keys)
         def menu():
             grip_click(2); wait_for_js(pg, "!!document.querySelector('.arrange-menu')")
             assert pg.evaluate("!!document.querySelector('.arrange-menu [role=menuitem]')")

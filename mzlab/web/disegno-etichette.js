@@ -3,6 +3,7 @@
 // isotopes ([13C], D), every element, charge, radical marks (unpaired electrons, odd electron count). The page sends the atoms as Ketcher holds them and which structures each arrow joins; the answers are kept by
 // request, so the labels are drawn at once from a known answer and redrawn when a new one arrives (nothing is shown until then).
 import { loadWasm } from "./disegno-frammenti.js";
+import { openEnds, repeatUnit } from "./disegno-open-ends.js";
 
 /** a Ketcher label that is an element symbol (not R#, A, Q, M, X, L, *, an atom list) */
 export const isElement = (/** @type {string} */ l) => /^[A-Z][a-z]?$/.test(l) && !/^[AQMXLR]$/.test(l);
@@ -12,6 +13,15 @@ export const dots = (/** @type {{ unpaired?: number, odd?: boolean }} */ l) => l
 
 /** the atom as the engine reads it */
 export const atomOf = (/** @type {any} */ a) => ({ el: a.label, iso: a.isotope || 0, h: a.implicitH || 0, q: a.charge || 0, r: a.radical || 0 });
+
+/** some atoms of Ketcher's struct as the engine reads them: an open end (or an attachment point) is "*", so a piece of a chain gets no formula of a closed molecule */
+export const atomsOf = (/** @type {any} */ st, /** @type {number[]} */ ids) => { const ends = openEnds(st); return ids.map(i => { const a = st.atoms.get(i); return ends.has(i) || a.attachmentPoints ? { ...atomOf(a), el: "*" } : atomOf(a); }); };
+
+/** a whole piece for its label: the repeat unit of a chain with two open ends (`repeat`), or all the atoms */
+export const pieceOf = (/** @type {any} */ st, /** @type {number[]} */ ids) => { const unit = repeatUnit(st, ids); return { repeat: !!unit, atoms: atomsOf(st, unit || ids) }; };
+
+/** the label of a piece; a repeat unit is written (C2H4)n, and gets none when it is charged */
+export const unitLabel = (/** @type {any} */ label, /** @type {boolean} */ repeat) => !repeat || label.error ? label : label.charge ? { ...label, error: "charge" } : { ...label, repeat, text: `(${label.text})n` };
 
 /** @type {Map<string, any>} request text -> answer (null while it is asked) */
 const cache = new Map();

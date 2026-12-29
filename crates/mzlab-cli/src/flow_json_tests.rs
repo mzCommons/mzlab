@@ -365,7 +365,7 @@ fn progress_child() {
     };
     let dir = std::path::PathBuf::from(dir);
     let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out"));
-    let o = flow_run(&[
+    let mut args = vec![
         p(&plan),
         "--in",
         p(&data),
@@ -373,50 +373,73 @@ fn progress_child() {
         p(&out),
         "--progress",
         "jsonl",
-    ]);
+    ];
+    if std::env::var("MZLAB_JSONL_MODE").as_deref() == Ok("partial") {
+        args.extend(["--set", "ali.drop_artefacts=false"]);
+    }
+    let o = flow_run(&args);
     assert_eq!(o.code, 0, "{}", o.stderr);
 }
 
 #[test]
 fn progress_jsonl_is_one_json_line_per_job() {
-    let (dir, _) = fixture("jsonl");
-    let child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "flow_json_tests::progress_child",
-            "--nocapture",
-            "--test-threads",
-            "1",
-        ])
-        .env("MZLAB_JSONL_CHILD", &dir)
-        .output()
-        .unwrap();
-    let err = String::from_utf8(child.stderr).unwrap();
-    assert!(child.status.success(), "{err}");
-    let jobs: Vec<Value> = err
-        .lines()
-        .filter(|l| l.starts_with('{'))
-        .map(|l| json(l.as_bytes()))
-        .collect();
-    assert_eq!(
-        jobs.len(),
-        8,
-        "3 indexes, 3 detections, align, gapfill: {err}"
-    );
-    for j in &jobs {
-        assert_eq!(j.get("of").and_then(Value::f64), Some(4.0));
-        assert_eq!(str_of(j, "status"), "ok");
-        assert!(j.get("ms").and_then(Value::f64).is_some());
+    let (dir, files) = fixture("jsonl");
+    for mode in ["cold", "warm", "partial"] {
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "flow_json_tests::progress_child",
+                "--nocapture",
+                "--test-threads",
+                "1",
+            ])
+            .env("MZLAB_JSONL_CHILD", &dir)
+            .env("MZLAB_JSONL_MODE", mode)
+            .output()
+            .unwrap();
+        let err = String::from_utf8(child.stderr).unwrap();
+        assert!(child.status.success(), "{err}");
+        let jobs: Vec<Value> = err
+            .lines()
+            .filter(|l| l.starts_with('{'))
+            .map(|l| json(l.as_bytes()))
+            .collect();
+        assert_eq!(
+            jobs.len(),
+            8,
+            "3 indexes, 3 detections, align, gapfill: {err}"
+        );
+        for j in &jobs {
+            assert_eq!(j.get("of").and_then(Value::f64), Some(4.0));
+            let instance = str_of(j, "instance");
+            let reused = mode == "warm" || (mode == "partial" && matches!(instance, "idx" | "det"));
+            assert_eq!(str_of(j, "status"), if reused { "cached" } else { "ok" });
+            let step = match instance {
+                "idx" => "index.mzidx",
+                "det" => "features.detect",
+                "ali" => "features.align",
+                "gap" => "features.gapfill",
+                _ => panic!("unknown instance {instance}"),
+            };
+            assert_eq!(str_of(j, "step"), step);
+            if matches!(instance, "idx" | "det") {
+                let item = j.get("item").and_then(Value::f64).unwrap() as usize;
+                assert_eq!(str_of(j, "item_name"), files[item - 1].0);
+            } else {
+                assert!(j.get("item_name").is_some_and(Value::is_null));
+            }
+            assert!(j.get("ms").and_then(Value::f64).is_some());
+        }
+        assert!(
+            jobs.iter()
+                .any(|j| j.get("item").and_then(Value::f64) == Some(3.0)),
+            "per-file steps number their items"
+        );
+        assert!(jobs.last().is_some_and(
+            |j| str_of(j, "instance") == "gap" && j.get("item").is_some_and(Value::is_null)
+        ));
+        assert!(!err.contains("[1/4]"), "{err}");
     }
-    assert!(
-        jobs.iter()
-            .any(|j| j.get("item").and_then(Value::f64) == Some(3.0)),
-        "per-file steps number their items"
-    );
-    assert!(jobs.last().is_some_and(
-        |j| str_of(j, "instance") == "gap" && j.get("item").is_some_and(Value::is_null)
-    ));
-    assert!(!err.contains("[1/4]"), "{err}");
     let (plan, data, out) = (dir.join("plan.json"), dir.join("data"), dir.join("out2"));
     assert_eq!(
         flow_run(&[

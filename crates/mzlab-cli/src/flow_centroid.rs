@@ -17,7 +17,7 @@ use mzlab_core::readers::{Format, Losses};
 use mzlab_core::readers_centroids::Centroidato;
 use mzlab_core::readers_mzml::Peaks;
 use mzlab_core::spectrum_type::{Basis, SpectrumType, TypeChoice};
-use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
+use mzlab_core::step::{lock_mass, DataType, Param, Port, RunsIn, Step};
 
 use crate::flow::{io, FileRunner, Lineage, Made};
 use crate::flow_pace::{Stop, Stopping};
@@ -41,6 +41,7 @@ pub fn centroid_step() -> Step {
                 .unit("sigma")
                 .default_num(3.0)
                 .doc("A peak is kept when it stands this many sigma over the background (Poisson Z for counts); left out, the value of the mode of the file"),
+            lock_mass(),
         ],
         runs_in: RunsIn {
             wasm: Some("wasip1 (mzlab-cli)"),
@@ -120,8 +121,10 @@ pub(crate) fn job_with(
                 .map_err(|e| crate::emit::output_error(&target, e))?;
             Ok(used)
         });
+    // a file of centroids that is the input itself, not one made here from it
+    let same = read.lost.is_none() && r.hands_on(job);
     let written = written.and_then(|used| {
-        if used.is_none() {
+        if used.is_none() && !same {
             std::fs::copy(&src, &out).map_err(io)?;
         }
         Ok(used)
@@ -136,6 +139,11 @@ pub(crate) fn job_with(
             return Err(e);
         }
     };
+    if used.is_none() && same {
+        let _ = std::fs::remove_file(&out);
+        let a = pass_on(r, job, &src, &target)?;
+        return recorded(r, job, a, name, used, None);
+    }
     crate::flow_out::lock::finish_part(&out, &target, Ok(()))?;
     let mut made = made(r, job, target, name, used, read.lost)?;
     if let (Some((from, to)), Some(Value::Obj(file))) = (read.joined, &mut made.file) {
@@ -144,6 +152,15 @@ pub(crate) fn job_with(
         file.push(("moving_windows".into(), Value::Obj(counts)));
     }
     Ok(made)
+}
+
+/// The input `src` as the output of `job`, with nothing at `target`: what an earlier run left under that name is not the output of this one.
+fn pass_on(r: &FileRunner, job: &Job, src: &Path, target: &Path) -> Result<Artifact> {
+    if target.canonicalize().ok() != src.canonicalize().ok() {
+        let _ = std::fs::remove_file(target);
+    }
+    let file = target.file_name().unwrap_or_default().to_string_lossy();
+    r.keep_input(job, &file, DataType::Mzml)
 }
 
 /// The record of the centroid mzML `out` of the file `name`.
@@ -156,6 +173,18 @@ fn made(
     lost: Option<Losses>,
 ) -> Result<Made> {
     let a = r.keep(out, DataType::Mzml)?;
+    recorded(r, job, a, name, used, lost)
+}
+
+/// `made` of the file `a`, already kept.
+fn recorded(
+    r: &FileRunner,
+    job: &Job,
+    a: Artifact,
+    name: String,
+    used: Option<Estimate>,
+    lost: Option<Losses>,
+) -> Result<Made> {
     let input = &job.inputs[0].1[0];
     r.trace(
         &a,

@@ -4,11 +4,11 @@
 #![forbid(unsafe_code)]
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
-use mzlab_ops::run::table::{curve_route, kinetics, quant};
+use mzlab_ops::run::table::{curve_route, kinetics, kinetics_fits, quant};
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "flowcal/3";
+const BRIDGE: &str = "flowcal/4";
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -75,16 +75,49 @@ pub fn quan_curve(body: &str) -> std::result::Result<String, JsValue> {
     curve_route::route(body).map_err(js_err)
 }
 
-/// `kinetics_text` for the browser: `uv` is empty when the step has no UV input; the answer is `{"kinetics": <kinetics-series/1 text>, "warnings": [<warn.* keys>]}`.
+/// The points `quant.kinetics` fits, for `flow_kinetics_fit`: before each series the count of its numbers, so the caller can cut the list in shares.
+/// `uv` is empty when the step has no UV input.
+#[wasm_bindgen]
+pub fn flow_kinetics_needed(
+    params_json: &str,
+    areas: &[u8],
+    samples: &[u8],
+    uv: &[u8],
+) -> std::result::Result<Vec<f64>, JsValue> {
+    let params = params_of(params_json)?;
+    let job = kinetics::prepare(&params, areas, samples, uv).map_err(js_err)?;
+    Ok(kinetics_fits::pack(&job.needed()))
+}
+
+/// The fits of a share of `flow_kinetics_needed`, for `flow_kinetics`. `progress(done, total)` (optional): at most once per 1 % of the share.
+#[wasm_bindgen]
+pub fn flow_kinetics_fit(
+    params_json: &str,
+    share: &[f64],
+    progress: Option<js_sys::Function>,
+) -> std::result::Result<String, JsValue> {
+    let params = params_of(params_json)?;
+    let mut tell = |d: usize, t: usize| {
+        if let Some(f) = &progress {
+            let _ = f.call2(&JsValue::NULL, &(d as f64).into(), &(t as f64).into());
+        }
+    };
+    kinetics_fits::fit_packed(&params, share, &mut tell).map_err(js_err)
+}
+
+/// `kinetics_text` for the browser from the shares of `flow_kinetics_fit`, in order; the answer is `{"kinetics": <kinetics-series/1 text>, "warnings": [<warn.* keys>]}`.
 #[wasm_bindgen]
 pub fn flow_kinetics(
     params_json: &str,
     areas: &[u8],
     samples: &[u8],
     uv: &[u8],
+    shares: Vec<String>,
 ) -> std::result::Result<String, JsValue> {
     let params = params_of(params_json)?;
-    let (json, warnings) = kinetics::kinetics_text(&params, areas, samples, uv).map_err(js_err)?;
+    let job = kinetics::prepare(&params, areas, samples, uv).map_err(js_err)?;
+    let fits = kinetics_fits::joined(&shares).map_err(js_err)?;
+    let (json, warnings) = job.finish(fits).map_err(js_err)?;
     let mut o = Out::default();
     o.raw("{\"kinetics\":");
     o.str(&json);

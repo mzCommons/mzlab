@@ -47,6 +47,7 @@ fn spectrum(r: &mut Rng, i: usize) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

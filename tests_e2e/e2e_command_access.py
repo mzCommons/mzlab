@@ -17,7 +17,11 @@ def inventory(pg, loaded=False):
     assert pg.evaluate("""() => BARRA.byId('labcont') === BARRA.byId('lists') &&
         ['pubchem', 'bio'].every(id => BARRA.byId(id).link) &&
         BARRA.byId('scan').items.join() === 'hdr,lst,alb,gra' &&
-        BARRA.byId('form').items.join() === 'cmp,iso'""")
+        BARRA.byId('form').items.join() === 'cmp,iso,pep,psea'""")
+    # The window may ship separately. Never offer an unavailable command.
+    assert "pep" in ids  # also before tables.js, which holds the page, has loaded
+    if "pep" in ids:
+        assert not ids["pep"]
     assert set("file calc addloss lists ptable search settings libs".split()) <= ids.keys()
     if loaded:
         for key in "hdr lst method report chrom spec map xic stat panel sideL sideR closeall".split():

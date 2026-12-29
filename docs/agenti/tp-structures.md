@@ -20,6 +20,11 @@ CLI `mol product REQUEST.json|-`, `.wasm` `molkit` `tp_structures(request)`, app
 - A structure with a new group that does not last starts 2 log odds lower. The value is set by hand: a library of standards holds only stable compounds, so a fit would exaggerate it.
 - `structure` and `zone` need a probability of 0.9. A zone is a ring system with its one-atom substituents, or a chain between rings. Unit resolution never names one structure.
 
+## When the page has no structure to show
+The page of a compound in Flow is in `flow-button.md`. `answer` of `flow-button-structures.js` gives `said`, or `why` there is none: `parent`, `formula`, `ion`, `ms2`, `shared` (`own` false; the engine is not asked in these five), `peaks` (no usable peak), `unit` (unit resolution: no whole structure, only the `zone` when the engine says one, drawn on the parent under Where it changed), `change`, `site` (the `reason` of the engine) or `failed`. `flow-button-reasons.js` writes the reason of a product (`tp`) with its texts of `lang/en/flow-tps-why.js`;
+
+No structure is drawn without a usable MS2 of the signal (owner's choice). Try again is there only when the calculation broke, not when the engine refused the request. Test: `tests_e2e/e2e_flow_reasons.py`.
+
 ## What to measure next
 - `next` is empty with one structure left (unit resolution still asks for the accurate mass). `look_for_ions` names ions the spectrum lacks and only some structures give easily, `deuterium_exchange` groups the structures by hydrogens on O, N and S, `standard` always decides. `same_instrument` is false for what another instrument must do. The levels (`decisive`, `useful`) are words, not probabilities.
 - Measured on development pairs with more than one spectrum: when a named ion turns up in another spectrum of the product, the true structure is among those it speaks for more often than its probability says. An ion that is not found proves nothing.

@@ -9,6 +9,7 @@ pub mod installed;
 mod ion;
 mod json;
 mod lookup;
+mod query;
 pub mod resolution;
 mod rival;
 mod scope;
@@ -19,6 +20,8 @@ use self::evidence::{self as ev, Pair};
 use self::filter::Filters;
 pub use self::json::{error_json, match_json, match_json_set, params_of_json};
 pub use self::lookup::{lookup_json, lookup_text};
+pub use self::query::query_id;
+use self::query::query_of;
 pub use self::resolution::HR_FRAG_DA;
 use self::set::Libs;
 use crate::build::{build_in_memory, complete_bytes, BuildOpts};
@@ -117,6 +120,7 @@ fn lib_spectra(lib: &Lib) -> crate::error::Result<Vec<Spectrum>> {
             rt: rec.rt_min(),
             ri: rec.ri_val(),
             ei: false,
+            isolation: None,
         });
     }
     Ok(out)
@@ -166,6 +170,8 @@ pub(crate) struct Cand {
     pub(crate) explained_share: Option<f64>,
     /// `score` without the weak unmatched query peaks; only for the entropy algorithm
     pub(crate) entropy_denoised: Option<f64>,
+    /// the score of the algorithm before the isotope peaks of the query were joined, when they were
+    pub(crate) measured: Option<f64>,
     /// the matched peaks on both sides, when the step is asked for them (`matched_peaks`)
     pub(crate) matched: Option<Vec<Pair>>,
     /// the score as a sum of terms, when the step is asked for it (`score_terms`)
@@ -202,6 +208,16 @@ fn exact_tol(job: &MatchJob, alg: &str) -> Tol {
     )
 }
 
+/// The options of the identity search of the step: every hit of the window.
+fn every_hit(job: &MatchJob, tol: Tol, q: &Query) -> IdentityOpts {
+    IdentityOpts {
+        prec_tol: tol,
+        frag_da: num(job, "tol_da"),
+        pol: q.pol,
+        top: usize::MAX,
+    }
+}
+
 fn exact(
     set: &Libs,
     q: &Query,
@@ -211,12 +227,7 @@ fn exact(
     keep: Keep,
 ) -> Result<Vec<Cand>> {
     let tol = exact_tol(job, alg);
-    let o = IdentityOpts {
-        prec_tol: tol,
-        frag_da: num(job, "tol_da"),
-        pol: q.pol,
-        top: usize::MAX,
-    };
+    let o = every_hit(job, tol, q);
     let frag = frag_tol(job);
     let peaks = want_peaks(job);
     let (min_score, min_shared) = (num(job, "min_score"), num(job, "min_shared"));
@@ -276,6 +287,7 @@ fn exact(
                 .collect(),
             explained_share: ev::share_of(&q.spec.it, pairs.iter().map(|&(i, _)| i)),
             entropy_denoised: (alg == "spectral_entropy").then_some(h.entropy_denoised),
+            measured: query::measured(alg, q, &h, frag),
             matched,
             terms: t,
             rival: None,
@@ -309,12 +321,7 @@ fn batch_fdr(set: &Libs, queries: &[Option<Query>], job: &MatchJob, alg: &str) -
     for q in queries {
         best.push(match q {
             Some(q) => {
-                let o = IdentityOpts {
-                    prec_tol: tol,
-                    frag_da: num(job, "tol_da"),
-                    pol: q.pol,
-                    top: usize::MAX,
-                };
+                let o = every_hit(job, tol, q);
                 let frag = frag_tol(job);
                 set.best(q, &o, frag, |h| match alg {
                     "cosine" => h.cosine,
@@ -453,10 +460,7 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     }
     o.raw(",\"hits\":[");
     let spectra = read_spectra(query)?;
-    let queries: Vec<Option<Query>> = spectra
-        .iter()
-        .map(|s| Query::new(s.prec, s.pol, &s.mz, &s.it))
-        .collect();
+    let queries: Vec<Option<Query>> = spectra.iter().map(|s| query_of(s, frag_tol(job))).collect();
     let fdr = if decoys {
         Some(batch_fdr(&lib, &queries, job, &alg)?)
     } else {
@@ -497,13 +501,4 @@ pub fn match_text_set(job: &MatchJob, query: Named, libraries: &[Named]) -> Resu
     }
     o.raw("]}");
     Ok(o.0)
-}
-
-/// The identifier of the k-th query spectrum: its accession or title, else `q<k>`.
-pub fn query_id(k: usize, s: &Spectrum) -> String {
-    if s.meta.accession.is_empty() {
-        format!("q{k}")
-    } else {
-        s.meta.accession.clone()
-    }
 }

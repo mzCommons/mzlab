@@ -80,7 +80,7 @@
 
   /** The sets of reactions of the rule file that can be chosen, the default first (`regole_tp_3.json`, `profiles`; `tests/test_flow_tp_profiles.py` keeps the two lists equal).
    * The default is not sent: a run without a choice is the run of before. @type {[string, string][]} */
-  const PROFILES = [["photocatalysis", "flow.tp.profile.photocatalysis"], ["metabolism_I_II", "flow.tp.profile.metabolism"]];
+  const PROFILES = [["photocatalysis", "flow.tp.profile.photocatalysis"], ["metabolism_I_II", "flow.tp.profile.metabolism"], ["nitrate_photolysis", "flow.tp.profile.nitrate"], ["chlorination", "flow.tp.profile.chlorination"], ["ozonation", "flow.tp.profile.ozonation"]];
 
   /** One of the radio answers. @param {string} key @param {boolean} on @param {string} [group] */
   function answer(key, on, group = "flow-goal") {

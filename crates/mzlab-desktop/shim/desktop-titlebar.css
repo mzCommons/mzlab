@@ -1,8 +1,8 @@
-/* Desktop app only (prepare.py links it after app.css). macOS: the title bar is an overlay, the header sits on the line of the traffic lights. */
-html.desk-mac header{padding-left:116px;min-height:52px;box-sizing:border-box;-webkit-user-select:none;user-select:none}
+/* Desktop app only (prepare.py links it after app.css). macOS: the title bar is an overlay; the app keeps the traffic lights on the line of the header's controls and mac-lights.js sets --mac-room, where they end. */
+html.desk-mac header{padding-left:var(--mac-room,116px);min-height:52px;box-sizing:border-box;-webkit-user-select:none;user-select:none}
 html.desk-mac.desk-fs header{padding-left:12px}
 /* macOS: the 3D viewer (dialog.m3d) covers the whole window, so its read-out line starts right of the traffic lights; full screen has none */
-html.desk-mac dialog.m3d .m3d-read{left:116px}
+html.desk-mac dialog.m3d .m3d-read{left:var(--mac-room,116px)}
 html.desk-mac.desk-fs dialog.m3d .m3d-read{left:12px}
 /* Windows and Linux: the header is the title bar and carries the window buttons at its right end */
 html.desk-custom header{min-height:38px;box-sizing:border-box;padding-right:0;-webkit-user-select:none;user-select:none}
@@ -30,3 +30,15 @@ html.desk-custom.desk-fs header{padding-right:12px}
 /* Keyboard and system accessibility: a visible focus ring on the window buttons, and the system colours when the system forces them */
 #win-ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 @media (forced-colors:active){#win-ctl button{border:1px solid ButtonText;forced-color-adjust:auto}#win-ctl button:hover,#win-ctl #win-max.hot,#win-ctl button:focus-visible{background:Highlight;color:HighlightText;outline-color:HighlightText}#win-ctl #win-cls:hover{background:Highlight;color:HighlightText}html.desk-idle #win-ctl button:not(:hover,.hot){color:GrayText;border-color:GrayText}}
+/* Start page: «Reopen last session» under the examples, in the shape of their row, with the names of its files (session-last.js) */
+#last-session{margin:8px auto 0;width:fit-content;max-width:100%}#sb-panel-file #last-session{width:auto}
+#last-session .ls-row{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;min-height:36px;padding:8px 10px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);box-shadow:none;font-weight:600;font-size:calc(14px * var(--tz,1));line-height:1.35;text-align:start}
+#last-session .ls-row:hover:enabled{background:var(--sel)}#last-session .ls-row svg{flex:none;color:var(--accent)}
+#last-session .ls-row .muted{margin-inline-start:auto;flex:none;font-weight:400;font-size:calc(12px * var(--tz,1))}
+#last-session .ls-row+.ls-row,#ls-names~.ls-row{margin-top:8px}
+#ls-names{list-style:none;margin:4px 0 0 17px;padding:0 4px 0 14px;border-inline-start:1px solid var(--line);color:var(--ink);font-size:calc(13px * var(--tz,1));line-height:1.4}
+#ls-names li{padding:2px 0;overflow-wrap:anywhere}
+#ls-more{margin:2px 0 0 25px;padding:4px 6px;min-height:28px;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--accent);font-size:calc(13px * var(--tz,1))}
+#ls-more:hover{background:var(--sel)}
+#start #last-session .ls-row{border:1px solid var(--line);border-radius:9px;background:var(--panel);font-weight:500}#start #last-session .ls-row:hover{background:var(--sel);border-color:var(--accent)}   /* narrow window: the look of the examples button there */
+@media(pointer:coarse){#last-session button{min-height:44px}}

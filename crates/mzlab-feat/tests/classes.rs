@@ -369,3 +369,6 @@ fn random_noise_rarely_lists_a_class() {
     eprintln!("noise spectra with a class: {listed}/{total}");
     assert!(listed * 100 < total, "{listed}/{total}");
 }
+
+#[path = "classes/decoys.rs"]
+mod decoys;

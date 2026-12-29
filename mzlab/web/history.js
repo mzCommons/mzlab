@@ -145,7 +145,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   document.addEventListener("stato:cambiato", ev => { const d = /** @type {CustomEvent} */ (ev).detail; if (d.motivo === "close") stack.v.concat(stack.r).forEach(e => { if (e.p && !e.p.global && e.p.id === d.pannello) e.p = { id: d.pannello }; }); });
   // text entry keeps the undo of the browser; a button, checkbox, range or select does not (the key must reach the stack)
   const TEXT_INPUT = "input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=color],[type=file],[type=image]),textarea,[contenteditable='true'],[contenteditable='']";
-  const idle = (/** @type {Element | null} */ t) => !!(t && t.closest && t.closest(TEXT_INPUT)) || !!document.querySelector("dialog[open]");
+  const idle = (/** @type {Element | null} */ t) => !!(t && t.closest && t.closest(TEXT_INPUT)) || !!document.querySelector("dialog[open]:not([data-page])");
   // the panels container is hidden when every file was removed, but the key must still undo that removal
   // the one-page Data view (drop area and sample table, S.adding) hides the panels and BARRA.isDataView() is false there, yet the stack is what Ctrl+Z must reach
   const inData = () => { const d = document.getElementById("dpanels"); return !!(d && d.offsetParent) || !!(window.BARRA && BARRA.isDataView()) || (S.view === "data" && !!S.sess); };
@@ -153,7 +153,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     const k = (e.key || "").toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (!mod || e.altKey || (k !== "z" && k !== "y") || (k === "y" && (e.shiftKey || e.metaKey))) return;
     // the browser undoes its own text
-    if (idle(/** @type {Element | null} */ (e.target))) return;
+    if (S.view === "flow" || idle(/** @type {Element | null} */ (e.target))) return;
     const isRedo = k === "y" || e.shiftKey;
     // always intercepted: Safari would reopen the closed tab
     if (inData()) { e.preventDefault(); if (isRedo) redo(); else undo(); return; }

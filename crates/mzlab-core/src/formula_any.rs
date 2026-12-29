@@ -4,6 +4,9 @@
 //! outside its table.
 
 pub mod grammar;
+mod subscript;
+
+pub use subscript::{plain_counts, typed_formula};
 
 use crate::elements::{mass_of, normalize_formula, nuclide, parse_with, Formula};
 use crate::error::Result;
@@ -12,6 +15,7 @@ use crate::error::Result;
 /// Anything that is not an element symbol (charge signs, brackets, spaces) is skipped, a missing or unreadable count (too many
 /// digits for `u64`) is 1, repeated symbols add up, and symbols are not checked against the element table.
 pub fn parse_formula_lenient(s: &str) -> std::collections::BTreeMap<String, u64> {
+    let s = &*plain_counts(s);
     let b = s.as_bytes();
     let mut d = std::collections::BTreeMap::new();
     let mut i = 0;

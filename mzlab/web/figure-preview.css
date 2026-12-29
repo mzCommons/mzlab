@@ -38,7 +38,26 @@ dialog.figure-preview {
 .figure-preview button:disabled {opacity:var(--off)}
 .figure-preview :focus-visible {outline:2px solid var(--accent); outline-offset:2px}
 .figure-preview .figure-paper:focus-visible {outline-offset:-3px}
+/* Align the export choices when the toolbar no longer fits on one line. */
+@media (max-width:600px) {
+  .figure-preview .figure-options {flex-direction:column; align-items:stretch; gap:8px}
+  .figure-preview .figure-options label {overflow-wrap:anywhere}
+  .figure-preview .figure-options select {margin-inline-start:auto; width:56%; flex:none}
+}
 @media (pointer:coarse) {
   .figure-preview :is(label,button,select), .figure-preview .figure-advanced summary {min-height:44px}
   .figure-preview :is(select,textarea) {font-size:16px}
+}
+.figure-preview .figure-layers:not([hidden]) {
+  display:flex; flex:1 0 100%; flex-wrap:wrap; gap:4px 20px; min-width:0;
+  padding:0; border:0; margin:0;
+}
+.figure-preview .figure-fixed {flex-basis:100%; margin:0; color:var(--muted)}
+/* Open the side column only when the paper can keep its full width. */
+@media (min-width:1280px) {
+  dialog.figure-preview {width:min(1300px,98vw); max-width:98vw}
+  .figure-preview form {display:grid; grid-template-columns:minmax(0,1fr) 230px}
+  .figure-preview :is(header,footer,.figure-advanced) {grid-column:1/-1}
+  .figure-preview .figure-options {flex-direction:column; align-items:stretch; justify-content:center; gap:8px}
+  .figure-preview .figure-options select {margin-inline-start:auto; min-width:0; max-width:64%}
 }

@@ -82,6 +82,7 @@
     function finish(/** @type {string} */ message) {
       if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
+      if (document.activeElement === cancel) run.focus();
       cancel.hidden = true;
       status.textContent = message;
     }
@@ -90,8 +91,10 @@
       if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
-      run.disabled = reopen.pick.disabled = true;
       cancel.hidden = false;
+      // A report may start automatically while the user is reading another part of the dialog.
+      if (document.activeElement === run) cancel.focus();
+      run.disabled = reopen.pick.disabled = true;
       try {
         clearTimeout(idle);
         // in the app the native engine answers over `flow/reports`, with the same message in and out, so the package carries no report module (#7518)
@@ -108,10 +111,8 @@
           const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
           if (e.data.map && kept) kept.proposal = e.data.map;
           if (!result?.nodes || !result.inputs) { abort(because(e.data.failed)); return; }
-          const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
           show(output, result, provenance, file, { ...data, doc: { ...data.doc, rows: [...(e.data.places || []), ...(data.doc?.rows || [])] } });
-          if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
       } catch (_) { abort(t("failed")); }
@@ -228,11 +229,18 @@
   /** @param {HTMLElement} out @param {any} result @param {string} prefix @param {Map<string, any>} at the attrib row of each row key */
   function rows(out, result, prefix, at) {
     const search = document.createElement("input"), list = node("div"), count = node("p");
-    const back = button(t("previous"), () => { offset -= size; draw(); });
-    const next = button(t("next"), () => { offset += size; draw(); });
+    const back = button(t("previous"), () => turn(-size));
+    const next = button(t("next"), () => turn(size));
     const sort = button(t("order"), () => { reversed = !reversed; toSelected(); draw(); });
     const size = 25, all = result.inputs.rows;
     let offset = 0, reversed = false, selected = "", shown = all;
+    function turn(/** @type {number} */ step) {
+      // The new rows precede the pager, and a page change can disable the focused button.
+      const keyboard = (step < 0 ? back : next).matches(":focus-visible");
+      offset += step;
+      draw();
+      if (keyboard) list.querySelector("button")?.focus();
+    }
     search.type = "search";
     search.setAttribute("aria-label", t("filter"));
     search.placeholder = t("filter");

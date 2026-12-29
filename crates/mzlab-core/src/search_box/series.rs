@@ -28,7 +28,7 @@ fn unit_mass(fm: &str) -> Option<f64> {
 /// The Kendrick rows for one m/z and one unit.
 fn kmd_rows(fm: &str, um: f64, x: f64) -> Vec<String> {
     let u = Unit {
-        id: "unit",
+        id: "unit".into(),
         mass: um,
         nominal: js_round(um),
     };

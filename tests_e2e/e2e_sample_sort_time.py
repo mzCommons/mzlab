@@ -51,6 +51,7 @@ try:
             expect(button).to_be_focused()
             assert order(pg) == list(expected), order(pg)
             assert snapshot(pg) == before
+        initial_unit = pg.locator("#tunit").input_value()
         pg.select_option("#tunit", "h")
         assert order(pg) == list("EABDCFG"), (order(pg), snapshot(pg), before)
         assert snapshot(pg) == before
@@ -58,6 +59,56 @@ try:
         expect(pg.locator("#flist th[aria-sort]")).to_have_count(0)
         assert order(pg) == original
         assert snapshot(pg) == before
+        pg.select_option("#tunit", initial_unit)
+        field = pg.locator('#flist input[data-k=time][data-i="0"]')
+        original_time = field.input_value()
+        field.fill("invalid")
+        field.press("Tab")
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).not_to_be_focused()
+        error = pg.locator('#flist [role=alert]')
+        expect(error).to_be_visible()
+        expect(error).to_have_text(pg.evaluate("I18N.t('load.table.num.bad')"))
+        expect(field).to_have_attribute("aria-describedby", error.get_attribute("id"))
+        assert snapshot(pg) == before
+        field.fill(original_time)
+        field.press("Tab")
+        expect(error).to_have_count(0)
+        expect(pg.locator('#flist [aria-invalid=true]')).to_have_count(0)
+        expect(pg.locator('#flist [aria-describedby^="sample-error-"]')).to_have_count(0)
+        after = snapshot(pg)
+        assert sorted(after[0]) == sorted(before[0])
+        assert after[1:] == before[1:]
+        # Interleaved experiments within a user group keep their first-seen order.
+        pg.evaluate("""() => {
+          for (const f of E.files) {
+            f.cx = {...f.cx, series: "ACE".includes(f.file[0]) ? "one" : "two"};
+          }
+          renderFiles();
+        }""")
+        saved, unsorted = snapshot(pg), order(pg)
+        series = pg.evaluate("E.files.map(f => f.cx.series)")
+        for key, expected in (("Enter", "EACBDGF"), ("Space", "EACBDFG"), ("Enter", unsorted)):
+            button.press(key)
+            expect(button).to_be_focused()
+            assert order(pg) == list(expected), order(pg)
+            assert snapshot(pg) == saved
+            assert pg.evaluate("E.files.map(f => f.cx.series)") == series
+            if expected == "EACBDGF":
+                # An earlier secondary or empty channel must not supply the experiment.
+                assert pg.evaluate("""() => {
+                  const files = E.files;
+                  try {
+                    E.files = [
+                      {file:"A.mzML#secondary",lv:2,cx:{series:"two"}},
+                      {file:"C.mzML#empty",kind:"empty",cx:{series:"two"}},
+                      ...files
+                    ];
+                    const rows = [..."ABCDEFG"].map(c => ({f:ST.files.find(f => f.name[0] === c)}));
+                    COLS.orderTimes(rows);
+                    return rows.map(({f}) => f.name[0]).join("");
+                  } finally { E.files = files; }
+                }""") == expected
         print("Time sorting preserves groups, ties, missing values, units and underlying order.")
 finally:
     r.close()

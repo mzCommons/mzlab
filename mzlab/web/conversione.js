@@ -162,7 +162,11 @@ const CONV = {
     }
     m.onkeydown = (/** @type {KeyboardEvent} */ e) => {
       const it = [.../** @type {NodeListOf<HTMLElement>} */ (m.querySelectorAll("button"))], i = it.indexOf(/** @type {HTMLElement} */ (document.activeElement));
-      if (e.key === "Escape") { e.preventDefault(); close(true); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); it[(i + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); } else if (e.key === "Tab") close(false);
+      if (e.key === "Escape") { e.preventDefault(); close(true); return; }
+      if (e.key === "Tab") { close(false); return; }
+      const next = e.key === "Home" ? 0 : e.key === "End" ? it.length - 1 :
+        e.key === "ArrowDown" ? (i + 1) % it.length : e.key === "ArrowUp" ? (i + it.length - 1) % it.length : -1;
+      if (next >= 0) { e.preventDefault(); it[next].focus(); }
     };
     document.body.append(m); window.CLOSABLE?.add(m, () => close(true), anchor, { x: false }); anchor.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
     const r = anchor.getBoundingClientRect();
@@ -226,7 +230,7 @@ const CONVQ = {
 // (upload-rows.js); the work area has no heading nor row of the loading.
 const CONV_FINAL = ["done", "fail", "cancel"];
 /** the notices of a file read whole: shown on its row though no scan is missing */
-const CONV_NOTES = ["conv.row.arrayWidth", "conv.row.headerRebuilt", "conv.row.recalibration", "conv.row.checksum", "conv.row.memberMissing", "conv.row.textCopy", "conv.row.cutEnd"];
+const CONV_NOTES = ["conv.row.arrayWidth", "conv.row.headerRebuilt", "conv.row.recalibration", "conv.row.massCal", "conv.row.settingsCut", "conv.row.checksum", "conv.row.memberMissing", "conv.row.textCopy", "conv.row.cutEnd"];
 // what the summary counts apart, in this order: the kinds of file (`kind` of the file entry, "mixed" for a file of more parts), then the rows that did not load
 const CONV_SUM = /** @type {Record<string, string>} */ ({ full: "conv.sum.full", ms2: "conv.sum.ms2", mrm: "conv.sum.mrm", infusion: "conv.sum.infusion", mixed: "conv.sum.mixed", other: "conv.sum.other", fail: "conv.sum.fail", cancel: "conv.sum.cancel" });
 const CONVROWS = {

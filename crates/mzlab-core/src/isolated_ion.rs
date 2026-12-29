@@ -28,6 +28,27 @@ pub fn is_isotope(mono: f64, isolated: f64, charge: Option<i64>) -> bool {
     })
 }
 
+/// Isotope peaks above M that a window is asked for.
+pub const MAX_REACH: u8 = 3;
+
+/// The highest isotope peak (13C) of the monoisotopic ion `mono` in the isolation window; `None` when the window holds none above M.
+pub fn isotope_reach(mono: f64, charge: Option<i64>, (lo, hi): (f64, f64)) -> Option<u8> {
+    let step = step(charge);
+    (1..=MAX_REACH)
+        .rev()
+        .find(|k| (lo..=hi).contains(&(mono + f64::from(*k) * step)))
+}
+
+/// The isotope peak of `mono` nearest to the middle of the window: 0 is M, 1 is M+1.
+pub fn isotope_isolated(mono: f64, charge: Option<i64>, (lo, hi): (f64, f64)) -> u8 {
+    let k = ((lo + hi) / 2.0 - mono) / step(charge);
+    k.round().clamp(0.0, f64::from(MAX_REACH)) as u8
+}
+
+fn step(charge: Option<i64>) -> f64 {
+    C13 / charge.map_or(1, i64::abs).max(1) as f64
+}
+
 /// A target typed in a method («524.21») is less exact than the ion measured in its window; a picked peak has all its decimals.
 fn typed(mz: f64) -> bool {
     (mz * 100.0 - (mz * 100.0).round()).abs() < 1e-3
@@ -91,7 +112,20 @@ impl Scan {
 
 #[cfg(test)]
 mod tests {
-    use super::isolated_ion;
+    use super::{isolated_ion, isotope_isolated, isotope_reach};
+
+    #[test]
+    fn a_window_tells_which_isotope_it_holds() {
+        let at = |from: f64, to: f64, z| {
+            let w = (300.1 + from, 300.1 + to);
+            (isotope_reach(300.1, z, w), isotope_isolated(300.1, z, w))
+        };
+        assert_eq!(at(-0.75, 0.75, None), (None, 0));
+        assert_eq!(at(0.25, 1.75, None), (Some(1), 1));
+        assert_eq!(at(1.25, 2.75, Some(1)), (Some(2), 2));
+        assert_eq!(at(-1.5, 1.5, Some(-1)), (Some(1), 0));
+        assert_eq!(at(0.25, 0.75, Some(2)), (Some(1), 1));
+    }
 
     fn ion(selected: f64, target: f64, half: f64, filter: bool) -> f64 {
         isolated_ion(

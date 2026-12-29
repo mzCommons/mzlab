@@ -12,12 +12,15 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
-| Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
-| Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
-| Search | everything else (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | an empty session: "Close the files" keeps drawings, libraries and settings, "Delete everything" also removes what the browser has stored |
+| Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
+| Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
+| MS² search | a search for spectra in the libraries |
+| Search | commands and tools by name (Ctrl/⌘+K) |
+| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Delete everything** also clears stored data. |
 
-The button at the far left (Ctrl/⌘+B) shows or hides the side panel. The tools that are not in the bar are in [Search](../tools/search.md).
+Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**.
+
+In a narrow window, look for individual tools under **Chemistry** or **More**, or type their names in [Search](../tools/search.md). The button at the far left (Ctrl/⌘+B) shows or hides the side panel.
 
 ## The file list
 

@@ -6,7 +6,7 @@
   const F = /** @type {any} */ (globalThis).FLOW;
   // the values of an enum are codes in the descriptor; these are the words shown
   /** @type {Record<string, Record<string, string>>} */
-  const WORDS = { polarity: { "1": "positive", "-1": "negative", "0": "all scans" } };
+  const WORDS = { polarity: { "1": "positive", "-1": "negative", "0": "all scans" }, series: { both: "CH2 and CF2", all: "every common unit" }, unit: { all: "every common unit" } };
 
   /** the «ⓘ» of a field and its note: a click (or Enter) opens the note under the field, Esc, a second click or the focus elsewhere close it; the field points to the note (aria-describedby)
    * @param {any} field the control the note describes @param {string} label the name of the field @param {string} text one sentence @param {string} id unique id of the note
@@ -31,6 +31,13 @@
     return { btn, note };
   };
 
+  /** The page can show the form of one instance in three places at the same time: the cards, the panel of a step and the simple page. An id that repeats takes the name away from every field
+   * but the first, so a place marks its ids and what points to them. `data-fk`, which finds a field inside its own place, stays the same. @param {any} box @param {string} place */
+  F.ownIds = (box, place) => {
+    for (const a of ["id", "for", "aria-describedby", "aria-controls"]) for (const n of box.querySelectorAll(`[${a}^="fl-"]`)) n.setAttribute(a, `${n.getAttribute(a)}-${place}`);
+    return box;
+  };
+
   /** a value of a parameter in words @param {string} name @param {any} v @returns {string} */
   F.wordOf = (name, v) => (WORDS[name] || {})[String(v)] || String(v);
   /** @param {any} p @param {string} name @param {any} cur @param {(v: any) => void} set @param {string} id */
@@ -46,6 +53,11 @@
       const box = el("span", { class: "fl-meta", id }), n = pair(cur).map((/** @type {any} */ x, /** @type {number} */ k) => el("input", { type: "number", step: "any", value: x, "aria-label": `${p.title} ${k ? "to" : "from"}`, "data-fk": id + k }));
       for (const i of n) i.addEventListener("change", () => { const v = n.map((/** @type {any} */ x) => x.value === "" ? NaN : +x.value); set(v.some(Number.isNaN) ? null : v); });
       box.append(...n); return box;
+    }
+    if (p["x-liste"] === "unit") {
+      const f = /** @type {any} */ (window).KMDCALC.field(cur || "", p.examples.filter((/** @type {string} */ x) => /^[a-z]/.test(x)).map((/** @type {string} */ x) => [x, F.wordOf(name, x)]), { unit: p.title, formula: `${p.title}, formula`, other: "Other formula" }, () => set(f.get()));
+      f.select.id = id; f.select.dataset.fk = id; f.input.dataset.fk = id + "-formula"; f.box.classList.add("fl-meta");
+      return f.box;
     }
     if (p["x-liste"] && F.listeEditor) { const ed = F.listeEditor(p, cur, set, id); if (ed) return ed; }
     const num = p.type === "number" || p.type === "integer";
@@ -97,8 +109,8 @@
 
   /** the form of an instance: algorithm, preset, parameters (the advanced ones under «More») @param {any} inst @param {any} step @param {() => void} done called after each change
    * @param {{ edited: (name: string) => boolean, reset: (name: string) => void, hides?: (name: string) => boolean }} [own] for a plan the engine wrote, where a written value is not always an edit of the user; `hides`: the page asks for it elsewhere
-   * @param {boolean} [da] the plan reads the m/z in Da (F.inDa) */
-  F.form = (inst, step, done, own, da = false) => {
+   * @param {boolean} [da] the plan reads the m/z in Da (F.inDa) @param {string} [place] the place that shows the form, when it is not the cards (F.ownIds) */
+  F.form = (inst, step, done, own, da = false, place = "") => {
     const { el } = F, e = F.effective(inst, step), box = el("div", { class: "fl-form" });
     if (step.algorithms && step.algorithms.length) {
       const id = `fl-alg-${inst.id}`;
@@ -129,6 +141,6 @@
       const open = more.some((/** @type {any} */ x) => (own ? own.edited(x[0]) : inst.params && x[0] in inst.params));
       box.append(el("details", { style: "grid-column:1/-1", open }, el("summary", { text: `More (${more.length})` }), adv));
     }
-    return box;
+    return place ? F.ownIds(box, place) : box;
   };
 })();

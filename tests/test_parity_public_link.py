@@ -4,6 +4,7 @@ The hosts of the program are the ones of the privacy page, and the page's own sc
 import json
 import re
 import subprocess
+import zipfile
 from pathlib import Path
 
 from cargo_util import build, wasm_leg
@@ -40,5 +41,11 @@ def test_the_site_gives_the_same_documents(tmp_path):
             assert g == case["error"], case["link"]
         else:
             assert g == {"asks": case["asks"], "doc": (DATA / case["doc"]).read_text(encoding="utf-8")}, case["link"]
+    names = [(r["name"], r["known"], r["bytes"]) for r in got["inside"]["runs"]]
+    assert got["inside"]["inside"] == "A.zip" and names == [("S.d", True, 900), ("day 1/a.mzML", True, 40), ("notes.txt", False, 200_000)]
+    assert len(got["wanted"]) == 1 and got["notZip"] == "err.publink.notZip"
+    # the piece is an archive that any program reads
+    with zipfile.ZipFile(tmp_path / "cut.zip") as z:
+        assert z.namelist() == ["day 1/a.mzML"] and z.testzip() is None and z.read("day 1/a.mzML") == b"<mzML>invented</mzML>" + b" " * 19
     assert got["checks"] == [None] + ["err.publink.damaged"] * 3
     assert got["unknown"] is True and got["hosts"] == [True, False, False, False]

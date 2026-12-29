@@ -1,6 +1,6 @@
 # Small exchange formats (`.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom `.raw`)
 
-Six formats in the `.wasm` module `misc`, built on `crates/mzlab-lettori/src/exchange/`: `run.rs` is the reader they share (samples, scans, traces, diode array, losses), and a format gives it only what is in the file and a `Layout` that reads the points of one spectrum. No code of another reader is used. The formats were read from their published descriptions and from public files.
+Six formats in the `.wasm` module `misc` (TotalChrom, a trace alone, in `traces`), built on `crates/mzlab-lettori/src/exchange/`: `run.rs` is the reader they share (samples, scans, traces, diode array, losses), and a format gives it only what is in the file and a `Layout` that reads the points of one spectrum. No code of another reader is used. The formats were read from their published descriptions and from public files.
 
 An error of these formats is `err.file.exchangeDamaged`, with what does not add up in the detail. A file of another technique (NMR, infrared) is `err.file.notMass`, with its axis or technique.
 
@@ -8,6 +8,7 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 - A header of 512 bytes (version `4B`) or 224 (`4D`, before 1996), then sub-files of 32 bytes and their values. Numbers: 32-bit floats when the exponent is -128, else integers of 16 or 32 bits times 2^(exponent - bits). In the old form the two halves of an integer are swapped.
 - X is even between the first and the last value, or written once before the sub-files, or in each sub-file.
 - X in m/z: a spectrum per sub-file, its time in Z. X in minutes or seconds: a trace. X in nanometres with Z in time: a diode array. Some programs leave the code of the axis at zero and write its name as text.
+- A spectrum with more than one point at m/z 0 lost its masses to an end of zeros: it stays and counts as damaged.
 - The directory at the end repeats where the sub-files are: it is not needed. The big-endian form (`4C`) was never met.
 
 ## GAML and AnIML (`markup/`)

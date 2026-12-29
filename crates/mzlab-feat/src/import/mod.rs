@@ -7,6 +7,8 @@ mod delim;
 pub mod flow;
 mod gnps;
 mod join;
+pub mod lipid_amounts;
+mod lipid_standards;
 mod lipid_structure;
 mod lipids;
 mod loss;
@@ -20,6 +22,7 @@ mod mztab_text;
 pub use chem::{check_structure, clean_name, formula_mass, is_propagated, norm_adduct, Check};
 pub use delim::{each_row, num, split_quoted};
 pub use join::{build, detect, InFile};
+pub use lipid_standards::ERR_STANDARDS;
 pub use model::{pol_of, table_json, Table};
 
 /// An error of a reader: `key` is the stable name the page maps to a message («columns», «empty», «noTable»).

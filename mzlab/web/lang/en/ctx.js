@@ -38,6 +38,8 @@ I18N.add("en", {
   "ctx.ms2.charge": "Charge mismatch",
   "ctx.ms2.note": "Add note to peak…",
   "ctx.ms2.formulas": "Formulas",
+  "ctx.gly.open": "Glycan compositions…",
+  "ctx.gly.tip": "Finds the monosaccharide compositions that fit this ion.",
   "ctx.spec.losses": "Losses",
   "ctx.spec.measureFrom": "Measure from m/z {mz}",
   "ctx.spec.export": "Export…",
@@ -195,5 +197,8 @@ I18N.add("en", {
   "ctx.panel.tabp": "Peak table",
   "ctx.panel.dl": "Download…",
   "ctx.panel.ms2tri": "MS² markers",
+  "ctx.panel.opacity": "Trace opacity",
+  "ctx.panel.trace": "Trace",
+  "ctx.panel.level": "Opacity",
   "ctx.panel.area": "Fill area under traces"
 });

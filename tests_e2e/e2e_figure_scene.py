@@ -1,6 +1,7 @@
 """Centroid layer against the completed MS1 draw and the PNG of that exact frame."""
 # covers: mzlab/web/figure-scene.js, mzlab/web/picchi.js
 import io
+import json
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -190,6 +191,38 @@ def reopen_svg(page, preview):
         context.close()
 
 
+def check_plot_options(dialog, image, raw, peak_count, touch):
+    def toggle(name):
+        box = dialog.locator(f"[name={name}]")
+        box.tap() if touch else box.press("Space")
+        image.wait_for()
+        return image.evaluate("async img => (await fetch(img.src)).text()")
+
+    before = ET.fromstring(raw)
+    lines = [n.attrib for n in before.findall("{*}polyline")]
+    for name in ("axes", "axisTitles", "peakLabels"):
+        assert dialog.locator(f"[name={name}]").is_checked()
+    without_peaks = ET.fromstring(toggle("peakLabels"))
+    assert len(before.findall("{*}text")) - len(without_peaks.findall("{*}text")) == peak_count > 0
+    without_titles = ET.fromstring(toggle("axisTitles"))
+    assert len(without_peaks.findall("{*}text")) - len(without_titles.findall("{*}text")) == 2
+    assert [n.attrib for n in without_titles.findall("{*}polyline")] == lines
+    traces = ET.fromstring(toggle("axes"))
+    assert traces.attrib == before.attrib and 0 < len(traces.findall("{*}polyline")) < len(lines)
+    assert [n.attrib for n in traces.findall("{*}polyline")] == lines[-len(traces.findall("{*}polyline")):]
+    fmt = dialog.locator("[name=format]")
+    fmt.select_option("png")
+    image.wait_for()
+    assert dialog.locator("[name=axes]").is_hidden()
+    assert dialog.locator(".figure-fixed").is_visible()
+    fmt.select_option("svg")
+    image.wait_for()
+    assert not dialog.locator("[name=axes]").is_checked()
+    toggle("axes")
+    toggle("axisTitles")
+    assert toggle("peakLabels") == raw
+
+
 def export_svg(page, labels, touch):
     snapshot = """async () => {
         const {captureSpectrum} = await import('/static/figure-scene.js');
@@ -218,6 +251,7 @@ def export_svg(page, labels, touch):
     assert len(root.findall("{*}polyline")) > 2
     assert {node.tag.split("}")[-1] for node in root} <= {"metadata", "rect", "polyline", "text"}
     dialog.locator("summary").click()
+    check_plot_options(dialog, image, raw, json.loads(before)["peakCount"], touch)
     note = 'MS² Δ μ µ H₂O </text><script>alert(1)</script><image href="https://invalid/"/>&'
     dialog.locator("textarea").fill(note)
     dialog.locator("[name=sample]").check()

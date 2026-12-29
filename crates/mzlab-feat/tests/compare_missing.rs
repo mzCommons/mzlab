@@ -60,7 +60,8 @@ fn a_missing_reference_has_no_class_but_a_covered_absence_can_be_new() {
     let kin = doc(kinetic_class_text(&params, "t.mzfeat", &t, sm).unwrap());
     let trend = doc(trend_text(&params, "t.mzfeat", &t, sm, None).unwrap());
     let block =
-        mzlab_feat::flow_kinetic_cols::kinetic_class_block(&params, "t.mzfeat", &t, sm).unwrap();
+        mzlab_feat::flow_kinetic_cols::kinetic_class_block(&params, "t.mzfeat", &t, sm, None)
+            .unwrap();
     assert_eq!(
         doc(block.meta_json())
             .get("counts")

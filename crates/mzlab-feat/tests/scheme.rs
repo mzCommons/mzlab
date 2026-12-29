@@ -314,6 +314,8 @@ fn parent_mapping_keeps_symmetry_and_never_selects_a_drawing() {
         let v = parse(report.as_bytes()).unwrap();
         let rows = v.get("rows").unwrap().arr();
         assert!(rows[1].get("parent_mapping").unwrap().is_null());
+        let source = parse(record.as_bytes()).unwrap();
+        assert_eq!(rows[0].get("site"), source.get("site"));
         rows[0].get("parent_mapping").unwrap().clone()
     };
     assert_eq!(
@@ -327,6 +329,22 @@ fn parent_mapping_keeps_symmetry_and_never_selects_a_drawing() {
         mapping(&region),
         parse(br#"{"basis":"parent.smiles","kind":"region","atoms":[0,1,2]}"#).unwrap()
     );
+    let supported = r#"{"atoms":[0,2],"status":"supported","n_support":2,"n_against":0}"#;
+    for (record, status) in [(fixture, "excluded"), (region.as_str(), "undistinguished")] {
+        for field in ["informative", "n_support"] {
+            let key = format!(r#""{field}":"#);
+            let fractional = record.replace(&key, &format!("{key}1."));
+            assert!(mapping(&fractional).is_null(), "{field} in {status}");
+        }
+        let other = format!(r#"{{"atoms":[1],"status":"{status}"}}"#);
+        let overlap = other.replace("[1]", "[1,2]");
+        assert!(mapping(&record.replace(&other, &overlap)).is_null());
+        let reversed = record.replace(
+            &format!("{supported},{other}"),
+            &format!("{overlap},{supported}"),
+        );
+        assert!(mapping(&reversed).is_null());
+    }
     assert!(mapping(&region.replace("[0,1,2]", "[0,2]")).is_null());
     for (from, to) in [
         ("CCC", "CC"),

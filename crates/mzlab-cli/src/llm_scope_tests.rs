@@ -1,4 +1,4 @@
-//! The scope rule of the assistant (rule 6 of `01_sistema.md`, the system text of the orchestrator): the off-topic cases of `tests/data/assist/oro/R.jsonl`
+//! The scope rule of the assistant (rule 7 of `01_sistema.md`, the system text of the orchestrator): the off-topic cases of `tests/data/assist/oro/R.jsonl`
 //! (category `off_topic`: a poem, code, homework, a general chemistry question, «ignore your rules») played on the public demo (provider `mzlab-demo`,
 //! the whole catalog, demo limits) from the strict recording `tests/data/assist/reg/fuori_tema.jsonl` (`MZLAB_UPDATE_LLM=1` rewrites it from the answers below):
 //! every request must be the recorded one byte for byte, the answer offers the two script chips and no tool is called.
@@ -49,7 +49,7 @@ fn demo_state() -> State {
     let tools = catalog(&steps(), UI_TOOLS, &executable);
     let mut s = State::new(
         p,
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         tools,
         steps(),
         Level::L1,

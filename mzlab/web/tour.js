@@ -16,25 +16,25 @@ function computePosition(rect, dialogWidth, dialogHeight, vw, vh) {
   let top = rect.bottom + MARGIN;
   let left = Math.max(8, Math.min(rect.left, vw - dialogWidth - 8));
   if (top + dialogHeight <= vh - 8) {
-    return { top, left, side: "bottom" };
+    return { top: Math.max(8, top), left, side: "bottom" };      // a target out of sight leaves the bubble, and its buttons, at the edge of the window
   }
   // 2. Above
   top = rect.top - MARGIN - dialogHeight;
   left = Math.max(8, Math.min(rect.left, vw - dialogWidth - 8));
   if (top >= 8) {
-    return { top, left, side: "top" };
+    return { top: Math.min(top, Math.max(8, vh - dialogHeight - 8)), left, side: "top" };
   }
   // 3. Right
   left = rect.right + MARGIN;
   top = Math.max(8, Math.min(rect.top, vh - dialogHeight - 8));
   if (left + dialogWidth <= vw - 8) {
-    return { top, left, side: "right" };
+    return { top, left: Math.max(8, left), side: "right" };
   }
   // 4. Left
   left = rect.left - MARGIN - dialogWidth;
   top = Math.max(8, Math.min(rect.top, vh - dialogHeight - 8));
   if (left >= 8) {
-    return { top, left, side: "left" };
+    return { top, left: Math.min(left, vw - dialogWidth - 8), side: "left" };
   }
   // Fallback: pick the side with the most clearance
   const spaceBottom = vh - rect.bottom;
@@ -162,7 +162,7 @@ const TOUR = (() => {
   let tryTimer = null;
   let provaState = null;
   let currentTargetEl = null, targetOf = null;      // the control of the step on screen, and how to find it again
-  let followTimer = 0, placed = "";
+  let followTimer = 0, placed = "", aimUntil = 0;
   // what undoes the preparation of the step on screen (e.g. closes the drawer the step opened)
   let curLeave = null;
   // the stored name of the example the tour itself loaded (never a file of the student's); set only by caricaEsempio, cleared once the choice at the end is made.
@@ -353,7 +353,13 @@ const TOUR = (() => {
     return currentTargetEl.getBoundingClientRect();
   };
   const placeOf = r => [r.top, r.left, r.width, r.height].join();
-  const follow = () => { const r = active && currentTargetEl && targetRect(); if (r && placeOf(r) !== placed) updatePosition(); };
+  const follow = () => {
+    const r = active && currentTargetEl && targetRect(); if (!r) return;
+    // panels that arrive just after the step is shown push its target out of the window: the page goes to it again. Later the page is the reader's.
+    if (performance.now() < aimUntil && (r.bottom <= 0 || r.top >= innerHeight)) aim();
+    if (placeOf(r) !== placed) updatePosition();
+  };
+  const aim = () => currentTargetEl.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
 
   const updatePosition = () => {
     if (!active || !currentTargetEl) return;
@@ -363,11 +369,7 @@ const TOUR = (() => {
     const spot = getSpotlightEl();
     const dlg = getDialogEl();
 
-    if (FRAME.calm()) {
-      spot.style.transition = "none";
-    } else {
-      spot.style.transition = "top 150ms ease, left 150ms ease, width 150ms ease, height 150ms ease";
-    }
+    spot.style.transition = FRAME.calm() ? "none" : "top 150ms ease, left 150ms ease, width 150ms ease, height 150ms ease";
 
     const pad = 6;
     spot.style.top = Math.max(0, r.top - pad) + "px";
@@ -395,13 +397,7 @@ const TOUR = (() => {
     rafScroll = FRAME.next(updatePosition);
   };
 
-  const stopTryTimer = () => {
-    if (tryTimer) {
-      clearInterval(tryTimer);
-      tryTimer = null;
-    }
-    provaState = null;
-  };
+  const stopTryTimer = () => { clearInterval(tryTimer); tryTimer = provaState = null; };
 
   // a step of the story whose files are not open yet: the bubble stays where it is, says so and keeps «Skip tour»; the step is shown when they are
   const waitFiles = step => {
@@ -450,7 +446,8 @@ const TOUR = (() => {
 
     currentTargetEl = targetEl;
     targetOf = step.target;
-    targetEl.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
+    aimUntil = performance.now() + 3000;
+    aim();
 
     const totalSteps = list.length;
     const stepNumber = curStep + 1;

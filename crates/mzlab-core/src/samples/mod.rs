@@ -29,6 +29,7 @@ mod order;
 #[cfg(test)]
 mod order_tests;
 mod output_variables;
+pub mod photocatalysis;
 mod positions;
 mod regex;
 mod reinjection;

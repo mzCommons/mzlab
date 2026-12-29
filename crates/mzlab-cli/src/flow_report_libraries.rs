@@ -19,6 +19,7 @@ pub const HELP: &str = "mzlab-cli flow report: the report of a run (run-report/2
 usage: mzlab-cli flow report RUNDIR [--out FILE]
        mzlab-cli flow report RUNDIR --sheet BOOK.xlsx [--samples SAMPLES.json]
        mzlab-cli flow report RUNDIR --tables [--samples SAMPLES.json] [--out FILE]
+       mzlab-cli flow report RUNDIR --facts | --check TEXT.md [--samples SAMPLES.json] [--out FILE]
        mzlab-cli flow report REQUEST.json [--inclusion ID] [--out FILE]
        mzlab-cli flow report RUN --lib FILE... [--old-lib FILE...] [--in PATH...] [--search ID] [--out FILE]
 
@@ -33,10 +34,13 @@ usage: mzlab-cli flow report RUNDIR [--out FILE]
   --sheet BOOK    the methods workbook of the run: every parameter with its unit, its default and whether it was changed, the files, the
                   libraries, the versions, what each step did, the levels and the references, on seven sheets
   --tables        the same seven sheets as JSON (methods-sheets/1)
-  --samples FILE  with --sheet or --tables: the samples/1 of the run, for the role, time and condition columns
+  --facts         what a methods text of the run may state, as Markdown: versions, every parameter, the files by type and role, the lists, the levels
+  --check TEXT    every number of a methods text against those facts (methods-check/1): `unknown` names the ones the run does not have, with exit 3.
+                  It compares numbers, not sentences: a number of the run beside the wrong parameter passes
+  --samples FILE  with --sheet, --tables, --facts or --check: the samples/1 of the run, for the role, time and condition of the files
 output with --lib: library-revision/1. For each row the candidates gained, lost, stable or with another rank, a new tie, and the change of score, evidence and level.
 A review holds only where nothing changed (`review_after`); the run keeps its own. No peak is integrated.
-exit: 0 done (also with `status` unavailable and its `reason`); 2 usage; 3 the run changed or is damaged; 4 a file is missing; 6 --out cannot be written
+exit: 0 done (also with `status` unavailable and its `reason`); 2 usage; 3 the run changed or is damaged, or --check found a number it does not have; 4 a file is missing; 6 --out cannot be written
 
 example: mzlab-cli flow report run --lib new.msp --out revision.json";
 

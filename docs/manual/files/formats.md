@@ -20,8 +20,9 @@
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, ICP-MS, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder. For ICP-MS, drop the whole `.b` batch to use the run order in `BatchLog.csv`. |
 | Waters | `.raw` folders | reader module, fetched when needed |
+| Waters UNIFI and waters_connect | `.uep` packages exported with the raw data. Every injection of the package opens as its own run, with the lock mass correction already applied. Runs with ion mobility drift times are not read yet | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd`, `.gcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, `.mcf` files of an FT-ICR image, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | LECO Pegasus (GC and GCxGC time-of-flight) | `.peg` and `.smp` files of ChromaTOF. Older files hold integer masses, newer ones (ChromaTOF 5) hold profiles, which mzLab opens as peaks | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
@@ -34,8 +35,10 @@
 | MIBIscope | `.bin` files | reader module, fetched when needed |
 | Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
+| First JEOL AccuTOF (FastFlight digitizer) | `MsData.FFC` with `MsData.FFT`: open the two together, or their folder. The run has no mass calibration: without one mzLab reads only the total and base peak traces. Write `MsData.mzcal` beside them, with one line `channel m/z` for each of two or more known peaks. The Method view lists the channels of the strongest peaks. | reader module, fetched when needed |
 | Pfeiffer Quadera | Open one `.qmp` for a trace per channel on its own clock. Ambiguous labels use channel IDs. Check truncated traces against the original export. | reader module, fetched when needed |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
+| Advion expression CMS | `.datx`, also cut short: every whole scan as a profile, with polarity, source and tune settings | reader module, fetched when needed |
 | SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
 | Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection, with its mass spectra when the backup holds the Thermo `.raw`), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |

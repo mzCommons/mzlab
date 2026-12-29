@@ -87,6 +87,7 @@ try:
             start.click(); tab = review.get_by_role("button", name=re.compile(r"^On lists \(\d+\)")); expect(tab.first).to_be_visible(timeout=90000)
             act = json.loads(read("g1/run/prov.json"))["activity"]["reg"]; assert act["step"] == "annot.regulatory@1", act
             assert read("g1/run/reg.json") == (tmp / "native/g1/run/reg.json").read_text(encoding="utf-8"), "the site and the CLI do not write the same reg.json"
+            reg = json.loads(read("g1/run/reg.json")); assert reg["regulatory"]["roles"]["samples"] == 2 and all(("presence" in r) == bool(r["regulatory"]) for r in reg["rows"]), reg["regulatory"]
             tab.first.click(); rows = review.locator(".flow-table").first.locator("tbody tr"); expect(rows.first).to_contain_text("On 2 lists"); rows.first.get_by_role("button").first.click()
             one = review.locator(".flow-one"); one.locator("summary", has_text="Regulatory lists").click(); expect(one.locator("li", has_text="Invented Act A, EU, Annex I, no. 2")).to_be_visible(); expect(one.locator("li", has_text="Invented Rule C, US, Table 2, no. 7, MCL 4 ng/L")).to_be_visible()
             pg.keyboard.press("Escape"); expect(one).to_have_count(0)

@@ -1,45 +1,11 @@
 //! Kendrick mass defect and candidate homologous series. Ported from `kmd-calc.js`.
-//! Series are candidate groups sharing nominal repeating unit defects (CF2, CF2O, C2F4, CH2).
+//! Series are candidate groups that share the mass defect of a repeating unit: one of the common ones or any formula (`unit_of`), at one charge.
 //! Evidence includes members, unit step gaps and retention time trends; never a verdict.
 
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
-
-/// A repeating unit: exact monoisotopic mass (C = 12 by definition) and nominal mass.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Unit {
-    pub id: &'static str,
-    pub mass: f64,
-    pub nominal: f64,
-}
-
-const H: f64 = 1.007_825_032_23;
-const F: f64 = 18.998_403_162_73;
-const O: f64 = 15.994_914_619_57;
-
-fn unit(id: &'static str, mass: f64) -> Unit {
-    Unit {
-        id,
-        mass,
-        nominal: js_round(mass),
-    }
-}
-
-/// The units of the panel, CF2 first (the default).
-pub fn units() -> [Unit; 4] {
-    [
-        unit("CF2", 12.0 + 2.0 * F),
-        unit("CF2O", 12.0 + 2.0 * F + O),
-        unit("C2F4", 24.0 + 4.0 * F),
-        unit("CH2", 12.0 + 2.0 * H),
-    ]
-}
-
-/// The unit with this id; CF2 when it is unknown.
-pub fn unit_by_id(id: &str) -> Unit {
-    let all = units();
-    all.iter().copied().find(|u| u.id == id).unwrap_or(all[0])
-}
+mod units;
+pub use units::*;
 
 /// JavaScript Math.round semantics: halves round towards +infinity.
 #[inline]
@@ -131,6 +97,9 @@ pub struct Series {
 #[derive(Debug, Clone, PartialEq)]
 pub struct KmdOut {
     pub unit: Unit,
+    pub charge: usize,
+    /// Series left out because their steps are those of a lower charge.
+    pub lower_charge: usize,
     pub tol_mda: f64,
     pub min_members: usize,
     pub rows: Vec<KmdRow>,
@@ -139,7 +108,9 @@ pub struct KmdOut {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct KmdOpts {
-    pub unit: &'static str,
+    pub unit: Unit,
+    /// Charge of the ions of the series: at charge z their m/z differ by unit/z.
+    pub charge: usize,
     /// Width of the KMD window of a series, in mDa.
     pub tol_mda: f64,
     /// Distinct nominal Kendrick masses a series needs.
@@ -149,7 +120,8 @@ pub struct KmdOpts {
 impl Default for KmdOpts {
     fn default() -> Self {
         KmdOpts {
-            unit: "CF2",
+            unit: units()[0].clone(),
+            charge: 1,
             tol_mda: 3.0,
             min_members: 3,
         }
@@ -239,14 +211,14 @@ fn windows_of(
 /// The series of the ions: one remainder class (nominal Kendrick mass modulo the unit's nominal mass) at a time, so the steps of a series are whole
 /// units and the window of one class never cuts or skips the ions of another. Numbered by their lowest KMD, then by remainder.
 pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
-    let u = unit_by_id(o.unit);
+    let u = &o.unit;
     let tol = o.tol_mda.max(0.0) / 1000.0;
     let mut rows: Vec<KmdRow> = ions
         .iter()
         .enumerate()
         .filter(|(_, g)| g.mz.is_finite() && g.mz > 0.0)
         .map(|(i, g)| {
-            let (km, nkm, kmd) = kendrick(g.mz, &u);
+            let (km, nkm, kmd) = kendrick(g.mz * o.charge as f64, u);
             KmdRow {
                 i,
                 mz: g.mz,
@@ -259,16 +231,20 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
         })
         .collect();
     let mut order: Vec<usize> = (0..rows.len()).collect();
-    crate::sortc::by(&mut order, |&a, &b| rows[a].kmd.total_cmp(&rows[b].kmd));
     let mut found: Vec<(f64, Series)> = Vec::new();
-    for c in 0..u.nominal as usize {
-        let cls: Vec<usize> = order
-            .iter()
-            .copied()
-            .filter(|&k| rows[k].nkm.rem_euclid(u.nominal) as usize == c)
-            .collect();
-        found.extend(windows_of(&cls, &rows, &u, 2.0 * tol, o.min_members));
+    let class = |k: usize| rows[k].nkm.rem_euclid(u.nominal);
+    crate::sortc::by(&mut order, |&a, &b| {
+        class(a)
+            .total_cmp(&class(b))
+            .then(rows[a].kmd.total_cmp(&rows[b].kmd))
+            .then(a.cmp(&b))
+    });
+    for cls in order.chunk_by(|&a, &b| class(a) == class(b)) {
+        found.extend(windows_of(cls, &rows, u, 2.0 * tol, o.min_members));
     }
+    let all = found.len();
+    found.retain(|(_, s)| steps_fit_charge(s.steps.iter().map(|&x| x as u64), o.charge));
+    let lower_charge = all - found.len();
     crate::sortc::slice_by(&mut found, |a, b| a.0.total_cmp(&b.0));
     let mut series: Vec<Series> = Vec::new();
     for (k, (_, mut ser)) in found.into_iter().enumerate() {
@@ -279,7 +255,9 @@ pub fn analyse(ions: &[Ion], o: &KmdOpts) -> KmdOut {
         series.push(ser);
     }
     KmdOut {
-        unit: u,
+        unit: u.clone(),
+        charge: o.charge,
+        lower_charge,
         tol_mda: o.tol_mda,
         min_members: o.min_members,
         rows,
@@ -304,36 +282,37 @@ fn write_id(o: &mut Out, v: Option<&Value>, idx: usize) {
     }
 }
 
-pub fn write_kmd_with_ids(r: &KmdOut, ids: &[Option<Value>]) -> String {
-    let mut o = Out::default();
-    o.raw("{\"schema\":\"stat/1\",\"unit\":{\"id\":")
-        .str(r.unit.id)
+fn write_unit(o: &mut Out, u: &Unit) {
+    o.raw("\"id\":")
+        .str(&u.id)
         .raw(",\"mass\":")
-        .num(r.unit.mass)
+        .num(u.mass)
         .raw(",\"nominal\":")
-        .num(r.unit.nominal)
-        .raw("},\"tolMDa\":")
-        .num(r.tol_mda)
+        .num(u.nominal);
+}
+
+/// The window, the members and, above 1, the charge of the run.
+fn write_opts(o: &mut Out, tol_mda: f64, min_members: usize, charge: usize) {
+    o.raw(",\"tolMDa\":")
+        .num(tol_mda)
         .raw(",\"minMembers\":")
-        .int(r.min_members as i64)
-        .raw(",\"rows\":[");
-    for (i, x) in r.rows.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"i\":")
-            .int(x.i as i64)
-            .raw(",\"id\":");
-        write_id(&mut o, ids.get(x.i).and_then(|v| v.as_ref()), x.i);
-        o.raw(",\"mz\":").num(x.mz).raw(",\"rt\":").opt(x.rt);
-        for (k, n) in [("km", x.km), ("nkm", x.nkm), ("kmd", x.kmd)] {
-            o.raw(",\"").raw(k).raw("\":").num(n);
-        }
-        o.raw(",\"series\":")
-            .opt(x.series.map(|s| s as f64))
-            .raw("}");
+        .int(min_members as i64);
+    if charge > 1 {
+        o.raw(",\"charge\":").int(charge as i64);
     }
-    o.raw("],\"series\":[");
-    for (i, s) in r.series.iter().enumerate() {
+}
+
+fn write_ion(o: &mut Out, x: &KmdRow, ids: &[Option<Value>]) {
+    o.raw("{\"i\":").int(x.i as i64).raw(",\"id\":");
+    write_id(o, ids.get(x.i).and_then(|v| v.as_ref()), x.i);
+    o.raw(",\"mz\":").num(x.mz).raw(",\"rt\":").opt(x.rt);
+}
+
+fn write_series(o: &mut Out, series: &[Series]) {
+    o.raw(",\"series\":[");
+    for (i, s) in series.iter().enumerate() {
         let members: Vec<String> = s.members.iter().map(|m| m.to_string()).collect();
+        let steps: Vec<String> = s.steps.iter().map(|&x| (x as i64).to_string()).collect();
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"n\":")
             .int(s.n as i64)
@@ -343,14 +322,9 @@ pub fn write_kmd_with_ids(r: &KmdOut, ids: &[Option<Value>]) -> String {
             .num(s.kmd)
             .raw(",\"spanMDa\":")
             .num(s.span_mda)
-            .raw(",\"steps\":[");
-        for (si, &step) in s.steps.iter().enumerate() {
-            if si > 0 {
-                o.raw(",");
-            }
-            o.int(step as i64);
-        }
-        o.raw("],\"consecutive\":")
+            .raw(",\"steps\":[")
+            .raw(&steps.join(","))
+            .raw("],\"consecutive\":")
             .num(s.consecutive)
             .raw(",\"distinct\":")
             .int(s.distinct as i64)
@@ -358,11 +332,86 @@ pub fn write_kmd_with_ids(r: &KmdOut, ids: &[Option<Value>]) -> String {
             .opt(s.rho)
             .raw("}");
     }
+    o.raw("]");
+}
+
+pub fn write_kmd_with_ids(r: &KmdOut, ids: &[Option<Value>]) -> String {
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"stat/1\",\"unit\":{");
+    write_unit(&mut o, &r.unit);
+    o.raw("}");
+    write_opts(&mut o, r.tol_mda, r.min_members, r.charge);
+    if r.charge > 1 {
+        o.raw(",\"lowerCharge\":").int(r.lower_charge as i64);
+    }
+    o.raw(",\"rows\":[");
+    for (i, x) in r.rows.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        write_ion(&mut o, x, ids);
+        for (k, n) in [("km", x.km), ("nkm", x.nkm), ("kmd", x.kmd)] {
+            o.raw(",\"").raw(k).raw("\":").num(n);
+        }
+        o.raw(",\"series\":")
+            .opt(x.series.map(|s| s as f64))
+            .raw("}");
+    }
+    o.raw("]");
+    write_series(&mut o, &r.series);
+    o.raw("}");
+    o.0
+}
+
+/// The answer of `unit: "all"`: the ions once, then every common unit with its series. A series whose ions are all in a longer series of another unit
+/// (every second member of a CF2 series read as C2F4) is counted in `contained` and not listed.
+fn all_units_json(ions: &[Ion], opts: &KmdOpts, ids: &[Option<Value>]) -> String {
+    let mut runs: Vec<KmdOut> = common_units()
+        .into_iter()
+        .map(|unit| {
+            analyse(
+                ions,
+                &KmdOpts {
+                    unit,
+                    ..opts.clone()
+                },
+            )
+        })
+        .collect();
+    let sets: Vec<&[usize]> = runs
+        .iter()
+        .flat_map(|r| r.series.iter().map(|s| s.members.as_slice()))
+        .collect();
+    let mut gone = contained(&sets).into_iter();
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"stat/1\",\"unit\":{\"id\":")
+        .str(ALL)
+        .raw("}");
+    write_opts(&mut o, opts.tol_mda, opts.min_members, opts.charge);
+    o.raw(",\"rows\":[");
+    for (i, x) in runs.first().map_or(&[][..], |r| &r.rows).iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        write_ion(&mut o, x, ids);
+        o.raw("}");
+    }
+    o.raw("],\"units\":[");
+    for (i, r) in runs.iter_mut().enumerate() {
+        let before = r.series.len();
+        r.series.retain(|_| gone.next() != Some(true));
+        let dropped = before - r.series.len();
+        for (k, s) in r.series.iter_mut().enumerate() {
+            s.n = k + 1;
+        }
+        o.raw(if i > 0 { ",{" } else { "{" });
+        write_unit(&mut o, &r.unit);
+        o.raw(",\"contained\":").int(dropped as i64);
+        write_series(&mut o, &r.series);
+        o.raw("}");
+    }
     o.raw("]}");
     o.0
 }
 
-/// Parses the JSON body of a Kendrick request: `{"features": [{id, mz, rt}], unit, tol_mda/tolMDa, min_members/minMembers}`.
+/// Parses the JSON body of a Kendrick request: `{"features": [{id, mz, rt}], unit, charge, tol_mda/tolMDa, min_members/minMembers}`.
+/// `unit` is a formula or `all` (every common unit).
 pub fn kendrick_json(input: &str) -> Result<String> {
     let v = parse(input.as_bytes())?;
     let raw = v
@@ -378,15 +427,16 @@ pub fn kendrick_json(input: &str) -> Result<String> {
         ids.push(f.get("id").cloned());
     }
     let defaults = KmdOpts::default();
+    let all = v.get("unit").and_then(Value::str) == Some(ALL);
     let unit = match v.get("unit") {
         None => defaults.unit,
-        Some(value) => units()
-            .into_iter()
-            .find(|u| Some(u.id) == value.str())
-            .map(|u| u.id)
-            .ok_or_else(|| {
-                Error::new("err.stat.kmd.unit").with("allowed", units().map(|u| u.id).join(", "))
-            })?,
+        Some(_) if all => defaults.unit,
+        Some(value) => unit_of(value.str().unwrap_or(""))?,
+    };
+    let charge = match v.get("charge") {
+        None => defaults.charge,
+        Some(Value::Num(n)) if n.fract() == 0.0 && (1.0..=MAX_CHARGE).contains(n) => *n as usize,
+        _ => return Err(Error::new("err.stat.kmd.charge").with("max", MAX_CHARGE)),
     };
     let tol_mda = match v.get("tolMDa").or_else(|| v.get("tol_mda")) {
         None => defaults.tol_mda,
@@ -401,9 +451,13 @@ pub fn kendrick_json(input: &str) -> Result<String> {
     };
     let opts = KmdOpts {
         unit,
+        charge,
         tol_mda,
         min_members,
     };
+    if all {
+        return Ok(all_units_json(&ions, &opts, &ids));
+    }
     let out = analyse(&ions, &opts);
     Ok(write_kmd_with_ids(&out, &ids))
 }

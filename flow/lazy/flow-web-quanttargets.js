@@ -1,7 +1,7 @@
 // @ts-check
-// Flow (administrator mode): quant.targets in this browser. The target list is integrated over the .mzidx of every file of the series by `flow_quant_targets` of the
-// `flowtab` .wasm (`mzlab_feat::quant_targets::run`, the function `flow run` and `mzlab-cli quant targets` call, one pass per file), one call to the pool that reads
-// the indexes from OPFS, so the table and the log are the same bytes (`tests/test_quant_targets_wasm.py`). The module is fetched when the first step on tables runs. The targets are a
+// Flow (administrator mode): quant.targets in this browser. The target list is integrated over the .mzidx of every file of the series, each file in its own job of the pool
+// (`flow_quant_targets_pass` of the `flowtab` .wasm, which holds that index alone), then `flow_quant_targets` joins the passes in file order: the engine of `flow run`
+// and `mzlab-cli quant targets` (`mzlab_feat::quant_targets`), so the table and the log are the same bytes (`tests/test_quant_targets_wasm.py`). The module is fetched when the first step on tables runs. The targets are a
 // file of the plan (its text in S.samplesJson) or the text an earlier step kept; both outputs are kept (`<id>.csv`, and `<id>.log.json` under `<id>.log`). English only.
 (() => {
   "use strict";
@@ -66,7 +66,14 @@
     return J().detached(x, spec, inst, async () => {
       let out;
       try {
-        out = await p.ident("flowtab", "flow_quant_targets", { paths: files.map((/** @type {any} */ f) => f.src.path), names: JSON.stringify(files.map((/** @type {any} */ f) => f.name)), targets: enc(targets), params }, true);
+        const ask = { names: JSON.stringify(files.map((/** @type {any} */ f) => f.name)), targets: enc(targets), params };
+        let read = 0;
+        const passes = await Promise.all(files.map(async (/** @type {any} */ f, /** @type {number} */ k) => {
+          const r = await p.ident("flowtab", "flow_quant_targets_pass", { ...ask, path: f.src.path, k, workers: Math.min(p.limit, files.length) }, true);
+          x.call("progress", { job: j, frac: ++read / files.length }).catch(() => {});
+          return r.bytes;
+        }));
+        out = await p.ident("flowtab", "flow_quant_targets", { ...ask, passes }, true);
       } catch (e) { throw asError(e); }
       const warnings = out.warnings || [], hints = out.hints || [], r = { name: inst.id + ".csv", text: out.text, logName: inst.id + ".log.json", log: out.log, warnings };
       await keepBoth(r);

@@ -93,9 +93,9 @@ async function mobilogram(p) {
   return p._ims === s && n === s.seq;
 }
 const unit = (/** @type {Bag} */ j) => j.unit === "k0" ? "V·s/cm²" : j.unit;
-/** The apex of a mobilogram in words, with its width and, when the charge is typed, its CCS and what it was computed with. @param {Bag} j */
+/** The apex of a mobilogram in words, with its width and, when the charge is typed, its CCS and what it was computed with (the gas, or the calibration of the run). @param {Bag} j */
 const top = j => T("ims.apex", { mz: j.mz.toFixed(4), mob: j.apex.mob.toFixed(4), unit: unit(j), y: fmt(j.apex.y) }) + (j.apex.width != null ? T("ims.width", { w: j.apex.width.toFixed(4) }) : "")
-  + (j.apex.ccs != null ? T("ims.ccs", { ccs: j.apex.ccs.toFixed(1), z: j.z, gas: j.gas === N2 ? "N₂" : j.gas + " Da", temp: j.temp }) : j.z ? T("ims.noCcs") : "");
+  + (j.apex.ccs != null && j.calibration ? T("ims.ccs.cal", { ccs: j.apex.ccs.toFixed(1), z: j.z }) : j.apex.ccs != null ? T("ims.ccs", { ccs: j.apex.ccs.toFixed(1), z: j.z, gas: j.gas === N2 ? "N₂" : j.gas + " Da", temp: j.temp }) : j.z ? T(j.calibration ? "ims.noCcs.cal" : "ims.noCcs") : "");
 
 /** Where the map is on the canvas, in CSS pixels. @param {HTMLCanvasElement} cv */
 export function box(cv) {

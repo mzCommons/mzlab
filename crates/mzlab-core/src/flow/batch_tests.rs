@@ -35,10 +35,12 @@ fn file(name: &str, acquisition: &str) -> Facts {
         samples: 1,
         sample: String::new(),
         container: String::new(),
+        lock_mass: String::new(),
         functions: String::new(),
         role: String::new(),
         time_min: None,
         polarity_from: String::new(),
+        acquired: String::new(),
     }
 }
 

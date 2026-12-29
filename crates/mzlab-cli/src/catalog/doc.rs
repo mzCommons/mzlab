@@ -31,24 +31,23 @@ fn is_name(flag: &str, help: &str) -> bool {
     flag.strip_prefix("--") == Some(help)
 }
 
-/// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) that two or more commands carry and all give the same type: said once at the top of the compact listing (`flag_type`).
+/// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) when every command that carries it gives the same type: said once at the top of the compact listing (`flag_type`).
 fn shared_types() -> BTreeMap<String, &'static str> {
-    let mut seen: BTreeMap<String, (usize, Option<&'static str>)> = BTreeMap::new();
+    let mut seen: BTreeMap<String, Option<&'static str>> = BTreeMap::new();
     for e in entries() {
         for f in usage_of(e)
             .flags
             .into_iter()
             .filter(|f| f.kind != f.value_kind)
         {
-            let s = seen.entry(f.name).or_insert((0, Some(f.kind)));
-            s.0 += 1;
-            if s.1 != Some(f.kind) {
-                s.1 = None;
+            let s = seen.entry(f.name).or_insert(Some(f.kind));
+            if *s != Some(f.kind) {
+                *s = None;
             }
         }
     }
     seen.into_iter()
-        .filter_map(|(n, (c, k))| k.filter(|_| c > 1).map(|k| (n, k)))
+        .filter_map(|(n, k)| k.map(|k| (n, k)))
         .collect()
 }
 
@@ -83,11 +82,16 @@ struct Show {
     own_first: bool,
 }
 
-/// Commands whose flags `--tol`, `--max`, `--ref` and the like mean something else than the shared table says: the detail form takes their own help.
-const OWN_HELP_FIRST: &[&str] = &["lib edit", "ms2 annotate"];
+/// Commands whose flags `--tol`, `--max`, `--ref`, `--series` and the like mean something else than the shared table says: the detail form takes their own help.
+const OWN_HELP_FIRST: &[&str] = &["flow report", "lib edit", "ms2 annotate", "table qc"];
 
 /// Flags whose unit is the same in every command that has it: the compact listing says it once at the top (`flag_unit`).
-const SHARED_UNITS: &[(&str, &str)] = &[("--at", "min"), ("--from", "min"), ("--to", "min")];
+const SHARED_UNITS: &[(&str, &str)] = &[
+    ("--at", "min"),
+    ("--from", "min"),
+    ("--max-shift", "min"),
+    ("--to", "min"),
+];
 
 fn shared_unit(f: &Flag) -> bool {
     SHARED_UNITS
@@ -418,7 +422,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                 name: n.to_string(),
                 kind: match *n {
                     "--cache" => "path",
-                    "--max-runtime" | "--function" => "string",
+                    "--max-runtime" | "--function" | "--lock-mass" => "string",
                     _ => "bool",
                 },
                 ..Flag::default()
@@ -472,7 +476,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
                     .done(),
             )
-            .put("flag_help_note", text("path: first a-z0-9- words; help: flag_help, else name; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: operands, path if name has FILE PATH DIR TRACE RECORD PLAN GRAPH MOLFILE REQUEST CSV INPUT OUT RUNDIR TABLE REG CASES LINES .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
+            .put("flag_help_note", text("path: first a-z0-9- words; help: flag_help, else name; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: operands, path if name has FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
             .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out/mol/msn/table"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
             .put("stdout_note", text("words: format, schema (has /), --json (flag read); no format: json, text with --json; absent: json, no schema"));

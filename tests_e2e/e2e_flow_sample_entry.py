@@ -1,5 +1,5 @@
 """Flow Files opens the editable Data table without changing the run selection."""
-# covers: flow/lazy/flow-button-files.js
+# covers: flow/lazy/flow-button-files.js, mzlab/web/shell.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -45,6 +45,16 @@ try:
         expect(checks.first).not_to_be_checked()
         expect(checks.last).to_be_checked()
         expect(files.get_by_label("Time of Trial-10min.mzML, in minutes")).to_have_value("12")
+        # Acquisition mode alone cannot distinguish two experiments.
+        pg.evaluate("""() => {
+            for (const f of E.files) if (f.file === "Trial-10min.mzML")
+                f.cx = {...f.cx, series: "Reactor <B> & control"};
+        }""")
+        entry.press("Enter")
+        mode = pg.locator('#flist select[data-exp="Trial-10min.mzML"]')
+        expect(mode).to_be_visible()
+        expect(mode.locator("..")).to_contain_text("Reactor <B> & control")
+        expect(pg.locator('#flist select[data-exp="Trial-0min.mzML"]').locator("..")).not_to_contain_text("Reactor")
         assert r.errs == startup, r.errs
         print("Flow selection and sample table round trip passed")
 finally:

@@ -23,6 +23,7 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.pepsearch.fasta",
     "err.iso.fit.input",
     "err.deconv.input",
     "err.cli.input.missing",
@@ -80,9 +81,11 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.publink.busy",
     "err.publink.answer",
     "err.publink.damaged",
+    "err.publink.whole",
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.publink.file",
+    "err.publink.notZip",
     "err.pack.flowTable",
     "err.sample.unknown",
     "err.function.unknown",
@@ -147,6 +150,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.ms2links.table",
     "err.pillars.table",
     "err.semi.table",
+    "err.lipid.standards",
     "err.card.decisions",
     "err.card.uv",
     "err.tags.read",
@@ -157,6 +161,8 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
+    "err.pepsearch.noMs2",
+    "err.pepsearch.empty",
     "error.tpNoBlock",
     "err.tree.noPath",
     "err.pda.none",
@@ -186,6 +192,10 @@ const DATA_KEYS: &[&str] = &[
     "error.polpair.files",
     "err.tablediff.files",
     "err.flow.review.user_decision",
+    "err.sirius.refused",
+    "err.sirius.count",
+    "err.sirius.which",
+    "err.sirius.noresult",
 ];
 
 /// The input keys of `chem_code`.

@@ -58,6 +58,8 @@ struct Calibration {
     low: Curve,
     high: Curve,
     from: f64,
+    /// The last number, the end of the range of the second curve, is there. In every file it is above zero: a zero is the end of a copy that did not arrive.
+    whole: bool,
 }
 
 /// The numbers of one curve in the file: the coefficients, the ends of the overlap with the other, the range.
@@ -86,6 +88,9 @@ impl Calibration {
             low: curve(0)?,
             high: curve(BLOCK)?,
             from: *numbers.get(OVERLAP_END)?,
+            whole: numbers
+                .get(2 * BLOCK - 1)
+                .is_some_and(|v| v.is_normal() && *v > 0.0),
         })
     }
 
@@ -171,7 +176,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         && let Some(b) = body(&settings)
     {
         say(b, &mut scan, &mut about);
-        scan.partial = u32_at(b, DECLARED).is_some_and(|n| held < n as usize);
+        scan.partial |= u32_at(b, DECLARED).is_some_and(|n| held < n as usize);
     }
     let stem = name.len() - RUN.len();
     about.sample = Some(name[..stem].to_string());
@@ -211,6 +216,7 @@ fn spectrum(raw: &[u8], cal: &[u8]) -> Result<(Scan, Points, usize)> {
     }
     let mut scan = Scan::of(&points);
     scan.profile = true;
+    scan.partial = !cal.whole;
     Ok((scan, points, held))
 }
 

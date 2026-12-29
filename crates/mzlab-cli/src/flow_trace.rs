@@ -63,6 +63,7 @@ impl FileRunner {
     /// Fixes the column of every `NAME@ID` input of `plan` that is a sample of a file with several (`sample_label`, over all of them at once so that a tie is
     /// broken as in `features --sample`). Called once, before the first job; any other input keeps its own name.
     pub(crate) fn name_columns(&self, plan: &mzlab_core::flow::Plan) -> &Self {
+        self.read_by(plan);
         let mut rows: Vec<(String, String, u32, String)> = Vec::new();
         for f in &plan.inputs {
             let Some(id) = crate::flow_set::split_sample(&f.name).1 else {

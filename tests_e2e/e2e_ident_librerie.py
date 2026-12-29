@@ -296,12 +296,21 @@ try:
             except Exception: raise AssertionError("the catalog button is not expanded: " + str(pg.evaluate("(() => { const b = document.querySelector('#cat-b'), x = document.querySelector('#cat-box'); return [b && b.getAttribute('aria-expanded'), x && x.hidden, x && x.querySelectorAll('.cat-it').length]; })()"))) from None
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")      # a redraw of the panel keeps the open list
             pg.wait_for_selector("#cat-box .cat-it", timeout=10000); assert pg.evaluate("document.querySelector('#cat-b').getAttribute('aria-expanded')") == "true"
+            assert pg.locator("#cat-box").evaluate("""box => {
+                const pane = document.querySelector('#sb-pane').getBoundingClientRect(), r = box.getBoundingClientRect();
+                return r.left >= pane.left && r.right <= pane.right && box.scrollWidth <= box.clientWidth;
+            }"""), "catalogue links must fit inside the sidebar without horizontal scrolling"
             sites = pg.evaluate("[...document.querySelectorAll('#cat-box a[target=_blank]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert sites and all(x[0] == "noopener noreferrer" and x[1] and x[2].startswith("Open ") and x[2].endswith(" site") for x in sites), sites[:2]
             dls = pg.evaluate("[...document.querySelectorAll('#cat-box a[download]')].map(a => [a.rel, a.href.startsWith('https://'), a.getAttribute('aria-label')])")
             assert len(dls) == len(sites) and all(x[0] == "noopener noreferrer" and x[2].startswith("Download") for x in dls)
             assert pg.evaluate("import('/static/ident-catalogo.js').then(m => [m.isSupported('mgf'), m.isSupported('parquet')])") == [True, False]
-            pg.focus("#cat-b"); redraw = "IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"
+            redraw = "IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"
+            link = pg.locator("#cat-box a").nth(1)
+            link.focus()
+            pg.evaluate(redraw)
+            assert link.evaluate("a => a === document.activeElement"), "catalog redraw lost link focus"
+            pg.focus("#cat-b")
             pg.evaluate(redraw); assert pg.evaluate("document.activeElement.id") == "cat-b", "a redraw took the focus from the button"      # else Escape goes to the page and the list stays open
             pg.fill("#idn-chrom", "typed, not confirmed"); pg.evaluate(redraw)
             assert pg.evaluate("[document.activeElement.id, document.activeElement.value]") == ["idn-chrom", "typed, not confirmed"], "a redraw lost the text the user was typing"
@@ -309,6 +318,27 @@ try:
             pg.wait_for_function("document.activeElement.id === 'cat-b'", timeout=15000)
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('#cat-box').hidden") is True
         step("«Libraries ▾» → «Download…»: entries with download and site links (noopener noreferrer), Escape closes", catalog)
+        def library_keys():
+            pg.locator("#idn-add").press("Escape")
+            for width in (820, 390, 1500):
+                pg.set_viewport_size({"width": width, "height": 1000})
+                # setTab replaces the old controls on the next frame. Exercise the new menu.
+                previous = pg.query_selector("#idn-add")
+                pg.evaluate("BARRA.setTab('idn')")
+                if previous:
+                    pg.wait_for_function("old => !old.isConnected", arg=previous)
+                pg.locator("#idn-add").press("ArrowDown")
+                for key, target in [("End", "idn-dir"), ("ArrowUp", "idn-file"), ("Home", "cat-b")]:
+                    pg.keyboard.press(key)
+                    assert pg.evaluate("document.activeElement.id") == target, (width, key)
+                pg.keyboard.press("Enter")
+                pg.locator("#cat-box a").first.focus()
+                for trigger in ("cat-b", "idn-add"):
+                    pg.keyboard.press("Escape")
+                    assert pg.evaluate("BARRA.isOpen() && document.activeElement.id") == trigger, (width, trigger)
+                    assert pg.get_attribute("#" + trigger, "aria-expanded") == "false"
+            pg.set_viewport_size({"width": 1500, "height": 1500})
+        step("Libraries keyboard navigation and nested Escape in sheets and docked", library_keys)
         step("nothing left the site (the catalog menu opens no connection)", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
 except Exception as e:

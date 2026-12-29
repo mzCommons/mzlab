@@ -50,7 +50,9 @@ fn a_high_resolution_group_searches_the_list_and_the_others_say_that_they_do_not
     let list = ("suspects".to_string(), vec!["file:list.csv".to_string()]);
     let (full, said) = read_by("full", "hr", &[]);
     let full = full.unwrap();
-    assert!(!said && full.len() == 2 && full.contains(&list), "{full:?}");
+    let samples = ("samples".to_string(), vec!["file:samples.json".to_string()]);
+    assert!(!said && full.len() == 3 && full.contains(&list), "{full:?}");
+    assert!(full.contains(&samples), "{full:?}");
     let formulas = ("formulas".to_string(), vec!["frm.formulas".to_string()]);
     let (with, _) = read_by("full", "hr", &["frm.tol_ppm=5"]);
     assert!(with.unwrap().contains(&formulas));

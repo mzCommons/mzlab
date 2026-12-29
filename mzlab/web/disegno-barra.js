@@ -40,7 +40,7 @@ const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#eced
 #tp-bar .tpb-g{position:relative}
 #tp-bar button{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
 #tp-bar button:hover{background:var(--k-tint,#ecedf0);color:var(--k-acc,#4a4f5a)}
-#tp-bar button.tp-sel{background:var(--tpb-sel)}
+#tp-bar button.tp-sel{background:var(--tpb-sel);color:var(--k-acc,inherit)}
 #tp-bar button:focus-visible{outline:2px solid var(--tpb-focus);outline-offset:1px}
 #tp-bar button svg{width:24px;height:24px;flex:none}
 #tp-bar .tpb-caret{position:absolute;right:1px;bottom:1px;width:7px!important;height:7px!important}   /* the corner triangle of Ketcher's own menus */
@@ -95,6 +95,28 @@ function createBar(d, usable, t) {
   return {style, bar};
 }
 
+/** @param {HTMLElement} bar @param {{menu:HTMLElement, box:HTMLElement}[]} views @param {()=>void} closeAll */
+function watchGroups(bar, views, closeAll) {
+  const d = bar.ownerDocument;
+  // Keep Ketcher's mouseup handler from stealing focus from the context menu.
+  bar.addEventListener("mouseup", e => {
+    if (e.button === 2 && bar.querySelector('[data-palette][aria-expanded="true"]')) e.stopPropagation();
+  });
+  // Focus can also move to native editor controls outside the bar without a pointer event.
+  const outside = (/** @type {Event} */ e) => {
+    // Ketcher briefly focuses its clipboard textarea before a second click toggles the menu.
+    if (e.type === "focusin" && d.activeElement?.matches(".cliparea,[data-cliparea]")) return;
+    if (views.some(v => !v.menu.hidden && !e.composedPath().includes(v.box))) closeAll();
+  };
+  d.addEventListener("pointerdown", outside);
+  d.addEventListener("focusin", outside);
+  return () => {
+    d.removeEventListener("pointerdown", outside);
+    d.removeEventListener("focusin", outside);
+    closeAll();
+  };
+}
+
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
  * @param {(key: string) => string} t translator
@@ -115,7 +137,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
 
   /** @type {{ g: Group, box: HTMLElement, btn: HTMLButtonElement, menu: HTMLElement, items: HTMLButtonElement[], cur: number }[]} */
   const views = [];
-  const closeAll = (/** @type {boolean} */ focus = false) => views.forEach(v => { if (!v.menu.hidden) { v.menu.hidden = true; v.btn.setAttribute("aria-expanded", "false"); if (focus) v.btn.focus(); } });
+  const closeAll = (/** @type {boolean} */ focus = false) => views.forEach(v => { if (!v.menu.hidden) { window.CLOSABLE?.remove(v.menu); v.menu.hidden = true; v.btn.setAttribute("aria-expanded", "false"); if (focus) v.btn.focus(); } });
   const own1 = (/** @type {string} */ svg) => { const h = d.createElement("span"); h.innerHTML = svg; return h.firstElementChild; };
   const icon = (/** @type {Item} */ it) => /** @type {SVGElement} */ (it.icon ? own1(it.icon) : found(it.id)?.querySelector("svg")?.cloneNode(true));
   const press = (/** @type {Item} */ it) => { if (it.icon) own[it.id].run(); else found(it.id)?.click(); };
@@ -137,7 +159,9 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     });
     const v = { g, box, btn, menu, items, cur: 0 }; if (g.items.length === 1) { toggle(btn, () => { closeAll(); press(g.items[0]); sync(); }); box.append(btn); bar.appendChild(box); views.push(v); continue; }   // a single tool: the button itself toggles it
     // opening a group also selects its current tool (the one drawn on the button), so one click is enough to start drawing; the menu then offers the variants
-    const open = (/** @type {number} */ at) => { closeAll(); if (!g.items[at].icon) press(g.items[at]); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); items[at].focus(); sync(); };
+    const open = (/** @type {number} */ at) => { closeAll(); if (!g.items[at].icon) press(g.items[at]); menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+      window.CLOSABLE?.add(menu, () => closeAll(), btn, { x: false });
+      items[at].focus(); sync(); };
     btn.onclick = () => { if (menu.hidden) open(v.cur); else closeAll(); };
     btn.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); open(v.cur); } });
     menu.addEventListener("keydown", e => {
@@ -154,7 +178,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
   bar.append(cutButton(d, t, closeAll));   // icon only, under the brackets button; its look follows aria-pressed (tp-sel), set by mountCutLine
   const unmountPalette = mountPalette(bar, document, focusArrows);
   if (onMore) bar.append(moreButton(d, t, closeAll, onMore));
-  d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
+  const unwatch = watchGroups(bar, views, closeAll);
 
   // the proxy shows the icon of the item last chosen (or the selected one) and looks selected while one of its real buttons is
   function sync() {
@@ -171,7 +195,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     }
   }
   const obs = new MutationObserver(sync), gone = new MutationObserver(() => { if (!bar.isConnected) destroy(); });
-  function destroy() { unmountPalette(); obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
+  function destroy() { unwatch(); unmountPalette(); obs.disconnect(); gone.disconnect(); bar.remove(); style.remove(); d.documentElement.dataset.tpBar = "native"; }
 
   d.head.appendChild(style); root.appendChild(bar);
   const app = d.querySelector('[class*="App-module_app"]') || d.body;

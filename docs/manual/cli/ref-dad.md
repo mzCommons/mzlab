@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json dad`. Every command also has `--json` 
 
 ## `dad subtract`
 
-DAD matrix A minus B.
+DAD A minus B.
 
 ```
 mzlab-cli dad subtract FILE ...
@@ -80,7 +80,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `dad ms-at`
 
-MS at a DAD time.
+MS at DAD time.
 
 ```
 mzlab-cli dad ms-at FILE ...
@@ -103,7 +103,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `dad delay`
 
-DAD-to-MS delay.
+DAD-MS delay.
 
 ```
 mzlab-cli dad delay FILE ...
@@ -150,7 +150,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 UV peak purity.
 
 ```
-mzlab-cli dad purity FILE --rt START,END ...
+mzlab-cli dad purity FILE --rt A,B ...
 ```
 
 | Argument | Kind | Required |

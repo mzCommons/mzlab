@@ -7,8 +7,8 @@ PATH: the NSIS `.exe` (Windows, per-user, silent), the `.dmg` (macOS, copied to 
 Without --old the last published release is downloaded (public files of github.com/mzCommons/mzlab, names of tools/note_release.py).
 Gates: both versions start and draw a file (e2e_smoke.py's report); the settings file and the window size written before the update are used after it;
 a data file opened through the system starts the installed program with it (Windows, Linux); the user's folder outlives the uninstall; on Windows the
-update stays in the folder the user chose, as the only copy, a program that already owned `.raw` keeps it after install, update and uninstall, and the
-command that Windows lists for it removes the app without questions;
+update stays in the folder the user chose, as the only copy, a program that already owned `.raw` keeps it after install, update and uninstall, the types
+turned on and off in the app stay so at the update, and the command that Windows lists for it removes the app without questions;
 on a Mac the signature covers the whole app (else a downloaded copy is called damaged). Not proved here: SmartScreen, the question of Gatekeeper, a PC without WebView2.
 It installs programs and writes the registry: it refuses to run outside CI without --here. Exit 0 ok, 1 failed, 2 cannot run.
 The check itself runs in a second process that writes to a file (`watch`): on Windows it hung three times, and the limit of the workflow step could not end it,
@@ -203,6 +203,86 @@ def raw_owner(set_to: str | None = None) -> str:
         return ""
 
 
+def choices(write: bool = False) -> list[str]:
+    """Who the user's registry names for .lcd and .qgd. With `write`, first leaves what the app writes (src/assoc_win.rs): .lcd turned on over another program, .qgd off."""
+    import winreg
+    if write:
+        for ext, values in (("lcd", {"": "lcd", "lcd_backup": "OtherLab.Lcd", "mzLab_choice": "1"}), ("qgd", {"": None, "qgd_backup": "", "mzLab_choice": "0"})):
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLASSES + "\\." + ext) as k:
+                for name, text in values.items():
+                    if text is not None:
+                        winreg.SetValueEx(k, name, 0, winreg.REG_SZ, text)
+                        continue
+                    try:
+                        winreg.DeleteValue(k, name)
+                    except FileNotFoundError:
+                        pass
+    got = []
+    for ext in ("lcd", "qgd"):
+        try:
+            got.append(winreg.QueryValue(winreg.HKEY_CURRENT_USER, CLASSES + "\\." + ext))
+        except OSError:
+            got.append("")
+    try:           # alone in this list mzLab would still open the type that the user turned off
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CLASSES + r"\.qgd\OpenWithProgids") as k:
+            winreg.QueryValueEx(k, "qgd")
+        got[1] += " (in the list of Open with)"
+    except OSError:
+        pass
+    return got
+
+
+# opens the file of argv[1] for reading, lets others do what argv[2] says (1 read, 2 write, 4 delete), and ends by itself with 7 after argv[3] seconds
+HOLDER = """import ctypes, sys, time
+f = ctypes.windll.kernel32.CreateFileW
+f.restype = ctypes.c_void_p
+h = f(sys.argv[1], 0x80000000, int(sys.argv[2]), None, 3, 0, None)
+print("no" if h in (None, ctypes.c_void_p(-1).value) else "open", flush=True)
+time.sleep(float(sys.argv[3]))
+sys.exit(7)"""
+
+
+def holder(app: Path, share: int, seconds: float) -> subprocess.Popen:
+    """Another program that has mzlab.exe open, like the services of Windows that check a new program (issue 9153)."""
+    # with a console of its own: Windows closes a console program with Ctrl+C, which would end this check too, without a word
+    p = subprocess.Popen([sys.executable, "-c", HOLDER, str(app), str(share), str(seconds)], stdout=subprocess.PIPE, text=True,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if (line := p.stdout.readline().strip()) != "open":
+        raise RuntimeError(f"mzlab.exe could not be held open: {line!r}")
+    return p
+
+
+def types_of_mzlab() -> list[str]:
+    import winreg
+    got = []
+    for ext in (".mzML", ".wiff", ".raw"):
+        try:
+            got.append(winreg.QueryValue(winreg.HKEY_CURRENT_USER, CLASSES + "\\" + ext))
+        except OSError:
+            got.append("")
+    return got
+
+
+def busy(pkg: Path, app: Path) -> list[str]:
+    """The program file is locked for good: the installer gives up, says so with its exit code, and leaves the installed version and its file types as they are."""
+    fails, was, types = [], app.read_bytes(), types_of_mzlab()
+    p = holder(app, 1, 600)
+    try:
+        code = subprocess.run([str(pkg), "/S"], timeout=300).returncode
+        if p.poll() is not None:
+            fails.append("the installer closed another program that had mzlab.exe open")
+    finally:
+        p.kill()
+        p.wait()
+    if code == 0:
+        fails.append("the program file was locked and the installer said that all went well")
+    if app.read_bytes() != was:
+        fails.append("an installer that gave up changed the program")
+    if (now := types_of_mzlab()) != types:
+        fails.append(f"an installer that gave up changed the file types from {types} to {now}")
+    return fails
+
+
 def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     fails: list[str] = []
     lr, report = tmp / "Full scan 1.mzML", tmp / "report.json"
@@ -234,7 +314,14 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         (data_dir(home) / "window.json").write_text(json.dumps(saved), encoding="utf-8")
         conf = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
         settings.write_text(json.dumps(conf | {"risposta": "mai"}), encoding="utf-8")
+    reader = None
+    if WIN and old:
+        fails += busy(new, before)
+        reader = holder(before, 7, 6)
+        choices(write=True)
     app = install(new)
+    if reader and (code := reader.wait(60)) != 7:
+        fails.append(f"the installer closed another program that had mzlab.exe open (its exit code: {code})")
     if not app.is_file():
         return fails + [f"the installer left no {app}"]
     if WIN and (keys := copies()) != ["mzLab"]:
@@ -244,6 +331,8 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     if MAC and (why := unsealed(app.parents[2])):
         fails.append(f"macOS would call a downloaded copy damaged: {why}")
     owner("after the install")
+    if WIN and old and (now := choices()) != ["lcd", ""]:
+        fails.append(f"the update changed the types that the user had turned on and off in the app: {now}")
     state, f = start("new version", app, lr, home, report, timeout)
     fails += f
     if old and state:
@@ -267,6 +356,8 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     if not data_dir(home).is_dir():
         fails.append("the uninstall removed the user's folder without asking")
     owner("after the uninstall")
+    if WIN and old and (now := choices()) != ["OtherLab.Lcd", ""]:
+        fails.append(f"the uninstall did not give the types back: {now}")
     return fails
 
 

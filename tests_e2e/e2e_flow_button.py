@@ -7,14 +7,14 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -77,7 +77,7 @@ export function field(host, {texts, onPick}){
  const label=document.createElement("label"), input=document.createElement("input");
  label.append(texts.label, input);
  host.append(label);
- window.pickMolecule=onPick;
+ label.pick=onPick; window.pickMolecule=r=>[...document.querySelectorAll('.flow-molecule label')].find(l=>l.pick).pick(r);      // the box in the page: one of a settings window closed meanwhile may come later
  return {input};
 }
 """
@@ -232,9 +232,11 @@ def check_molecule(pg, modal):
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
     assert pg.evaluate("window.asked.tp.confirmed")
-    # The set of reactions: the default is not sent (a run without a choice is the run of before), the other one goes in the request.
-    modal.get_by_label("Metabolism, phase I and II").check()
-    pg.wait_for_function("window.asked.tp.profile === 'metabolism_I_II'")
+    for label, profile in [("Metabolism, phase I and II", "metabolism_I_II"),
+                           ("Photolysis with nitrate or nitrite", "nitrate_photolysis"),
+                           ("Chlorination (possible bromide)", "chlorination"), ("Ozonation", "ozonation")]:
+        modal.get_by_label(label).check()
+        pg.wait_for_function("p => window.asked.tp.profile === p", arg=profile)
     modal.get_by_label("Photocatalysis (default)").check()
     pg.wait_for_function("!('profile' in window.asked.tp)")
     modal.get_by_text("Reset", exact=True).click()
@@ -370,9 +372,10 @@ def check_run(pg, page, modal, start, desktop):
     expect(running).not_to_contain_text("one")
     pg.evaluate("window.event({group:'one',passo:'det',stato:'running',parte:1,di:2})")
     expect(running).to_contain_text("1 of 2 files")
-    expect(running.locator("output")).to_have_text("40 %")
-    assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.4) < 1e-9
+    expect(running.locator("output")).to_have_text("10 %")
+    assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.1) < 1e-9
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    check_progress_text(running)
     check_drawing(pg, page)
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
@@ -382,18 +385,17 @@ def check_run(pg, page, modal, start, desktop):
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
-    expect(running.locator("output")).to_have_text("80 %")
+    check_progress_text(running)
+    expect(running.locator("output")).to_have_text("20 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)
-    pg.evaluate("setView('data')")
-    pg.evaluate("window.finish()")
+    pg.evaluate("setView('data'); window.finish()")
     expect(running).to_contain_text("Flow has finished")
     expect(page).to_be_hidden()
     running.get_by_role("button", name="Show the results").click()
     expect(running).to_have_count(0)
     expect(pg.locator("#flow-review-title")).to_be_focused()
-    # Going to Data and back keeps the results.
-    pg.evaluate("setView('data')")
+    pg.evaluate("setView('data')")  # Going to Data and back keeps the results.
     pg.locator("#flow-start").click()
     check_results(modal)
     check_kept(pg, modal)
@@ -404,13 +406,15 @@ def check_run(pg, page, modal, start, desktop):
     expect(pg.locator("#flow-review-title")).to_be_focused()
     modal.get_by_text("All (101)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_text("Show more", exact=True).press("Enter")
+    expect(modal.locator("tbody tr")).to_have_count(101)
+    expect(modal.locator('tr[data-uid="uid100"] button').first).to_be_focused()
     assert pg.evaluate("window.tableRead").endswith("demo")
     # At unit resolution m/z has one decimal; a transition shows Q1 and Q3.
     assert [numbers(modal, i)[0] for i in (1, 2)] == ["101.1", "102.1 → 50.1"]
     modal.get_by_role("button", name="New run").click()
     expect(start).to_be_visible()
-    # With a molecule the table is the one of tp.link: the same rows with their role.
-    study(modal)
+    study(modal)  # With a molecule the table shows the tp.link rows with their role.
     start.click()
     expect(tab(modal, "Identify")).to_contain_text("1 product")
     assert pg.evaluate("window.tableRead") == "one/run/tpl.mzfeat"
@@ -439,7 +443,7 @@ def check(browser, desktop, flag, width, height):
     <script>window.{engine}=true;window.E={{files:[]}};window.nice=(a,b)=>[a,b];</script>
     <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
     window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>
-    <script src="/flow-button.js?labels"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
+    <script src="/flow-button.js?labels"></script><script src="/kmd-calc.js"></script><script src="/sito.js"></script><script src="/tpmine-loader.js"></script>"""
 
     def serve(route):
         name = route.request.url.split("?")[0].split("/")[-1]

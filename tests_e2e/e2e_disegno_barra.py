@@ -35,6 +35,21 @@ try:
             assert IN(pg, "d => d.querySelector('#tp-bar [data-tp=rings]').classList.contains('tp-sel')")
             assert IN(pg, "d => d.querySelector('#tp-bar [role=menu]').hidden"), "the menu closes after a choice"
         step("menu opens, choosing an item selects the real Ketcher tool and the proxy mirrors it", menu)
+        def selected_colour():
+            theme = pg.evaluate("document.documentElement.dataset.theme")
+            try:
+                for mode in ("dark", "light"):
+                    pg.evaluate("mode => document.documentElement.dataset.theme = mode", mode)
+                    frames(pg, 4)
+                    assert IN(pg, """d => {
+                        const proxy = d.querySelector('#tp-bar [data-tp=rings]');
+                        const real = d.querySelector('[data-testid="template-2"]');
+                        return proxy.getAttribute('aria-pressed') === 'true' &&
+                            getComputedStyle(proxy.querySelector('svg')).color === getComputedStyle(real).color;
+                    }"""), mode
+            finally:
+                pg.evaluate("t => {if (t == null) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t}", theme)
+        step("selected ring icon follows the editor's active tool colour in both themes", selected_colour)
         def one_click():
             fr = pg.frame_locator("#kframe"); sel = lambda tid: IN(pg, "d => [...d.querySelector('[data-testid=\"" + tid + "\"]').classList].some(c => /selected/i.test(c))")
             for grp, tid, nxt in (("charge", "charge-plus", "charge-minus"), ("rings", "template-2", "template-1")):
@@ -56,6 +71,17 @@ try:
             assert IN(pg, "d => d.activeElement.dataset.tp") == "charge", "Esc closes and gives the focus back"
             assert IN(pg, "d => d.querySelector('#tp-bar [data-tp=charge] ~ [role=menu]').hidden")
         step("keyboard: ArrowDown opens, arrows move, Esc closes", keys)
+        def native_focus():
+            fr = pg.frame_locator("#kframe")
+            charge = fr.locator("#tp-bar [data-tp=charge]")
+            charge.press("ArrowDown")
+            assert charge.get_attribute("aria-expanded") == "true"
+            save = fr.locator('[data-testid="save-file-button"]')
+            save.focus()
+            assert save.evaluate("el => el === el.ownerDocument.activeElement")
+            assert charge.get_attribute("aria-expanded") == "false"
+            assert fr.locator("#tp-bar [data-tp=charge] ~ [role=menu]").is_hidden()
+        step("focus moving to a native editor button dismisses the tool menu", native_focus)
         def sizes():
             r0 = IN(pg, "d => { const b = d.querySelector('#tp-bar [data-tp=rings]').getBoundingClientRect(); return [b.width, b.height]; }")
             assert min(r0) >= 27, r0

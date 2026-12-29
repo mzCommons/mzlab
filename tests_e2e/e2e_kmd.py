@@ -113,9 +113,28 @@ try:
             assert pg.evaluate("KMD.result.series.length") == 0 or pg.evaluate("KMD.result.series[0].members.length") < 7, "another unit does not regroup the CF2 series"
             pg.reload(); pg.wait_for_timeout(1500); assert pg.evaluate("KMD.params.unit") == "CH2", "the parameters come back"
         step("another unit regroups, the parameters are saved", unit)
+        def any_formula():
+            peg = "\n".join(f"{20 + i},{217.1046 + 44.026215 * k:.4f},{3 + 0.5 * k:.2f},1,1" for i, k in enumerate([0, 1, 2, 4, 5]))
+            ready(pg); pg.evaluate("t => TABELLA.fromText(t)", CSV.rstrip() + "\n" + peg); pg.wait_for_function("TABELLA.table.features.length === 14", timeout=15000)
+            pg.evaluate("document.querySelector('#sb-panel-stat details.stat-sec[data-s=kmd]').open = true"); pg.select_option("#kmd-unit", label="Other formula")
+            assert pg.evaluate("document.activeElement.id") == "kmd-formula"
+            pg.fill("#kmd-formula", "PEG"); pg.click("#kmd-go"); pg.wait_for_function("document.querySelector('#kmd-msg').textContent.includes('PEG')", timeout=10000)
+            assert pg.get_attribute("#kmd-formula", "aria-invalid") == "true" and pg.evaluate("KMD.result") is None and pg.locator("#kmd-plot").count() == 0, "an unreadable unit never falls back to CF2"
+            pg.fill("#kmd-formula", "C2H4O"); pg.click("#kmd-go"); pg.wait_for_function("KMD.result && KMD.result.unit.id === 'C2H4O'", timeout=10000)
+            s = pg.evaluate("KMD.result.series"); assert [x["steps"] for x in s] == [[1, 1, 2, 1]], s
+            assert pg.inner_text("#kmd-msg") == "" and pg.get_attribute("#kmd-formula", "aria-invalid") is None
+        step("any formula is a unit, a missing member shows in the steps, a text that is no formula is said", any_formula)
+        def all_units():
+            pg.select_option("#kmd-unit", "all"); pg.click("#kmd-go"); pg.wait_for_selector("#kmd-units tbody tr", timeout=10000)
+            assert pg.evaluate("[...document.querySelectorAll('#kmd-units tbody tr')].map(r => r.dataset.unit)") == ["CF2", "C2H4O"], pg.inner_text("#kmd-units")
+            pg.locator("#kmd-units tbody tr").nth(1).focus(); pg.keyboard.press("Enter"); pg.wait_for_selector("#kmd-series tr.sel", timeout=10000)
+            assert pg.evaluate("KMD.params.unit") == "C2H4O" and pg.locator("#kmd-tab tbody tr").count() == 5
+            pg.select_option("#kmd-z", "2"); pg.click("#kmd-go"); pg.wait_for_function("KMD.result && KMD.result.charge === 2", timeout=10000)
+            pg.select_option("#kmd-z", "1"); pg.click("#kmd-go"); pg.wait_for_function("KMD.result && !KMD.result.charge", timeout=10000)
+        step("every unit of the list in one table, a row opens its series; the charge reaches the engine", all_units)
         def out_of_range_and_responsive_pin():
             ready(pg)
-            pg.evaluate("t => { if (!TABELLA.table) TABELLA.fromText(t); }", CSV)
+            pg.evaluate("t => TABELLA.fromText(t)", CSV)
             pg.evaluate("() => { const d = document.querySelector('#sb-panel-stat details.stat-sec[data-s=kmd]'); if (d) d.open = false; }")
             pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.keyboard.press("Control+k"); pg.wait_for_selector("#paletta:not([hidden])")
             pg.fill("#pal-in", "kmd CF2 712.9472")

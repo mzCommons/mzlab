@@ -32,6 +32,7 @@ impl Case {
         let mut sheet = mzlab_core::samples::propose(&list);
         sheet[0].kind = "sample".into();
         sheet[1].kind = "blank".into();
+        (sheet[0].order, sheet[1].order) = (1, 2);
         let samples = mzlab_core::samples::to_json(&sheet);
         std::fs::write(dir.join("t.mzfeat"), &table).unwrap();
         std::fs::write(dir.join("samples.json"), &samples).unwrap();
@@ -144,4 +145,42 @@ fn the_task_words_find_the_command() {
     let found = v.get("matches").unwrap().arr();
     let mut first = found.iter().take(3).filter_map(|m| m.get("name")?.str());
     assert!(first.any(|n| n == "table qc"));
+}
+
+#[test]
+fn the_series_summary_is_the_bytes_of_the_engine_with_the_keys_of_its_schema() {
+    let c = Case::new("series");
+    let (t, s) = (c.path("t.mzfeat"), c.path("samples.json"));
+    let size = c.table.len() as u64;
+    let made = |asked: &str| {
+        core::series_qc_json(&mut Slice(&c.table), size, &c.samples, "", asked).unwrap() + "\n"
+    };
+    let (code, out, err) = run(&[&t, "--series", "--samples", &s]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, made(""));
+    let more = ["--control", "1", "--control-change", "0.25"];
+    let (code, out, _) = run(&[&[&t, "--series", "--samples", &s], &more[..]].concat());
+    assert_eq!(code, 0);
+    assert_eq!(out, made(r#"{"control":1,"control_change":0.25}"#));
+    let keys = |v: &Value| {
+        let mut k: Vec<_> = v.entries().iter().map(|e| e.0.clone()).collect();
+        k.sort();
+        k
+    };
+    let doc = parse(out.as_bytes()).unwrap();
+    let schema = include_str!("../../../docs/schemi/series-qc-1.json");
+    let schema = parse(schema.as_bytes()).unwrap();
+    let props = schema.get("properties").unwrap();
+    assert_eq!(keys(&doc), keys(props));
+    let item = props.get("files").unwrap().get("items").unwrap();
+    let first = doc.get("files").unwrap().at(0).unwrap();
+    assert_eq!(keys(first), keys(item.get("properties").unwrap()));
+    for wrong in [
+        &[&t, "--control", "1"][..],
+        &[&t, "--series", "--control-change", "0"],
+    ] {
+        assert_eq!(run(wrong).0, 2, "{wrong:?}");
+    }
+    let none = [&t, "--series", "--samples", &s, "--control", "999999"];
+    assert_eq!(run(&none).0, 3);
 }

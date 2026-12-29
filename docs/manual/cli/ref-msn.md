@@ -6,10 +6,10 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 
 ## `msn graph`
 
-MSn fragment graph.
+Fragment graph.
 
 ```
-mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
+mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]
 ```
 
 | Argument | Kind | Required |
@@ -20,8 +20,10 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
+| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
+| `--merge-energies` | bool | group scans across collision energies |
 | `--summary` | bool | numbers only |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
 
 Output: JSON, schema `msn-graph/1`.
@@ -32,7 +34,7 @@ See also: [`msn rules`](#msn-rules), `ion match`.
 
 ## `msn complete`
 
-Adds missing nodes.
+Add nodes.
 
 ```
 mzlab-cli msn complete GRAPH.json ...
@@ -49,7 +51,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn compare`
 
-Two graphs compared.
+Compare graphs.
 
 ```
 mzlab-cli msn compare GRAPH.json GRAPH.json ...
@@ -100,7 +102,7 @@ mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
 | `--id` | string | step or channel id |
 | `--formula` | string | formula |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `msn-lib-op/1`.
 
@@ -108,7 +110,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib build`
 
-Build a library.
+Build.
 
 ```
 mzlab-cli msn lib build MANIFEST.tsv [--dry-run]
@@ -122,7 +124,7 @@ mzlab-cli msn lib build MANIFEST.tsv [--dry-run]
 |---|---|---|
 | `--dry-run` | bool | check only |
 | `--dir` | path | files folder |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `msn-lib-op/1`.
 
@@ -130,7 +132,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib export`
 
-Library spectra.
+Spectra.
 
 ```
 mzlab-cli msn lib export LIB.json
@@ -146,7 +148,7 @@ mzlab-cli msn lib export LIB.json
 | `--all` | bool | every MS level |
 | `--annotate` | bool | annotate peaks |
 | `--format` | msp\|massbank | format |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `msn-lib-export/1`.
 
@@ -154,7 +156,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn lib search`
 
-Tree library search.
+Tree search.
 
 ```
 mzlab-cli msn lib search ...
@@ -171,7 +173,7 @@ mzlab-cli msn lib search ...
 | `--min-evidence` | string | least evidence |
 | `--top` | string | by net, 0 all |
 | `--delta` | string | analogues to N Da |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `msn-search/1`.
 
@@ -196,7 +198,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | `--list` | path | list |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `msn-rules/1`.
 

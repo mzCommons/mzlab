@@ -36,6 +36,8 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
             sample: s("sample"),
             container: s("container"),
             functions: s("functions"),
+            lock_mass: s("lock_mass"),
+            acquired: s("acquired"),
             role,
             time_min: v.get("time_min").map(|t| t.f64().filter(|t| *t >= 0.0)),
         })

@@ -1,6 +1,8 @@
 # Load your files
 
-Drag the files onto any part of the window, or click "browse" in the drop area. "Open folder" loads every file of a folder. "Open link" gets public files: paste the address of a Zenodo record, a DOI or a code (PXD, MSV, MTBLS, ST), tick the files you want and open them. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app also reads MassIVE and Figshare. With nothing loaded, "Try example files" opens a set of synthetic examples, and + at the top of the file list adds more files later.
+Drag the files onto any part of the window, or click "browse" in the drop area. "Open folder" loads every file of a folder. "Open link" gets public files: paste the address of a Zenodo record, a DOI or a code (PXD, MSV, MTBLS, ST), tick the files you want and open them. For a `.zip`, "Look inside" lists its files, and only the ones you tick are downloaded. A USI (`mzspec:PXD…:FILE:scan:N`) opens the file at that scan. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app also reads MassIVE and Figshare. With nothing loaded, "Try example files" opens a set of synthetic examples, and + at the top of the file list adds more files later.
+
+To send somebody to a public record, write its code after the address of the site: `https://mzcommons.github.io/mzlab/?open=PXD000001`. The "Open link" window opens with the code in the field. Nothing is downloaded until the person presses "List files".
 
 ![The start page: drop area and the example files](../img/start.png)
 

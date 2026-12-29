@@ -11,7 +11,12 @@ impl Mol {
         for i in 0..self.atoms.len() {
             match self.atoms[i].el.as_str() {
                 "F" => g.extend(["halogen", "fluoro"]),
-                "Cl" => g.extend(["halogen", "chloro"]),
+                "Cl" => {
+                    g.extend(["halogen", "chloro"]);
+                    if self.beta_h(i) {
+                        g.insert("chloro_beta_h");
+                    }
+                }
                 "Br" => g.extend(["halogen", "bromo"]),
                 "I" => g.extend(["halogen", "iodo"]),
                 "C" => self.groups_c(i, &mut g),
@@ -34,6 +39,16 @@ impl Mol {
             }
         }
         g.into_iter().collect()
+    }
+
+    /// A halogen on an sp3 carbon with a C-H on a neighbouring sp3 carbon: the pair that leaves as an acid and makes a C=C. A halogen on a ring of an arene has none.
+    fn beta_h(&self, x: usize) -> bool {
+        self.adj[x].iter().any(|(c, _)| {
+            self.sp3_c(*c)
+                && self.adj[*c]
+                    .iter()
+                    .any(|(b, _)| self.sp3_c(*b) && self.atoms[*b].h > 0)
+        })
     }
 
     fn groups_c(&self, i: usize, g: &mut BTreeSet<&'static str>) {

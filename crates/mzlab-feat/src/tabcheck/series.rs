@@ -31,13 +31,15 @@ pub(super) fn homologous(e: &Env) -> Check {
             rt: Some(e.t.rt[r]),
         })
         .collect();
-    let mut found: Vec<(&'static str, usize, f64, f64, usize)> = Vec::new();
+    let mut found: Vec<(&str, usize, f64, f64, usize)> = Vec::new();
     let mut members: Vec<Vec<usize>> = Vec::new();
-    for u in units() {
+    let list = units();
+    for u in &list {
         let out = analyse(
             &ions,
             &KmdOpts {
-                unit: u.id,
+                unit: u.clone(),
+                charge: 1,
                 tol_mda: KMD_TOL_MDA,
                 min_members: MIN_MEMBERS,
             },
@@ -48,7 +50,7 @@ pub(super) fn homologous(e: &Env) -> Check {
                 && s.rho.is_some_and(|r| r.abs() >= MIN_RHO)
         }) {
             found.push((
-                u.id,
+                &u.id,
                 s.members.len(),
                 s.consecutive,
                 s.rho.unwrap_or(0.0),

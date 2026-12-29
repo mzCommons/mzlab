@@ -2,7 +2,7 @@
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
 from cli_cmd import cli_command
 from spectrum_list_csv import check_csv
-from spectrum_list_filters import check_filtered_marker, check_normalization, check_tied_cutoff
+from spectrum_list_filters import check_filter_scope, check_filtered_marker, check_normalization, check_tied_cutoff
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js, frames
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
@@ -137,6 +137,10 @@ def check_list(pg, table):
     assert selected.evaluate("b => b === document.activeElement")
     assert selected.get_attribute("tabindex") == "0" and first.get_attribute("tabindex") == "-1"
     assert selected.get_attribute("aria-pressed") == "true"
+    assert selected.evaluate("""b => {
+        return getComputedStyle(b).outlineStyle === 'dashed' &&
+            getComputedStyle(b.closest('tr')).outlineStyle === 'solid';
+    }"""), "keyboard focus must be distinct from the peak selection"
     assert pg.evaluate(f"""() => {{
         const p = {SPEC}, j = {expected['ix'][1]}, mark = p._pkhi;
         return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;
@@ -172,6 +176,17 @@ def check_list(pg, table):
     table.get_by_role("button", name="Rel. (%)", exact=True).click()
     assert table.locator("thead th[aria-sort=descending]").count() == 1
     assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in reversed(order)]
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    relative = pg.locator(".tp-pop .sl-options").get_by_label("Rel. (%)")
+    relative.press("Space")
+    pg.keyboard.press("Escape")
+    assert table.locator("thead th[aria-sort=descending]:visible").all_text_contents() == ["Intensity"]
+    assert rows.evaluate_all("rs => rs.map(r => +r.dataset.j)") == [expected["ix"][i] for i in reversed(order)]
+    copied = clipboard(pg, table, "Copy list", rows.count())
+    assert copied[1:] == [expected["body"][i][:2] for i in reversed(order)]
+    pg.evaluate(f"TABPICCHI.open({SPEC})")
+    relative.check()
+    pg.keyboard.press("Escape")
     pg.evaluate(f"() => {{const p={SPEC}; p._tp.sort='mz'; p._spectrumList.sync()}}")
 
 
@@ -197,6 +212,10 @@ def check_copy_click(pg, table):
     row.get_by_role("button").focus()
     pg.keyboard.press("ArrowRight")
     pg.keyboard.press("ArrowRight")
+    peak = row.get_attribute("data-j")
+    for delta in (1, -1):  # Rebuild the list without changing its custom sort or dropping the focused peak.
+        pg.evaluate(f"delta => {{const p={SPEC}; p._tp.max += delta; p._spectrumList.sync()}}", delta)
+        assert pg.evaluate("[document.activeElement.closest('tr')?.dataset.j, document.activeElement.cellIndex]") == [peak, 2]
     assert pg.evaluate("document.activeElement.tagName") == "TD"
     pg.keyboard.press("Enter")
     wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {cells[2]!r})")
@@ -451,6 +470,7 @@ try:
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_switches(page)
         switch(page, "both")
+        check_filter_scope(page, SPEC)
         check_csv(page, SPEC, before, cli_command())
         check_list(page, listing)
         check_stacked(page, listing)

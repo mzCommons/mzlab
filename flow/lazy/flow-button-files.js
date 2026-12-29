@@ -25,8 +25,8 @@
     return { label, draw() { const on = mine.filter(c => c.checked).length; all.checked = on === mine.length; all.indeterminate = on > 0 && on < mine.length; } };
   }
 
-  /** @param {any[]} files `{ name, acquisition, resolution, polarity }` @param {() => void} changed */
-  U.files = (files, changed) => {
+  /** @param {any[]} files `{ name, acquisition, resolution, polarity }` @param {() => void} changed @param {any} conditions the field of the condition of a file (flow-button-conditions.js) */
+  U.files = (files, changed, conditions) => {
     const box = node("details"), title = node("summary"), rows = new Map(), kinds = new Map(), heads = /** @type {ReturnType<typeof heading>[]} */ ([]);
     const on = (/** @type {any} */ f) => rows.get(f.name).input.checked;
     const draw = () => {
@@ -44,7 +44,7 @@
     table.className = "sec sm";
     table.textContent = I18N.t("files.samples.btn");
     table.onclick = () => document.getElementById("samptab")?.click();
-    box.append(table);
+    box.append(table, conditions.box);
     for (const f of files) {
       const text = facts(f), row = node("div"), label = node("label"), input = document.createElement("input"), set = U.setting(f.name);
       input.type = "checkbox";
@@ -52,7 +52,7 @@
       input.onchange = edit;
       row.className = "flow-file";
       label.append(input, node("span", f.name));
-      row.append(label, ...set.parts);
+      row.append(label, ...set.parts, conditions.field(f.name));
       rows.set(f.name, { row, input, set });
       kinds.set(text, [...kinds.get(text) || [], row]);
     }

@@ -174,6 +174,19 @@ pub fn table_check(
     .map_err(js_err)
 }
 
+/// The `series-qc/1` of a table under the view `spec` (empty = the whole table); `asked_json` as `core::series_qc_json`.
+#[wasm_bindgen]
+pub fn table_series_qc(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    spec: &str,
+    asked_json: &str,
+) -> std::result::Result<String, JsValue> {
+    let table = &mut table_reader(table_read);
+    core::series_qc_json(table, size as u64, samples_json, spec, asked_json).map_err(js_err)
+}
+
 /// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `full_na`, `full_mzmine_na`, `quant`, `csv_semicolon`, `xlsx_rows` or `xlsx_rows_qc` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]

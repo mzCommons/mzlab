@@ -124,8 +124,8 @@ fn the_warm_source_is_the_one_the_route_opens() {
     // the guscio made during the build, against one made now from a reader opened now
     let (_st, ready) = indexed(&d.path().join("a"), &path);
     assert!(ready, "the build left no warm source");
-    let (c, g, _) = WARM.take(&members, false).unwrap();
-    let mut l = crate::natives::open(&members, false).unwrap();
+    let (c, g, _) = WARM.take(&members, crate::shape::Shape::default()).unwrap();
+    let mut l = crate::natives::open(&members, Default::default()).unwrap();
     assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, c).unwrap());
 
     // the entry that takes the warm source, against the entry that opens the file again
@@ -141,7 +141,9 @@ fn the_warm_source_is_the_one_the_route_opens() {
     );
     let (st, ready) = indexed(&d.path().join("c"), &path);
     assert!(ready);
-    assert!(WARM.take(&members, false).is_some());
+    assert!(WARM
+        .take(&members, crate::shape::Shape::default())
+        .is_some());
     let cold = text(
         st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
             .unwrap(),

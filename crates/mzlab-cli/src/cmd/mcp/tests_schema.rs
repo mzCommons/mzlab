@@ -188,3 +188,14 @@ fn a_tool_lists_every_flag_of_its_command() {
         Some("boolean")
     );
 }
+
+#[test]
+fn msn_graph_grouping_flags_match_the_command() {
+    let graph = tool("msn_graph");
+    for (name, kind) in [("precursor-tol", "string"), ("merge-energies", "boolean")] {
+        assert_eq!(
+            flag(&graph, name).get("type").and_then(Value::str),
+            Some(kind)
+        );
+    }
+}

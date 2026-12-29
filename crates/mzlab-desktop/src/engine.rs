@@ -106,6 +106,8 @@ pub struct State {
     /// where the Flow keeps its `in`, `out` and `probe` folders (`set_flow_folder`; `mzlab-flow` in the system temp dir until then)
     flow_dir: Mutex<Option<std::path::PathBuf>>,
     pub(crate) reports: Mutex<crate::flow_progress::Reports>,
+    /// the peptide search that runs (`rpc_pepsearch.rs`)
+    pub(crate) peptides: crate::rpc_pepsearch::Board,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

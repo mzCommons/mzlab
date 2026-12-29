@@ -6,6 +6,16 @@
 #flow-review .flow-methods td{padding-block:.15rem;vertical-align:top;overflow-wrap:break-word}
 #flow-review .flow-methods td:first-child{min-width:7rem}
 #flow-review .flow-methods td>small{display:block;margin-inline-start:0}
+/* the lipid amounts of an import: a column per sample, so the table scrolls in its box beside the name of its class */
+.flow-amounts{overflow:auto;max-width:100%;max-height:28rem;margin-block:.5rem}
+#flow-review .flow-amounts table{width:auto}
+.flow-amounts caption{text-align:start;color:var(--muted)}
+#flow-review .flow-amounts :is(th,td){white-space:nowrap}
+.flow-amounts :is(thead th,tbody th){position:sticky;background:var(--panel)}
+.flow-amounts thead th{top:0;z-index:1}
+.flow-amounts tbody th{inset-inline-start:0}
+#flow-review .flow-amounts :is(th,td):nth-child(n+4){text-align:end;font-variant-numeric:tabular-nums}
+#flow-review .flow-amounts td>small{display:block;margin:0}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
 .flow-one{--flow-moved:#b45309;container-type:inline-size}
@@ -70,6 +80,12 @@
 .flow-one .tp-contrary{margin:0 0 .4rem;color:var(--flow-moved);font-size:.875rem}
 .flow-one .tp-grid{display:grid;grid-template:"figure side" auto "peaks side" 1fr/minmax(0,1.65fr) minmax(0,1fr);gap:.6rem 2rem;align-items:start}
 .flow-one .tp-grid>.flow-figure{grid-area:figure}
+.flow-one .tp-context{display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap;margin-block:.7rem}
+.flow-one .tp-context .flow-facts{flex:1 1 22rem;min-width:0;margin:0}
+.flow-one .tp-parent{margin:0;max-width:100%;color:var(--muted)}
+.flow-one .tp-parent svg{display:block;background:white;border-radius:.4rem;width:14rem;max-width:100%;height:7rem;margin-top:.25rem}
+.flow-one .tp-support select{display:block;width:100%;min-height:44px;margin-top:.3rem}
+.flow-one .tp-unassigned .tp-side .flow-keys{display:none}
 .flow-one .tp-side{grid-area:side;display:grid;gap:.5rem;min-width:0}
 .flow-one .tp-table{grid-area:peaks;min-width:0}
 .flow-one .tp-keys{display:flex;flex-wrap:wrap;gap:.2rem .4rem}
@@ -116,6 +132,15 @@
 .flow-one .tp-key.none{border-radius:0;width:3px;margin-inline:3px 10px;background:repeating-linear-gradient(var(--muted) 0 3px,transparent 3px 5px)}
 @container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}.flow-one .tp-grid{grid-template:"figure" auto "side" auto "peaks" auto/minmax(0,1fr)}.flow-one .tp-molecule svg{max-height:16rem}}
 @media(pointer:coarse){#flow-review .flow-one :is(.tp-peaks,.tp-keys) button,#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
+.flow-marks{display:block;overflow:visible;fill:none;stroke:var(--muted);stroke-width:1.5}
+.flow-marks .on{fill:var(--accent);stroke:var(--accent)}
+.flow-marks .dashed{stroke-dasharray:2 2}
+.flow-marks .dot{stroke-width:4;stroke-linecap:round}
+#flow-review .flow-conditions{margin:.3rem 0;padding:0;border:0;background:none}
+#flow-review .flow-conditions summary{width:fit-content;color:var(--muted);font-weight:400}
+#flow-review .flow-conditions ul{margin:.25rem 0;padding-inline-start:1.25rem}
+#flow-review .flow-key,#flow-review .flow-key span,#flow-review .flow-proposal{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
+#flow-review .flow-key span{gap:.25rem}
 .flow-trend{display:block;width:100%;min-width:96px;max-width:11rem;overflow:visible}
 #flow-review .flow-curve{width:12rem}
 @media(hover:hover){#flow-review .flow-table tbody>tr[data-uid]:hover{background:var(--soft)}}
@@ -131,19 +156,21 @@
 #flow-running{position:fixed;bottom:1rem;right:1rem;width:min(22rem,calc(100% - 2rem));z-index:1100;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;box-sizing:border-box;padding:.5rem .75rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 48px #0003}
 #flow-running.over{grid-template-columns:minmax(0,1fr) auto}
 #flow-running :is(p,button){margin:0}
+/* The floating bar in Data no longer inherits wrapping from the Flow page. */
+#flow-running p{overflow-wrap:anywhere}
+@media(max-width:480px){.flow-wait #flow-running strong:has(+span:not(:empty)){display:block}}
 #flow-running output{min-width:4.4ch;font-size:calc(18px*var(--tz,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 #flow-running small{display:none}      /* over a plot the bar stays low */
 .flow-wait #flow-running small{display:block;min-height:1.4em;margin:0;color:var(--muted)}
-#flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:6px;border:0;border-radius:3px;overflow:hidden;background:var(--line)}
+#flow-running progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--line)}
 #flow-running progress::-webkit-progress-bar{background:transparent}
-#flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
-#flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
+#flow-running progress::-webkit-progress-value{background:var(--accent);border-radius:4px}
+#flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:4px}
 .flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;padding:.75rem 1rem;box-shadow:none}
 .flow-wait #flow-running output{font-size:calc(30px*var(--tz,1));line-height:1}
-.flow-wait>p{margin:0;color:var(--muted)}
 @media(pointer:coarse){#flow-running button{min-height:44px}}
 @media(max-width:700px){.flow-wait #flow-running small{min-height:4.2em}}      /* three lines: the cards stay still when the step changes */
-.flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;border-radius:0 0 7px 7px}
+.flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:4px;overflow:hidden;border-radius:0 0 7px 7px}
 .flow-wait .flow-steps i[hidden]{display:none}
 .flow-wait .flow-steps b{display:block;height:100%;background:var(--accent);transform-origin:0 0}
 /* no count from the step: only its strip moves */

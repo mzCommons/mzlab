@@ -66,6 +66,16 @@ def test_the_package_goes_out_and_back(ask):
         assert (info["traces"], info["decisions"], len(info["inputs"])) == (traces, 1, 2)
 
 
+def test_a_deflated_package_opens_as_the_stored_one(ask):
+    pkg, small = ask("write", {}, packed(MEMBERS)), io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(pkg)) as z, zipfile.ZipFile(small, "w", zipfile.ZIP_DEFLATED) as out:
+        for n in z.namelist():
+            out.writestr(n, z.read(n))
+    assert len(small.getvalue()) < len(pkg)
+    for op, params in [("read", {}), ("info", {"have": ["aa"]})]:
+        assert ask(op, params, small.getvalue()) == ask(op, params, pkg)
+
+
 @pytest.mark.parametrize("tab", [False, True])
 def test_the_long_files_read_back_with_a_csv_reader(ask, tab):
     def rows(kind):

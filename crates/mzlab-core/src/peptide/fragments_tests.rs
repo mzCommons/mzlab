@@ -71,10 +71,34 @@ fn losses_follow_what_the_fragment_holds() {
             .map(|f| f.loss)
             .collect::<Vec<_>>()
     };
-    assert_eq!(of(1), [None, Some("NH3")]);
+    assert_eq!(
+        of(1),
+        [None, Some("H2O"), Some("NH3")],
+        "the water of the free acid"
+    );
     assert_eq!(
         of(4),
         [None, Some("CH4OS"), Some("H2O"), Some("NH3")],
         "phosphotyrosine keeps its phosphate"
     );
+    let (_, y) = fragments("AGK-[Amidated]", Series::Y, true);
+    assert!(
+        y.iter().all(|f| f.loss != Some("H2O")),
+        "an amide has no acid water"
+    );
+}
+
+/// The atoms of a mass written as a number are unknown, not absent: the CO an a ion loses can be among them.
+#[test]
+fn a_gap_can_lose_the_atoms_it_may_hold() {
+    let (_, a) = fragments("X[+99.5]SK", Series::A, true);
+    let (_, b) = fragments("X[+99.5]SK", Series::B, false);
+    assert!((b[0].mz - a[0].mz - 27.994915).abs() < 1e-5);
+    let p = read("X[+20.5]SK");
+    let o = FragmentOpts {
+        series: vec![Series::A],
+        ..FragmentOpts::default()
+    };
+    let e = p.fragments(&p.forms().unwrap(), &o).unwrap_err();
+    assert_eq!(e.key, "err.peptide.negative", "a mass under 28 has no CO");
 }

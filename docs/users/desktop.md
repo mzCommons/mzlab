@@ -12,15 +12,14 @@ From the [Releases](https://github.com/mzCommons/mzlab/releases) page of the rep
 - Check that the file matches the `SHA256SUMS` of the release, if present.
 
 ## Updating
-In the settings (gear icon) there is **"Check for updates"**; the app also checks when it starts.
-- A change to the page only downloads the files that changed, from the official site `https://mzcommons.github.io/mzlab/`, and checks their SHA-256 hash.
-- When a new version of the app itself is out, also a completely new one, mzLab downloads and checks it in the background and installs it: there is nothing to download from a web page.
-  - **No file open**: the app says so for ten seconds and relaunches by itself on the new version. **"Not now"** stops it until the next start.
-  - **A file open, a drawing or a running job**: nothing happens by itself. The new version is installed when you close the app, or at once with **"Install and relaunch"**.
+The app looks for updates when it starts and always goes straight to the latest version. In the settings (gear icon), **"Check for updates"** looks at once.
+- New pages download in the background and are shown from the next start. The app takes only the files that changed, compressed, from the official site `https://mzcommons.github.io/mzlab/`, and checks their SHA-256 hash.
+- A new version of the app also downloads in the background. One restart brings the new version and the new pages.
+  - **No file open**: the app says so for ten seconds and relaunches by itself on the new version. **"Keep working"** stops it until the next start.
+  - **A file open, a drawing or a running job**: the app never restarts by itself. A small "New version available" label shows at the bottom right. The new version is installed when you close the app, or at once with **"Install and relaunch"** in the box the label opens.
   - If the new version does not start, the previous one comes back by itself. Settings, the list of recent files and "Reopen last session" stay as they were.
   - The computer asks for your password when mzLab was installed from the `.deb` or is in a folder of the administrator. A Mac app opened inside its disk image installs the new version in the Applications folder: from then on open that one.
   - On battery saving (Light mode) nothing is downloaded until you click.
-  - **"Test builds"** in the settings (off at the start) also installs the builds made between two releases, up to three a day: the newest changes, less tested. The next release takes their place.
   - If the notice has only a download link (a program built by yourself, a disk locked against writing), it says why: install the new version from the Releases page by hand.
   - During lessons the [version freeze](teachers.md#version-freeze-during-lessons) applies.
 

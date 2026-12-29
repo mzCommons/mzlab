@@ -7,6 +7,7 @@ pub use crate::flash::{flash_scores, flash_scores_with, FlashMode, FlashScore};
 use crate::flash::{flash_top, FlashAcc};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
+use crate::isofold::{join, Isolation, Isotopes};
 use crate::prep::{entropy_denoised, Scorer};
 use crate::read::Library;
 use crate::scores::{
@@ -37,6 +38,8 @@ pub struct Query {
     pub spec: Spec,
     /// A search over a window of precursors: the peaks as read (m/z and intensity, by m/z), cleaned again for each candidate (`part`).
     pub wide: Option<Spec>,
+    /// The scan isolated an isotope peak of its precursor: `spec` has the isotope peaks of each fragment joined (`isofold.rs`), this has them as measured.
+    pub measured: Option<(Spec, Isotopes)>,
 }
 
 impl Query {
@@ -56,7 +59,30 @@ impl Query {
                 prec,
             },
             wide: None,
+            measured: None,
         })
+    }
+
+    /// `within`, with the isotope peaks of the fragments joined when the isolation window of the scan holds an isotope peak of its precursor. A search over a
+    /// window of precursors has no isotope pattern to go by and is left alone.
+    pub fn of_scan(
+        prec: f64,
+        w: f64,
+        pol: i8,
+        (mz, it): (&[f64], &[f64]),
+        (scan, frag): (Option<Isolation>, FragTol),
+    ) -> Option<Query> {
+        let plain = Query::within(prec, w, pol, mz, it)?;
+        if plain.wide.is_some() {
+            return Some(plain);
+        }
+        let joined = scan.and_then(|s| join(mz, it, s, frag));
+        let Some((m, i, found)) = joined.filter(|j| j.2.joined > 0.0 || !j.2.mono) else {
+            return Some(plain);
+        };
+        let mut q = Query::new(prec, pol, &m, &i)?;
+        q.measured = Some((plain.spec, found));
+        Some(q)
     }
 
     /// The query of a search over `prec` ± `w` Da. In a window wider than the precursor region a candidate has fragments above the centre, and a peak
@@ -98,6 +124,7 @@ impl Query {
                 prec,
             },
             wide: Some(Spec { mz, it, prec }),
+            measured: None,
         })
     }
 
@@ -160,6 +187,30 @@ pub struct Hit {
     pub dprec: f64,
     pub pairs: Vec<(usize, usize)>,
     pub spec: Spec,
+    /// The scores of the spectrum as measured, when `Query::measured` has it.
+    pub measured: Option<Measured>,
+}
+
+/// The scores a hit has without the joining of the isotope peaks. For an analogue `cosine` is the modified cosine and the others are not computed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Measured {
+    pub entropy: Option<f64>,
+    pub cosine: f64,
+    pub explained: Option<f64>,
+    pub shared: usize,
+}
+
+impl Measured {
+    /// The scores of the spectrum `m`, as measured, against a library spectrum.
+    fn of(m: &Spec, library: &Spec, frag: FragTol) -> Measured {
+        let s = pair_scores(m, library, frag);
+        Measured {
+            entropy: Some(s.entropy),
+            cosine: s.cosine,
+            explained: Some(s.explained),
+            shared: s.shared,
+        }
+    }
 }
 
 /// An identity hit whose best score is under this says nothing: it is not listed (measured in `docs/agenti/library-floor.md`).
@@ -233,6 +284,7 @@ pub fn identity_with<S: Source>(
                 },
                 pairs: Vec::new(),
                 spec: Spec::default(),
+                measured: None,
             });
             // amortised pruning keeps at most 2 * top candidates alive
             if light.len() >= top.saturating_mul(2).saturating_add(64) {
@@ -252,6 +304,7 @@ pub fn identity_with<S: Source>(
         h.pairs = pair_scores(spec, &h.spec, frag).pairs;
         h.entropy_denoised = entropy_denoised(&spec.it, &h.spec.it, &h.pairs);
         h.nl_shared = common_losses_with(spec, &h.spec, frag.at(spec.prec), &mut scratch);
+        h.measured = (q.measured.as_ref()).map(|(m, _)| Measured::of(m, &h.spec, frag));
         if part.is_some() {
             h.pairs
                 .iter_mut()
@@ -302,6 +355,7 @@ pub struct AnalogHit {
     pub coinc: u32,
     pub mc: ModCosine,
     pub spec: Spec,
+    pub measured: Option<Measured>,
 }
 
 /// Analogues: Flash hybrid entropy search in the precursor window picks the candidates, the modified cosine (≥ `min_matched` peaks) ranks them.
@@ -395,6 +449,15 @@ pub(crate) fn analog_candidates<S: Source>(
             licence: rec.licence,
             hybrid: s.score,
             coinc: s.pairs,
+            measured: q.measured.as_ref().map(|(m, _)| {
+                let s = modified_cosine(m, &spec, frag);
+                Measured {
+                    entropy: None,
+                    cosine: s.cosine,
+                    explained: None,
+                    shared: s.matched,
+                }
+            }),
             mc,
             spec,
         });

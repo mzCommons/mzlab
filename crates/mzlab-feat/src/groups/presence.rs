@@ -116,6 +116,8 @@ fn controls_of(cs: &[Sample], id: &str) -> Controls {
 /// The conditions in order of first appearance (smallest injection order of their samples).
 pub(crate) fn conditions(cs: &[Sample]) -> Vec<CondModel> {
     let mut found: Vec<(u32, String)> = Vec::new();
+    // no place in the run is known: the conditions stay in the order of the list
+    let known = cs.iter().any(|c| c.order > 0);
     for c in cs.iter().filter(|c| is_treated(c) && !c.series.is_empty()) {
         match found.iter_mut().find(|(_, s)| s == &c.series) {
             Some(e) => e.0 = e.0.min(c.order),
@@ -123,7 +125,9 @@ pub(crate) fn conditions(cs: &[Sample]) -> Vec<CondModel> {
         }
     }
     let mut ix: Vec<usize> = (0..found.len()).collect();
-    mzlab_core::sortc::by(&mut ix, |&a, &b| found[a].cmp(&found[b]));
+    if known {
+        mzlab_core::sortc::by(&mut ix, |&a, &b| found[a].cmp(&found[b]));
+    }
     ix.into_iter()
         .map(|i| {
             let id = found[i].1.clone();

@@ -15,11 +15,13 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | SCIEX | `.t2d` | MALDI TOF/TOF 4700, 4800 and 5800: linear, reflector and MS/MS spectra |
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
+| Waters UNIFI | `.uep` packages | Vion IMS QTof (MSe without ion mobility), UNIFI 1.9 |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
 | Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
 | Bruker | `.d` folders with `ser` or `fid` and no `analysis.baf` | FT-ICR: solariX, spectra computed from the signal |
 | Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
+| Bruker | `.d` folders with `.mcf` files and no `analysis.baf` | FT-ICR images: solariX XR |
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
 | Varian | `.sms` | one GC ion trap, full scans |
 | Shimadzu | `.lcd`, `.qgd` and `.gcd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
@@ -28,8 +30,9 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
 | IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
-| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
+| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.datx`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Advion expression CMS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
+| JEOL | `MsData.FFC` with `MsData.FFT` | first AccuTOF, with a FastFlight digitizer |
 | JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
 | Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
@@ -49,7 +52,7 @@ These are the files we would most like to see:
 - **Varian**: `.sms` files with MS/MS or selected ion scans, and any file from a 4000 series ion trap.
 - **Shimadzu**: the `.lcd` files that mzLab still refuses (some LabSolutions versions).
 - **Agilent**: 6470 and 6495 triple quads, 6546 and 6560 Q-TOF.
-- **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
+- **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, ion mobility runs, and `.uep` packages of UNIFI with ion mobility, MRM or a UV detector.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
 One kind of file cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted. For it, export to mzML with the instrument software.

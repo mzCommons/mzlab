@@ -44,6 +44,10 @@ pub struct Facts {
     pub container: String,
     /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
     pub functions: String,
+    /// The lock mass correction of its reader: `applied`, `off` (the user left it out) or empty (`lock_mass`).
+    pub lock_mass: String,
+    /// When the run started, as the file says (ISO 8601); empty: not known.
+    pub acquired: String,
     /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
     pub role: String,
     /// The sampling time the user gave a sample, in minutes (`Some(None)`: it has none); None: the file name decides.
@@ -317,7 +321,7 @@ fn in_order(files: &mut Vec<&Facts>) {
 /// moves into the one DDA group that fits (none or several: it stays apart).
 fn fold_blanks(keyed: &mut BTreeMap<String, Vec<&Facts>>) {
     let blank = |files: &[&Facts]| {
-        let (_, roles) = roles(files);
+        let (_, roles, _) = roles(files);
         roles.iter().all(|r| r.role == "blank")
     };
     let apart: Vec<String> = keyed

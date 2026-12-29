@@ -188,6 +188,9 @@ fn check(samples: &[Sample], batch: &[String]) -> Result<()> {
             .filter(|&k| batch[k] == *b)
             .map(|k| &samples[k])
             .collect();
+        if !crate::samples::in_run_order(files.iter().copied()) {
+            return Err(Error::new("error.drift.noOrder").with("batch", b));
+        }
         crate::sortc::by(&mut files, |p, q| p.order.cmp(&q.order));
         let n_qc = files.iter().filter(|s| s.kind == "qc").count();
         if n_qc < MIN_QC {

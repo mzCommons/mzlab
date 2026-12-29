@@ -161,11 +161,12 @@ try:
         step("high-resolution files get the high-resolution preset and the bytes of the native batch", resolution)
 
         def products():
-            """The molecule is a formula that fits a row of the table: found here, so no identity of an example file is written in the repository."""
+            """The molecule is a formula that fits the strongest row of the first file, the one at time zero: found here, so no identity of an example file is written in the repository."""
             q = opened(HR); room = q.evaluate(ROOM)
             formula = q.evaluate("""async names => {
               const a = await import(new URL('molecules-archive.js', QTOOLS.ctx.base).href), r = await FLOW.batch.start(await FLOW.batch.fromData(names));
               const [head, ...rows] = r.groups[0].files.find(f => f.name === 'csv.csv').text.trim().split('\\n').map(l => l.split(',')), at = head.findIndex(h => /^"?mz"?$/.test(h.trim()));
+              const first = head.findIndex(h => /:area"?$/.test(h.trim())); rows.sort((x, y) => y[first] - x[first]);      // the parent is in the first file, the one at time zero
               for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
               return null; }""", HR)
             assert formula, "a row of the table that a formula fits"
