@@ -48,14 +48,48 @@ impl Group {
         let narrow = |j: usize| (s.mz[j] as f32, s.intensity_f64(j) as f32);
         let n = s.mz.len();
         match (keep, self.f32, spill) {
-            (true, true, _) => {
-                self.kept32
-                    .extend((0..n).map(narrow).map(|(mz, it)| Peak { mz, it, pos }))
-            }
-            (true, false, _) => {
-                self.kept
-                    .extend((0..n).map(wide).map(|(mz, it)| Peak { mz, it, pos }))
-            }
+            (true, true, _) => match &s.wide {
+                Some(w) if w.len() == n => {
+                    self.kept32
+                        .extend(s.mz.iter().zip(w.iter()).map(|(&mz, &it)| Peak {
+                            mz: mz as f32,
+                            it: it as f32,
+                            pos,
+                        }))
+                }
+                None if s.intensity.len() == n => {
+                    self.kept32
+                        .extend(s.mz.iter().zip(s.intensity.iter()).map(|(&mz, &it)| Peak {
+                            mz: mz as f32,
+                            it,
+                            pos,
+                        }))
+                }
+                _ => self
+                    .kept32
+                    .extend((0..n).map(narrow).map(|(mz, it)| Peak { mz, it, pos })),
+            },
+            (true, false, _) => match &s.wide {
+                Some(w) if w.len() == n => {
+                    self.kept
+                        .extend(
+                            s.mz.iter()
+                                .zip(w.iter())
+                                .map(|(&mz, &it)| Peak { mz, it, pos }),
+                        )
+                }
+                None if s.intensity.len() == n => {
+                    self.kept
+                        .extend(s.mz.iter().zip(s.intensity.iter()).map(|(&mz, &it)| Peak {
+                            mz,
+                            it: it as f64,
+                            pos,
+                        }))
+                }
+                _ => self
+                    .kept
+                    .extend((0..n).map(wide).map(|(mz, it)| Peak { mz, it, pos })),
+            },
             (false, true, Some((parts, sp))) => parts.push32(sp, (n, pos), &narrow)?,
             (false, false, Some((parts, sp))) => {
                 parts.push(sp, (n, pos, self.level == 1), &wide)?

@@ -219,11 +219,10 @@ impl Parts {
             let end = (at + 1..n).find(|&j| !(mz(j) >= lo && mz(j) < hi));
             let buf = self.buffer(kind, p)?;
             // a run longer than the room of the buffer goes on in the next slot
-            let (len, room) = (buf.len(), PER_CHUNK[kind] - buf.len() / R);
+            let room = PER_CHUNK[kind] - buf.len() / R;
             let run = (end.unwrap_or(n) - at).min(room);
-            buf.resize(len + run * R, 0);
-            for (r, j) in buf[len..].chunks_exact_mut(R).zip(at..) {
-                r.copy_from_slice(&record(j));
+            for j in at..at + run {
+                buf.extend_from_slice(&record(j));
             }
             self.records[kind * PARTS + p] += run as u64;
             if run == room {
