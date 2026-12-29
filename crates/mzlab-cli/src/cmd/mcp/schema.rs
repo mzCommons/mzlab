@@ -120,7 +120,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
             "description",
             text(&match names.join(" ") {
                 none if none.is_empty() => "none".to_string(),
-                names => format!("positional: {names}"),
+                names => names,
             }),
         );
     if min > 0 {

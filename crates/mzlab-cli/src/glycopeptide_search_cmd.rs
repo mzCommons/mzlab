@@ -1,12 +1,12 @@
-//! `mzlab-cli search glycopeptides FILE --fasta F`: N-glycopeptides, with the peptide, the composition and the site each judged by its own ions
+//! `mzlab-cli search glyco FILE --fasta F`: N-glycopeptides, with the peptide, the composition and the site each judged by its own ions
 //! (`mzlab_core::pepsearch::glyco`). The arguments are read by `peptide_search_cmd.rs`.
 
 use crate::plain::peptide_search_cmd::{search, Kind};
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli search glycopeptides: the N-glycopeptides of a FASTA file in the MS2 spectra of a data-dependent run. Peptide, glycan composition and site have each their own evidence.
+pub const HELP: &str = "mzlab-cli search glyco: the N-glycopeptides of a FASTA file in the MS2 spectra of a data-dependent run. Peptide, glycan composition and site have each their own evidence.
 
-usage: mzlab-cli search glycopeptides FILE --fasta F [--glycans human|mammal|LIST] [--set NAME=VALUE...] [--threads N] [--sample ID] [--format json|csv] [--out PATH]
+usage: mzlab-cli search glyco FILE --fasta F [--glycans human|mammal|LIST] [--set NAME=VALUE...] [--threads N] [--sample ID] [--format json|csv] [--out PATH]
 
   FILE                 a run in any format mzLab opens, positive, with marker ions in its spectra (HCD, EThcD)
   --fasta F            the proteins, plain or .gz. The search makes its own decoys
@@ -42,7 +42,7 @@ Not found: O-glycans, two glycans on one peptide (their sum may be), spectra wit
 exit codes: 0 ok, 1 no MS2 scans or no peptide with a site, 2 usage, 4 a file missing or unreadable (a list with what is not a composition too), 5 a sample the file does not have, 6 the output cannot be written";
 
 const KIND: Kind = Kind {
-    name: "search glycopeptides",
+    name: "search glyco",
     help: HELP,
     sets: &[
         "motif", "enzyme", "missed", "length", "fixed", "variable", "maxvar", "prec", "frag",

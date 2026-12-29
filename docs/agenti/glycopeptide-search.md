@@ -13,7 +13,7 @@ Engine: `crates/mzlab-core/src/pepsearch/glyco.rs` and `glyco/`. It finds the N-
 `MODEL` names the rules below. Change it when a rule, a default or the score changes. All needs the feature `ms2annot` of `mzlab-core`.
 
 ## Where it runs
-It is `peptide_search` with `of=glycopeptides` in the request, so it runs wherever the peptide search does and with the same progress, stop and CSV: `lr_pepsearch` in the app, the `pepsearch` `.wasm` in the site. The CLI and MCP have a command of their own, `search glycopeptides`. In the page it is «Look for: N-glycopeptides» in the «Peptide search» window.
+It is `peptide_search` with `of=glycopeptides` in the request, so it runs wherever the peptide search does and with the same progress, stop and CSV: `lr_pepsearch` in the app, the `pepsearch` `.wasm` in the site. The CLI and MCP have a command of their own, `search glyco`. In the page it is «Look for: N-glycopeptides» in the «Peptide search» window.
 
 More in the request: `glycans` (`human`, `mammal` or the text of a list), `motif` (`NXS/T`, `NXS/T/C`, `N`). Other defaults than the peptide search: length 6-40, charges 2-6, isotopes 3, depth 12, series `b,c,y,z.` (c and z are used only in spectra made with electrons).
 

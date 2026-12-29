@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "glycopeptide-search/1",
   "title": "glycopeptide-search/1: the N-glycopeptides of a FASTA file found in the MS2 spectra of a run",
-  "description": "The answer of `mzlab-cli search glycopeptides` and of the same search of the page (crates/mzlab-core/src/pepsearch/glyco/route.rs, same bytes in the site, the app and the CLI). Peptide, composition and site have each their own evidence. Rules, limits and how it was checked: docs/agenti/glycopeptide-search.md.",
+  "description": "The answer of `mzlab-cli search glyco` and of the same search of the page (crates/mzlab-core/src/pepsearch/glyco/route.rs, same bytes in the site, the app and the CLI). Peptide, composition and site have each their own evidence. Rules, limits and how it was checked: docs/agenti/glycopeptide-search.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -45,7 +45,7 @@ It was tested on Orbitrap data only.
 From the command line:
 
 ```
-mzlab-cli search glycopeptides run.raw --fasta human.fasta.gz --glycans human --format csv
+mzlab-cli search glyco run.raw --fasta human.fasta.gz --glycans human --format csv
 ```
 
 See the [command reference](../cli/ref-search.md).

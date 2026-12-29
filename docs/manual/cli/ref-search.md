@@ -54,7 +54,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `search peptides`
 
-Peptides of a FASTA in MS2.
+Peptides of a FASTA.
 
 ```
 mzlab-cli search peptides FILE --fasta F ...
@@ -80,12 +80,12 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: `ion peptide`, `spectrum list`, `file convert`.
 
-## `search glycopeptides`
+## `search glyco`
 
-N-glycopeptides in MS2.
+N-glycopeptides.
 
 ```
-mzlab-cli search glycopeptides FILE --fasta F ...
+mzlab-cli search glyco FILE --fasta F ...
 ```
 
 | Argument | Kind | Required |

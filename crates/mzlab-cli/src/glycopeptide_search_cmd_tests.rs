@@ -1,4 +1,4 @@
-//! `mzlab-cli search glycopeptides` on the invented run of `tests/data/glycopepsearch`: the lists of compositions, what is refused and with which code.
+//! `mzlab-cli search glyco` on the invented run of `tests/data/glycopepsearch`: the lists of compositions, what is refused and with which code.
 use crate::execute;
 
 fn data(name: &str) -> String {
@@ -11,7 +11,7 @@ fn data(name: &str) -> String {
 
 fn run(args: &[&str]) -> crate::Outcome {
     let (file, fasta) = (data("run.mzML"), data("proteins.fasta"));
-    let words = ["search", "glycopeptides", &file, "--fasta", &fasta];
+    let words = ["search", "glyco", &file, "--fasta", &fasta];
     let words = words.iter().chain(args);
     execute(&words.map(|s| (*s).to_string()).collect::<Vec<_>>())
 }

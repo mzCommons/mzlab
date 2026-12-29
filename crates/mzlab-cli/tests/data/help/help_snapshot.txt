@@ -93,7 +93,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   samples of a file
+       mzlab-cli sample list FILE...   samples
        mzlab-cli sample select FILE [--sample LIST]   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
@@ -140,7 +140,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph
@@ -161,19 +161,19 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion peptide TEXT ...   peptide masses, ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
-       mzlab-cli ion formula MZ   formulas of an m/z
+       mzlab-cli ion formula MZ   formulas
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request F)   MS2 peak formulas
        mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
-       mzlab-cli ion read TEXT [--set N=V...]   reads text or rows
+       mzlab-cli ion read TEXT [--set N=V...]   text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
-       mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2
-       mzlab-cli search glycopeptides FILE --fasta F ...   N-glycopeptides in MS2
+       mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA
+       mzlab-cli search glyco FILE --fasta F ...   N-glycopeptides
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
-       mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
+       mzlab-cli mol anal REQ.json|-   mass, isotopes
        mzlab-cli mol check REQ.json|-   drawing faults
        mzlab-cli mol cip REQ.json|-   R/S and E/Z
        mzlab-cli mol fukui REQ.json|-   Fukui indices
@@ -181,7 +181,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQ.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set N=V...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
-       mzlab-cli mol hilite REQ.json|-   evidence atom colors
+       mzlab-cli mol hilite REQ.json|-   atom colors
        mzlab-cli mol frag-atoms REQ.json|-   atoms of MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQ.json|-   masses, atoms, rings
@@ -315,7 +315,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   samples of a file
+       mzlab-cli sample list FILE...   samples
        mzlab-cli sample select FILE [--sample LIST]   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
@@ -362,7 +362,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph
@@ -383,19 +383,19 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion peptide TEXT ...   peptide masses, ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
-       mzlab-cli ion formula MZ   formulas of an m/z
+       mzlab-cli ion formula MZ   formulas
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request F)   MS2 peak formulas
        mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
-       mzlab-cli ion read TEXT [--set N=V...]   reads text or rows
+       mzlab-cli ion read TEXT [--set N=V...]   text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
-       mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2
-       mzlab-cli search glycopeptides FILE --fasta F ...   N-glycopeptides in MS2
+       mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA
+       mzlab-cli search glyco FILE --fasta F ...   N-glycopeptides
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
-       mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
+       mzlab-cli mol anal REQ.json|-   mass, isotopes
        mzlab-cli mol check REQ.json|-   drawing faults
        mzlab-cli mol cip REQ.json|-   R/S and E/Z
        mzlab-cli mol fukui REQ.json|-   Fukui indices
@@ -403,7 +403,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQ.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set N=V...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
-       mzlab-cli mol hilite REQ.json|-   evidence atom colors
+       mzlab-cli mol hilite REQ.json|-   atom colors
        mzlab-cli mol frag-atoms REQ.json|-   atoms of MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQ.json|-   masses, atoms, rings
@@ -537,7 +537,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   samples of a file
+       mzlab-cli sample list FILE...   samples
        mzlab-cli sample select FILE [--sample LIST]   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
@@ -584,7 +584,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak, blank ratio
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph
@@ -605,19 +605,19 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion peptide TEXT ...   peptide masses, ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
-       mzlab-cli ion formula MZ   formulas of an m/z
+       mzlab-cli ion formula MZ   formulas
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request F)   MS2 peak formulas
        mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
-       mzlab-cli ion read TEXT [--set N=V...]   reads text or rows
+       mzlab-cli ion read TEXT [--set N=V...]   text or rows
        mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]   what X may be
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
-       mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA in MS2
-       mzlab-cli search glycopeptides FILE --fasta F ...   N-glycopeptides in MS2
+       mzlab-cli search peptides FILE --fasta F ...   peptides of a FASTA
+       mzlab-cli search glyco FILE --fasta F ...   N-glycopeptides
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
-       mzlab-cli mol anal REQ.json|-   mass, mass %, isotopes
+       mzlab-cli mol anal REQ.json|-   mass, isotopes
        mzlab-cli mol check REQ.json|-   drawing faults
        mzlab-cli mol cip REQ.json|-   R/S and E/Z
        mzlab-cli mol fukui REQ.json|-   Fukui indices
@@ -625,7 +625,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol measure REQ.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set N=V...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
-       mzlab-cli mol hilite REQ.json|-   evidence atom colors
+       mzlab-cli mol hilite REQ.json|-   atom colors
        mzlab-cli mol frag-atoms REQ.json|-   atoms of MS2 peaks
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer list
        mzlab-cli mol sel REQ.json|-   masses, atoms, rings
@@ -1222,7 +1222,7 @@ usage: mzlab-cli sample vars NAME...   names as variables
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
-       mzlab-cli sample list FILE...   samples of a file
+       mzlab-cli sample list FILE...   samples
        mzlab-cli sample select FILE [--sample LIST]   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check

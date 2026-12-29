@@ -3,7 +3,7 @@
 "use strict";
 // «Peptide search» in the reference window (tables.js, QQQRef.open("psea")): the peptides of a FASTA file in the MS2 spectra of an open run. Everything is computed by the engine
 // (`peptide-search/1`, ops lr_pepsearch* = `mzlab-cli search peptides`, docs/agenti/peptide-search.md); this file only asks and draws. Loaded when the window first opens.
-// «Look for: N-glycopeptides» asks the same ops for `glycopeptide-search/1` (= `mzlab-cli search glycopeptides`, docs/agenti/glycopeptide-search.md).
+// «Look for: N-glycopeptides» asks the same ops for `glycopeptide-search/1` (= `mzlab-cli search glyco`, docs/agenti/glycopeptide-search.md).
 /** @typedef {{ mod: string, at: number, chance: number }} PseaSite */
 /** @typedef {{ scan: number, rt: number, mz: number, charge: number, peptide: string, sequence: string, proteins: string[], decoy: boolean, score: number, q: number, ions: number[], ppm: number, sites: PseaSite[], ties: string[] }} PseaMatch */
 /** @typedef {{ sequence: string, proteins: { accession: string, start: number }[], decoy: boolean, score: number, q: number, spectra: number, best_scan: number }} PseaPeptide */

@@ -58,10 +58,10 @@ def test_the_wasm_and_the_command_give_the_same_bytes(pkg, asked):
 
 
 def test_the_glycopeptides_are_those_of_the_command(pkg, glyco, tmp_path):
-    run, fasta, index = glyco
+    raw, fasta, index = glyco
     (tmp_path / "list.txt").write_text("Hex5HexNAc2\nHexNAc(4)Hex(5)NeuAc(2)\n", encoding="utf-8")
     for query, options in (("", []), ("&glycans=Hex5HexNAc2%0AHexNAc(4)Hex(5)NeuAc(2)%0A&q=1", ["--glycans", str(tmp_path / "list.txt"), "--set", "q=1"])):
-        command = ["search", "glycopeptides", str(run), "--fasta", str(fasta), *options]
+        command = ["search", "glyco", str(raw), "--fasta", str(fasta), *options]
         got = site(pkg, "of=glycopeptides" + query, index=index, fasta=fasta)
         assert got.returncode == 0, got.stderr
         assert got.stdout.rstrip("\n") == cli(*command).rstrip("\n")
@@ -72,10 +72,10 @@ def test_the_glycopeptides_are_those_of_the_command(pkg, glyco, tmp_path):
 
 
 def test_a_glycopeptide_answer_follows_its_schema(glyco):
-    run, fasta, _ = glyco
+    raw, fasta, _ = glyco
     schema = json.loads((ROOT / "docs" / "schemi" / "glycopeptide-search-1.json").read_text(encoding="utf-8"))
     for options in ([], ["--set", "decoys=1", "--set", "q=1"]):
-        jsonschema.validate(json.loads(cli("search", "glycopeptides", str(run), "--fasta", str(fasta), *options)), schema)
+        jsonschema.validate(json.loads(cli("search", "glyco", str(raw), "--fasta", str(fasta), *options)), schema)
 
 
 def test_a_refusal_is_the_json_of_the_engine(pkg):

@@ -119,7 +119,7 @@ See also: [`ion pattern`](#ion-pattern), `spectrum get`, `raw isotopes`.
 
 ## `ion formula`
 
-Formulas of an m/z.
+Formulas.
 
 ```
 mzlab-cli ion formula MZ
@@ -169,7 +169,7 @@ See also: [`ion formula`](#ion-formula), `ms2 annotate`.
 
 ## `ion read`
 
-Reads text or rows.
+Text or rows.
 
 ```
 mzlab-cli ion read TEXT [--set N=V...]

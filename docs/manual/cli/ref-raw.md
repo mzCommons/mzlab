@@ -175,7 +175,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rt` | string | min: A,B or A |
-| `--side` | string | side width, min |
+| `--side` | string | width, min |
 | `--gap` | string | side gap, min |
 | `--bin` | string | bin |
 | `--mz-range` | string | m/z range |

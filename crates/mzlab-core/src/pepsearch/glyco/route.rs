@@ -1,4 +1,4 @@
-//! `/api/glycosearch` and `mzlab-cli search glycopeptides`: the glycopeptides of a FASTA file and a list of compositions in one run, as
+//! `/api/glycosearch` and `mzlab-cli search glyco`: the glycopeptides of a FASTA file and a list of compositions in one run, as
 //! `glycopeptide-search/1` or as a CSV. The site, the app and the CLI answer with these bytes.
 
 use std::collections::BTreeMap;

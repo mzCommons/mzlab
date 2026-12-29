@@ -1,5 +1,5 @@
 //! `mzlab-cli search peptides FILE --fasta F`: the peptides of a FASTA file in the MS2 spectra of a run. The answer is that of `/api/pepsearch`
-//! (`mzlab_core::pepsearch::route`, the same function as the site and the app). `search glycopeptides` (`glycopeptide_search_cmd.rs`) runs here too.
+//! (`mzlab_core::pepsearch::route`, the same function as the site and the app). `search glyco` (`glycopeptide_search_cmd.rs`) runs here too.
 
 use std::path::{Path, PathBuf};
 
