@@ -68,23 +68,6 @@
     ],
     "seen": 1798578133
   },
-  "LIPID-SUMMARY-8938": {
-    "branch": "codex/lipid-summary-8938",
-    "checkout": "6dec69e79aee42bfa916da6f3d0bb650",
-    "created": 1798577426,
-    "expires": 1798591826,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/attrib/from_annot.rs",
-      "crates/mzlab-feat/src/flow_level/rivals.rs",
-      "crates/mzlab-feat/src/flow_level/text.rs",
-      "crates/mzlab-feat/src/import/lipid_structure.rs",
-      "crates/mzlab-feat/src/import/mod.rs",
-      "crates/mzlab-feat/tests/flow_level_lipid_summary.rs"
-    ],
-    "seen": 1798577426
-  },
   "MANUAL-FLOW-9410": {
     "branch": "codex/manual-flow-9410",
     "checkout": "4ef1ebcd24484a6898970f21bb468095",
