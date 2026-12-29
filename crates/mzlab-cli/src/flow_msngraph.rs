@@ -162,6 +162,11 @@ fn params() -> Vec<Param> {
                 .default_num(mzlab_core::msngraph::PPM_PERDITA)
                 .unit("ppm")
                 .doc("Window of the loss match by mass, ppm of the precursor m/z"),
+            Param::boolean("loss_groups", "Group the losses")
+                .label("Loss groups")
+                .tip("For each measured loss, list the competing functional groups and cited rules. Needs an adduct; never fixes a site.")
+                .default_bool(false)
+                .doc("Adds the key `loss_groups`: for each arc measured in an MS2 scan of the root, and its MS3 continuation, the competing functional groups and cited rules of its loss (gas-loss/1), from formulas the loss did not choose. Needs the adduct of the root; no score, never a site"),
             Param::boolean("rules", "Apply the fragmentation rules")
                 .label("Apply fragmentation rules")
                 .tip("Add the rule that explains each loss, the even-electron check and the trap cut-off.")
@@ -298,7 +303,12 @@ pub fn msn_graph_text(
     molecules: Option<&str>,
     tmp: &Path,
 ) -> Result<String> {
-    let o = options(job, molecules)?;
+    let mut o = options(job, molecules)?;
+    o.retain_source = job
+        .resolved
+        .params
+        .iter()
+        .any(|(k, v)| k == "loss_groups" && v.bool() == Some(true));
     let (g, mut json) = crate::msn_graph::graph(file, &o, tmp)?;
     if job
         .resolved
@@ -321,6 +331,9 @@ pub fn msn_graph_text(
             max_bonds: number(job, "max_bonds", 2.0) as u8,
         };
         json = mzlab_feat::chem::breaks::breaks_text(&g, &json, o.smiles.as_deref(), p)?;
+    }
+    if o.retain_source {
+        json = mzlab_feat::chem::loss_report::groups_text(&json, &g, &o)?;
     }
     match text(job, "structures") {
         Some(node) => {
