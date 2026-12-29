@@ -24,6 +24,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 /* count, Columns, Groups, options, downloads and Remove all on one row (the wrappers dissolve into it) */
 .samptool{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 8px}
 .samptool .samphead,.samptool .cvtool,.samptool .cvr2{display:contents}
+.samptool #sample-series{max-width:min(100%,24ch)}
 .samptool #advconv{margin-left:auto}
 .samphead{margin:0}
 .dlic{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:4px 8px}

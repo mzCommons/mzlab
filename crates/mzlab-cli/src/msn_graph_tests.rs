@@ -368,3 +368,64 @@ fn a_window_that_is_no_number_is_refused() {
     }
     assert_eq!(ask("--ppm-formula", "0").code, 0);
 }
+
+#[test]
+fn graph_grouping_matches_the_scan_route() {
+    use mzlab_core::msngraph::{from_request, graph_json};
+    let file = msn();
+    let path = file.to_str().unwrap();
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_msn_groups_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let idx = dir.join("groups.mzidx");
+    crate::build_index(&file, &idx, mzlab_core::budget_auto::native_index_budget()).unwrap();
+    let sha = mzlab_core::budget::sha256_hex_read(std::fs::File::open(&idx).unwrap()).unwrap();
+    let scans = crate::open(&idx).unwrap().scans;
+    let default = run(&["msn", "graph", path]);
+    assert_eq!(default.code, 0);
+    for tol in ["nom", "0.01", "10ppm"] {
+        for ce in ["1", "0"] {
+            let (opts, group) = from_request(&|key| match key {
+                "tol" => Some(tol.into()),
+                "ce" => Some(ce.into()),
+                _ => None,
+            })
+            .unwrap();
+            let mut input = std::fs::File::open(&file).unwrap();
+            let (_, expected) =
+                graph_json(&scans, &mut input, ("msn.mzML", &sha), (&opts, &group)).unwrap();
+            let mut args = vec!["msn", "graph", path, "--precursor-tol", tol];
+            if ce == "0" {
+                args.push("--merge-energies");
+            }
+            let got = run(&args);
+            assert_eq!(got.code, 0, "{}", got.stderr);
+            assert!(
+                got.stdout == format!("{expected}\n").as_bytes(),
+                "{tol} {ce}"
+            );
+            if tol == "nom" && ce == "1" {
+                assert_eq!(got.stdout, default.stdout);
+            }
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn graph_rejects_invalid_precursor_grouping() {
+    for tol in [
+        "",
+        "0",
+        "-1",
+        "NaN",
+        "inf",
+        "0ppm",
+        "ppm",
+        "--merge-energies",
+    ] {
+        assert_eq!(
+            run(&["msn", "graph", "unused", "--precursor-tol", tol]).code,
+            2
+        );
+    }
+}

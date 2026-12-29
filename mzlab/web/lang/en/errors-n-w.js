@@ -208,6 +208,10 @@ I18N.add("en", {
   "err.msngrafo.badNode": "The node {node} does not exist in the graph.",
   "err.msngrafo.badSmiles": "The structure (SMILES) cannot be read ({detail}).",
   "err.msngrafo.noSmiles": "Give a structure (SMILES) to compute the bond cleavages.",
+  "err.row_evidence.ids": "Give the ids of the rows as whole numbers, or ask for a shortlist.",
+
+  "err.row_evidence.row": "The table has no row {row}.",
+
   "err.rt.ref.spec": "--rt-ref takes the m/z of a reference ion and the RT it is expected at, optionally the half-width of the search in minutes, such as 391.3@18.1 or 391.3@18.1:0.3 (one ion, not a sweep): “{text}” is not that.",
   "err.rt.ref.span": "The half-width of the RT reference search must be between 0.05 and 5 min, not {span}.",
   "warn.rt.ref.notFound": "The RT reference ion gave no peak in its search window, so the RT axis was not moved (shift 0): check its m/z and where it is expected, or widen the search (MZ@RT:SPAN).",

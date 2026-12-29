@@ -96,7 +96,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum export", "mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export", crate::spectrum_cmd::export),
-    Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scan list", crate::spectrum_cmd::list)
+    Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]   scan list", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("spectrum injections", "mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   FIA injections", crate::spectrum_cmd::injections).schema("spectrum-injections/1").exits(&[0, 1, 2, 4, 5, 6]),

@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
@@ -232,13 +233,7 @@ def check_molecule(pg, modal):
     modal.get_by_label("The roles and times of the files are right").check()
     expect(said).to_contain_text("no kinetics")
     assert pg.evaluate("window.asked.tp.confirmed")
-    for label, profile in [("Metabolism, phase I and II", "metabolism_I_II"),
-                           ("Photolysis with nitrate or nitrite", "nitrate_photolysis"),
-                           ("Chlorination (possible bromide)", "chlorination"), ("Ozonation", "ozonation")]:
-        modal.get_by_label(label).check()
-        pg.wait_for_function("p => window.asked.tp.profile === p", arg=profile)
-    modal.get_by_label("Photocatalysis (default)").check()
-    pg.wait_for_function("!('profile' in window.asked.tp)")
+    check_reactions(pg, modal)
     modal.get_by_text("Reset", exact=True).click()
     expect(field).to_have_value("")
     expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
@@ -389,15 +384,13 @@ def check_run(pg, page, modal, start, desktop):
     expect(running.locator("output")).to_have_text("20 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)
-    pg.evaluate("setView('data')")
-    pg.evaluate("window.finish()")
+    pg.evaluate("setView('data'); window.finish()")
     expect(running).to_contain_text("Flow has finished")
     expect(page).to_be_hidden()
     running.get_by_role("button", name="Show the results").click()
     expect(running).to_have_count(0)
     expect(pg.locator("#flow-review-title")).to_be_focused()
-    # Going to Data and back keeps the results.
-    pg.evaluate("setView('data')")
+    pg.evaluate("setView('data')")  # Going to Data and back keeps the results.
     pg.locator("#flow-start").click()
     check_results(modal)
     check_kept(pg, modal)
@@ -408,13 +401,15 @@ def check_run(pg, page, modal, start, desktop):
     expect(pg.locator("#flow-review-title")).to_be_focused()
     modal.get_by_text("All (101)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(100)
+    modal.get_by_text("Show more", exact=True).press("Enter")
+    expect(modal.locator("tbody tr")).to_have_count(101)
+    expect(modal.locator('tr[data-uid="uid100"] button').first).to_be_focused()
     assert pg.evaluate("window.tableRead").endswith("demo")
     # At unit resolution m/z has one decimal; a transition shows Q1 and Q3.
     assert [numbers(modal, i)[0] for i in (1, 2)] == ["101.1", "102.1 → 50.1"]
     modal.get_by_role("button", name="New run").click()
     expect(start).to_be_visible()
-    # With a molecule the table is the one of tp.link: the same rows with their role.
-    study(modal)
+    study(modal)  # With a molecule the table shows the tp.link rows with their role.
     start.click()
     expect(tab(modal, "Identify")).to_contain_text("1 product")
     assert pg.evaluate("window.tableRead") == "one/run/tpl.mzfeat"
@@ -499,7 +494,8 @@ def check(browser, desktop, flag, width, height):
     }""")
     expect(boxes).to_have_count(1)
     start = modal.get_by_role("button", name="Start")
-    files.click()
+    if not boxes.is_visible():
+        files.click()
     boxes.uncheck()
     expect(start).to_be_disabled()
     modal.get_by_text("Reset", exact=True).click()

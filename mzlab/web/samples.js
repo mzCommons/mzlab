@@ -151,7 +151,7 @@ function sampleRepLabel(key) {
   return (series ? series + " · " : "") + (kind === "file" ? "#" : "") + parts.join(" ");
 }
 
-// TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, bad (its unit is not known), rep}], cols: [names in the header], warnings: [text]}
+// TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), badTime (unknown time unit), conc, cunit, bad (unknown concentration unit), rep}], cols: [names in the header], warnings: [text]}
 function parseSampleTable(text, types) {
   const lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
   const skip = (/** @type {string} */ l) => !l.trim() || l.startsWith("#") || /^sep=[,;\t]\s*$/.test(l);
@@ -209,11 +209,13 @@ function parseSampleTable(text, types) {
     const tu = g("time_unit").toLowerCase() || "min";
     let time = num(g("time"), type === "dark");
     if (ty === "t0" && time == null) time = 0;
-    if (time != null) { if (TIME_UNITS[tu]) time = timeStored(time, tu); else { warn.push(`${g("filename")}: ${tu}`); time = null; } }
+    const badTime = time != null && !Object.hasOwn(TIME_UNITS, tu);
+    if (badTime) { warn.push(`${g("filename")}: ${tu}`); time = null; }
+    else if (time != null) time = timeStored(time, tu);
     const cu = g("concentration_unit"), cc = concRead(num(g("concentration")), cu), bad = cc.conc != null && cu && concFactor(cu) == null && molarFactor(cu) == null;
     if (bad) warn.push(`${g("filename")}: ${cc.conc} ${cu}`);
     const tc = g("time_confirmed").toLowerCase();
-    rows.push({ filename: raw[col("filename")], type, time, conc: bad ? null : cc.conc, cunit: bad ? null : cc.cunit, bad: !!bad, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
+    rows.push({ filename: raw[col("filename")], type, time, badTime, conc: bad ? null : cc.conc, cunit: bad ? null : cc.cunit, bad: !!bad, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
   });
   return { rows, cols: head, warnings: warn };
 }
@@ -328,7 +330,7 @@ const SAMPLES = (() => {
       const f = open[matches[i]];
       if (!f) { unknown.push(r.filename); return; }
       const e = { file: f.file };
-      if (p.cols.includes("time") || r.time != null) e.time = r.time;      // «t0» has a time without the column
+      if (!r.badTime && (p.cols.includes("time") || r.time != null)) e.time = r.time;      // «t0» has a time without the column
       if (p.cols.includes("concentration") && !r.bad) e.conc = r.conc;
       if (p.cols.includes("replicate")) e.rep = r.rep;
       if (r.type) e.role = r.type;

@@ -62,3 +62,52 @@ fn unrelated_observations_cannot_supply_a_second_time() {
         assert!(!compare(&[a, other], 0.05).distinct_times);
     }
 }
+
+#[test]
+fn warnings_retain_the_source_even_when_a_control_has_no_treatment_time() {
+    let broad = Observation {
+        reasons: REASON_BROAD,
+        ..peak(3, 1.)
+    };
+    let control = Observation {
+        minutes: None,
+        reasons: Q_SNR,
+        ..peak(1, 0.)
+    };
+    let other = Observation {
+        experiment: 2,
+        reasons: Q_POINTS | Q_SHAPE,
+        ..peak(1, 1.)
+    };
+    let mut cells = [other, broad, control, other, peak(4, 2.)];
+    let result = compare(&cells, 0.05);
+    assert_eq!(
+        result.warnings,
+        [
+            Warning {
+                experiment: 1,
+                file: 1,
+                reasons: Q_SNR
+            },
+            Warning {
+                experiment: 1,
+                file: 3,
+                reasons: REASON_BROAD
+            },
+            Warning {
+                experiment: 2,
+                file: 1,
+                reasons: Q_POINTS | Q_SHAPE
+            },
+        ]
+    );
+    assert_eq!(
+        result.original_flags,
+        REASON_BROAD | Q_SNR | Q_POINTS | Q_SHAPE
+    );
+    assert!(result.aggregate_fails);
+    assert_eq!(result.supported_files, [3, 4]);
+    assert!(result.distinct_times);
+    cells.reverse();
+    assert_eq!(result, compare(&cells, 0.05));
+}

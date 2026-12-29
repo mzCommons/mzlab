@@ -111,6 +111,13 @@ fn assignment(row: &Value) -> Result<Assignment> {
     // The search picks a top hit even when other candidates remain.
     match candidates.as_slice() {
         [] => Ok(Assignment::Missing),
+        [_] if row
+            .get("n_candidates")
+            .and_then(Value::f64)
+            .is_some_and(|n| n > 1.0) =>
+        {
+            Ok(Assignment::Ambiguous)
+        }
         [one] => match result.get("chosen") {
             None | Some(Value::Null) => Ok(Assignment::Missing),
             Some(Value::Num(0.0)) => descriptor(one).map(Assignment::Assigned),

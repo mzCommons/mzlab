@@ -108,18 +108,18 @@
     if (text) x.notes.delete(inst.id); else x.notes.set(inst.id, F.message({ key: warnings[0], params: {} }));
   };
 
-  /** spectra.ms2: the MGF of the MS2 scans of the mzML files of the plan that are open in Data, with the feature table (a CSV of export.table_csv) when the plan wires one
+  /** spectra.ms2: the MGF of the MS2 scans of the mzML files of the plan that are open in Data, with the feature table (its .mzfeat, or a CSV) when the plan wires one
    * @param {any} x @param {any} spec @param {any} inst */
   const ms2 = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), key = await J().sha(spec.key), hit = await J().recall(p, key, inst.id);
     if (hit) { keepMs2(x, inst, hit.name, hit.text); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     const files = await mzmlOf(x, inst);
-    const wired = F.refs(inst, "features").length > 0, feat = wired ? await textOf(x, p, inst, "features") : null;
+    const wired = F.refs(inst, "features").length > 0, feat = wired ? await tableOf(x, p, inst) : null;
     if (!files || !files.length || (wired && !feat)) {
       await x.call("block", { job: j, by: "platform.computer" }); return {};
     }
     await x.call("started", { job: j });
-    const t0 = performance.now(), params = paramsOf(x, inst), features = feat ? enc(feat.text) : null;
+    const t0 = performance.now(), params = paramsOf(x, inst), features = feat ? feat.bytes : null;
     return J().detached(x, spec, inst, async () => {
       let text = "";
       const budgetMb = budgetOf(x, spec);

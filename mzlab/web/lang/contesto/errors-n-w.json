@@ -141,6 +141,8 @@
   "err.msngrafo.badNode": "Engine error message; {node} = node.",
   "err.msngrafo.badSmiles": "Engine error message; {detail} = technical detail.",
   "err.rt.ref.spec": "Usage error of --rt-ref of trace xic and of rtref= on api/xic: not MZ@RT[:SPAN], or asked with a sweep. {text} = what was given.",
+  "err.row_evidence.ids": "Usage error of table evidence and of the assistant tools row_evidence and row_shortlist: no row ids, or an id that is not a whole number, and no shortlist asked.",
+  "err.row_evidence.row": "Usage error of table evidence: a row id asked for is not in the feature table. {row} = the id.",
   "err.rt.ref.span": "Usage error of --rt-ref / rtref=: the SPAN part is outside 0.05 to 5 min. {span} = the value given.",
   "warn.rt.ref.notFound": "Warning on stderr of trace xic --rt-ref: no peak of the reference ion in its search window, shift 0; no placeholders.",
   "warn.rt.ref.weak": "Warning on stderr of trace xic --rt-ref: the reference peak is under S/N 3 or 3 points, shift 0; no placeholders.",

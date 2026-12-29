@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 Fragment graph.
 
 ```
-mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
+mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]
 ```
 
 | Argument | Kind | Required |
@@ -20,6 +20,8 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
+| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
+| `--merge-energies` | bool | group scans across collision energies |
 | `--summary` | bool | numbers only |
 | `--out` | path | output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
@@ -217,3 +219,28 @@ mzlab-cli msn rules sum DOC...
 Output: JSON, schema `msn-rules-sum/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `msn tree`
+
+Precursor acquisition tree.
+
+```
+mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
+| `--merge-energies` | bool | group scans across collision energies |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output |
+
+Output: JSON, schema `msn-tree/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `spectrum list`, [`msn graph`](#msn-graph).

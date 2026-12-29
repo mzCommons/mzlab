@@ -52,9 +52,20 @@
     link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
     td.append(link);
   }
+  /** @param {HTMLTableRowElement} head */
+  function addHeadings(head) {
+    const h = U.node("th", I18N.t("draw.props.structure"));
+    h.className = "tp-preview";
+    h.scope = "col";
+    head.querySelector(".tp-location")?.remove();
+    const location = U.node("th", I18N.t("flow.tps.hypothesis"));
+    location.scope = "col";
+    location.className = "tp-location";
+    head.cells[0].after(h, location);
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
-    const cache = new Map(), pending = new WeakMap();
+    const tiers = new Map(), cache = new Map(), pending = new WeakMap();
     /** @type {Promise<any> | undefined} */ let parentTrace;
     /** @param {any} r @param {any} d */
     async function render(r, d) {
@@ -67,6 +78,7 @@
         if (!doc?.ms2 || doc.ms2.own === false) return;
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
+        if (found?.said?.hypothesis) tiers.set(r, U.structures.tier(found.said.hypothesis));
         const said = found?.said, zone = said?.answer === "zone" ? said.zone : found?.zone;
         count = said?.structures.length || 0;
         if (said?.answer === "structure" && said.structures[0]?.explains) {
@@ -86,16 +98,21 @@
     /** @param {HTMLTableCellElement} td @param {any} r @param {any} d @param {HTMLButtonElement} show */
     function cell(td, r, d, show) {
       td.className = "tp-preview";
+      const zone = document.createElement("td");
+      td.after(zone);
       const parent = r.tp === "parent";
       if (!parent && (!d.parent || !r.proposal?.formula || r.proposal.possible)) return;
-      td.setAttribute("aria-busy", "true");
-      pending.set(td, async () => {
+      if (!parent && !r.ms2) zone.textContent = I18N.t("flow.tps.noSpectrum");
+      zone.setAttribute("aria-busy", "true");
+      pending.set(zone, async () => {
         if (!cache.has(r)) {
           const preview = parent || r.ms2 ? render(r, d).catch(() => null) : null;
           cache.set(r, preview);
         }
         const result = await cache.get(r);
         if (!td.isConnected) return;
+        if (tiers.has(r)) zone.append(U.button(tiers.get(r), () => show.click()));
+        else if (!parent && r.ms2) zone.textContent = result === "missing-files" ? I18N.t("flow.preview.missingFiles") : "—";
         if (!result || result === "missing-files") {
           const notice = result ? I18N.t("flow.preview.missingFiles") : "";
           if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show, notice);
@@ -111,17 +128,14 @@
         enlarge(link, large, svg, region && r.proposal.name ? label + " · " + r.proposal.name : label);
         td.append(link, large);
       });
-      observer.observe(td);
+      observer.observe(zone);
     }
     return {
       /** @param {HTMLTableRowElement | false} head */
       begin(head) {
         observer.disconnect();
         if (!head) return;
-        const h = U.node("th", I18N.t("draw.props.structure"));
-        h.className = "tp-preview";
-        h.scope = "col";
-        head.cells[0].after(h);
+        addHeadings(head);
         return cell;
       }
     };

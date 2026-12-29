@@ -33,7 +33,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | Family | Commands | What for |
 |---|---|---|
 | [`features`](ref-features.md) | 1 | The non-targeted feature table of a series of files. |
-| [`table`](ref-table.md) | 17 | Work on feature tables. |
+| [`table`](ref-table.md) | 18 | Work on feature tables. |
 | [`quant`](ref-quant.md) | 7 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
@@ -47,7 +47,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
 | [`peak`](ref-peak.md) | 10 | Peak detection, limits, areas and signal-to-noise. |
-| [`msn`](ref-msn.md) | 10 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
+| [`msn`](ref-msn.md) | 11 | MSn fragmentation graphs, the MSn library and fragmentation rules. |
 | [`ion`](ref-ion.md) | 10 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |
 | [`search`](ref-search.md) | 4 | What a typed text is compatible with, as the search box answers it. |

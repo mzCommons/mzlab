@@ -70,7 +70,9 @@ fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
         if f.kind == "path" {
             note += " [path]";
         }
-        props = props.put(name, flag_value(f, note.trim()));
+        // a note that is only the name says nothing more than the key
+        let note = Some(note.trim()).filter(|n| *n != name).unwrap_or_default();
+        props = props.put(name, flag_value(f, note));
         if f.required {
             required.push(name.to_string());
         }

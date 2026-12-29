@@ -14,6 +14,7 @@ pub fn ms2_step() -> Step {
             Port {
                 optional: true,
                 ..Port::new("features", DataType::Report, "Feature table: keep the scans of its features")
+                    .accepts(&[DataType::Table])
             },
         ],
         outs: vec![Port::new("spectra", DataType::Spectra, "MS2 spectra as MGF")],

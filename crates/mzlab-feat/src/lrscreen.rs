@@ -396,10 +396,7 @@ fn centroids_built<R: ReadAt>(index: &mut Index<R>) -> Result<Option<Centroids<'
     let Some(c) = centroid_index(index, Over::default())? else {
         return Ok(None);
     };
-    let size = c.bytes.len() as u64;
-    Ok(Some(Centroids {
-        index: Index::open(Box::new(c.bytes) as Box<dyn ReadAt>, size)?,
-    }))
+    Ok(Some(Centroids { index: c.index }))
 }
 
 /// `r` for the centroids of the file when it is centroided: the channel defect and the floors come from the centroid points (a per-point floor of a
