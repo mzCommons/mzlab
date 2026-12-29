@@ -60,6 +60,7 @@
   },
   "SCAN-RESIZE-9080": {
     "branch": "codex/scan-resize-9080",
+    "checkout": "ee707cd42e8e4be1a3656fa2d7f4be08",
     "created": 1798502719,
     "expires": 1798517119,
     "lease": 14400,
