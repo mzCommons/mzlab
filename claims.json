@@ -1,4 +1,19 @@
 {
+  "ALIGN-PLATEAU-ROWS": {
+    "branch": "claude/align-plateau-9380",
+    "created": 1798519947,
+    "expires": 1798563147,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/gapfill",
+      "crates/mzlab-feat/src/gapfill.rs",
+      "crates/mzlab-feat/src/gapfill_tests.rs",
+      "crates/mzlab-feat/tests/gapfill_parity.rs",
+      "docs/agenti/mzfeat-area.md"
+    ],
+    "seen": 1798519947
+  },
   "DRAW-EXPORT-9091": {
     "branch": "codex/draw-focus-9091",
     "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
