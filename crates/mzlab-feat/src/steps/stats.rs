@@ -272,7 +272,7 @@ pub(super) fn conditions() -> Step {
     let params = vec![
         Param::text("conditions", "Files of each condition").doc("NAME=file,file;NAME=file, controls included, * and ? allowed; empty: the series of the samples file"),
         Param::text("controls", "More controls").doc("Comma list of files that are controls whatever their role says; * and ? work"),
-        Param::number("factor", "Ratio to the control").min(0.0).default_num(RefOpts::default().factor).doc("A condition passes with a mean area at least this many times the blank (mean of the blanks) or the largest area of its other controls"),
+        Param::number("factor", "Ratio to the control").min(0.0).default_num(RefOpts::default().factor).doc("A condition passes with a mean area at least this many times the blank or the largest other control"),
         Param::number("min_share", "Share of the files").min(0.0).max(1.0).default_num(crate::flow_conditions::MIN_SHARE).advanced().doc("Share of the files of a condition that must have found the feature; a filled cell is not a find"),
         Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").advanced().doc("area or height; a CSV table carries areas only"),
         Param::boolean("proposed", "Proposed from the names").default_bool(false).advanced().doc("The report repeats it: the conditions come from the names of the files and nobody confirmed them"),

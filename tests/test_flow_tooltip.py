@@ -60,6 +60,8 @@ def test_labels_and_tips_are_short():
 # Descriptions that were reworded on purpose because the behaviour changed: key -> the exact new text. The title is still checked; the new text is pinned,
 # so a later accidental change fails here. Add a key only in the PR that changes the behaviour, and say why in the PR body.
 REWORDED = {
+    # a blank control is read as the mean of the blanks, not as their largest (BLANK-REFERENCE)
+    "table.conditions.factor": "A condition passes with a mean area at least this many times the blank or the largest other control",
     # only the bond-wise fragmenter has this limit (INSILICO-TREE)
     "spectra.insilico.max_bonds": "A candidate is broken bond by bond up to this many bonds; the fragment tree cuts them all",
     "features.detect.centroid": "auto centroids a file whose MS1 scans are mostly profile mode (the engine of spectra.centroid) before detecting, at unit and at high resolution; "
