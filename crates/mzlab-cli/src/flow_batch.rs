@@ -45,7 +45,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
   --tp-max N       formulas kept per generation (default 100)
-  --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II or nitrate_photolysis
+  --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation
   --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
