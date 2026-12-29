@@ -1,0 +1,18 @@
+{
+  "kmd.unit.all": "Choice of the list of repeating units: search every unit of the list.",
+  "kmd.unit.other": "Last choice of the list of repeating units: a field for a formula opens.",
+  "kmd.all.aria": "Accessible label of a row of the table of all units. {unit} = repeating unit, {m} = members.",
+  "kmd.all.none": "Below the table of all units. {units} = the units with no series, separated by commas.",
+  "kmd.all.sum": "Summary of the search over all units. {n} = ions, {s} = candidate series, {u} = units tried.",
+  "kmd.axis.km": "Title of the x axis of the KMD chart. {unit} = repeating unit (CF2, CH2...).",
+  "kmd.more": "Note below the ions table. {n} = rows shown, {m} = total rows.",
+  "kmd.noseries": "Message when no series reaches the minimum. {min} = minimum members, {tol} = KMD window in mDa.",
+  "kmd.plot.aria": "Accessible description of the KMD chart. {unit} = repeating unit, {n} = ions, {s} = candidate series.",
+  "kmd.point.tip": "Tooltip of a point of the KMD chart. {mz} = m/z, {rt} = RT, {kmd} = KMD, {s} = series number or a dash.",
+  "kmd.row.aria": "Accessible label of a row or of a point. {mz} = m/z, {rt} = RT.",
+  "kmd.series.aria": "Accessible label of a row of the series table. {n} = series number, {m} = members.",
+  "kmd.sum": "Summary above the KMD chart. {n} = ions, {s} = candidate series, {k} = ions in a series, {unit} = repeating unit.",
+  "kmd.pin.tip": "Tooltip of the marker placed on the KMD chart for a m/z typed in the search box. {mz} = m/z, {km} = Kendrick mass, {kmd} = KMD, {unit} = repeating unit.",
+  "kmd.pin.aria": "Accessible label of the marker placed on the KMD chart for a typed m/z. {mz} = m/z, {km} = Kendrick mass, {kmd} = KMD, {unit} = repeating unit.",
+  "kmd.pin.note": "Line near the KMD chart naming the marked typed point. {mz} = m/z, {km} = Kendrick mass, {kmd} = KMD, {unit} = repeating unit."
+}

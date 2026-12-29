@@ -1,5 +1,6 @@
 """Kendrick mass defect parity tests: frozen responses in tests/golden/kmd.json, units in kmd-calc.js, and pure-Rust engine."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -21,7 +22,10 @@ def test_the_units_have_the_exact_masses():
         encoding="utf-8",
     ).stdout
     r = json.loads(out)
-    assert r == [["CF2", 49.99681, 50], ["CF2O", 65.99172, 66], ["C2F4", 99.99361, 100], ["CH2", 14.01565, 14]]
+    assert r[:4] == [["CF2", 49.99681, 50], ["CF2O", 65.99172, 66], ["C2F4", 99.99361, 100], ["CH2", 14.01565, 14]]
+    # the rest is the list of the engine, in its order (the masses: crates/mzlab-core/tests/kmd_input.rs)
+    rust = (ROOT / "crates" / "mzlab-core" / "src" / "kendrick" / "units.rs").read_text(encoding="utf-8")
+    assert [u[0] for u in r[4:]] == re.findall(r'"(\w+)"', rust.split("const MORE")[1].split("= [")[1].split("]")[0])
 
 
 def test_a_homologous_series_has_one_kmd_and_a_retention_trend():

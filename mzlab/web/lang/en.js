@@ -68,6 +68,7 @@
     "help-header",
     "ident-atoms",
     "ident-trend",
+    "kmd",
     "leaf-names",
     "libraries",
     "library-auto",

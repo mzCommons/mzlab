@@ -93,6 +93,7 @@
       "err.flow.param.unknown": `Unknown parameter ${q.param}.`,
       "err.flow.param.type": `Parameter ${q.param} has the wrong type.`,
       "err.flow.param.range": `Parameter ${q.param} is out of range.`,
+      "err.flow.param.unit": `${q.unit || "An empty text"} is not a repeating unit: write a formula, for example C2H4O.`,
       "err.flow.port.unknown": `Unknown input or output ${q.port || q.ref}.`,
       "err.flow.port.format": `${q.ref} is in the ${q.writes} format; this input reads ${q.reads}.`,
       "err.flow.port.unwritten": `${q.ref} is written only when input ${q.input} is connected${q.param ? " and " + q.param.replace("=", " is not ") : ""}.`,

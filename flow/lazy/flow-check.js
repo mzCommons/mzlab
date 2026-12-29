@@ -143,6 +143,7 @@
       return out(n) ? "err.flow.param.range" : null;
     }
     if (p.type === "boolean") return typeof v === "boolean" ? null : "err.flow.param.type";
+    if (p["x-liste"] === "unit" && typeof v === "string") return p.examples.includes(v) || /^(?=[A-Z(])(?:[A-Z][a-z]?|[()]|\d)+$/.test(v) ? null : "err.flow.param.unit";      // the engine also knows the elements
     if (p.type === "string") return typeof v === "string" ? null : "err.flow.param.type";
     if (p.type === "array") {
       const a = Array.isArray(v) ? v : [], x = num(a[0]), y = num(a[1]), min = p.items && p.items.minimum != null ? p.items.minimum : -Infinity;
@@ -157,7 +158,7 @@
     const known = F.declared(step, F.effective(i, step).algorithm);
     return i.params.flatMap(([name, v]) => {
       const p = known.find((/** @type {any} */ x) => x[0] === name), key = p ? paramError(p[1], v) : "err.flow.param.unknown";
-      return key ? [{ instance: i.id, port: "", key, params: { param: name } }] : [];
+      return key ? [{ instance: i.id, port: "", key, params: { param: name, ...(key === "err.flow.param.unit" ? { unit: v } : {}) } }] : [];
     });
   };
 

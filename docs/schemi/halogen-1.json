@@ -1,8 +1,8 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "halogen/1",
- "title": "halogen/1: chlorine and bromine groups and CH2 or CF2 homologous series of a high-resolution table, with their evidence",
- "description": "Written by table.halogen@1 (crates/mzlab-feat/src/halogen/). A group is a row M with the rows 1, 2 and 3 substitution steps above it (37Cl or 81Br, about 1.9975 Da over the charge) inside rt_tol; each carries the ratio of its height to M over the files that measure both rows (median, lo, hi) and the Pearson r over the files. call is the (Cl, Br) count whose binomial pattern reproduces every ratio seen within ratio_tol and leaves out no level expected at miss_ratio or more; fit.error is the largest relative distance, alternatives are the other readings that fit. A pair that fits no reading, or whose r is below min_corr, is listed in rejected with the reason (the list is cut at 200, counts.rejected is the total). A series is a chain of rows one CH2 or CF2 apart (ppm per step) with the RT rising; rt_step_cv is the spread of its RT steps. Candidates with their numbers, never identifications: no row is merged or removed, ids are the row ids of the table.",
+ "title": "halogen/1: chlorine and bromine groups and homologous series (CH2, CF2 or any repeating unit) of a high-resolution table, with their evidence",
+ "description": "Written by table.halogen@1 (crates/mzlab-feat/src/halogen/). A group is a row M with the rows 1, 2 and 3 substitution steps above it (37Cl or 81Br, about 1.9975 Da over the charge) inside rt_tol; each carries the ratio of its height to M over the files that measure both rows (median, lo, hi) and the Pearson r over the files. call is the (Cl, Br) count whose binomial pattern reproduces every ratio seen within ratio_tol and leaves out no level expected at miss_ratio or more; fit.error is the largest relative distance, alternatives are the other readings that fit. A pair that fits no reading, or whose r is below min_corr, is listed in rejected with the reason (the list is cut at 200, counts.rejected is the total). A series is a chain of rows one repeating unit apart, divided by the charge (ppm per step), with the RT rising; up to max_missing members may be missing between two rows. max_missing, series_charge, counts.contained and the units of a member are written unless the run searches CH2 and CF2 with their defaults; rt_step_cv is the spread of its RT steps. Candidates with their numbers, never identifications: no row is merged or removed, ids are the row ids of the table.",
  "type": "object",
  "required": ["schema", "params", "rows", "counts", "groups", "rejected", "series"],
  "properties": {
@@ -16,7 +16,8 @@
     "groups": {"type": "integer", "minimum": 0},
     "rejected": {"type": "integer", "minimum": 0},
     "series": {"type": "integer", "minimum": 0},
-    "short_chains": {"type": "integer", "minimum": 0, "description": "Chains with fewer than min_members rows."}
+    "short_chains": {"type": "integer", "minimum": 0, "description": "Chains with fewer than min_members rows."},
+    "contained": {"type": "integer", "minimum": 0, "description": "Series not listed because all their rows are in a longer series of another unit."}
    }
   },
   "groups": {
@@ -79,7 +80,7 @@
     "required": ["series", "unit", "n", "rt_step_median", "rt_step_cv", "members"],
     "properties": {
      "series": {"type": "integer", "minimum": 1},
-     "unit": {"enum": ["CH2", "CF2"]},
+     "unit": {"type": "string", "description": "The repeating unit as a formula."},
      "n": {"type": "integer", "minimum": 2},
      "rt_step_median": {"type": ["number", "null"]},
      "rt_step_cv": {"type": ["number", "null"]},
@@ -93,7 +94,8 @@
         "mz": {"type": "number"},
         "rt": {"type": "number"},
         "ppm": {"type": ["number", "null"], "description": "Error of the step from the previous member; 0 for the first."},
-        "rt_step": {"type": ["number", "null"], "description": "RT distance from the previous member; 0 for the first."}
+        "rt_step": {"type": ["number", "null"], "description": "RT distance from the previous member; 0 for the first."},
+        "units": {"type": "integer", "minimum": 0, "description": "Units from the previous member (2 = one member is missing); 0 for the first."}
        }
       }
      }
