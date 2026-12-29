@@ -101,11 +101,13 @@ Rules and defaults were chosen on other runs of the same deposits. The limits ar
 | PXD039580, SILAC 70:15:15 and 20:40:40: medium and heavy to light (true 0.21 and 2) | 30 % | 0.19 and 0.17, 1.98 and 1.72 | passed |
 | same: medium to heavy, spread, off by more than 2 times | 20 %, 0.35, 8 % | 12 %, 0.25, 5.2 % | passed |
 | same, against the MaxQuant tables of the deposit: correlation, middle difference | 0.90, 0.20 | 0.95, 0.18 | passed |
-SLYROWS
+| PXD007145, SILAC, yeast 1:4:10 in human 1:1:1, two runs: 4 and 10 | 3 to 5, 7 to 13 | 3.9 and 4.3, 8.7 and 9.3 | passed |
+| same: human against 1 | 10 % | 1 % | passed |
+| MSV000095236, a light sample searched with a heavy form: heavy amount among the ions with a light one | 5 % | 3.2 % (706 of 21,863) | passed |
 - First miss: in that run MS3 was made almost only for yeast, so few human peptides stand behind each group.
 - Second miss: the difference sits in the one or two almost empty yeast channels of each mixture. The authors probably corrected the impurities of their lot; its certificate is not in the deposit.
 - TMT 6 has no held-out run. TMT 10, TMT 11, TMTpro 18, iTRAQ 4 and other SILAC forms were tried on invented data only.
-- MEMLINE
+- Time and memory, 4 processors: 80 s for a one-hour TMTpro run of 0.6 GB, 5 minutes for a SILAC run of 1.6 GB, 6.5 minutes for two TMTpro mixtures of 1.1 GB each. The peak was 1.1, 1.3 and 2.1 GB (limit 6).
 
 ## Where it runs
 - CLI and MCP: `crates/mzlab-cli/src/protein_cmd.rs`.

@@ -68,10 +68,10 @@ def labelled(pg):
     pg.select_option('#refbody [data-s="label"]', "tmt6"); names = pg.locator("#prot-mix input[data-c]"); assert names.count() == 6
     assert pg.evaluate("[...document.querySelectorAll('#prot-mix [data-r] option:checked')].map(o => o.value).join()") == ",".join(["sample"] * 6)
     for i, n in enumerate(("base", "two", "four", "same", "half, low")): names.nth(i).fill(n)
-    pg.locator("#prot-mix [data-r]").nth(5).select_option("blank"); pg.click("#prot-level"); study(pg); assert not pg.inner_text("#prot-msg"), pg.inner_text("#prot-msg")
+    pg.locator("#prot-mix [data-r]").nth(5).select_option("blank"); pg.evaluate("document.querySelector('#psea-more').open = true"); pg.click("#prot-level"); study(pg); assert not pg.inner_text("#prot-msg"), pg.inner_text("#prot-msg")
     pg.click('#prot-out [data-t="proteins"]'); pg.fill("#prot-find", "INV03"); wait_for_js(pg, f"{ROWS} === 1")
     row = [float(v.replace(",", "")) for v in pg.locator("#prot-table tbody td").all_inner_texts()[-6:-1]]; assert [round(v / row[0], 2) for v in row] == [1, 2, 4, 1, 0.5], row
-    pg.fill("#prot-find", ""); pg.click('#prot-out [data-t="samples"]'); assert pg.evaluate(ROWS) == 6 and "half, low" in pg.inner_text("#prot-table")
+    pg.fill("#prot-find", ""); wait_for_js(pg, f"{ROWS} === 16"); pg.click('#prot-out [data-t="samples"]'); assert pg.evaluate(ROWS) == 6 and "half, low" in pg.inner_text("#prot-table")
     with tempfile.TemporaryDirectory() as d:
         design, out = os.path.join(d, "design.csv"), os.path.join(d, "out.csv")
         with open(design, "w", encoding="utf-8") as f: f.write('channel,sample,role\n126,base,\n127,two,\n128,four,\n129,same,\n130,"half, low",\n131,131,blank\n')
@@ -102,6 +102,8 @@ try:
         steps("TMT: the channels, the known amounts, the table of the command, a design from a file", lambda: labelled(pg))
         for w, h, th in ((1440, 900, "light"), (768, 1024, "dark")):
             steps(f"{w}x{h} {th}, with a label: only the table scrolls", lambda w=w, h=h, th=th: fits(pg, w, h, th))
+        def quiet(): assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+        steps("no error of the page", quiet)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

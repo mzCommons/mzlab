@@ -7,7 +7,7 @@
 /** @typedef {{ accessions: string[], description: string, score: number, q: number, peptides: number, own: number, coverage: number, spectra: number[], areas: number[], sum: (number | null)[], abundance: (number | null)[], explained: { accession: string }[] }} ProtGroup */
 /** @typedef {{ sequence: string, variable: string[], charge: number, mz: number, q: number, groups: number, proteins: string[], spectra: number[], area: (number | null)[] }} ProtIon */
 /** @typedef {{ name: string, searched: number, accepted: number, ions: number, areas?: number, shift_ppm: number, factor?: number, impure?: number, reporters?: { ms3: boolean } }} ProtRun */
-/** @typedef {{ name: string, plex: string, channel: string, role: string, areas: number, signal: number, factor: number, low: boolean }} ProtSample */
+/** @typedef {{ name: string, plex: string, channel: string, role: string, areas: number, signal: number | null, factor: number | null, low: boolean }} ProtSample */
 /** @typedef {{ proteins_q: number, normalized: boolean, fasta: { left: { damaged: number, damaged_names: string[] } }, runs: ProtRun[], accepted: { peptides: number, proteins: number }, proteins: ProtGroup[], ions: ProtIon[], label?: { name: string, corrected: boolean, purity: number, plexes: number, bridged: boolean }, samples?: ProtSample[] }} ProtDoc */
 /** @typedef {{ done: number, all: number, run?: number, runs?: number }} ProtStep */
 /** @typedef {"proteins" | "ions" | "samples" | "runs"} ProtTable */
@@ -39,8 +39,8 @@ const PROT_VIEW = (() => {
 
   /** a column: its name, whether it holds numbers, its cell, its tooltip @param {ProtDoc} d @param {ProtTable} which @returns {[string, boolean, (r: any) => string, string][]} */
   function columns(d, which) {
-    const areas = /** @type {[string, boolean, (r: any) => string, string][]} */ ([[t("prot.c.areas"), true, r => String(r.areas), t(d.label ? "prot.c.read.tip" : "prot.c.areas.tip")], [t("prot.c.factor"), true, r => r.factor.toFixed(3), t("prot.c.factor.tip")]]);
-    if (which === "samples") return [[t("prot.sample"), false, r => EH(r.name), ""], [t("prot.channel"), false, r => EH(r.channel), ""], [t("prot.c.plex"), false, r => short(r.plex), t("prot.c.plex.tip")], [t("prot.role"), false, r => EH(t(`prot.role.${r.role}`)), t("prot.role.tip")], [t("prot.c.signal"), true, r => `${r.signal.toExponential(2).replace("e+", "e")}${r.low ? ` <strong title="${EH(t("prot.low.tip"))}">${EH(t("prot.low"))}</strong>` : ""}`, t("prot.c.signal.tip")], ...areas];
+    const areas = /** @type {[string, boolean, (r: any) => string, string][]} */ ([[t("prot.c.areas"), true, r => String(r.areas), t(d.label ? "prot.c.read.tip" : "prot.c.areas.tip")], [t("prot.c.factor"), true, r => r.factor === null ? "" : r.factor.toFixed(3), t("prot.c.factor.tip")]]);
+    if (which === "samples") return [[t("prot.sample"), false, r => EH(r.name), ""], [t("prot.channel"), false, r => EH(r.channel), ""], [t("prot.c.plex"), false, r => short(r.plex), t("prot.c.plex.tip")], [t("prot.role"), false, r => EH(t(`prot.role.${r.role}`)), t("prot.role.tip")], [t("prot.c.signal"), true, r => `${amount(r.signal)}${r.low ? ` <strong title="${EH(t("prot.low.tip"))}">${EH(t("prot.low"))}</strong>` : ""}`, t("prot.c.signal.tip")], ...areas];
     const from = /** @type {[string, boolean, (r: any) => string, string][]} */ ([[t("prot.c.impure"), true, r => String(r.impure), t("prot.c.impure.tip")], [t("prot.c.from"), false, r => EH(t(r.reporters ? r.reporters.ms3 ? "prot.from.ms3" : "prot.from.ms2" : "prot.from.ms1")), ""]]);
     if (which === "runs") return [[t("psea.run"), false, r => EH(r.name), ""], [t("prot.c.spectra"), true, r => `${r.accepted}/${r.searched}`, t("prot.c.spectra.tip")], [t("prot.c.ions"), true, r => String(r.ions), t("prot.c.ions.tip")], ...(d.label ? from : areas),
       [t("psea.c.ppm"), true, r => r.shift_ppm.toFixed(2), t("prot.c.ppm.tip")]];

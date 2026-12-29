@@ -188,7 +188,7 @@ mzlab-cli quant proteins FILE... --fasta F ...
 |---|---|---|
 | `--fasta` | string | proteins |
 | `--set` | set | NAME=VALUE |
-| `--label` | string | tmt6, tmtpro16, itraq8, silac:K8+R10 |
+| `--label` | string | a name, or tmt6, itraq8, silac:K8+R10 |
 | `--design` | string | channels and samples, CSV |
 | `--impurities` | string | reagent lot, CSV |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
