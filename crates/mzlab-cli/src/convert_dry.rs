@@ -66,20 +66,26 @@ pub(crate) fn infos(list: &[Entry]) -> Vec<(Info, Option<String>)> {
     let mut seen: HashMap<PathBuf, (Option<&'static str>, u64, Option<String>)> = HashMap::new();
     list.iter()
         .map(|e| {
-            let (reader, input_bytes, cause) = seen
-                .entry(e.input.clone())
-                .or_insert_with(|| {
-                    let fs = match crate::flow_set::file_set(&e.input) {
-                        Ok(fs) => fs,
-                        Err(err) => return (None, 0, Some(err.to_string())),
-                    };
-                    let bytes = fs.members.iter().map(|m| m.dim).sum();
-                    match mzlab_lettori::open_listing(fs, &mzlab_core::readers::Limits::desktop()) {
-                        Ok(l) => (Some(l.format().id()), bytes, None),
-                        Err(err) => (None, bytes, Some(err.to_string())),
-                    }
-                })
-                .clone();
+            let (reader, input_bytes, cause) = if e.reader.is_some() {
+                (e.reader, e.input_bytes, None)
+            } else {
+                seen.entry(e.input.clone())
+                    .or_insert_with(|| {
+                        let fs = match crate::flow_set::file_set(&e.input) {
+                            Ok(fs) => fs,
+                            Err(err) => return (None, 0, Some(err.to_string())),
+                        };
+                        let bytes = fs.members.iter().map(|m| m.dim).sum();
+                        match mzlab_lettori::open_listing(
+                            fs,
+                            &mzlab_core::readers::Limits::desktop(),
+                        ) {
+                            Ok(l) => (Some(l.format().id()), bytes, None),
+                            Err(err) => (None, bytes, Some(err.to_string())),
+                        }
+                    })
+                    .clone()
+            };
             let sample_id = e.label.rsplit_once('@').and_then(|(_, id)| id.parse().ok());
             let info = Info {
                 label: e.label.clone(),

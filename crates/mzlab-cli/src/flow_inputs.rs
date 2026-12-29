@@ -70,17 +70,20 @@ pub fn fill_inputs(plan: &mut Plan, locate: impl Fn(&str) -> PathBuf + Sync) -> 
     let paths: Vec<PathBuf> = plan.inputs.iter().map(|f| locate(&f.name)).collect();
     // NAME@ID samples of one dataset locate the same path: each distinct path is hashed once, whatever the sample count
     let mut jobs: Vec<(PathBuf, bool)> = Vec::new();
+    let mut by_path: std::collections::HashMap<&std::path::Path, usize> =
+        std::collections::HashMap::with_capacity(paths.len());
     let slot: Vec<usize> = paths
         .iter()
         .zip(&wants)
-        .map(|(p, w)| match jobs.iter().position(|(q, _)| q == p) {
-            Some(i) => {
+        .map(|(p, w)| {
+            if let Some(&i) = by_path.get(p.as_path()) {
                 jobs[i].1 |= *w;
                 i
-            }
-            None => {
+            } else {
+                let i = jobs.len();
+                by_path.insert(p.as_path(), i);
                 jobs.push((p.clone(), *w));
-                jobs.len() - 1
+                i
             }
         })
         .collect();
@@ -95,18 +98,17 @@ pub fn fill_inputs(plan: &mut Plan, locate: impl Fn(&str) -> PathBuf + Sync) -> 
         (Ok(d), fa) => (Ok(d.clone()), *fa),
         (Err(e), fa) => (Err(e.clone()), *fa),
     });
-    let mut facts = Vec::with_capacity(read.len());
+    let mut facts: std::collections::HashMap<String, _> =
+        std::collections::HashMap::with_capacity(read.len());
     for ((f, (dig, fa)), path) in plan.inputs.iter_mut().zip(read).zip(&paths) {
         let (bytes, sha) = dig.map_err(|e| e.with("input", &f.name))?;
         f.sha256 = crate::flow_set::kept_sha(path, &f.name, &f.sha256, &sha)
             .ok_or_else(|| mzlab_core::Error::new("err.flow.input.sha").with("input", &f.name))?;
         f.bytes = Some(bytes);
-        facts.push((f.name.clone(), fa));
+        // a name may come twice (NAME@ID samples of one file): keep the facts of its first entry
+        facts.entry(f.name.clone()).or_insert(fa);
     }
-    // a name may come twice (NAME@ID samples of one file): the facts of its first entry, as the file is the same
-    mzlab_feat::nature::fill_facets(plan, |n| {
-        facts.iter().find(|(m, _)| m == n).and_then(|(_, fa)| *fa)
-    });
+    mzlab_feat::nature::fill_facets(plan, |n| facts.get(n).copied().flatten());
     Ok(())
 }
 

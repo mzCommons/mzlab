@@ -21,16 +21,28 @@ pub(crate) struct Entry {
     pub(crate) wiff: bool,
     /// the line that says why this file got a name other than the plain sample name (an empty name, a clash): logged by the caller
     pub(crate) note: Option<String>,
+    /// the id of the reader that opened the dataset during discovery, reused by `convert_dry::infos` to avoid re-opening every file
+    pub(crate) reader: Option<&'static str>,
+    /// total bytes of the dataset's members from discovery
+    pub(crate) input_bytes: u64,
 }
 
 /// The samples of a dataset with more than one: id, whether it has no scans, whether the dataset is a `.wiff`, and the sample name.
 type Row = (u32, bool, bool, String);
 
+/// Discovery metadata for one dataset: multi-sample rows, single sample name, reader id, and total input bytes.
+type SampleMeta = (Vec<Row>, Option<String>, Option<&'static str>, u64);
+
 /// The rows of the samples of a dataset with more than one, else none (a dataset the reader cannot open is converted as one and fails there); the second
 /// value is the name of the only sample of a dataset that has one (what `--name sample` writes).
 /// With `sel`, only those samples are looked at (the others are never read) and one the dataset does not have is `err.sample.unknown`.
-fn sample_ids(p: &Path, sel: Option<&[u32]>) -> Result<(Vec<Row>, Option<String>)> {
-    let opened = file_set(p).and_then(|fs| crate::lock_mass_opt::open(fs, &Limits::desktop()));
+fn sample_ids(p: &Path, sel: Option<&[u32]>) -> Result<SampleMeta> {
+    let mut input_bytes = 0u64;
+    let opened = file_set(p).and_then(|fs| {
+        input_bytes = fs.members.iter().map(|m| m.dim).sum();
+        crate::lock_mass_opt::open(fs, &Limits::desktop())
+    });
+    let reader = opened.as_ref().ok().map(|l| l.format().id());
     let found: Vec<u32> = opened
         .as_ref()
         .map_or(Vec::new(), |l| l.samples().iter().map(|s| s.id).collect());
@@ -81,7 +93,27 @@ fn sample_ids(p: &Path, sel: Option<&[u32]>) -> Result<(Vec<Row>, Option<String>
     } else {
         Vec::new()
     };
-    Ok((ids, only))
+    Ok((ids, only, reader, input_bytes))
+}
+
+type NameRow = (PathBuf, String, Option<u32>, Option<String>);
+type Counts<'a> = (
+    std::collections::HashMap<(&'a str, Option<u32>), usize>,
+    Vec<String>,
+    std::collections::HashMap<String, usize>,
+);
+
+fn counts_of<'a>(all: &'a [NameRow], outs: &[String]) -> Counts<'a> {
+    let mut names = std::collections::HashMap::with_capacity(all.len());
+    for (_, n, id, _) in all {
+        *names.entry((n.as_str(), *id)).or_insert(0) += 1;
+    }
+    let lower: Vec<String> = outs.iter().map(|o| o.to_lowercase()).collect();
+    let mut out_c = std::collections::HashMap::with_capacity(lower.len());
+    for o in &lower {
+        *out_c.entry(o.clone()).or_insert(0) += 1;
+    }
+    (names, lower, out_c)
 }
 
 /// The mzML files of the datasets: one per sample of a dataset with several; two that would get the same name keep the extension of their input.
@@ -94,6 +126,7 @@ pub(crate) fn entries(
 ) -> Result<Vec<Entry>> {
     // input, file name, sample id, sample name
     let mut all: Vec<(PathBuf, String, Option<u32>, Option<String>)> = Vec::new();
+    let mut meta: Vec<(Option<&'static str>, u64)> = Vec::new();
     let mut empty = Vec::new();
     let mut wiff = Vec::new();
     for p in units {
@@ -102,14 +135,16 @@ pub(crate) fn entries(
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        let (ids, only) = sample_ids(p, sel)?;
+        let (ids, only, reader, bytes) = sample_ids(p, sel)?;
         if ids.is_empty() {
             all.push((p.clone(), name.clone(), None, only));
+            meta.push((reader, bytes));
             empty.push(false);
             wiff.push(false);
         }
         for (id, none, is_wiff, sample) in ids {
             all.push((p.clone(), name.clone(), Some(id), Some(sample)));
+            meta.push((reader, bytes));
             empty.push(none);
             wiff.push(is_wiff);
         }
@@ -125,21 +160,15 @@ pub(crate) fn entries(
     if by_sample {
         rename_by_sample(&all, &mut outs, &mut notes);
     }
-    let mut made = Vec::new();
+    let (name_counts, lower_outs, out_counts) = counts_of(&all, &outs);
+    let mut made = Vec::with_capacity(all.len());
     for (k, (input, name, id, _)) in all.iter().enumerate() {
         let plain = id.map_or(name.clone(), |i| format!("{name}@{i}"));
-        let unique = all
-            .iter()
-            .filter(|(_, n, i, _)| (n, i) == (name, id))
-            .count()
-            == 1;
+        let unique = name_counts[&(name.as_str(), *id)] == 1;
         // two inputs of one name (two folders) keep their position in it, or the second file would replace the first
-        let taken = outs
-            .iter()
-            .filter(|o| o.to_lowercase() == outs[k].to_lowercase())
-            .count()
-            > 1;
+        let taken = out_counts[lower_outs[k].as_str()] > 1;
         let (lead, mark) = (format!("{k}/"), format!("{k}-"));
+        let (reader, input_bytes) = meta[k];
         made.push(Entry {
             input: input.clone(),
             label: format!("{}{plain}", if unique { "" } else { &lead }),
@@ -154,6 +183,8 @@ pub(crate) fn entries(
                     )
                 })
             }),
+            reader,
+            input_bytes,
         });
     }
     Ok(made)

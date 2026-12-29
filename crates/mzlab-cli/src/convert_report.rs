@@ -130,17 +130,19 @@ pub(crate) fn lost_of(run: &mzlab_core::flow::Run, label: &str) -> Option<Lost> 
 /// A partial read as the record of the run has it: scans declared, read, the cause key, scans with a damaged header, detectors the file does not give.
 pub(crate) type Lost = (usize, usize, String, u32, u32);
 
-/// The read step through the head of an mzML.
+/// Initial and maximum read steps through the head of an mzML.
+const FIRST_CHUNK: u64 = 16 << 10;
 const CHUNK: u64 = 1 << 20;
 
 /// Number of spectra, the `conversion/1` document and the `method/1.warnings` entries of the mzML at `path`. Both sit in the header before the first spectrum, after the `method/1`
 /// document, which can be many MiB: the head is read until the `spectrumList` opening (or the `chromatogramList`, or the end), not a fixed size.
 pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<Value>) {
     let mut bytes = Vec::new();
+    let mut step = FIRST_CHUNK;
     if let Ok(mut f) = File::open(path) {
         loop {
             let from = bytes.len().saturating_sub(64);
-            match (&mut f).take(CHUNK).read_to_end(&mut bytes) {
+            match (&mut f).take(step).read_to_end(&mut bytes) {
                 Ok(0) | Err(_) => break,
                 Ok(_) => {}
             }
@@ -154,6 +156,7 @@ pub(crate) fn head_of(path: &Path) -> (usize, Option<String>, Vec<Value>) {
             } else if end(b"<chromatogramList").is_some() {
                 break;
             }
+            step = (step * 2).min(CHUNK);
         }
     }
     let text = String::from_utf8_lossy(&bytes);
