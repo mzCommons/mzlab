@@ -145,7 +145,7 @@
     box.className = "flow-profile";
     water.className = "flow-water";
     water.append(node("legend", I18N.t("flow.tp.water")), ...boxes.map(x => x.label));
-    box.append(node("legend", I18N.t("flow.tp.profile")), degradation.label, water, metabolism.label);
+    box.append(node("legend", I18N.t("flow.tp.profile")), degradation.label, metabolism.label, water);
     const sync = () => { water.disabled = metabolism.input.checked; water.title = water.disabled ? I18N.t("flow.tp.water.off") : ""; };
     const profile = () => metabolism.input.checked ? REACTIONS.metabolism : [REACTIONS.base, ...boxes.filter(x => x.input.checked).map(x => x.id)].join("+");
     /** @param {string} [name] a name `profile()` gave; none: the default */
@@ -165,7 +165,7 @@
     const box = node("fieldset"), area = node("div"), host = node("div"), options = node("div"), said = node("div");
     const ion = document.createElement("select"), pick = node("label", I18N.t("flow.tp.ion"));
     const sure = document.createElement("input"), confirm = node("label");
-    const all = answer("flow.goal.all", !study), one = answer("flow.goal.one", study);
+    const all = answer("flow.goal.all", !study), one = answer("flow.goal.one", study, undefined, "flow.goal.one.tip");
     ion.add(new Option(I18N.t("flow.tp.ion.auto"), ""));
     for (const name of IONS) ion.add(new Option(plain(name), name));
     pick.append(ion);

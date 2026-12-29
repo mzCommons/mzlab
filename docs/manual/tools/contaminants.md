@@ -8,7 +8,7 @@
 
 The list "Plastic additives" has antioxidants and their breakdown products, light stabilisers, slip agents, plasticisers, flame retardants, rubber chemicals and antistatic agents. It includes the ethoxylated alkylamines with chains from C8 to C18 and 2 to 4 ethylene oxide units. Each entry says what the substance is used for and where its data come from.
 
-A row of a feature table that matches one of them gets a tag. It is not removed: the additive can be what you study. A match of the mass is a possible identity, not a proof. In a Flow plan, you can connect the MS2 spectra to the background step. mzLab then says how many published fragments of the ethoxylated alkylamines each spectrum has. Isomers can give the same fragments.
+A row of a feature table that matches one of them gets a tag. It is not removed: the additive can be what you study. A match of the mass is a possible identity, not a proof. When a row has an MS2 spectrum, the tag in the feature table uses it. In a Flow plan, you can connect the MS2 spectra to the background step. mzLab then says how many published fragments of the ethoxylated alkylamines each spectrum has. Isomers can give the same fragments.
 
 ## Unit resolution
 
