@@ -1,4 +1,19 @@
 {
+  "AG-LIB-DAMAGED": {
+    "branch": "ag/lib-damaged",
+    "created": 1798576809,
+    "expires": 1798591209,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/import/delim.rs",
+      "crates/mzlab-feat/src/import/mgf.rs",
+      "crates/mzlab-lib/src/parse/num.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/tests/damaged.rs"
+    ],
+    "seen": 1798576809
+  },
   "PRO-DIA-QUANT": {
     "branch": "claude/project-thread-idg436",
     "checkout": "b3a9e06afc714967902e7627fb5a3c68",
