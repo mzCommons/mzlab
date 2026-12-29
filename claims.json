@@ -14,6 +14,7 @@
   },
   "FLOWPKG-DEFLATE": {
     "branch": "claude/flowpkg-deflate-read-17985197613405",
+    "checkout": "34139339726c49b1a2a347b8c70527d9",
     "created": 1798519770,
     "expires": 1798530570,
     "lease": 10800,
