@@ -4,7 +4,7 @@
 // the app, `mzlab-cli mol anal`); this module only draws. The pattern is theory for the formula, never compared with a spectrum; Composition does the scoring.
 import { shownPiece } from "./disegno-riepilogo.js";
 import { loadWasm } from "./disegno-frammenti.js";
-import { atomOf, formulaParts } from "./disegno-etichette.js";
+import { formulaParts } from "./disegno-etichette.js";
 
 /** @typedef {{ off: number, mz: number, rel: number, abund: number }} Stick */
 /** @typedef {{ atoms: () => any[] | null, t: (k: string, p?: Record<string, unknown>) => string, copy: (s: string) => void, table: (o: Record<string, unknown>) => void }} Helpers */
@@ -102,7 +102,7 @@ export function mount(/** @type {Helpers} */ h) {
   });
   async function refresh() {
     if (!card || !body || !card.open) return;
-    const atoms = shownPiece()?.atoms ?? h.atoms()?.map(atomOf);
+    const atoms = shownPiece()?.atoms ?? h.atoms();
     if (!atoms || !atoms.length) { ++run; lastKey = ""; cur = null; body.innerHTML = note(t("draw.anal.select")); return; }
     const key = JSON.stringify({ atoms });
     if (key === lastKey && cur) return;

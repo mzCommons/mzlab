@@ -90,6 +90,7 @@
     "../../mzlab/web/disegno-tablet.js",
     "../../mzlab/web/disegno-indigo.js",
     "../../mzlab/web/disegno-testo.js",
+    "../../mzlab/web/disegno-open-ends.js",
     "../../mzlab/web/disegno-molfile.js",
     "../../mzlab/web/disegno-analisi.js",
     "../../mzlab/web/disegno-esporta.js",
