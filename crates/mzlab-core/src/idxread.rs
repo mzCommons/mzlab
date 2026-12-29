@@ -355,6 +355,7 @@ impl<R: ReadAt> Index<R> {
         let tables = (std::sync::Arc::new(scans), keys, sections);
         let mut index = Self::of_tables(r, tables, version, (source, run), layout);
         index.crcs = crcs;
+        index.find_narrow(&meta, size)?;
         index.find_shared(&meta, size)?;
         Ok(index)
     }
