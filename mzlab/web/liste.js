@@ -597,25 +597,26 @@ const LISTE = (() => {
     short = state.mode === "da";
     container.innerHTML = panelHtml(state);
 
-    const elQ = container.querySelector("#lst-q");
+    const find = (/** @type {string} */ id) => container.querySelector("#lst-" + id);
+    const elQ = find("q");
     // the tolerance (number + Da/ppm) is the one of the Adducts & losses panel: same component, same remembered choice (calc-qui-ui.js, controls only)
-    const elCtl = /** @type {HTMLElement | null} */ (container.querySelector("#lst-ctl"));
+    const elCtl = /** @type {HTMLElement | null} */ (find("ctl"));
     const tolView = elCtl && typeof CALCQUI !== "undefined" && CALCQUI.mount ? CALCQUI.mount({ ctl: elCtl, out: document.createElement("div"), idp: "lst-", controls: true, noPol: true, arg: () => ({ text: state.q, ans: 0 }), change: () => render() }) : null;
-    const elTbody = container.querySelector("#lst-tbody");
-    const elWrap = /** @type {HTMLElement} */ (container.querySelector("#lst-table-wrap"));
+    const elTbody = find("tbody");
+    const elWrap = /** @type {HTMLElement} */ (find("table-wrap"));
     /** @type {IntersectionObserver | null} */ let moreObs = null;
     const CHUNK = 100;
-    const elCount = container.querySelector("#lst-count");
-    const elChecks = container.querySelector("#lst-src-checks");
-    const elChecksLbl = container.querySelector("#lst-src-lbl");
-    const elLists = container.querySelector("#lst-lists");
-    const elAbout = /** @type {HTMLElement} */ (container.querySelector("#lst-about"));
-    const elAddErr = /** @type {HTMLElement} */ (container.querySelector("#lst-add-err"));
-    const elContSigns = container.querySelector("#lst-cont-signs");
+    const elCount = find("count");
+    const elChecks = find("src-checks");
+    const elChecksLbl = find("src-lbl");
+    const elLists = find("lists");
+    const elAbout = /** @type {HTMLElement} */ (find("about"));
+    const elAddErr = /** @type {HTMLElement} */ (find("add-err"));
+    const elContSigns = find("cont-signs");
     if (elContSigns) elContSigns.onchange = (/** @type {Event} */ e) => { setOn(/** @type {HTMLInputElement} */ (e.target).checked); };
 
     const /** @type {Record<string, () => string>} */ KIND_LBL = { entry: () => I18N.t("cont.excl.k.entry"), cls: () => I18N.t("cont.excl.k.cls"), list: () => I18N.t("cont.excl.k.list") };
-    const elExcl = container.querySelector("#lst-excl");
+    const elExcl = find("excl");
     function renderExcl() {
       const ex = exclItems();
       elExcl.hidden = !ex.length;
@@ -679,11 +680,11 @@ const LISTE = (() => {
     }
 
     const redrawAll_ = () => { renderSourceChecks(); render(); };
-    const elAdd = /** @type {HTMLElement} */ (container.querySelector("#lst-add")), elFile = /** @type {HTMLInputElement} */ (container.querySelector("#lst-add-file"));
-    /** @type {HTMLElement} */ (container.querySelector("#lst-add-btn")).onclick = () => elFile.click(); wireLab(container, !!opt.lab);
+    const elAdd = /** @type {HTMLElement} */ (find("add")), elFile = /** @type {HTMLInputElement} */ (find("add-file"));
+    /** @type {HTMLElement} */ (find("add-btn")).onclick = () => elFile.click(); wireLab(container, !!opt.lab);
     wireChecks(container, elAddErr);
     elFile.onchange = () => { const f = elFile.files && elFile.files[0]; elFile.value = ""; if (f) addFile(f, elAddErr, redrawAll_); };
-    /** @type {HTMLElement} */ (container.querySelector("#lst-add-tpl")).onclick = () => { if (typeof dl === "function") dl("known_mz_template.csv", TEMPLATE, "text/csv", { table: "reference-list-template" }); };
+    /** @type {HTMLElement} */ (find("add-tpl")).onclick = () => { if (typeof dl === "function") dl("known_mz_template.csv", TEMPLATE, "text/csv", { table: "reference-list-template" }); };
     elAdd.ondragover = (/** @type {DragEvent} */ e) => { e.preventDefault(); elAdd.style.background = "var(--soft,#f1f5f9)"; };
     elAdd.ondragleave = () => { elAdd.style.background = ""; };
     elAdd.ondrop = (/** @type {DragEvent} */ e) => { e.preventDefault(); elAdd.style.background = ""; const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) addFile(f, elAddErr, redrawAll_); };
