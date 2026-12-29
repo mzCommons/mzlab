@@ -187,7 +187,7 @@ const CONV = {
 const CONVQ = {
   st: /** @type {Map<string, { state: string, error: string }>} */ (new Map()),
   timer: /** @type {any} */ (0),
-  noted: false,
+  noted: false, stops: 0,
   on() { return typeof window !== "undefined" && !!window.MZLAB_DESKTOP && !!window.MZLAB_RUST && !!window.MZLAB_RUST.convQueue; },
   /** @param {string} op @param {string} [name] */ async call(op, name) {
     let j = null; try { j = await window.MZLAB_RUST.convQueue(op, name); } catch (_) { /* the queue is optional: the file loads without it */ }
@@ -199,10 +199,10 @@ const CONVQ = {
     const next = [...this.st];
     if (next.length !== prev.length || next.some(([n, v], i) => n !== prev[i][0] || v.state !== prev[i][1].state || v.error !== prev[i][1].error)) CONVROWS.paint();
   },
-  // a maker's file was loaded: its mzML is made in the background
+  // a maker's file was loaded: its mzML is made in the background, once every file is read and open (the conversions read the same disk)
   add(/** @type {string} */ name) {
     if (!this.on() || !window.MZLAB_RUST.isNative(name)) return;
-    this.call("conv_add", name).then(() => this.poll());
+    const n = this.stops; idle().then(() => OPENNOW.idle()).then(() => { if (n === this.stops) this.call("conv_add", name).then(() => this.poll()); });      // «Cancel» meanwhile: not asked
   },
   poll() {
     if (this.timer) return;
@@ -211,7 +211,7 @@ const CONVQ = {
       if (![...this.st.values()].some(x => x.state === "queued" || x.state === "run")) { clearInterval(this.timer); this.timer = 0; }
     }, 1500);
   },
-  stop() { return this.call("conv_cancel"); },
+  stop() { this.stops++; return this.call("conv_cancel"); },
   ready() { return [...this.st.values()].some(x => x.state === "done"); },
   // the text beside a file of the list; "" while nothing is known
   label(/** @type {string} */ name) {
@@ -238,7 +238,7 @@ const CONVROWS = {
   rows: [],
   /** @type {null | (() => void)} */
   onCancel: null,
-  // files cancelled with × while they waited for the engine: upload() leaves them out
+  // files removed with × while they loaded: upload() and upload0() (shell.js) leave them out
   skip: /** @type {Set<string>} */ (new Set()),
   liveN: "",
   pq: false,
@@ -253,7 +253,7 @@ const CONVROWS = {
   // a row; `mem` describes the members without their names (".wiff 1.2 MB + .wiff.scan 57.0 MB", for the diagnosis)
   add(/** @type {string} */ name, /** @type {string} */ state, /** @type {string | undefined} */ mem) {
     const r = this.find(name), now = Date.now();
-    if (r && !CONV_FINAL.includes(r.state)) return;
+    if (r && !CONV_FINAL.includes(r.state) || this.skip.has(name)) return;
     if (r) this.rows.splice(this.rows.indexOf(r), 1);
     if (!this.pos.has(name)) this.pos.set(name, this.pos.size);
     this.rows.push({ name, state, pc: null, sub: null, t0: now, seen: now, tr: [`0.0 s ${state}`], last: "", mem: mem || "" });
@@ -367,10 +367,10 @@ const CONVROWS = {
       `<button type="button" class="sec sm" id="saveall" data-cvtool="save"${off(st.save)} title="${T("conv.q.saveTitle")}">${T("conv.q.save")}</button><button type="button" class="sec sm dlic" id="dlall" data-cvtool="dl"${off(st.dl)} aria-haspopup="menu" aria-label="${T("conv.dlall")}" title="${T("conv.dlall")}">${CONV.ICON}</button><button type="button" class="sec sm" id="rmall">${T("load.table.removeAll")}</button></div><div role="status" aria-live="polite"><ul class="muted sm" id="cvnotes" hidden></ul></div></div>`;
   },
   // the table of the loading: the columns have a fixed width from the first row, so no phase moves them; `head` = the row of headings, `body` = the rows, `conc` = the concentration column is there
-  table(/** @type {string} */ head, /** @type {string} */ body, conc = true, extra = 0, time = true) {
+  table(/** @type {string} */ head, /** @type {string} */ body, conc = true, extra = 0, time = true, order = false) {
     // the narrowest table: 140 px for the file names (the one column without a width) plus the widths of app-dialogs.css (.ldtab col); in less room the box scrolls
-    const min = 140 + 64 + 150 + 128 + (time ? 176 : 0) + (conc ? 130 : 0) + 112 + 120 * extra + 124;
-    return `<div class="ldwrap"><table class="ldtab" style="--ldmin:${min}px"><colgroup><col class="c-use"><col><col class="c-exp"><col class="c-typ">${time ? '<col class="c-tim">' : ""}${conc ? '<col class="c-con">' : ""}<col class="c-siz">${'<col class="c-x">'.repeat(extra)}<col class="c-act"></colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+    const min = 140 + 64 + 150 + 128 + (time ? 176 : 0) + (conc ? 130 : 0) + 112 + 120 * extra + 124 + (order ? 80 : 0);
+    return `<div class="ldwrap"><table class="ldtab" style="--ldmin:${min}px"><colgroup><col class="c-use"><col>${order ? '<col class="c-ord">' : ""}<col class="c-exp"><col class="c-typ">${time ? '<col class="c-tim">' : ""}${conc ? '<col class="c-con">' : ""}<col class="c-siz">${'<col class="c-x">'.repeat(extra)}<col class="c-act"></colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   },
   // the count of the ended rows by kind of file (full scan, MS2, MRM, infusion, mixed, other), the failed, cancelled and truncated ones, and the time from the first start to the last end
   /** @param {ConvRow[]} end */

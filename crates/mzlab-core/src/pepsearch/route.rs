@@ -8,7 +8,9 @@ use super::asked::{Asked, Shape};
 use super::spectra::Run;
 use super::table;
 use super::MODEL;
-use super::{confidence, Confidence, Database, Fasta, Hit, PeptideRow, SiteChance, Tolerance};
+use super::{
+    confidence, Confidence, Database, Fasta, Hit, PeptideRow, SiteChance, Spectrum, Tolerance,
+};
 use crate::error::{Error, Result};
 use crate::gunzip;
 use crate::idxread::ReadAt;
@@ -43,6 +45,7 @@ impl Proteins<'_> {
         Fasta::read(&text)
     }
 
+    /// The proteins, and what the answer says of their file.
     pub(crate) fn facts(&self) -> Result<(Fasta, Facts)> {
         let fasta = self.read()?;
         let facts = Facts {
@@ -106,14 +109,31 @@ pub(crate) fn list<T>(
     o.raw("]");
 }
 
-fn stopped() -> Error {
+pub(super) fn stopped() -> Error {
     Error::new("err.load.cancelled")
+}
+
+/// `search` on each part of the spectra, with the index of its first one; `step` hears of each.
+pub(super) fn search_parts(
+    spectra: &[Spectrum],
+    step: Step,
+    mut search: impl FnMut(usize, &[Spectrum]) -> Result<()>,
+) -> Result<()> {
+    let all = spectra.len();
+    for (k, part) in spectra.chunks(BATCH).enumerate() {
+        if !step(k * BATCH, all) {
+            return Err(stopped());
+        }
+        search(k * BATCH, part)?;
+    }
+    step(all, all);
+    Ok(())
 }
 
 impl<R: ReadAt> Routes<R> {
     /// The search. `q`: `enzyme`, `missed`, `length` (`7-50`), `fixed` and `variable` (rules with `;` between them, or `none`), `maxvar`, `prec` and
     /// `frag` (`10ppm`, `0.5Da`), `isotopes`, `charges` (`2-4`), `series` (`b,y`), `depth`, `minions`, `q` (the highest error rate listed), `decoys`
-    /// (1 = listed too), `format` (`json`, `csv`) and `table` of a CSV (`spectra`, `peptides`).
+    /// (1 = listed too), `format` (`json`, `csv`) and `table` of a CSV (`spectra`, `peptides`). `of=glycopeptides` is the search of `glyco`.
     pub fn peptide_search(
         &mut self,
         q: &Query,
@@ -121,29 +141,30 @@ impl<R: ReadAt> Routes<R> {
         threads: usize,
         step: Step,
     ) -> Result<String> {
+        match q.some("of") {
+            None | Some("peptides") => {}
+            #[cfg(feature = "ms2annot")]
+            Some("glycopeptides") => return self.glycopeptide_search(q, proteins, threads, step),
+            Some(odd) => return Err(super::table::bad("of", odd)),
+        }
         if !self.idx.scans.iter().any(|s| s.level == 2) {
             return Err(Error::new("err.pepsearch.noMs2"));
         }
         let asked = Asked::of(q, self.sharpness())?;
         let run = self.ms2_run()?;
-        let all = run.spectra.len();
-        if !step(0, all) {
+        if !step(0, run.spectra.len()) {
             return Err(stopped());
         }
         let (fasta, facts) = proteins.facts()?;
         let db = Database::new(fasta, &asked.settings)?;
         let mut hits: Vec<Hit> = vec![];
-        for (k, part) in run.spectra.chunks(BATCH).enumerate() {
-            let from = k * BATCH;
-            if !step(from, all) {
-                return Err(stopped());
-            }
+        search_parts(&run.spectra, step, |from, part| {
             hits.extend(db.search(part, threads)?.into_iter().map(|h| Hit {
                 spectrum: h.spectrum + from,
                 ..h
             }));
-        }
-        step(all, all);
+            Ok(())
+        })?;
         let source = self.idx.source.get("sha256").and_then(|v| v.str());
         let found = Found {
             source: source.map(String::from),
@@ -228,7 +249,28 @@ pub(crate) fn settings_json(o: &mut Out, a: &Asked) {
     o.raw(",\"depth\":").int(count(s.depth));
     o.raw(",\"min_ions\":").int(count(s.min_ions));
     o.raw(",\"q\":").num(a.q).raw(",\"decoys\":");
-    o.raw(yes(a.decoys)).raw("}");
+    o.raw(yes(a.decoys));
+    if let Some(m) = s.motif {
+        o.raw(",\"motif\":").str(m.name());
+    }
+    o.raw("}");
+}
+
+/// `accepted`: how many matches are under the error rate, targets and decoys.
+pub(super) fn counts_json(o: &mut Out, run: &Run, matched: usize, accepted: (usize, usize)) {
+    o.raw("{\"ms2\":").int(count(run.ms2));
+    o.raw(",\"searched\":").int(count(run.spectra.len()));
+    o.raw(",\"centroided\":").int(count(run.centroided));
+    o.raw(",\"left\":{");
+    for (i, (why, n)) in run.left.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        o.str(why).raw(":").int(count(*n));
+    }
+    o.raw("},\"matched\":").int(count(matched));
+    o.raw(",\"accepted\":").int(count(accepted.0));
+    o.raw(",\"accepted_decoys\":")
+        .int(count(accepted.1))
+        .raw("}");
 }
 
 impl Found {
@@ -298,7 +340,13 @@ impl Found {
         o.raw(",\"settings\":");
         settings_json(&mut o, &self.asked);
         o.raw(",\"spectra\":");
-        self.counts_json(&mut o);
+        let accepted = |decoy: bool| {
+            let all = self.hits.iter().zip(&self.rates.spectra);
+            all.filter(|(h, q)| h.decoy == decoy && **q <= self.asked.q)
+                .count()
+        };
+        let both = (accepted(false), accepted(true));
+        counts_json(&mut o, &self.run, self.hits.len(), both);
         o.raw(",\"peptides\":");
         let spectra = self.spectra_of();
         list(&mut o, self.peptides(), |o, p| {
@@ -311,28 +359,6 @@ impl Found {
         });
         o.raw("}");
         o.0
-    }
-
-    fn counts_json(&self, o: &mut Out) {
-        let run = &self.run;
-        o.raw("{\"ms2\":").int(count(run.ms2));
-        o.raw(",\"searched\":").int(count(run.spectra.len()));
-        o.raw(",\"centroided\":").int(count(run.centroided));
-        o.raw(",\"left\":{");
-        for (i, (why, n)) in run.left.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" });
-            o.str(why).raw(":").int(count(*n));
-        }
-        let accepted = |decoy: bool| {
-            let all = self.hits.iter().zip(&self.rates.spectra);
-            count(
-                all.filter(|(h, q)| h.decoy == decoy && **q <= self.asked.q)
-                    .count(),
-            )
-        };
-        o.raw("},\"matched\":").int(count(self.hits.len()));
-        o.raw(",\"accepted\":").int(accepted(false));
-        o.raw(",\"accepted_decoys\":").int(accepted(true)).raw("}");
     }
 
     fn peptide_json<R: ReadAt>(

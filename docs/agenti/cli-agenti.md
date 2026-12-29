@@ -117,9 +117,9 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots|tag|mobility|attrib|products|evidence|qc|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility|image|tic-ion`, `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`
-`spectrum get|compare|residual`, `lib default|edit|find|manifest|sources`, `spectrum match|list|injections|ions|header|dda-window|link`, `trace cascade`, `layout check`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `msn tree`, `raw isotopes|companions|profile`, `ion mz|peptide|pattern|fit|formula|glycan`, `ms2 annotate|checks`, `ion read|match`
-`search`, `search commands|peptides`, `mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|product|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `sirius status|send`, `schema`, `mcp`
+`table row|slots|tag|mobility|attrib|products|evidence|qc|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|preview|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility|image|tic-ion`
+`dad subtract|spectrum|trace|ms-at|delay|peaks|purity`, `spectrum get|compare|residual`, `lib default|edit|find|manifest|sources`, `spectrum match|list|injections|ions|header|dda-window|link`, `trace cascade`, `layout check`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `msn tree`, `raw isotopes|companions|profile`
+`ion mz|peptide|pattern|fit|formula|glycan`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands|peptides|glyco`, `mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|product|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `sirius status|send`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
 `table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|lipids|semi|peptides|proteins|carryover`, `flow run|auto|batch|check|steps|tables|missing|defaults|bp4nta|archive|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert|mzpeak`, `spectrum export`, `file figure|unzip|fetch`, `peak table`, `msn lib export`, `ion elements`, `mol sites|parent|parent-ms2|biot|draw`, `db normative build`
 `db insilico pack`, `commands`, `licenses`, `report`, `serve`
@@ -165,7 +165,7 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 ## Rules for the agent
 - The CLI uses no network (`normative build` and `insilico pack` do, and say so) and reads/writes only the paths it is given; never delete user files.
 - At unit resolution an m/z is a candidate, not an identification.
-- Keep the evidence (scores, parameters, versions) in the answer; the `prov.json` has them.
+- Keep the evidence (scores, parameters, versions) in the answer; `prov.json` has them.
 - `mzlab-cli file list DIR --json` (`folder/1`): what «Open folder» lists, one row per file and per .D / .d / Waters .raw folder (`bundle`, `members`); exit 4 if DIR is missing.
 - Policy for new functions (`AGENTS.md`): every function is also reachable from the CLI and made for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress/errors on stderr, a check or `--dry-run` where sensible, a row in the agent catalogs (`flow steps --json`, `llm tools`). A function with no CLI route is incomplete, like a parity gap.
 

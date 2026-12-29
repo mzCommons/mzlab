@@ -43,7 +43,7 @@ try:
         pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
         pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True)
-        find = pg.get_by_role("tab", name="Find signals"); custom = review.get_by_text("custom plan. It runs as it is")
+        find = pg.get_by_role("tab", name="Find peaks"); custom = review.get_by_text("custom plan. It runs as it is")
         def ready(): expect(start).to_be_enabled(timeout=120000)
         def advanced():
             pg.locator("#flow-advanced").click(); pg.wait_for_function(CANVAS)
@@ -143,7 +143,7 @@ try:
         step("the setting named by a search that finds nothing opens Advanced on its field", aimed)
 
         def own():
-            review.get_by_label("All signals").check(); ready()   # the example files propose their molecule; the `flow batch --plan` below has none
+            review.locator("#flow-step-files").click(); review.get_by_label("All signals").check(); ready()   # the example files propose their molecule; the `flow batch --plan` below has none
             advanced(); edit("FLOW.addStep(S.plan, S.reg, 'export.table_csv').in.table = 'ali.table';"); back()
             expect(custom).to_have_count(1); expect(find).to_contain_text("Custom plan"); find.click()
             expect(pg.locator("#flow-panel-find")).to_contain_text("The plan of the canvas decides this step")
@@ -185,13 +185,13 @@ try:
             """Two groups (the second file of the series with its scans marked negative): each has its plan on the canvas, and a sample list changed there stays with its group."""
             other = tmp / "HRMS-neg.mzML"; other.write_bytes(RAW[1].read_bytes().replace(b"MS:1000130", b"MS:1000129").replace(b"positive scan", b"negative scan"))
             pg.evaluate("setView('data')"); pg.set_input_files("#pick", str(other)); pg.wait_for_function("E.files.some(f => f.file.startsWith('HRMS-neg'))"); pg.locator("#flow-start").click()
-            expect(pg.get_by_role("tab", name="Files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
+            expect(pg.locator("#flow-step-files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
             pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution, HRMS-0min.mzML +1", "dda at hr resolution, HRMS-neg.mzML"])
             edit("const t = JSON.parse(S.samplesJson['samples.json']); Object.assign(t.samples[0], { kind: 'blank', time: null }); S.samplesJson['samples.json'] = JSON.stringify(t);")
             pick.select_option(index=1); pg.wait_for_function("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-neg.mzML')")
-            back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.get_by_role("tab", name="Files")).to_contain_text("1 blank, 2 sample")
+            back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.locator("#flow-step-files")).to_contain_text("1 blank, 2 sample")
             expect(find).to_contain_text("Automatic"); expect(find).to_contain_text("Custom plan")
-            review.get_by_role("button", name="Reset").click(); expect(custom).to_have_count(0); expect(pg.get_by_role("tab", name="Files")).not_to_contain_text("blank")
+            review.get_by_role("button", name="Reset").click(); expect(custom).to_have_count(0); expect(pg.locator("#flow-step-files")).not_to_contain_text("blank")
         step("two groups: each has its plan on the canvas, and a changed sample list stays with its group", groups)
         b.close()
 finally:

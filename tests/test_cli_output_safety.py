@@ -35,6 +35,7 @@ CASES = {
     "quant union": "targets.csv",
     "quant targets": "--targets targets.csv msn.mzML",
     "quant peptides": f"--targets {ROOT}/tests/data/peptide_panel/list.csv {ROOT}/tests/data/peptide_panel/sample.mzML",
+    "search glyco": f"{ROOT}/tests/data/glycopepsearch/run.mzML --fasta {ROOT}/tests/data/glycopepsearch/proteins.fasta",
     "search peptides": f"{ROOT}/tests/data/pepsearch/run.mzML --fasta {ROOT}/tests/data/pepsearch/proteins.fasta",
     "quant proteins": f"{ROOT}/tests/data/pepsearch/run.mzML --fasta {ROOT}/tests/data/pepsearch/proteins.fasta",
     "table pfas": "tablediff/a.mzfeat",
@@ -96,6 +97,7 @@ CASES = {
     "flow save": "RUN --force",
     "flow archive": "RUN --force",
     "flow signals": "RUN/../signals.mzfeatf",
+    "flow preview": "signal msn.mzML",
 }
 # Commands whose --out is a folder: a file already in it stays, and no other file has a final name.
 FOLDERS = {

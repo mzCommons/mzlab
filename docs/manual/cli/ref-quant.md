@@ -101,7 +101,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `quant lipids`
 
-Lipid amounts by class.
+Lipids by class.
 
 ```
 mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]

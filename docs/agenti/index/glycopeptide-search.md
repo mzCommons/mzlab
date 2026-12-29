@@ -1,0 +1,1 @@
+| N-glycopeptide search: peptide, glycan composition and site each with its own evidence, Y and marker ions, decoy compositions, sequon; `search glyco`, `glycopeptide-search/1`, «Look for: N-glycopeptides» in the «Peptide search» window | `docs/agenti/glycopeptide-search.md` |

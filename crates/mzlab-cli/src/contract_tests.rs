@@ -17,6 +17,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
     &["table", "qc", "/nonexistent/t.mzfeat"],
     &["flow", "missing", "/nonexistent/run", "--mz", "100"],
+    &["flow", "preview", "signal", "/no/x.mzML"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
     &["lib", "edit", "/no/lib.msp"],
@@ -312,6 +313,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "biot", "/nonexistent/out.csv"],
     &["serve", "/nonexistent/site"],
     &["search", "peptides", "/nonexistent/r", "--fasta", "/x"],
+    &["search", "glyco", "/nonexistent/r", "--fasta", "/x"],
     &["quant", "proteins", "/nonexistent/r", "--fasta", "/x"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];

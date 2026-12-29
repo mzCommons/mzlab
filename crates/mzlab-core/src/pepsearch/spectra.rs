@@ -40,6 +40,12 @@ fn out_of_place(s: &Scan) -> Option<&'static str> {
     }
 }
 
+/// `ETD`, `EThcD`, `ETciD`, `ECD`.
+fn by_electrons(activation: &str) -> bool {
+    let name = activation.to_ascii_uppercase();
+    name.contains("ET") || name.contains("ECD")
+}
+
 impl<R: ReadAt> Routes<R> {
     /// Whether the survey and the product-ion scans are high resolution; a run without survey scans has them as its product ions.
     pub(crate) fn sharpness(&self) -> (bool, bool) {
@@ -84,6 +90,7 @@ impl<R: ReadAt> Routes<R> {
             run.scans.push(*id);
             run.spectra.push(Spectrum {
                 precursor_mz: s.isolated_ion().unwrap_or(0.0),
+                electrons: s.act.as_deref().is_some_and(by_electrons),
                 charge: s.charge.and_then(|z| i32::try_from(z.abs()).ok()),
                 ..Spectrum::default()
             });

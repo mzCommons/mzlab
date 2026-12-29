@@ -4,7 +4,7 @@
 //! `tp/2` and `interp/1` that `tp.network` reads. The table has to be one this plan made: its lineage gives the `.mzfeatf` of the files and the recipe.
 
 use std::cell::{Cell, RefCell};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use mzlab_core::budget::MemBudget;
@@ -184,13 +184,11 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     )?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
+    let path = r.work.join(hypothesis_name(&job.instance.id));
     if let Some(text) = document {
-        let name = if job.instance.id == "tpl" {
-            "tp-hypotheses.json".to_owned()
-        } else {
-            format!("{}.tp-hypotheses.json", job.instance.id)
-        };
-        crate::flow_out::lock::put(&r.work.join(name), text)?;
+        crate::flow_out::lock::put(&path, text)?;
+    } else {
+        clear_document(&path).map_err(|e| crate::emit::output_error(&path, e))?;
     }
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
     // the `.mzfeat` cannot carry the notes without changing its bytes: they are a document of their own, the same one the page writes
@@ -221,4 +219,63 @@ pub(crate) const WARN_NO_TIMES: &str = "warn.flow.link.noTimes";
 /// Treated files and no t0: the gate of the formation then runs on blank and dark only.
 pub(crate) fn no_t0(roles: &TpRoles) -> bool {
     !roles.treated.is_empty() && roles.t0.is_empty()
+}
+
+/// The optional hypothesis document is a companion of the link table, not another plan port.
+fn hypothesis_name(id: &str) -> String {
+    if id == "tpl" {
+        "tp-hypotheses.json".to_owned()
+    } else {
+        format!("{id}.tp-hypotheses.json")
+    }
+}
+
+/// Only a missing file means absence. Never accept a link or unreadable document as a cache hit.
+fn hypotheses_digest(work: &Path, id: &str) -> Option<String> {
+    let path = work.join(hypothesis_name(id));
+    match path.symlink_metadata() {
+        Ok(meta) if meta.is_file() => crate::flow_hash::file_sha256(&path)
+            .ok()
+            .map(|(_, sha)| sha),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(String::new()),
+        _ => None,
+    }
+}
+
+/// Record the companion only for the link step, identified by its table and pairing ports.
+pub(crate) fn record_document(work: &Path, made: &Made, file: &str) -> Option<String> {
+    if made.port != "tp" || !matches!(&made.extra, Some(("pairing", _))) {
+        return None;
+    }
+    hypotheses_digest(work, file.strip_suffix(".mzfeat")?)
+}
+
+/// A legacy link entry cannot tell whether a missing document was expected.
+pub(crate) fn verify_document(work: &Path, job: &Job, expected: Option<&str>) -> Option<()> {
+    if job.step.id == "tp.link" && expected? != hypotheses_digest(work, &job.instance.id)? {
+        return None;
+    }
+    Some(())
+}
+
+/// A formula-only rerun must not inherit the previous structure's rows. Only retire
+/// the native writer's output, refusing unrelated files and symbolic links.
+fn clear_document(path: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind, Read};
+    let meta = match path.symlink_metadata() {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    const HEADER: &[u8] = br#"{"schema":"tp-hypotheses/1","rows":{"#;
+    let mut prefix = [0; HEADER.len()];
+    if meta.is_file() {
+        std::fs::File::open(path)?.read_exact(&mut prefix)?;
+        if prefix == HEADER {
+            return std::fs::remove_file(path);
+        }
+    }
+    Err(Error::new(
+        ErrorKind::AlreadyExists,
+        "unexpected hypothesis output",
+    ))
 }

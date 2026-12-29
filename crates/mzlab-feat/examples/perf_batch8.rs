@@ -128,6 +128,7 @@ fn bench_norm(refs: &[&FileFeatures], files: usize) {
             condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            blank_kind: None,
         })
         .collect();
     for (name, method) in [("median", Method::Median), ("sum", Method::Sum)] {

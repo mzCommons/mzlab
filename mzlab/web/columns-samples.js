@@ -39,6 +39,16 @@ window.COLS = (() => {
   const widest = 120;
 
   const n = () => active().length;
+  // the «Order» column (columns-order.js): after the file name, filled from a sequence or from the acquisition times
+  const orderCol = () => /** @type {any} */ (window).ORDER;
+  const ordered = () => !!orderCol() && orderCol().shown();
+  /** `h` with `add` put after its `nth` closing tag `end` */
+  const after = (/** @type {string} */ h, /** @type {string} */ end, /** @type {number} */ nth, /** @type {string} */ add) => {
+    let at = 0;
+    for (let i = 0; i < nth; i++) { const x = h.indexOf(end, at); if (x < 0) return h; at = x + end.length; }
+    return h.slice(0, at) + add + h.slice(at);
+  };
+  const orderHead = () => `<th scope="col" class="num"${sortOn("order") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("order", t("seq.col"))}</th>`;
   // the Time column is there when a file carries a time (read from its name or typed) or the user asked for it in the Columns dialog; a choice made there wins either way
   const evidence = () => typeof ST !== "undefined" && ST.files.some((/** @type {{ time?: number | null }} */ f) => f.time != null);
   const timeShown = (/** @type {boolean} */ ev) => { const c = st().time; return c === null ? ev : c; };
@@ -70,8 +80,9 @@ window.COLS = (() => {
       return direction * (a.time - b.time);
     });
   }
-  /** the header cells, put before the last (empty) one @param {string} head */
-  const head = head => {
+  /** the header cells, put before the last (empty) one @param {string} plain */
+  const head = plain => {
+    const head = ordered() ? after(plain, "</th>", 2, orderHead()) : plain;
     const cols = active(), at = head.lastIndexOf("<th></th></tr>");
     if (at < 0) return head;
     // the last header cell holds «+» (the same chooser as «Columns…»), sticky at the right edge while the table scrolls sideways
@@ -81,7 +92,7 @@ window.COLS = (() => {
     return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}${c.id === "acq" && sortOn(c.id) ? ` aria-sort="${sorted.dir}"` : ""} style="white-space:normal">${name(c)} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
-  const row = (f, h) => cells(f, h);
+  const row = (f, h) => cells(f, ordered() ? after(h, "</td>", 2, orderCol().cell(f.name)) : h);
   /** @param {{ name: string }} f @param {string} h */
   const cells = (f, h) => {
     const cols = active();
@@ -233,8 +244,9 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       return;
     }
     await Promise.all(ST.files.map((/** @type {{ name: string }} */ x) => readOne(x.name)));      // a file still unread would go last
+    if (id === "order") await orderCol().refresh();
     const dir = sortOn(id) && sorted.dir === "ascending" ? "descending" : "ascending", f = dir === "ascending" ? 1 : -1;
-    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: acqOf(x.name) }));
+    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: id === "order" ? orderCol().value(x.name) : acqOf(x.name) }));
     rows.sort((a, b) => (a.v === "") !== (b.v === "") ? (a.v === "" ? 1 : -1) : f * col.compare(a.v, b.v));
     const order = rows.map(x => x.n);
     fileViewDo(() => {
@@ -246,7 +258,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     sorted.id = id; sorted.dir = dir; sorted.sig = JSON.stringify(ST.order);
     CONVROWS.thaw(); sortFiles(); renderFiles(); renderFileList(); uiSave();
     document.querySelector(`[data-colsort="${id}"]`)?.focus();
-    announce(t(dir === "ascending" ? "load.cols.sorted.asc" : "load.cols.sorted.desc", { name: (def(id) || { name: id }).name, n: rows.length }));
+    announce(t(dir === "ascending" ? "load.cols.sorted.asc" : "load.cols.sorted.desc", { name: id === "order" ? t("seq.col") : (def(id) || { name: id }).name, n: rows.length }));
   }
   // one polite message per sort, in an element that stays in the page while the table is drawn again
   function announce(/** @type {string} */ msg) {
@@ -258,6 +270,10 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   /** the handlers of the table just drawn @param {HTMLElement} el */
   function wire(el) {
     document.getElementById("colsbtn")?.addEventListener("click", open);
+    document.getElementById("sample-phases")?.addEventListener("click", async () => {
+      await loadScript("m:samples-phase.js");
+      /** @type {any} */ (window).reviewSamplePhases();
+    });
     document.getElementById("colsplus")?.addEventListener("click", open);
     // the × of a column header takes the column out of the view only: its definition and every value stay, «+» (the Columns dialog) shows it again
     el.querySelectorAll("[data-colhide]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => {
@@ -272,6 +288,8 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     active().forEach((c, i) => { const col = /** @type {HTMLElement | undefined} */ (el.querySelectorAll("col.c-x")[i]); if (col && c.id === "acq") col.style.width = "216px"; });
     el.querySelectorAll("[data-colsort]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => sortBy(b.dataset.colsort)));
     readFiles();
+    if (orderCol()) orderCol().refresh();
+    else if (ST.files.length > 1 || window.SEQUENCES?.held.size) loadScript("m:columns-order.js").then(redraw);
     if (window.CMATCH) CMATCH.paint();
     el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x, index) => {
       let /** @type {HTMLDivElement | undefined} */ error;
@@ -304,20 +322,22 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     });
   }
   /** the button over the table @returns {string} */
-  const button = () => `<button type="button" class="sec sm" id="colsbtn" aria-haspopup="dialog">${EH(t("load.cols.btn"))}</button>`;
+  const button = () => `<button type="button" class="sec sm" id="colsbtn" aria-haspopup="dialog">${EH(t("load.cols.btn"))}</button>` +
+    (window.SAMPLES?.files().some((/** @type {any} */ f) => f.cx?.phaseInfo) ?
+      ` <button type="button" class="sec sm" id="sample-phases" aria-haspopup="dialog">${EH(t("load.phases.review"))}</button>` : "");
 
   /** the TSV of the sample table with the columns at the end (the first column is the file name) @param {string} text */
   function tsv(text) {
-    const cols = active();
+    const cols = [...ordered() ? [{ id: "order", name: t("seq.col"), type: "number", unit: "" }] : [], ...active()];
     if (!cols.length) return text;
     const clean = (/** @type {unknown} */ v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " "), all = values();
     const lines = text.split("\n");
     return lines.map((l, i) => {
       if (!l || l.startsWith("#")) return l;
       const name = l.split("\t")[0];
-      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
+      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "order" ? orderCol().value(name) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
   const api = { st, save, values, redraw, def };
-  return { n, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, started, api };
+  return { n, ordered, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, started, api };
 })();

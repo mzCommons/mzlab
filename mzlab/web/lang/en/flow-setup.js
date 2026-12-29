@@ -3,7 +3,7 @@ I18N.add("en", {
   "flow.group.positive": "Positive",
   "flow.setup.files": "Set the role and time of each file",
   "flow.setup.find": "Separate signals from noise",
-  "flow.setup.align": "Match the same signal across files",
+  "flow.setup.align": "Match the same peak across files",
   "flow.setup.identify": "Name the signals and find products",
   "flow.setup.export": "Save the table of compounds",
   "flow.setup.find.pick": "How to find the signals",
@@ -15,5 +15,6 @@ I18N.add("en", {
   "flow.setup.off": "Off",
   "flow.setup.role": "Role",
   "flow.setup.time": "Time (min)",
+  "flow.setup.bpc": "Base peak chromatogram",
   "flow.setup.preview": "Preview"
 });
