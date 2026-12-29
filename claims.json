@@ -11,25 +11,5 @@
       "docs/agenti/cli-flow.md"
     ],
     "seen": 1798520569
-  },
-  "LIST-HEIGHT-9086": {
-    "branch": "codex/spectrum-visible-sort-9086",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798522570,
-    "expires": 1798536970,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "docs/actions.md",
-      "mzlab/web/commands.js",
-      "mzlab/web/lang/en/peaktable.js",
-      "mzlab/web/peak-table.js",
-      "mzlab/web/spectrum-list.css",
-      "mzlab/web/spectrum-list.js",
-      "mzlab/web/tabella-picchi.js",
-      "tests_e2e/e2e_spectrum_list.py",
-      "tests_e2e/spectrum_list_filters.py"
-    ],
-    "seen": 1798522570
   }
 }
