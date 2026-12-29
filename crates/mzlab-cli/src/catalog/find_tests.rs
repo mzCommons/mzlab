@@ -252,6 +252,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("prm peptide panel with a calibration curve", "quant peptides"),
     ("search a fasta database of proteins", "search peptides"),
     ("identify peptides in a dda run", "search peptides"),
+    ("label free protein quantification of several runs", "quant proteins"),
+    ("write mzidentml protein groups", "quant proteins"),
     ("cosine of two ms2 spectra", "spectrum compare"),
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
     ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),
