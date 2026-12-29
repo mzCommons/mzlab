@@ -95,8 +95,16 @@ try:
             assert pg.evaluate(f"!{popup}.hidden && document.activeElement === {trigger}")
             pg.keyboard.press("Shift+Tab")
             assert pg.evaluate(f"{popup}.hidden && document.activeElement !== {trigger}")
-            pg.set_viewport_size({"width": 1680, "height": 900}); settle(pg)
-            assert pg.evaluate(f"{sel}.querySelector('[data-a=more]').hidden && {sel}.querySelector('.hmore').children.length===0"), "with room again everything is back in the header"
+            for opened in (False, True):
+                if opened:
+                    pg.set_viewport_size({"width": 700, "height": 900}); settle(pg)
+                pg.evaluate(f"{trigger}.focus()")
+                if opened:
+                    pg.keyboard.press("Enter")
+                assert pg.evaluate(f"document.activeElement === {trigger} && {popup}.hidden === {str(not opened).lower()}")
+                pg.set_viewport_size({"width": 1680, "height": 900}); settle(pg)
+                assert pg.evaluate(f"{trigger}.hidden && {popup}.children.length===0"), "with room again everything is back in the header"
+                assert pg.evaluate(f"document.activeElement === {sel}.querySelector('[data-a=dl]')"), "focus stays in the same header when More disappears"
         step("narrow: header controls go into «⋯» (opens, closes with Esc, comes back with room); 1200, 900, 700 px", strette)
 
         def smoothing():

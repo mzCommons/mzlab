@@ -199,6 +199,19 @@ impl Rules {
         Self::parse_profile(bytes, None)
     }
 
+    /// The rules the products of a `tp.link` were made with: the profile its `interp` meta names, else the default one. A profile of the user's own
+    /// rule file that `bytes` does not have reads as the default one.
+    pub fn parse_for(bytes: &[u8], interp: &Value) -> Result<Rules> {
+        let named = interp
+            .get("parent")
+            .and_then(|p| p.get("profile"))
+            .and_then(Value::str);
+        match named.map(|p| Self::parse_profile(bytes, Some(p))) {
+            Some(Ok(rules)) => Ok(rules),
+            _ => Self::parse(bytes),
+        }
+    }
+
     /// The same with a profile of the file (`None` = the default one). A profile that is frozen (no data yet) or missing is refused. A profile can inherit (`inherits`) the rules of another.
     pub fn parse_profile(bytes: &[u8], profile: Option<&str>) -> Result<Rules> {
         let v = json::parse(bytes).map_err(|_| bad("json"))?;

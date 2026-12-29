@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sample-vars/1",
+  "title": "sample-vars/1: grouping variables inferred from sample file names",
+  "description": "The answer of `mzlab-cli sample vars --json` and `samples(op=\"variables\")`: tokenized file names, shared prefix/suffix pattern, ranked grouping variables (matrix, condition, time, role, concentration, replicate, folder), and an optional manual variable requested by token position or matching terms. Code: crates/mzlab-core/src/samples/variables.rs, crates/mzlab-core/src/samples/output_variables.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "common",
+    "files",
+    "variables"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "variable": {
+      "type": "object",
+      "required": [
+        "coverage",
+        "id",
+        "kind",
+        "score",
+        "values",
+        "without"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "multiple": {
+          "type": "array",
+          "description": "Present for term-based manual variables: 0-based file indices matching more than one term.",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ordered",
+            "categorical"
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "files",
+              "key",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "without": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema": {
+      "const": "sample-vars/1"
+    },
+    "common": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "tokens"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "class",
+                "end",
+                "start",
+                "text"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "class": {
+                  "type": "string",
+                  "enum": [
+                    "folder",
+                    "time",
+                    "conc",
+                    "matrix",
+                    "role",
+                    "cond",
+                    "num",
+                    "word",
+                    "rep"
+                  ]
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "manual": {
+      "$ref": "#/$defs/variable"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variable"
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "sample-vars/1",
+      "common": "",
+      "files": [
+        {
+          "name": "A_T00.mzML",
+          "tokens": [
+            {
+              "class": "word",
+              "start": 0,
+              "end": 1,
+              "text": "A"
+            },
+            {
+              "class": "time",
+              "start": 2,
+              "end": 5,
+              "text": "T00"
+            }
+          ]
+        },
+        {
+          "name": "A_T10.mzML",
+          "tokens": [
+            {
+              "class": "word",
+              "start": 0,
+              "end": 1,
+              "text": "A"
+            },
+            {
+              "class": "time",
+              "start": 2,
+              "end": 5,
+              "text": "T10"
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "coverage": 1.0,
+          "id": "time",
+          "kind": "ordered",
+          "score": 0.9,
+          "values": [
+            {
+              "files": [
+                0
+              ],
+              "key": "0",
+              "label": "T00"
+            },
+            {
+              "files": [
+                1
+              ],
+              "key": "10",
+              "label": "T10"
+            }
+          ],
+          "without": []
+        }
+      ]
+    }
+  ]
+}

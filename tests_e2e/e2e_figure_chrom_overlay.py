@@ -19,9 +19,12 @@ def export_svg(pg, include_names):
     if include_names:
         dialog.locator("[name=file]").check()
     pg.wait_for_function("document.querySelector('dialog.figure-preview output').textContent.includes('px')")
+    preview = dialog.locator("img").evaluate("async img => (await fetch(img.src)).text()")
     with pg.expect_download() as download:
         dialog.get_by_role("button", name="Save SVG").click()
-    return download.value.path().read_bytes()
+    data = download.value.path().read_bytes()
+    assert data == preview.encode("utf-8"), "saved SVG differs from the active preview"
+    return data
 
 
 with sync_playwright() as pw:
@@ -37,6 +40,7 @@ with sync_playwright() as pw:
         for names in (False, True):
             data = export_svg(pg, names)
             root = ET.fromstring(data)
+            assert not root.findall(".//{*}image"), "expected vector traces without embedded images"
             lines = root.findall(".//{*}path") + root.findall(".//{*}polyline")
             colors = {l.get("stroke") for l in lines if l.get("stroke") and l.get("stroke") != "none"}
             assert len(colors) >= 3, colors  # two traces plus the axes

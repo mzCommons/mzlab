@@ -153,6 +153,7 @@
   // ---------------------------------------------------------------- dialog #refdlg: one content at a time (Tavola periodica; Perdite neutre outside the Dati view), titled with its name, no tab bar
   const TABS = [["pt", I18N.t("icon.pt"), periodic, bindPeriodic], ["ls", I18N.t("icon.nl"), lossTab, bindLoss],
     ["pep", I18N.t("pep.title"), () => PEPTIDE.html(), (/** @type {HTMLElement} */ root) => PEPTIDE.bind(root)],
+    ["ppan", I18N.t("ppan.title"), () => PEPTIDE_PANEL.html(), (/** @type {HTMLElement} */ root) => PEPTIDE_PANEL.bind(root)],
     // the reference lists (liste.js) mount into the same large dialog; `opt` is what LISTE.open was given
     ["lists", I18N.t("lst.title"), () => "", (/** @type {HTMLElement} */ root) => LISTE.mount(root, listsOpt)]];
   let /** @type {Bag} */ listsOpt = {};
@@ -165,6 +166,7 @@
     if (which === "ls" && window.BARRA) { BARRA.setTab("losses", opt.q != null ? { q: String(opt.q) } : {}); return; }
     if (which === "pt") await ptLoad();
     if (which === "pep") await loadScript("peptide.js");
+    if (which === "ppan") await loadScript("peptide-panel.js");
     if (which === "lists") listsOpt = opt;
     const d = Qs("#refdlg"), body = Qs("#refbody");
     if (which === "ls" && opt.q != null) NL.q = String(opt.q);
