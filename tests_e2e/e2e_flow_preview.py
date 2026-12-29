@@ -112,6 +112,18 @@ try:
             }""", [NAMES[:4], PARENT]) == {"n": 4, "hit": False}
         step("times that are close on the axis do not overlap", close_times)
 
+        def same_again():
+            assert pg.evaluate("""async ([names, mz]) => {
+              const doc = {groups: [{files: names.map(n => ({file: n, role: "sample"})), tp: {expected_mz: mz}}]};
+              const plans = [{samples: {samples: names.map(n => ({file: n, time_min: +n.match(/-(\\d+)min/)[1]}))}}];
+              const body = document.querySelector("#pvhost > div"), what = {files: names.map(n => ({name: n, resolution: "hr"})), doc, plans};
+              await QTOOLS.guided.preview(body, what);
+              await QTOOLS.guided.preview(body, what);   // the page checks the plan again while the pieces are still coming
+              for (let i = 0; i < 300 && body.querySelector(".flow-pv").hasAttribute("aria-busy"); i++) await new Promise(r => setTimeout(r, 100));
+              return !body.querySelector(".flow-pv").hasAttribute("aria-busy") && !!body.querySelector(".flow-pv-map svg") && !body.querySelector(".flow-pv-wait");
+            }""", [NAMES, 301.1]) is True
+        step("a second call with the same data leaves the run in progress alone", same_again)
+
         def one_time():
             assert pg.evaluate(RUN, [NAMES[:3], PARENT]) is False   # a single time has nothing to compare: the page keeps its box hidden
             assert pg.locator("#pvhost .flow-pv").count() == 0

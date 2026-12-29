@@ -204,7 +204,7 @@
     const mz = doc.groups.find((/** @type {any} */ x) => x.tp?.expected_mz)?.tp.expected_mz;
     return mz ? { mz } : null;
   }
-  let revision = 0, shown = "", box = /** @type {HTMLElement | null} */ (null);
+  let calls = 0, revision = 0, shown = "", box = /** @type {HTMLElement | null} */ (null);
   let style = /** @type {HTMLStyleElement | null} */ (null);
 
   /** The pieces of the box, in a grid that follows the width of the box itself. @param {HTMLElement} host @param {boolean} withParent */
@@ -246,15 +246,15 @@
 
   /** @param {HTMLElement} body @param {{ files: any[], request?: any, doc: any, plans: any[] }} what @returns {boolean | Promise<boolean>} whether there is something to show */
   U.preview = (body, { files, doc, plans }) => {
-    const turn = ++revision;
+    const call = ++calls;   // `revision` moves only when the pieces are drawn again: a check that changes nothing must not stop the run in progress
     return slots().then(async k => {
-      if (turn !== revision) return false;
+      if (call !== calls) return false;
       const times = series(files, doc, plans, k), all = times.flatMap(t => t.files);
-      if (times.length < 2) { shown = ""; return false; }
+      if (times.length < 2) { shown = ""; revision++; return false; }
       const par = parent(doc), key = JSON.stringify([times.map(t => [t.time, ids(t.files)]), par?.mz]);
       if (key === shown && box === body.firstElementChild) return true;
       shown = key;
-      const ui = layout(body, !!par);
+      const turn = ++revision, ui = layout(body, !!par);
       box = ui.root;
       run(turn, ui, times, all, par).catch(() => { /* a piece that fails stays empty: the settings do not depend on it */ }).finally(() => { if (turn === revision) ui.root.removeAttribute("aria-busy"); });
       return true;
