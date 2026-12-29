@@ -1,0 +1,10 @@
+{
+  "pdia.picked": "Beside the title of the list of runs; {n} = runs ticked, {all} = runs open.",
+  "pdia.doing": "Progress of an extraction over all the runs; {n} = per cent done.",
+  "pdia.found": "Outcome; {n} = precursors (peptide with a charge), {p} = different sequences, {q} = limit on false ones in per cent, {all} = entries of the library or peptides of the FASTA file.",
+  "pdia.left": "After the outcome; {n} = entries of the library or of the FASTA file left out.",
+  "pdia.groups": "After the outcome; {n} = protein groups, {q} = limit on false groups in per cent.",
+  "pdia.seen": "In a cell of a table, where a precursor is accepted but has no quantity; a link to its scan.",
+  "pdia.scan.tip": "Tooltip of a quantity; {n} = number of the scan, {rt} = minutes.",
+  "pdia.areas": "Button that saves a table with the areas of the fragments."
+}

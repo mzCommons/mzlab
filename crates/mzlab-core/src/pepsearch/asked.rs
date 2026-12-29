@@ -37,7 +37,7 @@ fn bad(name: &str, value: impl ToString) -> Error {
         .with("value", value)
 }
 
-fn whole(q: &Query, name: &str) -> Result<Option<usize>> {
+pub(crate) fn whole(q: &Query, name: &str) -> Result<Option<usize>> {
     match q.num(name)? {
         None => Ok(None),
         Some(v) if v.fract() == 0.0 && (0.0..=1000.0).contains(&v) => Ok(Some(v as usize)),
@@ -46,7 +46,7 @@ fn whole(q: &Query, name: &str) -> Result<Option<usize>> {
 }
 
 /// `7-50`, or one number for both ends.
-fn range(q: &Query, name: &str) -> Result<Option<(usize, usize)>> {
+pub(crate) fn range(q: &Query, name: &str) -> Result<Option<(usize, usize)>> {
     let Some(text) = q.some(name) else {
         return Ok(None);
     };
@@ -72,7 +72,7 @@ fn tolerance(q: &Query, name: &str) -> Result<Option<Tolerance>> {
 }
 
 /// Rules with `;` between them; `none` or an empty text is no rule.
-fn rules(q: &Query, name: &str, standard: &[&str]) -> Vec<String> {
+pub(crate) fn rules(q: &Query, name: &str, standard: &[&str]) -> Vec<String> {
     match q.get(name).map(str::trim) {
         None => standard.iter().map(ToString::to_string).collect(),
         Some("none") => vec![],
