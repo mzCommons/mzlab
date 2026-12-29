@@ -84,6 +84,7 @@
   },
   "SAMPLE-REVIEW-9064": {
     "branch": "codex/sample-review-9064",
+    "checkout": "fd60681bf9f24d289d23df270df692dd",
     "created": 1798534144,
     "expires": 1798548544,
     "lease": 14400,
