@@ -23,5 +23,17 @@
       "mzlab/web/spectrum-list.css"
     ],
     "seen": 1798522405
+  },
+  "SAMPLE-SERIES-VIEW-9063": {
+    "branch": "codex/show-series-9063",
+    "created": 1798522526,
+    "expires": 1798536926,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_flow_sample_entry.py"
+    ],
+    "seen": 1798522526
   }
 }
