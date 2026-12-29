@@ -94,27 +94,5 @@
       "tools/mzidx_reference.py"
     ],
     "seen": 1798546212
-  },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-reds-29-dec-2",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798545897,
-    "expires": 1798549497,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "TP_Mine/files/feat-worker.js",
-      "TP_Mine/files/feat-write.js",
-      "TP_Mine/js/36_feature_qc.js",
-      "docs/agenti/test.md",
-      "tests/test_opfs_write_counts.py",
-      "tests_e2e/e2e_cartella_puntata.py",
-      "tests_e2e/e2e_flow_save_open.py",
-      "tests_e2e/e2e_settings_probe.py",
-      "tests_e2e/lib.py",
-      "tools/ci_night_plan.py"
-    ],
-    "seen": 1798545897
   }
 }
