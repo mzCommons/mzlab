@@ -64,6 +64,7 @@
   },
   "SUSPECT-CSV-COLUMNS": {
     "branch": "claude/suspect-csv-columns-9379",
+    "checkout": "086943ca27cd4dc7a3717402f6e871ae",
     "created": 1798519983,
     "expires": 1798563183,
     "lease": 43200,
