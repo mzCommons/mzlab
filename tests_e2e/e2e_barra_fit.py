@@ -105,6 +105,23 @@ try:
             pg.keyboard.press("Control+b"); frames(pg, 3)
             assert pg.evaluate("BARRA.isOpen()") != before, "Ctrl+B did not toggle the drawer"
         step("Ctrl+B toggles the drawer (merged keydown handler)", ctrlb)
+        def unfold_add():
+            pg.evaluate("BARRA.close(false)")
+            pg.set_viewport_size({"width": 500, "height": 900})
+            pg.wait_for_selector("#np-add-panel", state="visible")
+            pg.locator("#np-add-panel").press("Enter")
+            pg.wait_for_selector("#stmenu")
+            pg.keyboard.press("Home")
+            pg.keyboard.press("ArrowDown")
+            assert pg.is_visible('#stmenu [data-cmd="spec"]:focus')
+            count = pg.evaluate("E.panels.length")
+            pg.set_viewport_size({"width": 1440, "height": 900})
+            pg.wait_for_selector("#np-spec", state="visible")
+            assert not pg.is_visible("#stmenu")
+            assert pg.is_visible("#np-spec:focus")
+            assert pg.evaluate("E.panels.length") == count
+        step("Unfolding Add preserves the focused command without activating it", unfold_add)
+
         def add_strip():
             def check(w, panel):
                 pg.set_viewport_size({"width": w, "height": 900})
