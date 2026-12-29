@@ -7,10 +7,12 @@
   const { node } = U;
   /** the steps written here, in the one history of the program: the keys of this page take back these only */
   const made = new WeakSet(), last = () => HISTORY?.stack.v.at(-1);
+  /** Data lists the run of a maker (`RUN.raw`, `RUN.d`, `RUN.wiff`) as `RUN.mzML` while the page names it as on the disk: the sample table knows only the first. @param {string} file */
+  const dataName = file => /** @type {any} */ (globalThis).FLOW?.inData?.(file) ?? file;
   /** Writes a role or a time in the sample table, as one step to undo. The page then asks for the plan again (event `samples`). @param {string} file @param {{ role?: string, time?: number | null }} what */
   const write = (file, what) => {
     const before = last();
-    if (!RUOLI.edit(file, what)) /** @type {any} */ (window).samplesEdit([{ file, ...what }]);
+    if (!RUOLI.edit(dataName(file), what)) /** @type {any} */ (window).samplesEdit([{ file: dataName(file), ...what }]);
     const step = last();
     if (step && step !== before) made.add(step);
   };
