@@ -113,7 +113,7 @@ export const createDesktopPool = () => ({table: async (kind, p) => {
 
 
 def study(modal):
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     modal.get_by_label("Molecule to study").fill("Testamol")
     modal.get_by_label("Molecule to study").press("Enter")
     expect(modal.locator(".flow-tp-said")).to_contain_text("Testamol")
@@ -160,7 +160,7 @@ def check_results(modal):
     # The first file has no peak of the signal: the area comes from the file with the largest one.
     expect(modal.locator('[data-uid="uid1"] td.num').nth(2)).to_have_attribute("title", "1234.56789, light.mzML")
     assert [numbers(modal, row)[2] for row in (0, 3)] == ["0", "—"]
-    for name, found in [("Files", "1 file"), ("Find signals", "101 signals"), ("Export", "2 files to save")]:
+    for name, found in [("Files", "1 file"), ("Find peaks", "101 peaks"), ("Export", "2 files to save")]:
         expect(tab(modal, name)).to_contain_text(found)
     modal.get_by_text("Signal 0", exact=True).click()
     # The page of a row takes the place of the table: its name has the focus, its ion is the first fact, and nothing names the key of the row.
@@ -181,7 +181,7 @@ def check_results(modal):
     assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
     # the arrows go through the rows as the table shows them
     detail.get_by_role("button", name="Next compound").click()
-    expect(detail.get_by_role("heading", level=2)).to_have_text("Signal 18")
+    expect(detail.get_by_role("heading", level=2)).to_have_text("m/z 118.1235, 1.23 min")
     detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="Nominal hit").click()
     expect(detail).to_contain_text("Unit-resolution match, no confidence level")
@@ -200,7 +200,7 @@ def check_molecule(pg, modal):
     field, said = modal.get_by_label("Molecule to study"), modal.locator(".flow-tp-said")
     card = tab(modal, "Identify")
     expect(field).to_be_hidden()
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     expect(field).to_be_focused()
     expect(said).to_contain_text("Without a molecule")
     expect(modal.locator(".flow-goal select")).to_be_hidden()
@@ -226,7 +226,7 @@ def check_molecule(pg, modal):
     assert pg.evaluate("window.drawn.at(-1)") == "C"
     modal.get_by_label("All signals", exact=True).check()
     expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     expect(preview).to_be_visible()
     modal.locator(".flow-goal select").select_option("[M+Na]+")
     expect(said).to_contain_text("[M+Na]+")
@@ -240,7 +240,7 @@ def check_molecule(pg, modal):
     expect(field).to_be_hidden()
     pg.wait_for_function("!('tp' in window.asked)")
     # An m/z has no formula: the page says so, and nothing is searched as a molecule.
-    modal.get_by_label("Transformation products of one molecule").check()
+    modal.get_by_label("One molecule").check()
     field.fill("116,07")
     field.press("Tab")
     expect(said).to_contain_text("Products are predicted from a formula")
@@ -267,35 +267,35 @@ def check_steps(pg, modal, width):
     expect(tab(modal, "Files")).to_contain_text("1 file")
     tab(modal, "Files").focus()
     pg.keyboard.press("ArrowRight")
-    expect(tab(modal, "Find signals")).to_be_focused()
+    expect(tab(modal, "Find peaks")).to_be_focused()
     expect(modal.get_by_role("tabpanel")).to_have_count(1)
-    expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find signals"))
+    expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find peaks"))
     pg.keyboard.press("End")
     expect(tab(modal, "Export")).to_have_attribute("aria-selected", "true")
     pg.keyboard.press("Home")
     expect(tab(modal, "Files")).to_be_focused()
     boxes = modal.get_by_role("tab").evaluate_all("all => all.map(b => b.getBoundingClientRect().top)")
     assert len(set(boxes)) == (1 if width > 700 else 5), boxes
-    tab(modal, "Find signals").click()
+    tab(modal, "Find peaks").click()
     field = modal.get_by_label("Noise floor")
     field.fill("7")
     field.press("Tab")
     expect(modal.get_by_role("button", name="Back to default")).to_have_count(1)
-    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    expect(tab(modal, "Find peaks")).to_contain_text("1 setting changed")
     assert pg.evaluate("window.asked.sets") == ["det.floor=7"]
     expect(modal.get_by_label("Noise floor")).to_have_value("7")
     expect(modal.get_by_role("button", name="Next control")).to_be_focused()
     # The way back to the automatic value is there only after an edit of the user, and takes the edit away.
     back = modal.get_by_role("button", name="Back to default")
     back.click()
-    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
     expect(back).to_have_count(0)
     assert pg.evaluate("window.asked.sets") == []
     field.fill("7")
     field.press("Tab")
-    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    expect(tab(modal, "Find peaks")).to_contain_text("1 setting changed")
     modal.get_by_text("Reset", exact=True).click()
-    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
     assert pg.evaluate("window.asked.sets") == []
     # A new plan that comes between two keys leaves the field and its text alone, and a value counts when it is whole.
     field.fill("1")
@@ -306,23 +306,23 @@ def check_steps(pg, modal, width):
     assert pg.evaluate("window.asked.sets") == []
     pg.keyboard.type("2")             # the field still has the focus and its text
     field.press("Tab")
-    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    expect(tab(modal, "Find peaks")).to_contain_text("1 setting changed")
     assert pg.evaluate("window.asked.sets") == ["det.floor=12"]
     modal.get_by_text("Reset", exact=True).click()
-    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
     tab(modal, "Files").click()
 
 
 def check_kept(pg, modal):
     """A new run on the same files starts from the choices of the last one; Reset clears them."""
-    expect(tab(modal, "Find signals")).to_contain_text("1 setting changed")
+    expect(tab(modal, "Find peaks")).to_contain_text("1 setting changed")
     expect(tab(modal, "Identify")).to_contain_text("Testamol")
     asked = pg.evaluate("window.asked")
     assert asked["sets"] == ["det.floor=7"] and asked["tp"]["adduct"] == "[M+Na]+", asked
     assert [lib["name"] for lib in asked["libraries"]] == ["small.msp"], asked["libraries"]
     expect(modal.get_by_label("Molecule to study")).to_have_value("Testamol")
     modal.get_by_text("Reset", exact=True).click()
-    expect(tab(modal, "Find signals")).to_contain_text("Automatic")
+    expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
     pg.wait_for_function("!window.asked.sets.length && !window.asked.libraries.length && !('tp' in window.asked)")
 
 
@@ -356,7 +356,7 @@ def check_run(pg, page, modal, start, desktop):
     modal.locator(".flow-goal select").select_option("[M+Na]+")
     modal.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
     pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
-    tab(modal, "Find signals").click()
+    tab(modal, "Find peaks").click()
     modal.get_by_label("Noise floor").fill("7")
     start.click()                     # the value just typed is in the run, and one press is enough
     running = pg.locator("#flow-running")
@@ -375,7 +375,7 @@ def check_run(pg, page, modal, start, desktop):
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
-    expect(steps.nth(1)).to_have_text("Find signals2,400 signals")      # the count so far; what the bar says is not said twice
+    expect(steps.nth(1)).to_have_text("Find peaks2,400 peaks")      # the count so far; what the bar says is not said twice
     expect(steps.nth(2)).to_contain_text("Not in this plan")
     expect(steps.first.locator("i")).to_be_visible()      # a strip on every card of the plan, full once the step is done
     expect(steps.nth(2).locator("i")).to_be_hidden()

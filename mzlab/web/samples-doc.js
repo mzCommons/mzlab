@@ -16,6 +16,14 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
   const raw = (/** @type {string} */ op, /** @type {any} */ body) => fetch("api/samples/" + op, { method: "POST", body: JSON.stringify(body) }).then(r => r.text());
   const post = (/** @type {string} */ op, /** @type {any} */ body) => raw(op, body).then(t => JSON.parse(t));
 
+  // Carry only identity fields supplied by samples/1. Never infer an ID from the file or its position.
+  function identity(/** @type {any} */ e) {
+    const /** @type {Record<string, unknown>} */ ids = {};
+    for (const key of ["sample_id", "experiment_id", "condition_id", "reactor_id", "phase_id", "injection_id", "channel_id", "sub_sample", "polarity"]) {
+      if (e[key] != null) ids[key] = e[key];
+    }
+    return ids;
+  }
   /** the samples/1 role of a file: the one set, else the one the name suggests (QC, dark), else the base type */
   function kindOf(/** @type {any} */ f) {
     if (f.role) return f.role === "calibration" ? "std" : f.role === "t0" ? "sample" : f.role;
@@ -28,9 +36,9 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const t = TIMED.has(k) && f.time != null ? (k === "dark" ? darkTime(+f.time) : +f.time) : null;
     // Keep a saved measurement only while it still describes the exact minutes used by the engine.
     const original = t != null && x.sourceTime != null && x.sourceTime * TIME_UNITS[/** @type {keyof typeof TIME_UNITS} */ (x.sourceUnit)] === t;
-    return { compound: x.compound || "", concentration: f.conc ?? null, file: f.file, istd: !!x.istd, note: x.note || "", injection_order: i + 1, replicate: 1, series: x.series || "", sha256: f.sha256 || "",
+    return { ...identity(x), compound: x.compound || "", concentration: f.conc ?? null, file: f.file, istd: !!x.istd, note: x.note || "", injection_order: i + 1, replicate: 1, series: x.series || "", sha256: f.sha256 || "",
       time: original ? x.sourceTime : t, time_confirmed: t != null && f.tconf !== false, time_min: t, kind: k, blank_kind: null,
-      concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: original ? x.sourceUnit : "min", rep: f.rep || undefined, oldId: f.oldId };
+      concentration_unit: f.conc != null ? f.cunit || "mg/L" : null, time_unit: original ? x.sourceUnit : "min", rep: f.rep || undefined, oldId: f.oldId, ...x.phaseInfo };
   }
   /** the replicates counted as the Rust does: among the files with the same series, role (a sample at 0 min is a t0), minutes, concentration and unit */
   function number(/** @type {any[]} */ es) {
@@ -48,10 +56,17 @@ const SAMPLES_DOC = /** @type {any} */ ((() => {
     const k = e.kind === "calibration" ? "std" : e.kind === "t0" ? "sample" : e.kind;
     const tm = e.kind === "t0" ? 0 : TIMED.has(k) ? e.time_min ?? null : null;
     const c = concRead(e.concentration, e.concentration_unit);
+    // A legacy dark time does not tell us which phase was measured.
+    const phaseInfo = typeof e.phase === "string" && e.phase ? {
+      phase: e.phase, phase_confirmed: e.phase_confirmed === true, phase_id: e.phase_id,
+      reactor_id: e.reactor_id, injection_id: e.injection_id,
+      adsorption_time: e.adsorption_time, adsorption_time_unit: e.adsorption_time_unit,
+      irradiation_time: e.irradiation_time, irradiation_time_unit: e.irradiation_time_unit,
+    } : undefined;
     const source = tm != null && typeof e.time === "number" && e.time_unit !== "min" && Object.hasOwn(TIME_UNITS, e.time_unit)
-      ? { sourceTime: k === "dark" ? darkTime(e.time) : e.time, sourceUnit: e.time_unit } : {};
+      ? { sourceTime: k === "dark" ? darkTime(e.time) : e.time, sourceUnit: e.time_unit, phaseInfo } : { phaseInfo };
     return { role: k, type: BASE[k] || "sample", time: k === "dark" ? darkTime(tm) : tm, tconf: tm == null || e.kind === "t0" || e.time_confirmed !== false,
-      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { istd: e.istd, note: e.note, compound: e.compound, series: e.series, ...source } };
+      conc: c.conc, cunit: c.cunit, rep: e.rep || undefined, cx: { ...identity(e), istd: e.istd, note: e.note, compound: e.compound, series: e.series, ...source } };
   }
   /** the canonical JSON and its SHA-256 (the Rust of mzlab-core) */
   async function canonical(/** @type {any} */ d) { return { json: await raw("canonical", d), sha256: (await raw("digest", d)).trim() }; }

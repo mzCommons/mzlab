@@ -66,7 +66,7 @@ pub struct Choices {
 }
 
 impl Choices {
-    fn of(q: &Query) -> Result<Choices> {
+    pub(crate) fn of(q: &Query) -> Result<Choices> {
         let bad = |name: &str, v: &str| {
             Error::new("err.request.badValue")
                 .with("name", name)
