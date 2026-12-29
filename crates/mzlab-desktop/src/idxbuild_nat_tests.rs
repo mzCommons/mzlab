@@ -280,8 +280,7 @@ fn the_read_ahead_reads_a_raw_once_unless_it_is_too_big() {
             sha1: None,
         }];
         crate::read_ahead::ahead(FileSet { members }, most, &Default::default()).unwrap();
-        let v = seen.lock().unwrap().clone();
-        v
+        seen.lock().unwrap().clone()
     };
     assert_eq!(reads("s.RAW", dim), [(0, PIECE), (PIECE as u64, 5)]);
     assert!(reads("s.raw", dim - 1).is_empty());
