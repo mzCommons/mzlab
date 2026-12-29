@@ -1,4 +1,4 @@
-//! `mzlab-cli file method FILE [--sample LIST] [--json] [--out PATH]`: the acquisition parameters of the tandem-MS segments of a file (`file_method/1`):
+//! `mzlab-cli file method FILE [--sample LIST] [--sequence FILE.sld] [--json] [--out PATH]`: the acquisition parameters of the tandem-MS segments of a file (`file_method/1`):
 //! precursor, collision energy and its spread, declustering potential, fill time, Q1 resolution, each `null` with its reason when the format does not hold it,
 //! and the check of a mass in the name against the precursors (a warning, never a blocked result). The document is `mzlab_core::filemethod`, the same bytes the site gives.
 
@@ -10,11 +10,13 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli file method: per sample and scan segment, the precursor, collision energy (CE), its spread (CES), declustering potential (DP), fill time and Q1 resolution a file holds, as JSON (file_method/1).
 
-usage: mzlab-cli file method FILE [--sample LIST] [--json] [--out PATH]
+usage: mzlab-cli file method FILE [--sample LIST] [--sequence FILE.sld] [--json] [--out PATH]
 
   FILE        an mzML or any single file the app reads (.wiff, .raw, ...)
   --sample LIST the samples of a file with several, by id (1,3 or 2-4): one document per line, in the order of the file; default the first; an id the file
               does not have: exit 5
+  --sequence FILE.sld  add run_order (run_order/1): the row of this run (by file name) in a Thermo sequence, the nearest blank and standard before and
+              after it (roles from the row names), and the injection volume or instrument method the row plans differently from what the run recorded
   --json      accepted for scripts: the output is always JSON
   --out PATH  write there instead of the standard output
 
@@ -46,8 +48,34 @@ fn read(c: &Request, id: Option<u32>, tmp: &std::path::Path) -> Result<(String, 
     let method = s
         .mzml
         .method(&s.name, mzlab_core::method_fit::DOC_MAX as u64)?;
-    let doc = mzlab_core::filemethod::document(s.sample, method.as_deref(), &items)?;
+    let mut doc = mzlab_core::filemethod::document(s.sample, method.as_deref(), &items)?;
+    if let Some(sld) = &c.sequence {
+        let order = run_order(sld, &c.file, method.as_deref())?;
+        // one more key at the end of the document
+        doc.pop();
+        doc = format!("{doc},\"run_order\":{order}}}");
+    }
     Ok((doc.clone(), s.note + &warning_lines(&doc)))
+}
+
+/// The `run_order/1` text of `run` in the sequence file `sld`, with what the run's own `method/1` text says it recorded.
+fn run_order(sld: &std::path::Path, run: &std::path::Path, method: Option<&str>) -> Result<String> {
+    let leaf = |p: &std::path::Path| {
+        p.file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+    };
+    let bytes = std::fs::read(sld)
+        .map_err(|_| mzlab_core::Error::new("err.cli.file").with("path", sld.display()))?;
+    let seq = mzlab_core::sequence::read(&bytes, &leaf(sld))?;
+    let doc = method.map(|m| parse(m.as_bytes())).transpose()?;
+    let sample = doc.as_ref().and_then(|d| d.get("sample"));
+    Ok(mzlab_core::sequence::run_order(
+        &seq,
+        &leaf(sld),
+        &leaf(run),
+        sample.and_then(|v| v.get("injection_uL")?.f64()),
+        sample.and_then(|v| v.get("method_file")?.str()),
+    ))
 }
 
 /// The stderr line that points `file items` and `sample list` at `file method` (the parameters of the tandem segments are not in their documents).

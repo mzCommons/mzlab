@@ -103,7 +103,31 @@ fn series(q: &Query) -> Result<Option<Vec<Series>>> {
 impl Asked {
     /// `sharp`: whether the survey and the product-ion scans of the run are high resolution.
     pub fn of(q: &Query, sharp: (bool, bool)) -> Result<Asked> {
-        let mut s = Settings::standard()?;
+        Asked::from(q, sharp, (Settings::standard()?, "peptides"))
+    }
+
+    #[cfg(feature = "ms2annot")]
+    /// Of a search of glycopeptides: heavier ions with more charges on shorter chains.
+    pub fn glyco(q: &Query, sharp: (bool, bool)) -> Result<Asked> {
+        let name = q.some("motif").unwrap_or("NXS/T");
+        let known = super::Motif::ALL
+            .iter()
+            .find(|m| m.0.eq_ignore_ascii_case(name));
+        let s = Settings {
+            motif: Some(known.ok_or_else(|| bad("motif", name))?.1),
+            length: (6, 40),
+            charges: (2, 6),
+            isotopes: 3,
+            depth: 12,
+            series: vec![Series::B, Series::C, Series::Y, Series::ZDot],
+            ..Settings::standard()?
+        };
+        Asked::from(q, sharp, (s, "glycopeptides"))
+    }
+
+    /// `standard`: what holds when nothing is asked, and the name of the second table.
+    fn from(q: &Query, sharp: (bool, bool), standard: (Settings, &str)) -> Result<Asked> {
+        let (mut s, second) = standard;
         if let Some(name) = q.some("enzyme") {
             s.enzyme = Enzyme::named(name).ok_or_else(|| bad("enzyme", name))?;
         }
@@ -134,8 +158,8 @@ impl Asked {
         let shape = match (q.some("format"), q.some("table")) {
             (None | Some("json"), None) => Shape::Json,
             (Some("csv"), None | Some("spectra")) => Shape::Spectra,
-            (Some("csv"), Some("peptides")) => Shape::Peptides,
-            (Some("csv") | None | Some("json"), Some(t)) => return Err(bad("table", t)),
+            (Some("csv"), Some(t)) if t == second => Shape::Peptides,
+            (Some("csv" | "json") | None, Some(t)) => return Err(bad("table", t)),
             (Some(f), _) => return Err(bad("format", f)),
         };
         Ok(Asked {

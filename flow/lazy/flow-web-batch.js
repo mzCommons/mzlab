@@ -223,22 +223,24 @@
       const inst = x.inst(ev.passo);
       if (!inst) return;
       const step = base(inst);
-      const order = step === "tp.link" ? 2 : step === "features.gapfill" ? 1 : 0;
+      const order = step === "tp.link" || step === "tp.dig_lr" ? 2 : step === "features.gapfill" ? 1 : 0;
       if (order <= latest) return;
-      const key = order === 2 ? x.keys.get(x.jk({ instance: inst.id, item: null })) : x.tableKey(inst);
-      if (!key) return;
+      // tp.dig_lr gives a text (tpd.json), the other stages a table kept in OPFS
+      const dig = step === "tp.dig_lr", key = dig ? "" : order === 2 ? x.keys.get(x.jk({ instance: inst.id, item: null })) : x.tableKey(inst);
+      if (dig ? !x.files.get(inst.id) : !key) return;
       latest = order;
       const path = F.liveJobs.DIR + key + (order === 2 ? ".tp.mzfeat" : ".mzfeat");
       const current = () => latest === order && now && !now.cancelled && now.S === S && F.live.state() === x;
       const read = async () => {
         if (!current()) return null;
+        if (dig) return enc(x.files.get(inst.id).text);
         const pool = await kit().getPool();
         if (!current()) return null;
         const bytes = await pool.fs.read(path);
         return current() ? bytes.slice() : null;
       };
       // A preview failure must not interrupt scheduling or delay the final record.
-      Promise.resolve().then(() => current() && notify({ group, stage: order === 2 ? "products" : "groups", read })).catch(() => {});
+      Promise.resolve().then(() => current() && notify({ group, stage: dig ? "dig" : order === 2 ? "products" : "groups", read })).catch(() => {});
     };
   };
 
