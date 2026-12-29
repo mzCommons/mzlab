@@ -19,8 +19,8 @@ pub use grouping::{graph, graph_of_tree};
 
 pub const HELP: &str = "mzlab-cli msn graph: the fragmentation graph (msn-graph/1) of an MSn infusion (mzML or a vendor file such as a Thermo .raw).
 
-usage: mzlab-cli msn graph FILE.mzML [--formula ION] [options] [--out PATH]
-       mzlab-cli msn graph FILE.mzML [--formula ION] --summary [--truth TRUTH.json]
+usage: mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [options] [--out PATH]
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] --summary [--truth TRUTH.json]
        mzlab-cli msn compare A.json B.json [--out PATH]
        mzlab-cli msn complete IN.json [--out PATH]
        mzlab-cli msn figure IN.json [--figure svg,html,png] [--view tree|radial] [--out STEM]
