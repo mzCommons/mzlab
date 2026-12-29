@@ -1,18 +1,4 @@
 {
-  "AG-CONVERT-BATCH": {
-    "branch": "ag/convert-batch",
-    "created": 1798577002,
-    "expires": 1798591402,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/convert_dry.rs",
-      "crates/mzlab-cli/src/convert_entries.rs",
-      "crates/mzlab-cli/src/convert_report.rs",
-      "crates/mzlab-cli/src/flow_inputs.rs"
-    ],
-    "seen": 1798577002
-  },
   "E2E-FLOW-FOCUS": {
     "branch": "claude/project-thread-a3i2b6",
     "checkout": "34f88f4dfd5f4653bef963363eb3e946",
