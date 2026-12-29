@@ -36,7 +36,7 @@ fn trim(base: &Path, cap: u64) {
             }
         }
     }
-    whole.sort_by(|a, b| b.0.cmp(&a.0));
+    whole.sort_by_key(|x| std::cmp::Reverse(x.0));
     let mut kept = 0u64;
     for (_, bytes, dir) in whole {
         kept = kept.saturating_add(bytes);
