@@ -92,19 +92,6 @@
     ],
     "seen": 1798531660
   },
-  "MSN-TREE-9418": {
-    "branch": "codex/precursor-tree-9418",
-    "checkout": "efcc5680a8cc46d8a8d138d0abf44760",
-    "created": 1798532386,
-    "expires": 1798546786,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/contract_no_file.rs",
-      "crates/mzlab-cli/src/contract_tests.rs"
-    ],
-    "seen": 1798532386
-  },
   "TP-STRUCTURE-HYPOTHESIS-9429": {
     "branch": "claude/project-thread-gvua7h",
     "created": 1798532258,
