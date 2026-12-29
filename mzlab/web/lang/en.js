@@ -97,6 +97,7 @@
     "og",
     "palette",
     "peaktable",
+    "peptide-dia",
     "peptide-panel",
     "peptide-search",
     "peptide",
