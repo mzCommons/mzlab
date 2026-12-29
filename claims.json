@@ -265,6 +265,7 @@
   },
   "TP-REACTIONS-DEGRADATION": {
     "branch": "claude/project-thread-aprfq5",
+    "checkout": "791c0878dc3543b9ac5ed6084398c672",
     "created": 1798540826,
     "expires": 1798555226,
     "lease": 14400,
