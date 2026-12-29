@@ -45,7 +45,7 @@
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
     if (r.tp === "parent") return null;
-    await G.TPLAZY.load("flow-button-ions.js", "flow-button-detail.js");
+    await G.TPLAZY.load("flow-button-ions.js");
     const never = !d.sites?.parent ? (d.digits <= 1 ? "unit" : "parent") : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
@@ -340,7 +340,7 @@
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
       box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)),
-      U.detail.block(said.detail, o.tools.copy),
+      U.ions.detail(said.detail, o.tools.copy),
       U.ions.block(said.ion_evidence, o.tools.copy));
     initialChoice(said, selector, holder, list, choose);
     return whole;

@@ -54,7 +54,7 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - The level is the tier of `hypothesis` (`answer`, `hypothesis`, `none` with the same reasons), taken from the same code (`tp_hypothesis::no_order`). Under `hypothesis` the zones that tie for first place are all listed: nothing is put above another.
 - Reasons are written only when the engine computes them: `contradicted_by_ion` (a peak of the product that says against the structure, that a piece of the structure kept first explains and no piece of this one does; the ion is named), `no_separating_ion` (below the answer), `not_separable` (kept), `unstable_by_rule` (a fixed prior, not a measure).
 - Never a reason: the absence of an ion (#8985), a word of probability, the loss of water, ammonia or carbon dioxide (#8986). No structure is `leading` unless the answer is one.
-- The page shows it closed under the spectra (`flow-button-detail.js`; copy carries the same lines). CLI, MCP, site and app read the same request key, so the bytes are the same.
+- The page shows it closed under the spectra (`flow-button-ions.js`; copy carries the same lines). CLI, MCP, site and app read the same request key, so the bytes are the same.
 
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.
