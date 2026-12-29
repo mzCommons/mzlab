@@ -29,22 +29,5 @@
       "tests_e2e/e2e_sample_sort_time.py"
     ],
     "seen": 1798531610
-  },
-  "SCAN-NODE-9419": {
-    "branch": "codex/scan-node-9419",
-    "checkout": "0757b25dae074387bd2a3ea0631405ca",
-    "created": 1798530734,
-    "expires": 1798545134,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/spectrum_list.rs",
-      "crates/mzlab-cli/src/spectrum_node_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/manual/cli/ref-spectrum.md"
-    ],
-    "seen": 1798530734
   }
 }
