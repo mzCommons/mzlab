@@ -82,7 +82,7 @@ I18N.add("en", {
   "tour.hr_xicpanel.title": "The XIC panel",
   "tour.hr_xicpanel.text": "The title shows the m/z and the ppm window. Peaks are integrated here, not on the TIC.",
   "tour.hr_ms2.title": "Fragmentation spectra (MS²)",
-  "tour.hr_ms2.text": "«▲ MS²» marks on the TIC where the instrument fragmented an ion. Click a peak with ▼ in the survey scan to see its MS² in the panel below.",
+  "tour.hr_ms2.text": "«▲ MS²» marks on the TIC where the instrument fragmented an ion. Click an m/z above the survey scan, or its dot, to see its MS² below.",
   "tour.hr_formulas.title": "Formulas and isotopes",
   "tour.hr_formulas.text": "Elemental composition from an exact mass, and the isotope pattern of a formula to compare with the spectrum. A right click on a peak gives the same tools.",
   "tour.hr_idn.title": "Identify with the libraries",
