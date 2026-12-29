@@ -187,7 +187,7 @@ const CONV = {
 const CONVQ = {
   st: /** @type {Map<string, { state: string, error: string }>} */ (new Map()),
   timer: /** @type {any} */ (0),
-  noted: false,
+  noted: false, stops: 0,
   on() { return typeof window !== "undefined" && !!window.MZLAB_DESKTOP && !!window.MZLAB_RUST && !!window.MZLAB_RUST.convQueue; },
   /** @param {string} op @param {string} [name] */ async call(op, name) {
     let j = null; try { j = await window.MZLAB_RUST.convQueue(op, name); } catch (_) { /* the queue is optional: the file loads without it */ }
@@ -199,10 +199,10 @@ const CONVQ = {
     const next = [...this.st];
     if (next.length !== prev.length || next.some(([n, v], i) => n !== prev[i][0] || v.state !== prev[i][1].state || v.error !== prev[i][1].error)) CONVROWS.paint();
   },
-  // a maker's file was loaded: its mzML is made in the background
+  // a maker's file was loaded: its mzML is made in the background, once every file is read and open (the conversions read the same disk)
   add(/** @type {string} */ name) {
     if (!this.on() || !window.MZLAB_RUST.isNative(name)) return;
-    this.call("conv_add", name).then(() => this.poll());
+    const n = this.stops; idle().then(() => OPENNOW.idle()).then(() => { if (n === this.stops) this.call("conv_add", name).then(() => this.poll()); });      // «Cancel» meanwhile: not asked
   },
   poll() {
     if (this.timer) return;
@@ -211,7 +211,7 @@ const CONVQ = {
       if (![...this.st.values()].some(x => x.state === "queued" || x.state === "run")) { clearInterval(this.timer); this.timer = 0; }
     }, 1500);
   },
-  stop() { return this.call("conv_cancel"); },
+  stop() { this.stops++; return this.call("conv_cancel"); },
   ready() { return [...this.st.values()].some(x => x.state === "done"); },
   // the text beside a file of the list; "" while nothing is known
   label(/** @type {string} */ name) {
