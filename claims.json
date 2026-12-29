@@ -19,6 +19,7 @@
   },
   "ISO-SIM-9420": {
     "branch": "codex/isotope-sim-9420",
+    "checkout": "329c6c12cfcd451b9455db5a53f3b955",
     "created": 1798534108,
     "expires": 1798548508,
     "lease": 14400,
