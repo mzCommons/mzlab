@@ -12,6 +12,7 @@
   },
   "CONV-AFTER-LOAD": {
     "branch": "claude/load-two",
+    "checkout": "e70b46f61f73433094f890421b028c93",
     "created": 1798570846,
     "expires": 1798585246,
     "lease": 14400,
