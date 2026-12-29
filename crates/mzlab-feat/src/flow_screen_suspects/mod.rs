@@ -3,6 +3,7 @@
 //! formula. A regulatory package (`.mzsus` with `listings`) adds the full key, the name and the laws naming each candidate, cut to the lists of the mask (`lists`,
 //! `include`). A CSV row can be a polymer (`polymer`): it is searched as its oligomers, and `series` lists the ones that elute in the order of their length. With a `samples/1` each hit also says in how many samples and blanks its row was seen (`presence`). Takes bytes and returns the text (`screen/1`): `flow run` (`mzlab-cli`) and the browser (the `table` .wasm) run this one function. Candidates, never a verdict.
 
+mod columns;
 mod evidence;
 mod polymer;
 pub(crate) mod presence;

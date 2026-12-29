@@ -2,6 +2,7 @@
 //! Names, RT and fragments exist only in a CSV; a `.mzsus` v1 has the first block, the formula and the mass; one with the `listings` extension (the regulatory
 //! package) also has the full key, a name and the laws naming the row, cut to the lists of the mask.
 
+use super::columns::{self, Header};
 use super::polymer::{Oligomer, Row};
 use crate::regulatory::{Member, Package};
 use crate::sortc::SortC;
@@ -232,35 +233,35 @@ fn is_key(s: &str) -> bool {
 }
 
 /// The rows of a user CSV: `name`, `inchikey` or `smiles`, `formula` or `mass` (neutral, monoisotopic), optional `rt` (min) and `fragments` (m/z separated by `;`).
-/// A row without a usable mass is skipped and counted. A polymer row (`polymer::Row`) has `n` and `smiles` with two `*` or `repeat_unit`, optional `ends` and `loss`.
+/// `columns` has the other names these columns may have; a SMILES alone gives the formula. A row without a usable mass is skipped and counted. A polymer row (`polymer::Row`) has `n` and `smiles` with two `*` or `repeat_unit`, optional `ends` and `loss`.
 fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
     let text = String::from_utf8_lossy(bytes);
     let mut lines = (text.lines().enumerate()).filter(|(_, l)| !l.trim().is_empty());
-    let head: Vec<String> = split(
-        lines
-            .next()
-            .map_or("", |(_, l)| l)
-            .trim_start_matches('\u{feff}'),
-    )
-    .iter()
-    .map(|h| h.to_ascii_lowercase())
-    .collect();
-    let col = |names: &[&str]| head.iter().position(|h| names.contains(&h.as_str()));
+    let first = lines.next().map_or("", |(_, l)| l);
+    let head = Header::new(&split(first.trim_start_matches('\u{feff}')));
     let (cname, ckey, csmiles) = (
-        col(&["name"]),
-        col(&["inchikey", "inchi_key"]),
-        col(&["smiles"]),
+        head.find(&["name"], columns::NAME),
+        head.find(&["inchikey", "inchi_key"], columns::KEY),
+        head.find(&["smiles"], columns::SMILES),
     );
     let (cform, cmass) = (
-        col(&["formula", "neutral_formula"]),
-        col(&["mass", "neutral_mass", "monoisotopic_mass"]),
+        head.find(&["formula", "neutral_formula"], columns::FORMULA),
+        head.find(
+            &["mass", "neutral_mass", "monoisotopic_mass"],
+            columns::MASS,
+        ),
     );
-    let (crt, cfrag) = (col(&["rt", "rt_min"]), col(&["fragments", "fragment_mz"]));
-    let [cunit, cn, cends, closs] = ["repeat_unit", "n", "ends", "loss"].map(|c| col(&[c]));
+    let own = |names: &[&str]| head.own(names);
+    let (crt, cfrag) = (own(&["rt", "rt_min"]), own(&["fragments", "fragment_mz"]));
+    let [cunit, cn, cends, closs] = ["repeat_unit", "n", "ends", "loss"].map(|c| own(&[c]));
     let polymers = cn.is_some() && (cunit.is_some() || csmiles.is_some());
     if !polymers {
         let who = ckey.is_some() || csmiles.is_some();
-        needed(name, who, cform.is_some() || cmass.is_some())?;
+        needed(
+            name,
+            who,
+            cform.is_some() || cmass.is_some() || csmiles.is_some(),
+        )?;
     }
     let mut rows = Vec::new();
     let mut skipped = 0;
@@ -280,12 +281,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             continue;
         }
         let number = |c: Option<usize>| get(c).parse::<f64>().ok().filter(|v| v.is_finite());
-        let formula = get(cform);
-        let mass = number(cmass).or_else(|| {
-            mzlab_core::formula_any::parse_formula_any(formula)
-                .ok()
-                .map(|f| elements::mass(&f))
-        });
+        let (formula, mass) = weight(get(cform), number(cmass), get(csmiles));
         let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
         let key = key.unwrap_or_default();
         let Some(mass) = mass.filter(|m| *m > 0.0) else {
@@ -297,11 +293,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             inchikey: key,
             name: get(cname).to_string(),
             smiles: get(csmiles).to_string(),
-            formula: if formula.is_empty() {
-                String::new()
-            } else {
-                hill(formula)
-            },
+            formula,
             mass,
             rt: number(crt),
             fragments: get(cfrag)
@@ -314,6 +306,19 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
     }
     in_order(&mut rows);
     Ok((rows, skipped))
+}
+
+/// The formula (Hill text, empty when unknown) and the mass of a row, from what the list gives.
+fn weight(listed: &str, mass: Option<f64>, smiles: &str) -> (String, Option<f64>) {
+    if listed.is_empty() {
+        return match columns::of_smiles(smiles, mass) {
+            Some((f, own)) => (f, mass.or(Some(own))),
+            None => (String::new(), mass),
+        };
+    }
+    let of = |t| mzlab_core::formula_any::parse_formula_any(t).ok();
+    let mass = mass.or_else(|| of(listed).map(|f| elements::mass(&f)));
+    (hill(listed), mass)
 }
 
 /// By mass, the key of the search; the rest makes the order the same whatever the order of the file.
