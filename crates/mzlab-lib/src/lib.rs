@@ -19,6 +19,7 @@ mod flash_resolve;
 pub mod flowmatch;
 pub mod format;
 pub mod frag_tol;
+pub mod import;
 pub mod inchikey;
 pub mod io;
 pub mod isofold;

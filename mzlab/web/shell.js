@@ -67,7 +67,7 @@ const roundc=(/** @type {number | string | null | undefined} */ v)=>v==null?null
 const isCal=(/** @type {FileRiga} */ f)=>f.type==="standard";
 // a concentration in the unit of the table: null when its unit is not known or cannot be converted (never taken as the one of the table), as it is when it has none
 const inTableUnit=(/** @type {number} */ v,/** @type {unknown} */ u)=>roundc(u?concIn(v,u,CU[ST.unit][0]):v);
-const concNamed=(/** @type {FileRiga} */ f)=>f.conc!=null&&f.kind==="mrm",concFrom=(/** @type {FileRiga} */ f)=>concNamed(f)?inTableUnit(f.conc,f.cunit):null;const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
+const concNamed=(/** @type {FileRiga} */ f)=>f.conc!=null&&(f.kind==="mrm"||isCal(f)),concFrom=(/** @type {FileRiga} */ f)=>concNamed(f)?inTableUnit(f.conc,f.cunit):null;const FILETAB=RUOLI.coalesce(()=>{sortFiles();renderFiles()},()=>RUOLI.propose(()=>ST.files).then((/** @type {unknown} */ c)=>{if(c){OPENNOW.sync();sortFiles();renderFiles()}}));
 function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=false){const old=Object.fromEntries(ST.files.map((/** @type {FileRiga} */ f)=>[f.name,f]));
   ST.files=list.map(f=>{const o=old[f.name],type=o?o.type:f.type,conc=o?o.conc:concFrom(f),time=type==="blank"?null:o?o.time:f.time;return {...TIPOF.apply(f,f.name),time,type,conc,use:o?o.use:true,
     // gC: concentration read from the name (yellow in the table until the student edits or confirms them)

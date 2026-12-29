@@ -283,6 +283,21 @@ fn the_profile_of_the_parent_file_chooses_the_reactions() {
     // a set the rule file does not have is an error, never a silent fall back
     file("no such set");
     assert!(run(&d, "{}").unwrap_err().contains("error.hypo.profile"));
+    // sets joined with + give the reactions of both: the page asks for degradation with what the water held this way
+    file("photocatalysis+chlorination");
+    let both = run(&d, "{}").unwrap();
+    assert_eq!(
+        both,
+        engine_set(
+            Some(SMILES),
+            Some("photocatalysis+chlorination"),
+            &HypoParams::default()
+        )
+    );
+    assert!(both.len() >= plain.len(), "no reaction is lost");
+    // and a part that is missing refuses the whole name
+    file("photocatalysis+no such set");
+    assert!(run(&d, "{}").unwrap_err().contains("error.hypo.profile"));
 }
 
 #[test]
@@ -331,4 +346,18 @@ fn the_reaction_network_is_a_parameter_and_the_step_gives_the_engine_bytes() {
     assert!(list(&off).is_some());
     assert_eq!(list(&off), list(&base));
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_dialog_names_several_sets_with_a_plus() {
+    use mzlab_core::flow::auto_input::tp_request;
+    let doc = |p: &str| format!("{{\"query\":\"ethanol\",\"profile\":\"{p}\"}}");
+    let got = |p: &str| tp_request(&doc(p)).map(|r| r.profile);
+    assert_eq!(
+        got("photocatalysis+nitrate_photolysis").unwrap(),
+        "photocatalysis+nitrate_photolysis"
+    );
+    // still only letters, digits, _ and +
+    assert!(got("photocatalysis chlorination").is_err());
+    assert!(got("a;b").is_err());
 }

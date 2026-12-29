@@ -18,6 +18,7 @@ from bench import dilution_quality as D  # noqa: E402
 from bench import flow_identity as I  # noqa: E402
 from bench import flow_study as S  # noqa: E402
 from bench import flow_large as L  # noqa: E402
+from bench import flow_mixtures as X  # noqa: E402
 from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
@@ -348,6 +349,37 @@ def test_identity_runs_the_same_mixture_in_dda_and_in_dia(tmp_path, monkeypatch)
         assert r["false_names"] == 0 and r["recall_top5"] >= 0.8 and r["formulas"]["ms2"]["count"] >= 11, r
     truth = json.loads((tmp_path / "orbitrap-1" / "truth.json").read_text(encoding="utf-8"))
     assert IS.build("orbitrap", 1)[0]["compounds"] == truth["compounds"]                                       # same seed, same mixture
+
+
+def _mixture_trace(mz, apex, height=5000.0):
+    """Points of one file: an ion that elutes at `apex` (min) over 120 scans, and a second one far away that gives the median."""
+    rt = np.arange(120) / 60
+    y = height * np.exp(-0.5 * ((rt - apex) / 0.03) ** 2)
+    n = len(rt)
+    return {"mz": np.tile([mz, 900.0], n), "i": np.column_stack([y, np.full(n, 10.0)]).ravel(), "scan": np.repeat(np.arange(n), 2), "rt": rt, "sign": 1, "median": 10.0}
+
+
+def test_a_mixture_gives_the_time_of_its_standards_and_a_shifted_series_its_own():
+    std = lambda mix, name, formula, key: {"mix": mix, "name": name, "formula": formula, "inchikey": key}  # noqa: E731
+    standards = [std("1", "a", "C10H12N2O", "AAAA-X-N"), std("2", "b", "C9H10O3", "BBBB-X-N"), std("2", "c", "C9H10O3", "CCCC-X-N"), std("4", "d", "C8H8O", "DDDD-X-N")]
+    mz = X.protonated("C10H12N2O")
+    assert mz == pytest.approx(177.1022, abs=1e-4)
+    files = {"PestMix1_1ng": _mixture_trace(mz, 1.0), "PestMix2_1ng": _mixture_trace(X.protonated("C9H10O3"), 0.5), "Blank": _mixture_trace(400.0, 1.0)}
+    a, b, c = X.times(standards, files)
+    assert a["rt"] == pytest.approx(1.0, abs=0.02) and not a["isomers"] and b["isomers"] and c["isomers"] and b["rt"] is None
+    assert X.times(standards, {**files, "Blank": _mixture_trace(mz, 1.0)})[0]["rt"] is None                  # as high in the blank: no time
+    late, same = X.shifted([a, b], [_mixture_trace(mz, 1.3)])
+    assert late["rt"] == pytest.approx(1.3, abs=0.02) and same["rt"] is None
+    assert X.shifted([a], [_mixture_trace(mz, 1.7)])[0]["rt"] == a["rt"]                                      # too far: another compound
+
+
+def test_the_library_without_the_standards_keeps_the_other_isomers(tmp_path):
+    rec = lambda name, key, formula: f"Name: {name}\nPrecursor_type: [M+H]+\nSpectrum_type: MS2\nInChIKey: {key}\nFormula: {formula}\nNum Peaks: 1\n50 1\n"  # noqa: E731
+    lib = tmp_path / "l.msp"
+    lib.write_text("\n".join([rec("a", "AAAAAAAAAAAAAA-X-N", "C2H6O"), rec("isomer", "ZZZZZZZZZZZZZZ-X-N", "C2H6O"), rec("no key", "", "C2H6O"), rec("other", "", "CH4")]), encoding="utf-8")
+    inside = X.split_library(lib, [{"inchikey": "AAAAAAAAAAAAAA-Y-N", "formula": "C2H6O"}, {"inchikey": "QQQQQQQQQQQQQQ-Y-N", "formula": "C3H8"}], tmp_path / "bare.msp")
+    assert inside == {"A" * 14}
+    assert [r["name"] for _, r in X.records(tmp_path / "bare.msp")] == ["isomer", "other"]
 
 
 def _study_run(name, before, after, protocol="p", **over):

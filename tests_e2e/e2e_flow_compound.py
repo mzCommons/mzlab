@@ -1,7 +1,7 @@
 """The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structures a product
 can have stand beside its MS2, linked both ways, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_compound.py"""
-# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-reasons.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
+# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-scan.js, mzlab/web/picchi.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-reasons.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -209,6 +209,35 @@ try:
             expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0); expect(one.locator(".flow-ms2")).to_be_visible()
             if os.environ.get("MZLAB_SHOT"): one.screenshot(path=os.environ["MZLAB_SHOT"])
         step("no structure: the page says why, asks again when the calculation broke, and at unit resolution marks only where the parent changed", broken)
+
+        def spectrum():
+            chart, part = one.locator(".flow-pick"), one.locator(".flow-scan")
+            expect(part).to_be_hidden()
+            chart.scroll_into_view_if_needed(); band = chart.locator("rect.band").bounding_box(); at = (band["x"] + band["width"] / 2, band["y"] + band["height"] / 2)
+            # passing over it says only the minutes
+            pg.mouse.move(*at); expect(chart.locator(".flow-over text")).to_have_text(re.compile("^\\d+\\.\\d\\d\u00a0min$")); assert chart.locator("title").count() == 0
+            pg.mouse.click(*at); title, canvas = part.get_by_role("heading", level=3), part.locator("canvas")
+            expect(title).to_have_text(re.compile("^Mass spectrum at \\d+\\.\\d\\d min$")); expect(canvas).to_be_visible()
+            ink = "c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }"
+            assert canvas.evaluate(ink) > 500
+            files = part.get_by_role("group", name="File of the spectrum").get_by_role("button"); expect(files).to_have_count(2)
+            other = files.and_(part.locator("[aria-pressed=false]")); name = other.inner_text(); other.press("Enter"); expect(part.get_by_role("button", name=name, exact=True)).to_have_attribute("aria-pressed", "true")
+            # zoom: a drag, the keys, and the way back
+            canvas.scroll_into_view_if_needed(); whole = canvas.get_attribute("data-range"); c = canvas.bounding_box()
+            pg.mouse.move(c["x"] + c["width"] * .3, c["y"] + 100); pg.mouse.down(); pg.mouse.move(c["x"] + c["width"] * .6, c["y"] + 100, steps=4); pg.mouse.up()
+            width = lambda: float(canvas.get_attribute("data-range").split()[1]) - float(canvas.get_attribute("data-range").split()[0]); full = float(whole.split()[1]) - float(whole.split()[0])
+            assert width() < full * .5, (whole, canvas.get_attribute("data-range"))
+            part.get_by_role("button", name="Full range").click(); expect(canvas).to_have_attribute("data-range", whole)
+            canvas.press("+"); assert width() < full; canvas.press("Escape"); expect(canvas).to_have_attribute("data-range", whole); expect(one).to_be_visible()
+            # the keys walk the chromatogram scan by scan
+            chart.focus(); now = lambda: float(chart.get_attribute("aria-valuenow")); first = now(); pg.keyboard.press("ArrowRight"); assert now() > first; lib.hold(pg, 500)
+            second = chart.get_attribute("aria-valuenow"); pg.keyboard.press("ArrowRight"); lib.hold(pg, 500); pg.keyboard.press("ArrowLeft"); expect(chart).to_have_attribute("aria-valuenow", second); expect(chart).to_be_focused()
+            # a mark says where an MS2 was taken, and gives it
+            mark = chart.locator(".flow-ms2mark").first; expect(mark).to_be_attached(); mark.scroll_into_view_if_needed(); m = mark.bounding_box(); pg.mouse.click(m["x"] + m["width"] / 2, m["y"] + m["height"] / 2)
+            expect(title).to_have_text(re.compile("^MS² at ")); assert canvas.evaluate(ink) > 200
+            part.get_by_role("button", name="MS", exact=True).click(); expect(title).to_have_text(re.compile("^Mass spectrum at "))
+            if os.environ.get("MZLAB_SHOT_SCAN"): one.screenshot(path=os.environ["MZLAB_SHOT_SCAN"])
+        step("a click on the chromatogram gives the spectrum of that time, with zoom, keys and the MS2 marks", spectrum)
 
         def data():
             one.get_by_role("button", name="Open in Data").click()
