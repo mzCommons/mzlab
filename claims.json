@@ -121,18 +121,6 @@
     ],
     "seen": 1798549254
   },
-  "MANUAL-SEARCH-9410": {
-    "branch": "codex/manual-search-9410",
-    "checkout": "43c2f66b32d34e60ad03cee4ee569965",
-    "created": 1798549446,
-    "expires": 1798563846,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "docs/manual/data/integration.md"
-    ],
-    "seen": 1798549446
-  },
   "MZIDX-NARROW": {
     "branch": "claude/project-thread-9z1q15",
     "checkout": "0aad871f74ae46c08ae00499faceb40f",
