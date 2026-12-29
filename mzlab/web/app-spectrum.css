@@ -71,3 +71,13 @@
 .flow-one .flow-figure polyline.lit{stroke-width:2.6}
 .flow-one .flow-id:empty{display:none}
 .flow-one .flow-id{max-width:44rem}
+.ms2row{display:flex;flex:none;align-items:center;gap:4px;min-width:0;margin-bottom:2px}
+.ms2row>*{flex:none}
+.ms2row .run{flex:1 1 0;display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative;padding:2px}.ms2row .run::-webkit-scrollbar{display:none}
+.ms2row .chip{flex:none;min-height:24px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ms2row .chip.hot,.ms2row .chip:hover{border-color:var(--ink)}
+.ms2row .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.ms2row .arr{min-width:24px;min-height:24px;padding:0}.ms2row .arr:disabled{opacity:var(--off)}
+.ms2row .near{max-width:130px;min-height:24px}
+@media (pointer:coarse){.ms2row .chip,.ms2row .tag,.ms2row .near{min-height:40px}.ms2row .chip{border-radius:20px}.ms2row .arr{display:none}}
+@media (pointer:coarse) and (max-height:900px){.ms2row .chip,.ms2row .tag,.ms2row .near{min-height:32px}}
