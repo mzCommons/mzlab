@@ -73,6 +73,7 @@
   },
   "LIB-SOURCES-9421": {
     "branch": "codex/library-sources-9421",
+    "checkout": "e1c464eead5245fea7440de5d74eac68",
     "created": 1798541140,
     "expires": 1798555540,
     "lease": 14400,
