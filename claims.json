@@ -70,6 +70,7 @@
   },
   "EVIDENCE-DETAIL-8984": {
     "branch": "claude/project-thread-vrxmhk",
+    "checkout": "d9936bf8ec094ff8ae20df406793f3df",
     "created": 1798580007,
     "expires": 1798608807,
     "lease": 28800,
