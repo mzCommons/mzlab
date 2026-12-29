@@ -28,6 +28,7 @@
   },
   "FLOW-EXPORT-DIGEST-B": {
     "branch": "codex/flow-table-digests-9064",
+    "checkout": "f93635530daa47cc83e08bc5dc8049b2",
     "created": 1798564733,
     "expires": 1798579133,
     "lease": 14400,
