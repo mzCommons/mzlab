@@ -117,3 +117,112 @@ fn failed_writes_can_be_retried() {
         .unwrap();
     assert!(matches!(report, Report::Imported { spectra: 1, .. }));
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+mod native {
+    use super::*;
+    use std::fs;
+    use std::path::PathBuf;
+
+    struct Folder(PathBuf);
+    impl Folder {
+        fn new(case: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("mzlab-import-{case}-{}", std::process::id()));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn published_archives_match_memory_and_duplicates_leave_no_files() {
+        let dir = Folder::new("mixed");
+        let mut batch = Batch::default();
+        let mut memory = Batch::default();
+        for (index, (name, data)) in [("folder/a.msp", MSP), ("b.mgf", MGF), ("other.json", JSON)]
+            .into_iter()
+            .enumerate()
+        {
+            let mut expected = Vec::new();
+            let report = memory.add(name, data, Vec::new(), &mut expected).unwrap();
+            let path = dir.0.join(format!("{index}.mzlib"));
+            assert_eq!(batch.publish(name, data, &path).unwrap(), report);
+            assert_eq!(fs::read(&path).unwrap(), expected);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                assert_eq!(fs::metadata(path).unwrap().permissions().mode() & 0o077, 0);
+            }
+        }
+        assert_eq!(
+            batch
+                .publish("again.mgf", MGF, &dir.0.join("unused.mzlib"))
+                .unwrap(),
+            Report::Duplicate { first: 1 }
+        );
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn publication_failure_preserves_existing_content_and_allows_retry() {
+        let dir = Folder::new("retry");
+        let existing = dir.0.join("old.mzlib");
+        let fresh = dir.0.join("new.mzlib");
+        fs::write(&existing, b"original").unwrap();
+        let mut batch = Batch::default();
+        assert!(batch.publish("broken.mzlib", b"MZLB", &fresh).is_err());
+        assert!(batch.publish("a.msp", MSP, &existing).is_err());
+        assert_eq!(fs::read(&existing).unwrap(), b"original");
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+        assert!(matches!(
+            batch.publish("a.msp", MSP, &fresh).unwrap(),
+            Report::Imported { .. }
+        ));
+        assert_eq!(
+            batch.publish("copy.msp", MSP, &existing).unwrap(),
+            Report::Duplicate { first: 2 }
+        );
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn slim_and_indexed_inputs_publish_identical_searchable_bytes() {
+        let dir = Folder::new("indexed");
+        let (records, _) = parse_all(Format::Mgf, MGF);
+        let (full, _) = build_in_memory(&records, BuildOpts::default()).unwrap();
+        let (slim, _) = build_in_memory(
+            &records,
+            BuildOpts {
+                slim: true,
+                ..BuildOpts::default()
+            },
+        )
+        .unwrap();
+        let mut batch = Batch::default();
+        for (filename, data) in [("slim.mzlib", &slim), ("indexed.mzlib", &full)] {
+            let path = dir.0.join(filename);
+            batch.publish(filename, data, &path).unwrap();
+            assert_eq!(fs::read(path).unwrap(), full);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn destination_symlink_is_neither_replaced_nor_followed() {
+        let dir = Folder::new("link");
+        let link = dir.0.join("existing.mzlib");
+        let target = dir.0.join("absent");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let err = Batch::default().publish("a.msp", MSP, &link).unwrap_err();
+        assert_eq!(err.key, "lib.err.io");
+        assert!(err.params.is_empty());
+        assert_eq!(fs::read_link(&link).unwrap(), target);
+        assert!(!target.exists());
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+    }
+}
