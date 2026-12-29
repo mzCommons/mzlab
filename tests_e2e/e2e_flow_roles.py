@@ -64,7 +64,7 @@ try:
             box = pg.locator(".flow-molecule input").first; box.fill("timolol")
             pg.wait_for_function("document.querySelector('.flow-molecule input').getAttribute('aria-expanded') === 'true'")
             box.press("ArrowDown"); box.press("Enter")
-            expect(pg.locator(".flow-tp-said")).to_contain_text("Searched from")
+            expect(pg.locator(".flow-tp-said")).to_contain_text("[M+H]+")
 
         def series():
             pg = page(SERIES)
@@ -114,6 +114,29 @@ try:
             assert ["Lamp_b.mzML", "sample", 7.5] in got, got
             pg.context.close()
         step("without a file to compare with the page says so before Start, and one choice puts it right", missing)
+
+        def several():
+            pg = page(SERIES); ticks = pg.locator(".flow-file input[type=checkbox]")
+            bar = pg.get_by_role("group", name="Role and time of selected files"); name = lambda n: pg.get_by_role("button", name=f"{n}.mzML", exact=True)
+            many, minutes, go = bar.get_by_label("Role of selected files"), bar.get_by_label("Time of selected files, in minutes"), bar.get_by_role("button", name="Apply")
+            expect(time(pg, "C5_Lamp")).to_have_value("5"); expect(many).to_be_disabled(); expect(go).to_be_disabled()
+            shown = list(dict.fromkeys(pg.evaluate("E.files.map(f => f.color)")))
+            assert len(shown) == ticks.count() == len(SERIES), shown       # a tick has the colour of its file in Data, which lists a file once per polarity
+            assert ticks.evaluate_all("l => l.map(x => getComputedStyle(x).accentColor)") == pg.evaluate("l => l.map(c => { const d = document.createElement('i'); d.style.color = c; return d.style.color; })", shown)
+            tick = pg.locator("#flow-review").get_by_label("C2_Lamp.mzML", exact=True)
+            name("C2_Lamp").click(); name("C5_Lamp").click(modifiers=["Shift"])
+            expect(bar).to_contain_text("2 selected"); expect(tick).to_be_checked(); expect(go).to_be_disabled()      # the names select, the ticks choose the run
+            minutes.fill("x"); go.click(); expect(minutes).to_have_attribute("aria-invalid", "true"); expect(minutes).to_be_focused()
+            minutes.fill("20"); minutes.press("Enter")
+            for n in ("C2_Lamp", "C5_Lamp"): expect(time(pg, n)).to_have_value("20"); assert row(pg, n) == ["sample", 20], row(pg, n)
+            expect(bar).to_contain_text("0 selected"); expect(name("C2_Lamp")).to_be_focused(); assert row(pg, "C0_Lamp") == ["sample", 0], row(pg, "C0_Lamp")
+            name("C2_Lamp").press("Control+z")          # one step for both
+            expect(time(pg, "C2_Lamp")).to_have_value("2"); expect(time(pg, "C5_Lamp")).to_have_value("5")
+            name("C0_Lamp").press("Enter"); name("C2_Lamp").press(" "); many.select_option("blank"); expect(minutes).to_be_disabled(); go.click()
+            for n in ("C0_Lamp", "C2_Lamp"): expect(role(pg, n)).to_have_value("blank")
+            name("C5_Lamp").click(); name("C5_Lamp").press("Escape"); expect(bar).to_contain_text("0 selected")
+            pg.context.close()
+        step("the names of the files select them for one role or time, written as one step", several)
 
         def table():
             pg = page(PLAIN); pg.locator('#nav [data-v="data"]').first.evaluate("e => e.click()")
