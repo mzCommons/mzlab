@@ -120,26 +120,5 @@
       "tests/test_samples.py"
     ],
     "seen": 1798516140
-  },
-  "FLOW-CENTROID-COPY": {
-    "branch": "claude/project-thread-863uh5",
-    "checkout": "6dc48b6561484961b3f72f8bf4fc51be",
-    "created": 1798516162,
-    "expires": 1798544962,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow.rs",
-      "crates/mzlab-cli/src/flow_cache.rs",
-      "crates/mzlab-cli/src/flow_centroid.rs",
-      "crates/mzlab-cli/src/flow_centroid_same_tests.rs",
-      "crates/mzlab-cli/src/flow_centroid_tests.rs",
-      "crates/mzlab-cli/src/flow_hash.rs",
-      "crates/mzlab-cli/src/flow_live.rs",
-      "crates/mzlab-cli/src/flow_trace.rs",
-      "docs/agenti/flow-live.md",
-      "tests_e2e/e2e_flow_web_prov.py"
-    ],
-    "seen": 1798516162
   }
 }
