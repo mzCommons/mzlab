@@ -43,9 +43,11 @@
   /** The files become one saved result once the user has seen the report; null when the visit ends before.
    * @param {HTMLDialogElement} dialog @param {HTMLElement} body @param {File[]} files @returns {Promise<File | null>} */
   async function ask(dialog, body, files) {
-    const packed = U.package.pack(await Promise.all(files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())])));
+    const read = await Promise.all(files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())])), packed = U.package.pack(read);
     const engine = (/** @type {string} */ what, /** @type {string} */ polarity) => U.package.ask({ op: "import", what, polarity, body: packed.slice() });
     const doc = JSON.parse((await engine("report", "")).info), main = doc.files.find((/** @type {any} */ f) => /^(mzmine-full|mzmine-quant|msdial|mztab)$/.test(f.kind)), view = node("div"), said = node("p");
+    const lipids = doc.loss.some((/** @type {any} */ l) => l.code === "lipid_evidence"), stem = (main || files[0]).name.replace(/\.[^.]*$/, "");
+    if (lipids) await /** @type {any} */ (window).TPLAZY.load("flow-button-lipids.js");
     let polarity = "";
     if (!dialog.open) return null;
     report(view, doc);
@@ -57,7 +59,7 @@
         try {
           const { bytes } = await engine("result", polarity);
           actions.remove();
-          resolve(new File([bytes], (main || files[0]).name.replace(/\.[^.]*$/, "") + ".flowpkg"));
+          resolve(new File([bytes], stem + ".flowpkg"));
         } catch (error) { said.textContent = U.reason(error); go.disabled = false; }
       });
       go.className = "primary";
@@ -66,6 +68,7 @@
       actions.append(button(t("cancel"), () => dialog.close()), go);
       body.before(actions);
       body.replaceChildren(said, view);
+      if (lipids) body.append(U.lipids.section(read, () => polarity, stem));
       if (!doc.polarity) view.before(mode(value => { polarity = value; }));
       dialog.addEventListener("close", () => resolve(null), { once: true });
     });

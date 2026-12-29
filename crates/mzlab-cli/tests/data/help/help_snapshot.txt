@@ -35,6 +35,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
+       mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
@@ -253,6 +254,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
+       mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
@@ -471,6 +473,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
+       mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision

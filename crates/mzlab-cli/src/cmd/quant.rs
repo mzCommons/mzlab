@@ -4,6 +4,9 @@
 #[path = "../quant_carryover_cmd.rs"]
 pub(crate) mod quant_carryover_cmd;
 
+#[path = "../quant_lipids_cmd.rs"]
+mod quant_lipids_cmd;
+
 use super::Entry;
 
 pub(crate) static TABLE: &[Entry] = &[
@@ -13,6 +16,13 @@ pub(crate) static TABLE: &[Entry] = &[
         crate::quant_ion_ratio_cmd::run,
     )
     .exits(&[0, 2, 3, 4, 5, 6]),
+    Entry::new(
+        "quant lipids",
+        "mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipid amounts by class",
+        quant_lipids_cmd::run,
+    )
+    .schema("lipid-amounts/1")
+    .exits(&[0, 2, 3, 4, 6]),
     Entry::new(
         "quant semi",
         "mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation",

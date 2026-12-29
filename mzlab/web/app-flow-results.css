@@ -6,6 +6,16 @@
 #flow-review .flow-methods td{padding-block:.15rem;vertical-align:top;overflow-wrap:break-word}
 #flow-review .flow-methods td:first-child{min-width:7rem}
 #flow-review .flow-methods td>small{display:block;margin-inline-start:0}
+/* the lipid amounts of an import: a column per sample, so the table scrolls in its box beside the name of its class */
+.flow-amounts{overflow:auto;max-width:100%;max-height:28rem;margin-block:.5rem}
+#flow-review .flow-amounts table{width:auto}
+.flow-amounts caption{text-align:start;color:var(--muted)}
+#flow-review .flow-amounts :is(th,td){white-space:nowrap}
+.flow-amounts :is(thead th,tbody th){position:sticky;background:var(--panel)}
+.flow-amounts thead th{top:0;z-index:1}
+.flow-amounts tbody th{inset-inline-start:0}
+#flow-review .flow-amounts :is(th,td):nth-child(n+4){text-align:end;font-variant-numeric:tabular-nums}
+#flow-review .flow-amounts td>small{display:block;margin:0}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
 .flow-one{--flow-moved:#b45309;container-type:inline-size}

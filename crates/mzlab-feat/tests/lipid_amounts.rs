@@ -323,7 +323,7 @@ fn the_route_gives_the_same_text_and_the_csv_says_what_each_line_is() {
     );
     for line in csv.lines().skip(1) {
         let cells: Vec<_> = line.split(',').collect();
-        assert_eq!(cells.len(), 10, "{line}");
+        assert_eq!(cells.len(), 11, "{line}");
         assert!(["absolute", "relative"].contains(&cells[4]), "{line}");
     }
     assert!(csv.contains("class,TG,,B1,absolute,7,nM,84,2,standard_of_the_class"));

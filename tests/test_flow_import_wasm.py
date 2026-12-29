@@ -70,3 +70,14 @@ def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
         assert rows[1]["bondPositions"] == ["", "9Z,12Z"]
         assert rows[2]["chainOrder"] == "roles"
         assert rows[3]["featureIndex"] is None
+        # The amounts by class: the same text from the browser and the CLI.
+        standards = tmp_path / "standards.csv"
+        standards.write_text("id,class,conc,unit\n3,PE,10,nM\n", encoding="utf-8")
+        name = b"lipids/standards.csv"
+        body.write_bytes(body.read_bytes() + struct.pack("<HI", len(name), standards.stat().st_size) + name + standards.read_bytes())
+        ask = ["quant", "lipids", *map(str, files), "--standards", str(standards), "--polarity", polarity]
+        assert wasm("lipids.csv").decode() == cli(*ask).stdout
+        ours, native = json.loads(wasm("lipids")), json.loads(cli(*ask, "--json").stdout)
+        assert native.pop("citation")
+        assert ours == native
+        assert {c["class"]: c["result"] for c in ours["classes"]} == {"PE": "absolute", "PC": "relative"} or ours["excluded"]
