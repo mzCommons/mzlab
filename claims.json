@@ -54,32 +54,6 @@
     ],
     "seen": 1798546703
   },
-  "FLOW-SETUP-COMPACT": {
-    "branch": "claude/flow-several-9445",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798546718,
-    "expires": 1798557518,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-files.js",
-      "flow/lazy/flow-button-picks.js",
-      "flow/lazy/flow-button-roles.js",
-      "flow/lazy/flow-button-setup-css.js",
-      "flow/lazy/flow-button-ticks.js",
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/lang/contesto/flow-roles.json",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/lang/en/flow-roles.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_roles.py",
-      "tests_e2e/lib_flow_reactions.py"
-    ],
-    "seen": 1798546718
-  },
   "FLOW-TP-STREAM": {
     "branch": "codex/flow-stages-9428",
     "checkout": "a80e5a7884f34ee8853f46943151c5da",
