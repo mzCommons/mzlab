@@ -57,49 +57,47 @@ pub fn initial_rate(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+#[test]
+fn prepared_concentration_sets_the_rate_even_for_a_delayed_first_sample() {
+    let t = [4., 2., 3., 5., 6., 7.];
+    let y = t.map(|x| 800.0 * libm::exp(-0.25 * x));
+    let fit = initial_rate(&t, &y, 12., 7).unwrap();
+    assert!((fit.rate - 3.).abs() < 1e-5);
+    let shifted = initial_rate(&t.map(|x| x + 10.), &y.map(|v| v * 4.), 12., 7).unwrap();
+    assert_eq!(shifted.rate, fit.rate);
+    assert_eq!(shifted.interval, fit.interval);
+}
 
-    #[test]
-    fn prepared_concentration_sets_the_rate_even_for_a_delayed_first_sample() {
-        let t = [4., 2., 3., 5., 6., 7.];
-        let y = t.map(|x| 800.0 * libm::exp(-0.25 * x));
-        let fit = initial_rate(&t, &y, 12., 7).unwrap();
-        assert!((fit.rate - 3.).abs() < 1e-5);
-        let shifted = initial_rate(&t.map(|x| x + 10.), &y.map(|v| v * 4.), 12., 7).unwrap();
-        assert_eq!(shifted.rate, fit.rate);
-        assert_eq!(shifted.interval, fit.interval);
-    }
+#[cfg(test)]
+#[test]
+fn both_uncertainty_bounds_follow_the_prepared_concentration() {
+    let t = [0., 1., 2., 3., 4., 5.];
+    let y = [100., 82., 68., 54., 46., 36.];
+    let a = initial_rate(&t, &y, 1., 12).unwrap();
+    let b = initial_rate(&t, &y, 2., 12).unwrap();
+    assert!(a.interval[0] < a.rate && a.rate < a.interval[1]);
+    assert_eq!(b.rate, 2. * a.rate);
+    assert_eq!(b.interval, a.interval.map(|x| 2. * x));
+}
 
-    #[test]
-    fn both_uncertainty_bounds_follow_the_prepared_concentration() {
-        let t = [0., 1., 2., 3., 4., 5.];
-        let y = [100., 82., 68., 54., 46., 36.];
-        let a = initial_rate(&t, &y, 1., 12).unwrap();
-        let b = initial_rate(&t, &y, 2., 12).unwrap();
-        assert!(a.interval[0] < a.rate && a.rate < a.interval[1]);
-        assert_eq!(b.rate, 2. * a.rate);
-        assert_eq!(b.interval, a.interval.map(|x| 2. * x));
+#[cfg(test)]
+#[test]
+fn missing_or_unresolved_decay_does_not_supply_a_rate() {
+    let t = [0., 1., 2., 3., 4.];
+    let y = [8., 5., 3., 2., 1.];
+    for bad in [0., -1., f64::NAN, f64::INFINITY] {
+        assert!(initial_rate(&t, &y, bad, 7).is_none());
     }
-
-    #[test]
-    fn missing_or_unresolved_decay_does_not_supply_a_rate() {
-        let t = [0., 1., 2., 3., 4.];
-        let y = [8., 5., 3., 2., 1.];
-        for bad in [0., -1., f64::NAN, f64::INFINITY] {
-            assert!(initial_rate(&t, &y, bad, 7).is_none());
-        }
-        for bad in [
-            [1.; 5],
-            [0.; 5],
-            [1., 2., 3., 4., 5.],
-            [1., 0., 0., 0., 0.],
-            [8., 5., f64::NAN, 2., 1.],
-            [8., 5., 3., 2., -1.],
-        ] {
-            assert!(initial_rate(&t, &bad, 1., 7).is_none(), "{bad:?}");
-        }
-        assert!(initial_rate(&t[..4], &y, 1., 7).is_none());
-        assert!(initial_rate(&[0., 0., 1., 1., 1.], &y, 1., 7).is_none());
+    for bad in [
+        [1.; 5],
+        [0.; 5],
+        [1., 2., 3., 4., 5.],
+        [1., 0., 0., 0., 0.],
+        [8., 5., f64::NAN, 2., 1.],
+        [8., 5., 3., 2., -1.],
+    ] {
+        assert!(initial_rate(&t, &bad, 1., 7).is_none(), "{bad:?}");
     }
+    assert!(initial_rate(&t[..4], &y, 1., 7).is_none());
+    assert!(initial_rate(&[0., 0., 1., 1., 1.], &y, 1., 7).is_none());
 }
