@@ -1,4 +1,16 @@
 {
+  "AG-DAMAGED-MZML": {
+    "branch": "ag/damaged-mzml",
+    "created": 1798550965,
+    "expires": 1798565365,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/mzml/peaks.rs",
+      "crates/mzlab-core/src/mzml/tests_damaged.rs"
+    ],
+    "seen": 1798550965
+  },
   "CONT-PLASTIC-ADDITIVES": {
     "branch": "claude/project-thread-difivp",
     "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
