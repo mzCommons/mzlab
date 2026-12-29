@@ -7,6 +7,37 @@
   const { node, button } = U;
   /** @type {Record<string, string>} */
   const STATES = { waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
+  /** A bounded, read-only sample outside the result model. A slower read cannot
+   * replace a newer stage or restore a cancelled preview. @param {any} F */
+  function preview(F) {
+    const host = node("div");
+    let version = 0;
+    function clear() { version++; host.replaceChildren(); host.hidden = true; }
+    clear();
+    /** @param {any} item */
+    async function stage(item) {
+      clear();
+      const ticket = version;
+      try {
+        const bytes = await item.read();
+        if (!bytes || ticket !== version) return;
+        const data = /** @type {any} */ (window).PIPEV.readFeat(bytes);
+        const table = node("table"), head = node("tr"), shown = Math.min(10, data.rows);
+        const step = item.stage === "products" ? "tp.link" : "features.gapfill";
+        const label = [F.nameOf(step)[0], I18N.t(STATES.running), I18N.t("flow.dig.rows", { shown, total: data.rows })];
+        head.append(node("th", "#"), node("th", "m/z"), node("th", I18N.t("flow.one.rt")));
+        table.append(node("caption", label.join(" · ")), head);
+        for (let i = 0; i < shown; i++) {
+          const row = node("tr");
+          row.append(node("th", String(i + 1)), node("td", data.mz[i].toFixed(5)), node("td", data.rt[i].toFixed(2)));
+          table.append(row);
+        }
+        host.replaceChildren(table);
+        host.hidden = false;
+      } catch { /* A missing preview must never interrupt a run. */ }
+    }
+    return { host, stage, clear };
+  }
   const ENDED = /^(done|reused|skipped|error|refused|cancelled)$/;
   /** How long each step takes against the others, from runs of DDA files in the app and in the browser (docs/agenti/flow-wait-drawing.md). The first match counts.
    * @type {[RegExp, number][]} */
@@ -124,6 +155,7 @@
   function show(guide, F, choice, cancel) {
     const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
     box.className = "flow-wait";
+    const sample = preview(F);
     box.append(cards.list, ...(drawing ? [drawing.box] : []));
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
@@ -137,8 +169,10 @@
     stamp.className = "flow-clock";
     words.append(live, part, stamp, why);
     const clock = activity(bar, stamp, run);
+    box.append(sample.host);
     const stop = button(I18N.t("flow.start.cancel"), () => {
       stop.disabled = true;
+      sample.clear();
       clock.end();
       box.classList.add("flow-stopped");
       say(I18N.t("flow.start.stopping.flow"));
@@ -175,6 +209,8 @@
     if (guide.visible()) stop.focus();
     let closed = false;
     return {
+      /** @param {any} item */
+      stage(item) { if (!closed && !stop.disabled) void sample.stage(item); },
       /** @param {any} ev */
       event(ev) { if (!closed && !stop.disabled) { run.event(ev); clock.report(); draw(); drawing?.event(ev); } },
       /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
@@ -182,6 +218,7 @@
       end(title, text) {
         document.removeEventListener("tpview", place);
         closed = true;
+        sample.clear();
         clock.end();
         drawing?.end();
         box.remove();
@@ -199,5 +236,5 @@
       },
     };
   }
-  U.wait = { show, track };
+  U.wait = { show, track, preview };
 })();

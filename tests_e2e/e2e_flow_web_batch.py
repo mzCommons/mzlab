@@ -171,15 +171,25 @@ try:
               return null; }""", HR)
             assert formula, "a row of the table that a formula fits"
             r = q.evaluate("""async ([names, query]) => {
+              await TPLAZY.load("flow-button.js", "flow-button-wait.js");
+              const sample = QTOOLS.guided.wait.preview(FLOW), rendered = [];
               const stages = [], reads = [];
               const onStage = s => {
                 stages.push(s);
-                reads.push(s.read());
+                const bytes = s.read();
+                reads.push(bytes);
+                rendered.push(sample.stage({ ...s, read: () => bytes }).then(() => sample.host.querySelectorAll("td").length));
               };
               const r = await FLOW.batch.start({ ...await FLOW.batch.fromData(names), tp: { query, candidates: [] } }, { onStage });
               const path = 'mzlab/flow/batch/' + r.doc.groups[0].run + '/tpl.mzfeat', p = await FLOW.runners.web.kit.getPool();
               const table = await p.fs.exists(path) ? await p.fs.read(path) : null;
               const previews = await Promise.all(reads);
+              const cells = await Promise.all(rendered);
+              const late = sample.stage({ ...stages[0], read: async () => previews[0] });
+              sample.clear();
+              await late;
+              if (!sample.host.hidden || sample.host.childElementCount || cells.some(n => !n || n > 20))
+                throw Error("Invalid transient preview " + cells);
               return { json: r.json, doc: r.doc, table: table && Array.from(table),
                 stages: stages.map(s => [s.group, s.stage]),
                 expired: (await Promise.all(stages.map(s => s.read()))).every(v => v === null),
