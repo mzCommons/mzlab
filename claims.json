@@ -96,6 +96,18 @@
     ],
     "seen": 1798553141
   },
+  "FLOW-WAIT-MAP": {
+    "branch": "claude/project-thread-c9v3td",
+    "created": 1798553915,
+    "expires": 1798568315,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-batch-desktop.js",
+      "flow/lazy/flow-web-batch.js"
+    ],
+    "seen": 1798553915
+  },
   "FORMULA-MS2-SCAN-PRECURSOR": {
     "branch": "claude/formula-ms2-precursor",
     "checkout": "424f1fc7406649e0b4cc34a7dd271a52",
