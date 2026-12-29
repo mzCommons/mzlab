@@ -1,6 +1,7 @@
 {
   "FLOW-POOL-SHARED": {
     "branch": "claude/tp-link-speed",
+    "checkout": "8ae411928f374bd6b3cac79ce91988fc",
     "created": 1798505780,
     "expires": 1798527380,
     "lease": 21600,
