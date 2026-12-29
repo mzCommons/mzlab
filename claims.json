@@ -26,35 +26,6 @@
     ],
     "seen": 1798552162
   },
-  "CONT-PLASTIC-ADDITIVES": {
-    "branch": "claude/project-thread-difivp",
-    "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
-    "created": 1798550376,
-    "expires": 1798571976,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/flow_background.rs",
-      "crates/mzlab-feat-wasm/src/run_stat.rs",
-      "crates/mzlab-feat/src/background/fragments.rs",
-      "crates/mzlab-feat/src/background/mod.rs",
-      "crates/mzlab-feat/src/background/text.rs",
-      "crates/mzlab-feat/src/steps/background.rs",
-      "crates/mzlab-feat/tests/background.rs",
-      "docs/agenti/background-ions.md",
-      "docs/manual/tools/contaminants.md",
-      "docs/schemi/background-1.json",
-      "flow/lazy/flow-web-stat.js",
-      "mzlab/chem/contaminants.py",
-      "mzlab/chem/contaminants_more.json",
-      "mzlab/web/contaminanti.json",
-      "tests/test_background_wasm.py",
-      "tests/test_contaminanti.py"
-    ],
-    "seen": 1798550376
-  },
   "FLOW-BLANK": {
     "branch": "claude/project-thread-bwv1a7",
     "checkout": "793df216ee4c480ab710bbc14758ca50",
