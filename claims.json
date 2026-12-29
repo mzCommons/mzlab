@@ -50,27 +50,6 @@
     ],
     "seen": 1798575487
   },
-  "ION-SIMULATE-9420": {
-    "branch": "codex/ion-simulate-9420",
-    "checkout": "9e5f3338b20c4b608b182aaa150a2791",
-    "created": 1798575583,
-    "expires": 1798589983,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/ion.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/ion_pattern_cmd.rs",
-      "crates/mzlab-cli/src/ion_simulate_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-ion.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/isotope-simulation-1.json"
-    ],
-    "seen": 1798575583
-  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
