@@ -48,6 +48,7 @@ impl Group {
             .map(|p| (p.mz.to64(), p.it.to64(), p.pos))
     }
 
+    #[allow(clippy::cast_possible_truncation)] // the cast is the question: does the value survive it
     fn see_width(&mut self, sp: &Spectrum) {
         // the bits, so that a value that only compares equal (-0.0, a NaN) keeps its 64 bits
         let fits = |x: f64| f64::from(x as f32).to_bits() == x.to_bits();
