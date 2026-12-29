@@ -72,6 +72,24 @@
     ],
     "seen": 1798586898
   },
+  "FLOW-COPY-WASM": {
+    "branch": "claude/project-thread-sbf0ia",
+    "created": 1798587083,
+    "expires": 1798601483,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/auto_roles.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-core/src/samples/letter_times.rs",
+      "crates/mzlab-core/src/samples/letter_times_tests.rs",
+      "crates/mzlab-core/src/samples/names.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/flowplan.toml",
+      "tools/moduli/table.toml"
+    ],
+    "seen": 1798587083
+  },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
     "checkout": "6cb247620bf1443daccec50d4cdd27e4",
