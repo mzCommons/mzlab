@@ -14,6 +14,7 @@
   },
   "CONT-PLASTIC-ADDITIVES": {
     "branch": "claude/project-thread-difivp",
+    "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
     "created": 1798550376,
     "expires": 1798571976,
     "lease": 21600,
