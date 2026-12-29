@@ -303,7 +303,7 @@ try:
         step("settings: no internet gives a clear message, not an error", upd_offline)
         def upd_newapp():
             upd_set({"status": "newapp", "min": "9.9.9", "url": "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml"})
-            gear_check()
+            pg.evaluate("window.__SELF = { status: 'error' }"); gear_check(); pg.evaluate("delete window.__SELF")      # a program check that failed does not hide it
             assert "9.9.9" in pg.inner_text("#updbox") and pg.locator("#updbox a").count() == 0      # the notice of the new version installs it
         step("settings: a web part that needs a newer app says so, with no page to visit", upd_newapp)
         def upd_silent():
@@ -311,9 +311,9 @@ try:
             upd_set({"status": "uptodate", "version": "b"})
             pg.evaluate("DESKUPD.check(true)"); pg.wait_for_function("window.__UPD.calls.length === 1")
             assert pg.evaluate("document.querySelector('#updbox')") is None
-            upd_set({"status": "available", "version": "c", "files": 1, "bytes": 1000})
-            pg.evaluate("DESKUPD.check(true)"); pg.wait_for_selector("#updbox")
-            assert t("update.notice") in pg.inner_text("#updbox")
+            upd_set({"status": "available", "version": "c", "files": 1, "bytes": 1000, "stages": True})
+            pg.evaluate("DESKUPD.check(true)"); pg.wait_for_function("window.__UPD.calls.includes('update_apply')"); pg.wait_for_timeout(200)
+            assert pg.evaluate("document.querySelector('#updbox')") is None
         def upd_click_during_silent():          # the manual click while the silent check is in flight is not lost: it shows the same answer as a dialog
             pg.evaluate("document.querySelector('#updbox') && document.querySelector('#updbox').remove()")
             upd_set({"status": "available", "version": "d", "files": 2, "bytes": 2000000})
@@ -323,7 +323,7 @@ try:
             assert pg.evaluate("window.__UPD.calls") == ["update_check", "update_apply"], pg.evaluate("window.__UPD.calls")    # one check: the click takes it over and downloads what it found
             pg.evaluate("window.__UPD.delay = 0")
         step("settings: a click during the silent check takes it over", upd_click_during_silent)
-        step("silent check: nothing when up to date, a small notice when an update exists", upd_silent)
+        step("silent check: no box, the new pages download for the next start", upd_silent)
         # ---- the native folder of the libraries (crates/mzlab-desktop/src/libraries.rs behind lib/*, read by libreria-worker.js with the same code as the browsers)
         def rec(name, prec): return f"Name: {name}\nPrecursorMZ: {prec}\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 4\n60.5\t100\n100.1\t400\n150.2\t900\n200.3\t300\n"
         Q = [[60.5, 100], [100.1, 400], [150.2, 900], [200.3, 300]]
