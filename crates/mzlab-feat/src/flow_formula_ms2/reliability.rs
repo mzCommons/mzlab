@@ -6,9 +6,11 @@ const W: [f64; 4] = [5.239, 0.927, 0.969, 0.591];
 
 /// The probability, in tenths and between 0.1 and 0.9: the fit has no data to say more.
 pub(super) fn first_right(share: f64, margin: f64, score: f64) -> f64 {
-    let z =
-        W[0] + W[1] * (share + 0.001).ln() + W[2] * (margin.max(0.0) + 0.01).ln() + W[3] * score;
-    let p = 1.0 / (1.0 + (-z).exp());
+    let z = W[0]
+        + W[1] * libm::log(share + 0.001)
+        + W[2] * libm::log(margin.max(0.0) + 0.01)
+        + W[3] * score;
+    let p = 1.0 / (1.0 + libm::exp(-z));
     (p * 10.0).round().clamp(1.0, 9.0) / 10.0
 }
 
