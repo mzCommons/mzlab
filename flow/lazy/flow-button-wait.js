@@ -98,7 +98,6 @@
     for (const id of Object.keys(names)) {
       const card = node("li"), strip = node("i");
       strip.append(node("b"));
-      strip.hidden = true;
       card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip, node("em", I18N.t("flow.setup." + id)));
       cards.set(id, card);
       list.append(card);
@@ -118,9 +117,9 @@
         card.dataset.state = c.state;
         value.textContent = c.state !== "waiting" && found(id) || I18N.t(STATES[c.state] || run.none(id));
         note.textContent = busy && c.now !== run.now() ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
-        strip.hidden = c.state !== "running";
-        strip.classList.toggle("uncounted", !c.counted);
-        strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
+        strip.hidden = c.state === "none";
+        strip.classList.toggle("uncounted", c.state === "running" && !c.counted);
+        strip.firstElementChild.style.transform = c.state === "running" ? c.counted ? `scaleX(${c.share})` : "" : `scaleX(${c.state === "done" ? 1 : 0})`;
       }
     };
     return { host, draw };

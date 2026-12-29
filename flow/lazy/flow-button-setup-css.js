@@ -128,6 +128,7 @@
 #flow-page .flow-wait .flow-steps>*{min-height:7rem;padding-bottom:.9rem}
 #flow-page .flow-wait .flow-steps strong{color:var(--accent);font-variant-numeric:tabular-nums}
 #flow-page .flow-wait .flow-steps [data-state=waiting] strong{color:var(--muted);font-weight:400}
-#flow-page .flow-wait .flow-steps small:empty{display:none}`;
+#flow-page .flow-wait .flow-steps small:empty{display:none}
+#flow-page .flow-wait .flow-steps i{background:var(--line)}`;
   document.head.append(s);
 })();
