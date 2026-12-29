@@ -64,6 +64,7 @@
   },
   "MANUAL-START-9410": {
     "branch": "codex/manual-start-9410",
+    "checkout": "8028e9525f95476ab27d7a77f60e2d9b",
     "created": 1798537487,
     "expires": 1798551887,
     "lease": 14400,
