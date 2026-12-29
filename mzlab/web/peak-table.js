@@ -83,7 +83,12 @@ function filterActions(p, pop) {
   reset.type = "button"; reset.className = "bt"; reset.textContent = T("tabp.reset");
   reset.onclick = () => COMMANDS.run("spec.filters", p, () => setFilters(p, null));
   group.append(reset);
-  pop.querySelector(".tp-ctl")?.after(group);
+  const controls = pop.querySelector(".tp-ctl");
+  if (!controls) return;
+  const settings = document.createElement("div");
+  settings.className = "tp-settings";
+  controls.before(settings);
+  settings.append(controls, group);
   const peers = tabPanels(p.tab).filter((/** @type {any} */ q) => q !== p && q._spectrumList && !q.uv && q._a?.data?.length === 1 && !q._a.data[0].d.diff);
   if (!peers.length) return;
   const target = document.createElement("select"), apply = document.createElement("button");

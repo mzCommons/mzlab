@@ -30,7 +30,9 @@
 .sl-list footer > .sl-commands {grid-column:2;grid-row:1;justify-content:center}
 .sl-list footer > [role=status]:first-child {grid-column:3;grid-row:1;justify-self:end;white-space:nowrap}
 .sl-options label {min-height:30px}
-.tp-pop:has(.tp-scope) {overflow:auto}
+/* Keep the footer and table reachable when filter controls wrap in a short panel. */
+.tp-pop > .tp-settings {display:flex;flex-direction:column;gap:6px;flex:0 0.25 auto;overflow:auto}
+.tp-settings > * {flex:none}
 .tp-scope select {min-width:0;max-width:16em;flex:1}
 .tp-scope :is(button,select) {min-height:32px}
 @media (pointer:coarse) {.tp-scope :is(button,select) {min-height:44px}}
