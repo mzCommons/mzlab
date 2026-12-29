@@ -43,6 +43,12 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - Measure on development pairs, thresholds written first and results kept in the private repo (`validazione/tp/attribuzione/`, Aggiunte 8 and 9). The first place of the order beat chance on both sets; second and third place barely do, since lists have 2-3 zones. Not checked: data never seen by the program.
 - The TP table and the compound page read this key (Codex); the table shows the best zone and the tier from it.
 
+## Ions of the parent in the product (`"ion_evidence"`, #8987)
+- `"ion_evidence": true`, or `{"parent": SCAN, "product": SCAN}` with `method`, `instrument`, `energy`, `energy_unit` (`ev` or `nce`), `purity`, `mz_low`, `mz_high`, `min_rel`, `scan`, adds `ion_evidence`. It changes no probability and no structure; without the key the output is the same bytes.
+- Code: `chem/tp_ion_evidence.rs` calls `compare_pair` of `comparability.rs` (#8985, now compiled with `record` too). The 30 strongest parent peaks (2% of the base peak or more) are each `retained`, `shifted` by the change of neutral mass (charge one) or `unobserved` with a `cause`.
+- `status` is `comparable`, `incomparable` or `unassessable`, with `reasons`. The Flow page sends no acquisition data (the row has none), so it always says unassessable and names what is missing: a missing ion then proves nothing. `no_parent_ms2`, `no_product_ms2` and `unit_resolution` say there is nothing to compare.
+- The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. Functional groups of the loss report (#8986) are not shown here: they need ion formulas solved on their own, which a pooled product spectrum cannot give. They stay in the MSn graph.
+
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.
 - One change at a time, [M+H]+ or [M-H]- only, parents up to 128 heavy atoms, no stereochemistry.

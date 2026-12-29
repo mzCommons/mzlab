@@ -47,6 +47,7 @@ fn spectrum(text: &str, charge: i32) -> Spectrum {
             .map(|i| 100.0 + (i * 37 % 50) as f64)
             .collect(),
         mz: found.iter().map(|f| f.mz).collect(),
+        electrons: false,
     }
 }
 
@@ -414,6 +415,7 @@ fn spectra_that_hold_nothing() {
         charge: Some(2),
         mz,
         intensity,
+        electrons: false,
     };
     let bad = [
         Spectrum::default(),

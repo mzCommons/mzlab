@@ -16,7 +16,7 @@
   function field(F, known, sets, changed) {
     const box = node("div"), line = node("div"), label = node("label", I18N.t("flow.tolerance")), input = document.createElement("input"), unit = node("span"), byId = new Map(known.map(s => [s.id, s]));
     /** the names of the lines this field writes, the one of the detection first */ let keys = /** @type {string[]} */ ([]);
-    box.className = "flow-rows";
+    box.className = "flow-rows flow-one-row";
     box.hidden = true;      // until there is a plan whose steps can take the value
     input.type = "number"; input.step = "any"; input.id = "flow-tolerance";
     label.htmlFor = input.id;

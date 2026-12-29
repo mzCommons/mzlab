@@ -9,10 +9,11 @@ use mzlab_core::json::{round, Out, Value};
 /// The most rivals written for a row.
 const MAX: usize = 3;
 
-/// A rival: its hit, and the source gates it fails (empty: it passes them and only scores lower than the best hit).
+/// A rival: its hit, ties before display rounding, and failed source gates.
 pub struct Rival {
     pub cand: Cand,
     pub failed: Vec<String>,
+    pub tied: bool,
 }
 
 /// The rivals of `e` in `profile_name`: the best hit of each other compound by score, best first, at most `MAX`.
@@ -52,6 +53,7 @@ pub fn rivals_of(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Resu
             .collect();
         out.push(Rival {
             cand: (*c).clone(),
+            tied: at(c) == at(best),
             failed,
         });
         if out.len() == MAX {
@@ -61,7 +63,7 @@ pub fn rivals_of(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Resu
     Ok(out)
 }
 
-/// `,"rivals":[{name, entry, score, failed, why}]`, nothing when the row has no rival. `why` is `gates` (a source gate fails) or `lower_score`.
+/// `,"rivals":[{name, entry, score, failed, why}]`, nothing when the row has no rival. `why` is `gates` (a source gate fails) `tie`, or `lower_score`.
 pub fn write(out: &mut Out, rivals: &[Rival]) {
     if rivals.is_empty() {
         return;
@@ -80,10 +82,12 @@ pub fn write(out: &mut Out, rivals: &[Rival]) {
             out.raw(if k > 0 { "," } else { "" }).str(id);
         }
         out.raw("],\"why\":")
-            .str(if r.failed.is_empty() {
-                "lower_score"
-            } else {
+            .str(if !r.failed.is_empty() {
                 "gates"
+            } else if r.tied {
+                "tie"
+            } else {
+                "lower_score"
             })
             .raw("}");
     }

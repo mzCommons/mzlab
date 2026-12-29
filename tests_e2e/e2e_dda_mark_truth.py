@@ -1,6 +1,6 @@
 """MS2-MARK-TRUTH: what the MS2 marks of a Full Scan say is what a click opens.
-An MS2 whose «selected ion» lies outside its isolation window is named by the isolated peak and the instrument ion is said beside it; a ▽ opens the scan closest in time;
-the MS2 opened from another scan keeps a boxed ▽ on the Full Scan."""
+An MS2 whose «selected ion» lies outside its isolation window is named by the isolated peak and the instrument ion is said beside it; a ○ opens the scan closest in time;
+the MS2 opened from another scan keeps a ringed ○ on the Full Scan."""
 # covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, crates/mzlab-core/src/isolated_ion.rs
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -43,12 +43,12 @@ try:
             wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s2.sid===" + repr(found["sid"]) + "})()", 10000); ready(pg)
         step("a click on the ▽ opens the closest scan", opens)
         def marked():
-            res = pg.evaluate("""(async()=>{const t=%s,D=DDA.ready(t.s1.k);t.s1.mk=0;const P=CanvasRenderingContext2D.prototype,o=P.strokeRect,c=t.s1.cv.getContext('2d');let n=0;
-              P.strokeRect=function(x,y,w,h){ if(this===c&&w===16&&h===13)n++; return o.apply(this,arguments) };
-              draw(t.s1);await new Promise(q=>setTimeout(q,300));P.strokeRect=o;const here=D.idx.get(t.s2.sid);
-              return {boxes:n,drawn:t.s1._a.nearN,listed:t.s1._a.lbls.some(b=>b.nb&&b.nb.includes(here))}})()""" % TRIO)
-            assert res["listed"] and res["drawn"] >= 1 and res["boxes"] == 1, res
-        step("the MS2 shown from another scan keeps its ▽, boxed, with the markers off", marked)
+            res = pg.evaluate("""(async()=>{const t=%s,D=DDA.ready(t.s1.k);t.s1.mk=0;const P=CanvasRenderingContext2D.prototype,o=P.arc,c=t.s1.cv.getContext('2d');let n=0;
+              P.arc=function(x,y,r){ if(this===c&&r===6.5)n++; return o.apply(this,arguments) };
+              draw(t.s1);await new Promise(q=>setTimeout(q,300));P.arc=o;const here=D.idx.get(t.s2.sid);
+              return {rings:n,drawn:t.s1._a.nearN,listed:t.s1._a.lbls.some(b=>b.nb&&b.nb.includes(here))}})()""" % TRIO)
+            assert res["listed"] and res["drawn"] >= 1 and res["rings"] == 1, res
+        step("the MS2 shown from another scan keeps its ○, ringed, with the markers off", marked)
 finally:
     r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -- " + s))

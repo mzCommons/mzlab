@@ -270,6 +270,10 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   /** the handlers of the table just drawn @param {HTMLElement} el */
   function wire(el) {
     document.getElementById("colsbtn")?.addEventListener("click", open);
+    document.getElementById("sample-phases")?.addEventListener("click", async () => {
+      await loadScript("m:samples-phase.js");
+      /** @type {any} */ (window).reviewSamplePhases();
+    });
     document.getElementById("colsplus")?.addEventListener("click", open);
     // the × of a column header takes the column out of the view only: its definition and every value stay, «+» (the Columns dialog) shows it again
     el.querySelectorAll("[data-colhide]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => {
@@ -318,7 +322,9 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     });
   }
   /** the button over the table @returns {string} */
-  const button = () => `<button type="button" class="sec sm" id="colsbtn" aria-haspopup="dialog">${EH(t("load.cols.btn"))}</button>`;
+  const button = () => `<button type="button" class="sec sm" id="colsbtn" aria-haspopup="dialog">${EH(t("load.cols.btn"))}</button>` +
+    (window.SAMPLES?.files().some((/** @type {any} */ f) => f.cx?.phaseInfo) ?
+      ` <button type="button" class="sec sm" id="sample-phases" aria-haspopup="dialog">${EH(t("load.phases.review"))}</button>` : "");
 
   /** the TSV of the sample table with the columns at the end (the first column is the file name) @param {string} text */
   function tsv(text) {
