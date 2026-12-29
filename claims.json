@@ -40,6 +40,7 @@
   },
   "OPEN-WITH-ONE-CLICK": {
     "branch": "claude/project-thread-hdsca7",
+    "checkout": "0729afdb020d45428dd550becceaff10",
     "created": 1798503189,
     "expires": 1798531989,
     "lease": 28800,
