@@ -53,12 +53,13 @@ def named_tests(files: set[str]) -> tuple[set[str], list[str]]:
 
 
 def changed_tests(files: set[str] | None = None) -> tuple[set[str] | None, str]:
-    """E2E to run for the files changed against origin/main (committed or not): (names, explanation); None = all; {"-"} = none."""
+    """E2E to run for the files changed against origin/main (committed or not; a release/* branch: the files of the push): (names, explanation); None = all; {"-"} = none."""
+    import agent_checkpoint  # lazy: only this function needs tools/ on the path
     def git(*a):
         p = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
         return p.stdout.split("\n") if p.returncode == 0 else []
     if files is None:
-        files = {f for f in git("diff", "--name-only", "origin/main...HEAD") + [l[3:] for l in git("status", "--porcelain")] if f.strip()}
+        files = {f for f in git("diff", "--name-only", agent_checkpoint.base_ref(ROOT) + "...HEAD") + [l[3:] for l in git("status", "--porcelain")] if f.strip()}
     if not files:
         return {"-"}, "no file changed against origin/main: no e2e"
     tests, core = named_tests(files)

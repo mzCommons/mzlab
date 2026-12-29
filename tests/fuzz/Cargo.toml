@@ -14,11 +14,11 @@ ignored = ["mzlab-core", "mzlab-lib", "mzlab-lettori", "mzlab-feat", "mzlab-mol"
 
 [dependencies]
 libfuzzer-sys = "0.4"
-mzlab-core = { path = "../crates/mzlab-core" }
-mzlab-lib = { path = "../crates/mzlab-lib" }
-mzlab-lettori = { path = "../crates/mzlab-lettori", features = ["tutte"] }
-mzlab-feat = { path = "../crates/mzlab-feat", features = ["check"] }
-mzlab-mol = { path = "../crates/mzlab-mol" }
+mzlab-core = { path = "../../crates/mzlab-core" }
+mzlab-lib = { path = "../../crates/mzlab-lib" }
+mzlab-lettori = { path = "../../crates/mzlab-lettori", features = ["tutte"] }
+mzlab-feat = { path = "../../crates/mzlab-feat", features = ["check"] }
+mzlab-mol = { path = "../../crates/mzlab-mol" }
 
 [workspace]
 

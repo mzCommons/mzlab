@@ -32,7 +32,7 @@ mod common_uimf;
 mod common_waters;
 mod common_xms;
 mod common_yep;
-#[path = "../../../fuzz/ingressi_lettori.rs"]
+#[path = "../../../tests/fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
 mod ingressi_lettori;
 #[path = "../src/qmp/fixture.rs"]
