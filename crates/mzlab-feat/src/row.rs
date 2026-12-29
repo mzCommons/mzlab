@@ -19,6 +19,8 @@ pub use crate::rowlook::{look, Look};
 use crate::samples::Sample;
 use crate::table::RowQ;
 
+#[cfg(all(feature = "record", feature = "interp"))]
+pub mod hypotheses;
 #[path = "row/ms2.rs"]
 mod ms2;
 
