@@ -106,18 +106,6 @@
     ],
     "seen": 1798538527
   },
-  "LIB-SOURCES": {
-    "branch": "codex/library-sources-9421",
-    "checkout": "e1c464eead5245fea7440de5d74eac68",
-    "created": 1798538669,
-    "expires": 1798553069,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/lib_default_cmd.rs"
-    ],
-    "seen": 1798538669
-  },
   "QUIT-STALE-JOBS": {
     "branch": "claude/stop-removed-jobs",
     "checkout": "209f899eb9074d6aa6addcb2a865595a",
