@@ -23,8 +23,8 @@ if not (DIST / "index.html").exists():
     print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-PORT = 8865
-page = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", "[]")
 HC = "document.documentElement.hasAttribute('data-a11y-bg')"
