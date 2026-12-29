@@ -24,6 +24,10 @@ pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
     "err.pepsearch.fasta",
+    "err.proteins.design",
+    "err.proteins.designFile",
+    "err.proteins.designRun",
+    "err.proteins.impurities",
     "err.iso.fit.input",
     "err.deconv.input",
     "err.cli.input.missing",
@@ -162,6 +166,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
 ];
 const DATA_KEYS: &[&str] = &[
     "err.pepsearch.noMs2",
+    "err.proteins.reporters",
     "err.pepsearch.empty",
     "error.tpNoBlock",
     "err.tree.noPath",

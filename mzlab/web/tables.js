@@ -170,7 +170,7 @@
     if (which === "pep") await loadScript("peptide.js");
     if (which === "ppan") await loadScript("peptide-panel.js");
     if (which === "psea" || which === "prot") await loadScript("peptide-search.js");
-    if (which === "prot") await loadScript("protein-quant.js");
+    if (which === "prot") { await loadScript("protein-label.js"); await loadScript("protein-quant.js"); }
     if (which === "lists") listsOpt = opt;
     const d = Qs("#refdlg"), body = Qs("#refbody");
     if (which === "ls" && opt.q != null) NL.q = String(opt.q);

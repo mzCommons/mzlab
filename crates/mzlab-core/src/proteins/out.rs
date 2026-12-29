@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use super::design::Role;
 use super::lfq::Profile;
 use super::study::{IonRow, Run};
 use super::{Group, Results, MODEL};
@@ -44,6 +45,9 @@ const LOST: [(&str, &str, &[&str]); 2] = [
         &["factor", "left", "only", "shift_ppm", "sum", "whole"],
     ),
 ];
+
+/// A sample with less than this part of the usual signal of its mixture is probably an empty channel.
+const LOW: f64 = 0.1;
 
 impl Results {
     pub fn json(&self) -> String {
@@ -148,14 +152,22 @@ impl Results {
         o.raw(",\"bridged\":").raw(yes(self.bridged())).raw("}");
         let channels = label.channels();
         o.raw(",\"samples\":");
+        let signal = |k: usize| -> f64 { self.ions.iter().filter_map(|i| i.areas[k]).sum() };
+        let signals: Vec<f64> = (0..d.samples.len()).map(signal).collect();
         list(o, d.samples.iter().enumerate(), |o, (k, s)| {
-            let areas = || self.ions.iter().filter_map(|i| i.areas[k]);
+            let areas = self.ions.iter().filter(|i| i.areas[k].is_some()).count();
+            let beside = d.samples.iter().zip(&signals);
+            let beside = beside.filter(|(o, _)| o.plex == s.plex && o.role != Role::Blank);
+            let beside: Vec<f64> = beside.map(|(_, v)| *v).collect();
+            let usual = crate::signal::median_or(&beside, 0.0);
+            let low = s.role != Role::Blank && signals[k] < LOW * usual;
             o.raw("{\"name\":").str(&s.name);
             o.raw(",\"plex\":").str(&d.plexes[s.plex]);
             o.raw(",\"channel\":").str(channels[s.channel]);
             o.raw(",\"role\":").str(s.role.name());
-            o.raw(",\"areas\":").int(count(areas().count()));
-            amount(o.raw(",\"signal\":"), Some(areas().sum()));
+            o.raw(",\"areas\":").int(count(areas));
+            amount(o.raw(",\"signal\":"), Some(signals[k]));
+            o.raw(",\"low\":").raw(yes(low));
             o.raw(",\"factor\":")
                 .num(round(self.factors[k], 5))
                 .raw("}");

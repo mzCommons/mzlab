@@ -15,7 +15,7 @@ ROWS = "document.querySelectorAll('#prot-table tbody tr').length"
 IDLE = "document.querySelector('#prot-stop').hidden"
 def open_window(pg):
     pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in:focus"); pg.fill("#pal-in", "label-free")
-    pg.locator("#pal-l .pal-t").get_by_text("Proteins, label-free", exact=True).click(); wait_for_js(pg, "document.querySelector('#refdlg').open && document.querySelector('#prot-go')")
+    pg.locator("#pal-l .pal-t").get_by_text("Protein amounts", exact=True).click(); wait_for_js(pg, "document.querySelector('#refdlg').open && document.querySelector('#prot-go')")
 def study(pg):
     pg.click("#prot-go"); wait_for_js(pg, IDLE + f" && ({ROWS} > 0 || document.querySelector('#prot-msg').textContent)", 120000)
 def first_time(pg):

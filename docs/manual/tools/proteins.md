@@ -3,7 +3,7 @@
 This tool finds the proteins of several data-dependent runs and measures how much of each there is in every run, without labels.
 
 1. Open the runs. Any format that mzLab opens will do, if it has MS2 spectra. One run is one sample.
-2. Open "Proteins, label-free" from the search box (Ctrl/⌘+K). With a high-resolution file it is also in the "Formulas" menu.
+2. Open "Protein amounts" from the search box (Ctrl/⌘+K). With a high-resolution file it is also in the "Formulas" menu.
 3. Untick the runs you do not want, such as blanks.
 4. Choose the proteins, a `.fasta` or `.fasta.gz` file (UniProt gives both), then press "Find and measure".
 
