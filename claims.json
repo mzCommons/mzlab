@@ -1,6 +1,7 @@
 {
   "MANUAL-NAV-9410": {
     "branch": "codex/manual-navigation-9410",
+    "checkout": "d374bb247069494d89d3dc3705852d29",
     "created": 1798528047,
     "expires": 1798542447,
     "lease": 14400,
