@@ -1,25 +1,4 @@
 {
-  "FLOW-WAIT-MAP": {
-    "branch": "claude/project-thread-c9v3td",
-    "checkout": "426f2b41613041068870b479ee278eff",
-    "created": 1798554553,
-    "expires": 1798568953,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-wait-drawing.md",
-      "flow/lazy/flow-batch-desktop.js",
-      "flow/lazy/flow-button-map.js",
-      "flow/lazy/flow-button-signals.js",
-      "flow/lazy/flow-button-wait.js",
-      "flow/lazy/flow-web-batch.js",
-      "mzlab/web/lang/contesto/flow-map.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-map.js",
-      "mzlab/web/tpmine-loader.js"
-    ],
-    "seen": 1798554553
-  },
   "MS2-MARK-TRUTH": {
     "branch": "claude/project-thread-iqls5o",
     "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
