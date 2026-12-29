@@ -46,6 +46,13 @@ fn one(c: &Sample) -> String {
     let mut j = Out::default();
     j.raw("{\"acquired\":");
     opt_str(&mut j, c.acquired.as_deref());
+    super::phase_fields::write_clock(
+        &mut j,
+        "adsorption_time",
+        "adsorption_time_unit",
+        c.adsorption_time,
+        &c.adsorption_time_unit,
+    );
     j.raw(",\"batch\":").str(&c.batch);
     j.raw(",\"blank_kind\":");
     opt_str(&mut j, c.blank_kind.as_deref());
@@ -71,11 +78,23 @@ fn one(c: &Sample) -> String {
     j.raw(",\"group\":").str(&c.group);
     optional_id(&mut j, "injection_id", &c.injection_id);
     j.raw(",\"injection_order\":").int(c.order as i64);
+    super::phase_fields::write_clock(
+        &mut j,
+        "irradiation_time",
+        "irradiation_time_unit",
+        c.irradiation_time,
+        &c.irradiation_time_unit,
+    );
     j.raw(",\"istd\":")
         .raw(if c.istd { "true" } else { "false" });
     j.raw(",\"kind\":").str(&c.kind);
     j.raw(",\"matrix\":").str(&c.matrix);
     j.raw(",\"note\":").str(&c.note);
+    if !c.phase.is_empty() {
+        optional_id(&mut j, "phase", &c.phase);
+        j.raw(r#","phase_confirmed":"#)
+            .raw(if c.phase_confirmed { "true" } else { "false" });
+    }
     optional_id(&mut j, "phase_id", &c.phase_id);
     j.raw(",\"polarity\":").opt(c.polarity.map(f64::from));
     optional_id(&mut j, "reactor_id", &c.reactor_id);
@@ -173,6 +192,7 @@ pub(super) fn read_new(v: &Value, c: &mut Sample) -> Result<()> {
     c.injection_id = s("injection_id")?;
     c.phase_id = s("phase_id")?;
     c.reactor_id = s("reactor_id")?;
+    super::phase_fields::read(v, c)?;
     c.sub = s("sub_sample")?;
     c.reinjection = v.get("reinjection").and_then(|x| x.bool()).unwrap_or(false);
     c.sample_id = s("sample_id")?;
