@@ -81,9 +81,9 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
         rdb: c.r_db,
         bad: RULES
             .iter()
-            .zip(&c.failed)
-            .filter(|(_, f)| **f)
-            .map(|(r, _)| *r)
+            .enumerate()
+            .filter(|(i, _)| (c.failed & (1 << i)) != 0)
+            .map(|(_, r)| *r)
             .collect(),
         t1,
         t2,
