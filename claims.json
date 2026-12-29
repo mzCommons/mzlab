@@ -116,18 +116,5 @@
       "crates/mzlab-desktop/src/read_ahead.rs"
     ],
     "seen": 1798538571
-  },
-  "TP-COMPARABILITY-8985": {
-    "branch": "codex/fragment-review-8985",
-    "checkout": "83f51c1a6e2c4e92a9d0e6af11c68490",
-    "created": 1798544891,
-    "expires": 1798559291,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/interp/comparability.rs",
-      "crates/mzlab-feat/tests/interp_comparability.rs"
-    ],
-    "seen": 1798544891
   }
 }
