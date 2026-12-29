@@ -86,6 +86,7 @@ pub mod path_text;
 pub mod portable;
 pub mod protocol;
 mod ram;
+mod read_ahead;
 pub mod recent;
 #[cfg(test)]
 mod recent_tests;
