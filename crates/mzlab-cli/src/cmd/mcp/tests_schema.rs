@@ -93,6 +93,14 @@ fn a_tool_does_not_repeat_its_name_or_an_empty_list() {
         assert!(!of("description").contains(&words), "{words}");
         let schema = t.get("inputSchema").unwrap();
         assert!(schema.get("required").is_none_or(|r| !r.arr().is_empty()));
+        let flags = schema.get("properties").and_then(|p| p.get("flags"));
+        let Some(Value::Obj(flags)) = flags.and_then(|f| f.get("properties")) else {
+            continue;
+        };
+        for (name, f) in flags {
+            let note = f.get("description").and_then(Value::str);
+            assert_ne!(note, Some(name.as_str()), "{words}");
+        }
     }
     let text = |n: &str| {
         let t = list

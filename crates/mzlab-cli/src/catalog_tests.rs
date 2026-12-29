@@ -304,7 +304,7 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
             .any(|f| type_of(c, types, f) == "path" && f["name"] != "--out");
     let mut v = vec![0, 1, 2];
     if name.starts_with("flow ")
-        || crate::contract::VERDICT.contains(&name)
+        || (crate::contract::VERDICT.contains(&name) && !name.starts_with("raw "))
         || crate::partial_read::PARTIAL.contains(&name)
     {
         v.push(3);
