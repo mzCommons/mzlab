@@ -206,7 +206,7 @@
       if (mine !== turn) return;
       side.hidden = !(d?.rt.length > 1);
       if (side.hidden) return;
-      title.textContent = of.file;
+      title.textContent = of.file.replace(/\.[^.]+$/, "");
       title.title = I18N.t("flow.setup.bpc");
       box.replaceChildren(U.figures.fluid((/** @type {number} */ w) => U.figures.levels(w, 240, { name: of.file, colour: open.color, rt: d.rt, y: d.y }, heights)));
     }

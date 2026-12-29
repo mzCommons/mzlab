@@ -55,6 +55,7 @@ try:
         height = panel.get_by_label("Minimum height (counts)", exact=True)
         # the main settings in view, the rest under «More», the chromatogram of the time zero beside them
         more, chart = panel.locator("details[data-more]").first, panel.get_by_role("img", name=re.compile("^FullScan-0min.mzML, Base peak chromatogram"))
+        expect(panel.get_by_role("heading", name="FullScan-0min", exact=True)).to_be_visible()
         expect(panel.get_by_label("Algorithm", exact=True)).to_be_hidden()
         expect(chart).to_be_visible()
         expect(chart.locator(".level")).to_have_count(0)
