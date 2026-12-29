@@ -8,7 +8,12 @@ use crate::samples::propose;
 
 /// The last element of a path without the extension of a run.
 fn stem(p: &str) -> String {
-    let leaf = p.rsplit(['\\', '/']).next().unwrap_or(p).trim().to_lowercase();
+    let leaf = p
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(p)
+        .trim()
+        .to_lowercase();
     match leaf.rsplit_once('.') {
         Some((s, "raw" | "mzml" | "mzxml" | "wiff" | "meth")) => s.to_string(),
         _ => leaf,

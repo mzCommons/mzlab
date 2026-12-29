@@ -80,7 +80,8 @@ fn the_app_gives_the_run_order_of_file_method() {
     st.set_data_folder(dir.path().join("app"));
     let data =
         base64::engine::general_purpose::STANDARD.encode(std::fs::read(synthetic()).unwrap());
-    let p = json!({ "name": "synthetic-v66.sld", "data": data, "run": { "name": "sample_a.mzML" } });
+    let p =
+        json!({ "name": "synthetic-v66.sld", "data": data, "run": { "name": "sample_a.mzML" } });
     let Answer::Text(app) = st.rpc("sequence", &p, &[]).unwrap() else {
         panic!("bytes")
     };
