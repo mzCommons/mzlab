@@ -58,6 +58,10 @@ try:
             n0 = (npan("xic"), npan("spec")); x, y = at(.4, .5)
             rclick(x, y); pick("XIC", nxic(n0[0] + 1))
             assert (npan("xic"), npan("spec")) == (n0[0] + 1, n0[1]), (n0, npan("xic"), npan("spec"))
+            # the new panel moves the map, and a slow runner is still moving it: the old point can be on another panel. Click again only where the map has stopped
+            pg.evaluate(M + ".el.scrollIntoView({block:'center'}); window.__bs = null")
+            pg.wait_for_function(f"(() => {{ const c = {M}.cv.getBoundingClientRect(), k = [c.left, c.top, c.width, c.height].join(), w = window.__bs && window.__bs.k === k ? window.__bs : (window.__bs = {{k, n: 0}}); return ++w.n >= 20; }})()")
+            x, y = at(.4, .5)
             rclick(x, y); pick("Spectrum", f"E.panels.filter(q=>q.type==='spec').length === {n0[1] + 1}")
             assert (npan("xic"), npan("spec")) == (n0[0] + 1, n0[1] + 1)
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
