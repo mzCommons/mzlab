@@ -18,7 +18,8 @@ RUN, FASTA = DATA / "run.mzML", DATA / "proteins.fasta"
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("pepsearch")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-pepsearch-wasm")))
-    cli("file", "index", str(RUN), "--out", str(d / "run.mzidx"))
+    key = json.loads(cli("file", "index", "--cache", str(d / "cache"), str(RUN)))["files"][0]["key"]
+    (d / "cache" / key).rename(d / "run.mzidx")
     return d
 
 
