@@ -1,1 +1,14 @@
-{}
+{
+  "AG-MZML-WRITE-SPEED": {
+    "branch": "ag/mzml-write-speed",
+    "created": 1798574093,
+    "expires": 1798588493,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite/cvparam.rs",
+      "crates/mzlab-core/src/mzmlwrite/pool.rs"
+    ],
+    "seen": 1798574093
+  }
+}
