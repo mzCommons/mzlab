@@ -215,3 +215,31 @@ fn fragment_scans_without_a_precursor_decide_too() {
     assert_eq!(v.get("reason").unwrap().str(), Some("negative_only"));
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn offline_sources_match_every_menu_entry_and_accept_no_paths() {
+    let out = run(&["lib", "sources"]);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    let actual: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let page: serde_json::Value =
+        serde_json::from_str(include_str!("../../../mzlab/web/librerie-pubbliche.json")).unwrap();
+    assert_eq!(actual["schema"], "lib-sources/1");
+    assert_eq!(actual["sources"], page["librerie"]);
+    let entries = actual["sources"].as_array().unwrap();
+    assert!(!entries.is_empty());
+    for entry in entries {
+        for field in ["nome", "formato", "licenza", "sito", "url"] {
+            assert!(
+                entry[field].as_str().is_some_and(|s| !s.is_empty()),
+                "{field}"
+            );
+        }
+    }
+    for args in [
+        &["lib", "sources", "synthetic.msp"][..],
+        &["lib", "sources", "--catalog", "https://example.invalid/"],
+        &["lib", "sources", "--out", "synthetic.json"],
+    ] {
+        assert_eq!(run(args).code, 2);
+    }
+}
