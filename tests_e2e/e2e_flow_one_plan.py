@@ -104,6 +104,19 @@ try:
             q.close()
         step("the plan of the page comes late: an opened plan is not lost with its files, an edited canvas stays, and Advanced has the sample list", late)
 
+        def names():
+            """The page, the cards and the panel hold the form of the same step together: no id repeats, and a label of the panel names and focuses the field beside it."""
+            advanced(); pg.evaluate("FLOW.current.reveal('det', 'min_height')"); panel = pg.locator(".flx-insp .fl-form"); expect(panel.locator("[data-fk=fl-alg-det]")).to_be_visible()
+            assert pg.locator("[data-fk=fl-alg-det]").count() == 3, "the three places"
+            twice = pg.evaluate("() => { const n = {}; for (const e of document.querySelectorAll('[id^=\"fl-\"]')) n[e.id] = (n[e.id] || 0) + 1; return Object.keys(n).filter(k => n[k] > 1); }")
+            assert not twice, twice
+            lost = pg.evaluate("""() => [...document.querySelectorAll(':is(.fl-form, .fl-ports) :is([for], [aria-describedby], [aria-controls])')].filter(e => { const f = e.closest('.fl-form, .fl-ports');
+              return ['for', 'aria-describedby', 'aria-controls'].some(a => e.hasAttribute(a) && !f.contains(document.getElementById(e.getAttribute(a)))); }).map(e => e.outerHTML.slice(0, 160))""")
+            assert not lost, lost
+            field = panel.get_by_label("Algorithm", exact=True); expect(field).to_have_attribute("data-fk", "fl-alg-det")
+            panel.locator("label", has_text="Algorithm").first.click(); expect(field).to_be_focused(); back()
+        step("the fields of a step have their own name in each of the places that show them", names)
+
         def value():
             advanced(); edit("const d = S.plan.steps.find(s => s.id === 'det'); d.params = { ...d.params, min_height: 12345 };"); back()
             expect(find).to_contain_text("1 setting changed"); expect(custom).to_have_count(0)
@@ -123,7 +136,7 @@ try:
                 change = review.get_by_role("button", name="Change det.min_height"); expect(change).to_be_enabled()
                 if limit: expect(review).to_contain_text("under the minimum height " + limit)
                 change.click() if press == "click" else change.press(press)
-                field = pg.locator(".flx-insp #fl-p-det-min_height"); expect(field).to_be_focused(timeout=60000)
+                field = pg.locator(".flx-insp [data-fk=fl-p-det-min_height]"); expect(field).to_be_focused(timeout=60000)
                 assert pg.evaluate("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-0min.mzML')"), "the plan of the run"
                 field.fill("2000000"); field.press("Tab"); back(); expect(find).to_contain_text("1 setting changed")
             review.get_by_role("button", name="Reset").click(); expect(find).to_contain_text("Automatic"); ready()

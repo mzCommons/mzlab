@@ -2,6 +2,7 @@
   "bn.drop": "Tooltip of the \"×\" button of a stacked chart; {name} = chart label.",
   "bn.h.nParams": "Line above the scan header table; {n} = number of parameters.",
   "bn.iso.failed": "Warning when the isotope profile cannot be calculated; {message} = error text.",
+  "bn.iso.resValue": "Accessible name of the number field after the list that says how the resolution is written.",
   "bn.scan.count": "Line below the list of the \"+ scan\" picker; {n} = number of scans.",
   "bn.l.count": "Line above the list of scans; {n} = number of scans.",
   "bn.f.rtType": "Second row of a scan type (\"Scans by type\" section); {a} and {b} = first and last RT in minutes.",

@@ -100,6 +100,7 @@ I18N.add("en", {
   "bn.iso.ptsTitle": "Points for each width at half height",
   "bn.iso.pts": "points/peak",
   "bn.iso.resolution": "Resolution",
+  "bn.iso.resValue": "Resolution value",
   "bn.iso.rm.R": "resolving power at m/z 200",
   "bn.iso.rm.da": "width in Da",
   "bn.iso.rm.ppm": "width in ppm",

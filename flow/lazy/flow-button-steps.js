@@ -194,7 +194,7 @@
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
         hides: (/** @type {string} */ name) => tolerance.hides(inst.id + "." + name),
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
-      }, F.inDa(plan, byId)), note);
+      }, F.inDa(plan, byId), "page"), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
       let rest = host.querySelector(".flow-rest");
       if (!rest) {
