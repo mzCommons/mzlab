@@ -120,18 +120,5 @@
       "crates/mzlab-desktop/src/read_ahead.rs"
     ],
     "seen": 1798538571
-  },
-  "TREE-9418": {
-    "branch": "codex/precursor-tree-9418",
-    "checkout": "efcc5680a8cc46d8a8d138d0abf44760",
-    "created": 1798543939,
-    "expires": 1798558339,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "docs/agenti/cli-agenti.md"
-    ],
-    "seen": 1798543939
   }
 }
