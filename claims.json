@@ -155,25 +155,5 @@
       "tests_e2e/e2e_trace_opacity.py"
     ],
     "seen": 1798513409
-  },
-  "XLSX-DEFLATE": {
-    "branch": "claude/project-thread-863uh5",
-    "checkout": "6dc48b6561484961b3f72f8bf4fc51be",
-    "created": 1798513829,
-    "expires": 1798542629,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/30_untarget_fair.js",
-      "TP_Mine/js/38_feature_export.js",
-      "TP_Mine/js/53_attributio_export.js",
-      "docs/agenti/export-data.md",
-      "docs/agenti/startup.md",
-      "mzlab/web/xlsx.js",
-      "tests/test_untarget_export.py",
-      "tests/test_xlsx.py",
-      "tests_e2e/e2e_untarget.py"
-    ],
-    "seen": 1798513829
   }
 }
