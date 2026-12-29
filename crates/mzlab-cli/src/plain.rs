@@ -12,6 +12,8 @@ pub(crate) mod ccs_cmd;
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
 pub(crate) mod elements_cmd;
+#[path = "glycopeptide_search_cmd.rs"]
+pub(crate) mod glycopeptide_search_cmd;
 #[path = "image_cmd.rs"]
 pub(crate) mod image_cmd;
 #[path = "ion_composition_cmd.rs"]

@@ -393,6 +393,7 @@ I18N.add("en", {
   "err.pepsearch.empty": "No peptide comes out of these proteins with these settings. Check the enzyme and the length.",
   "err.pepsearch.noMs2": "This file has no MS2 spectra, so there is nothing to search for peptides.",
   "err.pepsearch.setting": "The peptide search cannot use this value: {name}.",
+  "err.pepsearch.glycan": "«{text}» is not a glycan composition. Write one on each line, for example Hex5HexNAc4NeuAc2.",
   "err.pepsearch.modRule": "«{text}» is not a modification with its sites. Write for example Oxidation@M or Acetyl@protein:N-term.",
   "err.peptide.syntax": "The peptide cannot be read at character {at} («{found}»). Write one-letter residues with each modification in brackets, for example EM[Oxidation]EVK.",
   "err.peptide.unsupported": "mzLab does not read this part of the peptide notation yet: {feature}.",

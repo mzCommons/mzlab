@@ -7,6 +7,8 @@ mod database;
 mod digest;
 mod fasta;
 mod fdr;
+#[cfg(feature = "ms2annot")]
+pub mod glyco;
 mod locate;
 mod masses;
 mod matching;
@@ -25,7 +27,7 @@ pub use fdr::{confidence, Confidence, PeptideRow};
 pub use locate::SiteChance;
 pub use matching::{Hit, Spectrum};
 pub use place::Spot;
-pub use settings::{ModRule, Settings, Tolerance};
+pub use settings::{ModRule, Motif, Settings, Tolerance};
 
 /// The rules a result was computed with: goes in every saved result, and changes when a rule, a default or the score changes.
 pub const MODEL: &str = "peptide-search/1";

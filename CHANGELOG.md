@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **N-glycopeptides** in the "Peptide search" window (site and app) and `search glyco`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
 - **Where a run sits in a sequence**: with a Thermo sequence (.sld) loaded with the runs, the Method window shows the row of the run, the blank and the standard injected before and after it, and any injection volume or instrument method the sequence planned differently. The CLI does the same with `file method FILE --sequence X.sld`.
 - **Plastic additives**: the list of known contaminants from plastics has more antioxidants and their breakdown products, light stabilisers, slip agents and plasticisers, and the antistatic agents made from ethoxylated alkylamines. Each entry gives its use and source. Rows of a table that match get a tag and stay in the table. A Flow plan with MS2 spectra also says which published fragments of the alkylamines they show (#9299).

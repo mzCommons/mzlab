@@ -123,7 +123,7 @@ I18N.add("en", {
   "cmd.cmp.kw": "elemental composition candidate formulas",
   "cmd.iso.kw": "isotopes isotope pattern isotopic pattern isotopic distribution simulation",
   "cmd.ppan.kw": "peptide panel srm mrm prm proteomics transitions heavy light labelled standard ratio calibration targeted",
-  "cmd.psea.kw": "peptide protein fasta database search proteomics dda fdr decoy phospho",
+  "cmd.psea.kw": "peptide glycopeptide glycosylation protein fasta database search proteomics dda fdr decoy phospho",
   "cmd.prot.kw": "protein maxlfq lfq quantification label-free proteomics groups inference fasta abundance ratio mzidentml mztab",
   "cmd.pep.kw": "peptide protein sequence amino acid fragments b y ions proforma",
   "cmd.pubchem.kw": "pubchem compound structure chemical",
