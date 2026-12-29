@@ -274,7 +274,31 @@ fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
         text.contains("[2/4] features.detect@3 (det)") && text.contains("s_t030.mzML"),
         "{text}"
     );
+    assert!(text.contains("0 steps reused, 4 to compute"), "{text}");
     assert!(!dry.exists());
+
+    // after a run, --dry-run --out says what the folder gives back, and leaves its index as it is
+    let out = dir.join("out");
+    let args = [p(&plan), "--in", p(&data), "--out", p(&out)];
+    let run = flow_run(&args);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    let index = std::fs::read(out.join("cache").join("index.json")).unwrap();
+    let probe = |more: &[&str]| {
+        let o = flow_run(&[&args[..], &["--dry-run"], more].concat());
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        String::from_utf8(o.stdout).unwrap()
+    };
+    assert!(probe(&[]).contains("4 steps reused, 0 to compute"));
+    assert!(probe(&["--json"]).contains(r#""reused":4,"compute":0"#));
+    assert!(probe(&["--fresh"]).contains("0 steps reused, 4 to compute"));
+    assert!(
+        probe(&["--set", "features.align.drop_artefacts=false"])
+            .contains("2 steps reused, 2 to compute")
+    );
+    assert_eq!(
+        std::fs::read(out.join("cache").join("index.json")).unwrap(),
+        index
+    );
 
     // the exit codes: usage 2, plan 3, inputs 4
     let code = |args: &[&str]| flow_run(args).code;
