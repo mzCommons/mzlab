@@ -204,6 +204,7 @@
   },
   "UI-ROW-REMOVE": {
     "branch": "claude/project-thread-d1ng6a",
+    "checkout": "6131769987bc4758b7129eaa1e26b69e",
     "created": 1798551927,
     "expires": 1798580727,
     "lease": 28800,
