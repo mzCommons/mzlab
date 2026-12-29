@@ -2,11 +2,13 @@
 
 ## Check which files enter the run
 
-Open the three FullScan examples for 0, 5 and 30 minutes in **Data**, then choose **Flow**. To compare the files without searching for products of a particular molecule, choose **Identify** and select **All signals** under **What to look for**.
+In **Data**, choose **Try example files** and then **Full Scan**. Wait for all five files to load. Open **Flow**, choose **Identify** and select **All signals** under **What to look for** to compare the samples without specifying a parent molecule.
 
-Return to **Files** and check that the summary says **All 3 open files**. A file can be part of the run even when its trace is hidden in Data.
+Return to **Files**. Hiding a trace in Data leaves the file in the run. To exclude it, clear the tick beside **FullScan-5min.mzML** in Flow. The summary changes to **4 of 5 open files**. Select the file again to restore all five.
 
-Clear the tick beside the 5-minute file in Flow. The summary changes to **2 of 3 open files**. Select it again to include all three. Open **Sample table** to check the times and roles before you choose **Start**. The examples illustrate file selection. Some reports also need controls, calibration or a record of the injection order.
+![Flow shows All 5 open files with the five Full Scan examples selected.](../img/flow-start.png)
+
+Open **Sample table** to check times and roles. Return to **Flow**, choose **Export** and expand **Optional reports**. Select **Blanks and carry-over** to read what it compares. On narrow screens, look below the selected report. This comparison requires a blank. After the run, check the report for missing inputs.
 
 ## Read the results
 

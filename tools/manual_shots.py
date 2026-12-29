@@ -56,11 +56,12 @@ def shot_start(pg) -> None:
 
 
 def shot_flow(pg) -> None:
-    """Show the initial selection with the three bundled full-scan examples."""
+    """Show the initial selection with all five bundled full-scan examples."""
     from playwright.sync_api import expect
 
-    pg.set_input_files("#pick", [EX / f"FullScan-{t}min.mzML" for t in (0, 5, 30)])
-    pg.wait_for_function("ST.files.length === 3")
+    pg.locator("#demobtn").click()
+    pg.locator('#demochoice [data-demo="full"]').click()
+    pg.wait_for_function("ST.files.length === 5")
     loaded(pg)
     pg.locator("#flow-start").click()
     review = pg.locator("#flow-review")
@@ -71,9 +72,18 @@ def shot_flow(pg) -> None:
     expect(review.locator(".flow-goal input").first).to_be_checked()
     expect(start).to_be_enabled(timeout=60000)
     review.locator("#flow-step-files").click()
-    expect(review).to_contain_text("All 3 open files")
+    expect(review).to_contain_text("All 5 open files")
+    sample = review.get_by_role("checkbox", name="FullScan-5min.mzML", exact=True)
+    sample.uncheck()
+    expect(review).to_contain_text("4 of 5 open files")
+    sample.check()
+    expect(review).to_contain_text("All 5 open files")
+    expect(start).to_be_enabled(timeout=60000)
     pg.mouse.move(2, 2)
-    pg.screenshot(path=str(OUT / "flow-start.png"))
+    # Frame the file selection above the separate preview charts.
+    files = review.locator(".flow-files").bounding_box()
+    clip = {"x": 0, "y": 0, "width": VIEW["width"], "height": round(files["y"] + files["height"] + 6)}
+    pg.screenshot(path=str(OUT / "flow-start.png"), clip=clip)
 
 
 def shot_full(pg) -> None:
