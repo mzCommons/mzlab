@@ -118,6 +118,11 @@
   #flow-review .flow-setup>.flow-two:not([hidden]){display:block}
   .flow-setup .flow-two>:nth-child(2){border:0;border-top:1px solid var(--line);padding:.75rem 0 0;margin-top:.5rem}
   .flow-setup .flow-files-head{position:static;flex-wrap:wrap}
-}`;
+}
+/* the run: the same cards, each with what it found and how far it is; the bar of the step at work under them */
+#flow-page .flow-wait .flow-steps>*{min-height:7rem;padding-bottom:.9rem}
+#flow-page .flow-wait .flow-steps strong{color:var(--accent);font-variant-numeric:tabular-nums}
+#flow-page .flow-wait .flow-steps [data-state=waiting] strong{color:var(--muted);font-weight:400}
+#flow-page .flow-wait .flow-steps small:empty{display:none}`;
   document.head.append(s);
 })();
