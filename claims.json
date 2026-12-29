@@ -1,4 +1,31 @@
 {
+  "APP-MAC-MENU-FULL": {
+    "branch": "claude/project-thread-79lmmz",
+    "created": 1798502854,
+    "expires": 1798510054,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-menu.js",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/menu.rs",
+      "crates/mzlab-desktop/src/menu_table.rs",
+      "crates/mzlab-desktop/src/menu_table_tests.rs",
+      "crates/mzlab-desktop/tests/e2e_shim_keys.py",
+      "crates/mzlab-desktop/tests/fake_tauri.js",
+      "crates/mzlab-desktop/tests/help_keys_mac.json",
+      "crates/mzlab-desktop/tests/menu_keys.json",
+      "docs/agenti/rust-desktop.md",
+      "docs/inventories/TOOLTIP-panels.md",
+      "mzlab/web/azioni-tasti.js",
+      "mzlab/web/azioni.js",
+      "mzlab/web/lang/en/more-press-xic.js",
+      "mzlab/web/lang/en/update-chip.js",
+      "tests_e2e/e2e_mappa_nav.py",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1798502854
+  },
   "ASSIST-TRIAL-CAP": {
     "branch": "claude/project-thread-fqoaey",
     "checkout": "fb38066f680c4c10aa162f4b433f505d",
