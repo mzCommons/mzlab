@@ -129,19 +129,5 @@
       "tools/ci_night_plan.py"
     ],
     "seen": 1798545897
-  },
-  "RAW-READ-AHEAD": {
-    "branch": "claude/raw-read-ahead",
-    "checkout": "5f521297034d44a38ebc4afbca05c075",
-    "created": 1798538571,
-    "expires": 1798552971,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
-      "crates/mzlab-desktop/src/read_ahead.rs"
-    ],
-    "seen": 1798538571
   }
 }
