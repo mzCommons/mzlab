@@ -38,6 +38,7 @@
   },
   "SAMPLE-TIME-UNIT": {
     "branch": "codex/sample-time-unit-9444",
+    "checkout": "7f1bb4c8a352489ab071706c623c970f",
     "created": 1798535043,
     "expires": 1798549443,
     "lease": 14400,
