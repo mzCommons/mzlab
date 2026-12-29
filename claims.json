@@ -1,19 +1,4 @@
 {
-  "AG-LIB-DAMAGED": {
-    "branch": "ag/lib-damaged",
-    "created": 1798576809,
-    "expires": 1798591209,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/import/delim.rs",
-      "crates/mzlab-feat/src/import/mgf.rs",
-      "crates/mzlab-lib/src/parse/num.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/tests/damaged.rs"
-    ],
-    "seen": 1798576809
-  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
