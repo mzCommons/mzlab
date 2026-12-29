@@ -38,15 +38,14 @@ fn differences(row: &Row, injection_ul: Option<f64>, method: Option<&str>) -> Ve
         }
     }
     let planned = stem(&row.instrument_method);
-    if let Some(m) = method.map(stem) {
-        if !planned.is_empty() && !m.is_empty() && planned != m {
-            let leaf = |p: &str| p.rsplit(['\\', '/']).next().unwrap_or(p).to_string();
-            add(
-                "method_file",
-                text(&leaf(&row.instrument_method)),
-                text(&leaf(method.unwrap_or(""))),
-            );
-        }
+    let other = |m: String| !planned.is_empty() && !m.is_empty() && planned != m;
+    if method.map(stem).is_some_and(other) {
+        let leaf = |p: &str| p.rsplit(['\\', '/']).next().unwrap_or(p).to_string();
+        add(
+            "method_file",
+            text(&leaf(&row.instrument_method)),
+            text(&leaf(method.unwrap_or(""))),
+        );
     }
     out
 }
