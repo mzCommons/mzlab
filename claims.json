@@ -54,6 +54,21 @@
     ],
     "seen": 1798509067
   },
+  "LIP-COISOLATION-8894": {
+    "branch": "codex/linked-survey-8894",
+    "created": 1798509280,
+    "expires": 1798523680,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/libmatch_req/coisolation.rs",
+      "crates/mzlab-lib/tests/window_search.rs",
+      "docs/schemi/libmatch-1.json",
+      "docs/schemi/libmatch-coisolation-1.json"
+    ],
+    "seen": 1798509280
+  },
   "LIPID-RIVALS-8938": {
     "branch": "codex/flow-lipid-rivals-8938",
     "checkout": "f9d2d7c420774c6ca03f4eaa294b1643",
