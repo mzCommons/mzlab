@@ -33,7 +33,7 @@ native = dict(l.split(" ")[:2] for l in out.splitlines() if len(l.split(" ")) ==
 ION = '{"polarity":1,"mode":"ion"}'
 out_ion = sh("cargo", "run", "--release", "-q", "-p", "mzlab-feat-wasm", "--example", "native", "--", str(nat), *[str(data / n) for n in idx], "--recipe", ION, *args[2:])
 native_ion = dict(l.split(" ")[:2] for l in out_ion.splitlines() if len(l.split(" ")) == 2 and len(l.split(" ")[1]) == 64)
-sizes = build_wasm(tmp)
+build_wasm(tmp)
 srv, URL = serve(tmp)
 
 BOOT = """async ([names, size, budget]) => {
@@ -45,7 +45,7 @@ BOOT = """async ([names, size, budget]) => {
   window.SHA = sha; window.NOTES = [];
   const u = n => new URL(n, location.href).href;
   window.POOL = createFeatPool({ workerUrl: u("feat-worker.js"), size: size || Math.max(1, Math.min((navigator.hardwareConcurrency || 2) - 1, 4)),
-    wasm: { feat: { jsUrl: u("feat/mzlab_feat_wasm.js"), wasmUrl: u("feat/mzlab_feat_wasm_bg.wasm") }, proofs: { jsUrl: u("proofs/mzlab_feat_wasm.js"), wasmUrl: u("proofs/mzlab_feat_wasm_bg.wasm") } },
+    wasm: { feat: { jsUrl: u("hr/mzlab_feat_wasm.js"), wasmUrl: u("hr/mzlab_feat_wasm_bg.wasm") }, proofs: { jsUrl: u("hr/mzlab_feat_wasm.js"), wasmUrl: u("hr/mzlab_feat_wasm_bg.wasm") } },
     budgetMb: budget || 0, notify: (k, p) => window.NOTES.push([k, p]) });
   return { workers: window.POOL.workers, cores: navigator.hardwareConcurrency };
 }"""

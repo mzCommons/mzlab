@@ -53,7 +53,7 @@ async function reviewImport(box, input, text) {
   if (r.headerError) return msg(box, t("meta.import.header", { columns: r.headerError }), true);
   if (r.widthError) return msg(box, t("meta.import.width", { row: r.widthError }), true);
   if (ambiguous.length) return msg(box, t("err.file.ambiguousTable", { list: ambiguous.join(", ") }), true);
-  if (!matches.some(i => i >= 0)) return msg(box, t("meta.imported.none"), true);
+  if (!r.rows.length) return msg(box, t("meta.imported.none"), true);
   const dialog = document.createElement("dialog");
   dialog.id = "cmp-preview";
   dialog.setAttribute("aria-labelledby", "cmp-preview-title");
@@ -68,9 +68,11 @@ async function reviewImport(box, input, text) {
   const ignored = r.cols.filter(c => !SAMPLES.COLS.includes(c));
   if (ignored.length) add("p", t("meta.ignored") + " " + ignored.join(", "));
   if (r.warnings.length) add("p", t("meta.imported.skip", { list: r.warnings.join(", ") }));
+  if (matches.some(i => i < 0)) add("p", t("meta.matchHelp"));
   const list = add("ol", "");
   r.rows.forEach((row, i) => {
     const item = document.createElement("li");
+    item.value = row.line - 1; // Data records exclude the header and can have gaps.
     item.textContent = row.filename + " → " + (names[matches[i]] ?? t("meta.unmatched"));
     list.append(item);
   });
@@ -83,7 +85,9 @@ async function reviewImport(box, input, text) {
     event.stopPropagation();
     dialog.close();
   });
-  add("button", t("meta.confirm")).onclick = () => dialog.close("apply");
+  const confirm = add("button", t("meta.confirm"));
+  confirm.disabled = !matches.some(i => i >= 0);
+  confirm.onclick = () => dialog.close("apply");
   document.body.append(dialog);
   const closed = new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
   dialog.showModal();

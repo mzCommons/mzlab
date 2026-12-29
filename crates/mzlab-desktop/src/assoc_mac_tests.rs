@@ -1,6 +1,6 @@
-//! The real Launch Services with two invented programs, registered and removed here. On a Mac of the CI the first declares the types of the real `Info.plist`,
-//! and must open every kind that no other program opens; any other Mac sees only an invented type. From macOS 26.4 a change waits for the user, so there the
-//! test proves that the system takes the request, not that it carries it out.
+//! The real Launch Services with two invented programs, registered and removed here, only on a Mac of the CI: elsewhere macOS asks the person at the
+//! computer which of the two shall open the invented type. The first program declares the types of the real `Info.plist` and must open every kind that no
+//! other program opens. From macOS 26.4 a change waits for the user, so there the test proves that the system takes the request, not that it carries it out.
 
 use super::*;
 use std::io::Write;
@@ -72,16 +72,15 @@ fn declared() -> String {
 
 #[test]
 fn a_declared_type_goes_to_a_program_and_to_another() {
-    let ci = std::env::var_os("GITHUB_ACTIONS").is_some();
+    if std::env::var_os("GITHUB_ACTIONS").is_none() {
+        return;
+    }
     let invented = "<dict><key>UTTypeIdentifier</key><string>test.mzlabcheck.data</string><key>UTTypeConformsTo</key><array><string>public.data</string></array>\
         <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>mzlabcheck</string></array></dict></dict>"
         .to_string();
-    let mut types = invented.clone();
+    let types = invented.clone() + &declared();
     let mut exts = vec!["mzlabcheck".to_string()];
-    if ci {
-        types += &declared();
-        exts.extend(KINDS.iter().map(Kind::ext));
-    }
+    exts.extend(KINDS.iter().map(Kind::ext));
     let one = app(ONE, &types, &exts);
     // Launch Services takes the declarations in on its own time
     let known =
@@ -95,18 +94,16 @@ fn a_declared_type_goes_to_a_program_and_to_another() {
     let types: Vec<_> = exts.iter().map(|e| (e, uti_of(e))).collect();
     assert!(exts.iter().all(known), "{types:?}");
     assert_eq!(name_of(ONE).as_deref(), Some(ONE));
-    if ci {
-        let others: Vec<_> = seen(ONE)
-            .into_iter()
-            .zip(&KINDS)
-            .filter(|(s, _)| !s.ours)
-            .map(|(s, k)| (k.label, s.by, uti_of(&k.ext())))
-            .collect();
-        // straight to the log: which kinds another program of a new Mac opens
-        let _ = writeln!(std::io::stderr(), "assoc_mac: not free: {others:?}");
-        assert!(others.iter().all(|o| o.1.is_some()), "{others:?}");
-        assert!(!others.iter().any(|o| [".mzML", ".wiff"].contains(&o.0)));
-    }
+    let others: Vec<_> = seen(ONE)
+        .into_iter()
+        .zip(&KINDS)
+        .filter(|(s, _)| !s.ours)
+        .map(|(s, k)| (k.label, s.by, uti_of(&k.ext())))
+        .collect();
+    // straight to the log: which kinds another program of a new Mac opens
+    let _ = writeln!(std::io::stderr(), "assoc_mac: not free: {others:?}");
+    assert!(others.iter().all(|o| o.1.is_some()), "{others:?}");
+    assert!(!others.iter().any(|o| [".mzML", ".wiff"].contains(&o.0)));
 
     let uti = uti_of("mzlabcheck").unwrap();
     let two = app(TWO, &invented, &exts[..1]);

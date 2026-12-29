@@ -27,6 +27,8 @@ pub(super) struct Fun {
     pub(super) sts: Option<Table>,
     pub(super) ee: Option<Table>,
     pub(super) names: Vec<String>,
+    /// One of its side tables (`EE`, `CMP`, the stage in `STS`) lost its end.
+    pub(super) side_lost: bool,
     pub(super) livello: u8,
     pub(super) polarita: i8,
     /// Scans of the index past the end of a DAT cut short (emptied in `righe`).
@@ -144,11 +146,12 @@ impl Loading<'_> {
         let tab = |c: &mut Folder, e: &str| -> Result<_> {
             Ok(c.read_run(&name(e))?.and_then(|b| Table::read(&b, &lim)))
         };
-        let (sts, ee) = (tab(c, "STS")?, tab(c, "EE")?);
+        let (sts, ee) = (tab(c, "STS")?, tab(c, "EE")?.map(Table::written));
         let names = c
             .read(&name("CMP"))?
             .map_or(Vec::new(), |b| compound_names(&b, &lim));
         // the member that is not there is named: a function with an index and no DAT is not the same loss as a function without scans
+        let mut side_lost = false;
         let warning = if p.dat.is_some() != p.ha_idx {
             Some(format!(
                 "function {n}: {} missing",
@@ -161,8 +164,11 @@ impl Loading<'_> {
         {
             Some(format!("function {n}: record width"))
         } else {
-            side_cut(c, &f, &p, &ee, names.len())
-                .map(|e| format!("function {n}: {}", e.replace('#', &name(""))))
+            let stage = sts.as_ref().is_some_and(|t| t.stage_cut(p.rows.len()));
+            let sides = side_cut(c, &f, &p, &ee, names.len());
+            let sides = sides.or(stage.then(|| "#STS lacks the last places of the stage".into()));
+            side_lost = sides.is_some();
+            sides.map(|e| format!("function {n}: {}", e.replace('#', &name(""))))
         };
         let (ext, polarita) = self.ext_of(&f);
         let fun = Fun {
@@ -177,6 +183,7 @@ impl Loading<'_> {
             sts,
             ee,
             names,
+            side_lost,
             livello: 1,
             polarita,
             cut: p.cut,
@@ -231,6 +238,7 @@ impl Loading<'_> {
             sts: None,
             ee: None,
             names: Vec::new(),
+            side_lost: false,
             livello: 1,
             polarita,
             cut: 0,

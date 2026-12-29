@@ -378,6 +378,7 @@ I18N.add("en", {
   "meta.copy.fail": "Cannot copy: use «Export TSV».",
   "meta.preview": "Review sample matches",
   "meta.ignored": "Columns that will not be imported:",
+  "meta.matchHelp": "Only matching rows can be applied. For unmatched rows, use an open file’s name in the filename column and import again.",
   "meta.unmatched": "No matching file",
   "meta.cancel": "Cancel",
   "meta.confirm": "Apply metadata",

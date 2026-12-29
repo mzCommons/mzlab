@@ -25,7 +25,8 @@ if not (DIST / "index.html").exists():
     print("  ", ("dist", "FAIL run tools/build_site.py and crates/mzlab-desktop/prepare.py first")); sys.exit(1)
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-page = ThreadingHTTPServer(("127.0.0.1", 8864), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", "[]")
 try:
@@ -37,7 +38,7 @@ try:
         ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');sessionStorage.setItem('mzlab.engineRecover','1')}catch(_){}")
         ctx.route(re.compile(r"http://mzlab\.localhost/.*"), lambda r: r.fulfill(status=404, body="{}"))
         pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
-        pg.goto("http://127.0.0.1:8864/index.html")
+        pg.goto(f"http://127.0.0.1:{PORT}/index.html")
         pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('#np-set') && !!document.querySelector('#win-ctl')", timeout=60000)
         pg.evaluate("() => { window.__SET = 0; document.querySelector('#np-set').addEventListener('click', () => { window.__SET++; }); }")
         pg.focus("body")
@@ -82,7 +83,7 @@ try:
         step("the shortcuts help lists each app key once with Ctrl", help_linux)
         def help_mac():
             m = ctx.new_page(); m.add_init_script("window.__HELP_KEYS = %s;" % json.dumps(MAC))
-            m.goto("http://127.0.0.1:8864/index.html"); m.wait_for_function("window.MZLAB_DESKTOP === true && !!window.SCORCIATOIE", timeout=60000)
+            m.goto(f"http://127.0.0.1:{PORT}/index.html"); m.wait_for_function("window.MZLAB_DESKTOP === true && !!window.SCORCIATOIE", timeout=60000)
             got = rows(m)
             assert len(got) == len(MAC), got
             assert ["Open folder", "⇧⌘O"] in got and ["Full screen", "⌃⌘F"] in got and ["Quit", "⌘Q"] in got and not any("Ctrl" in k for _, k in got), got
@@ -91,7 +92,7 @@ try:
         def menu_state():
             m = ctx.new_page(); ids = ["cmd.xic", "cmd.compare", "cmd.keys", "cmd.ptable", "file.closeall", "file.export", "view.sidebar"]
             m.add_init_script("window.__MENU_IDS = %s;" % json.dumps(ids))
-            m.goto("http://127.0.0.1:8864/index.html")
+            m.goto(f"http://127.0.0.1:{PORT}/index.html")
             m.wait_for_function("!!window.__MENU_STATE && window.__MENU_STATE['cmd.keys'] === true", timeout=60000)
             st = m.evaluate("window.__MENU_STATE")
             assert st["cmd.ptable"] and not any(st[k] for k in ("cmd.xic", "cmd.compare", "file.closeall", "file.export", "view.sidebar")), st

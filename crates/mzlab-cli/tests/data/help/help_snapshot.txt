@@ -25,6 +25,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV
        mzlab-cli table products TABLE.mzfeat [--samples S.json]   transformation products
+       mzlab-cli table evidence TABLE.mzfeat [--rows IDS] [--shortlist]   evidence of a row
        mzlab-cli table qc TABLE.mzfeat   quality control
        mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
@@ -247,6 +248,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV
        mzlab-cli table products TABLE.mzfeat [--samples S.json]   transformation products
+       mzlab-cli table evidence TABLE.mzfeat [--rows IDS] [--shortlist]   evidence of a row
        mzlab-cli table qc TABLE.mzfeat   quality control
        mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
@@ -469,6 +471,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
        mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV
        mzlab-cli table products TABLE.mzfeat [--samples S.json]   transformation products
+       mzlab-cli table evidence TABLE.mzfeat [--rows IDS] [--shortlist]   evidence of a row
        mzlab-cli table qc TABLE.mzfeat   quality control
        mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
