@@ -23,6 +23,8 @@ pub(crate) enum Want {
 pub(crate) struct Inflate {
     dec: Decompress,
     buf: Vec<u8>,
+    /// Reusable base64 decode buffer (cleared before each array so large files allocate once).
+    raw: Vec<u8>,
     /// Bytes of `buf` that hold the last array.
     n: usize,
     /// Arrays decoded since the last `take_rewidth`, and how many of them held the other width than their label said (`decode_array`).
@@ -40,6 +42,7 @@ impl Inflate {
         Inflate {
             dec: Decompress::new(true),
             buf: Vec::new(),
+            raw: Vec::new(),
             n: 0,
             seen: 0,
             rewidth: 0,
@@ -62,60 +65,73 @@ impl Inflate {
 
     /// Inflates the zlib stream into `self.buf` (at most `limit` bytes), with the errors of `flate2::read::ZlibDecoder`.
     fn run(&mut self, raw: &[u8], limit: usize) -> Result<()> {
-        self.dec.reset(true);
-        self.n = 0;
-        // never more than `limit + 1` bytes: one over the limit is the proof of a bomb
-        let max = limit.saturating_add(1);
-        // room for the usual ratio first (real arrays compress 2 to 20 times), doubled by the loop when the stream holds more
-        let first = limit
-            .min(raw.len().saturating_mul(FIRST_RATIO).max(1 << 12))
-            .saturating_add(1)
-            .min(max);
-        self.grow(first)?;
-        let mut pos = 0usize;
-        loop {
-            if self.n == self.buf.len() {
-                let more = self.buf.len().max(1 << 16).min(max - self.n);
-                self.grow(self.n + more)?;
-            }
-            let (before_in, before_out) = (self.dec.total_in(), self.dec.total_out());
-            let st = self
-                .dec
-                .decompress(
-                    raw.get(pos..).unwrap_or_default(),
-                    &mut self.buf[self.n..],
-                    FlushDecompress::None,
-                )
-                .map_err(|_| zlib_error(ErrorKind::InvalidInput, "corrupt deflate stream"))?;
-            pos += usize::try_from(self.dec.total_in() - before_in).unwrap_or(raw.len());
-            let made = usize::try_from(self.dec.total_out() - before_out).unwrap_or(0);
-            self.n += made;
-            if self.n > limit {
-                return Err(Error::fixed_limit("zlib array", limit as u64));
-            }
-            match st {
-                Status::StreamEnd => return Ok(()),
-                _ if made == 0 && self.n < self.buf.len() => {
-                    return Err(zlib_error(
-                        ErrorKind::UnexpectedEof,
-                        "incomplete deflate stream",
-                    ))
-                }
-                _ => {}
-            }
-        }
+        inflate_into(&mut self.dec, &mut self.buf, &mut self.n, raw, limit)
     }
 
-    /// `buf` at least `len` bytes long (new bytes zeroed).
+    #[cfg(test)]
     fn grow(&mut self, len: usize) -> Result<()> {
-        if self.buf.len() < len {
-            self.buf
-                .try_reserve_exact(len - self.buf.len())
-                .map_err(|_| Error::memory_budget())?;
-            self.buf.resize(len, 0);
-        }
-        Ok(())
+        grow_buf(&mut self.buf, len)
     }
+}
+
+fn inflate_into(
+    dec: &mut Decompress,
+    buf: &mut Vec<u8>,
+    n: &mut usize,
+    raw: &[u8],
+    limit: usize,
+) -> Result<()> {
+    dec.reset(true);
+    *n = 0;
+    // never more than `limit + 1` bytes: one over the limit is the proof of a bomb
+    let max = limit.saturating_add(1);
+    // room for the usual ratio first (real arrays compress 2 to 20 times), doubled by the loop when the stream holds more
+    let first = limit
+        .min(raw.len().saturating_mul(FIRST_RATIO).max(1 << 12))
+        .saturating_add(1)
+        .min(max);
+    grow_buf(buf, first)?;
+    let mut pos = 0usize;
+    loop {
+        if *n == buf.len() {
+            let more = buf.len().max(1 << 16).min(max - *n);
+            grow_buf(buf, *n + more)?;
+        }
+        let (before_in, before_out) = (dec.total_in(), dec.total_out());
+        let st = dec
+            .decompress(
+                raw.get(pos..).unwrap_or_default(),
+                &mut buf[*n..],
+                FlushDecompress::None,
+            )
+            .map_err(|_| zlib_error(ErrorKind::InvalidInput, "corrupt deflate stream"))?;
+        pos += usize::try_from(dec.total_in() - before_in).unwrap_or(raw.len());
+        let made = usize::try_from(dec.total_out() - before_out).unwrap_or(0);
+        *n += made;
+        if *n > limit {
+            return Err(Error::fixed_limit("zlib array", limit as u64));
+        }
+        match st {
+            Status::StreamEnd => return Ok(()),
+            _ if made == 0 && *n < buf.len() => {
+                return Err(zlib_error(
+                    ErrorKind::UnexpectedEof,
+                    "incomplete deflate stream",
+                ))
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `buf` at least `len` bytes long (new bytes zeroed).
+fn grow_buf(buf: &mut Vec<u8>, len: usize) -> Result<()> {
+    if buf.len() < len {
+        buf.try_reserve_exact(len - buf.len())
+            .map_err(|_| Error::memory_budget())?;
+        buf.resize(len, 0);
+    }
+    Ok(())
 }
 
 /// The little-endian values of `W` bytes of `bytes` (a partial last value is dropped), as `f64` and/or narrowed to `f32` as `want` says.
@@ -150,31 +166,55 @@ fn zlib_error(kind: ErrorKind, msg: &str) -> Error {
     Error::new("err.file.zlib").with("detail", std::io::Error::new(kind, msg.to_string()))
 }
 
-/// The bytes of a base64 text, `None` when it holds nothing but white space. Base64 text rarely holds white space, and any white space makes the
-/// plain decode fail: the text is decoded where it is and filtered only after a failure.
-fn unbase64(text: &str) -> Result<Option<Vec<u8>>> {
+/// Decodes base64 text into `out` (cleared first), returning `Ok(false)` when it holds nothing but white space.
+/// Base64 text rarely holds white space, so the text is decoded directly and filtered only after a failure.
+fn unbase64_into(text: &str, out: &mut Vec<u8>) -> Result<bool> {
+    out.clear();
     if text.is_empty() {
-        return Ok(None);
+        return Ok(false);
     }
     let b64 = &crate::numarray::BASE64;
-    match b64.decode(text.as_bytes()) {
-        Ok(raw) => Ok(Some(raw)),
+    match b64.decode_vec(text.as_bytes(), out) {
+        Ok(()) => Ok(true),
         Err(e) => {
+            out.clear();
             if !text
                 .bytes()
                 .any(|b| matches!(b, b'\t'..=b'\r' | b' ' | 0x80..))
             {
                 return Err(Error::new("err.file.base64").with("detail", e));
             }
+            let clean: Vec<u8> = text
+                .bytes()
+                .filter(|b| !matches!(b, b'\t'..=b'\r' | b' '))
+                .collect();
+            if clean.is_empty() {
+                return Ok(false);
+            }
+            // Non-ASCII whitespace (rare) falls back to chars().filter(|c| !c.is_whitespace()).
+            let err = match b64.decode_vec(&clean, out) {
+                Ok(()) => return Ok(true),
+                Err(e) => e,
+            };
+            if text.is_ascii() {
+                return Err(Error::new("err.file.base64").with("detail", err));
+            }
+            out.clear();
             let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
             if clean.is_empty() {
-                return Ok(None);
+                return Ok(false);
             }
-            b64.decode(clean.as_bytes())
-                .map(Some)
+            b64.decode_vec(clean.as_bytes(), out)
+                .map(|()| true)
                 .map_err(|e| Error::new("err.file.base64").with("detail", e))
         }
     }
+}
+
+/// The bytes of a base64 text, `None` when it holds nothing but white space.
+fn unbase64(text: &str) -> Result<Option<Vec<u8>>> {
+    let mut raw = Vec::new();
+    Ok(unbase64_into(text, &mut raw)?.then_some(raw))
 }
 
 /// Values looked at to tell the byte order of an array of a draft.
@@ -249,9 +289,9 @@ pub(crate) fn decode_array(
     inf: &mut Inflate,
     want: Want,
 ) -> Result<(Vec<f64>, Vec<f32>)> {
-    let Some(raw) = unbase64(text)? else {
+    if !unbase64_into(text, &mut inf.raw)? {
         return Ok((Vec::new(), Vec::new()));
-    };
+    }
     let kept = match want {
         Want::F64 => 8,
         Want::F32 => 4,
@@ -263,13 +303,13 @@ pub(crate) fn decode_array(
         // an array inflates to what the spectrum declares; when it declares nothing, to what the bytes of the file explain: a zlib stream may claim far more.
         // A declared count allows the wider type: a label of 32 bits over 64-bit values is read at the width the bytes prove (below)
         let limit = match expected.saturating_mul(num.width().max(8)) {
-            0 => crate::budget::undeclared_inflate(raw.len()) / (1 + kept / num.width()),
+            0 => crate::budget::undeclared_inflate(inf.raw.len()) / (1 + kept / num.width()),
             n => n,
         };
-        inf.run(&raw, limit)?;
+        inflate_into(&mut inf.dec, &mut inf.buf, &mut inf.n, &inf.raw, limit)?;
         inf.out()
     } else {
-        &raw
+        &inf.raw
     };
     // the bytes win over a wrong label of the width, and the read says so
     let proven = proven_width(num, bytes.len(), expected).filter(|_| inf.allow_rewidth);

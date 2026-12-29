@@ -1,6 +1,5 @@
 //! The text of `export.annotations@1`: one CSV with, for every feature, the candidates of every identification method of the plan side by side (standard, library, in silico, suspect, formula)
-//! with the level and the evidence `annot.level` decided. Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same bytes.
-//! It adds no identity and raises no level. A candidate joins its feature by id, the rule of `annot.level` (query id = feature id as text); a row that cannot be joined keeps an empty `feature_id`.
+//! with the level and the evidence `annot.level` decided. Bytes in, text out: `flow run` (`mzlab-cli`) and the browser module `flowtab` (`mzlab-feat-wasm`) both call it, so they write the same bytes. It adds no identity and raises no level. A candidate joins its feature by id, the rule of `annot.level` (query id = feature id as text); a row that cannot be joined keeps an empty `feature_id`.
 
 use crate::aligned::Aligned;
 use crate::sortc;
@@ -12,6 +11,7 @@ use mzlab_core::json::{self, round, Value};
 pub type Named<'a> = (&'a str, &'a [u8]);
 
 const LEVELS: &str = include_str!("../data/livelli-1.json");
+const FORMULA: [&str; 2] = ["formula_ms1", "formula_ms2"]; // of a candidate alone, and ordered by its MS2
 const HEADER: [&str; 18] = [
     "feature_id",
     "mz",
@@ -355,8 +355,9 @@ fn read_formulas(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()> {
                     formula: text(c, "neutral"),
                     adduct: text(f, "ion"),
                     score: num(c, "score"),
-                    score_name: "formula_ms1".into(),
+                    score_name: FORMULA[usize::from(c.get("ms1_score").is_some())].into(),
                     delta_ppm: num(c, "error_ppm"),
+                    fragments: num(c, "n_explained"),
                     source: if joined.is_some() {
                         name.to_string()
                     } else {

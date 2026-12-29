@@ -118,10 +118,10 @@
     };
   }
 
-  /** The possible formulas of a row, as formula.ms1 wrote them. The search for products numbers the rows again: the m/z and the RT say which is which.
+  /** The possible formulas of a row, as formula.ms1 wrote them, in the order of formula.ms2 when the files have MS2. The search for products numbers the rows again: the m/z and the RT say which is which.
    * @param {any[]} files of the group @returns {(row: any) => any[]} */
   function formulas(files) {
-    const list = files.find(f => f.name === "frm.json"), all = list ? JSON.parse(list.text).features : [];
+    const list = files.find(f => f.name === "fms.json") || files.find(f => f.name === "frm.json"), all = list ? JSON.parse(list.text).features : [];
     return row => all.find((/** @type {any} */ f) => same(f, row))?.result?.candidates || [];
   }
   /** The same signal in two files of the run. @param {any} a @param {any} b */

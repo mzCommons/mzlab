@@ -398,7 +398,11 @@ fn the_plan_of_the_option_runs_on_the_synthetic_series_and_covers_every_true_pro
     }
     the_csv_is_the_table_of_the_page(&work);
     the_filter_reads_the_table_of_the_products(&files, &dir.join("plans2"), &work);
+    sidecar::check_structure_sidecar(&dir);
 }
+
+#[path = "flow_sidecar_tests.rs"]
+mod sidecar;
 
 fn the_filter_reads_the_table_of_the_products(files: &Path, plans: &Path, work: &Path) {
     // with a row filter: the view and the CSV are made on the table with the products, not on the one before them
