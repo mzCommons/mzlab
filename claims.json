@@ -111,5 +111,17 @@
       "tests/test_livelli.py"
     ],
     "seen": 1798508897
+  },
+  "TABLE-IME-9079": {
+    "branch": "codex/table-ime-9079",
+    "created": 1798508964,
+    "expires": 1798523364,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/spectrum-list-menu.js",
+      "tests_e2e/e2e_spectrum_list_menu.py"
+    ],
+    "seen": 1798508964
   }
 }
