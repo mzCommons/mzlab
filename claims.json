@@ -1,1 +1,22 @@
-{}
+{
+  "TP-WATER-9287": {
+    "branch": "codex/water-profiles-9287",
+    "created": 1798526061,
+    "expires": 1798540461,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "TP_Mine/data/regole_tp_3.json",
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-feat/tests/hypo_water.rs",
+      "docs/agenti/flow-batch.md",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/regole_tp-3.json",
+      "flow/lazy/flow-button-tp.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests_e2e/e2e_flow_button.py"
+    ],
+    "seen": 1798526061
+  }
+}
