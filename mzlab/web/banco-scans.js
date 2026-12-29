@@ -191,7 +191,7 @@ async function step(p, d) {
   const s = spectraOf(p)[0], f = s && E.files[s.k]; if (!f) return;
   const channel = s.filt ? "&filt=" + encodeURIComponent(s.filt) : "", url = `api/scanlist?k=${f.k}&level=${s.level || 1}${channel}`;
   const t = await memo("scanlist|" + url, () => J(url)), ion = s.prec == null || s.prec === "" ? null : +s.prec;
-  const rows = t.sid.filter((_, i) => ion == null || Math.abs(t.prec[i] - ion) <= 0.6), at = rows.indexOf(s.sid ?? shown(s));
+  const rows = t.sid.filter((_, i) => ion == null || Math.abs((t.named ?? t.prec)[i] - ion) <= 0.6), at = rows.indexOf(s.sid ?? shown(s));
   const to = Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + d));
   if (rows.length && to !== at) open(s, rows[to], f.k);
 }
