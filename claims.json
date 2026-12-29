@@ -1,6 +1,7 @@
 {
   "CATALOG-FIT-9080": {
     "branch": "codex/catalog-fit-9080",
+    "checkout": "54d32b9de3f7469d886477d8effa32b1",
     "created": 1798503598,
     "expires": 1798517998,
     "lease": 14400,
