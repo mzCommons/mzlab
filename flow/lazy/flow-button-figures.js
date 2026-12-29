@@ -50,6 +50,16 @@
     const said = [peak.apexRt != null && I18N.t("flow.one.chart.apex", { rt: peak.apexRt.toFixed(2) }), peak.lo != null && peak.hi != null && I18N.t("flow.one.chart.edges", { from: peak.lo.toFixed(2), to: peak.hi.toFixed(2) }), over].filter(Boolean).join(", ");
     const { svg, X, Y } = plot({ w, h, left: 62, x: [from, to], y: [0, top * 1.14], xs: ticks(from, to, w / 90), ys: ticks(0, top, 4), unit: "RT (min)", yText: sci, label: I18N.t("flow.one.chart.signal") + (said ? ": " + said : "") });
     if (peak.lo != null && peak.hi != null) { const a = X(Math.max(from, peak.lo)), b = X(Math.min(to, peak.hi)); svg.prepend(el("rect", { x: a, y: GAP, width: Math.max(0, b - a), height: h - GAP - BOTTOM, class: "band" })); }
+    const lines = el("g", {});
+    if (cut) {
+      const id = "flow-clip-" + ++clips, clip = el("clipPath", { id }), x = X(at), right = x > w - 90;
+      clip.append(el("rect", { x: 62, y: GAP, width: w - 62 - GAP, height: h - GAP - BOTTOM }));
+      lines.setAttribute("clip-path", `url(#${id})`);
+      const mark = el("text", { x: right ? w - GAP - 4 : Math.max(66, x - 34), y: GAP - 2, "text-anchor": right ? "end" : "start", class: "over" }, "↑ " + sci(high));
+      mark.append(el("title", {}, over));
+      svg.append(clip, mark);
+    }
+    svg.append(lines);
     for (const t of all) lines.append(line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour));
     // the places, for what listens to the pointer (flow-button-scan.js)
     return Object.assign(svg, { at: { X, Y, from, to, floor: h - BOTTOM, ceiling: GAP } });
