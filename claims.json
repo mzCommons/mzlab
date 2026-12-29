@@ -1,4 +1,19 @@
 {
+  "AG-CENTROID-SPEED": {
+    "branch": "ag/centroid-speed",
+    "created": 1798578017,
+    "expires": 1798592417,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/grid.rs",
+      "crates/mzlab-core/src/centroids/index.rs",
+      "crates/mzlab-core/src/centroids/shoulder.rs",
+      "crates/mzlab-core/src/centroids/smooth.rs"
+    ],
+    "seen": 1798578017
+  },
   "FLOW-ALIGN-PARALLEL": {
     "branch": "claude/project-thread-o7h1fb",
     "checkout": "efcc484c2af6459380093a80b0a481ff",
