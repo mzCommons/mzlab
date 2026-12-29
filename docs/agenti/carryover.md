@@ -22,3 +22,8 @@ For each ion of an area table and each blank of a `samples/1`, the area left in 
 ## Tests
 `crates/mzlab-core/src/samples/carryover_tests.rs` (golden `tests/data/carryover/carryover.json`, `MZLAB_UPDATE_CARRYOVER=1`), `crates/mzlab-cli/src/quant_carryover_cmd_tests.rs` (CLI `--json` = route bytes, exit codes, plan), `crates/mzlab-desktop/tests/parity_carryover.rs` (app = core = `.wasm`, run by `tests/test_parita_rotte_app.py`), `tests_e2e/e2e_carryover.py` (the button, the dialog, the numbers of the engine).
 Synthetic sequence: S1, B1, B2, S2, W1 (wash) with invented areas.
+
+## Order of injection of a `samples/1`
+- `injection_order` 0 (`crates/mzlab-core/src/samples/order.rs`) = not known. The names never give it (`propose` writes 0). A document where every file has 0 takes the order from `acquired` when it is read (`Sample::follow_start`), so the site, the app and the CLI number the files with the same code. A place that the user wrote is kept.
+  - A file without a start time, two equal times, or times with and without a zone: every place stays 0. The plan of Flow then has a note with the files, and carry-over (`presence.carryover`, `carryover/1`, `qc/2.blank_peaks`) and drift (`error.drift.noOrder`) are not computed.
+  - A CSV without the column keeps the order of its rows; with the column, an empty cell is 0.
