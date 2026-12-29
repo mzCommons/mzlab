@@ -89,3 +89,28 @@ fn a_spike_needs_its_added_amount_and_its_matrix() {
         assert_eq!(got.unwrap_err().key, "err.flow.curve.row", "{row}");
     }
 }
+
+#[test]
+fn spikes_named_in_the_parameters_are_the_rows_of_the_table() {
+    let (mut r, mut s) = curve();
+    r += "u,A,100,ok\nk,A,290,ok\n";
+    s += "u,,,sample,\n";
+    let as_param = [("spikes", r#"[["k",2,"u"]]"#)];
+    let (doc, csv, _) = run(&as_param, &r, &s);
+    near(
+        &doc,
+        &["curves", "0", "checks", "recovery", "0", "mean_pct"],
+        95.0,
+    );
+    assert!(line(&csv, "A,k,").starts_with("A,k,spike,"));
+    for bad in [
+        r#"[["s1",2,"u"]]"#,
+        r#"[["k",0,"u"]]"#,
+        r#"[["k",2,""]]"#,
+        "{}",
+    ] {
+        let p = [("spikes".to_string(), Value::Str(bad.into()))];
+        let got = super::super::curve_text(&p, r.as_bytes(), s.as_bytes());
+        assert_eq!(got.unwrap_err().key, "err.flow.curve.param", "{bad}");
+    }
+}
