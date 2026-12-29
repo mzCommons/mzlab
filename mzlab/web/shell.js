@@ -173,7 +173,7 @@ const usable=(/** @type {FileRiga} */ f)=>f.use&&f.kind in GORD;
 // names of the files that could not be read: mzFinder warns that they are missing from its series
 // the progress of each file being loaded: one listener for all of them (one each cost 100 calls per message with 100 files)
 const IDXTELL=/** @type {Map<string, (e: Event) => void>} */(new Map());addEventListener("mzlab-index",e=>IDXTELL.get(/** @type {CustomEvent} */(e).detail.name)?.(e));
-let UPBUSY=0;const LOADFAIL=window.MZLAB_LOADFAIL=new Set();
+let UPBUSY=0;const LOADFAIL=window.MZLAB_LOADFAIL=new Map();      // name -> what Data said of a file it did not read: Flow leaves it out of a run (flow-fix.js)
 // hook for a progress bar on the loading screen: loadingStato("phase", 40) shows the phase and 40 % in place of the phrase, loadingStato(null) gives the phrases back
 /** @param {number | null} [pct] */ function loadingStato(/** @type {string | null} */ text,pct){ldMsg=text?{text,pct:pct==null?null:pct}:null;ldRefresh()}
 const IDLE=/** @type {((v?: unknown) => void)[]} */ ([]);
@@ -431,15 +431,15 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
       if(j.error)throw I18N.err(j);if(removedWhileLoading(f))return await unload(f.name);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(withLoaded(j.files),true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);
       // nothing in it can be drawn, so it does not open: said like a file that failed, never left out in silence (an empty sample of a .wiff has its own words, WHY)
       if(x?.kind==="empty"&&!WHY.has(f.name)){const m=I18N.t("files.drop.nothing");(rep.errs[m]=rep.errs[m]||[]).push(f.name)}
-      LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
-    catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;LOADFAIL.add(f.name);if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}
+      if(x?.kind==="empty")LOADFAIL.set(f.name,I18N.t("files.drop.nothing"));else LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
+    catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;LOADFAIL.set(f.name,e.message);if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}
       // no room in the browser: no error of its own, it counts in the one message of the batch
       if(e.key==="error.quota"||e.key==="error.quotaWrite"){CONVROWS.drop(f.name);await loadScript("m:quota-lotto.js");QUOTALOTTO.refused(rep,f,into,e.key,e.message);return}
       if(e.key==="err.file.rawVersion")window.NEWFILE?.refused(e.params,NATIVO.size(f));      // a version nobody read: new-file-watch.js asks for it
       const d=DIAG.da(e,{name:f.name,size:NATIVO.size(f)},await DIAG.leggiTesta(f.mzlabNat||f.mzlabModulo?new Blob([]):f));
       // a sample of a maker's file: the error stays on its row, with «Details» and the trace of the loading
       if(CONVROWS.find(f.name)&&f.mzlabNat){CONVROWS.finish(f.name,"fail",{msg:e.message,diag:d});return}
-      CONVROWS.drop(f.name);(rep.errs[e.message]=rep.errs[e.message]||[]).push(f.name);if(!(rep.diag||(rep.diag={}))[e.message])rep.diag[e.message]=d}finally{if(IDXTELL.get(f.name)===onIdx)IDXTELL.delete(f.name);PROGRESSO.end(f.name)}};
+      CONVROWS.drop(f.name);(rep.errs[e.message]=rep.errs[e.message]||[]).push(f.name);if(!(rep.diag||(rep.diag={}))[e.message])rep.diag[e.message]=d}finally{if(IDXTELL.get(f.name)===onIdx)IDXTELL.delete(f.name);PROGRESSO.end(f.name);if(LOADFAIL.has(f.name))document.dispatchEvent(new Event("flow:changed"))}};
   // a saved fragmentation graph (g.json) opens by itself, without raw data: infusione-grafo-apri.js
   if(files.some(f=>/\.json$/i.test(f.name))){await loadScript("m:infusione-grafo-apri.js");files=await INFGAPRI.take(files,rep)}
   let panel=/** @type {{ index(name: string, pc: number): void, end(): void } | null} */ (null);

@@ -26,7 +26,7 @@
     if (!node) return el("div", { class: "fl-insp-empty", text: "Select a step to see what it does and change its settings." });
     const probs = F.nodeProblems(S, node);
     const box = el("div", { class: "fl-insp" }, el("h3", { text: node.title }),
-      el("p", { class: "fl-insp-why", text: node.why }));
+      el("p", { class: "fl-insp-why", text: node.why }), ...F.refusedNotes());
     if (probs.length) {
       const ul = el("ul", { class: "fl-needs", "aria-label": "What this step needs" });
       probs.forEach((/** @type {any} */ p) => ul.append(el("li", {}, icon("warn", 14), el("span", { text: p.text }),
