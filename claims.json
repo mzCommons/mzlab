@@ -74,6 +74,20 @@
     ],
     "seen": 1798557942
   },
+  "FORMULA-MS2-SCAN-PRECURSOR": {
+    "branch": "claude/formula-ms2-precursor",
+    "created": 1798558367,
+    "expires": 1798572767,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_formula_ms2.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/precursor.rs",
+      "crates/mzlab-feat/src/flow_formula_ms2/precursor_tests.rs",
+      "docs/agenti/attributio-ms2.md"
+    ],
+    "seen": 1798558367
+  },
   "TOF-SATURATED-TOP-LOST": {
     "branch": "claude/project-thread-4n6kxv",
     "checkout": "ea8420ddfede4d6b8e8e75d53ba3ed62",
