@@ -1,4 +1,17 @@
 {
+  "AG-FORMULA-SPEED": {
+    "branch": "ag/formula-speed",
+    "created": 1798580817,
+    "expires": 1798595217,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/composition/grid.rs",
+      "crates/mzlab-core/src/composition/score.rs",
+      "crates/mzlab-core/src/composition/search.rs"
+    ],
+    "seen": 1798580817
+  },
   "DATA-DISABLED-REASONS": {
     "branch": "codex/disabled-reasons-9624",
     "checkout": "3da8347bc6014bf599d6bda9dd5a4fec",
