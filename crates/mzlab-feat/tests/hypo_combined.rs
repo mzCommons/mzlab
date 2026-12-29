@@ -31,7 +31,10 @@ fn the_rules_of_every_set_chosen_are_there_once() {
     let sum = ids("nitrate_photolysis").len() + ids("chlorination").len() + ids("ozonation").len();
     assert_eq!(all.len(), sum);
     // the first set keeps its place: the rules of before come first
-    assert_eq!(all[..ids("photocatalysis").len()], ids("photocatalysis")[..]);
+    assert_eq!(
+        all[..ids("photocatalysis").len()],
+        ids("photocatalysis")[..]
+    );
 }
 
 #[test]
@@ -61,10 +64,8 @@ fn a_part_the_file_lacks_or_has_frozen_stops_the_whole_choice() {
 
 #[test]
 fn the_products_of_a_link_are_read_with_the_sets_they_were_made_with() {
-    let v = mzlab_core::json::parse(
-        br#"{"parent":{"profile":"photocatalysis+chlorination"}}"#,
-    )
-    .unwrap();
+    let v = mzlab_core::json::parse(br#"{"parent":{"profile":"photocatalysis+chlorination"}}"#)
+        .unwrap();
     let r = Rules::parse_for(FILE, &v).unwrap();
     assert_eq!(r.profile, "photocatalysis+chlorination");
 }

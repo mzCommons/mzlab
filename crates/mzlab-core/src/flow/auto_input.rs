@@ -124,7 +124,11 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
 /// `tp.generate` refuses the others (`error.hypo.profile`).
 fn profile_of(doc: &Value) -> Result<String> {
     let name = doc.get("profile").and_then(Value::str).unwrap_or("");
-    if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '+') && name.len() <= 160 {
+    if name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '+')
+        && name.len() <= 160
+    {
         return Ok(name.to_string());
     }
     Err(Error::new("err.cli.usage").with(
