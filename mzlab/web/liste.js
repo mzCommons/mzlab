@@ -492,6 +492,7 @@ const LISTE = (() => {
         <div id="lst-add" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:calc(12px*var(--tz,1));padding:4px 8px;border:1px dashed var(--line,#cbd5e1);border-radius:6px">
           <button type="button" id="lst-add-btn">${I18N.t("lst.add.btn")}</button>
           <button type="button" id="lst-add-tpl">${I18N.t("lst.add.tpl")}</button>
+          <button type="button" id="lst-check-btn">${I18N.t("ac.open")}</button>
           <button type="button" id="lst-review-btn">${I18N.t("tr.open")}</button>
           <input type="file" id="lst-review-file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden aria-label="${I18N.t("tr.open")}">
           <span class="muted">${I18N.t("lst.add.drop")}</span>
@@ -665,6 +666,10 @@ const LISTE = (() => {
     const redrawAll_ = () => { renderSourceChecks(); render(); };
     const elAdd = /** @type {HTMLElement} */ (container.querySelector("#lst-add")), elFile = /** @type {HTMLInputElement} */ (container.querySelector("#lst-add-file"));
     /** @type {HTMLElement} */ (container.querySelector("#lst-add-btn")).onclick = () => elFile.click(); wireLab(container, !!opt.lab);
+    /** @type {HTMLElement} */ (container.querySelector("#lst-check-btn")).onclick = async () => {
+      try { (await import("./target-review.js")).openAssignmentCheck(); }
+      catch { elAddErr.hidden = false; elAddErr.textContent = I18N.t("ac.failed"); }
+    };
     // a target list to go through from the keyboard (target-review.js); the CSV is read in Rust like every list, and nothing is added to the lists
     const elRev = /** @type {HTMLInputElement} */ (container.querySelector("#lst-review-file"));
     /** @type {HTMLElement} */ (container.querySelector("#lst-review-btn")).onclick = () => elRev.click();
