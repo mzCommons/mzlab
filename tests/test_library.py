@@ -287,7 +287,8 @@ def test_the_list_of_the_assets_is_read_once_and_again_when_it_is_old(lib, tmp_p
     meta = ("--access", "public", "--vendor", "Thermo", "--source", "invented", "--license", "CC0")
     for n in range(2):
         f = tmp_path / f"run{n}.raw"
-        f.write_bytes(os.urandom(100))
+        # Random bytes can trigger the escape-sequence retry and add a second download.
+        f.write_bytes(bytes(range(n, n + 100)))
         assert lib("add", str(f), *meta)[0] == 0
 
     def asked(*args):
