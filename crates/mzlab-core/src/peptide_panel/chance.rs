@@ -75,3 +75,7 @@ impl Chance {
         high - low > TIMES * var.sqrt()
     }
 }
+
+#[cfg(test)]
+#[path = "chance_tests.rs"]
+mod tests;
