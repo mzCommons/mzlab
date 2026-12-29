@@ -38,13 +38,20 @@ fn a_type_goes_to_mzlab_and_back_to_the_program_that_had_it() {
         (String::new(), Some("0".into()))
     );
 
-    // a type of another program
-    let cmd = "C:\\windows\\notepad.exe \"%1\"";
-    put(&format!("{CLASSES}{OTHER}\\shell\\open\\command"), "", cmd).unwrap();
+    // a type of another program: a file of this test, so that nothing depends on the programs of the machine
+    let dir = tempfile::tempdir().unwrap();
+    let other = dir.path().join("otherlab.exe");
+    std::fs::copy(std::env::var_os("ComSpec").unwrap(), &other).unwrap();
+    let cmd = format!("\"{}\" \"%1\"", other.display());
+    put(&format!("{CLASSES}{OTHER}\\shell\\open\\command"), "", &cmd).unwrap();
     put(&key, "", OTHER).unwrap();
     tell();
     let was = seen_one(EXT, &exe);
-    assert!(!was.ours && was.by.is_some(), "{was:?}");
+    let raw = (ask(EXT, EXECUTABLE), ask(EXT, FRIENDLY_NAME), owner());
+    // straight to the log: the name comes from Windows, or from the file when Windows gives none
+    use std::io::Write;
+    let _ = writeln!(std::io::stderr(), "assoc_win: {was:?} from {raw:?}");
+    assert!(!was.ours && was.by.is_some(), "{was:?} {raw:?}");
     set_one(EXT, OURS, &exe, true).unwrap();
     tell();
     assert!(seen_one(EXT, &exe).ours);

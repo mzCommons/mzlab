@@ -1,6 +1,7 @@
 //! macOS: the program that opens a kind of file, through Launch Services (the call the Finder uses for «Change All…»). The only `unsafe` of the feature on a
 //! Mac: system calls and the release of what they hand back. The Finder sees only the last extension, and a type can cover more than data: macOS itself
-//! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so).
+//! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so). A type that nobody declares (`dyn.…`) cannot be
+//! given to a program: `Info.plist` declares the ones of mzLab.
 
 use crate::assoc::{Kind, Seen, KINDS};
 use std::collections::BTreeMap;
@@ -182,22 +183,5 @@ fn settled(uti: &str, bundle: &str) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The real Launch Services with the system's own programs and an extension of nobody. Prints what macOS says of `.raw`.
-    #[test]
-    fn a_type_of_nobody_goes_to_a_program_and_to_another() {
-        println!(".raw is {:?}", uti_of("raw"));
-        let uti = uti_of("mzlabcheck").unwrap();
-        assert!(uti.starts_with("dyn."), "{uti}");
-        for bundle in ["com.apple.TextEdit", "com.apple.Preview"] {
-            assert!(set_handler(&uti, bundle));
-            settled(&uti, bundle);
-            let who = handler_of(&uti).unwrap_or_default();
-            assert!(who.eq_ignore_ascii_case(bundle), "{who}");
-        }
-        assert_eq!(name_of("com.apple.TextEdit").as_deref(), Some("TextEdit"));
-        assert_eq!(seen("com.apple.TextEdit").len(), KINDS.len());
-    }
-}
+#[path = "assoc_mac_tests.rs"]
+mod tests;

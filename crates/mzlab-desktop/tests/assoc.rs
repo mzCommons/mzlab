@@ -60,6 +60,17 @@ fn the_kinds_are_the_ones_of_the_bundle_configuration() {
     );
 }
 
+/// Without a declaration macOS refuses to set the program that opens a type.
+#[test]
+fn the_mac_bundle_declares_every_type_except_the_one_of_macos() {
+    let plist =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Info.plist")).unwrap();
+    let named = |k: &&Kind| plist.contains(&format!("<array><string>{}</string></array>", k.ext()));
+    let missing: Vec<_> = KINDS.iter().filter(|k| !named(k)).map(Kind::ext).collect();
+    assert_eq!(missing, ["raw"]);
+    assert_eq!(plist.matches("<key>UTTypeIdentifier</key>").count(), 37);
+}
+
 #[test]
 fn the_table_counts_names_the_others_once_and_tells_what_is_left() {
     let mut now = vec![Seen::default(); KINDS.len()];

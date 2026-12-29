@@ -64,6 +64,11 @@ unsafe extern "system" {
         show: i32,
     ) -> isize;
 }
+#[link(name = "ole32")]
+unsafe extern "system" {
+    fn CoInitializeEx(reserved: *const u8, model: u32) -> i32;
+    fn CoUninitialize();
+}
 unsafe extern "system" {
     fn GetCurrentApplicationUserModelId(len: *mut u32, id: *mut u16) -> i32;
 }
@@ -121,6 +126,25 @@ fn remove(key: &str, name: &str) {
     unsafe { RegDeleteKeyValueW(HKCU, wide(key).as_ptr(), wide(name).as_ptr()) };
 }
 
+/// COM on this thread for as long as the value lives: the shell may need it to name a program, and the commands of the app run on threads without it.
+struct Com(bool);
+
+impl Com {
+    fn new() -> Self {
+        // SAFETY: a thread that already has COM answers with an error or a second count, which `drop` gives back
+        Com(unsafe { CoInitializeEx(std::ptr::null(), 2) } >= 0)
+    }
+}
+
+impl Drop for Com {
+    fn drop(&mut self) {
+        if self.0 {
+            // SAFETY: pairs with the call of `new` on the same thread
+            unsafe { CoUninitialize() };
+        }
+    }
+}
+
 /// What Windows answers for `.ext`: the program it would start, or its name.
 fn ask(ext: &str, what: i32) -> Option<String> {
     let mut buf = [0u16; 1024];
@@ -148,13 +172,16 @@ fn file_name(p: &str) -> String {
 
 /// Who opens `.ext`. `exe`: this program, or any installed copy of it with the same file name.
 pub fn seen_one(ext: &str, exe: &str) -> Seen {
+    let _com = Com::new();
     let program = ask(ext, EXECUTABLE).unwrap_or_default();
     let ours = !program.is_empty() && file_name(&program) == file_name(exe);
     // the window that asks for a program is not one
     let nobody = file_name(&program) == "openwith.exe";
+    // a program that Windows cannot name is still the one that opens the type
+    let file = Some(file_name(&program)).filter(|f| !f.is_empty());
     Seen {
         ours,
-        by: ask(ext, FRIENDLY_NAME).filter(|_| !nobody),
+        by: ask(ext, FRIENDLY_NAME).or(file).filter(|_| !nobody),
     }
 }
 
