@@ -117,6 +117,7 @@ pub mod isofit_svg;
 pub mod isofit_table;
 pub mod isofit_xlsx;
 pub mod isoscore;
+pub mod isosim;
 #[cfg(feature = "isotopi-tutti")]
 pub mod isotable;
 pub mod nuclides;

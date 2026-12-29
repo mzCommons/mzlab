@@ -12,6 +12,8 @@ pub(crate) use table_card_cmd::card_docs_of;
 mod table_attrib_cmd;
 #[path = "../table_diff_cmd.rs"]
 mod table_diff_cmd;
+#[path = "../table_evidence_cmd.rs"]
+mod table_evidence_cmd;
 #[path = "../table_kinetics_cmd.rs"]
 mod table_kinetics_cmd;
 #[path = "../table_long_cmd.rs"]
@@ -366,7 +368,7 @@ table_card_cmd::ENTRY,
 table_tag_cmd::ENTRY,
 table_mobility_cmd::ENTRY,
 table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
-table_long_cmd::ENTRY, table_products_cmd::ENTRY, table_qc_cmd::ENTRY,
+table_long_cmd::ENTRY, table_products_cmd::ENTRY, table_evidence_cmd::ENTRY, table_qc_cmd::ENTRY,
 Entry::new(
     "table kinetics",
     "mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time",

@@ -396,6 +396,7 @@
     "../../flow/lazy/flow-llm-chart-ui.js",
     "../../flow/lazy/flow-llm-tools.js",
     "../../flow/lazy/flow-llm-quality.js",
+    "../../flow/lazy/flow-llm-evidence.js",
     "../../flow/lazy/flow-llm-libraries.js",
     "../../flow/lazy/flow-llm-results.js",
     "../../flow/lazy/flow-llm-show.js",

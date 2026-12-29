@@ -85,6 +85,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "table attrib",
     "table kinetics",
     "table products",
+    "table evidence",
     "table qc",
     "table uv",
     "flow report",

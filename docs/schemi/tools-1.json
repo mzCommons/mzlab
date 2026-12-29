@@ -4759,6 +4759,45 @@
       }
     },
     {
+      "name":"row_evidence",
+      "class":"read",
+      "description":"What the last run knows of each row, joined by id: product, best library match, formula, blank and time 0, time course, in-source, and whether product table and library agree. null = no evidence, never zero; sources says what was joined. Take names and numbers of a row from here.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "ids":{
+            "type":"array",
+            "items":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+            "maxItems":8
+          }
+        },
+        "required":["ids"]
+      }
+    },
+    {
+      "name":"row_shortlist",
+      "class":"propose",
+      "description":"Propose the rows to look at first, on a card. The others stay there in groups with a reason, and the user can put each back; nothing is deleted. Without ids: the products and the rows with a library match. keep = rows that must stay.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "ids":{
+            "type":"array",
+            "items":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+            "maxItems":200
+          },
+          "keep":{
+            "type":"array",
+            "items":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+            "maxItems":200
+          }
+        },
+        "required":[]
+      }
+    },
+    {
       "name":"series_qc",
       "class":"read",
       "description":"The quality of the series of the last run, file by file, each measure with its limit: peaks, total area, RT shift, blank signals and, with control, the area of the internal standard. show opens the plot of a file or row.",

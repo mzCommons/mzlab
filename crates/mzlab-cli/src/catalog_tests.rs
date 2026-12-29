@@ -304,7 +304,7 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
             .any(|f| type_of(c, types, f) == "path" && f["name"] != "--out");
     let mut v = vec![0, 1, 2];
     if name.starts_with("flow ")
-        || crate::contract::VERDICT.contains(&name)
+        || (crate::contract::VERDICT.contains(&name) && !name.starts_with("raw "))
         || crate::partial_read::PARTIAL.contains(&name)
     {
         v.push(3);
@@ -316,12 +316,13 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
         || has("--id")
         || name.starts_with("sample ")
         || name.starts_with("dad ")
+        || name.starts_with("raw ")
         || name.starts_with("msn graph")
     {
         v.push(5);
     }
     if has("--out")
-        || ["mol ", "msn ", "table "]
+        || ["mol ", "msn ", "raw ", "table "]
             .iter()
             .any(|g| name.starts_with(g))
     {
