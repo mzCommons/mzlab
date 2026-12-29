@@ -1,16 +1,4 @@
 {
-  "BLANK-RATIO-SHOWN": {
-    "branch": "claude/project-thread-m2e00g",
-    "created": 1798556977,
-    "expires": 1798571377,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-feat/src/attrib/mod.rs",
-      "flow/lazy/flow-button-compound.js"
-    ],
-    "seen": 1798556977
-  },
   "MS2-MARK-TRUTH": {
     "branch": "claude/project-thread-iqls5o",
     "checkout": "d6c7e5738d19430ab8f892f2c0d49e89",
