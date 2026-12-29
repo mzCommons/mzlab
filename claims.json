@@ -25,6 +25,7 @@
   },
   "DRAW-FOCUS-9091": {
     "branch": "codex/draw-focus-9091",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798515304,
     "expires": 1798529704,
     "lease": 14400,
