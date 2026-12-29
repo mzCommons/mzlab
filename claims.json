@@ -189,5 +189,20 @@
       "tests_e2e/e2e_flow_button.py"
     ],
     "seen": 1798536579
+  },
+  "TP-TIER-9429": {
+    "branch": "codex/hypothesis-view-9429",
+    "created": 1798538953,
+    "expires": 1798553353,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "flow/lazy/flow-button-previews.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/en/flow-compound.js",
+      "tests_e2e/e2e_flow_previews.py"
+    ],
+    "seen": 1798538953
   }
 }
