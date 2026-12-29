@@ -1,28 +1,4 @@
 {
-  "FLOW-FIND-PANEL": {
-    "branch": "claude/flow-find-9445",
-    "checkout": "285df6dcf33a4d6fb5576dfed706702e",
-    "created": 1798553141,
-    "expires": 1798567541,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-button.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-figures.js",
-      "flow/lazy/flow-button-roles.js",
-      "flow/lazy/flow-button-setup-css.js",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-button-ticks.js",
-      "flow/lazy/flow-form.js",
-      "mzlab/web/lang/en/flow-setup.js",
-      "tests_e2e/e2e_flow_one_plan.py",
-      "tests_e2e/e2e_flow_plain_words.py",
-      "tests_e2e/e2e_flow_roles.py",
-      "tests_e2e/e2e_flow_setup.py"
-    ],
-    "seen": 1798553141
-  },
   "FLOW-WAIT-MAP": {
     "branch": "claude/project-thread-c9v3td",
     "checkout": "426f2b41613041068870b479ee278eff",
