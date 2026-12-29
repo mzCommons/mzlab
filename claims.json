@@ -20,6 +20,7 @@
   },
   "FLOW-MATCH-FEW-PEAKS": {
     "branch": "claude/match-few-peaks-positive",
+    "checkout": "feec7e0998024b9c891791f1628823b1",
     "created": 1798575235,
     "expires": 1798604035,
     "lease": 28800,
