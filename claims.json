@@ -1,4 +1,17 @@
 {
+  "C-BASE-9530": {
+    "branch": "codex/study-export-identity-9064",
+    "created": 1798558601,
+    "expires": 1798573001,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-core/src/samples/import.rs",
+      "crates/mzlab-core/tests/samples3/import_edges.rs",
+      "docs/schemi/sample-import-1.json"
+    ],
+    "seen": 1798558601
+  },
   "FLOW-BLANK": {
     "branch": "claude/project-thread-bwv1a7",
     "checkout": "793df216ee4c480ab710bbc14758ca50",
