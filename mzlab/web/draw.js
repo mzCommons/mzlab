@@ -14,7 +14,7 @@ import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNa
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
-import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
+import { addFiles, mountImport } from "./disegno-file.js"; import { indigo, oneAtATime } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomsOf, pieceOf, unitLabel, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, offsetByMark, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
 const loadOCL = async () => OCL || (OCL = await import("./vendor/openchemlib.js")); const NO_XY = { noCoordinates: true }; const descriptorsOf = async (/** @type {any} */ m) => JSON.parse(await askRust(JSON.stringify({ molfile: m.toMolfile() }), "descriptors"));   // logP, TPSA and donors/acceptors of a piece come from the engine (`descriptors/1`), the same numbers as the molecule panel; the property estimates read no 2D coordinates: inventing them takes seconds for a large molecule
 
@@ -204,7 +204,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, x: mx, y: my, kbd }) && gen === ctxGen) { ctxShow(m, mx, my, 240, kbd); if (back) m._ret = back; }
     };
     let kbdCtxAt = 0;                                                    // the ContextMenu key also raises a native contextmenu event: only the first one opens
-    d.addEventListener("contextmenu", (/** @type {MouseEvent} */ ev) => { if (Date.now() - kbdCtxAt < 300) { ev.preventDefault(); ev.stopPropagation(); return; } openCtx(ev, false); }, true);
+    d.addEventListener("contextmenu", (/** @type {MouseEvent} */ ev) => { if (/** @type {Element} */ (ev.target).closest?.("#tp-bar")) return; /* a palette button opens its own menu */ if (Date.now() - kbdCtxAt < 300) { ev.preventDefault(); ev.stopPropagation(); return; } openCtx(ev, false); }, true);
     d.addEventListener("mousedown", (/** @type {MouseEvent} */ ev) => { const m = Q("#ctx"); if (m) m.hidden = true; if (ev.button === 0 && pickBracket(K, ev)) FRAME.next(drawLabels); }, true);   // a click on a bracket line picks it
     d.addEventListener("keydown", (/** @type {KeyboardEvent} */ ev) => {
       const m = Q("#ctx");
@@ -515,9 +515,9 @@ function drawing() {
     if (before !== undefined && after !== undefined) arrows.push({ x: (p0.x + p1.x) / 2, y: ym, pair: [before, after] });
   });
   const roots = [...groups.keys()], ps = partials(K), deltas = roots.map(r => ps.filter(p => p.atoms.some(i => st.atoms.has(i) && root(i) === r)).map(p => p.delta).join(" "));   // a bracket's delta counts in its structure
-  const r = labelsOf({ structures: gs.map(g => atomsOf(st, g)), arrows: arrows.map(a => a.pair), ...(deltas.some(Boolean) ? { deltas } : {}) }, () => FRAME.next(drawLabels));
+  const ms = gs.map(g => pieceOf(st, g)), r = labelsOf({ structures: ms.map(m => m.atoms), arrows: arrows.map(a => a.pair), ...(deltas.some(Boolean) ? { deltas } : {}) }, () => FRAME.next(drawLabels));
   if (!r) return { structs: [], arrows: [] };
-  return { structs: /** @type {DrawStruct[]} */ (box.map((b, i) => ({ ...r.structures[i], q: r.structures[i].charge, ...b })).filter(d => !d.error)), arrows: arrows.map((a, i) => ({ ...a, r: r.arrows[i] })).filter(a => a.r) };
+  return { structs: /** @type {DrawStruct[]} */ (box.map((b, i) => ({ ...unitLabel(r.structures[i], ms[i].repeat), q: r.structures[i].charge, ...b })).filter(d => !d.error)), arrows: arrows.map((a, i) => ({ ...a, r: r.arrows[i] })).filter(a => a.r && ms[a.pair[0]].repeat === ms[a.pair[1]].repeat) };
 }
 const structures = () => drawing().structs;
 // reaction arrows: what changes from the structure before the arrow to the one after it (e.g. "+O", "-CH2"; «isotopologue» when only isotopes move)
@@ -540,13 +540,13 @@ const massOf = (/** @type {DrawStruct} */ d, p = precision()) => formatDrawMass(
 function labelParts(/** @type {DrawStruct} */ d) {
   const parts = /** @type {DrawLine} */ ([]), f = Q("#lb-f").checked, m = Q("#lb-m").checked, p = precision(), lines = [parts];
   if (f) {
-    parts.push(...formulaParts(d.formula));
+    parts.push(...(d.repeat ? /** @type {DrawLine} */ ([["(", ""], ...formulaParts(d.formula), [")", ""], ["n", "sub"]]) : formulaParts(d.formula)));
     if (d.q) parts.push([(Math.abs(d.q) > 1 ? Math.abs(d.q) : "") + (d.q > 0 ? "+" : "−"), "sup"]);
     if (dots(d)) parts.push([dots(d), "sup"]);                             // a radical: a mark on an atom or an odd electron count (M+• for a radical cation)
   }
   if (m) {
     const line = f ? (lines.push([]), lines[1]) : parts;
-    line.push([d.q ? "m/z" : I18N.t(p.nominal ? "draw.labels.nominalMass" : p.decimals ? "draw.labels.exactMass" : "draw.labels.roundedMass"), "it"], [` ${massOf(d, p)}`, ""]);
+    line.push([d.q ? "m/z" : I18N.t(d.repeat ? "draw.labels.repeatUnit" : p.nominal ? "draw.labels.nominalMass" : p.decimals ? "draw.labels.exactMass" : "draw.labels.roundedMass"), "it"], [` ${massOf(d, p)}`, ""]);
   }
   return lines;
 }
@@ -771,7 +771,7 @@ async function quickDraw() { let record = Q("#ex-load").dataset.record || ""; co
   return typed; }
 
 // Tabui's «Draw»: `when()` resolves when the editor is ready; `load(smiles)` shows a structure in it (undo restores the previous drawing)
-window.TPDraw = { files: async (/** @type {File[]} */ list) => { await start(); await addFiles(list); }, menu: { add: menuAdd, ids: menuIds }, when: async () => { start().catch(() => {}); await everReady; return true; } /* never rejects: it stays pending while the failure notice shows, until a start succeeds */, load: async (/** @type {string} */ smi) => { await start(); if (!(await Pulito.confirmDiscard("load"))) return false; await K.setMolecule(smi); await Pulito.markSaved(); try { fitZoom(K, Q("#kframe")); } catch (_) { /* zoom is cosmetic */ } return true; }, mark: async (/** @type {[number, number][]} */ pairs) => { await start(); return markBonds(pairs); }, highlight: async (/** @type {any[]} */ layers) => { await start(); return (await import("./disegno-evidenza.js")).highlight(layers); }, image, info: showInfo, smiles: async () => { await start(); return plainSmiles(await indigo(() => K.getSmiles())); }, partial: async () => { await start(); return indigo(() => partialExport(K, undefined, ids => pieceMolfile(ids))); }, ready: () => !!K, undo: (/** @type {boolean} */ redo) => { const ed = K && K.editor; if (!ed || typeof ed.undo !== "function" || typeof ed.redo !== "function") return; try { redo ? ed.redo() : ed.undo(); } catch (_) { /* nothing left to undo or redo */ } } };
+window.TPDraw = { files: async (/** @type {File[]} */ list) => { await start(); await addFiles(list); }, menu: { add: menuAdd, ids: menuIds }, when: async () => { start().catch(() => {}); await everReady; return true; } /* never rejects: it stays pending while the failure notice shows, until a start succeeds */, load: async (/** @type {string} */ smi) => { await start(); if (!(await Pulito.confirmDiscard("load"))) return false; await K.setMolecule(smi); await Pulito.markSaved(); try { fitZoom(K, Q("#kframe")); } catch (_) { /* zoom is cosmetic */ } return true; }, mark: async (/** @type {[number, number][]} */ pairs) => { await start(); return markBonds(pairs); }, highlight: async (/** @type {any[]} */ layers) => { await start(); return (await import("./disegno-evidenza.js")).highlight(layers); }, image, fit: () => fitZoom(K, Q("#kframe")), info: showInfo, smiles: async () => { await start(); return plainSmiles(await indigo(() => K.getSmiles())); }, partial: async () => { await start(); return indigo(() => partialExport(K, undefined, ids => pieceMolfile(ids))); }, ready: () => !!K, undo: (/** @type {boolean} */ redo) => { const ed = K && K.editor; if (!ed || typeof ed.undo !== "function" || typeof ed.redo !== "function") return; try { redo ? ed.redo() : ed.undo(); } catch (_) { /* nothing left to undo or redo */ } } };
 let direct = false; document.addEventListener("tpview", e => { const again = !direct; direct = false; if (/** @type {any} */ (e).detail.view === "draw") { if (again) start(); initCerca((k, p) => I18N.t(k, p), dnote); } });   // `direct`: the first tpview of a direct address does not start again an editor that already failed
 try { if (S.view === "draw") { direct = true; start(); initCerca((k, p) => I18N.t(k, p), dnote); } } catch (_) { /* S not there yet: the first tpview starts it */ }   // a direct address (#/draw, Cmd+Shift+R): the editor starts without waiting for the engine
 document.addEventListener("nbloaded", () => { if (K) { restored = false; restore(); } });

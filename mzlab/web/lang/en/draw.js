@@ -50,6 +50,7 @@ I18N.add("en", {
   "draw.labels.sameFormula": "same formula (isomer)",
   "draw.labels.nominalMass": "nominal mass",
   "draw.labels.exactMass": "exact mass",
+  "draw.labels.repeatUnit": "repeat unit",
   "draw.labels.isotopologue": "isotopologue",
   "draw.quick.placeholder": "Name, SMILES or InChI",
   "draw.quick.label": "Name, SMILES or InChI",
