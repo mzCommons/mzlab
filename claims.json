@@ -17,6 +17,7 @@
   },
   "DIALOG-ESCAPE-9089": {
     "branch": "codex/dialog-escape-9089",
+    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
     "created": 1798518379,
     "expires": 1798532779,
     "lease": 14400,
