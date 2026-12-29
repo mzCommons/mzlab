@@ -29,19 +29,6 @@
     ],
     "seen": 1798518549
   },
-  "DIALOG-ESCAPE-9089": {
-    "branch": "codex/dialog-escape-9089",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798518379,
-    "expires": 1798532779,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/aggiorna.js",
-      "tests_e2e/e2e_aggiorna.py"
-    ],
-    "seen": 1798518379
-  },
   "SAMPLE-SORT-9063": {
     "branch": "codex/series-sort-9063",
     "checkout": "112ed45bd34f41dca3f9b95b321a2e59",
