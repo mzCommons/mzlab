@@ -42,6 +42,21 @@
     ],
     "seen": 1798512660
   },
+  "TRACE-OPACITY-9078": {
+    "branch": "codex/trace-opacity-9078",
+    "created": 1798513409,
+    "expires": 1798527809,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/en/ctx.js",
+      "mzlab/web/panel-menu.js",
+      "tests_e2e/e2e_trace_opacity.py"
+    ],
+    "seen": 1798513409
+  },
   "XLSX-DEFLATE": {
     "branch": "claude/xlsx-deflate",
     "checkout": "6dc48b6561484961b3f72f8bf4fc51be",
