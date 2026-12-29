@@ -1,6 +1,7 @@
 {
   "CONT-PLASTIC-ADDITIVES": {
     "branch": "codex/plastic-antistatics-9299",
+    "checkout": "61982f52ada2406e829b7fb13e3e6693",
     "created": 1798523498,
     "expires": 1798537898,
     "lease": 14400,
