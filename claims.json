@@ -22,6 +22,19 @@
     ],
     "seen": 1798565380
   },
+  "FILE-COLOURS-MANY": {
+    "branch": "claude/file-colours-many",
+    "created": 1798567351,
+    "expires": 1798574551,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/colori.md",
+      "mzlab/web/sfumature.js",
+      "tests_e2e/e2e_file_colors.py"
+    ],
+    "seen": 1798567351
+  },
   "LIP-TIE-8938": {
     "branch": "codex/tied-rival-8938",
     "checkout": "82c37682dfdd44cdad7af5919950e4b8",
