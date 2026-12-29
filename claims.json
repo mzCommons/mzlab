@@ -142,6 +142,20 @@
     ],
     "seen": 1798505807
   },
+  "FLOW-POOL-SHARED": {
+    "branch": "claude/tp-link-speed",
+    "created": 1798505884,
+    "expires": 1798527484,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/flow-web.md",
+      "flow/lazy/flow-web-run.js",
+      "tests/test_feat_pool_budget.py"
+    ],
+    "seen": 1798505884
+  },
   "LIP-QUANT-PANEL": {
     "branch": "claude/lipid-class-amounts",
     "checkout": "19aa73a3100f48a2a92eb41db048a419",
