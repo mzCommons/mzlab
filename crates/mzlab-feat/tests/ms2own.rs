@@ -8,7 +8,7 @@ use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_core::upload::prepare;
 use mzlab_feat::export::Ctx;
-use mzlab_feat::export_ms::{mgf, Ms2};
+use mzlab_feat::export_ms::{mgf, rows_to, Ms2};
 use mzlab_feat::ms2spec::{spectra_with, SpecInfo, SpecOpts};
 use mzlab_feat::row;
 use mzlab_feat::samples::propose;
@@ -214,6 +214,40 @@ fn a_scan_of_the_isotope_peak_counts_when_the_ion_has_none() {
     // the row of the isotope peak is not the ion of a scan of the monoisotopic one
     let first = |_: usize| file("a", true, &[mono]);
     assert_eq!(run(&t, &first, false).0, [Some(110.0), None]);
+}
+
+#[test]
+fn the_library_search_is_told_of_a_window_with_an_isotope_peak() {
+    let rows = |half: f64, consensus: bool| {
+        let scans = [
+            (4.98, ION, around(ION, half), 110.0, 1e4),
+            (5.02, ION, around(ION, half + 0.1), 110.0, 1e3),
+        ];
+        let t = table(&[ION], 1);
+        let s = propose(&[("f0.mzML".to_string(), "00".repeat(32))]);
+        let c = Ctx {
+            table: &t,
+            samples: &s,
+            view: None,
+            table_sha256: "ab",
+            polarity: 1,
+        };
+        let o = SpecOpts {
+            consensus,
+            ..Default::default()
+        };
+        let v = spectra_with(&c, &mut |_| Ok(file("a", true, &scans)), &o, &[]).unwrap();
+        let mut text = String::new();
+        rows_to(&c, &v.0, false, &mut |t| text.push_str(t));
+        // FBMN reads the other file: it has no such line
+        assert!(!mgf(&c, &v.0).contains("ISOLATION"));
+        text
+    };
+    assert!(!rows(0.8, false).contains("ISOLATION"));
+    let line = format!("ISOLATION_WINDOW={:.4} {:.4}\n", ION - 1.5, ION + 1.5);
+    for consensus in [false, true] {
+        assert!(rows(1.5, consensus).contains(&line), "{consensus}");
+    }
 }
 
 #[test]

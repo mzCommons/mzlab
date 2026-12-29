@@ -21,7 +21,7 @@ use mzlab_core::json::{parse, Out, Value};
 
 use crate::conv::{Conversation, Part};
 use crate::event::{Event, StopReason};
-use crate::tools::{value, Tool};
+use crate::tools::{sent_schema, value, Tool};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Adapter {
@@ -332,7 +332,9 @@ fn prompted_system(base: &str, tools: &[Tool]) -> String {
     for t in tools {
         s.push_str(&format!(
             "- {}: {} Arguments (JSON Schema): {}\n",
-            t.name, t.description, t.input_schema
+            t.name,
+            t.description,
+            sent_schema(&t.input_schema)
         ));
     }
     s

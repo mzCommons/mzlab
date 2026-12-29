@@ -6,7 +6,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 cd "$root"
-tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-llm-wasm
+MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-llm-wasm
 rm -rf "$here/wasm"
 wasm-bindgen --target web --no-typescript --out-dir "$here/wasm" target/wasm32-unknown-unknown/release/mzlab_llm_wasm.wasm
 limit=$(python3 tools/moduli.py --cap llm)

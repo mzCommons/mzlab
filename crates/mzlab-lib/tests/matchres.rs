@@ -29,6 +29,7 @@ fn sp(name: &str, key: &str, prec: f64, mz: &[f64], it: &[f64]) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     }
 }
 

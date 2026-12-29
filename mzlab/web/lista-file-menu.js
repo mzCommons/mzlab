@@ -116,7 +116,10 @@ function fileMenu(btn) {
       const matches = E.panels.filter((/** @type {Pannello} */ p) => p.type === source.type && p.el?.isConnected);
       target = matches.length === 1 ? matches[0].el : null;
     }
-    target?.querySelector('[data-o="fpop"]:not(:disabled)')?.focus();
+    const chip = target?.querySelector('[data-o="fpop"]:not(:disabled)');
+    // With no visible files the panel is gone. Files lets the user show one again.
+    const files = Q("#stbar [data-cmd=file]:not(:disabled)");
+    (chip || (files?.offsetWidth ? files : Q("#sb-toggle")))?.focus();
   };
   const onResize = () => close(false), esc = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(true); } };
   Object.assign(d, { _close: close, _pnl: pnl });

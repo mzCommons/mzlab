@@ -299,7 +299,7 @@
     {
       "name":"flow_set_param",
       "class":"edit",
-      "description":"Set a parameter of a step instance; the value follows the schema of the parameter.",
+      "description":"Set a parameter of a step instance. The names, types and limits are those flow_describe_step gives for its step: read it first.",
       "input_schema":{
         "type":"object",
         "additionalProperties":false,

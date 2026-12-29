@@ -9,7 +9,7 @@ import { ROOT } from "../build-allowlist.mjs";
 
 const DIR = join(ROOT, "mzlab/proxy");
 const modules = () =>
-  [...readdirSync(DIR), ...readdirSync(join(DIR, "adapters")).map((f) => `adapters/${f}`)].filter((f) => /\.(m?js)$/.test(f));
+  [...readdirSync(DIR), ...readdirSync(join(DIR, "adapters")).map((f) => `adapters/${f}`)].filter((f) => /\.(m?js)$/.test(f) && f !== "check.mjs"); // check.mjs runs on the owner's side, never in the Worker
 
 test("no console call except console.error of a fixed key", () => {
   const files = modules();
@@ -26,11 +26,12 @@ test("no console call except console.error of a fixed key", () => {
   }
 });
 
-test("wrangler.toml: observability and logs off, no secret, phase 0", () => {
+test("wrangler.toml: observability and logs off, no secret, open to visitors only once the owner adds the key", () => {
   const w = readFileSync(join(DIR, "wrangler.toml"), "utf-8");
   assert.match(w, /\[observability\]\s*\nenabled = false/);
   assert.match(w, /\[observability\.logs\]\s*\nenabled = false/);
   assert.match(w, /^logpush = false$/m);
-  assert.match(w, /^PHASE = "0"$/m);
+  assert.match(w, /^PHASE = "1"$/m);
+  assert.match(w, /^keep_vars = true$/m, "the switch set in the dashboard survives a deploy");
   assert.ok(!/ANTHROPIC_KEY\s*=|OWNER_SHA256\s*=|sk-/.test(w));
 });

@@ -35,7 +35,9 @@
   async function request(F, o, ms2, pol) {
     const step = F.registry((await G.QTOOLS.flowBoot(G.QTOOLS.ctx)).lists).byId.get("table.match"), algorithm = F.effective(o.search, step).algorithm?.id;
     const p = { ...F.defaults(o.search, step, true), ...o.search.params }, wide = p.precursor_da || (o.unit ? PRECURSOR_DA : 0), frag = p.tol_da || (o.unit ? FRAG_DA.unit : FRAG_DA.hr);
-    return { prec: ms2.prec, pol, mz: ms2.mz, it: ms2.y, tol: wide || p.precursor_ppm, tol_unit: wide ? "da" : "ppm", frag_da: frag, frag_ppm: p.tol_ppm || 0, top: 15, mode: algorithm === "modified_cosine" ? "analog" : "exact" };
+    // a window that held an isotope peak of the ion: the engine joins the isotope peaks of the fragments, as in the run
+    const window = ms2.window ? { acquisition: "DDA", window_lo: ms2.window[0], window_hi: ms2.window[1], charge: ms2.charge || undefined } : {};
+    return { ...window, prec: ms2.prec, pol, mz: ms2.mz, it: ms2.y, tol: wide || p.precursor_ppm, tol_unit: wide ? "da" : "ppm", frag_da: frag, frag_ppm: p.tol_ppm || 0, top: 15, mode: algorithm === "modified_cosine" ? "analog" : "exact" };
   }
   /** The best library spectrum of each candidate: the ones the row names, then the others of the search in the order of the engine. A search that keeps only some entries leaves the others out.
    * @param {any} doc a libmatch/1 @param {{ name: string, entry?: string }[]} names @param {any} params of the search */
