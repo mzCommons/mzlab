@@ -20,8 +20,8 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energ
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
-| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
-| `--merge-energies` | bool | group scans across collision energies |
+| `--precursor-tol` | string | nom, Da or ppm |
+| `--merge-energies` | bool | join scans of every CE |
 | `--summary` | bool | numbers only |
 | `--out` | path | output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
@@ -234,8 +234,8 @@ mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--precursor-tol` | string | precursor grouping: nom, positive Da or ppm suffix |
-| `--merge-energies` | bool | group scans across collision energies |
+| `--precursor-tol` | string | nom, Da or ppm |
+| `--merge-energies` | bool | join scans of every CE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output |
 
