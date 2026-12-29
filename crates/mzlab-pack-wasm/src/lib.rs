@@ -11,6 +11,7 @@ use mzlab_core::pack_read::{self, FileSink, PartSource, PartState};
 use mzlab_core::{zipstream, Error, Result};
 use wasm_bindgen::prelude::*;
 
+mod stored_zip;
 mod zip;
 
 mzlab_bridge::bridge!("pack/1");

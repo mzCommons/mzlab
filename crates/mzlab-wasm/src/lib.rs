@@ -16,7 +16,6 @@ mod cache;
 mod centroids; mod panic; mod adduct;
 pub mod external;
 mod counted;
-mod zip;
 mod natives; mod natives_samples; mod fingerprints;
 mod courier;
 mod streamed;

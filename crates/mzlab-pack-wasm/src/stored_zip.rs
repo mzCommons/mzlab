@@ -14,13 +14,13 @@ fn unzip_bytes(zip: &[u8]) -> Result<Vec<u8>, String> {
 
 /// The "stored" ZIP of the files in `packed`, in one pass (the packed layout of `mzlab_core::zip::pack`).
 #[wasm_bindgen]
-pub fn zip(packed: &[u8]) -> Result<Vec<u8>, JsValue> {
+pub fn zip_packed(packed: &[u8]) -> Result<Vec<u8>, JsValue> {
     zip_bytes(packed).map_err(|e| JsValue::from_str(&e))
 }
 
-/// The packed entries of the "stored" ZIP `zip` (the inverse of `zip`), in one pass.
+/// The packed entries of the "stored" ZIP `zip` (the inverse of `zip_packed`), in one pass.
 #[wasm_bindgen]
-pub fn unzip(zip: &[u8]) -> Result<Vec<u8>, JsValue> {
+pub fn unzip_packed(zip: &[u8]) -> Result<Vec<u8>, JsValue> {
     unzip_bytes(zip).map_err(|e| JsValue::from_str(&e))
 }
 

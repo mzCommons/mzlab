@@ -17,8 +17,8 @@ mzlab-lettori-wasm/reading.rs::frame
 # SITE-RAW-PROFILE: the profile points of one scan, asked one scan at a time (as `scan`)
 mzlab-lettori-wasm/reading.rs::scan_profile
 # W2: the export/import ZIP is built in one pass and handed to the worker once; the old size+write pair parsed it twice and copied it in and out
-mzlab-wasm/zip.rs::zip
-mzlab-wasm/zip.rs::unzip
+mzlab-pack-wasm/stored_zip.rs::zip_packed
+mzlab-pack-wasm/stored_zip.rs::unzip_packed
 # qc.mass_accuracy: the corrected feature table is the input table with one column rewritten, so it is no larger than the file the page already holds (flow-web-qc.js keeps it in OPFS at once)
 mzlab-feat-wasm/run_massacc.rs::table
 # normative import: the private .mzsus of ONE list the user imported (a few hundred entries, smaller than the CSV the page already holds); the worker writes it to OPFS at once

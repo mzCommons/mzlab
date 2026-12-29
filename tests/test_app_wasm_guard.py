@@ -22,7 +22,6 @@ ALLOWED = {
     "browser.js": "preload hint of the engine .wasm; a miss in the app costs one 404, the engine is native",
     "pepsearch-worker.js": "started only by rust-pepsearch.js, a part of the engine worker of the site; the app answers with rpc_pepsearch.rs",
     "peaks-worker.js": "qualita.js sends the same operations to rpc op peaks in the app (peaks-kernel.js)",
-    "esporta-dati-worker.js": "esporta-dati.js sends zip/unzip to the native routes in the app; the worker keeps only op opfs there",
     "normative-importa.js": "libreria-normative.js uses the normative/* routes of the app",
     "feat-manifesto.js": "helper; every caller branches on MZLAB_DESKTOP",
     "draw-kit.js": "helper; disegno-verifica.js and disegno-frammenti.js branch on MZLAB_DESKTOP",
