@@ -474,7 +474,7 @@ I18N.add("en", {
   "flow.start.save.plan": "Save plan",
   "flow.start.no.compatible.files.selected": "None of the selected files can run, so Start is off.",
   "flow.start.choose.a.file": "Select at least one file.",
-  "flow.group": "Group {n}:",
+  "flow.group": "Group {n}",
   "flow.role.start": "time zero",
   "flow.state.complete": "complete",
   "flow.state.partial": "partial",
