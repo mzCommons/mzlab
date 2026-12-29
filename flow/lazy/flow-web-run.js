@@ -67,7 +67,7 @@
     const url = new URL("mzfinder/feat-worker.js", c.base).href;
     const mod = await import(/* webpackIgnore: true */ url);
     const w = (/** @type {any} */ m) => ({ jsUrl: u(m.js), wasmUrl: u(m.wasm), sha256: m.sha256 });
-    pool = mod.createFeatPool({ workerUrl: url, size: mod.poolSize(false, navigator.hardwareConcurrency), wasm: { feat: w(man.feat), proofs: w(man.proofs), ...(man.interp ? { interp: w(man.interp) } : {}), ...(man.table ? { table: w(man.table) } : {}), ...(man.untargeted ? { untargeted: w(man.untargeted) } : {}), ...(man.finder_lr ? { finder_lr: w(man.finder_lr) } : {}), ...(man.attributio_ms2 ? { attributio_ms2: w(man.attributio_ms2) } : {}), ...(man.formula ? { formula: w(man.formula) } : {}), ...(man.flowtab ? { flowtab: w(man.flowtab) } : {}), ...(man.import ? { import: w(man.import) } : {}), ...(man.flowcal ? { flowcal: w(man.flowcal) } : {}), ...(man.chem ? { chem: w(man.chem) } : {}), ...(man.msngrafo ? { msngrafo: w(man.msngrafo) } : {}), ...(man.molkit ? { molkit: w(man.molkit) } : {}) } });
+    pool = mod.createFeatPool({ workerUrl: url, together: sharing(), size: mod.poolSize(false, navigator.hardwareConcurrency), wasm: { feat: w(man.feat), proofs: w(man.proofs), ...(man.interp ? { interp: w(man.interp) } : {}), ...(man.table ? { table: w(man.table) } : {}), ...(man.untargeted ? { untargeted: w(man.untargeted) } : {}), ...(man.finder_lr ? { finder_lr: w(man.finder_lr) } : {}), ...(man.attributio_ms2 ? { attributio_ms2: w(man.attributio_ms2) } : {}), ...(man.formula ? { formula: w(man.formula) } : {}), ...(man.flowtab ? { flowtab: w(man.flowtab) } : {}), ...(man.import ? { import: w(man.import) } : {}), ...(man.flowcal ? { flowcal: w(man.flowcal) } : {}), ...(man.chem ? { chem: w(man.chem) } : {}), ...(man.msngrafo ? { msngrafo: w(man.msngrafo) } : {}), ...(man.molkit ? { molkit: w(man.molkit) } : {}) } });
     pool.featWasm = w(man.feat);
     pool.rotteWasm = man.rotte ? w(man.rotte) : null;   // the recipe and the lineage of a job read the plan: the module of the planner (worker-flow-web.js)
     pool.limit = Math.max(1, mod.poolSize(false, navigator.hardwareConcurrency));
@@ -107,11 +107,17 @@
     return [lanes[files.length ? Number(laneOf.get(files[0])) : 0]];
   };
 
+  /** can two workers have one index open together? Asked once, by the lines of the facts and by the pool */
+  const sharing = () => {
+    if (!lanes.length) lanes.push({ w: null, tail: Promise.resolve(), n: 0 });
+    return shared ||= send(lanes[0], { op: "shared", paths: [] }, []).then(Boolean, () => false).finally(() => { if (!open) idle = window.setTimeout(closeFacts, FACT_IDLE_MS); });
+  };
+
   /** runs `fn` when the workers that `paths` holds have done what was asked before @template T @param {string[] | null} paths @param {(lane: any) => Promise<T>} fn @returns {Promise<T>} */
   const inTurn = async (paths, fn) => {
     const p = await getPool();
     while (lanes.length < Math.min(p.limit, FACT_WORKERS)) lanes.push({ w: null, tail: Promise.resolve(), n: 0 });
-    const together = await (shared ||= send(lanes[0], { op: "shared", paths: [] }, []).then(Boolean, () => false)), mine = lanesOf(paths, together);
+    const together = await sharing(), mine = lanesOf(paths, together);
     open++; clearTimeout(idle);
     const r = Promise.all(mine.map(l => l.tail)).then(() => fn(mine[0]));
     const end = r.then(() => {}, () => {}).then(() => { for (const l of mine) l.n--; if (!--open) idle = window.setTimeout(closeFacts, FACT_IDLE_MS); });

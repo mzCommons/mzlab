@@ -78,6 +78,14 @@
     return out;
   };
 
+  /** the answers of `fit(share, step)` for every share of `points`, a job of the pool each, in order; the step says how far they are @param {any} x @param {any} job @param {any} p @param {Float64Array} points @param {(share: Float64Array, step: (d: number, n: number) => void) => Promise<any>} fit */
+  const inShares = (x, job, p, points, fit) => {
+    const parts = shares(points, p.limit * 4), done = parts.map(() => 0);
+    return Promise.all(parts.map((share, k) => fit(share, (d, n) => {
+      done[k] = d / n; x.call("progress", { job, frac: done.reduce((a, b) => a + b, 0) / parts.length }).catch(() => {});
+    }).then(r => { done[k] = 1; return r; })));
+  };
+
   /** quant.kinetics: the points to fit, then their fits, each share a job of the pool, then the text; areas (the table of quant.targets), samples (a file of the plan) and the optional UV peaks, one JSON out under `<id>.json` @param {any} x @param {any} spec @param {any} inst */
   const kinetics = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), areas = portText(x, inst, "areas"), samples = fileText(x, inst, "samples");
@@ -91,10 +99,8 @@
       let made;
       try {
         const ask = { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) };
-        const parts = shares((await p.ident("flowcal", "flow_kinetics_needed", ask, true)).points, p.limit * 4), done = parts.map(() => 0);
-        const fits = await Promise.all(parts.map((share, k) => p.ident("flowcal", "flow_kinetics_fit", { params, share }, false, (/** @type {number} */ d, /** @type {number} */ n) => {
-          done[k] = d / n; x.call("progress", { job: j, frac: done.reduce((a, b) => a + b, 0) / parts.length }).catch(() => {});
-        }).then((/** @type {string} */ r) => { done[k] = 1; return r; })));
+        const { points } = await p.ident("flowcal", "flow_kinetics_needed", ask, true);
+        const fits = await inShares(x, j, p, points, (share, step) => p.ident("flowcal", "flow_kinetics_fit", { params, share }, false, step));
         made = JSON.parse(await p.ident("flowcal", "flow_kinetics", { ...ask, shares: fits }));
       } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text: made.kinetics }, warnings = made.warnings || [];
@@ -104,5 +110,5 @@
     });
   };
 
-  F.webQuant = { run, curve, kinetics, shares, STEPS };
+  F.webQuant = { run, curve, kinetics, shares, inShares, STEPS };
 })();

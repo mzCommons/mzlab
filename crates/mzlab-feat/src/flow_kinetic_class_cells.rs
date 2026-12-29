@@ -2,13 +2,9 @@
 //! ratios, the shape, the class and t1/2. Bytes never come from here: the text is written by the parent module.
 
 use crate::flow_compare::{sample_rows, Loaded};
+use crate::flow_kinetic_class::falls::Falls;
 use crate::kinetic::{choice as best_form, Form, FormBank};
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::Value;
-use mzlab_core::kinetics::fit_decay;
-
-/// Bootstrap resamples and seed of the interval of t1/2 (fixed: the same bytes on every run).
-pub(crate) const N_BOOT: usize = 120;
 
 /// One column of the table: its role (`sample`, `t0`, `blank`, `dark`, ...), its time in minutes and its condition (the series of the samples file).
 pub(crate) struct Col {
@@ -232,19 +228,36 @@ pub(crate) fn is_bell(y: &[f64], drop: f64, pc: f64) -> bool {
 }
 
 /// Half-life (min) of the first-order fall and its 95 % interval, from the points after `from` (`fit_decay`): [t1/2, low, high], each null when not finite.
-pub(crate) fn half_life(t: &[f64], y: &[f64], from: usize) -> Option<[f64; 3]> {
+fn half_life(t: &[f64], y: &[f64], from: usize, falls: &mut Falls) -> Option<[f64; 3]> {
     if t.len() < from + 3 {
         return None;
     }
-    let d = fit_decay(&t[from..], &y[from..], N_BOOT, 0);
-    let get = |v: &Value, k: &str| v.get(k).and_then(Value::f64).unwrap_or(f64::NAN);
-    let ln2 = std::f64::consts::LN_2;
-    let ci = d.get("k_ci").map(Value::arr).unwrap_or(&[]);
-    let k = |i: usize| ci.get(i).and_then(Value::f64).unwrap_or(f64::NAN);
-    Some([get(&d, "half_life"), ln2 / k(1), ln2 / k(0)])
+    Some(falls.of(&t[from..], &y[from..]))
+}
+
+/// The point a fall of the class starts from: the first of a decrease, the highest of a rise and fall.
+fn fall_from(class: &str, y: &[f64]) -> Option<usize> {
+    let top = y.iter().copied().fold(0.0f64, f64::max);
+    match class {
+        "decreasing" => Some(0),
+        "bell" => y.iter().position(|&v| v == top),
+        _ => None,
+    }
 }
 
 pub(crate) fn cell(a: &[f64], c: &Cond, pc: f64, factor: f64, drop: f64) -> Cell {
+    cell_with(a, c, pc, factor, drop, &mut Falls::fit())
+}
+
+/// `cell` with its fall from `falls`.
+pub(crate) fn cell_with(
+    a: &[f64],
+    c: &Cond,
+    pc: f64,
+    factor: f64,
+    drop: f64,
+    falls: &mut Falls,
+) -> Cell {
     let (mut times, mut series, mut reps) = (Vec::new(), Vec::new(), Vec::new());
     for (&t, cols) in c.times.iter().zip(&c.at) {
         if let Some((v, n)) = mean_of(a, cols) {
@@ -313,15 +326,7 @@ pub(crate) fn cell(a: &[f64], c: &Cond, pc: f64, factor: f64, drop: f64) -> Cell
         cl.restricted = cl.form.map(|f| f.0) != all.map(|f| f.0);
     }
     (cl.class, cl.reasons) = classify(&cl, pc, factor, drop);
-    cl.t_half = match cl.class {
-        "decreasing" => half_life(&cl.series.0, &cl.series.1, 0),
-        "bell" => cl
-            .series
-            .1
-            .iter()
-            .position(|&v| v == cl.series.1.iter().copied().fold(0.0f64, f64::max))
-            .and_then(|p| half_life(&cl.series.0, &cl.series.1, p)),
-        _ => None,
-    };
+    let (t, y, _) = &cl.series;
+    cl.t_half = fall_from(cl.class, y).and_then(|from| half_life(t, y, from, falls));
     cl
 }
