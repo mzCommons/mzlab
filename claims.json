@@ -42,6 +42,19 @@
     ],
     "seen": 1798547222
   },
+  "MANUAL-SEARCH-9410": {
+    "branch": "codex/manual-search-9410",
+    "created": 1798547783,
+    "expires": 1798562183,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "docs/manual/img/formulas-menu.png",
+      "docs/manual/tools/peptide.md",
+      "tools/manual_shots.py"
+    ],
+    "seen": 1798547783
+  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-lnrgox",
     "checkout": "4f38ba6f711247a4bd0517274998c87a",
