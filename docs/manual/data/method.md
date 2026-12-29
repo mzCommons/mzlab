@@ -8,11 +8,12 @@
 
 ![The list of the scans of a high-resolution file beside its chromatogram and spectrum](../img/scan-list.png)
 
-Search lists three views under "Scan":
+Open the arrow menu beside **Scan** and choose a view.
 
-- Header of the scan: everything the file says about the scan under the cursor.
-- List of the scans: every scan with its time, level, precursor and polarity.
-- File and instrument: what the file says about the instrument, the software and the run.
+- **Header of the scan** shows the details recorded for the scan under the cursor.
+- **List of the scans** shows each scan with its time, level, precursor and polarity.
+
+For a high-resolution file, open **Search** (Ctrl/⌘+K) and choose **File and instrument**. This opens **Method** with details about the instrument, software and run.
 
 ## MSn experiments
 
