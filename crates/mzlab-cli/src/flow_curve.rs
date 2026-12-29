@@ -53,6 +53,9 @@ pub fn curve_step() -> Step {
             Param::text("exclude_json", "Literal exclusions")
                 .advanced()
                 .doc("Leave exclude empty to supply a JSON array of [analyte, sample, reason] triples."),
+            Param::text("spikes", "Spiked samples")
+                .advanced()
+                .doc("JSON array of [sample, added amount, unspiked samples joined by |] for a sample table without the spike role."),
             Param::text("states", "Accepted states")
                 .advanced()
                 .doc("Comma list of the response states used, taken from the peak flag; the default is detected"),

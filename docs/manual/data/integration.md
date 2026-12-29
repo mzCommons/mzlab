@@ -42,6 +42,8 @@ Under each line, mzLab counts the standards and the QC samples whose calculated 
 
 If the files come from several batches, write the batch of each file in the "Batch" column of the sample table (button "Columns"). The "Batches" menu then lets you fit one line for all, or one for each batch with its own standards. Choose one line each when the response of the instrument changed between batches. A batch without standards gets no amounts. "QC across batches" compares the QCs of the same level in all the batches.
 
+For recovery, open "Spiked samples". Choose the file of the matrix with a known amount added, type that amount, and choose the file of the same matrix without it. Both files must be open, integrated and not standards. Under each line, mzLab then shows the recovery: the amount found minus the amount in the matrix, over the amount added. It gives no pass or fail.
+
 Three signs point to a signal you cannot trust. mzLab shows a message for each and keeps every amount:
 
 - **The highest standard reads low.** mzLab fits a straight line to the other standards and reads the highest one on it. Below 85%, the detector may be saturated, or the analyte may add to the signal of the internal standard. Leave that standard out, or choose a quadratic line. This check needs a linear fit and at least three levels below the highest.
