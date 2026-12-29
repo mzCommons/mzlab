@@ -44,8 +44,18 @@
       for (const p of doc.pairs || []) for (const g of doc.groups) if (g.group === p.positive || g.group === p.negative) of.set(g, g.group === p.positive ? 1 : -1);
       for (const [g, sign] of of) if (sign && [...of].some(([x, other]) => x.preset === g.preset && other === -sign)) g.sign = sign > 0 ? "positive" : "negative";
     },
-    /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
-    group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + [g.preset && say.preset(g.preset), g.sign && I18N.t("flow.file." + g.sign)].filter(Boolean).join(", "),
+    /** The name of a group: its preset and its polarity, with its number only when another group has the same name. @param {any} g @param {any[]} all */
+    group(g, all) {
+      const name = (/** @type {any} */ x) => [x.preset && say.preset(x.preset), x.sign && I18N.t("flow.file." + x.sign)].filter(Boolean).join(", "), own = name(g);
+      return all.length < 2 || (own && all.filter(x => name(x) === own).length < 2) ? own : [I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }), own].filter(Boolean).join(", ");
+    },
+    /** What tells a group from the others during the run, in the fewest words: nothing, the polarity, or its name. @param {string} id @param {any[]} plans */
+    side(id, plans) {
+      if (plans.length < 2) return "";
+      const all = plans.map(p => { const v = say.polarity(p); return { group: p.id, preset: p.preset, sign: v ? v > 0 ? "positive" : "negative" : "" }; }), g = all.find(x => x.group === id);
+      if (!g) return "";
+      return all.every(x => x.sign && (x === g || x.sign !== g.sign)) ? I18N.t(g.sign === "positive" ? "flow.group.positive" : "flow.group.negative") : say.group(g, all);
+    },
     /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */
     reason: g => /^\S+ at \S+ resolution$|^preset \S+ chosen$/.test(g.reason || "") ? "" : g.reason || "",
   };
