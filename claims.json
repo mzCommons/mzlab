@@ -1,4 +1,20 @@
 {
+  "AG-INTEGRATE-SPEED": {
+    "branch": "ag/integrate-speed",
+    "created": 1798580174,
+    "expires": 1798594574,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_auto.rs",
+      "crates/mzlab-core/src/manint_csv.rs",
+      "crates/mzlab-core/src/manint_follow.rs",
+      "crates/mzlab-core/src/manint_shape_tests.rs",
+      "crates/mzlab-core/src/manint_trace.rs"
+    ],
+    "seen": 1798580174
+  },
   "DATA-DISABLED-REASONS": {
     "branch": "codex/disabled-reasons-9624",
     "checkout": "3da8347bc6014bf599d6bda9dd5a4fec",
