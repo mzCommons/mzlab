@@ -11,9 +11,11 @@ use mzlab_core::lockmass::{function, Head, Scans};
 use mzlab_core::mzml::{Run, Spectrum};
 use mzlab_core::mzml_estimate;
 
-pub use crate::flow_ms2_table::{read_table, row_ions, RowIon, Table};
 use crate::flow_src::Extra;
 pub use crate::flow_src::{manifest_of, Data, Source};
+pub use table::{read_table, row_ions, RowIon, Table};
+
+mod table;
 
 /// A file the step reads: its name and its bytes.
 pub type Named<'a> = (&'a str, &'a [u8]);

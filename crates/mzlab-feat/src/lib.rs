@@ -77,7 +77,6 @@ pub mod flow_kinetic_cols;
 pub mod flow_level;
 pub mod flow_ms2;
 pub mod flow_ms2_index;
-mod flow_ms2_table;
 #[cfg(feature = "untargeted")]
 pub mod flow_pfas;
 #[cfg(feature = "untargeted")]
