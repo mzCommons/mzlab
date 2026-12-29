@@ -69,27 +69,6 @@
     ],
     "seen": 1798566118
   },
-  "FLOW-WAIT-MAP": {
-    "branch": "claude/project-thread-c9v3td",
-    "checkout": "426f2b41613041068870b479ee278eff",
-    "created": 1798564033,
-    "expires": 1798578433,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/flow-wait-drawing.md",
-      "flow/lazy/flow-batch-desktop.js",
-      "flow/lazy/flow-button-map.js",
-      "flow/lazy/flow-button-signals.js",
-      "flow/lazy/flow-button-wait.js",
-      "flow/lazy/flow-web-batch.js",
-      "mzlab/web/lang/contesto/flow-map.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-map.js",
-      "mzlab/web/tpmine-loader.js"
-    ],
-    "seen": 1798564033
-  },
   "LIP-TIE-8938": {
     "branch": "codex/tied-rival-8938",
     "checkout": "82c37682dfdd44cdad7af5919950e4b8",
