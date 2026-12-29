@@ -18,7 +18,6 @@ pub fn dad_spectrum_json(dad: &DadData, rt0: f64, rt1: f64) -> Option<String> {
         }
     }
     let n = rows.len();
-    let inv = 1.0 / n as f64;
     let time_of = |i: Option<&usize>| i.and_then(|&i| dad.time_min.get(i)).copied();
     let mut out = String::with_capacity(64 + nc * 18);
     out.push_str("{\"nm\":[");
@@ -33,7 +32,7 @@ pub fn dad_spectrum_json(dad: &DadData, rt0: f64, rt1: f64) -> Option<String> {
         if k > 0 {
             out.push(',');
         }
-        let _ = write!(out, "{:.4}", m * inv);
+        let _ = write!(out, "{:.4}", m / n as f64);
     }
     let _ = write!(
         out,
@@ -52,7 +51,6 @@ pub fn dad_wavelength_json(dad: &DadData, nm0: f64, nm1: f64) -> Option<String> 
     }
     let cols = window_cols(dad, nm0.min(nm1), nm0.max(nm1))?;
     let np = dad.points();
-    let inv = 1.0 / cols.len() as f64;
     let nm_of = |j: Option<&usize>| j.and_then(|&j| dad.wavelengths_nm.get(j)).copied();
     let mut out = String::with_capacity(64 + np * 18);
     out.push_str("{\"rt\":[");
@@ -73,7 +71,7 @@ pub fn dad_wavelength_json(dad: &DadData, nm0: f64, nm1: f64) -> Option<String> 
             .filter_map(|&j| row.get(j))
             .map(|&v| f64::from(v))
             .sum();
-        let _ = write!(out, "{:.4}", sum * inv);
+        let _ = write!(out, "{:.4}", sum / cols.len() as f64);
     }
     let _ = write!(
         out,
