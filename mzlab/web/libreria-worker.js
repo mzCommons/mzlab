@@ -55,15 +55,7 @@ function libraryAlternatives() {
     const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
     const a = l.slice(1).find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
   }
-  // A local winner can match the global winner by key and a third hit by name.
-  // Compare all shortlisted hits directly with the global winner, including that third hit.
-  function addHits(/** @type {LibHit[]} */ found, /** @type {any} */ r, /** @type {string} */ lib) {
-    if (!r) return;
-    const { rivals, alt, ...best } = r;
-    found.push({ ...best, lib });
-    for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
-  }
-  return { addHits, withAlt };
+  return withAlt;
 }
 function unpackIndex(/** @type {ArrayBuffer} */ buf) {
   const h = new Uint32Array(buf, 0, 4); if (h[0] !== MAGIC) throw Object.assign(new Error("invalid archive"), { key: "lib.err.archive" });
@@ -102,7 +94,15 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     else await idbDo("readwrite", s => s.delete(id));
     closeLib(id);
   }
-  const { addHits, withAlt } = libraryAlternatives();
+  const withAlt = libraryAlternatives();
+  // A local winner can match the global winner by key and a third hit by name.
+  // Compare all shortlisted hits directly with the global winner, including that third hit.
+  function addHits(/** @type {LibHit[]} */ found, /** @type {any} */ r, /** @type {string} */ lib) {
+    if (!r) return;
+    const { rivals, alt, ...best } = r;
+    found.push({ ...best, lib });
+    for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
+  }
   const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });

@@ -180,7 +180,8 @@ def test_decoy_q_of_the_best_candidate_is_a_line_of_the_reason_with_its_note():
 
 def test_rival_is_compared_to_global_winner_even_if_its_name_matches_local_winner():
     worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
-    helpers = worker[worker.index("function libraryAlternatives("):worker.index("function unpackIndex(")] + "const {addHits,withAlt}=libraryAlternatives();"
+    helpers = worker[worker.index("function libraryAlternatives("):worker.index("function unpackIndex(")]
+    helpers += worker[worker.index("  const withAlt = libraryAlternatives()"):worker.index("  const rowOf =")]
     script = helpers + """
     const found = [];
     addHits(found, {ik:"AAA",name:"A",ent:.99}, "one");
@@ -249,7 +250,8 @@ def test_lipid_rivals_preserve_resolution_in_both_orders():
 def test_worker_retains_lipid_alternatives_before_confidence_assessment():
     cases = json.loads(Path(__file__).with_name("lipid_rivals.json").read_text(encoding="utf-8"))
     worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
-    helpers = worker[worker.index("function libraryAlternatives("):worker.index("function unpackIndex(")] + "const {addHits,withAlt}=libraryAlternatives();"
+    helpers = worker[worker.index("function libraryAlternatives("):worker.index("function unpackIndex(")]
+    helpers += worker[worker.index("  const withAlt = libraryAlternatives()"):worker.index("  const rowOf =")]
     got = lv(helpers + """
       const key = x => x && "AAAAAAAAAAAAAA-" + x.repeat(10) + "-N";
       return """ + json.dumps(cases) + """.map(([a,b,x,y]) => {
