@@ -119,6 +119,7 @@
   },
   "FORMULA-EXPORT-9288": {
     "branch": "codex/class-exports-9288",
+    "checkout": "2ad2c22909f4458a9aab71f0dd3245b0",
     "created": 1798582816,
     "expires": 1798597216,
     "lease": 14400,
