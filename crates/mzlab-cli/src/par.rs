@@ -417,7 +417,8 @@ impl mzlab_feat::slabs::Stored for Series {
         Ok(self.0[k].clone())
     }
     fn weak(&mut self, k: usize) -> Result<Option<Vec<u8>>> {
-        Ok(Some(self.1[k].clone()).filter(|w| !w.is_empty()))
+        // `series::finish` consumes each file's weak table at most once; moving avoids a duplicate peak buffer.
+        Ok(Some(std::mem::take(&mut self.1[k])).filter(|w| !w.is_empty()))
     }
     fn part(
         &mut self,
