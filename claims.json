@@ -40,6 +40,18 @@
     ],
     "seen": 1798586608
   },
+  "FLOW-BACK-WORK-CI2": {
+    "branch": "claude/project-thread-d7uool",
+    "created": 1798588793,
+    "expires": 1798592393,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "tests_e2e/e2e_back_to_work.py"
+    ],
+    "seen": 1798588793
+  },
   "FORMULA-RUN-RERANK": {
     "branch": "claude/formula-run-rerank",
     "checkout": "6cb247620bf1443daccec50d4cdd27e4",
