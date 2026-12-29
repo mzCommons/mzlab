@@ -68,6 +68,18 @@
     ],
     "seen": 1798538571
   },
+  "TREE-9418": {
+    "branch": "codex/precursor-tree-9418",
+    "created": 1798543939,
+    "expires": 1798558339,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/doc.rs",
+      "docs/agenti/cli-agenti.md"
+    ],
+    "seen": 1798543939
+  },
   "WIFF-SCAN-4GB": {
     "branch": "claude/project-thread-idg436",
     "checkout": "e692d264aa7d4b5cac90971c6aec5a6d",
