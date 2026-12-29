@@ -11,5 +11,17 @@
       "docs/agenti/cli-flow.md"
     ],
     "seen": 1798520569
+  },
+  "LIST-HEIGHT-9086": {
+    "branch": "codex/spectrum-visible-sort-9086",
+    "created": 1798522405,
+    "expires": 1798536805,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/peak-table.js",
+      "mzlab/web/spectrum-list.css"
+    ],
+    "seen": 1798522405
   }
 }
