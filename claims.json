@@ -244,6 +244,7 @@
   },
   "OVERLAY-EXPORT-COLORS": {
     "branch": "codex/overlay-colors-9082",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798505425,
     "expires": 1798519825,
     "lease": 14400,
