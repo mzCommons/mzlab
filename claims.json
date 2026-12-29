@@ -26,6 +26,7 @@
   },
   "SAMPLE-SERIES-VIEW-9063": {
     "branch": "codex/show-series-9063",
+    "checkout": "7b5944ec55dd4479851588acf1134119",
     "created": 1798522526,
     "expires": 1798536926,
     "lease": 14400,
