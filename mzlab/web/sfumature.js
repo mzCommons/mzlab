@@ -69,13 +69,6 @@ function placeFiles() {
   let p = 0; fresh.forEach(u => { while (used.has(p)) p++; used.add(p); u.forEach(f => { f.place = p; }); });
   return all;
 }
-// past the end of the palette a colour comes back darker (lighter on the dark theme), so no two files of a long list look the same
-function palAt(/** @type {number} */ n, /** @type {boolean} */ dark) {
-  const c = PAL[n % PAL.length], turn = Math.floor(n / PAL.length);
-  if (!turn || !/^#[0-9a-f]{6}$/i.test(c)) return c;
-  const to = dark ? 255 : 0, part = Math.min(.6, turn * .4);
-  return "#" + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - part) + to * part).toString(16).padStart(2, "0")).join("");
-}
 // Full Scan files of type sample WITH a time, when the palette has a scale: one sequential scale ordered by time, spread over the n files of the tab (rank, not the real
 // time, so 7 files at 0-5-10-15-30-45-60 min are as far apart as 3 files; hiding a file does not change any colour, removing one does). Blank and
 // Full Scan standards are outside the scale (neutral grey); every other file has the colour of its place (placeFiles). A colour chosen by the student (colorSet) is never overwritten.
@@ -104,7 +97,7 @@ function paintFiles() {
       if (f.type === "blank") f.color = blankCol;
       else if (!PLAIN && f.type === "standard" && f.kind === ESP.full) f.color = stdCol;
       else if (onScale) { f.color = onScale.color; f.rank = onScale.rank; }      // the MS2 part of a file on the time scale: the colour of its Full Scan
-      else f.color = palAt(f.tone ?? f.place ?? 0, dark);
+      else f.color = PAL[(f.tone ?? f.place ?? 0) % PAL.length];
     });
   });
 }
