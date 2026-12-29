@@ -200,6 +200,12 @@
 .flow-match-card .lw-meta{display:grid;gap:.35rem;margin-block:.5rem}
 .flow-match-card .lw-fields button svg{width:1em;height:1em}
 .flow-match-card .lw-manual{width:100%;box-sizing:border-box}
+.flow-match-card .flow-ref{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem 1rem;margin:0 0 .5rem}
+.flow-match-card .flow-ref dt{color:var(--muted);font-size:.8125rem}
+.flow-match-card .flow-ref dd{margin:0;font-variant-numeric:tabular-nums}
+.flow-match-card .flow-links{display:flex;flex-wrap:wrap;gap:.1rem 1rem}
+#flow-review .flow-one .flow-match-card .flow-links button{min-height:28px;margin:0;padding:0;border:0;background:none;color:var(--accent);font-size:.875rem}
+@media(pointer:coarse){#flow-review .flow-one .flow-match-card .flow-links button{min-height:44px}}
 .flow-match-card .lw-meta :is(h4,p){margin:0}
 .flow-match-card .lw-meta [role=status]:empty{display:none}
 

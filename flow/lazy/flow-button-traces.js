@@ -58,7 +58,11 @@
     canvas.className = "flow-mirror";
     const pairs = s.pairs.map((/** @type {any} */ p) => [mz.indexOf(p.query_mz), s.library_mz.indexOf(p.library_mz), p.kind === "shifted" ? 1 : 0, p.frag_df]);
     box.replaceChildren(canvas);
-    const draw = () => { if (canvas.clientWidth) G.LIB.mirror(canvas, { mz, it, hr: !o.unit, prec, frag: o.unit ? FRAG_DA.unit : FRAG_DA.hr }, { mz: s.library_mz, it: s.library_it, prec: s.library_prec, name: s.name, shared: s.matched, spec: s.specific, pairs }); };
+    const draw = () => {
+      if (!canvas.clientWidth) return;
+      G.LIB.mirror(canvas, { mz, it, hr: !o.unit, prec, frag: o.unit ? FRAG_DA.unit : FRAG_DA.hr }, { mz: s.library_mz, it: s.library_it, prec: s.library_prec, name: s.name, shared: s.matched, spec: s.specific, pairs });
+      /** @type {any} */ (canvas)._tdBtn?.remove();      // the table of its peaks stays on the figure, for keys and the menu
+    };
     draw();
     new ResizeObserver(draw).observe(canvas);
   }
