@@ -26,7 +26,7 @@ pub const PURITY: f64 = 0.5;
 pub const FIT: f64 = 0.7;
 
 impl Choices {
-    pub(super) fn of(q: &Query, label: Option<&Label>) -> Result<Choices> {
+    pub(crate) fn of(q: &Query, label: Option<&Label>) -> Result<Choices> {
         let bad = |name: &str, v: &str| {
             Error::new("err.request.badValue")
                 .with("name", name)

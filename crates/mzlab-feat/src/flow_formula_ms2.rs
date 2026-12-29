@@ -14,6 +14,7 @@ use crate::attributio::review::explain::{
 use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
 
+mod bottom_up;
 mod feature;
 mod precursor;
 mod rank;

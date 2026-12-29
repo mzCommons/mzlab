@@ -162,7 +162,7 @@ impl Settings {
         })
     }
 
-    pub(super) fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         let good = |t: Tolerance| t.value().is_finite() && t.value() > 0.0;
         // a heavy residue changes the atoms a, c, x and z ions share across the bond (docs/agenti/peptide.md): only b and y keep the simple sum
         let label = |r: &ModRule| {

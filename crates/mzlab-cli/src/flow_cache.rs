@@ -29,6 +29,8 @@ pub(crate) fn input_identity(port: &str, a: &Artifact, original: Option<&str>) -
 /// One job as it was made: its output file and what the next steps need of it.
 #[derive(Clone)]
 struct Entry {
+    /// Empty for a link with no document. Older indices have no record and must rerun the link.
+    hypotheses_sha256: Option<String>,
     port: String,
     file: String,
     sha256: String,
@@ -164,6 +166,7 @@ impl Cache {
     /// What the cache holds for `key`, when its file is still the one it made; the file is registered in `r` with its lineage.
     pub fn take(&self, r: &FileRunner, job: &Job, key: &str) -> Option<Made> {
         let e = self.old.get(key)?;
+        crate::flow_link::verify_document(&self.work, job, e.hypotheses_sha256.as_deref())?;
         // Earlier schemes cached only the CSV and SVG.
         if job.step.id == "tp.scheme"
             && (!matches!(&e.extra, Some((port, ..)) if port == "figure")
@@ -241,6 +244,7 @@ impl Cache {
     pub fn put(&self, key: String, made: &Made, lineage: Option<Lineage>) {
         let file = made.artifact.label.clone().unwrap_or_default();
         let e = Entry {
+            hypotheses_sha256: crate::flow_link::record_document(&self.work, made, &file),
             port: made.port.to_string(),
             file,
             sha256: made.artifact.sha256.clone(),
@@ -407,7 +411,7 @@ fn write_entry(work: &Path, key: &str, e: &Entry) -> Value {
         .iter()
         .map(|(n, v, p)| Value::Arr(vec![s(n), v.clone(), p.clone()]))
         .collect();
-    Value::Obj(vec![
+    let mut fields = vec![
         ("key".into(), s(key)),
         ("port".into(), s(&e.port)),
         ("file".into(), s(&e.file)),
@@ -453,7 +457,11 @@ fn write_entry(work: &Path, key: &str, e: &Entry) -> Value {
                 .as_ref()
                 .map_or(Value::Null, |l| write_lineage(work, l)),
         ),
-    ])
+    ];
+    if let Some(sha) = &e.hypotheses_sha256 {
+        fields.push(("hypotheses_sha256".into(), s(sha)));
+    }
+    Value::Obj(fields)
 }
 
 fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
@@ -471,6 +479,7 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
         .filter(|l| !l.is_null())
         .map(|l| read_lineage(work, l));
     let e = Entry {
+        hypotheses_sha256: text("hypotheses_sha256"),
         port: text("port")?,
         file: text("file")?,
         sha256: text("sha256")?,

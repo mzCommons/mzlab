@@ -54,7 +54,7 @@ def formulas_menu(pg):
     """With a high-resolution file the entry is after the isotopes; it leaves the last tool of the split button as it was."""
     pg.keyboard.press("Escape"); pg.set_viewport_size({"width": 1440, "height": 900}); load(pg, [synth("peptide") / "HR_DDA-Exploris-t30.mzML"], 4000, 2); ready(pg)
     main = "document.querySelector('[data-cmd-main=form]').title"; before = pg.evaluate(main)
-    pg.click("[data-cmd-car=form]"); assert pg.locator("#stmenu [role^=menuitem]").evaluate_all("b=>b.map(e=>e.dataset.cmd)") == ["cmp", "iso", "pep", "psea", "prot"]
+    pg.click("[data-cmd-car=form]"); assert pg.locator("#stmenu [role^=menuitem]").evaluate_all("b=>b.map(e=>e.dataset.cmd)") == ["cmp", "iso", "pep", "psea", "prot", "pdia"]
     pg.click("#stmenu [data-cmd=pep]"); wait_for_js(pg, "document.querySelector('#refdlg').open && document.querySelectorAll('#pep-ions tbody tr').length > 0")
     assert pg.evaluate(main) == before
 r = Run(port=8985, wd="/tmp/wd_peptide")

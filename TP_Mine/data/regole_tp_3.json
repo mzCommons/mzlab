@@ -94,7 +94,8 @@
       "name": "chlorination with possible bromide",
       "rules": [
         {"id": "phenol_chlorination", "name": "phenol chlorination", "class": "halogenation", "formula_delta": "-H+Cl", "max_steps": 2, "prediction_level": 4, "source": "lit:10.1080/10934529.2010.493785", "rt_direction": "free", "requires": {"groups": ["phenol"]}},
-        {"id": "phenol_bromination", "name": "phenol bromination if bromide is present", "class": "halogenation", "formula_delta": "-H+Br", "max_steps": 2, "prediction_level": 4, "source": "lit:10.1016/j.watres.2005.04.055", "rt_direction": "free", "requires": {"groups": ["phenol"]}}
+        {"id": "phenol_bromination", "name": "phenol bromination if bromide is present", "class": "halogenation", "formula_delta": "-H+Br", "max_steps": 2, "prediction_level": 4, "source": "lit:10.1016/j.watres.2005.04.055", "rt_direction": "free", "requires": {"groups": ["phenol"]}},
+        {"id": "aromatic_chlorination", "name": "aromatic chlorination", "class": "halogenation", "formula_delta": "-H+Cl", "max_steps": 3, "prediction_level": 4, "source": "lit:10.1016/j.watres.2007.07.025", "rt_direction": "free", "requires": {"groups": ["aromatic_ring"]}}
       ]
     },
     "ozonation": {

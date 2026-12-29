@@ -23,6 +23,7 @@ mod terms;
 pub use areas::{Area, Wanted};
 pub use groups::{infer, Evidence, Explained, Group, Inference};
 
+pub use choices::Choices;
 pub use results::Results;
 pub use study::{Run, Study};
 

@@ -13,6 +13,16 @@
     "schema": {
       "const": "flowdry/1"
     },
+    "reused": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Only with --out: steps the cache of the run folder would give back."
+    },
+    "compute": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Only with --out: steps that would run; a step after a miss counts here."
+    },
     "inputs": {
       "type": "array",
       "items": {

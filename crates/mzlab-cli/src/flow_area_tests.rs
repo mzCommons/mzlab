@@ -401,7 +401,7 @@ fn pinned_edges() -> Vec<Pin> {
             "strict",
             0.826,
             3.048,
-            rows([1, 1, 1, 1, 3, 2]),
+            rows([1, 1, 1, 1, 2, 2]),
         ),
         (
             true,
@@ -409,7 +409,7 @@ fn pinned_edges() -> Vec<Pin> {
             "wide",
             0.629,
             1.501,
-            rows([1, 2, 1, 1, 3, 2]),
+            rows([1, 2, 1, 1, 2, 2]),
         ),
         (
             true,
@@ -417,7 +417,7 @@ fn pinned_edges() -> Vec<Pin> {
             "strict",
             0.756,
             3.048,
-            rows([1, 1, 1, 1, 3, 2]),
+            rows([1, 1, 1, 1, 2, 2]),
         ),
         (
             true,
@@ -425,7 +425,7 @@ fn pinned_edges() -> Vec<Pin> {
             "wide",
             0.505,
             1.180,
-            rows([1, 2, 1, 1, 3, 2]),
+            rows([1, 2, 1, 1, 2, 2]),
         ),
     ]
     .into()

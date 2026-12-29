@@ -42,6 +42,7 @@ I18N.add("en", {
   "flow.one.note": "Note",
   "flow.one.loss": "{group} loss in the MS2",
   "flow.one.lossTip": "Evidence only: it does not change the score",
+  "flow.one.lossNitrogenTip": "From the literature, not measured. NO2 or HNO2: nitro group. NO2 or HNO3: nitrate ester. NO alone does not tell a nitro group from a nitrite ester. It does not change the score",
   "flow.one.id": "{program} ID",
   "flow.one.signal": "Chromatogram",
   "flow.one.areas": "Areas",
