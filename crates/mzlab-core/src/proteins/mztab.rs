@@ -128,6 +128,14 @@ impl Results {
             ),
         ];
         m("false_discovery_rate", limits.join("|"));
+        self.rules(out);
+        self.runs(out);
+    }
+
+    /// The modifications asked, one line for each residue or end they name.
+    fn rules(&self, out: &mut String) {
+        let first = &self.study.runs[0].asked;
+        let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
         for (name, rules, none) in [
             (
                 "fixed_mod",
@@ -167,6 +175,12 @@ impl Results {
                 m(&format!("{name}[1]"), param(none, ""));
             }
         }
+    }
+
+    /// The runs, each an assay and a study variable.
+    fn runs(&self, out: &mut String) {
+        let study = &self.study;
+        let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
         m("quantification_method", param(LABEL_FREE, ""));
         m("protein-quantification_unit", param(AREA, ""));
         m("peptide-quantification_unit", param(AREA, ""));

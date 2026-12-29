@@ -10,6 +10,7 @@ mod mztab;
 mod out;
 mod picked;
 mod study;
+pub mod table;
 mod terms;
 
 pub use areas::{Area, Wanted};

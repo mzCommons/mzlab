@@ -250,6 +250,31 @@ fn known_amounts_come_back_and_what_is_missing_stays_missing() {
 }
 
 #[test]
+fn the_tables_have_the_rows_of_the_json() {
+    let answer = study("protq=0.1", &[0, 2]).json();
+    let d = parse(answer.as_bytes()).unwrap();
+    for (table, key) in [("proteins", "abundance"), ("ions", "area")] {
+        let csv = super::table::csv(&answer, table).unwrap();
+        let rows: Vec<Vec<String>> = csv.lines().map(crate::csv_out::csv_cells).collect();
+        let of = at(&d, table).arr();
+        assert_eq!(rows.len(), of.len() + 1);
+        assert!(rows.iter().all(|r| r.len() == rows[0].len()));
+        let column = (rows[0].iter())
+            .position(|h| *h == format!("{key} run 2.mzML"))
+            .unwrap();
+        for (row, v) in rows[1..].iter().zip(of) {
+            assert_eq!(row[column].parse().ok(), at(v, key).arr()[1].f64());
+        }
+    }
+    // the protein that is not in the last run has an empty cell there
+    assert!(super::table::csv(&answer, "proteins")
+        .unwrap()
+        .contains(",,"));
+    assert!(super::table::csv(&answer, "peptides").is_err());
+    assert!(super::table::csv("{}", "ions").is_err());
+}
+
+#[test]
 fn the_exports_hold_the_same_proteins_and_spectra() {
     let results = study("protq=0.1", &[0, 2]);
     let d = parse(results.json().as_bytes()).unwrap();
