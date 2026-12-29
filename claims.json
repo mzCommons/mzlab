@@ -1,4 +1,17 @@
 {
+  "9287": {
+    "branch": "claude/project-thread-e08zsa",
+    "created": 1798574092,
+    "expires": 1798588492,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "TP_Mine/data/regole_tp_3.json",
+      "crates/mzlab-feat/tests/hypo_water.rs",
+      "docs/agenti/flow-batch.md"
+    ],
+    "seen": 1798574092
+  },
   "CONT-PLASTIC-ADDITIVES-TAG": {
     "branch": "claude/project-thread-difivp",
     "checkout": "c5d00d3d3d374f8881de80f3995bedc1",
