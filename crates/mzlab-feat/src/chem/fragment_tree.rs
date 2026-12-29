@@ -90,6 +90,13 @@ pub struct Fragment {
     moved: i32,
 }
 
+impl Fragment {
+    /// The atoms of the piece, as positions in the structure the tree was made from.
+    pub fn atoms(&self) -> Vec<usize> {
+        (0..128).filter(|i| self.atoms >> i & 1 == 1).collect()
+    }
+}
+
 struct Bond {
     a: usize,
     b: usize,
@@ -212,6 +219,14 @@ impl FragmentTree {
             .filter_map(|p| Mol::parse(p).ok())
             .max_by_key(|m| m.atoms.len())?;
         FragmentTree::of(&m, |k| {
+            let b = &m.bonds[k];
+            bond_energy(&m.atoms[b.a].el, &m.atoms[b.b].el, b.order)
+        })
+    }
+
+    /// The tree of a structure already read, with the average bond energies.
+    pub fn from_mol(m: &Mol) -> Option<FragmentTree> {
+        FragmentTree::of(m, |k| {
             let b = &m.bonds[k];
             bond_energy(&m.atoms[b.a].el, &m.atoms[b.b].el, b.order)
         })
