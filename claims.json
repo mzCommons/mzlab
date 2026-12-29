@@ -30,25 +30,5 @@
       "crates/mzlab-core/src/lib.rs"
     ],
     "seen": 1798532566
-  },
-  "TP-STRUCTURE-HYPOTHESIS-9429": {
-    "branch": "claude/project-thread-gvua7h",
-    "checkout": "afb9bd628e2b4eccba95ccabf0a8c2ef",
-    "created": 1798532258,
-    "expires": 1798546658,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-cli/src/mol_product_cmd.rs",
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/tp_hypothesis.rs",
-      "crates/mzlab-feat/src/chem/tp_rank.rs",
-      "crates/mzlab-feat/src/chem/tp_structures.rs",
-      "crates/mzlab-feat/src/chem/tp_structures_tests.rs",
-      "docs/agenti/tp-structures.md",
-      "docs/schemi/tp-structures-1.json",
-      "tests/data/tp_structures/cases.json"
-    ],
-    "seen": 1798532258
   }
 }
