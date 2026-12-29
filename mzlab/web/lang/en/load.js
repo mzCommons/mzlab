@@ -203,6 +203,8 @@ I18N.add("en", {
   "load.cols.p.instr": "Instrument",
   "load.cols.p.pol": "Polarity",
   "load.cols.p.note": "Comment",
+  "load.samples.filter": "Filter by sample series",
+  "load.samples.allSeries": "All series",
   "load.samples.one": "1 sample",
   "load.samples.head": "{n} samples",
   "load.table.removeAll": "Remove all files",

@@ -40,12 +40,12 @@
     return (await engine)(request);
   }
 
-  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent. At unit resolution no structure is proposed: only the `zone` of the parent that changed, when the engine says one.
+  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent. At unit resolution no structure is proposed: only the `zone` of the parent that changed, when the engine says one. A unit-resolution run has no `sites/1` (`tp.position` is a high-resolution step), so there the reason is `unit`, not a parent without structure.
    * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
     if (r.tp === "parent") return null;
-    const never = !d.sites?.parent ? "parent" : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
+    const never = !d.sites?.parent ? (d.digits <= 1 ? "unit" : "parent") : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;

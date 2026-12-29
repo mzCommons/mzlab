@@ -2,6 +2,8 @@
 //! (`MassCalOffset` > 0) and has no record behind it (file missing, cut short, record emptied) has no calibration (`Miss::NoRecord`), and a `CalibrationID`
 //! that names no default calibration is `Miss::NoDefault`: never the default or first coefficients, which would shift its masses.
 
+use crate::readers::text_end;
+
 pub(super) const MASS_CAL_HEAD: usize = 72;
 const MASS_CAL_REC: usize = 84;
 
@@ -34,6 +36,7 @@ impl Calibration {
             defaults,
             scans,
             lost: 0,
+            cut: default_cal.is_some_and(text_end::stops),
         }
     }
 
@@ -180,6 +183,8 @@ pub struct Calibration {
     scans: Vec<Option<[f64; 10]>>,
     /// Frames of an ion-mobility run whose record is not in the file (`average`).
     pub(super) lost: usize,
+    /// `DefaultMassCal.xml` ends before its root is closed: the terms of the polynomial it lost would move every m/z.
+    pub(super) cut: bool,
 }
 
 fn between<'a>(s: &'a str, open: &str, close: &str) -> Option<&'a str> {

@@ -69,10 +69,10 @@ fn the_tools_are_there_in_order() {
         .iter()
         .map(|t| t.get("name").unwrap().str().unwrap())
         .collect();
-    assert_eq!(names.len(), 30);
+    assert_eq!(names.len(), 32);
     assert_eq!(names[0], "flow_list_steps");
     assert_eq!(
-        names[23..],
+        names[25..],
         [
             "library_list",
             "library_download",
@@ -84,7 +84,7 @@ fn the_tools_are_there_in_order() {
         ]
     );
     assert_eq!(
-        &names[11..22],
+        &names[11..24],
         [
             "data_summary",
             "data_inspect",
@@ -94,6 +94,8 @@ fn the_tools_are_there_in_order() {
             "table_ms2",
             "table_row",
             "table_xic",
+            "row_evidence",
+            "row_shortlist",
             "series_qc",
             "methods_text",
             "ask_user"
