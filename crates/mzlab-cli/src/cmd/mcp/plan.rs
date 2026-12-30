@@ -10,11 +10,15 @@ use mzlab_core::jsonb::{text, write, Obj};
 
 use super::log::LOG_FILE;
 use super::paths::confine;
-use super::share::{filter_rows, HEAD_ROWS, TABLES_CAP};
+use super::share::HEAD_ROWS;
+
 use super::tools::{
     bad, definition, object_schema, only_keys, run_argv, string_list, typed, Reply,
 };
 use super::Server;
+
+#[path = "output.rs"]
+mod output;
 
 /// Files `read_output` may return (derived results); raw spectra, mzML and vendor files are never among them.
 const READABLE: &[&str] = &["csv", "tsv", "json", "jsonl", "txt", "md", "mztab"];
@@ -299,20 +303,10 @@ fn read_output(server: &Server, args: &Value) -> Result<Reply, Error> {
         .get("rows")
         .and_then(|r| r.f64())
         .map_or(HEAD_ROWS, |r| (r as usize).clamp(1, 200));
-    let body = if meta.len() as usize > TABLES_CAP {
-        // too large to hold: only its size and hash are given, and the head
-        let mut head = vec![0u8; 64 * 1024];
-        let n = std::io::Read::read(
-            &mut std::fs::File::open(&path).map_err(|_| missing(&path))?,
-            &mut head,
-        )
-        .map_err(|_| missing(&path))?;
-        head.truncate(n);
-        head
-    } else {
-        std::fs::read(&path).map_err(|_| missing(&path))?
-    };
-    Ok(Reply::ok(filter_rows(server.share, &body, rows)))
+    let file = std::fs::File::open(&path).map_err(|_| missing(&path))?;
+    output::read(file, server.share, rows)
+        .map(Reply::ok)
+        .map_err(|_| missing(&path))
 }
 
 /// `tools/call` of the four tools of this file; `None` for any other name.
