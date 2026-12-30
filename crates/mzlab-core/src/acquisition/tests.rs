@@ -303,3 +303,21 @@ fn a_scheduled_precursor_list_is_prm_by_its_filters_and_dda_with_the_flag() {
     silent.iter_mut().for_each(|s| s.filter.clear());
     assert_eq!(kind(true, &silent), Some(("DDA", "tied_to_survey")));
 }
+
+#[test]
+fn centres_at_a_constant_step_are_dia_when_no_width_is_stated() {
+    // without a width the scan table gives each window 1 m/z
+    let comb: Vec<f64> = (0..12).map(|i| 200.0 + 30.0 * f64::from(i)).collect();
+    let mut centres = comb.clone();
+    centres[0] += 0.5;
+    let v = cycle(&centres, 1.0, 6, false);
+    assert_eq!(kind(true, &v), Some(("DIA", "tiled_windows_cycling")));
+    // a target list is not regular
+    let list: Vec<f64> = comb
+        .iter()
+        .enumerate()
+        .map(|(i, m)| m + (i % 3) as f64 * 7.0)
+        .collect();
+    let v = cycle(&list, 1.0, 6, false);
+    assert_eq!(kind(false, &v), Some(("PRM", "precursor_list_cycling")));
+}

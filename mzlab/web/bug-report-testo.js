@@ -16,7 +16,7 @@ export const TIPI = {
   // the error report the user chooses to send from the error box: version, system and the recent errors with their site stack frames; nothing about the files
   crash: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: ["version", "ua", "mode", "engine", "crashes", "errors"] },
 };
-const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzmlb|mz5|imzml|ibd|mzpeak|mzxml|raw|meth|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|uimf|mbi|h5|t2d|xms|sms|it[am]x?|epos|pos|rhit|hits|mcd|im|sac|datx|op|jpf|jsp|jdx|jcamp|spc|gaml|animl|mea|qmp|ffc|fft|mzcal|mzdb|mgf|ms[12]|dta|pkl|xy|run|cal|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|peg|smp|uep|mzdata(?:\.xml)?|cdf|dam|exp|lcm|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
+const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzmlb|mz5|imzml|ibd|mzpeak|mzxml|raw|meth|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|uimf|mbi|h5|iarc|t2d|xms|sms|it[am]x?|epos|pos|rhit|hits|mcd|im|sac|icp|imexp|datx|op|jpf|jsp|jdx|jcamp|spc|gaml|animl|mea|qmp|ffc|fft|mzcal|mzdb|mgf|ms[12]|dta|pkl|xy|run|cal|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|env|peg|smp|uep|mzdata(?:\.xml)?|cdf|dam|exp|lcm|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
 /** an absolute path prefix with the folders up to the last separator of the line (spaces allowed): `/Users/…`, `/home/…`, `/Volumes/…`, `C:\\…`, `~/…`; what `FILE_LIKE` leaves of a path with spaces would keep the folder names */
 const FOLDERS = /(?:\b[A-Za-z]:[\\/]|\/(?:Users|home|Volumes|mnt|media)\/|~\/)(?:[^"'<>|\\/\r\n]+[\\/])*/g;
 

@@ -2,6 +2,8 @@
 //! functions `flow run` calls. The page calls `flow_ms1_rows` once per file, in the order of the plan, and joins the rows in the order of the table.
 
 use js_sys::Function;
+use mzlab_core::json::{write_value, Out, Value};
+use mzlab_feat::flow_formula_ms1::classes::classes_texts;
 use mzlab_feat::flow_formula_ms1::{ms1_join, ms1_rows_of};
 use mzlab_feat::flow_ms2::{json_params, Data};
 use wasm_bindgen::prelude::*;
@@ -47,6 +49,39 @@ pub fn flow_ms1_rows(
 pub fn flow_ms1_join(rows: &str) -> String {
     let rows: Vec<String> = rows.lines().map(String::from).collect();
     ms1_join(&rows)
+}
+
+/// The two CSV tables of `formula.classes` (`mzlab_feat::flow_formula_ms1::classes`) as JSON `{"samples":...,"features":...}`.
+#[wasm_bindgen]
+pub fn flow_formula_classes(
+    params_json: &str,
+    table: &[u8],
+    formulas: &[u8],
+) -> std::result::Result<String, JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    let texts = classes_texts(&params, table, formulas).map_err(crate::js_err)?;
+    let mut out = Out::default();
+    let tables = vec![
+        ("samples".to_string(), Value::Str(texts.samples)),
+        ("features".to_string(), Value::Str(texts.features)),
+    ];
+    write_value(&mut out, &Value::Obj(tables));
+    Ok(out.0)
+}
+
+/// The Excel workbook of `formula.classes`, written once to `write(0, bytes)`.
+#[wasm_bindgen]
+pub fn flow_formula_classes_xlsx(
+    params_json: &str,
+    table: &[u8],
+    formulas: &[u8],
+    write: Function,
+) -> std::result::Result<(), JsValue> {
+    let params = json_params(params_json).map_err(crate::js_err)?;
+    let texts = classes_texts(&params, table, formulas).map_err(crate::js_err)?;
+    let bytes = js_sys::Uint8Array::from(texts.workbook.as_slice());
+    write.call2(&JsValue::NULL, &0.0.into(), &bytes)?;
+    Ok(())
 }
 
 /// The objects of the features for the PFAS evidence (`pfas_features`: formula, MD/C, m/C), one per line. `table` is the CSV of `export.table_csv`.

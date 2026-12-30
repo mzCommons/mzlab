@@ -45,6 +45,31 @@
     return part(t("overTime"), [said && node("small", said)], drawn);
   }
 
+  /** The engine's zone order and the fragments on each side, separate from the drawing. @param {any} h */
+  function hypotheses(h) {
+    const { el } = U.compound.kit;
+    const detail = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.detail.${key}`, params);
+    const list = node("ul"), panel = el("details", "tp-detail", node("summary", detail("locations")));
+    const ranked = h.tier === "hypothesis" && h.ordered;
+    if (!ranked) {
+      const known = ["no_ms2", "nothing_separates", "change_not_ordered"].includes(h.reason);
+      panel.append(node("p", known ? detail("reason." + h.reason) : detail("unranked")));
+    }
+    for (const zone of h.zones) {
+      const atoms = I18N.t("flow.tps.atoms", { ids: zone.atoms.map((/** @type {number} */ i) => i + 1).join(", ") });
+      const row = node("li", ranked ? detail("rank", { rank: zone.rank, atoms }) : atoms);
+      for (const side of ["for", "against"]) {
+        if (!zone[side]?.length) continue;
+        const peaks = zone[side].map((/** @type {any} */ peak) => detail(peak.of === "parent" ? "parentPeak" : "productPeak", { mz: I18N.fix(peak.mz, 4) }));
+        row.append(node("div", detail(side, { peaks: peaks.join(", ") })));
+      }
+      list.append(row);
+    }
+    panel.append(list);
+    if (h.more) panel.append(node("p", detail("more", { n: h.more })));
+    return panel;
+  }
+
   /** Where the molecule changed: a drawing of the structure when the MS2 gives one, else the molecule with the zone the MS2 supports, which places no group on one atom.
    * @param {HTMLElement} place @param {any} r @param {any} d @param {any} doc row_traces/2 */
   async function structure(place, r, d, doc) {
@@ -53,6 +78,7 @@
     const parentDoc = doc.ms2 && d.parent ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null;
     const found = await U.structures.answer(r, d, doc, parentDoc).catch((/** @type {any} */ error) => ({ why: "failed", error }));
     const said = found?.said, one = said?.answer === "structure" && said.structures[0]?.explains ? said.structures[0] : null;
+    if (said?.answer === "open" && said.hypothesis?.zones?.length) place.after(hypotheses(said.hypothesis));
     const zone = said?.answer === "zone" ? said.zone : found?.zone, atoms = one ? one.change || [] : zone?.atoms.length ? zone.atoms : pointed(r, d);
     if (!one && !atoms.length) {
       if (found?.why) place.replaceChildren(U.reasons.part(found, r, () => structure(place, r, d, doc)));

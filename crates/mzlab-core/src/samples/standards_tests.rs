@@ -101,3 +101,15 @@ fn a_dilution_factor_of_the_sample_table_reaches_the_line() {
         "sample,concentration,unit,role,dilution\nstd1,1,ng/mL,standard,\nqc1,8,ng/mL,qc,2.5\nu1,,,sample,10\n"
     );
 }
+
+#[test]
+fn the_matrix_of_the_sample_table_reaches_the_line() {
+    let mut s = doc();
+    let std3 = s.iter().position(|x| x.file.starts_with("std3")).unwrap();
+    s[std3].matrix = "plasma".into();
+    let got = standards_csv(&s, &names(&["std1", "std3"])).unwrap();
+    assert_eq!(
+        got,
+        "sample,concentration,unit,role,matrix\nstd1,1,ng/mL,standard,\nstd3,5,ng/mL,standard,plasma\n"
+    );
+}

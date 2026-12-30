@@ -17,7 +17,8 @@ Sources: `AcqData/MSScan.xsd` and three positive EI 5977 runs (one scan 50-500, 
 - In the SIM run of the data (3 ions, 3417 scans) the values of an ion are its intensities in the 1142 scans that contain it (equal to `MSPeak.bin`); in the full-scan run (ion 51.0, 216 values) they are NOT the intensities of `MSPeak.bin` (1639.9 against 1453 in the fourth scan): it is a value computed from the raw data with an unknown rule.
 - After the ion blocks there is a long tail of increasing `u32` (up to 4.8 MB) not decoded. These are copies and derivatives of the records and of `MSPeak.bin`.
 - `AcqData/Devices.xml` (name, model, serial, firmware), `Contents.xml` (date, separation technique 2 = GC, software), `sample_info.xml` and `sequence.xml` (sample, operator, vial: not read), `acqmeth.txt` (UTF-16, the method; `method::parse`), `*.M/` (data analysis method: not read), `data.ms` (old ChemStation format, "GC / MS Data File": the source data from which `IndexedDataConverter.log` generated `AcqData`; not read), `checksum.xml`, `GC.ini`, `runstart.txt`, `PRE_POST.INI`, `TEMPBASE`.
-- LC source: `IonMode` 64 ESI, 32 APCI, written when every scan agrees; 1 (mixed) and others none (`run.rs` `lc_source`).
+- LC source: `IonMode` 64 ESI, 32 APCI, if all scans agree (`run.rs`).
+- LC triple quad SIM: `SIM SIC Q1=<set ion>` traces (`srm.rs`).
 
 ## Everything a `.D` contains and whether I extract it
 Rule: no information of the raw files is thrown away; what I cannot map is kept as name/value with the source file (`AgilentD::metadata`, `meta::collect`; the caller passes the small files in `Files::others`).

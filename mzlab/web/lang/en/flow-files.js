@@ -41,6 +41,7 @@ I18N.add("en", {
   "flow.find.rows": "Rows",
   "flow.find.rowsShown": "shown ({n})",
   "flow.find.rowsAll": "all ({n})",
+  "flow.find.rowsNone": "No compound passes the filters",
   "flow.find.csv": "CSV",
   "flow.find.excel": "Excel",
   "flow.grid.notInBlank": "not in blank",
