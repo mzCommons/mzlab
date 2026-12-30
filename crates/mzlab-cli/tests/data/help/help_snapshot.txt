@@ -42,9 +42,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant peptides --targets LIST FILE... ...   SRM, PRM peptides
        mzlab-cli quant proteins FILE... --fasta F ...   protein amounts
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
-       mzlab-cli study sheet TABLE... [--out PATH]   sample sheet of a study
-       mzlab-cli study join TABLE... --samples SHEET.csv [--json] [--out PATH]   join analyses by sample
-       mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--json]   associations between analyses (failed external validation)
+       mzlab-cli study sheet TABLE...   sample sheet
+       mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
+       mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated pairs
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
@@ -276,9 +276,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant peptides --targets LIST FILE... ...   SRM, PRM peptides
        mzlab-cli quant proteins FILE... --fasta F ...   protein amounts
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
-       mzlab-cli study sheet TABLE... [--out PATH]   sample sheet of a study
-       mzlab-cli study join TABLE... --samples SHEET.csv [--json] [--out PATH]   join analyses by sample
-       mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--json]   associations between analyses (failed external validation)
+       mzlab-cli study sheet TABLE...   sample sheet
+       mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
+       mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated pairs
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan
@@ -510,9 +510,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant peptides --targets LIST FILE... ...   SRM, PRM peptides
        mzlab-cli quant proteins FILE... --fasta F ...   protein amounts
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
-       mzlab-cli study sheet TABLE... [--out PATH]   sample sheet of a study
-       mzlab-cli study join TABLE... --samples SHEET.csv [--json] [--out PATH]   join analyses by sample
-       mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--json]   associations between analyses (failed external validation)
+       mzlab-cli study sheet TABLE...   sample sheet
+       mzlab-cli study join TABLE... --samples CSV [--json]   join by sample
+       mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated pairs
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
        mzlab-cli flow auto FILE... [--sample LIST] [--preset P] [--lib F...] [--set I.N=V...] [--out DIR]   plan

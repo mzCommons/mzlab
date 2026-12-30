@@ -165,20 +165,20 @@ fn run(op: &str, help: &str, args: Vec<String>) -> Outcome {
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "study sheet",
-        "mzlab-cli study sheet TABLE... [--out PATH]   sample sheet of a study",
+        "mzlab-cli study sheet TABLE...   sample sheet",
         |args| run("sheet", SHEET_HELP, args),
     )
     .exits(&[0, 2, 3, 4, 6]),
     Entry::new(
         "study join",
-        "mzlab-cli study join TABLE... --samples SHEET.csv [--json] [--out PATH]   join analyses by sample",
+        "mzlab-cli study join TABLE... --samples CSV [--json]   join by sample",
         |args| run("join", JOIN_HELP, args),
     )
     .schema("study/1")
     .exits(&[0, 2, 3, 4, 6]),
     Entry::new(
         "study links",
-        "mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--json]   associations between analyses (failed external validation)",
+        "mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated pairs",
         |args| run("links", LINKS_HELP, args),
     )
     .schema("study/1")
