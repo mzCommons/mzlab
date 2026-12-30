@@ -12,19 +12,6 @@
     ],
     "seen": 1798636255
   },
-  "FLOW-9802": {
-    "branch": "codex/web-pair-cancel-9802",
-    "checkout": "7958e2efd6e84a08890324db50062aa6",
-    "created": 1798635896,
-    "expires": 1798650296,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-web-batch.js",
-      "tests_e2e/e2e_flow_web_batch.py"
-    ],
-    "seen": 1798635896
-  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/b-9068-area",
     "checkout": "809526a53cde4a36b17a698dfd160188",
