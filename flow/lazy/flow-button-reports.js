@@ -29,17 +29,21 @@
     pick.accept = ".json";
     label.append(pick);
     status.setAttribute("role", "status");
+    let revision = 0;
+    const invalidate = () => ++revision;
     pick.onchange = async () => {
       const file = pick.files?.[0];
       pick.value = "";      // the same file can be chosen again
       if (!file) return;
+      const current = invalidate();
       const doc = await file.text().then(JSON.parse).catch(() => null);
+      if (current !== revision) return;
       if (!savedReport(doc)) { status.textContent = t("notReport"); return; }
       const { places, ...result } = doc;
       show(output, result, null, null, { doc: { rows: Array.isArray(places) ? places : [] } });
       status.textContent = t("reopened") + file.name;
     };
-    return { label, pick, status };
+    return { label, pick, status, invalidate };
   }
   /** @param {any} doc */
   const savedReport = doc => doc?.schema === "flow-reports/1" && Array.isArray(doc.nodes) && doc.nodes.every((/** @type {any} */ n) => n && names.includes(n.id))
@@ -99,6 +103,7 @@
       } catch (_) { choice.ready(); /* the whole list, without what is missing */ }
     }
     async function start() {
+      reopen.invalidate();
       if (!selected.size) { abort(t("pick")); return; }
       if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
