@@ -303,7 +303,7 @@ pub fn write(mut parts: Vec<Part>) -> Result<Vec<u8>> {
     zip_deflated(&files).map_err(|e| Error::new("err.run.output").with("detail", e))
 }
 
-/// Reads a package, its members stored (up to 1.4.2) or deflated: every member must be listed with its SHA-256 and pass the checks of `write`. A later format is `error.newerFormat`.
+/// Reads a package, its members stored (older releases) or deflated: every member must be listed with its SHA-256 and pass the checks of `write`. A later format is `error.newerFormat`.
 pub fn read(zip: &[u8]) -> Result<Package> {
     let mut files = unzip(zip).map_err(unreadable)?;
     let at = files
