@@ -1,6 +1,6 @@
 """One-page Dati: the drop area and the sample table are ONE page. «Sample table» (#samptab) is always visible when there are rows and never a toggle: from the panels it opens
 the page already scrolled to the table (no smooth scroll of the new page) with the focus on its heading; on the page it only scrolls (smooth) and focuses, with no re-render, no layout shift and the panels
-untouched. «Back to work!» gives back the panels and the scroll they had, with no jump. Checked at 1000, 1366 and 1600 px, with motion and with reduced motion."""
+untouched. «Back» gives back the panels and the scroll they had, with no jump. Checked at 1000, 1366 and 1600 px, with motion and with reduced motion."""
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
@@ -52,7 +52,7 @@ try:
             assert pg.is_visible("#samptab"), "the button stays"
             pg.click("#backwork"); ready(pg)
             assert pg.evaluate("document.getElementById('v-workspace').dataset.work") == "panels" and pg.evaluate("E.panels.map(p => p.id).join()") == ids, "panels as they were"
-            y2 = pg.evaluate("scrollY"); assert abs(y2 - y0) <= 2, f"«Back to work!» restores the scroll: {y0} -> {y2}"
+            y2 = pg.evaluate("scrollY"); assert abs(y2 - y0) <= 2, f"«Back» restores the scroll: {y0} -> {y2}"
         for w in (1000, 1366, 1600): step(f"{w} px: panels -> one page -> back, the scroll comes back", lambda w=w: cycle(w))
         def inplace():
             pg.click("#samptab"); settle(pg); pg.evaluate("scrollTo(0, 0)"); ready(pg)

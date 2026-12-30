@@ -1,6 +1,6 @@
 I18N.add("en", {
   "ref.title": "Difference from the reference",
-  "ref.intro": "For every feature of the table: how far it stands above the reference (by default the files at time 0, the blanks and the dark files), with the ratio, the log2FC, the shape in time and the replicates.",
+  "ref.intro": "Each feature against the reference (default: time 0, blank and dark files): ratio, log2FC, shape, replicates.",
   "ref.choose": "Reference files (all the ticked ones)",
   "ref.default": "Default (from the metadata)",
   "ref.factor": "Factor (threshold = reference ×)",
@@ -65,6 +65,6 @@ I18N.add("en", {
   "ref.ident.adduct": "{as} with row {other} ({oas})",
   "ref.ident.isf": "possible in-source fragment (−{loss}) of row {other}",
   "ref.row.aria": "Row {id}, m/z {mz}, RT {rt}: open the XIC, the MS1 spectrum at the apex, the MS2 and the profile in time",
-  "ref.note": "Adducts and in-source fragments are shown, not removed: two rows with the same mass difference can be a coincidence. Click a row: XIC in all the files, MS1 spectrum at the apex, MS2 (if any) and the profile in time.",
+  "ref.note": "Adducts and in-source fragments are flagged, not removed; flags can be coincidences.",
   "ref.opened": "XIC, spectrum at the apex and profile in time opened."
 });

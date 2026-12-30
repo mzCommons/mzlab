@@ -74,7 +74,7 @@ export function rulesPanel(/** @type {any} */ n) {
     const items = r ? arcItems(r) : [];
     return h`<p class="sm"><b>${head}</b></p>` + (items.length ? h`<ul class="sm ig-rules">${raw(items.join(""))}</ul>` : h`<p class="muted sm">${I18N.t("msngrafo.rule.none")}</p>`);
   });
-  return h`<div class="ig-rl"><b class="sm">${I18N.t("msngrafo.rule.title")}</b>${raw(blocks.join(""))}${raw(thresholds())}<p class="muted sm">${I18N.t("msngrafo.rule.hyp")}</p></div>`;
+  return h`<div class="ig-rl"><b class="sm">${I18N.t("msngrafo.rule.title")}</b>${raw(blocks.join(""))}${raw(thresholds())}</div>`;
 }
 
 /** The three extra columns of the data table for an arc: rule ids, sources (key and DOI) and the best priority; empty for an ion or an arc no rule explains. */

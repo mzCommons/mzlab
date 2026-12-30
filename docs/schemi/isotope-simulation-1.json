@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "isotope-simulation/1",
+  "title": "isotope-simulation/1: synthetic isotope spectrum from ion simulate",
+  "description": "Centroid positions (mz) and intensities (y) share an index. Profile mode also returns the sampled positions (pmz) and intensities (py).",
+  "type": "object",
+  "required": ["schema", "mode", "mz", "y"],
+  "properties": {
+    "schema": {"const": "isotope-simulation/1"},
+    "mode": {"enum": ["centroid", "profile"]},
+    "mz": {"$ref": "#/$defs/series"},
+    "y": {"$ref": "#/$defs/series"},
+    "pmz": {"$ref": "#/$defs/series"},
+    "py": {"$ref": "#/$defs/series"}
+  },
+  "if": {"properties": {"mode": {"const": "profile"}}},
+  "then": {"required": ["pmz", "py"]},
+  "else": {"properties": {"pmz": false, "py": false}},
+  "additionalProperties": false,
+  "$defs": {
+    "series": {"type": "array", "items": {"type": "number"}}
+  }
+}

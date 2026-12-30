@@ -219,8 +219,8 @@
     const canvasTitle = mk("h1", "");                             // the canvas hides the page and its title: the view keeps a level-one heading for screen readers
     canvasTitle.className = "sr-only"; canvasTitle.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
-    advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
-        pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
+    advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip");
+    pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
     // one saved result or plan, or the tables of another program: they are read together
     pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.(flowpkg|json|mzflow)$/i.test(f.name)) || all); };
     head.className = "fp-hd"; none.className = "fp-none";
@@ -247,7 +247,7 @@
       traces.append(line);
     }
     open.setAttribute("aria-description", open.title);
-    none.append(traces, mk("p", "", "flow.page.what"), said, raw, " ", examples);
+    none.append(traces, said, raw, " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvasTitle, canvas);

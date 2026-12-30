@@ -82,7 +82,7 @@ try:
                 score = review.locator(".flow-one details", has_text="Formula score:")
                 score.locator("summary").press("Enter")
                 expect(score).to_contain_text("mass error")
-                expect(score.get_by_text("Blank and time-zero", exact=False)).to_be_visible()
+                expect(score.get_by_text("Priority is not a probability", exact=False)).to_be_visible()
                 pg.keyboard.press("Escape")
                 expect(head).to_be_visible()
         step("formula score and screening in details at zoom", details)

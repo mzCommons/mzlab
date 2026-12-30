@@ -69,7 +69,7 @@ try:
         def refused():
             pg.evaluate("NEWFILE.refused({ version: 70, read_as: 66, check: 'scan index', head: '0000 01a1' }, 3e6)"); dialog(pg)
             assert pg.locator("#newfile input[type=radio]").count() == 3, "a refused file has a header too"
-            assert "can’t open it yet" in pg.locator("#newfile").text_content(); pg.keyboard.press("Escape"); dialog(pg, 0)
+            assert "Cannot be opened yet" in pg.locator("#newfile").text_content(); pg.keyboard.press("Escape"); dialog(pg, 0)
         step("a refused file has its own words", refused)
         for w, h in ((1440, 900), (1180, 820), (820, 1180), (390, 700)):
             def fits():

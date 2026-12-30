@@ -165,6 +165,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "spectrum dda-window",
     "spectrum link",
     "ion pattern",
+    "ion simulate",
     "ion fit",
     "ion mz",
     "ion peptide",

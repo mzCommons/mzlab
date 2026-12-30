@@ -1,6 +1,6 @@
 # e2e_samples_table: the sample table of Data (synthetic data) - headers with room (Time + its unit select, Size), file names not underlined, a header with only the count,
 # ONE toolbar row (count, Columns, Groups, download, Remove all), the last column always in view (also in a narrow window), the download icon with a menu of the three formats,
-# «Remove all files» with a confirmation, and «Back to work!» right under the toolbar of the work area (no blank band, desktop and narrow)
+# «Remove all files» with a confirmation, and «Back» right under the toolbar of the work area (no blank band, desktop and narrow)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -74,9 +74,9 @@ try:
         def gap(w):
             pg.set_viewport_size({"width": w, "height": 900}); pg.evaluate("STATO.aggiunta(true, 'test'); applyView(); scrollTo(0, 0)"); frames(pg, 4)
             g = pg.evaluate("document.getElementById('backwork').getBoundingClientRect().top - document.getElementById('tools').getBoundingClientRect().bottom")
-            assert 0 <= g < 40, (w, "blank band between the toolbar and «Back to work!»", g)
-        step("«Back to work!» sits right under the toolbar (1400 px)", lambda: gap(1400))
-        step("«Back to work!» sits right under the toolbar (700 px)", lambda: gap(700))
+            assert 0 <= g < 40, (w, "blank band between the toolbar and «Back»", g)
+        step("«Back» sits right under the toolbar (1400 px)", lambda: gap(1400))
+        step("«Back» sits right under the toolbar (700 px)", lambda: gap(700))
         def remove_all():
             pg.set_viewport_size({"width": 1400, "height": 900}); frames(pg, 3)
             pg.click("#rmall"); pg.wait_for_selector("#askdlg[open]"); pg.click("#askno"); frames(pg, 3)

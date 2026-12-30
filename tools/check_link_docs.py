@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 
-SKIP = ("docs/studies/", "tests/data/", "vendor/", "mzlab/web/vendor")
+SKIP = ("docs/studies/", "tests/data/", "crates/vendor/", "mzlab/web/vendor")
 # produced by a tool and not tracked (tools/indice.py)
 GENERATED = {"docs/agenti/mappa.md"}
 TICK = re.compile(r"`((?:docs|tools|crates|mzlab|tests|tests_e2e|TP_Mine|flow|esperimenti|\.github|\.claude)/[A-Za-z0-9_./\-]+)`")

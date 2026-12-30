@@ -52,7 +52,7 @@ def check(area):
     expect(rows.nth(3)).to_contain_text("ambiguous")
     expect(rows.nth(3)).to_contain_text("more than one row fits")
     # a decision never moves to a track by itself
-    expect(area).to_contain_text("never moves to a track by itself")
+    expect(area).to_contain_text("not carried over to tracks")
     seen = box(area, "What each campaign saw")
     seen.locator("summary").click()
     # the lines with a reason come first: the ambiguous track names the rows that also fit

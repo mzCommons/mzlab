@@ -26,8 +26,7 @@ function isoFormHtml(iso, hr, list) {
       <div class="row"><label title="${T("bn.iso.cdTitle")}">${T("bn.iso.z0")} <input data-k="z0" data-num="1:60 v" value="${cd.z0 ?? ""}" placeholder="1" style="width:52px"></label><label>${T("bn.iso.hw")} <input data-k="hw" data-num="0:60 v" value="${cd.hw ?? ""}" placeholder="0" style="width:52px"></label></div>
       <div class="muted sm">${T("bn.iso.hint")}</div>` : "";
   const open = (iso.adds && iso.adds.length) || iso.cd || iso.fw || iso.R != null || iso.style === "profilo";
-  return `<div class="muted">${T("bn.iso.note")}</div>
-      <div class="row"><label>${T("bn.iso.formula")} <input data-k="f" placeholder="C13H24N4O3S" title="${T("bn.iso.formulaTip")}" value="${iso.formula ? EH(iso.formula) : ""}" style="width:150px" autocomplete="off"></label></div>
+  return `<div class="row"><label>${T("bn.iso.formula")} <input data-k="f" placeholder="C13H24N4O3S" title="${T("bn.iso.formulaTip")}" value="${iso.formula ? EH(iso.formula) : ""}" style="width:150px" autocomplete="off"></label></div>
       <div data-k="ads">${adds.map((/** @type {any} */ a, /** @type {number} */ k) => isoFormAdRow(a.ad, a.c == null ? 100 : a.c, k, list)).join("")}</div>
       <div class="row"><label>${T("bn.iso.view")} ${sel("view", [["overlay", T("bn.iso.viewOver")], ["mirror", T("bn.iso.viewMirror")]], iso.view === "mirror" ? "mirror" : "overlay")}</label></div>
       <details class="isomore"${open ? " open" : ""}><summary>${T("bn.iso.more")}</summary>
