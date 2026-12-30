@@ -22,7 +22,7 @@
   /** What the run paired. @param {any} F @param {any} doc flowbatch/1 */
   async function read(F, doc) {
     /** @type {Map<string, { side: string, group: string, list: { own: any, other: any }[] }>} */ const of = new Map();
-    const tables = new Map(), files = [], failed = [];
+    const tables = new Map(), redraws = new Map(), files = [], failed = [];
     for (const p of doc.pairs || []) {
       if (p.error_key) failed.push(U.reason(p.error_key));
       if (!p.pair || !p.csv) continue;
@@ -33,8 +33,12 @@
     }
     return {
       files, failed,
-      /** The table of a group, once it is shown: a partner is then its row there. @param {string} group @param {any[]} rows */
-      shown(group, rows) { tables.set(group, rows); },
+      /** The table of a group, once it is shown: a partner is then its row there, and the tables that wait for it are drawn again. @param {string} group @param {any[]} rows @param {() => void} again */
+      shown(group, rows, again) {
+        tables.set(group, rows);
+        for (const [other, draw] of redraws) if (of.get(other)?.group === group) draw();
+        redraws.set(group, again);
+      },
       /** The partners of a row of this group. @param {string} group @returns {(row: any) => any[]} */
       found(group) {
         const mine = of.get(group), seen = new Map(), ids = new Map();

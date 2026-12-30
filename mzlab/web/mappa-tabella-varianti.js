@@ -61,7 +61,9 @@ export async function variants(p, z, c) {
   try {
     if (G.MZLAB_DESKTOP && F.desktopPost) {     // the app: the same trials by the native engine of the CLI in one call (`lr_estimate_opt`), the same bytes
       say.textContent = T("mapft.opt.measuring");
-      z.opt = await F.desktopPost("lr_estimate_opt", { names: c.names, files: 4 });
+      const reply = await F.desktopPost("lr_estimate_opt", { names: c.names, files: 4 });
+      if (z.cancelled) { say.textContent = T("mapft.opt.stopped"); return; }
+      z.opt = reply;
       show(p, z, JSON.parse(z.opt), c.redraw); say.textContent = T("mapft.opt.done"); return;
     }
     const pool = await web.kit.getPool(), ask = (/** @type {string} */ op, /** @type {any} */ m) => pool.ident("feat", op, m);
@@ -80,7 +82,9 @@ export async function variants(p, z, c) {
       parts.push(JSON.parse(await ask("estimate_opt_parts", { table: res.table, roles })));
     }
     const stopped = parts.length < plan.trials.length;
-    z.opt = await ask("estimate_opt_render", { plan: planText, parts: JSON.stringify(parts), weights: "", stopped });     // the bytes of the answer, kept for the tests
+    const reply = await ask("estimate_opt_render", { plan: planText, parts: JSON.stringify(parts), weights: "", stopped });     // the bytes of the answer, kept for the tests
+    if (z.cancelled && !stopped) { say.textContent = T("mapft.opt.stopped"); return; }
+    z.opt = reply;
     show(p, z, JSON.parse(z.opt), c.redraw);
     say.textContent = T(stopped ? "mapft.opt.stopped" : "mapft.opt.done");
   } catch (e) { say.textContent = T("mapft.err.run", { why: (F.message && F.message(/** @type {any} */ (e))) || String(e && /** @type {any} */ (e).message || e) }); }

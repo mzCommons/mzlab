@@ -187,8 +187,11 @@ fn sources(query: Named, rows: bool) -> Result<BTreeMap<String, String>> {
             bytes.extend(v.to_le_bytes());
         }
     }
-    let key = |(id, b): (String, Vec<u8>)| (id, sha256_hex(&b));
-    Ok(out.into_iter().map(key).collect())
+    let mut keys = BTreeMap::new();
+    for (id, b) in out {
+        keys.insert(id, sha256_hex(&b));
+    }
+    Ok(keys)
 }
 
 /// The search of the run on its spectra, with these libraries.

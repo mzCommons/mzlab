@@ -4,6 +4,7 @@
 //! ` ce=`, ` dwell=` and ` name=` of the method the `.lcd` keeps.
 //! A `TLM Raw Data` record is a 12-byte head (`FFFFFFFF`-style marker, sizes) and a zlib stream of `u32` pairs (Q1 × 100, Q3 × 100) and counts; `Spectrum Index` has 24 bytes per record.
 
+use mzlab_core::sortc::SortC as _;
 use std::collections::HashMap;
 use std::io::Read;
 
@@ -196,7 +197,7 @@ pub(super) fn shared(raw: &[u8], offs: &[usize]) -> Vec<bool> {
         .enumerate()
         .filter_map(|(i, &o)| Some((o, end(raw, o)?, i)))
         .collect();
-    spans.sort_unstable();
+    spans.sortc();
     let mut out = vec![false; offs.len()];
     let mut owner: Option<(usize, usize)> = None; // (end, entry) of the span that reaches furthest so far
     for &(a, b, i) in &spans {

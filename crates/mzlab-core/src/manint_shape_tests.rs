@@ -125,3 +125,41 @@ fn a_window_that_a_drifted_peak_leaves_on_one_side_says_how_much_it_cuts() {
     let kept = of(2.96, 3.04, r#","max_shift":0"#);
     assert_eq!((&*kept[1], &*kept[2]), ("too_far", CUT_EDGE));
 }
+
+#[test]
+fn batch_identity_requires_explicit_mode_and_preserves_exact_masses() {
+    let files = r#"[{"polarity":"positive","transitions":[
+        {"q1":121,"intensity_unit":"counts"},
+        {"q1":121,"q3":null,"intensity_unit":"counts"},
+        {"q1":121.001,"q3":null,"intensity_unit":"counts"},
+        {"q1":122,"q3":null,"unit":"counts"},
+        {"q1":123,"q3":null,"ce":"bad","intensity_unit":"counts"}
+    ]}]"#;
+    let answer = follow_text(files, r#"{"batch_identity":true}"#).unwrap();
+    let rows = parse(answer.as_bytes()).unwrap();
+    let identity = |i| rows.at(i).unwrap().get("identity").unwrap();
+    for i in [0, 3, 4] {
+        assert!(identity(i).is_null());
+    }
+    assert_ne!(identity(1).get("transition"), identity(2).get("transition"));
+    assert!(!identity(1).is_null() && !identity(2).is_null());
+    assert!(follow_text(files, r#"{"batch_identity":false}"#).is_err());
+}
+
+#[test]
+fn a_run_that_switches_polarity_takes_the_one_of_the_channel() {
+    let answer = |file: &str, own: &str| {
+        let files = format!(
+            r#"[{{"polarity":"{file}","transitions":[{{"q1":121,"q3":77,{own}"intensity_unit":"counts"}}]}}]"#
+        );
+        let text = follow_text(&files, r#"{"batch_identity":true}"#).unwrap();
+        let id = parse(text.as_bytes()).unwrap();
+        let id = id.at(0).unwrap().get("identity").unwrap();
+        id.get("polarity").and_then(Value::str).map(str::to_string)
+    };
+    let negative = r#""polarity":"negative","#;
+    assert_eq!(answer("mixed", negative).as_deref(), Some("-"));
+    assert_eq!(answer("negative", negative).as_deref(), Some("-"));
+    assert_eq!(answer("positive", negative), None);
+    assert_eq!(answer("mixed", ""), None);
+}

@@ -211,7 +211,8 @@ fn the_features_inside_the_window_are_listed_nearest_first() {
         0.5,
         &[],
         Some(&all),
-    );
+    )
+    .unwrap();
     assert_eq!(
         header(&text, "a", "INTRUDERS=").as_deref(),
         Some("3:0.2:0;2:0.5:0.02"),
@@ -298,4 +299,33 @@ fn a_budget_below_the_texts_read_whole_is_refused_before_they_are_read() {
     );
     assert!(!out.join("c.mgf").exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn damaged_spectrum_boundaries_never_return_partial_output() {
+    let render = |text: &str| {
+        crate::flow_chimeric::chimeric_text(
+            (1.5, 0.1),
+            text.as_bytes(),
+            (&[None, None], &[]),
+            0.5,
+            &[],
+            None,
+        )
+    };
+    let valid = "BEGIN IONS\r\nTITLE=control\r\nEND IONS\r\n";
+    assert_eq!(
+        render(&valid.repeat(2))
+            .unwrap()
+            .matches("END IONS")
+            .count(),
+        2
+    );
+    for tail in [
+        "BEGIN IONS\nTITLE=partial",
+        "BEGIN IONS\nBEGIN IONS\nEND IONS",
+        "END IONS",
+    ] {
+        assert!(render(&format!("{valid}{tail}")).is_err());
+    }
 }

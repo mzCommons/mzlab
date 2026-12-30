@@ -2,6 +2,7 @@
 //! per isolation window of its group, a PRM-PASEF frame one per target, any other frame one. Mobility is summed: the points of a spectrum with the same TOF index add up.
 
 use super::block::Peaks;
+use mzlab_core::sortc::SortC as _;
 
 use super::tables::{Data, InfoFrame, Window};
 
@@ -123,7 +124,7 @@ fn dda(d: &Data, fi: usize, rows: &[usize], out: &mut Vec<Desc>) {
         per_prec.entry(d.pasef[i].1).or_default().push(i);
     }
     let mut per_prec: Vec<(i64, Vec<usize>)> = per_prec.into_iter().collect();
-    per_prec.sort_by_key(|(_, r)| r.iter().map(|&i| d.pasef[i].2.scan.0).min());
+    per_prec.sortc_by_key(|(_, r)| r.iter().map(|&i| d.pasef[i].2.scan.0).min());
     for (p, rows) in per_prec {
         let w = d.pasef[rows[0]].2;
         let pr = d.precursori.get(&p);
@@ -171,7 +172,7 @@ fn prm_row(d: &Data, fi: usize, rows: &[usize], out: &mut Vec<Desc>) {
 /// The scan ranges `scan` in order, merged so that overlapping ranges do not count a point twice.
 pub(super) fn joined(scan: &[(u32, u32)]) -> Vec<(u32, u32)> {
     let mut r: Vec<(u32, u32)> = scan.iter().copied().filter(|x| x.0 < x.1).collect();
-    r.sort_unstable();
+    r.sortc();
     let mut joined: Vec<(u32, u32)> = Vec::with_capacity(r.len());
     for (a, b) in r {
         match joined.last_mut() {

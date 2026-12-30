@@ -1,5 +1,5 @@
 """The conditions of a study without times in Flow (#9285), with the real engine: the names of the files propose the conditions, shown as a proposal until the user confirms or changes them; the results have a
-column with one mark per condition, the ratio to the control on demand from the keyboard, and the tab Only in treated; a series with times has none of it. The run folder has the bytes of `mzlab-cli flow batch`.
+column that says in words in which conditions each signal is, the ratios to the control in the card of the signal, and the tab Only in treated; a series with times has none of it. The run folder has the bytes of `mzlab-cli flow batch`.
 The table fits the desktop and the tablet in both orientations, in both themes. Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_conditions.py"""
 # covers: flow/lazy/flow-button-conditions.js, flow/lazy/flow-button-files.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-export.js, flow/lazy/flow-web-stat.js, flow/lazy/flow-web-prov.js
 import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
@@ -67,25 +67,25 @@ try:
             field = name("XA_base_1.mzML"); field.fill("base; strong"); field.press("Tab"); expect(field).to_have_value("base  strong"); expect(said).to_contain_text("base  strong: XA_base_1.mzML. Control: XA_dark_1.mzML")
             field.fill("base"); field.press("Tab"); expect(said).to_contain_text("base: XA_base_1.mzML"); expect(go(review)).to_be_enabled()
         step("Confirm and a new name work from the keyboard", confirmed)
-        rows = review.locator(".flow-table tbody tr"); marks = review.locator(".flow-table .flow-marks"); tip = pg.locator(".flow-point")
+        rows = review.locator(".flow-table tbody tr"); cells = review.locator(".flow-table tbody td.flow-in")
         def run():
             go(review).click(); tab = review.get_by_role("button", name=re.compile(r"^Only in treated \(\d+\)")); expect(tab).to_be_visible(timeout=120000)
             doc = json.loads(read(pg, "cnd.json")); assert [c["name"] for c in doc["conditions"]] == ["acid", "base"] and doc["params"]["proposed"] is False, doc["conditions"]
             assert json.loads(read(pg, "prov.json"))["activity"]["cnd"]["step"] == "table.conditions@1"
             expect(review.locator(".flow-table thead th", has_text=re.compile("^Conditions$"))).to_have_count(1)
-            expect(review.locator(".flow-conditions .flow-key")).to_contain_text("only in treated, or at least 3 times the control")
             tab.click(); assert 0 < doc["treated_only"] < len(doc["rows"]), doc["treated_only"]; assert tab.inner_text() == f"Only in treated ({doc['treated_only']})", tab.inner_text(); expect(rows).to_have_count(min(100, doc["treated_only"]))
         step("the table has the column and the tab, and the record has the step", run)
         def demand():
-            marks.first.focus(); expect(tip).to_contain_text(re.compile("^acid: ")); pg.keyboard.press("ArrowRight"); expect(tip).to_contain_text(re.compile("^base: ")); expect(tip).to_contain_text(re.compile("control|not found")); pg.keyboard.press("Escape"); expect(tip).to_have_count(0)
-            rows.first.get_by_role("button").first.click(); expect(review.locator(".flow-areas th", has_text=re.compile("^Against the control$"))).to_have_count(1); expect(review.locator(".flow-facts dt", has_text=re.compile("^Conditions$"))).to_have_count(0); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
-        step("the ratio to the control is read from the keyboard, and in the page of a compound", demand)
+            expect(cells.first).to_have_attribute("title", re.compile(r"(acid|base) \(")); expect(cells.first).to_contain_text(re.compile("acid|base|of 2"))
+            rows.first.get_by_role("button").first.press("Enter"); expect(review.locator(".flow-areas th", has_text=re.compile("^Against the control$"))).to_have_count(1); expect(review.locator(".flow-facts dt", has_text=re.compile("^Conditions$"))).to_have_count(0)
+            review.get_by_role("button", name="Close the card").click(); expect(review.locator(".flow-inspector")).to_be_hidden()
+        step("the conditions are read in words in the table, and with their ratios in the card of a signal", demand)
         def sizes():
             for theme in ("light", "dark"):
                 pg.evaluate("t => document.documentElement.dataset.theme = t", theme)
                 for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
                     pg.set_viewport_size({"width": w, "height": h}); over = pg.evaluate("() => document.documentElement.scrollWidth - innerWidth"); assert over <= 0, (theme, w, over)
-                    box = marks.first.bounding_box(); assert box and box["height"] >= 24, box
+                    expect(cells.first).to_be_attached()
                     if SHOTS: pg.screenshot(path=f"{SHOTS}/{theme}-{w}.png")
         step("the page fits the desktop and the tablet in both orientations", sizes)
         def saved():

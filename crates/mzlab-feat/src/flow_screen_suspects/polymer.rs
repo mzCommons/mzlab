@@ -125,7 +125,7 @@ impl Row<'_> {
         }
         let closed = self.smiles.replace("[*]", "*").replace('*', "C");
         let f = crate::parent_formula::smiles_formula(&closed).ok()?;
-        let mut u: Atoms = f.into_iter().map(|(e, k)| (e, k as i64)).collect();
+        let mut u = counted(&mut f.into_iter().map(|(e, k)| (e, k as i64)));
         add(&mut u, &atoms("CH3")?, -2);
         whole(&u).is_some().then_some(u)
     }
@@ -173,9 +173,19 @@ pub(crate) fn parse_label(label: &str) -> Option<(Oligomer, &str)> {
     ))
 }
 
+/// One copy of the map's filling: `collect` brings a std sort of its own for each kind of iterator (`.wasm` weight).
+#[inline(never)]
+fn counted(list: &mut dyn Iterator<Item = (String, i64)>) -> Atoms {
+    let mut out = Atoms::new();
+    for (e, k) in list {
+        out.insert(e, k);
+    }
+    out
+}
+
 fn atoms(formula: &str) -> Option<Atoms> {
     let f = mzlab_core::formula_any::parse_formula_any(formula).ok()?;
-    (!f.is_empty()).then(|| f.into_iter().map(|(e, k)| (e, k as i64)).collect())
+    (!f.is_empty()).then(|| counted(&mut f.into_iter().map(|(e, k)| (e, k as i64))))
 }
 
 fn add(f: &mut Atoms, g: &Atoms, times: i64) {
@@ -215,7 +225,7 @@ fn loss(text: &str) -> Option<(Atoms, u32)> {
 
 /// One end of a chain: a word for what a cut and oxidation leave on the last atom of the chain itself, else the formula of a group added to it.
 fn end(word: &str) -> Option<Atoms> {
-    let of = |l: &[(&str, i64)]| Some(l.iter().map(|(e, k)| (e.to_string(), *k)).collect());
+    let of = |l: &[(&str, i64)]| Some(counted(&mut l.iter().map(|(e, k)| (e.to_string(), *k))));
     match word.to_ascii_lowercase().as_str() {
         "alkene" => of(&[("H", -1)]),
         "carbonyl" => of(&[("H", -1), ("O", 1)]),

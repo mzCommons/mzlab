@@ -1,7 +1,33 @@
 """Draw keeps two analysis tabs when a canvas command opens its controls."""
-# covers: mzlab/web/disegno-contesto.js
+# covers: mzlab/web/disegno-contesto.js, mzlab/web/draw.js
 from tempfile import TemporaryDirectory
+from playwright.sync_api import expect
 from lib import Run, free_port, sync_playwright, wait_for_js
+
+
+def rotate_with_focus(page, tabs):
+    landscape = {"width": 1180, "height": 820}
+    portrait = {"width": 820, "height": 1180}
+    toggle = page.locator("#sb-toggle")
+    for key, index in [("End", 1), ("Home", 0)]:
+        page.set_viewport_size(landscape)
+        tabs.nth(1-index).tap()
+        page.keyboard.press(key)
+        tab = tabs.nth(index)
+        expect(tab).to_be_focused()
+        page.set_viewport_size(portrait)
+        expect(tab).to_be_hidden()
+        expect(toggle).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(tab).to_be_visible()
+        expect(tab).to_have_attribute("aria-selected", "true")
+
+    page.set_viewport_size(landscape)
+    nav = page.locator("#nav [data-v=draw]")
+    nav.focus()
+    page.set_viewport_size(portrait)
+    expect(tabs.first).to_be_hidden()
+    expect(nav).to_be_focused()
 
 
 def check(pw, width, height):
@@ -32,6 +58,8 @@ def check(pw, width, height):
             wait_for_js(page, "document.querySelector('#cut-line').getAttribute('aria-pressed') === 'false'")
             page.click("#draw-structure")
             assert page.locator("#cut-grp").is_hidden()
+            if width == 820:
+                rotate_with_focus(page, tabs)
             assert not [e for e in run.errs if e[0] == "pageerror"]
             print("OK", width)
         finally:

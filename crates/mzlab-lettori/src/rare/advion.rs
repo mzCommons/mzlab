@@ -147,7 +147,7 @@ impl Points for Runs {
             return Ok((mz, y));
         }
         let mut all: Vec<(f64, f64)> = mz.into_iter().zip(y).collect();
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        mzlab_core::sortc::by_first(&mut all);
         Ok(all.into_iter().unzip())
     }
 }

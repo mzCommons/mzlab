@@ -3,7 +3,7 @@
 //! the browser module `flowtab` all call these, so they write the same bytes. A parameter that is not given takes the engine's default and says so in `choices`.
 
 #[cfg(not(target_arch = "wasm32"))]
-use crate::import::read_full;
+use crate::import::read_for_compare;
 use crate::import::strip_mzml;
 use crate::samples::{by_name_only, identities, row_of, samples_of, Doubt, Sample};
 use crate::store::{origin_from_meta, read_table, Origin};
@@ -174,7 +174,7 @@ fn csv(table: &[u8], name: &str) -> Result<Loaded> {
         return Err(unreadable("the table is neither a .mzfeat nor a text CSV"));
     }
     let text = mzlab_core::csv_safe::sheet(&text);
-    let t = read_full(text.trim_start(), name, 0, 0).map_err(|e| unreadable(e.msg))?;
+    let t = read_for_compare(text.trim_start(), name).map_err(|e| unreadable(e.msg))?;
     if t.samples.is_empty() {
         return Err(unreadable("no datafile:<name>:area column"));
     }

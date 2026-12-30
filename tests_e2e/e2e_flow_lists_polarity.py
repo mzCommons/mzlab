@@ -89,7 +89,7 @@ try:
             act = json.loads(read("g1/run/prov.json"))["activity"]["reg"]; assert act["step"] == "annot.regulatory@1", act
             assert read("g1/run/reg.json") == (tmp / "native/g1/run/reg.json").read_text(encoding="utf-8"), "the site and the CLI do not write the same reg.json"
             reg = json.loads(read("g1/run/reg.json")); assert reg["regulatory"]["roles"]["samples"] == 2 and all(("presence" in r) == bool(r["regulatory"]) for r in reg["rows"]), reg["regulatory"]
-            tab.first.click(); rows = review.locator(".flow-table").first.locator("tbody tr"); expect(rows.first).to_contain_text("On 2 lists"); rows.first.get_by_role("button").first.click()
+            tab.first.click(); rows = review.locator(".flow-table").first.locator("tbody tr"); expect(rows.first).to_contain_text("On 2 lists"); rows.first.get_by_role("button").first.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             one = review.locator(".flow-one"); one.locator("summary", has_text="Regulatory lists").click(); expect(one.locator("li", has_text="Invented Act A, EU, Annex I, no. 2")).to_be_visible(); expect(one.locator("li", has_text="Invented Rule C, US, Table 2, no. 7, MCL 4 ng/L")).to_be_visible()
             pg.keyboard.press("Escape"); expect(one).to_have_count(0)
         step("the compounds on a list have a line, a tab and the lists in their page, the same as in the CLI", run)
@@ -99,7 +99,7 @@ try:
             expect(review.locator("h3", has_text=re.compile("^High resolution, MS1 and DDA, (positive|negative)$"))).to_have_count(2)
             mutual = {q["pos"] for q in json.loads(read(said[0]["pair"]))["pairs"]}; tabs = review.get_by_role("button", name=re.compile(r"^Both polarities \(\d+\)")); expect(tabs).to_have_count(2); expect(tabs.first).to_have_text(f"Both polarities ({len(mutual)})")
             for tab, table, word, ion in ((tabs.first, 0, "Also in negative", r"\[M-H\].?, m/z \d+\.\d{4}, RT \d+\.\d\d\smin"), (tabs.last, 1, "Also in positive", r"\[M\+H\].?, m/z \d+\.\d{4}, RT \d+\.\d\d\smin")):
-                tab.click(); row = review.locator(".flow-table").nth(table).locator("tbody tr").first; expect(row).to_contain_text(word); row.get_by_role("button").first.click()
+                tab.click(); row = review.locator(".flow-table").nth(table).locator("tbody tr").first; expect(row).to_contain_text(word); row.get_by_role("button").first.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
                 one = review.locator(".flow-one"); one.locator("summary", has_text="Both polarities").click(); expect(one.locator("li").filter(has_text=re.compile(ion)).first).to_be_visible(); pg.keyboard.press("Escape"); expect(one).to_have_count(0)
             review.get_by_role("tab", name=re.compile("^Export")).click()
             with pg.expect_download() as got: review.get_by_role("button", name="Save both polarities (CSV)").click()

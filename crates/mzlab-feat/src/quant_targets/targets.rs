@@ -9,6 +9,8 @@ use mzlab_core::json::Value;
 
 use crate::lists::csv::{delimiter, split};
 
+const PRECURSOR_KEYS: &[&str] = &["precursor", "precursor_mz", "q1"];
+
 /// What a row is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
@@ -132,7 +134,7 @@ fn csv(text: &str) -> Result<Vec<Target>> {
         col(&["polarity"]),
         col(&["role"]),
         col(&["compound"]),
-        col(&["precursor", "precursor_mz", "q1"]),
+        col(PRECURSOR_KEYS),
     ];
     let mut out = Vec::new();
     for (line, l) in lines {
@@ -189,7 +191,7 @@ fn json(text: &str) -> Result<Vec<Target>> {
                 &c("polarity"),
                 &c("role"),
                 &c("compound"),
-                &c("precursor"),
+                &cell(PRECURSOR_KEYS.iter().find_map(|key| o.get(key))),
             ],
             k + 1,
         )?);

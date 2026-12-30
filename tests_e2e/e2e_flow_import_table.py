@@ -78,7 +78,7 @@ try:
             ids = {r["id"]: r["external_id"] for r in json.loads(members["outputs/import.json"])["rows"]}
             attrib = json.loads(next(v for n, v in members.items() if n.startswith("attrib/")))
             # the table puts the best rows first, so its first row is found in the document by its key
-            first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter")
+            first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter"); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             expect(review.locator(".flow-facts > div").filter(has_text="mzMine ID").locator("dd")).to_have_text(ids[next(r["id"] for r in attrib["rows"] if r["row_uid"] == before[0][0])])
             pg.keyboard.press("Escape"); expect(first.get_by_role("button")).to_be_focused(); expect(pg.locator("#flow-panel-identify")).not_to_contain_text("SIRIUS")
             to, ours = saved(); same(ours, members)

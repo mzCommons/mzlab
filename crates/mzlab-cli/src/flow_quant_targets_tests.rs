@@ -12,7 +12,10 @@ pub(crate) mod common_quant;
 use common_quant::{mzml, sample, Ion, TARGETS};
 
 fn index(ions: &[Ion], seed: u64) -> Vec<u8> {
-    let x = mzml(ions, seed);
+    index_bytes(mzml(ions, seed))
+}
+
+fn index_bytes(x: Vec<u8>) -> Vec<u8> {
     let mut src = x.clone();
     let p = prepare(&mut src, x.len() as u64, "x.mzML").unwrap();
     build_mzml_to_vec(&p.table, &x, 64 << 20).unwrap().0
@@ -136,4 +139,51 @@ fn the_step_with_ions_writes_the_bytes_of_the_cli_and_its_defaults_add_nothing()
             .contains("area_ions")
     );
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn every_precursor_spelling_requires_matching_ms2_in_the_cli_and_flow() {
+    let d = dir_of("_precursors");
+    let ions = sample();
+    let product = ions[0].0;
+    let precursor = ions[4].0;
+    // Keep the same peak in both files. Only the sample selected a precursor.
+    let selected = format!(
+        r#"</scanList><precursorList count="1"><precursor><selectedIonList count="1"><selectedIon><cvParam cvRef="MS" accession="MS:1000744" name="selected ion m/z" value="{precursor}"/></selectedIon></selectedIonList><activation><cvParam cvRef="MS" accession="MS:1000422" name="HCD"/></activation></precursor></precursorList>"#
+    );
+    let ms2 = String::from_utf8(mzml(&ions, 1))
+        .unwrap()
+        .replace(
+            r#"name="ms level" value="1""#,
+            r#"name="ms level" value="2""#,
+        )
+        .replace("</scanList>", &selected);
+    std::fs::write(d.join("S_01.mzidx"), index_bytes(ms2.into_bytes())).unwrap();
+    let at = |f: &str| d.join(f).to_string_lossy().into_owned();
+    for key in ["precursor", "precursor_mz", "q1"] {
+        let csv = format!("id,mz,rt_min,rt_max,{key}\nx,{product},4,6,{precursor}\n");
+        let json =
+            format!(r#"[{{"id":"x","mz":{product},"rt_min":4,"rt_max":6,"{key}":{precursor}}}]"#);
+        for targets in [csv, json] {
+            std::fs::write(d.join("targets.csv"), targets).unwrap();
+            let cli = crate::quant_targets_cmd::run(vec![
+                "--targets".into(),
+                at("targets.csv"),
+                at("Blank_01.mzidx"),
+                at("S_01.mzidx"),
+            ]);
+            assert_eq!(cli.code, 0, "{}", cli.stderr);
+            run_with(&d, "");
+            assert_eq!(std::fs::read(d.join("work/q.csv")).unwrap(), cli.stdout);
+            let table = std::str::from_utf8(&cli.stdout).unwrap();
+            for (file, expected) in [
+                ("Blank_01.mzidx", ",no_scans,na,"),
+                ("S_01.mzidx", ",ok,detected,"),
+            ] {
+                let row = table.lines().find(|line| line.starts_with(file)).unwrap();
+                assert!(row.contains(expected), "{key} {file} expected {expected}");
+            }
+        }
+    }
+    std::fs::remove_dir_all(d).unwrap();
 }

@@ -195,7 +195,7 @@ impl Scan {
             return Err(broken(format!("the peaks of scan {}", self.number)));
         }
         if !v.is_sorted_by(|a, b| a.0 <= b.0) {
-            v.sort_by(|a, b| a.0.total_cmp(&b.0));
+            mzlab_core::sortc::by_first(&mut v);
         }
         Ok(v.into_iter().map(|(mz, y)| (mz, y as f32)).unzip())
     }

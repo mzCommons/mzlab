@@ -163,7 +163,7 @@ const CONV = {
     m.onkeydown = (/** @type {KeyboardEvent} */ e) => {
       const it = [.../** @type {NodeListOf<HTMLElement>} */ (m.querySelectorAll("button"))], i = it.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       if (e.key === "Escape") { e.preventDefault(); close(true); return; }
-      if (e.key === "Tab") { close(false); return; }
+      if (e.key === "Tab") { close(true); return; }  // Let the browser continue from the trigger in either direction.
       const next = e.key === "Home" ? 0 : e.key === "End" ? it.length - 1 :
         e.key === "ArrowDown" ? (i + 1) % it.length : e.key === "ArrowUp" ? (i + it.length - 1) % it.length : -1;
       if (next >= 0) { e.preventDefault(); it[next].focus(); }

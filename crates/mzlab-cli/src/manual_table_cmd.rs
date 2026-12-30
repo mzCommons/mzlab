@@ -19,6 +19,8 @@ mod one;
 mod read;
 #[path = "manual_table_rtref.rs"]
 mod rt;
+#[path = "manual_table_xlsx.rs"]
+mod xlsx;
 use crate::sample_label::wiff_names::wiff_labels;
 use crate::{error_text::params_path, Outcome};
 use ions_cmd::IonAsk;
@@ -393,11 +395,25 @@ fn negative_note(csv: &str, warn: &mut String) {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let c = match parse(args) {
+    let mut c = match parse(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{}\n", help()).into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    let book = c.out.as_deref().filter(|p| {
+        p.extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("xlsx"))
+    });
+    let receipt = c.json;
+    if book.is_some() {
+        if c.auto.is_some() || c.shifts {
+            return Outcome::fail(
+                "A workbook needs a manual table with --windows, without --auto or --shifts",
+            );
+        }
+        // MCP requests JSON. Keep the engine's CSV for the workbook and report the save on stdout.
+        c.json = false;
+    }
     let mut warn = String::new();
     match table(&c, &mut warn) {
         Err(e) => {
@@ -411,7 +427,10 @@ pub fn run(args: Vec<String>) -> Outcome {
             o
         }
         Ok(t) => {
-            let mut o = crate::emit(t, &c.out);
+            let mut o = match book {
+                Some(path) => xlsx::save(path, &t, receipt),
+                None => crate::emit(t, &c.out),
+            };
             o.stderr.insert_str(0, &warn);
             o
         }

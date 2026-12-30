@@ -43,8 +43,13 @@ export function labelMenu(/** @type {MouseEvent} */ ev, /** @type {{text: string
   const frame = fr.getBoundingClientRect();
   m.replaceChildren();
   m.setAttribute("aria-label", I18N.t("draw.copy.options"));
-  const item = (/** @type {string} */ label, /** @type {string} */ text) =>
-    ctxRow(m, label, () => { copyText(text); m.hidden = true; });
+  const item = (/** @type {string} */ label, /** @type {string} */ text) => {
+    // Keep the label inline when typography adds emphasis inside a flex menu row.
+    const row = ctxRow(m, "", () => { copyText(text); m.hidden = true; });
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    row.append(caption);
+  };
   // Plain Hill formula, charge last. Brackets distinguish [C3H2O4]2- from a subscript.
   item(I18N.t("draw.ctx.copyFormula", { formula: d.text }), d.text);
   item(I18N.t(d.q ? "draw.ctx.copyMassMz" : "draw.ctx.copyMass", { mass }), mass);

@@ -70,6 +70,15 @@ pub fn by<T: Copy, F: FnMut(&T, &T) -> Ordering>(v: &mut [T], mut cmp: F) {
     }
 }
 
+/// Stable sort of points by their first value (`total_cmp`): one copy in the `.wasm` for all the callers. Points mostly arrive in order,
+/// and then nothing is moved.
+#[inline(never)]
+pub fn by_first(v: &mut [(f64, f64)]) {
+    if !v.is_sorted_by(|a, b| a.0.total_cmp(&b.0).is_le()) {
+        by(v, |a, b| a.0.total_cmp(&b.0));
+    }
+}
+
 /// Stable sort by a key.
 pub fn by_key<T: Copy, K: Ord, F: FnMut(&T) -> K>(v: &mut [T], mut key: F) {
     by(v, |a, b| key(a).cmp(&key(b)));

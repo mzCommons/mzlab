@@ -38,17 +38,22 @@ struct Block<'a> {
     feature: Option<i64>,
 }
 
-fn parse(text: &str) -> (Vec<&str>, Vec<Block<'_>>) {
+fn parse(text: &str) -> Result<(Vec<&str>, Vec<Block<'_>>)> {
+    let bad = || Error::new("error.badStatInput").with("detail", "spectra (MGF)");
     let (mut loose, mut blocks, mut cur) = (vec![], vec![], None::<Vec<&str>>);
     for line in text.lines() {
         match (line.trim(), cur.as_mut()) {
-            ("BEGIN IONS", _) => cur = Some(vec![]),
+            ("BEGIN IONS", Some(_)) | ("END IONS", None) => return Err(bad()),
+            ("BEGIN IONS", None) => cur = Some(vec![]),
             ("END IONS", Some(_)) => blocks.push(block(cur.take().unwrap_or_default())),
             (_, Some(l)) => l.push(line),
             (_, None) => loose.push(line),
         }
     }
-    (loose, blocks)
+    if cur.is_some() {
+        return Err(bad());
+    }
+    Ok((loose, blocks))
 }
 
 fn block(lines: Vec<&str>) -> Block<'_> {
@@ -178,9 +183,9 @@ pub(crate) fn chimeric_text(
     chim_cap: f64,
     extra: &[String],
     table: Option<&[FeaturePoint]>,
-) -> String {
+) -> Result<String> {
     let text = String::from_utf8_lossy(spectra);
-    let (loose, blocks) = parse(&text);
+    let (loose, blocks) = parse(&text)?;
     let mut out = String::new();
     for l in loose.iter().filter(|l| l.starts_with('#')) {
         let _ = writeln!(out, "{l}");
@@ -230,7 +235,7 @@ pub(crate) fn chimeric_text(
         }
         out.push_str("END IONS\n");
     }
-    out
+    Ok(out)
 }
 
 /// `DECONV=name:share;…` and `DECONV_RESIDUAL=` for every block: the library spectra whose precursor lies within half of `window` of the block's, as
@@ -239,7 +244,7 @@ fn deconvolutions(job: &Job, library: Named, text: &str, window: f64) -> Result<
     let lib = library_spectra(library)?;
     let tol = job.param("tol_da").and_then(|v| v.f64()).unwrap_or(0.02);
     let min_share = job.param("min_share").and_then(|v| v.f64()).unwrap_or(0.05);
-    let (_, blocks) = parse(text);
+    let (_, blocks) = parse(text)?;
     let mut out = Vec::with_capacity(blocks.len());
     for b in &blocks {
         let (mz, it) = peaks(&b.lines);
@@ -313,7 +318,7 @@ fn chimeric_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         return Err(Error::new("err.flow.port.missing").with("port", "index"));
     }
     let text = String::from_utf8_lossy(&spectra.1);
-    let (_, blocks) = parse(&text);
+    let (_, blocks) = parse(&text)?;
     let ms1_mode = job.instance.algorithm.as_deref() == Some("ms1_window");
     let chim_rel = ms1_mode.then(|| job.param("chim_rel").and_then(|v| v.f64()).unwrap_or(0.10));
     let (pure, ms1) = purities(r, job, &blocks, chim_rel)?;
@@ -345,7 +350,7 @@ fn chimeric_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         job.param("chim_cap").and_then(|v| v.f64()).unwrap_or(0.50),
         &extra,
         all.as_deref(),
-    );
+    )?;
     let out = r.work.join(format!("{}.mgf", job.instance.id));
     crate::flow_out::lock::put(&out, text)?;
     r.keep(out, DataType::Spectra)

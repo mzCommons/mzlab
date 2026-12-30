@@ -987,9 +987,9 @@ const BARRA = (() => {
       const m = Q1("#stmenu");
       if (m && !m.contains(/** @type {Node} */ (e.target)) && !(/** @type {Bag} */ (m)._anchor && /** @type {Bag} */ (m)._anchor.contains(e.target))) closeMenu(false);
     }, true);
-
     window.addEventListener("resize", () => {
       const o = _open; autoNarrow();
+      if (o && !_open && inData() && Q1("#dfiles")?.contains(document.activeElement)) Q1("#sb-toggle")?.focus({ preventScroll: true });
       if (_open !== o) { if (_open && validTab(_tab) && _painted !== _tab) renderPane(_tab); updateButtons(); }
       applyLayout(); schedFit();
     });
