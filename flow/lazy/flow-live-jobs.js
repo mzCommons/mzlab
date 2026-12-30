@@ -449,9 +449,11 @@
    * is kept in OPFS under the plan_key of the job. A file of hypotheses or a table that is not this plan's stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tpLink = async (x, spec, inst) => {
     const j = job(spec), k = kit(), p = await k.getPool(), path = DIR + spec.key + ".tp.mzfeat", notes = DIR + spec.key + ".tp.pairing.json";
+    // where each change can be (tp-hypotheses/1), the file `flow run` writes beside the table; empty without a structure of the molecule
+    const places = DIR + spec.key + ".tp.hypotheses.json", keepPlaces = (/** @type {string} */ text) => { const id = inst.id === "tpl" ? "" : inst.id + "."; if (text) x.files.set(inst.id + ".hypotheses", { id: inst.id, name: id + "tp-hypotheses.json", text }); };
     // the pairing notes (tp-pairing/1, the `pairing` output) cannot live in the binary `.mzfeat`: a document of their own, shown like the second output of quant.targets
     const keepNotes = (/** @type {string} */ text) => x.files.set(inst.id + ".pairing", { id: inst.id, name: inst.id + ".pairing.json", text });
-    if (await has(p, path) && await has(p, notes)) { keepNotes(new TextDecoder().decode(await p.fs.read(notes))); await x.call("cached", { job: j }); return {}; }
+    if (await has(p, path) && await has(p, notes) && await has(p, places)) { keepNotes(new TextDecoder().decode(await p.fs.read(notes))); keepPlaces(new TextDecoder().decode(await p.fs.read(places))); await x.call("cached", { job: j }); return {}; }
     const t = x.inst(String(F.refs(inst, "table")[0] || "").split(".")[0]) || inst, al = x.alignOf(t), alKey = x.tableKey(t), up = x.upstream(al);
     const inp = F.webTp ? await F.webTp.linkInputs(x, p, inst).catch(/** @param {any} e */ e => { x.errors.set(inst.id, e); return e; }) : null;
     if (inp instanceof Error) { await x.call("started", { job: j }); await fail(x, spec, inst, inp); return {}; }
@@ -466,6 +468,9 @@
       await p.fs.write(path, made.table.slice());
       await p.fs.write(notes, new TextEncoder().encode(made.pairing));
       keepNotes(made.pairing);
+      const found = made.products ? await p.ident("molkit", "flow_tp_hypotheses", { input: made.products }) : "";
+      await p.fs.write(places, new TextEncoder().encode(found));
+      keepPlaces(found);
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
     });
   };

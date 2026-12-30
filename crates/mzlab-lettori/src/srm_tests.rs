@@ -374,3 +374,28 @@ fn the_profile_and_the_light_header_pass_through_the_wrapped_reader() {
     assert!(l.scan_profile(0, 0).unwrap().is_some_and(|s| s.profile));
     assert_eq!(l.table_header(0).unwrap().unwrap().run, "leggera");
 }
+
+/// An SRM scan whose event holds no energy takes the one of the traces it measured, when they agree.
+#[cfg(feature = "thermo")]
+#[test]
+fn the_energy_of_a_scan_is_the_one_its_traces_agree_on() {
+    use super::energy::energy_of_the_table;
+    let trace = |q3: f64, ce: &str| Chromatogram {
+        index: 0,
+        id: format!("SRM SIC Q1=300.1 Q3={q3}{ce} polarity=negative"),
+        kind: ChromKind::Srm,
+        q1: Some(300.1),
+        q3: Some(q3),
+        unit: UNITS.into(),
+        time: Vec::new(),
+        intensity: Vec::new(),
+    };
+    let filter = "- c ESI SRM ms2 300.100 [99.999-100.001, 149.999-150.001]";
+    let same = [trace(100.0, " ce=20"), trace(150.0, " ce=20")];
+    assert_eq!(energy_of_the_table(&same, 300.1, filter), Some(20.0));
+    let differ = [trace(100.0, " ce=20"), trace(150.0, " ce=35")];
+    assert_eq!(energy_of_the_table(&differ, 300.1, filter), None);
+    let unknown = [trace(100.0, ""), trace(150.0, " ce=20")];
+    assert_eq!(energy_of_the_table(&unknown, 300.1, filter), None);
+    assert_eq!(energy_of_the_table(&same, 301.1, filter), None);
+}
