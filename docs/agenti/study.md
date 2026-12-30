@@ -1,6 +1,6 @@
 # Several analyses of one study (`study/1`)
 
-Engine: `crates/mzlab-feat/src/study/`. Commands `study sheet|join|links`; the dialog "Combine analyses" of the Flow page (`flow/lazy/flow-button-study.js`). Site and app reach it through `import::flow::route` with the operations `study.*` (the `import` `.wasm`, the app's `flow/import`); its `polarity` slot carries the options. Manual: [combine-analyses.md](../users/combine-analyses.md).
+Engine: `crates/mzlab-feat/src/study/`. Commands `study sheet|join|links`; the dialog "Combine analyses" of the Flow page (`flow/lazy/flow-button-study.js`). The site calls `flow_study` of the `flowtab` `.wasm` (a rare function that brings its own code, next to the other statistics and reports); the app's `flow/import` takes the operations `study.*` (`study::or_import`); in both the `polarity` slot carries the options. Manual: [combine-analyses.md](../users/combine-analyses.md).
 
 | File | What |
 |---|---|

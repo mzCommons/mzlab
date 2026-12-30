@@ -82,6 +82,9 @@ fn the_app_gives_the_study_of_the_engine() {
     ] {
         let p = json!({"op": op, "polarity": "adjust=batch"});
         let got = ask(&State::new(), "flow/import", &p, &body);
-        assert_eq!(got, route(op, "adjust=batch", &body).unwrap());
+        assert_eq!(
+            got,
+            mzlab_feat::study::or_import(op, "adjust=batch", &body).unwrap()
+        );
     }
 }

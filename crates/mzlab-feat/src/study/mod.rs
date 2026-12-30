@@ -34,6 +34,20 @@ pub fn open(files: &[(&str, &[u8])], sheet: &[u8]) -> Result<Joined> {
 
 /// The route of the site and the app: `op` is what follows `study.`: `sheet` (a sheet to fill in), `join` (JSON), `join.csv`, `links` (JSON),
 /// `links.csv`. `opts` is `name=value` pairs joined by `&`, as `LinkOpts::parse` reads them.
+pub fn route_packed(op: &str, opts: &str, body: &[u8]) -> Result<Vec<u8>> {
+    let files = mzlab_core::zip::unpack(body).map_err(|e| bad("err.study.input", &e))?;
+    let files: Vec<(&str, &[u8])> = files.iter().map(|f| (&f.0[..], f.1)).collect();
+    route(op, opts, &files)
+}
+
+/// The app's `flow/import`: `study.*` operations are this module (options in `pol`), the rest is `import::flow::route`.
+pub fn or_import(op: &str, pol: &str, body: &[u8]) -> Result<Vec<u8>> {
+    match op.strip_prefix("study.") {
+        Some(op) => route_packed(op, pol, body),
+        None => crate::import::flow::route(op, pol, body),
+    }
+}
+
 pub fn route(op: &str, opts: &str, files: &[(&str, &[u8])]) -> Result<Vec<u8>> {
     if op == "sheet" {
         return text::template(files).map(String::into_bytes);

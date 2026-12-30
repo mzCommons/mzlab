@@ -77,7 +77,7 @@ I18N.add("en", {
   "flow.study.warn.absent": "{table}: columns in the sheet and not in the table: {names}",
   "flow.study.warn.unused": "{table}: columns not used: {names}",
   "flow.study.warn.units": "{table}: {n} features have two units and are not compared.",
-  "flow.study.warn.unreadable": "{table}: {n} cells are not numbers and count as missing.",
+  "flow.study.warn.unreadable": "{table}: cells that are not numbers count as missing ({n}).",
   "flow.study.warn.conflict": "Sample {sample} is left out: its lines disagree on {field}.",
   "flow.study.warn.near": "These IDs look alike and are not joined: {names}",
   "flow.study.warn.tables": "Tables in the sheet and not chosen: {names}",
