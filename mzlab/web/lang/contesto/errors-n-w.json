@@ -288,5 +288,10 @@
   "err.peptide.forms": "Peptide error; {limit} = the most forms listed.",
   "err.peptidePanel.empty": "Peptide panel error; the CSV list of transitions is empty. No placeholders.",
   "err.peptidePanel.row": "Peptide panel error; {row} = line of the CSV file, 1 = the header; {detail} = the column, or a fixed word: no_such_ion, open_site, repeated, same_label.",
-  "err.peptidePanel.standards": "Peptide panel error; {row} = line of the CSV file with the calibration runs, 1 = the header."
+  "err.peptidePanel.standards": "Peptide panel error; {row} = line of the CSV file with the calibration runs, 1 = the header.",
+  "err.study.input": "Error when the analyses of a study are combined (the request); {detail} = what is wrong, from the engine.",
+  "err.study.layer": "Error when the analyses of a study are combined (one table of a study); {detail} = what is wrong, from the engine.",
+  "err.study.sheet": "Error when the analyses of a study are combined (the sample sheet of a study); {detail} = what is wrong, from the engine.",
+  "err.study.table": "Error when the analyses of a study are combined (a table that cannot be read); {detail} = what is wrong, from the engine.",
+  "err.study.tooMany": "Error when the analyses of a study are combined (too many feature pairs); {detail} = what is wrong, from the engine."
 }
