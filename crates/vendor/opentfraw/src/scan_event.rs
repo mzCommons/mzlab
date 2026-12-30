@@ -25,6 +25,9 @@ pub struct ScanEventPreamble {
     pub bytes: Vec<u8>,
 }
 
+/// The ion source code of an event that states none.
+const ANY_SOURCE: u8 = 10;
+
 /// Complete scan event.
 #[derive(Debug, Clone)]
 pub struct ScanEvent {
@@ -75,6 +78,32 @@ impl ScanEventTable {
         let srm = srm || (!self.collectors.is_empty() && self.collectors.iter().all(narrow));
         if srm && self.reactions.iter().all(|r| r.energy == DEFAULT) {
             self.reactions.iter_mut().for_each(|r| r.energy = 0.0);
+        }
+    }
+
+    /// The ion source of events that do not state one (byte 11 = 10, "any": an LCQ writes it on every scan) is the one of the method's own events,
+    /// when those name a single one. Dependent scans keep none, as in their filter from the instrument.
+    pub(crate) fn source_unstated(&self) -> bool {
+        self.presets.iter().any(|p| p.bytes.get(11) == Some(&ANY_SOURCE))
+    }
+
+    pub(crate) fn state_source(&mut self, method: &ScanEventTable) {
+        let mut codes = method
+            .presets
+            .iter()
+            .filter_map(|p| p.bytes.get(11).copied())
+            .filter(|&c| crate::Ionization::from_byte(c).is_some());
+        let Some(code) = codes.next() else { return };
+        if codes.any(|c| c != code) {
+            return;
+        }
+        for p in &mut self.presets {
+            if p.is_dependent() {
+                continue;
+            }
+            if let Some(b) = p.bytes.get_mut(11).filter(|b| **b == ANY_SOURCE) {
+                *b = code;
+            }
         }
     }
 
@@ -1292,5 +1321,47 @@ mod implausible_tests {
         assert_eq!(after(table(&[25.0, 25.0], 400.0), true), [0.0, 0.0]);
         assert_eq!(after(table(&[25.0, 25.0], 400.0), false), [25.0, 25.0]);
         assert_eq!(after(table(&[25.0, 18.0], 0.002), true), [25.0, 18.0]);
+    }
+}
+
+#[cfg(test)]
+mod source_tests {
+    use super::*;
+
+    fn event(source: u8, dependent: u8) -> ScanEvent {
+        let mut bytes = vec![0; 80];
+        bytes[10] = dependent;
+        bytes[11] = source;
+        ScanEvent {
+            preamble: ScanEventPreamble { bytes },
+            reactions: Vec::new(),
+            fraction_collectors: Vec::new(),
+            coefficients: Vec::new(),
+            voltages: Vec::new(),
+        }
+    }
+
+    fn table(events: &[(u8, u8)]) -> ScanEventTable {
+        let mut t = ScanEventTable::with_capacity(events.len());
+        events.iter().for_each(|&(s, d)| t.push(event(s, d)));
+        t
+    }
+
+    fn sources(t: &ScanEventTable) -> Vec<u8> {
+        (0..t.len())
+            .map(|k| t.get(k).unwrap().preamble.bytes[11])
+            .collect()
+    }
+
+    /// The survey takes the one source of the method; a dependent scan and a method that names two keep "any".
+    #[test]
+    fn an_unstated_source_comes_from_the_method_of_one_source() {
+        let mut t = table(&[(ANY_SOURCE, 0), (ANY_SOURCE, 1), (3, 0)]);
+        assert!(t.source_unstated());
+        t.state_source(&table(&[(5, 0), (5, 1)]));
+        assert_eq!(sources(&t), [5, ANY_SOURCE, 3]);
+        let mut t = table(&[(ANY_SOURCE, 0)]);
+        t.state_source(&table(&[(5, 0), (3, 0)]));
+        assert_eq!(sources(&t), [ANY_SOURCE]);
     }
 }
