@@ -185,6 +185,18 @@
     ],
     "seen": 1798652633
   },
+  "LIB-LONG-NAMES": {
+    "branch": "codex/library-long-9985",
+    "created": 1798654916,
+    "expires": 1798669316,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_library_batch.py"
+    ],
+    "seen": 1798654916
+  },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
     "checkout": "9429016bb23c4280829caba55f6afd79",
