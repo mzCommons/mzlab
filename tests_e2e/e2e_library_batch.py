@@ -17,10 +17,21 @@ with sync_playwright() as pw:
             page = run.page(pw, touch=width < 1000, viewport={"width": width, "height": height})
             page.evaluate("LIB.open()")
             expect(page.locator("#lib-list")).to_contain_text("None yet", timeout=30000)
+            # A small file may finish before the next Playwright call. Capture each reading label as it appears.
+            page.evaluate("""() => {
+                window.readingLabels = [];
+                const status = document.querySelector("#lib-st");
+                new MutationObserver(() => {
+                    const bar = status.querySelector("progress");
+                    if (bar) window.readingLabels.push(bar.labels[0]?.innerText.trim() || "");
+                }).observe(status, {childList: true, subtree: true});
+            }""")
             page.set_input_files("#lib-file", [bad, good])
             expect(page.locator("#lib-list [data-rm]")).to_have_count(1, timeout=30000)
             status = page.locator("#lib-st")
             expect(status).to_contain_text("demo.msp: 1 spectra")
+            labels = page.evaluate("window.readingLabels")
+            assert any("demo.msp" in label for label in labels) and all(labels), labels
             expect(status.locator(".err")).to_contain_text("broken.msp: No usable spectrum")
             expect(status.locator(".err")).to_be_visible()
             expect(status.get_by_role("status")).to_contain_text("broken.msp")
