@@ -13,20 +13,6 @@
     ],
     "seen": 1798666421
   },
-  "CDF-DELAY": {
-    "branch": "claude/project-thread-gw0ckf",
-    "checkout": "40522269f6434d15854959e5b3112c98",
-    "created": 1798665838,
-    "expires": 1798680238,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/andi/chromato.rs",
-      "crates/mzlab-lettori/tests/andi_forms.rs",
-      "docs/agenti/readers-andi.md"
-    ],
-    "seen": 1798665838
-  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
