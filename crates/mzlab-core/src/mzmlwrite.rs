@@ -54,7 +54,7 @@ impl<W: Write> MzmlWriter<W> {
     fn start(out: W, h: &Header, opz: Options, indexed: bool) -> Result<Self> {
         let indexed = indexed && cfg!(any(not(target_family = "wasm"), feature = "indice"));
         let s = head_text(h, indexed, opz.scrub_origin);
-        let mut w = MzmlWriter { out, spectra: 0, chroms: 0, opz, enc: Encoding::new(opz), text: String::new(), idx: indexed.then(index::Index::new) };
+        let mut w = MzmlWriter { out, spectra: 0, chroms: 0, opz, enc: Encoding::new(opz), text: String::new(), chrom_ids: Vec::new(), idx: indexed.then(index::Index::new) };
         w.put(s.as_bytes())?;
         Ok(w)
     }
@@ -116,7 +116,8 @@ impl<W: Write> MzmlWriter<W> {
 
     /// As `chromatogram`, with the polarity, the collision energy, the dwell and the window offsets of `terms`; what they leave out comes from the id.
     pub fn chromatogram_with(&mut self, c: &Chromatogram, terms: &ChromTerms) -> Result<()> {
-        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
+        let id = content::unique_id(&mut self.chrom_ids, &c.id);
+        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
         if content::unit_said(c.kind, &c.unit) {
             s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
@@ -132,7 +133,7 @@ impl<W: Write> MzmlWriter<W> {
         self.enc.array(&mut s, kind, unit, Data::F64(&c.intensity))?;
         s += "</binaryDataArrayList></chromatogram>\n";
         self.chroms += 1;
-        self.mark(false, &c.id);
+        self.mark(false, &id);
         self.put(s.as_bytes())
     }
 
@@ -343,6 +344,8 @@ pub struct MzmlWriter<W: Write> {
     enc: Encoding,
     /// The text of the spectrum, kept from one spectrum to the next.
     text: String,
+    /// Chromatogram ids already written, sorted.
+    chrom_ids: Vec<String>,
     /// Positions and checksum, only for `MzmlWriter::indicizzato`.
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     idx: Option<index::Index>,

@@ -34,6 +34,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["lib", "edit", "/no/lib.msp"],
     &["spectrum", "injections", "/no/x.mzML"],
     &["lib", "find", "x", "/no/lib.mgf"],
+    &["lib", "import", "/no/lib.msp", "--dir", "."],
     &["lib", "manifest", "/no/lib.mgf"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],

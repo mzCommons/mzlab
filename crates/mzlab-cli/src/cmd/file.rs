@@ -5,10 +5,10 @@ use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file list", "mzlab-cli file list DIR [--out PATH]   folder contents", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
-    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
+    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 1, 2, 3, 4, 5]),
     Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
-        .exits(&[0, 2, 4, 5, 6]),
+        .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
     Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
@@ -93,6 +93,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
     Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),
+    Entry::new("lib import", "mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries", crate::lib_find_cmd::import::run).schema("lib-import/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
     Entry::new("lib sources", "mzlab-cli lib sources   public libraries", crate::lib_default_cmd::sources).schema("lib-sources/1").exits(&[0, 2]),
     Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match", crate::spectrum_cmd::match_run)

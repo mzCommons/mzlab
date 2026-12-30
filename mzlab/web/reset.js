@@ -2,8 +2,8 @@
 // The one clean slate. mzLab keeps what the student loaded (files and their indexes in OPFS, the session and the notebook in IndexedDB, the offline copy of the
 // app in the Cache API and the service worker) and the preferences (localStorage) in THIS browser, so a reload - even Cmd/Ctrl+Shift+R, which only skips the HTTP
 // cache - brings the files back. This file removes them, by NAME (what the browser lists, never a fixed list: other parts of the program add their own folders and
-// databases), and reloads. Variants: "all" (everything, as if the program had never run here) and "files" (the files, their indexes and the session; the
-// preferences, language, theme and the saved libraries stay), both offered by the question of ask(); also "cold" (below) and "engine" (engine-recupera.js: only the app caches and the worker, nothing the user stored). Loaded before the engine (browser.js) so that ?reset=all|files|1 acts before anything is opened.
+// databases), and reloads. Variants: "all" (everything, as if the program had never run here: Settings, «Forget everything») and "files" (the files, their indexes and the session; the
+// preferences, language, theme and the saved libraries stay); the question of ask() offers «Close the files» and «Restart app» ("restart": "files", then the stored copy of the program goes too). Also "cold" (below) and "engine" (engine-recupera.js: only the app caches and the worker, nothing the user stored). Loaded before the engine (browser.js) so that ?reset=all|files|1 acts before anything is opened.
 const RESET = (function () {
   "use strict";
   const sleep = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
@@ -20,7 +20,7 @@ const RESET = (function () {
   const KEEP_LS = /^((mzlab|qqq)\.(lang|prefs|a11y|set\.a11y|upd\.|build\.|reset\.note|lib\.|tour\.|telefono|logo\.|contaminants|lists\.active|tabui\.decisions|tags\.|attributio\.reviewer|fair|last\.choices)|(mzlab|qqq)-(theme|labels))/;
   // sessionStorage: present while this run of the app lives (a reload keeps it, a new start does not)
   const RUN_KEY = NOMI.KEY("run");
-  const MODES = { 1: "all", all: "all", files: "files", cold: "cold", engine: "engine" };
+  const MODES = { 1: "all", all: "all", files: "files", restart: "restart", cold: "cold", engine: "engine" };
   const modeOf = q => MODES[q] || null;
 
   // one deadline for the whole OPFS step; the folders go in parallel and each one ends in rep.opfs or rep.errors
@@ -117,8 +117,20 @@ const RESET = (function () {
   // «Files» needs it when this page could not: a database blocked by another connection, an OPFS folder still held (a sync handle of an index build, a conversion,
   // another tab), or the desktop app, whose files and notebook are in the native store (store.rs), out of this page's reach
   const backstop = (mode, rep) => mode === "cold" ? "cold" : mode !== "files" ? "1" : rep.blocked.length || rep.errors.some(e => /^opfs\b/.test(e)) || window.MZLAB_DESKTOP ? "file" : "";
+  // the desktop app: what it would offer to reopen at a later start (the last session and the kept indexes) is forgotten with the files
+  async function forgetLast() {
+    const tau = /** @type {any} */ (window).__TAURI__;
+    if (tau) await wait(tau.core.invoke("session_forget"), 3000);
+  }
+  // «Restart app» drops the stored copy of the program only when a fresh one can be fetched: offline it is the only one there is (build.json is never cached)
+  async function serverAnswers() {
+    if (window.MZLAB_DESKTOP) return false;
+    try { return (await fetch("static/build.json", { cache: "no-store", signal: AbortSignal.timeout(3000) })).ok; } catch (_) { return false; }
+  }
   // wipe, then load the page again from the network without the ?reset parameter; ?riparti (backstop) makes the new engine finish the deletion; ?ripn=<nonce> tells browser.js that this page follows a reset (see isolateOnce)
   async function run(mode, opt = {}) {
+    const restart = mode === "restart"; if (restart) mode = "files";
+    if (mode === "files") await forgetLast();
     // "files" keeps the notebook (drawing...): its last change is saved first, because from here on the page may not save any more (explore.js nbSave)
     if (mode === "files" && typeof nbSave === "function") await wait(Promise.resolve(nbSave(true)), 3000);
     window.QQ_RESETTING = true;
@@ -127,27 +139,28 @@ const RESET = (function () {
     // start replaces ?riparti: «Delete everything» then kept the files, the drawing and the indexes as the last session
     let inRun = false; try { inRun = !!sessionStorage.getItem(RUN_KEY); } catch (e) { /* none */ }
     let rep;
-    try { rep = await wipe(mode); } catch (e) { window.QQ_RESETTING = false; throw e; }
+    try { rep = await wipe(mode); if (restart && await serverAnswers()) await wipe("engine"); } catch (e) { window.QQ_RESETTING = false; throw e; }
     if (opt.mark || ((mode === "files" || mode === "all") && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
     if (opt.reload === false) return rep;
     // ?reset= acts while the scripts of the page still load: leaving now cuts some, and Safari then runs the next ones without them
     if (window.scriptsListed) await wait(window.scriptsListed, 5000);
-    const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") { u.searchParams.delete("reset"); u.searchParams.set("ripn", Date.now().toString(36)); } else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep); if (back) u.searchParams.set("riparti", back); }
+    const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") { u.searchParams.delete("reset"); u.searchParams.set("ripn", Date.now().toString(36)); } else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep) || (restart ? "file" : ""); if (back) u.searchParams.set("riparti", back); if (restart) u.searchParams.set("ripn", Date.now().toString(36)); }
     // the same address (a "#/data" hash and no parameter to drop) would only be a same-page jump: reload for real
     if (u.href === location.href) location.reload(); else location.replace(u.href);
     return rep;
   }
 
-  // ---- «Start new session»: the one entry to every reset (header button, reminder): a short question with two ways to clear (the milder one first) and a close X (Esc too)
+  // ---- «Start new session» (header button): a short question, «Close the files» or «Restart app», and a close X (Esc too)
   function ask() {
     const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab, tip) => `<button type="button" class="rs-big ${cls}" data-reset="${m}" title="${tip}"><b>${lab}</b></button>`;
     document.getElementById("resetdlg")?.remove();
     const d = document.createElement("dialog"); d.id = "resetdlg"; d.setAttribute("aria-labelledby", "rs-t");
-    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.tip"))}${btn("all", "rs-red", T("reset.all.btn"), T(window.MZLAB_DESKTOP ? "reset.all.tipApp" : "reset.all.tip"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
+    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.tip"))}${btn("restart", "rs-plain", T("reset.restart.btn"), T("reset.restart.tip"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
     document.body.appendChild(d);
     d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (!b.dataset.reset) { d.close(); return; }
-      // «Files» is «Remove all files» (lista-file.js): the same function, in this page, with Undo; the ?reset=files route (wipe and reload) stays for the address and the tests
-      if (b.dataset.reset === "files" && typeof removeAllFiles === "function") {
+      // «Close the files» on the site is «Remove all files» (lista-file.js): the same function, in this page, with Undo. The app takes the ?reset=files route (wipe and
+      // reload): its store forgets a file only there, and a file removed in the page came back as the last session when the app was closed
+      if (b.dataset.reset === "files" && !window.MZLAB_DESKTOP && typeof removeAllFiles === "function") {
         d.close(); clearSpectrumChoices();
         if (typeof NBP !== "undefined") NBP.adoptEpoch();
         // a loading under way stops first: its other files would arrive in the new session
@@ -202,7 +215,11 @@ const RESET = (function () {
     const t = setInterval(() => { if (over()) { clearInterval(t); bar.remove(); } }, 1000);
   }
   if (typeof window.setTimeout === "function" && typeof document !== "undefined") { const t = /** @type {any} */ (setTimeout(guard, GUARD_MS)); if (t && t.unref) t.unref(); }
-  window.QQRESET = { wipe, run, ask, remind, modeOf, cold, guard, last: null, opfsMs: OPFS_MS };
+  // the full erase, from the settings: asks first
+  async function forgetAll() {
+    if (await yesno(I18N.t(window.MZLAB_DESKTOP ? "reset.all.askApp" : "reset.all.ask"))) await run("all");
+  }
+  window.QQRESET = { wipe, run, ask, forgetAll, remind, modeOf, cold, guard, last: null, opfsMs: OPFS_MS };
   window.MZRESET = window.QQRESET;
 
   // ?reset=1 | all | files: acts at once (the engine of browser.js does not start while this runs)
