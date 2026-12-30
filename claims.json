@@ -51,6 +51,7 @@
   },
   "LIB-ERROR-DETAIL": {
     "branch": "codex/library-error-9780",
+    "checkout": "bf247d11ebbf4ab1b2c5f72dbc7326b3",
     "created": 1798634403,
     "expires": 1798648803,
     "lease": 14400,
