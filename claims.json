@@ -54,22 +54,6 @@
     ],
     "seen": 1798650681
   },
-  "CONVERT-PARALLEL-OUT": {
-    "branch": "claude/project-thread-bmqlhw",
-    "created": 1798649868,
-    "expires": 1798664268,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert.rs",
-      "crates/mzlab-cli/src/convert_help.rs",
-      "crates/mzlab-cli/src/convert_lock.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/tests/convert_processes.rs",
-      "docs/agenti/cli.md"
-    ],
-    "seen": 1798649868
-  },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
     "checkout": "9429016bb23c4280829caba55f6afd79",
