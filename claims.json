@@ -26,19 +26,6 @@
     ],
     "seen": 1798586608
   },
-  "FLOW-BACK-WORK-CI2": {
-    "branch": "claude/project-thread-d7uool",
-    "checkout": "e635300bf4fd4895a7f0b0af03aa0491",
-    "created": 1798588793,
-    "expires": 1798592393,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/area-lavoro.js",
-      "tests_e2e/e2e_back_to_work.py"
-    ],
-    "seen": 1798588793
-  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
