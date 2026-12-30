@@ -39,6 +39,68 @@ pub fn lost(parent: &Formula, product: &Formula) -> Option<String> {
     Some(elements::fmt(&gone))
 }
 
+/// The ions that are seen, as (parent m/z, kept in the product, competing ions of the product).
+fn seen_ions(outcomes: &[FragmentOutcome]) -> Vec<(f64, bool, u32)> {
+    outcomes
+        .iter()
+        .filter_map(|x| match x {
+            FragmentOutcome::Retained {
+                parent_mz,
+                competing,
+                ..
+            } => Some((*parent_mz, true, *competing as u32)),
+            FragmentOutcome::Shifted {
+                parent_mz,
+                competing,
+                ..
+            } => Some((*parent_mz, false, *competing as u32)),
+            FragmentOutcome::Unobserved { .. } => None,
+        })
+        .collect()
+}
+
+/// The atoms an ion places: kept, only what every candidate piece holds; moved, the change lies in one of them. The whole molecule is no place: the
+/// precursor ion itself says nothing about where. `None` when no piece or no atom is left.
+fn place(
+    tree: &FragmentTree,
+    size: usize,
+    pol: &str,
+    mz: f64,
+    kept: bool,
+) -> Option<BTreeSet<usize>> {
+    let sets: Vec<BTreeSet<usize>> = tree
+        .candidates(DEPTH, pol, mz, Tolerance::default())
+        .iter()
+        .map(|f| f.atoms().into_iter().collect::<BTreeSet<usize>>())
+        .filter(|a| a.len() < size)
+        .collect();
+    let first = sets.first()?;
+    let atoms: BTreeSet<usize> = if kept {
+        sets.iter().fold(first.clone(), |acc, s| {
+            acc.intersection(s).copied().collect()
+        })
+    } else {
+        sets.iter().flatten().copied().collect()
+    };
+    (!atoms.is_empty()).then_some(atoms)
+}
+
+/// The list `ions`: each placed ion with its outcome, competing count and atoms.
+fn write_ions(o: &mut Out, placed: &[(f64, bool, u32, Vec<usize>)]) {
+    for (i, (m, kept, competing, atoms)) in placed.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"parent_mz\":")
+            .num(round(*m, 4))
+            .raw(",\"outcome\":")
+            .str(if *kept { "retained" } else { "shifted" })
+            .raw(",\"competing\":")
+            .int(i64::from(*competing))
+            .raw(",\"atoms\":");
+        super::tp_structures::atoms(o, atoms);
+        o.raw("}");
+    }
+}
+
 /// `,"where":{...}`. `skipped` says why there is nothing: `unit_resolution`, `no_parent_ms2`, `no_product_ms2`, `no_pieces` (the parent has no tree) or `no_ion`
 /// (no ion of the parent is seen in the product). Else `stays` and `changes` are sorted atom positions in the SMILES of the parent (`changes` never holds an
 /// atom of `stays`), `ions` lists each placed ion with its `outcome` (`retained` or `shifted`), its m/z in the parent and the atoms of its piece, and `lost`
@@ -59,27 +121,11 @@ pub fn write(
             .raw(",\"stays\":[],\"changes\":[],\"ions\":[],\"lost\":null}");
         return;
     }
-    let seen: Vec<(f64, bool, u32)> = outcomes
-        .iter()
-        .filter_map(|x| match x {
-            FragmentOutcome::Retained {
-                parent_mz,
-                competing,
-                ..
-            } => Some((*parent_mz, true, *competing as u32)),
-            FragmentOutcome::Shifted {
-                parent_mz,
-                competing,
-                ..
-            } => Some((*parent_mz, false, *competing as u32)),
-            FragmentOutcome::Unobserved { .. } => None,
-        })
-        .collect();
+    let seen = seen_ions(outcomes);
     let Some(tree) = FragmentTree::from_mol(graph) else {
         o.raw("\"skipped\":\"no_pieces\",\"stays\":[],\"changes\":[],\"ions\":[],\"lost\":null}");
         return;
     };
-    let tol = Tolerance::default();
     let pol = if positive { "POS" } else { "NEG" };
     let mut votes = std::collections::BTreeMap::<usize, u32>::new();
     let (mut stays, mut moved): (BTreeSet<usize>, BTreeSet<usize>) =
@@ -90,28 +136,9 @@ pub fn write(
         if kept && competing > 0 {
             continue;
         }
-        let all = tree.candidates(DEPTH, pol, m, tol);
-        if all.is_empty() {
+        let Some(atoms) = place(&tree, graph.atoms.len(), pol, m, kept) else {
             continue;
-        }
-        let sets: Vec<BTreeSet<usize>> = all
-            .iter()
-            // the whole molecule is no place: the precursor ion itself says nothing about where
-            .map(|f| f.atoms().into_iter().collect::<BTreeSet<usize>>())
-            .filter(|a| a.len() < graph.atoms.len())
-            .collect();
-        let Some(first) = sets.first() else { continue };
-        // kept: only what every candidate piece holds; moved: the change lies in one of them
-        let atoms: BTreeSet<usize> = if kept {
-            sets.iter().fold(first.clone(), |acc, s| {
-                acc.intersection(s).copied().collect()
-            })
-        } else {
-            sets.iter().flatten().copied().collect()
         };
-        if atoms.is_empty() {
-            continue;
-        }
         if kept {
             for a in &atoms {
                 *votes.entry(*a).or_default() += 1;
@@ -150,18 +177,7 @@ pub fn write(
     o.raw(",\"changes\":");
     super::tp_structures::atoms(o, &changes);
     o.raw(",\"ions\":[");
-    for (i, (m, kept, competing, atoms)) in placed.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"parent_mz\":")
-            .num(round(*m, 4))
-            .raw(",\"outcome\":")
-            .str(if *kept { "retained" } else { "shifted" })
-            .raw(",\"competing\":")
-            .int(i64::from(*competing))
-            .raw(",\"atoms\":");
-        super::tp_structures::atoms(o, atoms);
-        o.raw("}");
-    }
+    write_ions(o, &placed);
     o.raw("],\"lost\":");
     match lost(parent, product) {
         Some(f) => o.str(&f),

@@ -62,7 +62,12 @@ fn placed(outcomes: &[FragmentOutcome]) -> (Vec<usize>, Vec<usize>, Value) {
 #[test]
 fn the_parent_fragments_place_what_stays_and_what_changes() {
     // C3H8N (the nitrogen end) moved by the lost CH2; C6H5, C7H7 and C8H9 kept: the ring side stays, the nitrogen end changes
-    let (stays, changes, v) = placed(&[moved(58.0651), kept(77.0386, 0), kept(91.0542, 0), kept(105.0699, 0)]);
+    let (stays, changes, v) = placed(&[
+        moved(58.0651),
+        kept(77.0386, 0),
+        kept(91.0542, 0),
+        kept(105.0699, 0),
+    ]);
     assert_eq!(
         v.get("where").unwrap().get("lost").unwrap().str(),
         Some("CH2")
@@ -83,7 +88,12 @@ fn the_parent_fragments_place_what_stays_and_what_changes() {
 fn two_kept_ions_or_competing_ones_do_not_say_an_atom_stays() {
     let (stays, _, _) = placed(&[moved(58.0651), kept(91.0542, 0), kept(105.0699, 0)]);
     assert!(stays.is_empty(), "{stays:?}");
-    let (stays, _, _) = placed(&[moved(58.0651), kept(77.0386, 1), kept(91.0542, 1), kept(105.0699, 1)]);
+    let (stays, _, _) = placed(&[
+        moved(58.0651),
+        kept(77.0386, 1),
+        kept(91.0542, 1),
+        kept(105.0699, 1),
+    ]);
     assert!(stays.is_empty(), "{stays:?}");
 }
 
