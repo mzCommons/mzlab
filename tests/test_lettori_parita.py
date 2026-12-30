@@ -242,8 +242,7 @@ def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_write
 
 @pytest.mark.parametrize("line", ["", "$$ Cal Modification 1: -0.02,1.0,T0\r\n"])
 def test_waters_index_marks_equal_the_cli(tools, line):
-    """A folder with the index marks set both ways (0x18 scans get the polynomial of `_HEADER.TXT`, 0x4C scans keep the stored m/z; a flag bit above the 22-bit count),
-    also with the calibration changed after the run (`Cal Modification`; the numbers are in `waters_flags.rs`): the module and `mzlab-cli file convert` write the same mzML, byte for byte."""
+    """A folder with the index marks set both ways (0x18 scans get the polynomial of `_HEADER.TXT`, 0x4C scans keep the stored m/z; a flag bit above the 22-bit count), also with the calibration changed after the run (`Cal Modification`; the numbers are in `waters_flags.rs`): the module and `mzlab-cli file convert` write the same mzML, byte for byte."""
     import waters_sintetico
     ds = waters_sintetico.write_flags(tools["tmp"] / f"in_waters_flags_{len(line)}")
     with (ds / "_HEADER.TXT").open("ab") as f:
@@ -258,15 +257,12 @@ def test_waters_lock_mass_equals_the_cli(tools):
     """Continuum scans stored as measured with their lock spray reference (`waters_sintetico.write_lockmass`): both faces correct them alike, byte for byte."""
     import waters_sintetico
     ds = waters_sintetico.write_lockmass(tools["tmp"] / "in_waters_lock")
-    cli = da_cli(tools, "waters_lock", ds)
-    wasm = da_wasm(tools, "waters", ds)
-    assert b"lock mass correction" in cli
-    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+    cli, wasm = da_cli(tools, "waters_lock", ds), da_wasm(tools, "waters", ds)
+    assert b"lock mass correction" in cli and sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
-    """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
-    both faces write the 30 scans (never 0) with the notice, byte for byte."""
+    """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so both faces write the 30 scans (never 0) with the notice, byte for byte."""
     import waters_sintetico
     ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_ambiguous", n=15)
     for f in ("_FUNC001.IDX", "_FUNC002.IDX"):
@@ -282,8 +278,7 @@ def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
 
 
 def test_waters_function_without_its_dat_equals_the_cli(tools):
-    """The folder of the index marks without `_FUNC002.DAT`: both faces write the 20 scans of function 1, byte for byte, and `conversion/1` counts 20 of 40 with the
-    key of the missing member (`Reader::losses` of the Waters reader)."""
+    """The folder of the index marks without `_FUNC002.DAT`: both faces write the 20 scans of function 1, byte for byte, and `conversion/1` counts 20 of 40 with the key of the missing member (`Reader::losses` of the Waters reader)."""
     import waters_sintetico
     ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_senza_dat")
     (ds / "_FUNC002.DAT").unlink()
