@@ -1,6 +1,7 @@
 {
   "AGILENT-QQQ-SIM-TRACE": {
     "branch": "claude/project-thread-b1mbhr",
+    "checkout": "80dc0b0fa2e94f40b74818e3989e0e6d",
     "created": 1798665024,
     "expires": 1798679424,
     "lease": 14400,
