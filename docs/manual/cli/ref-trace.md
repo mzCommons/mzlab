@@ -18,15 +18,15 @@ mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format js
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--id` | string | step/channel id |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points/extreme |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
-| `--whole` | bool | every point, no cap |
+| `--whole` | bool | no point cap |
 | `--background` | string | SPEC |
-| `--with-mz` | bool | bpc: base-peak m/z |
+| `--with-mz` | bool | bpc: base m/z |
 
 Output: JSON, schema `trace/1`.
 
@@ -53,20 +53,20 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--ppm` | string | ppm |
 | `--da` | string | Da |
 | `--tol` | string | 10ppm or 0.2da |
-| `--smooth` | string | points |
+| `--smooth` | string | smooth |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points/extreme |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | scan-type |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
-| `--whole` | bool | every point, no cap |
-| `--id` | string | step or channel id |
+| `--whole` | bool | no point cap |
+| `--id` | string | step/channel id |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--rt-ref` | string | rt-ref |
 | `--background` | string | SPEC |
@@ -91,7 +91,7 @@ mzlab-cli trace background FILE [--sample ID] [--set N=V...]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--blank` | path | blank |
 | `--blank-sample` | string | blank's sample |
@@ -125,7 +125,7 @@ mzlab-cli trace mobility FILE ...
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 
@@ -155,13 +155,13 @@ mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...
 | `--mz` | string | m/z |
 | `--da` | string | Da |
 | `--ppm` | string | ppm |
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--norm` | none\|tic | none (default) or tic: each scan divided by its total ion current (MRM: by the sum of its transitions) |
 | `--z` | string | the section of an image of several (3D), default the first |
 | `--ms-level` | string | MS level (1) |
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--polarity` | string | polarity |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 
 Output: JSON, schema `ion-image/1`.
 
@@ -188,7 +188,7 @@ mzlab-cli trace tic-ion FILE --rt MIN ...
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
 | `--set` | set | NAME=VALUE |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `tic-ion/1`.
@@ -211,7 +211,7 @@ mzlab-cli trace cascade FILE [--sample ID] [--set N=V...] [--figure PATH] [--out
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--out` | path | output |
