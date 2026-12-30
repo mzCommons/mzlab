@@ -46,6 +46,20 @@
     ],
     "seen": 1798669714
   },
+  "RAW-SRM-CE-SPECTRA": {
+    "branch": "claude/project-thread-16yoro",
+    "created": 1798670567,
+    "expires": 1798684967,
+    "lease": 14400,
+    "owner": "claude-thermo-raw",
+    "paths": [
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/src/srm_energy.rs",
+      "crates/mzlab-lettori/src/srm_tests.rs",
+      "docs/agenti/readers-thermo-precursors.md"
+    ],
+    "seen": 1798670567
+  },
   "UI-FLOW-TABLE-IPAD": {
     "branch": "codex/flow-table-ipad-10091",
     "checkout": "0075650c74824ea1b6d2314cb7ca5d7f",
