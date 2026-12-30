@@ -13,24 +13,6 @@
     ],
     "seen": 1798640703
   },
-  "ANDI-PACKED-INDEX": {
-    "branch": "claude/project-thread-zb7r9s",
-    "checkout": "912771f0a0cd4082b69b4e0e7b8cd8c9",
-    "created": 1798639910,
-    "expires": 1798650710,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/andi/chromato.rs",
-      "crates/mzlab-lettori/src/andi/ms/counts.rs",
-      "crates/mzlab-lettori/tests/andi_counts.rs",
-      "crates/mzlab-lettori/tests/andi_ms.rs",
-      "crates/mzlab-lettori/tests/common/andi.rs",
-      "docs/agenti/readers-andi.md"
-    ],
-    "seen": 1798639910
-  },
   "FLOW-9836": {
     "branch": "codex/ionnet-charge-9836",
     "checkout": "c4c1b9f966b74503a4ea6f96a6b464b7",
