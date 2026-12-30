@@ -29,5 +29,16 @@
       "tools/verifica.py"
     ],
     "seen": 1798603819
+  },
+  "FLOW-TABLE-WIDTH": {
+    "branch": "claude/flow-table-width",
+    "created": 1798603842,
+    "expires": 1798618242,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "mzlab/web/app-phone.css"
+    ],
+    "seen": 1798603842
   }
 }
