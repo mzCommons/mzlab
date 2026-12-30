@@ -12,6 +12,7 @@
   },
   "B9769-PKL": {
     "branch": "codex/b-9769-pkl",
+    "checkout": "a18f5128f8c94cb6b06070f732b5036b",
     "created": 1798632436,
     "expires": 1798646836,
     "lease": 14400,
