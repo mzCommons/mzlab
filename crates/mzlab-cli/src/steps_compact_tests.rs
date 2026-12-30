@@ -138,8 +138,8 @@ fn the_big_answers_point_to_their_compact_form() {
         (
             &["flow", "steps", "--json"][..],
             &["flow", "steps", "--compact"][..],
-            // 20_600 since the parameter `min_score` of `tp.link@2`, like the cap in catalog_tests: a target rises only for a new function
-            20_600,
+            // 20_900 since the step `tp.chains`, like the cap in catalog_tests: a target rises only for a new function
+            20_900,
         ),
         (&["llm", "tools"], &["llm", "tools", "--compact"], 5_000),
     ] {
