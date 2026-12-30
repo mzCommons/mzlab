@@ -1,15 +1,4 @@
 {
-  "AG-MGF-EXPORT-SPEED": {
-    "branch": "ag/mgf-export-speed",
-    "created": 1798630556,
-    "expires": 1798644956,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/export_ms.rs"
-    ],
-    "seen": 1798630556
-  },
   "B9738-CANCEL": {
     "branch": "codex/b-9738-cancel",
     "checkout": "34ae6d75820b45d591319801198ef977",
