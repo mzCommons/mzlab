@@ -18,6 +18,9 @@
   if (window.NOMI) done["nomi.js"] = Promise.resolve("nomi.js");
   if (window.AVVIO) done["avvio-progressivo.js"] = Promise.resolve("avvio-progressivo.js");
   if (window.BARRA) ["features.js", "icons-modi.js", "barra.js"].forEach(function (f) { done[f] = Promise.resolve(f); });   // read by first-paint.js
+  // Firefox and Safari fire onerror for the scripts a reload cuts (after beforeunload): not a failure of the page that is left
+  var leaving = -1e9;
+  if (window.addEventListener) window.addEventListener("beforeunload", function () { leaving = performance.now(); });
   /** The <script> of the file `f`: resolves once it has run, rejects when it did not load.
    * @param {string} f @param {boolean} mod @returns {Promise<string>} */
   function tag(f, mod) {
@@ -30,7 +33,7 @@
       s.src = "static/" + f;
       s.onload = function () { ok(f); };
       // a failed script is forgotten, so a later loadScript(n) tries again
-      s.onerror = function () { delete done[f]; if (s.parentNode) s.parentNode.removeChild(s); ko(new Error("script not loaded: " + f)); };
+      s.onerror = function () { delete done[f]; if (s.parentNode) s.parentNode.removeChild(s); var no = function () { ko(new Error("script not loaded: " + f)); }; if (performance.now() - leaving < 3000) setTimeout(no, 3000); else no(); };
       document.body.appendChild(s);
     });
   }
