@@ -1,4 +1,15 @@
 {
+  "AGILENT-UVD-DOC": {
+    "branch": "claude/project-thread-b1mbhr",
+    "created": 1798668776,
+    "expires": 1798683176,
+    "lease": 14400,
+    "owner": "claude-agilent",
+    "paths": [
+      "docs/agenti/agilent-detectors.md"
+    ],
+    "seen": 1798668776
+  },
   "C-UI-10085": {
     "branch": "codex/session-retry-10085",
     "checkout": "c2f7961aed334973aa5ae1ee729f0b9a",
