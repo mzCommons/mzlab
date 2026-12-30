@@ -268,10 +268,11 @@ impl Store {
         let dir = self.dir();
         let mut first = Ok(());
         for name in [MOLECULES_FILE, crate::llm::KEYS_FILE, crate::zip_back::ZIPS, "files.json.bad", "kv.json.bad", "molecules.json.bad"] {
-            if let Err(e) = std::fs::remove_file(dir.join(name)) {
-                if !is_absent(&e) && first.is_ok() {
-                    first = Err(io_error(&e));
-                }
+            if let Err(e) = std::fs::remove_file(dir.join(name))
+                && !is_absent(&e)
+                && first.is_ok()
+            {
+                first = Err(io_error(&e));
             }
         }
         first
