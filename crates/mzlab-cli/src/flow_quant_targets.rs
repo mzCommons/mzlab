@@ -91,6 +91,7 @@ pub fn quant_targets_step() -> Step {
                 .tip("Keep a target only if every file of a group has its peak and no blank does."),
             Param::text("replicate_groups", "Replicate groups").default_str("")
                 .doc("Groups apart by ';', each a comma list of case-insensitive globs over the file names (replicates on); empty = every file that is no blank is one group")
+                .tip("Groups of replicate files for the rule, apart by semicolons; empty means one group.")
                 .advanced(),
             Param::text("standards", "Standard files").default_str("")
                 .doc("Comma list of case-insensitive globs over the file names; with quantifier and qualifier rows in the targets, the median ion ratio of these files is the reference of the ion_ratio columns")
