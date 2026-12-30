@@ -3,5 +3,5 @@ pacchetto = "mzlab-lib-wasm"
 wasm_opt = "@motore"
 parte = "core"
 tetto = 794624
-misura = 790375
-nota = "libraries, loaded only when the libraries open; includes spectra.lookup of the Flow, iso_fit (pattern against a spectrum), spectrum compare and spectrum residual (MS2-RESIDUAL: 572123 -> 581293), and the EI search of a spectrum with no precursor (LIB-EI-MATCH: `matchres/ei.rs`, Stein cosine), and the damaged-library report of a match (LIB-EI-DAMAGED: `skipped` of `libmatch/1`), and the warning flags of a match (LIB-RED-FLAGS: `matchres/flags.rs`), and the MSP editor (MSP-EDITOR: `mspedit.rs`, 790,375 B in a local build, cap 724,992 -> 794,624, +9.6 %)"
+misura = 772630
+nota = "WASM-CAPS-REMAINING (#9767): std is built with `optimize_for_size` (tools/cargo_wasm.sh), 829084 -> 772630 in a local build; libraries, loaded only when the libraries open; includes spectra.lookup of the Flow, iso_fit (pattern against a spectrum), spectrum compare and spectrum residual (MS2-RESIDUAL: 572123 -> 581293), and the EI search of a spectrum with no precursor (LIB-EI-MATCH: `matchres/ei.rs`, Stein cosine), and the damaged-library report of a match (LIB-EI-DAMAGED: `skipped` of `libmatch/1`), and the warning flags of a match (LIB-RED-FLAGS: `matchres/flags.rs`), and the MSP editor (MSP-EDITOR: `mspedit.rs`, 790,375 B in a local build, cap 724,992 -> 794,624, +9.6 %)"

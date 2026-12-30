@@ -244,6 +244,8 @@ impl AgilentD {
                 Error::new("err.file.agilentNoPeaks").with("name", name)
             } else if missing > 0 {
                 Error::new("err.file.agilentCut").with("name", name)
+            } else if damaged == 0 {
+                Error::new("err.file.agilentEmpty").with("name", name)
             } else {
                 Error::new("err.file.agilent").with("detail", "no scans")
             });

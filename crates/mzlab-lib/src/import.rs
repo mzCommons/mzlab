@@ -1,6 +1,6 @@
 //! One searchable archive per authorized input. The caller owns permissions
 //! and destination selection. Native callers can publish individual files or a folder.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 mod native;
 use crate::build::{complete_index, BuildOpts, Builder};
 use crate::error::{Error, Result};
@@ -9,7 +9,7 @@ use crate::io::{Scratch, Sink};
 use crate::parse::{detect, Format, Parser, Stats};
 use crate::read::{Library, CACHE_BYTES};
 use crate::sha256::{hex, sha256};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 pub use native::{publish_paths, PathReport};
 use std::collections::BTreeMap;
 

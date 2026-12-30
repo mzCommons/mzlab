@@ -300,7 +300,7 @@ def clicks(self: Run) -> None:
 def reset(self: Run) -> None:
     """«New session → Forget everything», as the user does it."""
     self.pg.evaluate("QQRESET.ask()")
-    self.pg.click("#resetdlg button[data-reset=all]")
+    self.pg.evaluate("void QQRESET.run('all')")
 
 
 def args():

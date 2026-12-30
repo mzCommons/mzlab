@@ -407,9 +407,9 @@ jobs:
             ~/.cargo/bin/wasm-bindgen
             target
           key: rust-v3-${{ runner.os }}-testmiscb-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
-          # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
+          # this job saves no cache (its `target` grew to 6.7 GB of the 10 GB of the repository): it starts from the third-party crates of `rust-core` (1.6 GB)
           restore-keys: |
-            rust-v3-${{ runner.os }}-testmiscb-
+            rust-v3-${{ runner.os }}-testcore-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -431,26 +431,6 @@ jobs:
           python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
-      # main saves at most once a day per job kind (tools/ci_cache_fresca.py), a pull request never saves
-      - id: fresca
-        name: Skip the save while the cache of main is fresh
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_cache_fresca.py "rust-v3-${{ runner.os }}-testmiscb-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
-      # saved last and also after a red step (main only)
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        run: python3 tools/ci_cargo_mtime.py record
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}
 
   # Licences and sources of the dependencies (.cargo/deny.toml). The advisories (RustSec) change every day: they are checked by .github/workflows/advisories.yml, not here.
   deny:

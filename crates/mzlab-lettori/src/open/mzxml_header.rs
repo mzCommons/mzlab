@@ -1,13 +1,45 @@
 //! The header of an mzXML (everything before the first `<scan`): the instrument, the files the data come from, the processing, the operator. It becomes the `method/1` document and the
 //! header of the mzML we write; every attribute of every element goes into `fields` (nothing is lost), the identifying ones (operator, paths) marked `identity`.
 
+use std::borrow::Cow;
+
 use mzlab_core::error::Result;
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
 use mzlab_core::readers::Limits;
+use mzlab_core::version_guess::Guess;
 
 use super::mzxml_scan::{attr, each, name, tags, Tag};
+
+/// The newest schema a real file verified.
+const NEWEST: (u32, u32) = (3, 2);
+
+/// The text of the header. ISO-8859-1 and Windows-1252, which old converters declare, keep their accented letters.
+pub(super) fn decode(b: &[u8]) -> Cow<'_, str> {
+    if let Ok(s) = std::str::from_utf8(b) {
+        return Cow::Borrowed(s);
+    }
+    let first = String::from_utf8_lossy(&b[..b.len().min(200)]).to_ascii_lowercase();
+    let latin = first.split("?>").next().is_some_and(|d| {
+        ["iso-8859-1", "windows-1252", "latin1"]
+            .iter()
+            .any(|e| d.contains(e))
+    });
+    if latin {
+        Cow::Owned(b.iter().map(|&c| char::from(c)).collect())
+    } else {
+        String::from_utf8_lossy(b)
+    }
+}
+
+/// The schema version in the namespace of the root (`…/mzXML_3.2`), when it is newer than `NEWEST`.
+fn newer(g: Tag) -> Option<(u32, u32)> {
+    let (_, v) = attr(g, "xmlns").rsplit_once("mzXML_")?;
+    let (major, minor) = v.trim_end_matches('/').split_once('.')?;
+    let found = (major.parse().ok()?, minor.parse().ok()?);
+    (found > NEWEST).then_some(found)
+}
 
 /// The most fields kept from a header.
 const FIELDS_MAX: usize = 2000;
@@ -29,6 +61,8 @@ pub(super) struct Cabin {
     pub(super) user: Option<String>,
     /// The `centroided` of `dataProcessing`.
     pub(super) centroidi: Option<bool>,
+    /// A schema version newer than the checked ones.
+    pub(super) newer: Option<(u32, u32)>,
 }
 
 fn map(key: &str) -> Option<&'static str> {
@@ -123,7 +157,28 @@ fn annotate(c: &mut Cabin, n: &str, g: Tag) {
             let n: Vec<String> = [v("first"), v("last")].into_iter().flatten().collect();
             c.user = (!n.is_empty()).then(|| n.join(" "));
         }
-        "dataProcessing" => c.centroidi = v("centroided").map(|x| x == "1" || x == "true"),
+        // several may follow one another: one that says nothing does not undo the others
+        "dataProcessing" => {
+            if let Some(x) = v("centroided") {
+                c.centroidi = Some(x == "1" || x == "true");
+            }
+        }
+        "mzXML" => c.newer = newer(g),
+        // versions 1.x: one element with the parts as attributes
+        "instrument" => {
+            c.maker = v("manufacturer");
+            c.model = v("model");
+            c.ionizzazione = v("ionisation");
+            c.analizzatore = v("msType");
+            let parts = [
+                ("msIonisation", &c.ionizzazione),
+                ("msMassAnalyzer", &c.analizzatore),
+            ]
+            .into_iter()
+            .filter_map(|(n, x)| part(n, x.as_deref()?))
+            .collect();
+            c.instruments.push((String::new(), parts));
+        }
         _ => {}
     }
 }
@@ -159,6 +214,18 @@ pub(super) fn read(head: &str, limits: &Limits) -> Result<Cabin> {
         true
     });
     error.map_or(Ok(c), Err)
+}
+
+fn guess((a, b): (u32, u32)) -> Guess {
+    let (x, y) = NEWEST;
+    Guess {
+        format: "mzxml",
+        mark: "version",
+        found: format!("{a}.{b}"),
+        read_as: format!("{x}.{y}"),
+        place: format!("mzXML schema {a}.{b} is newer than {x}.{y}, the newest checked on a real file; its elements were read by name"),
+        head: String::new(),
+    }
 }
 
 /// The `method/1` document of the file `name` (`dim` bytes, `sha1` when read).
@@ -197,6 +264,12 @@ pub(super) fn document(c: &Cabin, name: &str, dim: u64, sha1: Option<String>) ->
         (
             "fields",
             Some(V::Arr(c.fields.iter().filter_map(Field::json).collect())),
+        ),
+        (
+            "warnings",
+            c.newer
+                .and_then(|v| guess(v).note())
+                .map(|n| V::Arr(vec![n])),
         ),
     ]);
     doc.map_or_else(String::new, |d| d.json())
