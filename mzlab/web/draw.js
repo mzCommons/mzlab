@@ -144,11 +144,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
 
     if (hrCut && hand && selectDrop && erase && text) {
       const hrNew = d.createElement("hr"); hrNew.className = hrCut.className;
-      hrCut.after(hrNew);
-      hrCut.after(text);
-      hrCut.after(erase);
-      hrCut.after(selectDrop);
-      hrCut.after(hand);
+      hrCut.after(hand, selectDrop, erase, text, hrNew);
     }
     const left = d.querySelector('[class*="LeftToolbar-module_buttons"]');
     if (left) {
@@ -227,6 +223,11 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     };
     const fit0 = fit; kFit = () => { fit0(); if (placePill(d)) fit0(); };
     kFit(); /** @type {Window} */ (d.defaultView).addEventListener("resize", () => kFit());
+    // Ketcher can change the button set after the frame resize has already been measured.
+    const bar = d.querySelector('[class*="App-module_top"]');
+    if (bar) new MutationObserver(() => {
+      if (bar.scrollWidth > bar.clientWidth) kFit();
+    }).observe(bar, { childList: true, subtree: true });
     d.head.appendChild(st);
     const changed = () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); };
     const rad = mountRadical({ d, K: () => K, changed });
