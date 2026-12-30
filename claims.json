@@ -73,6 +73,18 @@
     ],
     "seen": 1798621322
   },
+  "DATA-CANCEL-FOCUS": {
+    "branch": "codex/data-cancel-focus",
+    "created": 1798621903,
+    "expires": 1798636303,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/upload-rows.js",
+      "tests_e2e/e2e_remove_while_loading.py"
+    ],
+    "seen": 1798621903
+  },
   "DRAW-TURN-FOCUS": {
     "branch": "codex/draw-turn-focus",
     "checkout": "306d3cb3a7f647838a1d13ebb0ee059b",
