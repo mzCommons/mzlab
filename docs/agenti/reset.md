@@ -23,6 +23,9 @@ Entry points: "Forget everything" (`QQRESET.run("all")`), "Files" (`QQRESET.run(
 - "Total" = click to `qqReady` of the new page. A new page in a second-tab variant (c, d) is not `crossOriginIsolated`, so its total has no isolation reload.
 - WebKit and Firefox are not available in the container (Chromium only).
 
+## Delete everything in the app
+`run("all")` keeps the run mark (`mzlab.run`), so the reloaded page is not a cold start and `?riparti=1` reaches the engine: no last session, kept index or recent file stays. The saved molecules, the library folder and the app settings stay.
+
 ## Last session (desktop app)
 At a cold start the page sends `lr_clear` with `keep: true`. Before the store is cleared the engine writes the run that ends to `last-session.json` of the data folder: its files
 (`session_last.rs`: registration order, a native sample by all its member files, the app's own files left out) and its work (`session_work.rs`: `files.json` and `kv.json` as they were, so the
