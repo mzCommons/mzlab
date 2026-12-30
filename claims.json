@@ -36,19 +36,6 @@
     ],
     "seen": 1798619806
   },
-  "B9069-AUDIT": {
-    "branch": "codex/b-9069-audit",
-    "checkout": "616245a09b7e4e21bb629d0ab393cf52",
-    "created": 1798619563,
-    "expires": 1798633963,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-feat/src/f1_audit.rs",
-      "crates/mzlab-feat/src/f1_audit_tests.rs"
-    ],
-    "seen": 1798619563
-  },
   "B9435-PLAN": {
     "branch": "codex/b-9435-synthetic",
     "checkout": "df04dce11b964319b1d7f8471fd8071d",
