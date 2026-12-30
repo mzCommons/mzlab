@@ -265,6 +265,7 @@ impl Run {
             course,
             half_life,
             notes,
+            location: docs.location(id),
             searched,
         };
         (row, cond)
