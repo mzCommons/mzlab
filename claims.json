@@ -257,5 +257,18 @@
       "mzlab/explore.py"
     ],
     "seen": 1798653875
+  },
+  "UNION-SHARED-TOTALS": {
+    "branch": "claude/union-shared-limits",
+    "created": 1798655427,
+    "expires": 1798659027,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/union.yml",
+      "docs/agenti/agent-workflow.md",
+      "tests/test_ci_union.py"
+    ],
+    "seen": 1798655427
   }
 }
