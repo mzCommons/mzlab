@@ -1,4 +1,15 @@
 {
+  "AG-SESSION-SPEED": {
+    "branch": "ag/session-speed",
+    "created": 1798637265,
+    "expires": 1798651665,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-desktop/src/session_work.rs"
+    ],
+    "seen": 1798637265
+  },
   "B9732-FLOW": {
     "branch": "codex/b-9732-flow-import",
     "checkout": "a8358dc870c9484986e13caa674d1bba",
