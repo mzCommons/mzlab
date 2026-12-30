@@ -106,6 +106,15 @@ try:
             assert has, "every chart has its data table"
         step("each curve has its standards table with accuracy; the curves and the log are tables", tables)
 
+        def matrix():
+            d = copy.deepcopy(GOLD)
+            d["curves"][0]["matrix_effect"] = [{"matrix": "plasma", "pct": -20.04, "u_pct": 1.26}, {"matrix": "urine", "pct": None, "u_pct": None}]
+            pg.evaluate(OPEN, ["mx.json", json.dumps(d)]); pg.wait_for_selector(PANEL)
+            cap = pg.locator(".flx-res caption", has_text="Matrix effect of mx.json"); assert "2 of 2 rows" in cap.inner_text(), cap.inner_text()
+            rows = cap.locator("xpath=..").locator("tbody tr")
+            assert [rows.nth(i).locator("th, td").all_inner_texts() for i in (0, 1)] == [["A", "plasma", "", "-20.0", "1.3"], ["A", "urine", "", "–", "–"]], rows.all_inner_texts()
+        step("the matrix effect is a table of numbers and their uncertainty", matrix)
+
         def other():
             pg.evaluate(OPEN, ["x.json", json.dumps({"format": "calibration/2"})])
             pg.wait_for_selector(".flx-res p[role=status]"); t = pg.locator(".flx-res p[role=status]").inner_text()
