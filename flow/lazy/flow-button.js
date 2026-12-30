@@ -170,10 +170,14 @@
       await closed; // Drain this close event before reusing the dialog for a cached result.
       body.oninput = null;
       for (;;) {
-        await run(guide, d, title, body, again, F, choice);
+        const stopped = await run(guide, d, title, body, again, F, choice);
         let retry = false;
         const omitted = body.querySelectorAll(".flow-omitted");
-        omitted[omitted.length - 1]?.after(button(I18N.t("flow.page.retry"), () => { retry = true; d.close(); }));
+        if (omitted.length || stopped) {
+          const restart = button(I18N.t("flow.page.retry"), () => { retry = true; d.close(); });
+          if (omitted.length) omitted[omitted.length - 1].after(restart);
+          else body.prepend(restart);
+        }
         body.prepend(...F.refusedNotes?.() || []);      // added after the retry button: running again does not read a file Data refused
         await new Promise(resolve => d.onclose = resolve);
         if (!retry) return;
@@ -206,7 +210,9 @@
       d.open = true;
       guide.phase("results");
       await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => !l.kind) }, F, choice.plans);
-      done = "flow.page.done";
+      const stopped = result.doc.groups.some((/** @type {any} */ group) => group.state === "stopped");
+      done = stopped ? "flow.wait.cancelled" : "flow.page.done";
+      return stopped;
     } finally {
       wait.end(title, I18N.t(done));
     }
