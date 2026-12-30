@@ -17,6 +17,17 @@
     ],
     "seen": 1798672109
   },
+  "C-UI-10123": {
+    "branch": "codex/feature-retry-10123",
+    "created": 1798672793,
+    "expires": 1798687193,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/tabella.js"
+    ],
+    "seen": 1798672793
+  },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
