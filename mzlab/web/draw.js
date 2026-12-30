@@ -797,11 +797,13 @@ function labelHit(/** @type {MouseEvent} */ ev) {
 // ------------------------------------------------------------------ side cards: hide / show (more room to draw), remembered in this browser
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
 function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
+  const returnFocus = auto && hidden && document.activeElement?.closest("#v-draw aside");
   if (!auto) sideAuto.byPerson(hidden);
   sideSlide(Q("#v-draw"), hidden, auto, K, () => { if (kFit) kFit(); }, () => fitZoom(/** @type {DrawKet} */ (K), Q("#kframe")));
   const b = Q("#side-toggle"), tl = Q("#side-toggle .tl"), word = hidden ? "draw.side.show" : "draw.side.hide"; tl.setAttribute("data-i18n", word); tl.textContent = I18N.t(word); b.setAttribute("aria-label", tl.textContent);      // the key follows the state: the page translated again keeps the word
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
   const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
+  if (returnFocus) hb?.focus({ preventScroll: true });
   if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
 }
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));
