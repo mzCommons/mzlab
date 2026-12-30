@@ -38,20 +38,6 @@
     ],
     "seen": 1798640328
   },
-  "MANUAL-FLOW-9410": {
-    "branch": "claude/project-thread-rohc9f",
-    "checkout": "f79d93e5e57d4b728f65cfd5c9660a61",
-    "created": 1798640219,
-    "expires": 1798654619,
-    "lease": 14400,
-    "owner": "claude-manual-flow",
-    "paths": [
-      "docs/manual/img/flow-start.png",
-      "docs/manual/start/workspace.md",
-      "docs/users/flow-button.md"
-    ],
-    "seen": 1798640219
-  },
   "OUT-LONG-NAME": {
     "branch": "claude/project-thread-n3b4lb",
     "created": 1798640309,
