@@ -11,7 +11,7 @@ mod columns;
 mod csv;
 mod csv_fields;
 pub(crate) use csv::detect as csv_detect;
-pub(crate) use csv_fields::records as csv_records;
+pub(crate) use csv_fields::{records as csv_records, Cells};
 mod csv_over;
 #[cfg(test)]
 mod csv_tests;

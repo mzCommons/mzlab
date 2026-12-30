@@ -6,7 +6,7 @@ use super::contrast::{compare, Contrast, Maximum};
 use super::curve::{fit, Fit, Run};
 use super::initial_rate;
 use crate::error::{Error, Result};
-use crate::samples::{csv_detect, csv_records};
+use crate::samples::{csv_detect, csv_records, Cells};
 
 /// The two matrices a table may name, in the order of the results.
 pub const MATRICES: [&str; 2] = ["blank", "sample"];
@@ -42,27 +42,48 @@ pub struct Chain<'a> {
     pub contrast: Option<Contrast<'a>>,
 }
 
-/// Reads `run`, `matrix` (blank or sample), `concentration`, `time`, `area`; one row per point, the runs in the order they first appear.
-pub fn read(text: &str) -> Result<Vec<Series>> {
-    let text = crate::csv_safe::past_sep(text);
-    let rows = csv_records(text, csv_detect(text))?;
-    let bad = |row: usize, column: &str| {
-        Error::new("error.badCsv")
-            .with("row", row)
-            .with("column", column)
-    };
-    let head = rows.first().ok_or_else(|| bad(1, "run"))?;
+/// The runs of a table, and how many of its points had no area in the joined table (left out).
+#[derive(Debug)]
+pub struct Table {
+    pub series: Vec<Series>,
+    pub missing: usize,
+}
+
+fn bad(row: usize, column: &str) -> Error {
+    Error::new("error.badCsv")
+        .with("row", row)
+        .with("column", column)
+}
+
+/// Where each named column is in the header.
+fn columns(head: Option<&Cells>, names: [&str; 5]) -> Result<[usize; 5]> {
+    let head = head.ok_or_else(|| bad(1, names[0]))?;
     let mut at = [0; 5];
-    for (k, name) in ["run", "matrix", "concentration", "time", "area"]
-        .into_iter()
-        .enumerate()
-    {
+    for (k, name) in names.into_iter().enumerate() {
         at[k] = head
             .iter()
             .position(|(h, _)| h.trim().eq_ignore_ascii_case(name))
             .ok_or_else(|| bad(1, name))?;
     }
+    Ok(at)
+}
+
+/// Reads `run`, `matrix` (blank or sample), `concentration`, `time`, `area`; one row per point, the runs in the order they first appear.
+pub fn read(text: &str) -> Result<Vec<Series>> {
+    read_table(text, None).map(|t| t.series)
+}
+
+/// As `read`; with `areas` the column `area` is replaced by `file`, whose area the caller looks up.
+pub fn read_table(text: &str, areas: Option<&dyn Fn(&str) -> Option<f64>>) -> Result<Table> {
+    let text = crate::csv_safe::past_sep(text);
+    let rows = csv_records(text, csv_detect(text))?;
+    let last = if areas.is_some() { "file" } else { "area" };
+    let at = columns(
+        rows.first(),
+        ["run", "matrix", "concentration", "time", last],
+    )?;
     let mut out: Vec<Series> = Vec::new();
+    let mut missing = 0;
     for (i, row) in rows.iter().enumerate().skip(1) {
         if row.iter().all(|c| c.0.trim().is_empty()) {
             continue;
@@ -92,7 +113,17 @@ pub fn read(text: &str) -> Result<Vec<Series>> {
                 },
             ));
         }
-        let (time, area) = (number(3, "time")?, number(4, "area")?);
+        let time = number(3, "time")?;
+        let area = match areas {
+            None => number(4, "area")?,
+            Some(area_of) => match area_of(crate::csv_safe::strip_guard(text(4))) {
+                Some(a) => a,
+                None => {
+                    missing += 1;
+                    continue;
+                }
+            },
+        };
         match out.iter_mut().find(|s| s.id == id) {
             Some(s) if s.matrix != matrix => return Err(bad(n, "matrix")),
             Some(s) if s.concentration != concentration => return Err(bad(n, "concentration")),
@@ -109,7 +140,10 @@ pub fn read(text: &str) -> Result<Vec<Series>> {
             }),
         }
     }
-    Ok(out)
+    Ok(Table {
+        series: out,
+        missing,
+    })
 }
 
 /// What a decay fit says about its own scatter, areas taken relative to the largest of the run.

@@ -4,11 +4,11 @@
 #![forbid(unsafe_code)]
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
-use mzlab_ops::run::table::{curve_route, kinetics, kinetics_fits, quant};
+use mzlab_ops::run::table::{competition, curve_route, kinetics, kinetics_fits, quant};
 use wasm_bindgen::prelude::*;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "flowcal/4";
+const BRIDGE: &str = "flowcal/5";
 
 fn js_err(e: Error) -> JsValue {
     JsValue::from_str(&e.to_json())
@@ -120,6 +120,22 @@ pub fn flow_kinetics(
     let (json, warnings) = job.finish(fits).map_err(js_err)?;
     let mut o = Out::default();
     o.raw("{\"kinetics\":");
+    o.str(&json);
+    warnings_tail(&mut o, &warnings);
+    Ok(o.0)
+}
+
+/// `competition_text` for the browser: the answer is `{"competition": <competition/1 text>, "warnings": [<warn.* keys>]}`; `areas` is empty when not wired.
+#[wasm_bindgen]
+pub fn flow_competition(
+    params_json: &str,
+    runs: &[u8],
+    areas: &[u8],
+) -> std::result::Result<String, JsValue> {
+    let params = params_of(params_json)?;
+    let (json, warnings) = competition::competition_text(&params, runs, areas).map_err(js_err)?;
+    let mut o = Out::default();
+    o.raw("{\"competition\":");
     o.str(&json);
     warnings_tail(&mut o, &warnings);
     Ok(o.0)

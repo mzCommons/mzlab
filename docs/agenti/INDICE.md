@@ -88,6 +88,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | `ion fit` (`iso-fit/1`, `isofit.rs`): the isotope pattern of a formula against one measured spectrum, stick by stick, unit and high resolution; site = app = CLI | `docs/agenti/isotope-fit.md` |
 | roadmap tasks in GitHub Issues, exact task IDs, grouped checklists, retained specifications and PR links | `docs/agenti/issue-workflow.md` |
 | first-order rate of a time series (`quant.kinetics`: areas of fixed RT windows, UV injection check, k with its interval, `kinetics-series/1`, `kinetics.rs`, `flow_kinetics.rs`) | `docs/agenti/kinetics-series.md` |
+| competition kinetics with a probe compound (`quant.competition`: initial rates, saturation fit, scavenging rate of blank and sample, `competition/1`, `kinetics/probe`) | [kinetics-competition.md](kinetics-competition.md) |
 | texts, `lang/`, `help.js`, English only; marked-up texts (italic m/z, superscript MS2) written once, before first paint | `docs/agenti/languages.md` |
 | identification levels (Schymanski scale 2a/2b/3a/3b, prediction scale, "L3" and "Prev. 2" labels, Tabui, Attributio, untargeted) | `docs/agenti/levels.md` |
 | `.mzlib` format, library parsers, indexes and scores (`crates/mzlab-lib`) | `docs/agenti/libraries.md` |
