@@ -115,6 +115,7 @@
   },
   "TP-PARENT-CHOICE-9950": {
     "branch": "claude/project-thread-euqd4l",
+    "checkout": "0eafbd4747a9481d8165370402bdcc00",
     "created": 1798661672,
     "expires": 1798690472,
     "lease": 28800,
