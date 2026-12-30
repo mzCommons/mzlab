@@ -13,6 +13,7 @@
   },
   "LIP-QUANT-PANEL": {
     "branch": "claude/lip-same-signal",
+    "checkout": "b36d817249024b1690f6e77f50b72f90",
     "created": 1798611552,
     "expires": 1798633152,
     "lease": 21600,
