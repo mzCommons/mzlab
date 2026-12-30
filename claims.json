@@ -64,6 +64,7 @@
   },
   "NIGHT-NAV-CUT": {
     "branch": "claude/project-thread-a3i2b6",
+    "checkout": "34f88f4dfd5f4653bef963363eb3e946",
     "created": 1798590487,
     "expires": 1798597687,
     "lease": 7200,
