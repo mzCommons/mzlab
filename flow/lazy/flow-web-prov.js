@@ -7,7 +7,7 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "formula.ms2", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
-    "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics",
+    "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.chains", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics",
     "table.kinetic_class", "tp.pillars", "table.trend", "table.conditions", "table.plausible"];
   const OUT = "mzlab/flow/";
   // the states of a job in a run that has ended: what did not run after a failure (blocked, skipped) has no report; a stopped run has no record
@@ -180,6 +180,8 @@
     return tableOf(c, j, inst);
   };
 
+  /** a document can change `run-report/2` only if it holds one of the members or formats the report reads (`OUTPUT_KEYS` and the formats of `run_report.rs`); the others (a group table of 60 MB) are not sent to the engine, which would parse them to find nothing */
+  const READ_BY_REPORT = /"(?:roles|regulatory|suspect_files)"|(?:annot|screen|report)\/[12]/;
   /** the record of the run of the live session `x`, or null when the plan has a step the record does not cover, a job has not finished or a file has no hash here (the centroid mzML of a profile or vendor file is not kept in
    * the browser). A job that failed is recorded with its error and parameters (the steps after it are not started), as `flow run` records it.
    * Resolves with { prov, run_report, plan }, the texts of prov.json, report.json and plan.json
@@ -211,7 +213,7 @@
       if (reports.includes(null)) return null;
       c.told.sort((/** @type {any} */ a, /** @type {any} */ b) => a.at - b.at);
       const prov = await post("record_prov", { plan: c.text, registry: x.registry, jobs: reports, commit: G.MZLAB_COMMIT });
-      const runReport = await post("record_run_report", { prov, outputs: c.told.map((/** @type {any} */ t) => ({ name: t.name, text: t.text })) }), written = await post("record_plan", { plan: c.text });
+      const runReport = await post("record_run_report", { prov, outputs: c.told.filter((/** @type {any} */ t) => READ_BY_REPORT.test(t.text)).map((/** @type {any} */ t) => ({ name: t.name, text: t.text })) }), written = await post("record_plan", { plan: c.text });
       await p.fs.write(OUT + "prov.json", enc(prov));
       await p.fs.write(OUT + "report.json", enc(runReport));
       F.webProv.last = { prov, run_report: runReport, plan: written };
@@ -236,11 +238,11 @@
       const inst = x.inst(e.instance), id = base(inst), it = e.item ? x.item(e.item) : null, key = x.keys.get(x.jk(e)), D = F.liveJobs.DIR;
       const path = id === "index.mzidx" || id === "spectra.centroid" ? it && x.source(it) && x.source(it).path
         : id === "features.detect" ? key && D + key + ".mzfeatf" : id === "tp.link" ? key && D + key + ".tp.mzfeat" : null;
+      if (it && (id === "features.detect" || id === "features.estimate") && F.runners.web.kit.ask) warmMeta(x, inst, it).catch(() => {});      // the facts of the file, asked once for the same question
       if (!path || !F.runners.web.kit.ask || (key && (x.shas || new Map()).has(path))) return;      // a path named by the key of the job holds the same bytes whenever it is asked
       const asked = F.runners.web.kit.ask({ op: "sha", paths: [path] });
       asked.catch(() => {});
       (x.shas ||= new Map()).set(path, asked);
-      if (id === "features.detect" && it) warmMeta(x, inst, it).catch(() => {});
     } catch (_) { /* the record reads it then */ }
   };
 

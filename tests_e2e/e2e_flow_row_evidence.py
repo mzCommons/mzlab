@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import add_library  # noqa: E402
 
 step = steps = lib.Steps()
 
@@ -60,7 +61,7 @@ try:
             go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(timeout=120000)
             if lib_bytes:
                 pg.get_by_role("tab", name="Identify").click()
-                pg.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": lib_bytes})
+                add_library(pg, lib_bytes)
                 expect(pg.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(go).to_be_enabled(timeout=120000)
             go.click(); expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
         def leave(pg):
@@ -91,7 +92,7 @@ try:
             for k in range(6):
                 cells, place = open_row(ran, name=f"Signal {k + 1}"); apex, lo, hi = edges(place)
                 assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
-                assert place.locator("svg .band").count() == 1 and place.locator(".flow-mirror").count() == 0
+                assert place.locator("svg rect.window").count() >= 1 and place.locator("svg .band").count() == 0 and place.locator(".flow-mirror").count() == 0
             leave(ran); ran.get_by_role("tab", name="Identify").click()
             with ran.expect_download() as d: ran.get_by_role("button", name=re.compile("Save MS2 spectra")).click()
             made["lib"] = library(Path(d.value.path()).read_text()); assert made["lib"].count(b"NAME") > 6
@@ -139,8 +140,8 @@ try:
 
         def installed():
             pg = made["inst"] = page(HR); go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); pg.get_by_role("tab", name="Identify").click()
-            box = pg.get_by_role("group", name="Installed libraries"); expect(box).to_contain_text("No library is installed for these files", timeout=120000)
-            box.get_by_role("button", name="Download libraries").click(); expect(pg.locator("#libdlg")).to_be_visible(); pg.keyboard.press("Escape"); expect(pg.locator("#libdlg")).to_be_hidden()
+            box = pg.get_by_role("group", name="Installed libraries"); expect(box).to_contain_text("No library for these files", timeout=120000)
+            box.get_by_role("button", name="Libraries").click(); expect(pg.locator("#libdlg")).to_be_visible(); pg.keyboard.press("Escape"); expect(pg.locator("#libdlg")).to_be_hidden()
             add = """async ([name, text]) => { await LIB.call("add", { file: new File([text], name) }); }"""; text = made["lib"].decode()
             pg.evaluate(add, ["positive.msp", text]); pg.evaluate(add, ["negative.msp", text.replace("[M+H]+", "[M-H]-").replace("Positive", "Negative")])
             tick = box.get_by_role("checkbox"); expect(tick).to_have_count(1, timeout=60000); expect(tick).to_be_checked(); expect(box).to_contain_text(re.compile(r"positive.*[0-9.]+ MB", re.S)); expect(box).not_to_contain_text("negative")

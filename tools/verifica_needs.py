@@ -1,7 +1,8 @@
 """What each e2e needs besides a browser, read by tools/verifica.py. One entry a line, in alphabetical order: add yours in its place (default: no needs).
 
 "veri" = the asserts depend on the real lab data (skipped with synthetic data); "dam" = needs a .dam method file (QQQ_DAM); "sito" = builds the static site (no network);
-"wasm" = needs a .wasm the CI builds in its own jobs (never skipped here, left out of `e2e-cambiati`).
+"wasm" = needs a .wasm the CI builds in its own jobs (never skipped here, left out of `e2e-cambiati`;
+`sito-e2e` of sito-rust.yml runs the `sito` and `wasm` ones a pull request names).
 - The Flow tests of «This browser» (`sito`) build every mzFinder .wasm when site/static has none (lib.build_feat): they run where the CI builds it.
 - The Flow, feature-finder, cut-line and llm tests (`wasm`) need modules built with cargo, over 600 s on a cold runner.
 - The drawing tests (`wasm`: Ketcher and the drawing engine) are green in the nightly, which has the CI-built .wasm, and red in `e2e-cambiati`, which builds the site alone.
@@ -68,6 +69,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_draw_steps_arrow": {"wasm"},  # the mass difference over the pair comes from the drawing engine molkit
     "e2e_draw_open_ends": {"wasm"},  # an open chain has no formula: the formulas come from the drawing engine molkit
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine molkit
+    "e2e_draw_table_focus": {"wasm"},  # the molecule and isotope plot use molkit
     "e2e_drop_libreria": {"sito"},
     "e2e_early_files": {"sito"},
     "e2e_feat_cache": {"wasm"},  # builds the feature module itself with wasm-bindgen
@@ -82,9 +84,11 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_motore": {"sito"},
     "e2e_flow_ms2links_ui": {"wasm"},
     "e2e_flow_msn": {"wasm"},
+    "e2e_flow_refused": {"wasm"},
     "e2e_flow_neg_lr": {"wasm"},
     "e2e_flow_parent": {"wasm"},  # builds the engine itself with wasm-bindgen
     "e2e_flow_parent_card": {"wasm"},
+    "e2e_flow_polymer": {"sito"},
     "e2e_flow_preview": {"wasm"},  # the engine .wasm of the CI, or built here when cargo is there
     "e2e_flow_report_live": {"sito"},
     "e2e_flow_transitions": {"sito"},

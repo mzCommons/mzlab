@@ -39,6 +39,7 @@
     "flow-compound",
     "flow-conditions",
     "flow-course",
+    "flow-detail",
     "flow-dig",
     "flow-export",
     "flow-files",

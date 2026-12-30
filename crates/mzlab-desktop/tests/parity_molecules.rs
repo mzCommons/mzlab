@@ -246,6 +246,32 @@ fn a_body_that_is_not_json_is_the_same_error_key_in_the_core_and_the_app() {
     assert_eq!(on_app(&st, "search", "not json"), core);
 }
 
+fn assignment_requests() -> [String; 3] {
+    let csv = "name;formula;ion;mz\nA;C2H6O;[M−H]−;45,034588\nB;C2H6O;M+H;47,0495";
+    [
+        json!({"csv": csv}).to_string(),
+        json!({"csv": csv, "ppm": 10}).to_string(),
+        json!({"csv": csv, "ppm": -1}).to_string(),
+    ]
+}
+
+#[test]
+fn assignment_reports_and_errors_match_the_core_in_the_app() {
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let st = State::new();
+    let [strict, relaxed, invalid] = assignment_requests().map(|body| {
+        let core = on_core("check_assignments", &body);
+        assert_eq!(on_app(&st, "check_assignments", &body), core);
+        core
+    });
+    let rows = |s: String| serde_json::from_str::<Value>(&s).unwrap()["rows"].clone();
+    let strict = rows(strict.unwrap());
+    assert_eq!(strict[0]["findings"], json!([]));
+    assert_eq!(strict[1]["findings"], json!(["mass_error"]));
+    assert_eq!(rows(relaxed.unwrap())[1]["findings"], json!([]));
+    assert!(invalid.is_err());
+}
+
 /// The wasm leg runs inside `tests/test_parita_rotte_app.py`, which builds the package and sets `MZLAB_WASM_PKG`; a plain `cargo test` has no package and
 /// leaves it to that test, as every other parity test of this folder does.
 #[test]
@@ -263,6 +289,7 @@ fn the_app_gives_the_same_bytes_as_the_wasm() {
     }
     bodies.push(("search", "not json".to_string()));
     bodies.extend(NAMES.map(|t| ("read", json!({ "text": t }).to_string())));
+    bodies.extend(assignment_requests().map(|body| ("check_assignments", body)));
     plan.extend(
         bodies
             .iter()
@@ -287,6 +314,7 @@ fn the_app_gives_the_same_bytes_as_the_wasm() {
         String::from_utf8_lossy(&out.stderr)
     );
     let wasm: Vec<Value> = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(wasm.len(), plan.len());
     assert!(wasm[0]["s"].is_string(), "load: {}", wasm[0]);
     let st = State::new();
     on_app(&st, "load", &load_lists()).unwrap();
@@ -302,7 +330,7 @@ fn the_app_gives_the_same_bytes_as_the_wasm() {
                     .unwrap_or_else(|| e.to_string()))
             }
         };
-        assert_eq!(app, site, "{}", &body[..body.len().min(60)]);
+        assert_eq!(app, site, "{op}: {body:.60}");
     }
 }
 

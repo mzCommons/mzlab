@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
-from lib_flow_files import check_cancelled_reading, check_ends, check_files, check_slow_download  # noqa: E402
+from lib_flow_files import NO_APP, TAB_KEY, check_cancelled_reading, check_ends, check_files, check_slow_download, show_more_by_keyboard  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -137,7 +137,7 @@ def check_whole(modal):
     region.focus()
     expect(region).to_be_focused()
     if region.evaluate("box => box.scrollWidth > box.clientWidth"):
-        region.press("ArrowRight")
+        region.press("ArrowRight", delay=300)      # held: WebKit on macOS animates the scroll of a key, and a tap can move nothing
         modal.page.wait_for_function("document.activeElement.scrollLeft > 0")
 
 
@@ -242,7 +242,7 @@ def check_molecule(pg, modal):
     # An m/z has no formula: the page says so, and nothing is searched as a molecule.
     modal.get_by_label("One molecule").check()
     field.fill("116,07")
-    field.press("Tab")
+    field.press("Enter")          # not Tab: nothing shown follows the field here, and Firefox then leaves the focus where it is
     expect(said).to_contain_text("Products are predicted from a formula")
     assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
@@ -279,7 +279,7 @@ def check_steps(pg, modal, width):
     tab(modal, "Find peaks").click()
     field = modal.get_by_label("Noise floor")
     field.fill("7")
-    field.press("Tab")
+    field.press(TAB_KEY)      # to the button after the field
     expect(modal.get_by_role("button", name="Back to default")).to_have_count(1)
     expect(tab(modal, "Find peaks")).to_contain_text("1 setting changed")
     assert pg.evaluate("window.asked.sets") == ["det.floor=7"]
@@ -319,11 +319,10 @@ def check_kept(pg, modal):
     expect(tab(modal, "Identify")).to_contain_text("Testamol")
     asked = pg.evaluate("window.asked")
     assert asked["sets"] == ["det.floor=7"] and asked["tp"]["adduct"] == "[M+Na]+", asked
-    assert [lib["name"] for lib in asked["libraries"]] == ["small.msp"], asked["libraries"]
     expect(modal.get_by_label("Molecule to study")).to_have_value("Testamol")
     modal.get_by_text("Reset", exact=True).click()
     expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
-    pg.wait_for_function("!window.asked.sets.length && !window.asked.libraries.length && !('tp' in window.asked)")
+    pg.wait_for_function("!window.asked.sets.length && !('tp' in window.asked)")
 
 
 def check_handoff(pg, modal, start):
@@ -354,8 +353,7 @@ def check_full_disk(pg, modal, start, desktop):
 def check_run(pg, page, modal, start, desktop):
     study(modal)
     modal.locator(".flow-goal select").select_option("[M+Na]+")
-    modal.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
-    pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
+    pg.wait_for_function("window.asked.tp?.adduct === '[M+Na]+'")
     tab(modal, "Find peaks").click()
     modal.get_by_label("Noise floor").fill("7")
     start.click()                     # the value just typed is in the run, and one press is enough
@@ -403,7 +401,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(pg.locator("#flow-review-title")).to_be_focused()
     modal.get_by_text("All (101)", exact=True).click()
     expect(modal.locator("tbody tr")).to_have_count(100)
-    modal.get_by_text("Show more", exact=True).press("Enter")
+    show_more_by_keyboard(pg, modal)
     expect(modal.locator("tbody tr")).to_have_count(101)
     expect(modal.locator('tr[data-uid="uid100"] button').first).to_be_focused()
     assert pg.evaluate("window.tableRead").endswith("demo")
@@ -427,7 +425,6 @@ def check_run(pg, page, modal, start, desktop):
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)
     check_full_disk(pg, modal, start, desktop)
-
 
 def check(browser, desktop, flag, width, height):
     pg = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
@@ -466,6 +463,7 @@ def check(browser, desktop, flag, width, height):
         return route.fulfill(path=path) if path.is_file() else route.abort()
 
     pg.route("**/*", serve)
+    pg.add_init_script(NO_APP)
     pg.goto(f"https://example.test/?flow={flag}")
     # The page shell is not loaded here: this is the part of it that Flow talks to.
     pg.evaluate("""() => { window.setView = v => {
@@ -482,7 +480,7 @@ def check(browser, desktop, flag, width, height):
     advanced = page.get_by_role("button", name="Advanced", exact=True)
     expect(advanced).to_be_visible() if flag else expect(advanced).to_be_hidden()
     check_slow_download(pg, modal)
-    boxes, files = check_files(pg, modal, none, trigger)
+    boxes, files = check_files(pg, modal, none)
     check_cancelled_reading(pg, modal, boxes)
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()

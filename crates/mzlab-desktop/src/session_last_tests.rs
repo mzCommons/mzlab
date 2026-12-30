@@ -238,3 +238,25 @@ fn a_dataset_of_plain_files_keeps_its_members() {
         [p("/s/r.wiff"), p("/s/r.wiff.scan")]
     );
 }
+
+#[test]
+fn delete_everything_forgets_the_last_session() {
+    let d = tempfile::tempdir().unwrap();
+    let st = crate::State::new();
+    st.set_data_folder(d.path().join("app"));
+    st.set_index_folder(d.path().join("idx")).unwrap();
+    std::fs::create_dir_all(d.path().join("app")).unwrap();
+    let kept = ["last-session.json"].map(|n| d.path().join("app").join(n));
+    let write = || {
+        for f in &kept {
+            std::fs::write(f, "{}").unwrap();
+        }
+    };
+    // «Files» (the reset of the loaded files only) keeps it
+    write();
+    st.rpc("lr_clear", &serde_json::json!({"scope": "files"}), &[])
+        .unwrap();
+    assert!(kept.iter().all(|f| f.exists()));
+    st.rpc("lr_clear", &serde_json::json!({}), &[]).unwrap();
+    assert!(!kept.iter().any(|f| f.exists()));
+}

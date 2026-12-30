@@ -9,7 +9,7 @@ mod gnps;
 mod join;
 pub mod lipid_amounts;
 mod lipid_standards;
-mod lipid_structure;
+pub(crate) mod lipid_structure;
 mod lipids;
 mod loss;
 mod mgf;

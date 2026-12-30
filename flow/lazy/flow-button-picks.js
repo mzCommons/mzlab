@@ -61,8 +61,9 @@
     };
     align.oninput = () => { if (align.value) sets.set(key, align.value); else sets.delete(key); };
     identify.oninput = () => {
-      const [all, one] = goals();
+      const [all, one, polymer] = goals();
       if (identify.value === "all") { answer(all); return; }
+      if (identify.value === "polymer") { view.open("identify"); answer(polymer); return; }
       answer(one);
       answer(kinds()[Number(identify.value)]);
       if (molecule.keep().text) identify.focus(); else { view.open("identify"); void molecule.focus(); }
@@ -95,9 +96,9 @@
           const all = [...new Set([...GAPS, start, ...(has ? [Number(now)] : [])])].sort((a, b) => a - b);
           fill(align, all.map(v => [v === start ? "" : String(v), I18N.t("flow.setup.within", { n: I18N.num(v) })]), has ? String(Number(now)) : "");
         }
-        const [all, one] = goals(), sorts = kinds();
+        const [all, one, polymer] = goals(), sorts = kinds();
         identify.hidden = !all;
-        if (all) fill(identify, [["all", text(all)], ...sorts.map((x, i) => /** @type {[string, string]} */ ([String(i), text(x)]))], one?.checked ? String(Math.max(0, sorts.findIndex(x => x.checked))) : "all");
+        if (all) fill(identify, [["all", text(all)], ...sorts.map((x, i) => /** @type {[string, string]} */ ([String(i), text(x)])), ...(polymer ? [/** @type {[string, string]} */ (["polymer", I18N.t("flow.goal.polymer.short")])] : [])], polymer?.checked ? "polymer" : one?.checked ? String(Math.max(0, sorts.findIndex(x => x.checked))) : "all");
         for (const [id, select] of Object.entries({ find, align, identify })) view.picked(id, !select.hidden);
         if (!use.checked) view.say("identify", I18N.t("flow.setup.off"));
         draw();

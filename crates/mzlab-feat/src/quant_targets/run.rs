@@ -15,6 +15,7 @@ use super::offsets::{groups, groups_in, offsets, reference, GroupOffset};
 use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
 use super::polarity::{self, Sides};
+use super::precursor::column;
 use super::ratio::{self, Pairs};
 use super::reach::{longest_run, measured, whole_run};
 use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
@@ -193,6 +194,17 @@ fn one_file<R: ReadAt>(
         let members: Vec<usize> = (0..targets.len())
             .filter(|&i| targets[i].polarity == g.polarity || both && targets[i].polarity.is_none())
             .collect();
+        // product ions are read one by one, from the scans of their precursor
+        let (products, members): (Vec<usize>, Vec<usize>) =
+            (members.into_iter()).partition(|&i| targets[i].precursor.is_some());
+        for i in products {
+            let t = &targets[i];
+            let found = column(&mut routes, t, p)?;
+            let mut last: Option<Trace> = None;
+            let trace = found.as_ref().map(|(rt, y)| Trace::of(&mut last, rt, y, p));
+            let row = row_of(k, i, t, p, (g.offset.da, shift), None, trace);
+            sides.put(i, t.polarity.is_none(), g.polarity, row);
+        }
         let n = routes.xic_len(p.ms_level);
         // the columns a sweep may hold within half the budget shared by the files read at once (`sweep_matrix` refuses more than half of
         // it): the chunks change nothing in a column
@@ -442,6 +454,7 @@ impl Job {
             }
         }
         let ratios = (self.pairs.as_ref()).map(|p| ratio::judge(&rows, p, &self.standard));
+        let pairs = self.pairs.clone().unwrap_or_default();
         // pointers to a switch the data suggest: stderr of the CLI, the card of the Flow step on the site; never in the table or the log
         let hints = hints(&self.p, &self.targets, &rows, &self.blank);
         Outcome {
@@ -452,7 +465,7 @@ impl Job {
                 &self.targets,
                 self.p.rt_ref != RtRef::Off,
                 self.p.ions,
-                ratios.as_deref(),
+                ratios.as_deref().map(|r| (r, &*pairs)),
             ),
             log: text::log(
                 &self.p,
@@ -469,7 +482,7 @@ impl Job {
             targets: self.targets.clone(),
             rt_on: self.p.rt_ref != RtRef::Off,
             ions_on: self.p.ions,
-            pairs: self.pairs.clone().unwrap_or_default(),
+            pairs,
             ratios,
         }
     }

@@ -73,6 +73,14 @@ fn u32le(o: &mut Vec<u8>, v: u32) {
 /// The archive holding `files` (name, bytes) in order, every entry stored. Errors (a message, not a key: the caller is the
 /// export, which only builds names and sizes it controls): more than 65535 entries, a name over 65535 bytes, a total over 4 GiB.
 pub fn zip_stored(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
+    zip_with(files, None)
+}
+
+/// The deflate stream of an entry.
+type Deflate = fn(&[u8]) -> Vec<u8>;
+
+/// `zip_stored`, with `deflate` for the entries it makes smaller. A function, not a flag: a module that writes only stored archives does not carry the deflate.
+fn zip_with(files: &[(&str, &[u8])], deflate: Option<Deflate>) -> Result<Vec<u8>, String> {
     if files.len() > MAX_ENTRIES {
         return Err("zip: too many entries".into());
     }
@@ -83,37 +91,46 @@ pub fn zip_stored(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
     if total > MAX_BYTES {
         return Err("zip: archive over 4 GiB".into());
     }
-    let mut out = Vec::with_capacity(total as usize / 2);
+    // a deflated archive is a fraction of its data: room for all of it would only hold memory
+    let mut out = Vec::with_capacity(if deflate.is_some() {
+        0
+    } else {
+        total as usize / 2
+    });
     let mut central = Vec::new();
     for (name, data) in files {
         let nl = u16::try_from(name.len()).map_err(|_| "zip: name too long".to_string())?;
         let crc = crc32(data);
         let offset = out.len() as u32;
         let size = data.len() as u32;
+        let small = deflate.map(|f| f(data)).filter(|p| p.len() < data.len());
+        let method = if small.is_some() { 8 } else { 0 };
+        let held = small.as_deref().unwrap_or(data);
+        let packed = held.len() as u32;
         // local header
         u32le(&mut out, 0x0403_4B50);
         u16le(&mut out, 20);
         u16le(&mut out, FLAG_UTF8);
-        u16le(&mut out, 0);
+        u16le(&mut out, method);
         u16le(&mut out, 0);
         u16le(&mut out, DOS_DATE);
         u32le(&mut out, crc);
-        u32le(&mut out, size);
+        u32le(&mut out, packed);
         u32le(&mut out, size);
         u16le(&mut out, nl);
         u16le(&mut out, 0);
         out.extend_from_slice(name.as_bytes());
-        out.extend_from_slice(data);
+        out.extend_from_slice(held);
         // central directory entry
         u32le(&mut central, 0x0201_4B50);
         u16le(&mut central, 20);
         u16le(&mut central, 20);
         u16le(&mut central, FLAG_UTF8);
-        u16le(&mut central, 0);
+        u16le(&mut central, method);
         u16le(&mut central, 0);
         u16le(&mut central, DOS_DATE);
         u32le(&mut central, crc);
-        u32le(&mut central, size);
+        u32le(&mut central, packed);
         u32le(&mut central, size);
         u16le(&mut central, nl);
         u16le(&mut central, 0);
@@ -286,7 +303,7 @@ pub fn unzip_packed(z: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 mod deflated;
-pub use deflated::unzip;
+pub use deflated::{unzip, zip_deflated};
 
 #[cfg(test)]
 mod tests;

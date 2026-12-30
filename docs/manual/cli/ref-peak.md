@@ -236,7 +236,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--file` | string | file |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | depth, fraction |
-| `--label` | string | the name of the window (column 4, label, of the table) |
+| `--label` | string | a name, or tmt6, itraq8, silac:K8+R10 |
 | `--out` | path | output |
 
 Output: Text.

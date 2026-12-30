@@ -38,7 +38,7 @@ mzLab integrates MRM peaks, builds calibration curves and writes a reproducible 
 
 ## How do I search MS² spectra in a spectral library?
 
-Open "Libraries ▸ Spectral libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. Each result has its similarity scores and the number of matched peaks. See [Spectral libraries](../hr/libraries.md).
+Press "Libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. Each result has its similarity scores and the number of matched peaks. See [Spectral libraries](../hr/libraries.md).
 
 ## Can an AI assistant use mzLab?
 

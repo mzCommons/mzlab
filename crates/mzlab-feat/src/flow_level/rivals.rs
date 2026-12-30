@@ -17,7 +17,18 @@ pub struct Rival {
 }
 
 /// The rivals of `e` in `profile_name`: the best hit of each other compound by score, best first, at most `MAX`.
+#[cfg(test)]
 pub fn rivals_of(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Result<Vec<Rival>> {
+    Ok(rank(e, profile_name, over)?.listed)
+}
+
+#[derive(Default)]
+pub struct Ranking {
+    pub listed: Vec<Rival>,
+    pub common_label: Option<String>,
+}
+
+pub fn rank(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Result<Ranking> {
     let p = profile(profile_name, over)?;
     let gates = p.get("gates").map(Value::arr).unwrap_or(&[]);
     let score = gates
@@ -33,24 +44,15 @@ pub fn rivals_of(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Resu
     let at = |c: &Cand| field(c, score).unwrap_or(f64::NAN);
     list.sortc_by(|a, b| at(b).total_cmp(&at(a)));
     let Some(best) = list.first().copied() else {
-        return Ok(Vec::new());
+        return Ok(Ranking::default());
     };
+    let common_label = shared(&list, &p, gates, score);
     let mut out: Vec<Rival> = Vec::new();
     for c in list.iter().skip(1) {
         if same(best, c) || out.iter().any(|r| same(&r.cand, c)) {
             continue;
         }
-        let vals = |f: &str| match f {
-            "nScans" | "margin" => None,
-            f => field(c, f),
-        };
-        let failed = gates
-            .iter()
-            .filter(|g| g.get("role").and_then(Value::str) == Some("source"))
-            .map(|g| gate(&p, g, &vals))
-            .filter(|g| !g.ok)
-            .map(|g| g.id)
-            .collect();
+        let failed = failures(c, &p, gates);
         out.push(Rival {
             cand: (*c).clone(),
             tied: at(c) == at(best),
@@ -60,7 +62,49 @@ pub fn rivals_of(e: &Evidence, profile_name: &str, over: &[(&str, f64)]) -> Resu
             break;
         }
     }
-    Ok(out)
+    Ok(Ranking {
+        listed: out,
+        common_label,
+    })
+}
+
+fn failures(c: &Cand, p: &Value, gates: &[Value]) -> Vec<String> {
+    let vals = |f: &str| match f {
+        "nScans" | "margin" => None,
+        f => field(c, f),
+    };
+    gates
+        .iter()
+        .filter(|g| g.get("role").and_then(Value::str) == Some("source"))
+        .map(|g| gate(p, g, &vals))
+        .filter(|g| !g.ok)
+        .map(|g| g.id)
+        .collect()
+}
+
+/// Check every tied hit before the display limit, including ties beyond MAX.
+fn shared(list: &[&Cand], p: &Value, gates: &[Value], score: &str) -> Option<String> {
+    let (&first, rest) = list.split_first()?;
+    let top = field(first, score)?;
+    if field(rest.first()?, score)? != top
+        || !first.name.contains(':')
+        || !failures(first, p, gates).is_empty()
+    {
+        return None;
+    }
+    let mut names = vec![first.name.as_str()];
+    for &hit in rest {
+        if field(hit, score) != Some(top) {
+            break;
+        }
+        if !same(first, hit) && failures(hit, p, gates).is_empty() {
+            names.push(&hit.name);
+        }
+    }
+    if names.len() < 2 {
+        return None;
+    }
+    crate::import::lipid_structure::common_label(&names)
 }
 
 /// `,"rivals":[{name, entry, score, failed, why}]`, nothing when the row has no rival. `why` is `gates` (a source gate fails) `tie`, or `lower_score`.

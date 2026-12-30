@@ -66,7 +66,11 @@ impl Asked {
     /// The rows to read (positions in the table): the ones asked for; for a shortlist without ids the products, the formed rows, the parent, every row a rule,
     /// a match or a fragment ties to it, and every row with a library match.
     pub fn rows(&self, t: &crate::table::Aligned) -> Result<Vec<usize>> {
-        let of: BTreeMap<u32, usize> = (0..t.len()).map(|r| (t.id(r), r)).collect();
+        // Avoid a temporary sorted copy of the row index in the table WASM.
+        let mut of = BTreeMap::new();
+        for r in 0..t.len() {
+            of.insert(t.id(r), r);
+        }
         for id in self.ids.iter().chain(&self.keep) {
             if !of.contains_key(id) {
                 return Err(Error::new("err.row_evidence.row").with("row", id.to_string()));

@@ -488,3 +488,15 @@ fn list_gives_the_size_of_a_file_whose_reader_does_not_measure_it() {
     let want = format!("\"format\":\"ThermoRaw\",\"bytes\":{size},\"samples\"");
     assert!(out.contains(&want), "{out}");
 }
+
+#[test]
+fn photocatalysis_matches_the_core_report() {
+    let input = r#"{"observations":[{"id":"a","reactor":"R","phase":"initial","measured":100,"unit":"mg/L"}]}"#;
+    let path = std::env::temp_dir().join(format!("mzlab-photo-{}.json", std::process::id()));
+    std::fs::write(&path, input).unwrap();
+    let (code, out, err) = run(&["sample", "removal", path.to_str().unwrap(), "--json"]);
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(code, 0, "{err}");
+    let report = mzlab_core::samples::photocatalysis::report_json(input).unwrap();
+    assert_eq!(out, report + "\n");
+}

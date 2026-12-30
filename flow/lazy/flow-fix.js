@@ -230,6 +230,19 @@
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
     return [...new Set(open.map(F.fileOf))];
   };
+  /** the files Data did not read (shell.js), with what it said; not the ones open now, nor an empty one whose row is gone @returns {{ name: string, why: string }[]} */
+  F.refused = () => {
+    const said = /** @type {Map<string, string> | undefined} */ (/** @type {any} */ (window).MZLAB_LOADWHY), open = listing().filter(f => !f.gone && !f._pre).map(listed);
+    const rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
+    return [...said || []].filter(([name, why]) => !open.includes(F.inData(name)) && (why !== I18N.t("files.drop.nothing") || rows.some(r => r.name === name))).map(([name, why]) => ({ name, why }));
+  };
+  /** one line for each of them, as the page of Flow says a file it left out @returns {HTMLElement[]} */
+  F.refusedNotes = () => F.refused().map(f => Object.assign(document.createElement("p"), { className: "flow-problem flow-omitted", textContent: I18N.t("flow.left.out", { file: f.name, why: f.why }) }));
+  /** true when an index of OPFS (or a loading) named `stem` is of a refused file and no open file has that name @param {string} stem */
+  F.isRefused = stem => {
+    const bare = stemOf(F.inData(stem)), open = listing().filter(f => !f.gone && !f._pre).map(f => stemOf(listed(f)));
+    return !open.includes(bare) && F.refused().some(f => f.name === stem || stemOf(f.name) === stem || stemOf(f.name) === bare);
+  };
   /** the group of the page of Flow whose plan is on the canvas (`S.groups`, flow-button-canvas.js); none for a plan that reads no file of a group @param {any} S */
   F.pageGroup = S => {
     const names = new Set(S.plan.inputs.map((/** @type {any} */ i) => F.diskOf(i.name)));
