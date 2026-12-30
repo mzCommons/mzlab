@@ -268,6 +268,7 @@
   },
   "STUDY-DESIGN-ENGINE-9068": {
     "branch": "claude/project-thread-3eeyxh",
+    "checkout": "98779c883ca24d5d927b325f72c564be",
     "created": 1798652690,
     "expires": 1798681490,
     "lease": 28800,
