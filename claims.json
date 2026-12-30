@@ -65,19 +65,6 @@
     ],
     "seen": 1798643174
   },
-  "SHIMADZU-QQQ-SCANS": {
-    "branch": "claude/project-thread-i3hdpv",
-    "created": 1798650995,
-    "expires": 1798661795,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs",
-      "crates/mzlab-lettori/src/shimadzu"
-    ],
-    "seen": 1798650995
-  },
   "TP-COMPARE-WIRE-8985": {
     "branch": "claude/project-thread-l6x8hb",
     "checkout": "dea91def85d54c799aa4c1507f212050",
