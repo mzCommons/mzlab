@@ -40,23 +40,6 @@
     ],
     "seen": 1798592132
   },
-  "FLOWPKG-DEFLATE": {
-    "branch": "claude/project-thread-erdl73",
-    "checkout": "dc9b8cf1a08c41c18c19bfb352fcfc39",
-    "created": 1798592386,
-    "expires": 1798599586,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/zip.rs",
-      "crates/mzlab-core/src/zip/deflated.rs",
-      "crates/mzlab-ops/src/flowpkg.rs",
-      "crates/mzlab-ops/src/flowpkg/tests.rs",
-      "docs/agenti/flow-package.md",
-      "docs/users/flow-result-file.md"
-    ],
-    "seen": 1798592386
-  },
   "UI-ONE-TOUR": {
     "branch": "claude/project-thread-l551au",
     "checkout": "2e8aea654b8e40f1988ea0c0ed9e64f4",
