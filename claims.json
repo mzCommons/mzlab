@@ -12,19 +12,6 @@
     ],
     "seen": 1798673321
   },
-  "C-UI-10144": {
-    "branch": "codex/restore-pending-10144",
-    "checkout": "e95b2d01cb9846eb88638a20c93d570e",
-    "created": 1798673772,
-    "expires": 1798688172,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/importa-dati.js",
-      "tests_e2e/e2e_restore_pending.py"
-    ],
-    "seen": 1798673772
-  },
   "MZML-DUP-SPECTRUM-ID": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
