@@ -48,6 +48,7 @@ pub(crate) const VERDICT: &[&str] = &[
     "file unpack",
     "file check-pack",
     "flow archive",
+    "layout render",
     "raw info",
     "raw cache",
     "raw xic",
