@@ -1,16 +1,4 @@
 {
-  "C-TABLE-JSON-9300": {
-    "branch": "codex/table-cli-9300",
-    "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
-    "created": 1798653911,
-    "expires": 1798668311,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "docs/agenti/cli-agenti.md"
-    ],
-    "seen": 1798653911
-  },
   "FLOW-TP-STREAM": {
     "branch": "claude/project-thread-1z1vvh",
     "checkout": "4dac5eccd0a34779812c4863bb58f13b",
