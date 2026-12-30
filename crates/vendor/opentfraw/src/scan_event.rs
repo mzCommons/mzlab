@@ -218,11 +218,23 @@ impl ScanEventPreamble {
             .and_then(|&b| crate::MsPower::from_byte(b))
     }
 
-    /// Whether byte 6 holds an MS order [`crate::MsPower`] does not name (a precursor-ion or neutral-loss scan, MS9 and above): its level is not decoded.
+    /// The kind of a precursor-ion, neutral-loss or neutral-gain scan (byte 6).
+    pub fn parent_scan(&self) -> Option<crate::ParentScan> {
+        match self.bytes.get(6)? {
+            255 => Some(crate::ParentScan::Precursor),
+            254 => Some(crate::ParentScan::NeutralLoss),
+            253 => Some(crate::ParentScan::NeutralGain),
+            _ => None,
+        }
+    }
+
+    /// Whether byte 6 holds an MS order that neither [`crate::MsPower`] nor [`Self::parent_scan`] names (MS9 and above): its level is not decoded.
     pub fn ms_power_unknown(&self) -> bool {
-        self.bytes
-            .get(6)
-            .is_some_and(|&b| crate::MsPower::from_byte(b).is_none())
+        self.parent_scan().is_none()
+            && self
+                .bytes
+                .get(6)
+                .is_some_and(|&b| crate::MsPower::from_byte(b).is_none())
     }
 
     /// Scan type: byte 7.
@@ -1165,11 +1177,12 @@ pub(crate) mod counted_tests {
         let with = |b: u8| ScanEventPreamble {
             bytes: [vec![0; 6], vec![b]].concat(),
         };
-        // MS1..MS8 and «any» (0) are named; MS9, MS10 and the precursor-ion and neutral-loss orders (stored as negative numbers) are not
+        // MS1..MS8, «any» (0) and the precursor-ion and neutral-loss orders (negative numbers) are named; MS9 and MS10 are not
         assert!((0..=8).all(|b| !with(b).ms_power_unknown()));
-        assert!([9u8, 10, 253, 254, 255]
+        assert!([9u8, 10].iter().all(|&b| with(b).ms_power_unknown()));
+        assert!([253u8, 254, 255]
             .iter()
-            .all(|&b| with(b).ms_power_unknown()));
+            .all(|&b| !with(b).ms_power_unknown() && with(b).parent_scan().is_some()));
         assert!(!ScanEventPreamble { bytes: vec![0; 3] }.ms_power_unknown());
     }
 

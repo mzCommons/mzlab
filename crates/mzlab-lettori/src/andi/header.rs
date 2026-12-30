@@ -201,6 +201,10 @@ fn iso(t: &str) -> Option<String> {
         5 if z[1..].bytes().all(|c| c.is_ascii_digit()) => {
             format!("{}{}:{}", &z[..1], &z[1..3], &z[3..])
         }
+        // some write the hours with one digit
+        4 if z[1..].bytes().all(|c| c.is_ascii_digit()) => {
+            format!("{}0{}:{}", &z[..1], &z[1..2], &z[2..])
+        }
         _ => return None,
     };
     Some(format!(

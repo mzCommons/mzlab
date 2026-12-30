@@ -361,6 +361,12 @@ jobs:
             echo "UPDATER_CONFIG=--config updater.ci.json" >> "$GITHUB_ENV"
           fi
           echo "updater key: $mode"
+      # release.yml's own `env` does not reach a called workflow: the installers of a release print X.Y.Z, every other build X.Y.Z+commit.
+      # Set only for a release (the app takes the variable as set even when empty) and after the tests, before both programs are compiled.
+      - name: Release build (the version without the commit)
+        if: ${{ inputs.published && !inputs.main_build }}
+        shell: bash
+        run: echo "MZLAB_RELEASE=1" >> "$GITHUB_ENV"
       # The .deb also carries the plain static `mzlab-cli` (tauri.conf.json bundle.linux.deb.files): `mzlab` links WebKitGTK, so on a server without a
       # desktop the loader stops it before `mzlab cli` can run; `mzlab-cli` has no such library. Same build as release.yml (static musl, profile cli).
       - name: Plain mzlab-cli for the .deb (Linux)
@@ -432,6 +438,10 @@ jobs:
         run: |
           rm -rf deb-x && dpkg-deb -x target/desktop/bundle/deb/*.deb deb-x
           docker run --rm -v "$PWD/deb-x:/pkg:ro" ubuntu:22.04 /pkg/usr/bin/mzlab-cli commands --json | grep -q '"commands"'
+          if [ "${MZLAB_RELEASE:-}" = 1 ]; then
+            v=$(docker run --rm -v "$PWD/deb-x:/pkg:ro" ubuntu:22.04 /pkg/usr/bin/mzlab-cli --version | head -n 1)
+            case "$v" in *+*) echo "::error::a release package prints '$v'"; exit 1 ;; esac
+          fi
       # the real window (WebKitGTK, not the Chromium of e2e_shim.py): the engine starts, one LR file opens, its TIC is drawn (~1 min with a warm cache);
       # then an updated web part under trial: a good one is confirmed, a broken one goes back to the previous version (e2e_trial.py, ~1 min)
       - name: App window smoke (Linux, xvfb + tauri-driver + WebKitWebDriver)

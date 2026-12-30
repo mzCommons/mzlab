@@ -1,6 +1,6 @@
 //! Which file is the companion of which in a run of two files: `X.wiff` goes with `X.wiff.scan` (SCIEX), `X.imzML` with `X.ibd` (imaging), same base name, case-insensitive.
 //! ONE rule for the app (`opening.rs`), the CLI (`pair`, `convert`, `channels`) and the site (`wiff-pair.js`, proved equal by `tests/test_wiff_pair.py`; `imzml-pair.js` for an imzML).
-//! Other runs have more files and follow the same rule through `others_in_dir`: an Axima instrument (`X.run`, `X.raw`, `X.cal`), a JEOL AccuTOF (`X.FFC`, `X.FFT`, `X.mzcal`) and an OpenLab `X.dx` with a mass spectrometer (`X.MSScan.bin`, `X.MSPeak.bin`, `X.MSProfile.bin`).
+//! Other runs have more files and follow the same rule through `others_in_dir`: an Axima instrument (`X.run`, `X.raw`, `X.cal`), a JEOL AccuTOF (`X.FFC`, `X.FFT`, `X.mzcal`), a Hiden MASsoft experiment (`X.dat`, `X.scn`, `X.exp`, `X.env`) and an OpenLab `X.dx` with a mass spectrometer (`X.MSScan.bin`, `X.MSPeak.bin`, `X.MSProfile.bin`).
 //! The rule is on names only: nothing here reads a file, and the folder listing (`companion_in_dir`) reads names, never contents.
 
 use mzlab_core::sortc::SortC as _;
@@ -82,6 +82,10 @@ const RUN_PARTS: [&str; 2] = [".raw", ".cal"];
 /// A run of a FastFlight digitizer: the index leads, then the spectra and the calibration the user wrote.
 const FFC: &str = ".ffc";
 const FFC_PARTS: [&str; 2] = [".fft", ".mzcal"];
+/// A MASsoft experiment: the `.dat` leads, beside it the list of scans, where each cycle starts and the instrument. Other makers write a `.dat` too: one of the first
+/// two must be there.
+const DAT: &str = ".dat";
+const DAT_PARTS: [&str; 3] = [".scn", ".exp", ".env"];
 
 fn ending<'a>(name: &str, ends: &[&'a str]) -> Option<&'a str> {
     let low = name.to_ascii_lowercase();
@@ -113,12 +117,20 @@ fn beside(path: &std::path::Path, stem: &str, end: &str) -> Option<std::path::Pa
 /// Every other file of the run that `path` leads, or the other half of the pair it is in: what a program must take along with it.
 pub fn others_in_dir(path: &std::path::Path) -> Vec<std::path::PathBuf> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let leads: [(&str, &[&str]); 3] = [(RUN, &RUN_PARTS), (FFC, &FFC_PARTS), (DX, &DX_PARTS)];
+    let leads: [(&str, &[&str]); 4] = [
+        (RUN, &RUN_PARTS),
+        (FFC, &FFC_PARTS),
+        (DAT, &DAT_PARTS),
+        (DX, &DX_PARTS),
+    ];
     for (lead, parts) in leads {
         if ending(&name, &[lead]).is_some() && path.is_file() {
             let stem = &name[..name.len() - lead.len()];
             let parts = parts.iter();
-            return parts.filter_map(|end| beside(path, stem, end)).collect();
+            let found: Vec<_> = parts.filter_map(|end| beside(path, stem, end)).collect();
+            let only_env =
+                found.len() == 1 && ending(&found[0].to_string_lossy(), &[".env"]).is_some();
+            return if only_env { Vec::new() } else { found };
         }
     }
     companion_in_dir(path)
@@ -127,7 +139,7 @@ pub fn others_in_dir(path: &std::path::Path) -> Vec<std::path::PathBuf> {
         .collect()
 }
 
-/// Is `path` a part of a run whose `.run` or `.FFC` lies beside it, and so no dataset of its own? A `.raw` with no `.run` is a file of another maker.
+/// Is `path` a part of a run whose `.run` or `.FFC` or `.dat` lies beside it, and so no dataset of its own? A `.raw` with no `.run`, or a `.scn` with no `.dat`, is a file of another maker.
 pub fn is_part_in_dir(path: &std::path::Path) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let of = |lead: &str, parts: &[&str]| {
@@ -135,7 +147,7 @@ pub fn is_part_in_dir(path: &std::path::Path) -> bool {
             path.is_file() && beside(path, &name[..name.len() - end.len()], lead).is_some()
         })
     };
-    of(RUN, &RUN_PARTS) || of(FFC, &FFC_PARTS)
+    of(RUN, &RUN_PARTS) || of(FFC, &FFC_PARTS) || of(DAT, &DAT_PARTS)
 }
 
 /// Where the companion of a file stands, for the CLI and the tests: `found` has the file, `missing` the name that was looked for.

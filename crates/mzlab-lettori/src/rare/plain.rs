@@ -26,6 +26,8 @@ pub struct About {
     pub acquired: Option<String>,
     /// Kind, accession and name of each part of the instrument.
     pub components: Vec<(&'static str, &'static str, &'static str)>,
+    /// Accession and name of what the source file is, when its ending names another format.
+    pub source: Vec<(&'static str, &'static str)>,
     pub fields: Vec<MethodField>,
 }
 
@@ -449,6 +451,9 @@ impl Reader for PlainReader {
             source_sha1: files.into_iter().filter_map(|f| f.sha1).collect(),
             components: (a.components.iter())
                 .map(|(k, a, n)| (k.to_string(), a.to_string(), n.to_string()))
+                .collect(),
+            source_cv: (a.source.iter())
+                .map(|(a, n)| (a.to_string(), n.to_string()))
                 .collect(),
             no_ms1: self.part(c)?.rows.is_empty(),
             ..Header::default()

@@ -44,7 +44,9 @@ pub(super) fn extra_of(t: &Head, index: (&[ScanEntry], bool), cabin: &Cabin) -> 
         observed: number(t.scan, "lowMz").is_some() && number(t.scan, "highMz").is_some(),
         // what the file states, not a sum of the points kept (a 0 is a writer that did not compute it)
         tic: number(t.scan, "totIonCurrent").filter(|&x| x > 0.0),
+        // `cv` is the name a writer of 3.1 gives it
         scan_params: number(t.scan, "compensationVoltage")
+            .or_else(|| number(t.scan, "cv"))
             .map(|v| CvPar {
                 accession: "MS:1001581".into(),
                 name: "FAIMS compensation voltage".into(),

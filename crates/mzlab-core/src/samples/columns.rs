@@ -75,6 +75,8 @@ pub struct FileData {
     pub mz: Option<(f64, f64)>,
     pub rt: Option<(f64, f64)>,
     pub scans: Option<u32>,
+    /// True when the scans of the file have both polarities (the polarity of the sample is then not one of them).
+    pub polarity_mixed: bool,
 }
 
 /// A `samples/1` document: the files and the declared free columns.

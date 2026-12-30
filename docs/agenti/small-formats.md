@@ -63,3 +63,21 @@ declared records count as losses. Complete rows on a partial page remain readabl
 whole page can be detected from the allocation map or a row deficit. Without surviving evidence
 it is indistinguishable from a shorter file. Known damaged channels count once per component.
 If no affected component can be identified, the warning does not establish a channel count. Unsupported schemas and files exceeding the reading limits fail.
+
+## Hiden MASsoft (`.dat` with `.scn`, `.exp`, `.env`; reader `hiden-massoft`)
+
+The layout was worked out from public files: there is no published description. Numbers are little endian. Every file but the `.exp` starts with `3A 01 01 00 00`.
+
+- `.dat`: the values. A block for each scan of each cycle: `V1`, clock (seconds since 1901, UTC), milliseconds from the start, count, values (f64). The mark comes again where the run was started again. A run that is stopped ends its last cycle with empty blocks.
+- `.scn`: the list of scans, each inside the one before it, so the names follow at the end in reverse order. A scan has start, stop and step, dwell time, the quantity it goes over and the detector.
+- `.exp`: rows of seven fields, 15 characters each. The third is where a cycle starts in the `.dat`. With it the reader finds its place again after a damaged part.
+- `.env`: instrument, serial number, unit of each detector, settings of the source.
+- `.ann` (look of the plot, notes) is not read.
+
+A scan parked on one mass or one gauge is a trace with its own clock. A sweep over the masses is a spectrum for each cycle. A sweep over another quantity is a trace of its sums.
+
+**Files needed.** The `.dat`, with the `.scn` or the `.exp`. Without the `.scn` the channels have a number and no mass. The `.dat` leads: `pair.rs` finds the others for the CLI and the app, `imzml-pair.js` for the page. A `.dat` alone goes to the module `thermo` and a `.scn` alone to `traces`. There `refusal/hiden_alone.rs` recognises the mark and names the missing file (`err.file.massoftSet`).
+
+**Cycles written over.** MASsoft can go back in the `.dat` while it records and write over earlier cycles. The `.exp` shows it: an offset comes twice. Those cycles are in the CSV that MASsoft exports live and in no other file. The reader counts them under "missing cycles", as a lower bound.
+
+**Checks.** `src/hiden/tests.rs`, `tests/hiden.rs`, `tests/test_lettori_parita_hiden.py` and `tests_e2e/e2e_hiden.py` use the invented run of `src/hiden/fixture.rs` or one like it. 79 of 80 public runs open. The other has one block with no point. Where a public run has the CSV of MASsoft, each value found at the same time is equal. Not seen: a negative ion run, a run with more than one segment in a block.

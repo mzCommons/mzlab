@@ -104,8 +104,8 @@ fn external_and_native_scaninfo_match_byte_for_byte_and_keep_native_fields() {
     let h = sess.insert(mzlab_lettori::open_bare(set(&bytes), &Limits::sito()).unwrap());
     let ext: Box<dyn Reader> = Box::new(ExternalReader::new(ViaSession { s: sess, h }).unwrap());
 
-    let (rd, mut sd) = routes_and_src(direct, &bytes);
-    let (re, mut se) = routes_and_src(ext, &bytes);
+    let (mut rd, mut sd) = routes_and_src(direct, &bytes);
+    let (mut re, mut se) = routes_and_src(ext, &bytes);
 
     for sid in [0usize, 1, 2] {
         let a = rd.scaninfo(sid, &mut sd).unwrap();

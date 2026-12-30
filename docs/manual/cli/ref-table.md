@@ -4,6 +4,29 @@ Work on feature tables.
 
 Generated from `mzlab-cli commands --json table`. Every command also has `--json` and `--help`; the [overview](reference.md) lists the families.
 
+## `table check`
+
+Check handwritten assignments.
+
+```
+mzlab-cli table check FILE|- [--ppm P] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--ppm` | string | ppm |
+| `--out` | path | output |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `ion mz`, `mol find`.
+
 ## `table compare`
 
 Vs reference.

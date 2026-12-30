@@ -19,6 +19,13 @@ I18N.add("en", {
   "flow.detail.why.contradicted_by_ion": "the ion at m/z {mz} is not explained by it",
   "flow.detail.why.no_separating_ion": "below the answer, no ion sets it apart",
   "flow.detail.why.unstable_by_rule": "unstable by a fixed rule, not measured",
+  "flow.detail.locations": "Location hypotheses",
+  "flow.detail.unranked": "The zones are unranked.",
+  "flow.detail.rank": "Rank {rank} · {atoms}",
+  "flow.detail.parentPeak": "parent m/z {mz}",
+  "flow.detail.productPeak": "product m/z {mz}",
+  "flow.detail.for": "Supports this zone · {peaks}",
+  "flow.detail.against": "Against this zone · {peaks}",
   "flow.detail.more": "{n} more left out",
   "flow.detail.copy": "Copy detail"
 });

@@ -89,11 +89,11 @@ fn write_scanlist_cols(
         write_rounded_num(o, v, 4);
     });
     o.raw("],\"tic\":[");
-    // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
+    // a scan whose header states no total ion current takes the sum of its points, as the TIC trace does
     for_each_sel(n, sel, |i, j| {
         let t = scans[ar.scan_ids[j] as usize].tic;
         o.raw(if i > 0 { "," } else { "" })
-            .num(if t == 0.0 { ar.sumint[j] } else { t });
+            .num(crate::idxread::tic_shown(t, ar.sumint[j]).0);
     });
     o.raw("],\"prec\":[");
     for_each_sel(n, sel, |i, j| {
