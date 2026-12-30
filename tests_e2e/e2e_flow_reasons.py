@@ -37,7 +37,7 @@ READY = """() => {
   window.answers = (answer, list, peaks = 1, zone = {atoms: []}) => ({text: JSON.stringify({answer, zone, reason: answer === "none" ? list : undefined, structures: answer === "none" ? [] : list, spectra: {product: Array(peaks).fill({}), parent: []}})});
   window.show = async (row = {}, doc = {}, d = {}) => {
     const r = {tp: "tp", adduct: "[M+H]+", proposal: {formula: "C7H6O2"}, ...row};
-    const about = {digits: 4, parent: {}, sites: {parent: "COC(=O)c1ccccc1"}, ...d}, spectra = {polarity: 1, ms2: {mz: [77.04], y: [9]}, ...doc};
+    const about = {digits: 4, parent: {}, sites: {parent: "COC(=O)c1ccccc1"}, formulas: () => [], ...d}, spectra = {polarity: 1, ms2: {mz: [77.04], y: [9]}, ...doc};
     const again = async () => {
       const said = await u.structures.answer(r, about, spectra, null).catch(error => ({why: "failed", error}));
       window.said = said;
