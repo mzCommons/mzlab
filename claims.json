@@ -25,19 +25,6 @@
     ],
     "seen": 1798660950
   },
-  "C-DRAW-CONTRAST-10024": {
-    "branch": "codex/draw-contrast-10024",
-    "checkout": "9594d25b53ba4fc482a16cd1a339ec85",
-    "created": 1798661085,
-    "expires": 1798675485,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/disegno-tinta.js",
-      "tests_e2e/e2e_a11y_disegno.py"
-    ],
-    "seen": 1798661085
-  },
   "C-LIB-TOUCH-10025": {
     "branch": "codex/library-touch-10025",
     "checkout": "f7ca2feab888467395530dc2f37aefba",
