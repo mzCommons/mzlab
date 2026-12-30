@@ -1,7 +1,7 @@
 """Pipeline of mzFinder in the browser (crates/mzlab-feat-wasm, TP_Mine/files/feat-worker.js): the pool of workers reads .mzidx files from OPFS, detects, aligns and builds
 the graph of the proofs, and the bytes are the ones of the native engine (SHA-256). A worker that dies (killed from outside, or a trap of the .wasm) is replaced, the job
 runs again and the page stays alive; the files written in OPFS have no `.part` left; the .wasm is the module `hr` of the site, inside its cap (tools/moduli/hr.toml).
-No site is needed: a folder with the worker, the .wasm and the synthetic series is served by itself. Needs cargo, the wasm32 target, wasm-bindgen and numpy."""
+No site is needed: a folder with the worker, the .wasm and the synthetic series is served by itself. Needs cargo, the wasm32 target, wasm-bindgen and numpy; the .wasm of site/static is used when built there."""
 # covers: crates/, TP_Mine/files/feat-
 import os, shutil, sys, tempfile
 from pathlib import Path
