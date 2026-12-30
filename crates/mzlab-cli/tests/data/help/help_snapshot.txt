@@ -168,6 +168,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
        mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
+       mzlab-cli ion simulate FILE.json|- [--out PATH]   synthetic isotope spectrum
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
@@ -398,6 +399,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
        mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
+       mzlab-cli ion simulate FILE.json|- [--out PATH]   synthetic isotope spectrum
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
@@ -628,6 +630,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
        mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
+       mzlab-cli ion simulate FILE.json|- [--out PATH]   synthetic isotope spectrum
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
@@ -1494,13 +1497,15 @@ exit 0
 --- stdout
 mzlab-cli msn rules: the fragmentation rules judged on library spectra with a known structure.
 
-usage: mzlab-cli msn rules RECORD... [--list FILE] [--smiles S] [--activation A] [--rules] [--decoy SEED] [--out PATH]
+usage: mzlab-cli msn rules RECORD... [--list FILE] [--smiles S] [--activation A] [--rules] [--groups] [--decoy SEED] [--out PATH]
        mzlab-cli msn rules sum DOC... [--out PATH]
 
   RECORD...         MassBank records (one spectrum each) or MSP files; --list: a file with one path per line
   --smiles S        the structure, when the record has none (one record)
   --activation A    cid (trap type) or hcd (beam type), for a file that does not say (MSP)
   --rules           also the peaks explained with the rules of the formula and of the structure, and the peaks per rule id
+  --groups          per loss of the precursor that a cited rule names: the rules with what the structure of the record says of each, and per group
+                    whether the structure has it and how many other ions of the spectrum point to it (the numbers behind `msn graph --loss-groups`)
   --decoy SEED      the same numbers on three decoys: the structure rewired (same formula), the spectrum of another record with the same nominal
                     precursor, the losses shifted by 0.0137 Da; SEED fixes the choice, the same seed gives the same lines
   sum               the msn-rules/1 documents of one or more runs added up per stratum (trap CID, HCD, Q-TOF, other beam) and polarity: coverage of (c) against the decoys,

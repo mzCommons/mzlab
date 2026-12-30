@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     page.set_content('<div class="flow-table"><table><thead><tr><th>Signal</th></tr></thead><tbody></tbody></table></div>')
     page.add_style_tag(path=ROOT / "mzlab/web/app-flow-results.css")
     page.evaluate("""() => {
-      window.I18N = { t: (key, p) => key + (p?.ids || "") };
+      window.I18N = { t: (key, p) => key + (p?.ids || p?.ion || "") };
       window.TPLAZY = {load: async () => {}};
       window.QTOOLS = {guided: {
         chem: (node, text) => Object.assign(node, {textContent:text}),
@@ -83,7 +83,8 @@ with sync_playwright() as pw:
     expect(zones.nth(3)).to_have_text("flow.tps.noSpectrum")
     expect(zones.nth(5)).to_have_text("flow.tps.hypothesis, flow.tps.atoms1 / flow.tps.atoms3")
     signals = page.locator("tbody tr td:first-child button")
-    expect(signals.nth(7)).to_have_attribute("aria-description", "flow.preview.unsupported")
+    expect(signals.nth(7)).to_have_attribute("aria-description", "flow.tps.why.unit")
+    expect(signals.nth(5)).to_have_attribute("aria-description", "flow.preview.unsupported")
     expect(signals.nth(1)).not_to_have_attribute("aria-description", "flow.preview.unsupported")
     zones.nth(5).locator("button").press("Enter")
     assert page.evaluate("opened") == 5
@@ -182,4 +183,44 @@ with sync_playwright() as pw:
     expect(page.locator("#qtip")).to_be_hidden()
     page.keyboard.press("Enter")
     assert page.evaluate("opened") == 3
+    # Different refusals for separate signals with the same neutral change.
+    page.evaluate("""() => {
+      const u = QTOOLS.guided, previews = u.productPreviews();
+      const parent = {tp:'parent', proposal:{formula:'C3H6'}};
+      const reasons = ['ion', 'peaks', 'change', 'site', 'ms2', 'unknown'];
+      const rows = reasons.map((why,id) => ({
+        id, why, tp:'tp', ms2:true, proposal:{formula:'C3H4', net:'−H2'}
+      }));
+      rows[0].adduct = '[M+Na]+';
+      window.answered = 0;
+      u.structures.answer = async r => { answered++; return {why:r.why}; };
+      window.refusals = () => {
+        const cell = previews.begin(document.querySelector('tr'));
+        const body = document.querySelector('tbody');
+        body.replaceChildren();
+        for (const r of rows) {
+          const row = body.insertRow(), show = u.button(String(r.id), () => window.opened = r.id);
+          row.insertCell().append(show);
+          cell(row.insertCell(), r, {parent,sites:{parent:'P'}}, show);
+        }
+        rows.reverse();
+      };
+      refusals();
+    }""")
+    reasons = ["flow.tps.why." + key for key in ("ion[M+Na]+", "peaks", "change", "site", "ms2")]
+    reasons.append("flow.preview.unsupported")
+    for i, reason in enumerate(reasons):
+        expect(signals.nth(i)).to_have_attribute("aria-description", reason, timeout=2500)
+    signals.nth(3).focus()
+    expect(page.locator("#qtip")).to_have_text(reasons[3])
+    page.keyboard.press("Escape")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.evaluate("refusals()")
+    for i, reason in enumerate(reversed(reasons)):
+        link = cells.nth(i).locator("button")
+        expect(link).to_have_text("−H2")
+        expect(link).to_have_attribute("title", reason)
+        assert reason in (link.get_attribute("aria-label") or "")
+    expect(cells.locator("svg")).to_have_count(0)
+    assert page.evaluate("answered") == len(reasons)
     browser.close()

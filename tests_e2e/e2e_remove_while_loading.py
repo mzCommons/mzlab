@@ -50,6 +50,26 @@ try:
             wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0", 90000)
             assert pg.evaluate(OPEN) == sorted([A, B, C])
         step("given again, it loads", again)
+        def keyboard_cancel():
+            batch = synth.make_series(tempfile.mkdtemp(prefix="keyboard_"), [20, 25, 30], False, False)
+            names = [os.path.basename(path) for path in batch]
+            pg.evaluate("window.__free = {}")
+            pg.set_input_files("#pick", batch)
+            wait_for_js(pg, "Object.keys(window.__free).length === 3", 60000)
+            def cancel_button(name):
+                return pg.locator(f"#fl-up [data-up-x='{name}']")
+            first, middle, last = map(cancel_button, names)
+            middle.press("Enter")
+            for target, key in [(last, "Space"), (first, "Enter")]:
+                target.wait_for()
+                assert target.evaluate("b => document.activeElement === b"), pg.evaluate(ROWS)
+                pg.keyboard.press(key)
+            wait_for_js(pg, f"{ROWS}.length === 0", 2000)
+            assert pg.evaluate("document.activeElement.id === 'addf'")
+            pg.evaluate("Object.values(window.__free).forEach(release => release())")
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0", 90000)
+            assert pg.evaluate(OPEN) == sorted([A, B, C])
+        step("keyboard cancellation focuses the next file, previous file and finally Load more files", keyboard_cancel)
         r.b.close()
 finally:
     r.srv.terminate()
