@@ -132,21 +132,5 @@
       "tools/moduli/msngrafo.toml"
     ],
     "seen": 1798593539
-  },
-  "NIGHT-NAV-CUT": {
-    "branch": "claude/project-thread-a3i2b6",
-    "checkout": "34f88f4dfd5f4653bef963363eb3e946",
-    "created": 1798593171,
-    "expires": 1798600371,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/carica.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/reset.js",
-      "tests_e2e/e2e_ms3.py",
-      "tests_e2e/e2e_reset.py"
-    ],
-    "seen": 1798593171
   }
 }
