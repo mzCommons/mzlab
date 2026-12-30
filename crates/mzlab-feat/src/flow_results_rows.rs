@@ -272,10 +272,9 @@ pub fn rows(input: &Inputs, request: &Request) -> Result<Results> {
     let all: Vec<usize> = (0..t.len())
         .filter(|&r| left.as_ref().is_none_or(|k| k.contains(&t.id(r))))
         .collect();
-    let order: Vec<usize> = if request.ids.is_empty() {
-        all.clone()
-    } else {
-        request.ids.iter().filter_map(|&i| t.row_of_id(i)).collect()
+    let order: Vec<usize> = match &request.ids {
+        None => all.clone(),
+        Some(ids) => ids.iter().filter_map(|&i| t.row_of_id(i)).collect(),
     };
     let mut rows = Vec::new();
     let mut conditions = HashMap::new();

@@ -88,6 +88,10 @@ fn filters_keep_the_rows_that_pass_them_all() {
     assert_eq!(ids(r#"{"filter":{"text":"216"}}"#), ["2"]);
     assert_eq!(ids(r#"{"filter":{"ms2":true}}"#), Vec::<String>::new());
     assert_eq!(ids(r#"{"ids":[3,1],"filter":{"area_min":100}}"#), ["1"]);
+    // an empty selection is no row, never the whole table
+    assert_eq!(ids(r#"{"ids":[]}"#), Vec::<String>::new());
+    assert_eq!(csv(r#"{"ids":[]}"#).len(), 1);
+    assert_eq!(ids(r#"{}"#), ["1", "2", "3"]);
     let answer = String::from_utf8(made(r#"{"filter":{"tp":true}}"#, "ids")).unwrap();
     assert_eq!(
         answer,
