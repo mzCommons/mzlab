@@ -75,6 +75,7 @@
   },
   "CLI-PAIR-9699": {
     "branch": "codex/pair-example-9699",
+    "checkout": "0a361d3eb2e94f39996c46a9ac9707e2",
     "created": 1798620705,
     "expires": 1798635105,
     "lease": 14400,
