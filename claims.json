@@ -82,6 +82,7 @@
   },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
+    "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
     "created": 1798661644,
     "expires": 1798676044,
     "lease": 14400,
