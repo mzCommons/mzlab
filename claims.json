@@ -1,4 +1,17 @@
 {
+  "B10023": {
+    "branch": "codex/b-10023-export-space",
+    "created": 1798661680,
+    "expires": 1798676080,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-export.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests_e2e/e2e_flow_export_space.py"
+    ],
+    "seen": 1798661680
+  },
   "CURVE-MATRIX-EFFECT": {
     "branch": "claude/project-thread-0kgjw9",
     "checkout": "1392c22604e244439bd818ae83eaa3ef",
