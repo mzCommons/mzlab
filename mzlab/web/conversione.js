@@ -285,6 +285,7 @@ const CONVROWS = {
   finish(/** @type {string} */ name, /** @type {string} */ state, /** @type {Bag | undefined} */ extra) {
     const r = this.find(name); if (!r || CONV_FINAL.includes(r.state)) return;
     const now = Date.now(); r.secs = (now - (r.t0 || now)) / 1000; Object.assign(r, extra || {});
+    if (state === "done" && typeof window !== "undefined") r.short = /** @type {any} */ (window).MZLAB_LR?.short?.get(name) || 0;      // listed scans that are not whole
     (r.tr = r.tr || []).push(`${r.secs.toFixed(1)} s ${state}`); r.state = state; r.seen = now;
     if (state === "done") CONVQ.add(name);
     // A row can finish without repainting the workspace. Retire its pending scans before the next reply.
