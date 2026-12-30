@@ -76,19 +76,6 @@
     ],
     "seen": 1798648277
   },
-  "FLOW-8985-PURITY": {
-    "branch": "codex/b-8985-purity",
-    "checkout": "8609cb3b75b64713855cb604efcc5f3f",
-    "created": 1798646687,
-    "expires": 1798661087,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/interp/comparability.rs",
-      "crates/mzlab-feat/tests/interp_comparability.rs"
-    ],
-    "seen": 1798646687
-  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
