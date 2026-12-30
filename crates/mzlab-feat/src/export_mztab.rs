@@ -239,7 +239,7 @@ impl<'a, const E: bool> Body<'a, E> {
             return;
         };
         let cell = |v: &str| clean(&or_null(v));
-        let (id, name, smiles) = match &identity.standard {
+        let (id, name, smiles) = match &identity.name_only {
             Some(name) => (NULL.into(), cell(name), NULL.into()),
             None => (cell(&h.database_id), cell(&h.name), cell(&h.smiles)),
         };

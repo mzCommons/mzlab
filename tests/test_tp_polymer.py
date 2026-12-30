@@ -127,6 +127,8 @@ def test_the_table_names_each_chain_with_its_length_ends_reaction_and_area_per_f
     assert {k for k, r in chain.items() if r["state"] == "hit"} == {(n, e.replace("/", ", ")) for n in range(3, 9) for e in ENDS} - {(5, "H, OH")}
     r = chain[(4, "H, acid")]
     assert r["files"][0]["state"] == "absent" and r["files"][1]["area"] > 1e6
+    # the row of the feature table with the same signal, where the page shows the chain
+    assert r["feature"] and "feature" not in chain[(5, "H, OH")]
     rows = list(csv.DictReader((with_chains / "tpm.csv").open(encoding="utf-8")))
     assert len(rows) == len(doc["rows"]) == doc["counts"]["rows"] and "datafile:P_t30.mzML:area" in rows[0]
 
