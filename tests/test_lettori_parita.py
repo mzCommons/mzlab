@@ -300,7 +300,8 @@ def _waters_damaged(ds, part):
         (ds / "_FUNCTNS.INF").write_bytes((ds / "_FUNCTNS.INF").read_bytes()[:416])
     else:
         head = (ds / "_HEADER.TXT").read_bytes()
-        (ds / "_HEADER.TXT").write_bytes(head[: head.index(b"Cal Function 2") + 22])
+        # the line of function 1, whose scans are stored uncalibrated; function 2 is stored calibrated and needs none
+        (ds / "_HEADER.TXT").write_bytes(head[: head.index(b"Cal Function 1") + 22])
     return 20, b"warn.waters.damaged"
 
 
