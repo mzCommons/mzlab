@@ -26,20 +26,6 @@
     ],
     "seen": 1798629985
   },
-  "FEAT-PREVIEW-SORT": {
-    "branch": "codex/feature-preview-sort-9747",
-    "checkout": "5ad7f033dde64d83a1e31915a0bd0c32",
-    "created": 1798629337,
-    "expires": 1798643737,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-side-panels.css",
-      "mzlab/web/tabella.js",
-      "tests_e2e/e2e_feature_preview_sort.py"
-    ],
-    "seen": 1798629337
-  },
   "FLOW-RESULT-SORT": {
     "branch": "codex/flow-result-sort",
     "checkout": "9b7bcda1cc69439eb4fa24987eaaf190",
