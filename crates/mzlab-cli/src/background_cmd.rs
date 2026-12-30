@@ -15,7 +15,7 @@ usage: mzlab-cli trace background FILE [--sample ID] [--blank FILE [--blank-samp
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
   --sample ID the sample of a file with several (.wiff), by its id from `sample list`; default the first; --blank-sample ID the same for the blank
-  --blank     a blank sample: with mode=blank its persistent ions and their levels are the background
+  --blank     a blank sample, only with mode=blank: its persistent ions and their levels are the background; it needs scans of the level
   --set       kind=tic|bpc, level=N, mode=auto|quiet|blank, action=subtract|exclude, persist=0.8, res=auto|unit|hr,
               bin=1 (Da), ppm=10, block=0.01, window=15, floor=1|0, rt0=MIN, rt1=MIN (mode=quiet),
               ex=MZ:TOL,... (windows taken out), keep=MZ,... (ions left raw); NAME may carry an instance prefix (background.mode=quiet)

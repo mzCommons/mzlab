@@ -48,7 +48,7 @@ To run the site from the stick with no internet:
 The server answers only to this PC and writes nothing. The browser must be recent (Chrome or Edge 111, Firefox 111, Safari 16.4).
 
 ### Windows 7 with no internet (trial)
-This package is not tried yet on a real Windows 7 PC. We tested it only in a program that imitates Windows 7. It needs a release newer than 1.4.1.
+This package is not tried yet on a real Windows 7 PC. We tested it only in a program that imitates Windows 7. Releases up to 1.4.3 do not have it.
 1. Download `mzLab-<version>-Windows7-trial.zip` from the [Releases](https://github.com/mzCommons/mzlab/releases) page and unzip it.
 2. Download [Firefox 115 ESR](https://download.mozilla.org/?product=firefox-esr115-latest-ssl&os=win&lang=en-US) and put the file in the folder `mzLab`. It is only unpacked there, not installed.
 3. Copy the folder to the Windows 7 PC and start `mzLab.cmd`. The first start takes about a minute. If Firefox asks to save data, choose **Allow**. Close Firefox to stop.

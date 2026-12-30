@@ -7,10 +7,10 @@ export const CSS = `#libwhat{resize:both;overflow:hidden;padding:12px 14px;box-s
 #libwhat .lw-q{flex:1;min-width:120px}#libwhat .lw-prec input{width:96px}#libwhat button,#libwhat summary,#libwhat select,#libwhat input{min-height:24px}#libwhat input{margin:0}#libwhat input[type=checkbox]{width:auto}
 #libwhat .lw-pop{position:relative}#libwhat .lw-pop>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:2px 8px;display:inline-flex;align-items:center;min-width:24px;background:var(--panel)}
 #libwhat .lw-pop>summary::-webkit-details-marker{display:none}#libwhat .lw-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:260px;box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 18%,transparent);display:flex;flex-direction:column;gap:6px;font-size:calc(12px*var(--tz,1))}
-#libwhat #lw-dl .lw-menu{position:fixed;inset:auto;box-sizing:border-box;width:302px;min-width:0;max-width:calc(100vw - 16px);
-  gap:0;padding:7px;border-radius:16px;font-size:calc(15px*var(--tz,1));line-height:1.35;box-shadow:0 22px 50px -14px #20152636,0 3px 9px #19132414}
-#libwhat #lw-dl button{box-sizing:border-box;min-height:var(--menu-row,39px);padding:4px 11px;text-align:start;font:inherit;
-  border:0;border-radius:9px;background:transparent;color:var(--ink);white-space:normal;overflow-wrap:anywhere}
+#libwhat #lw-dl .lw-menu{position:fixed;inset:auto;box-sizing:border-box;width:260px;min-width:0;max-width:calc(100vw - 16px);
+  gap:0;padding:3px;border-radius:6px;box-shadow:0 4px 14px rgba(20,21,38,.18)}
+#libwhat #lw-dl button{box-sizing:border-box;min-height:var(--menu-row,28px);padding:3px 10px;text-align:start;font:inherit;
+  border:0;border-radius:4px;background:transparent;color:var(--ink);white-space:normal;overflow-wrap:anywhere}
 #libwhat #lw-dl button:is(:hover,:focus-visible):not([aria-disabled=true]){background:var(--soft)}
 #libwhat #lw-dl button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #libwhat #lw-dl button[aria-disabled=true]{color:var(--muted);cursor:default}

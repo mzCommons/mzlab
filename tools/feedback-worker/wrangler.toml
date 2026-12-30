@@ -7,6 +7,14 @@ name = "mzlab-feedback"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
+# Logs are off: the privacy page promises no use of the sender's address beyond the rate limit.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
 # worker.js refuses every request with 429 when one of the three limits below is missing.
 # 3 requests per minute per IP (an IPv6 /64 is one key)
 [[ratelimits]]

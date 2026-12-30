@@ -108,6 +108,14 @@
     else upload([toFile({ id: 0, name: stub.name, size: 0, err: await r.text() })], "data");      // moved or not readable: the page says so
   };
   const give = async (/** @type {File[]} */ all, /** @type {string} */ into, show = false) => {
+    if (!all.length) return;
+    // The drop listener is installed in the head, before the loader publishes its promise and shell.js defines upload.
+    if (typeof window.upload !== "function") {
+      if (!window.scriptsListed && document.readyState === "loading") {
+        await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+      }
+      await window.scriptsListed;
+    }
     const drawn = all.filter(forDraw), real = [];
     let files = all.filter(f => !drawn.includes(f));
     for (const f of drawn) { const r = await bytesOf(f); if (r.ok) real.push(new File([await r.blob()], f.name)); else files.push(toFile({ id: 0, name: f.name, size: 0, err: await r.text() })); }

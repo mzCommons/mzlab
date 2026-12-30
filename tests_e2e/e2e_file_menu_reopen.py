@@ -14,7 +14,7 @@ try:
         loaded(pg)
         pg.click("text=Load data")
         ready(pg)
-        pg.set_viewport_size({"width": 640, "height": 356})
+        pg.set_viewport_size({"width": 640, "height": 250})
         drawer(pg)
         origin = pg.locator("#flst .fl:not(.pr) > input[data-k]").last
         menu = pg.locator("#ctx")

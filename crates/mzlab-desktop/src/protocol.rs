@@ -138,7 +138,7 @@ fn flow_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) 
             }
         }
         // the packed tables of another program: `op=report` (flow-import/1) or `op=folder`, the run folder that `flow/package?op=save` takes
-        "import" => raw(mzlab_feat::import::flow::route(
+        "import" => raw(mzlab_feat::study::or_import(
             &decode(q.get("op").unwrap_or(&"")),
             &decode(q.get("polarity").unwrap_or(&"")),
             body,

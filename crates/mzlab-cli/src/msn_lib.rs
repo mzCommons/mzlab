@@ -86,7 +86,7 @@ fn add(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
     let out = a.out.clone().unwrap_or_else(|| lib.clone());
     if dry {
         // the infusion and the library are read, the graph is not made
-        std::fs::metadata(&a.file).map_err(io)?;
+        crate::flow_set::present(&a.file)?;
         let bytes = read_lib(&lib)?.len();
         let extra =
             ",\"would_write\":".to_string() + &Out::default().str(&out.display().to_string()).0;
@@ -158,6 +158,7 @@ fn build(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
     let out = out.unwrap_or_else(|| manifest.with_extension("json"));
     let mut text = String::new();
     let mut ids = Vec::new();
+    crate::flow_set::present(&manifest)?;
     let table = rows(&std::fs::read_to_string(&manifest).map_err(io)?)?;
     // a manifest with no row (an mzML given by mistake, a header alone) writes nothing: a usage error, not an empty library
     if table.is_empty() || !table[0].iter().any(|(k, _)| k == "id") {
@@ -188,7 +189,7 @@ fn build(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
         }
         if dry {
             // every file of the manifest must be there; no graph is made
-            std::fs::metadata(&source).map_err(io)?;
+            crate::flow_set::present(&source)?;
             continue;
         }
         let none = |s: &str| (!s.is_empty()).then(|| s.to_string());
@@ -237,6 +238,7 @@ fn export(args: Vec<String>) -> Result<(String, Option<PathBuf>, bool, &'static 
         }
     }
     let lib = lib.ok_or_else(|| bad("a library file is needed"))?;
+    crate::flow_set::present(&lib)?;
     let name = match lib_format {
         Format::Msp => "msp",
         _ => "massbank",

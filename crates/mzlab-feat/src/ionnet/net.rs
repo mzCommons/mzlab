@@ -21,7 +21,8 @@ struct Cand {
 }
 
 fn fits(ion: &Ion, charge: i8) -> bool {
-    charge <= 1 || ion.z.unsigned_abs() as i8 == charge
+    // Zero means unknown. Even a singly charged envelope constrains the ion choice.
+    charge == 0 || ion.z.unsigned_abs() as i8 == charge
 }
 
 /// True when species `ia` of row `a` and `ib` of row `b` give one neutral mass.

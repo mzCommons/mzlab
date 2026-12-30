@@ -147,10 +147,10 @@ fn what_it_cannot_read_is_an_error_with_the_numbers() {
     last[160 + 3 * 184 + 12..160 + 3 * 184 + 20].copy_from_slice(&f64::NAN.to_le_bytes());
     let d = open(&last, peak.len() as u64).unwrap();
     assert_eq!((d.records.len(), d.missing, d.damaged), (3, 0, 1));
+    // a header and no record: the run is empty, not damaged
     assert_eq!(
         open(&idx[..160], 0).err().unwrap().key,
-        "err.file.agilent",
-        "no scans"
+        "err.file.agilentEmpty"
     );
 }
 
