@@ -4,6 +4,31 @@ from e2e_flow_button import BATCH, NO_APP, TABLE, expect, sync_playwright
 from e2e_flow_button_reports import serve_reports
 
 
+def check_preview(page, dialog, card, title, first):
+    # A Structure preview forwards activation to the name button in its row.
+    first.evaluate("""async name => {
+        await TPLAZY.load("flow-button-previews.js", "flow-button-structures.js");
+        const u = QTOOLS.guided, original = u.structures.marked;
+        u.structures.marked = async () => {
+            u.structures.marked = original;
+            return {svg: document.createElementNS("http://www.w3.org/2000/svg", "svg")};
+        };
+        const cell = name.closest("tr").insertCell(0);
+        u.productPreviews().begin(true)(cell, {tp:"parent"}, {sites:{parent:{}}}, name);
+    }""")
+    preview = dialog.locator('tr[data-uid="uid0"] .tp-preview button')
+    preview.press("Enter", timeout=5000)
+    expect(title).to_be_focused()
+    next_button = card.get_by_role("button", name="Next compound")
+    next_button.press("Enter")
+    expect(title).to_have_text("Signal 1")
+    expect(next_button).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(card).to_be_hidden()
+    expect(preview).to_be_focused()
+    preview.locator("..").evaluate("cell => cell.remove()")
+
+
 def check(browser, desktop, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width <= 1024)
     errors = []
@@ -42,28 +67,7 @@ def check(browser, desktop, width, height):
     page.keyboard.press("Escape")
     expect(card).to_be_hidden()
     expect(first).to_be_focused()
-    # A Structure preview forwards activation to the name button in its row.
-    first.evaluate("""async name => {
-        await TPLAZY.load("flow-button-previews.js", "flow-button-structures.js");
-        const u = QTOOLS.guided, original = u.structures.marked;
-        u.structures.marked = async () => {
-            u.structures.marked = original;
-            return {svg: document.createElementNS("http://www.w3.org/2000/svg", "svg")};
-        };
-        const cell = name.closest("tr").insertCell(0);
-        u.productPreviews().begin(true)(cell, {tp:"parent"}, {sites:{parent:{}}}, name);
-    }""")
-    preview = dialog.locator('tr[data-uid="uid0"] .tp-preview button')
-    preview.press("Enter", timeout=5000)
-    expect(title).to_be_focused()
-    next_button = card.get_by_role("button", name="Next compound")
-    next_button.press("Enter")
-    expect(title).to_have_text("Signal 1")
-    expect(next_button).to_be_focused()
-    page.keyboard.press("Escape")
-    expect(card).to_be_hidden()
-    expect(preview).to_be_focused()
-    preview.locator("..").evaluate("cell => cell.remove()")
+    check_preview(page, dialog, card, title, first)
     if width <= 1024:
         first.tap()
         expect(title).to_have_text("Signal 0")
