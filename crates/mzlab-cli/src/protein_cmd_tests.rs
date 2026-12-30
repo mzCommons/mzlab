@@ -62,3 +62,36 @@ fn what_cannot_be_measured_has_its_code() {
         assert_eq!(o.code, code, "{args:?}: {}", o.stderr);
     }
 }
+
+/// The run has no reporters: the search is made with the masses of the label, and only what is asked is refused.
+#[test]
+fn a_label_and_its_tables_are_read() {
+    let (file, fasta) = (data("run.mzML"), data("proteins.fasta"));
+    let dir = std::env::temp_dir().join(format!("mzlab-labels-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let table = |name: &str, text: &str| {
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        path.to_string_lossy().into_owned()
+    };
+    let design = table("d.csv", "channel,sample\nlight,a\nK8+R10,b\n");
+    let odd = table("odd.csv", "sample\na\n");
+    let base = [file.as_str(), "--fasta", &fasta, "--set", "protq=0.1"];
+    let silac = ["--label", "silac:K8+R10"];
+    let one = run(&[&base[..], &silac, &["--design", &design]].concat());
+    assert_eq!(one.code, 0, "{}", one.stderr);
+    let d = mzlab_core::json::parse(&one.stdout).unwrap();
+    let samples = d.get("samples").unwrap().arr();
+    assert_eq!(samples[1].get("name").unwrap().str(), Some("b"));
+    for (args, code) in [
+        (&["--label", "tmt7"][..], 2),
+        (&["--design", &design], 2),
+        (&["--label", "silac:K8+R10", "--design", &odd], 4),
+        (&["--label", "tmt6", "--impurities", &odd], 4),
+        (&["--label", "tmt6", "--design", "/nonexistent/d.csv"], 4),
+    ] {
+        let o = run(&[&base[..], args].concat());
+        assert_eq!(o.code, code, "{args:?}: {}", o.stderr);
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

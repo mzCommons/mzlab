@@ -10,6 +10,7 @@ use mzlab_mol::Mol as Record;
 use super::fragment_tree::MAX_ATOMS;
 use super::fragments::{apply_delta, parse_delta};
 use super::graph::Mol;
+use super::tp_detail::{self, Detail};
 use super::tp_explain::{write_explained, write_spectra};
 use super::tp_hypothesis::write_hypothesis;
 use super::tp_ion_evidence as ion_evidence;
@@ -34,6 +35,8 @@ struct Request {
     pieces: bool,
     hypothesis: bool,
     ion_evidence: Option<ion_evidence::Request>,
+    detail: bool,
+    from_change: bool,
 }
 
 fn bad() -> Error {
@@ -99,6 +102,8 @@ fn request(text: &str) -> Result<Request> {
         positive: flag("positive", true)?,
         pieces: flag("pieces", false)?,
         hypothesis: flag("hypothesis", false)?,
+        detail: flag("detail", false)?,
+        from_change: !word("change")?.is_empty(),
         ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
@@ -173,8 +178,20 @@ pub fn structures_json(text: &str) -> Result<String> {
             &r.product,
         );
     }
+    let delta = elements::mass(&r.product) - elements::mass(&r.graph.formula());
+    if r.detail {
+        let d = Detail {
+            list: &list,
+            graph: &r.graph,
+            reading: &reading,
+            said: said.as_ref().ok_or(why),
+            spectra: &spectra,
+            product: &r.product,
+            from_change: r.from_change,
+        };
+        tp_detail::write(&mut o, &d, delta);
+    }
     if let Some(e) = &r.ion_evidence {
-        let delta = elements::mass(&r.product) - elements::mass(&r.graph.formula());
         ion_evidence::write(
             &mut o,
             e,

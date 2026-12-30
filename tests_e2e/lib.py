@@ -114,7 +114,10 @@ def open_first(pg, timeout=120000):
 def show_table(pg):
     """The sample table in place of the panels («Sample table», #samptab), after the first file is shown (open_first)."""
     open_first(pg)
-    if pg.is_hidden("#wtable"): _real_click(pg, "#samptab")
+    if pg.is_hidden("#wtable"):
+        if pg.is_hidden("#samptab"):
+            _real_click(pg, "#sb-toggle")
+        _real_click(pg, "#samptab")
     pg.wait_for_selector("#wtable", state="visible", timeout=10000)
 from lib_mzfinder import one_load, open_mzfinder      # noqa: E402,F401
 _real_click = _Page.click
@@ -212,9 +215,8 @@ def stage(pg, files, timeout=90000):
 
 
 def click_lists(pg):
-    """Known contaminants has no button of its own: it lives in the Libraries menu of the toolbar (the same row toggles the panel)."""
-    pg.click("#stbar [data-cmd=libraries]"); pg.wait_for_selector("#stmenu [data-cmd=lists]")
-    pg.click("#stmenu [data-cmd=lists]")
+    """Known contaminants has no button: in the app Search and the spectrum menu open its side panel (a second call closes it)."""
+    pg.evaluate("BARRA.toggle('lists')")
 
 
 def open_editor(pg):

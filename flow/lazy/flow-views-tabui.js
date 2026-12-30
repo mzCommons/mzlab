@@ -64,7 +64,7 @@
     add("MS2 scans", scans.length); add("Files with MS2", ms2.files_with_ms2); add("Mixed spectra left out", scans.filter((/** @type {any} */ s) => s.chimeric).length || "");
     add("Modified cosine to the parent", fx(vp.cos_mod, 3)); add("Spectral entropy similarity", fx(vp.entropy, 3));
     add("Fragments shared with the parent", (vp.equal || []).length || ""); add("Fragments shifted by the change", (vp.shifted || []).length || "");
-    add("Site: change", site.transform); add("Site: confidence", txt(site.confidence)); add("Site: informative fragments", site.informative); add("Site: margin", fx(site.margin, 2));
+    add("Site: change", site.transform); add("Site: confidence", txt(site.confidence)); add("Site: reasons", (site.reasons || []).join(", ")); add("Site: zone", site.region ? site.region.name : ""); add("Site: informative fragments", site.informative); add("Site: margin", fx(site.margin, 2));
     add("Row hidden by", j.hidden);
     return {
       summary: { head: ["What", "Value"], rows: kv },

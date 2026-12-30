@@ -42,6 +42,11 @@ def inspect_sparse(chart, tip):
     dots = chart.locator("circle")
     expect(dots).to_have_count(5)
     assert chart.locator("polyline").evaluate_all("ls => ls.some(l => l.points.length === 5)")
+    # A scroll dismisses the tooltip: bring the chart into view first, or focus() scrolls after the tooltip is already open.
+    chart.evaluate("""svg => {
+        svg.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+        return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }""")
     chart.focus()
     chart.press("Home")
     for i, (time, name, value) in enumerate([(0, "start", None), (2, "rise", 8), (4, "middle", None),

@@ -102,7 +102,7 @@ impl Asked {
                 threads,
                 ..standard
             },
-            choices: Choices::of(q)?,
+            choices: Choices::of(q, None)?,
             digestion: fasta.then(|| digestion(q)).transpose()?,
             shape,
         })
