@@ -17,19 +17,6 @@
     ],
     "seen": 1798672109
   },
-  "C-UI-10125": {
-    "branch": "codex/tape-keys-10125",
-    "checkout": "55bceee6962d49c29842faa12229ac28",
-    "created": 1798672328,
-    "expires": 1798686728,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_calc_tape_keys.py"
-    ],
-    "seen": 1798672328
-  },
   "CLI-CATALOG-MARGIN": {
     "branch": "claude/catalog-margin",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
