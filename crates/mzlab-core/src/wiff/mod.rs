@@ -108,7 +108,7 @@ impl Wiff {
     /// The method says experiment `e` acquires scans: a block of it that is not a readable scan is not an MRM block.
     pub(crate) fn scan_experiment(&self, e: usize) -> bool {
         let code = self.experiments.get(e).and_then(|x| x.code);
-        (modes::nativo(code) || code == Some(modes::CODE_ER))
+        (modes::nativo(code) || matches!(code, Some(modes::CODE_ER | modes::CODE_EMC)))
             && code
                 .and_then(modes::mode)
                 .is_some_and(|m| m.output == Output::Spettro)
