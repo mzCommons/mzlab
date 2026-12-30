@@ -194,7 +194,7 @@ const RESET = (function () {
     bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9500;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:var(--panel,#fff);color:var(--ink,#25282c);border-bottom:2px solid var(--bad,#b3261e);font:14px system-ui,sans-serif";
     const msg = document.createElement("span"); msg.style.cssText = "flex:1 1 320px";
     msg.textContent = names.length ? tr("reset.guard.lock", "Another mzLab tab or window is holding the saved data. Close the other mzLab tabs: this one carries on by itself.") : tr("reset.guard.slow", "mzLab is taking longer than usual to start. Something stored in this browser may be old or broken.");
-    msg.append(" ", tr("reset.guard.note", "«Forget everything» also deletes the files saved in this browser."));
+    msg.append(" ", tr("reset.guard.note", "«Forget everything» also deletes the files and molecules saved in this browser."));
     const btn = (/** @type {string} */ mode, /** @type {string} */ lab) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.dataset.guard = mode; b.style.cssText = "min-height:28px;min-width:24px;cursor:pointer";
       b.onclick = () => { bar.querySelectorAll("button").forEach(x => { /** @type {HTMLButtonElement} */ (x).disabled = true; }); run(mode); }; return b; };
     bar.append(msg, btn("engine", tr("reset.guard.engine", "Refresh the app copy")), btn("all", tr("reset.guard.all", "Forget everything")));
