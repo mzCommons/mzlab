@@ -1,10 +1,6 @@
 """C28 PR1: First paint must be the final layout.
-Measures layout shift (CLS), bounding box differences and element text changes across 4 state instants:
-(1) DOMContentLoaded (first paint)
-(2) after translations are applied (i18n ready)
-(3) window.qqReady === true
-(4) quiet / settled after qqReady
-Runs across matrix: 1300x900 and 1000x700, cold and warm cache.
+Compare CLS, geometry, text and pixels at DOMContentLoaded, after translation,
+at qqReady and after settling, with both cold and warm caches.
 """
 from io import BytesIO
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -140,8 +136,11 @@ def diff_pixels(bA, bB, nav=None):
         # Everywhere else, and for any real change of that bar, the limit stays 3
         x0, y0, x1, y1 = nav
         limit[max(y0, 0):y1, max(x0, 0):x1] = 8
-    diff_count = int(np.sum(np.any(diff > limit[..., None], axis=-1)))
-    return diff_count > 0, f"diff pixels: {diff_count} / {imA.size[0] * imA.size[1]}"
+    y, x = np.nonzero(np.any(diff > limit[..., None], axis=-1))
+    note = f"diff pixels: {x.size} / {imA.size[0] * imA.size[1]}"
+    if x.size:
+        note += f", bounds ({x.min()},{y.min()})-({x.max()},{y.max()}), max channel delta {diff[y, x].max()}"
+    return x.size > 0, note
 
 
 def run_measurement(port):
