@@ -37,6 +37,33 @@ def check_time_focus(page):
     exposed(page.locator('#flist input[data-k="time"]').first)
 
 
+def check_study_order(pg, button, header):
+    button.press("Space")
+    button.press("Enter")
+    expect(pg.locator("#flist th[aria-sort]")).to_have_count(0)
+    # Series labels may be identical across studies. Phase IDs are local to an experiment.
+    pg.evaluate("""() => {
+      ST.files.sort((a, b) => a.name.charCodeAt(0) - b.name.charCodeAt(0));
+      for (const f of ST.files) {
+        const k = f.name.charCodeAt(0) - 65;
+        f.ugrp = "First"; f.role = "sample"; f.time = [10, 2, null, 2, 1, 10, 2][k];
+        const g = E.files.find(x => x.file === f.name);
+        const cx = {series: "same", experiment_id: "XYXXXYY"[k], phase_id: "ppppqpq"[k]};
+        Object.assign(g, {time: f.time, role: f.role, ugrp: f.ugrp, cx});
+      }
+      renderFiles();
+    }""")
+    before = snapshot(pg), pg.evaluate("E.files.map(f => f.cx)")
+    for key, direction, expected in (("Enter", "ascending", "DACEBFG"), ("Space", "descending", "ADCEFBG")):
+        button.press(key)
+        expect(header).to_have_attribute("aria-sort", direction)
+        expect(button).to_be_focused()
+        assert order(pg) == list(expected), order(pg)
+        assert (snapshot(pg), pg.evaluate("E.files.map(f => f.cx)")) == before
+    button.press("Enter")
+    assert order(pg) == list("ABCDEFG")
+
+
 r = Run(port=free_port(), wd="/tmp/wd_sample_sort_time")
 try:
     with TemporaryDirectory() as folder, sync_playwright() as p:
@@ -175,6 +202,7 @@ try:
         fold.click()
         expect(visible).to_have_count(7)
         assert snapshot(pg) == saved
+        check_study_order(pg, button, header)
         print("Time sorting preserves groups, ties, missing values, units and underlying order.")
 finally:
     r.close()

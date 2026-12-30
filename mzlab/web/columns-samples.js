@@ -81,23 +81,23 @@ window.COLS = (() => {
     if (inRow()) return hold(entries);
     waiting = false;
     if (!timed || !sortOn("time")) return;
-    const groups = new Map(), direction = sorted.dir === "ascending" ? 1 : -1;
-    // Preserve first appearance of user groups and, within each, explicit sample series.
-    // Use the same eligible channel that supplies the displayed time and role.
-    const samples = openRows(), ranks = new Map(), experiments = new Map();
+    const direction = sorted.dir === "ascending" ? 1 : -1;
+    // Keep first-seen order at each level, using the channel that supplies the displayed time.
+    const samples = openRows(), ranks = new Map(), groups = new Map();
+    function member(/** @type {Map<string, any>} */ siblings, /** @type {string} */ key) {
+      if (!siblings.has(key)) siblings.set(key, { rank: siblings.size, children: new Map() });
+      return siblings.get(key);
+    }
     for (const { f } of entries) {
-      const group = f.ugrp || "", experiment = samples.get(f.name)?.cx?.series || "";
-      if (!groups.has(group)) { groups.set(group, groups.size); experiments.set(group, new Map()); }
-      const members = experiments.get(group);
-      if (!members.has(experiment)) members.set(experiment, members.size);
-      ranks.set(f, members.get(experiment));
+      const group = member(groups, f.ugrp || ""), x = samples.get(f.name)?.cx;
+      const experiment = member(group.children, x?.experiment_id ? "id:" + x.experiment_id : "series:" + (x?.series || ""));
+      const info = x?.phaseInfo;
+      const phase = x?.phase_id ? "id:" + x.phase_id : info?.phase_confirmed ? "phase:" + info.phase : "";
+      ranks.set(f, [group.rank, experiment.rank, member(experiment.children, phase).rank, !phase && f.role === "dark" ? 0 : 1]);
     }
     entries.sort(({ f: a }, { f: b }) => {
-      const group = groups.get(a.ugrp || "") - groups.get(b.ugrp || "");
-      if (group) return group;
-      if (ranks.get(a) !== ranks.get(b)) return ranks.get(a) - ranks.get(b);
-      const phase = Number(b.role === "dark") - Number(a.role === "dark");
-      if (phase) return phase;
+      const left = ranks.get(a), right = ranks.get(b);
+      for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) return left[i] - right[i];
       if (a.time == null || b.time == null) return Number(a.time == null) - Number(b.time == null);
       return direction * (a.time - b.time);
     });
