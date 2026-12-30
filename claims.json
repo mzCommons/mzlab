@@ -73,6 +73,20 @@
     ],
     "seen": 1798621197
   },
+  "FLOW-BATCH-CANCEL-9711": {
+    "branch": "codex/b-9711-flow",
+    "created": 1798623359,
+    "expires": 1798637759,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_batch_polarity_tests.rs",
+      "crates/mzlab-core/src/flow/batch.rs",
+      "crates/mzlab-core/src/flow/batch_pairs.rs"
+    ],
+    "seen": 1798623359
+  },
   "FLOW-CADS": {
     "branch": "codex/b-9067-cads",
     "checkout": "e283d2b8fdff406ca10eacd6adb62563",
