@@ -44,7 +44,39 @@ impl ImportError {
 pub use gnps::{read_gnps_library, read_gnps_network};
 pub use mgf::{attach_ms2, read_mgf};
 pub use msdial::{parse_spectrum, read_msdial};
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) use mzmine::read_for_compare;
 pub use mzmine::{merge_annotations, read_edges, read_full, read_quant, strip_mzml};
 pub use mztab::read_mztab;
+
+/// A comparison treats omitted areas as zero. Validate detected cells before
+/// the sparse importer discards the distinction between invalid and absent.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn read_for_compare(text: &str, name: &str) -> Result<Table, ImportError> {
+    mzmine::read_rows(text, name, 0, 0, true)
+}
+
+fn area_columns(samples: &[(String, usize)], states: &[(String, usize)]) -> Vec<(usize, usize)> {
+    samples
+        .iter()
+        .filter_map(|(sample, area)| {
+            states
+                .iter()
+                .find(|(s, _)| s == sample)
+                .map(|(_, state)| (*area, *state))
+        })
+        .collect()
+}
+
+fn validate_areas(pairs: &[(usize, usize)], r: &[String], row: usize) -> Result<(), ImportError> {
+    use delim::{cell, num, txt};
+    for &(area, state) in pairs {
+        if txt(cell(r, Some(state))).eq_ignore_ascii_case("detected")
+            && num(cell(r, Some(area))).is_none()
+        {
+            return Err(ImportError::new(
+                "area",
+                &format!("invalid detected area at row {row}, column {}", area + 1),
+            ));
+        }
+    }
+    Ok(())
+}
