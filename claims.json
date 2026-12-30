@@ -1,18 +1,4 @@
 {
-  "AGILENT-SOURCE": {
-    "branch": "claude/project-thread-b1mbhr",
-    "checkout": "80dc0b0fa2e94f40b74818e3989e0e6d",
-    "created": 1798653285,
-    "expires": 1798667685,
-    "lease": 14400,
-    "owner": "claude-agilent",
-    "paths": [
-      "crates/mzlab-core/src/agilent/run.rs",
-      "crates/mzlab-core/tests/agilent_synthetic.rs",
-      "docs/agenti/agilent.md"
-    ],
-    "seen": 1798653285
-  },
   "CURVE-MATRIX-EFFECT": {
     "branch": "claude/project-thread-0kgjw9",
     "checkout": "1392c22604e244439bd818ae83eaa3ef",
