@@ -158,6 +158,7 @@
   },
   "UI-ROLLOUT-PARITY": {
     "branch": "codex/a9092-browser",
+    "checkout": "fa29b55326604cffb6182785cd79436d",
     "created": 1798619665,
     "expires": 1798634065,
     "lease": 14400,
