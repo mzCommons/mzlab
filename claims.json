@@ -11,19 +11,6 @@
     ],
     "seen": 1798633024
   },
-  "B9769-PKL": {
-    "branch": "codex/b-9769-pkl",
-    "checkout": "a18f5128f8c94cb6b06070f732b5036b",
-    "created": 1798632436,
-    "expires": 1798646836,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-lettori/src/peaktext/book.rs",
-      "crates/mzlab-lettori/tests/peak_text.rs"
-    ],
-    "seen": 1798632436
-  },
   "DATA-TURN-FOCUS": {
     "branch": "codex/data-turn-focus",
     "checkout": "7163b90428e64150a6dc9e5858245c3e",
