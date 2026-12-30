@@ -21,11 +21,12 @@ fn batch(out: &Path) -> Command {
     cmd
 }
 
-fn check_stop(out: &Path, result: Output) {
+fn check_stop(out: &Path, result: Output, key: &str) {
     assert_eq!(result.status.code(), Some(9), "{result:?}");
     let reply: Value = serde_json::from_slice(&result.stdout).unwrap();
     let saved: Value = serde_json::from_slice(&fs::read(out.join("batch.json")).unwrap()).unwrap();
     assert_eq!(reply["schema"], "error/1");
+    assert_eq!(reply["error_key"], key);
     assert_eq!(reply["report"], saved);
     assert_eq!(saved["groups"][0]["state"], "stopped");
     if let Ok(note) = fs::read(out.join("g1/run/cache/run.lock")) {
@@ -40,7 +41,7 @@ fn a_deadline_still_stops_the_batch() {
         .args(["--max-runtime", "0.000001s"])
         .output()
         .unwrap();
-    check_stop(dir.path(), run);
+    check_stop(dir.path(), run, "err.cli.timeout");
 }
 
 #[cfg(unix)]
@@ -72,7 +73,14 @@ fn sigint_finishes_the_index_and_releases_the_batch_for_resume() {
         .status()
         .unwrap();
     assert!(sent.success());
-    check_stop(&out, child.wait_with_output().unwrap());
+    let interrupted = child.wait_with_output().unwrap();
+    let log = String::from_utf8_lossy(&interrupted.stderr);
+    assert!(log.contains("cancelled"), "{log}");
+    assert!(
+        !log.contains("time limit") && !log.contains("err.cli.timeout"),
+        "{log}"
+    );
+    check_stop(&out, interrupted, "err.flow.cancelled");
     assert!(fs::read(run.join("cache/run.lock")).unwrap().is_empty());
     let cache = fs::read(run.join("cache/index.json")).unwrap();
     let saved: Value = serde_json::from_slice(&cache).unwrap();

@@ -274,6 +274,10 @@ fn pass_of(batch: &Batch, k: usize, g: &Group, run: &Run) -> Pass {
         let Some(e) = a.error.as_ref().filter(|e| e.error_key != limit::KEY) else {
             continue;
         };
+        if e.error_key == "err.flow.cancelled" {
+            p.stopped = true;
+            continue;
+        }
         // a step that reads the files of the group in one job (`features.mrm`) names the file it stopped at in its error
         let named = e
             .params
@@ -465,7 +469,13 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
         return Outcome::fail_error(&crate::emit::output_error(&ctx.out, e));
     }
     let text = if a.json { doc } else { batch.text() };
-    let mut res = Outcome::ok(text.into_bytes());
+    let mut res =
+        if batch.code() == crate::exit::TIMEOUT && crate::entry::batch_interrupt::stopped() {
+            Outcome::fail_error(&Error::new("err.flow.cancelled"))
+        } else {
+            Outcome::ok(Vec::new())
+        };
+    res.stdout = text.into_bytes();
     res.code = batch.code();
     if batch.auto.groups.is_empty() {
         res.stderr = super::flow_auto::none_planned(&batch.auto);
