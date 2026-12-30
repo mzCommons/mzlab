@@ -111,18 +111,18 @@ impl<R: Read + Seek> Source for ReadSeekSource<R> {
 }
 
 /// One open file read and written by offset (the library being completed, a scratch file); clones share the file. Not for the `.wasm`, which has its own bridge.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 #[derive(Clone)]
 pub struct FileIo(std::rc::Rc<RefCell<std::fs::File>>);
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 impl FileIo {
     pub fn new(f: std::fs::File) -> Self {
         FileIo(std::rc::Rc::new(RefCell::new(f)))
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 impl Source for FileIo {
     fn len(&self) -> u64 {
         self.0.borrow().metadata().map(|m| m.len()).unwrap_or(0)
@@ -142,7 +142,7 @@ impl Source for FileIo {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
 impl Sink for FileIo {
     fn write_at(&mut self, off: u64, data: &[u8]) -> Result<()> {
         use std::io::{Seek as _, Write as _};

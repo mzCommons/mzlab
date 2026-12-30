@@ -23,7 +23,10 @@
   {"name": "delta_rt_min", "type": "number", "description": "RT difference in minutes, 3 decimals (library with an RT, suspect with a listed RT, standard)"},
   {"name": "matched_fragments", "type": "integer", "description": "shared peaks (library, in silico), listed fragments found (suspect), peaks explained (formula.ms2)"},
   {"name": "listed_in", "type": "string", "description": "ids of the lists of screen/1 that name the structure, joined by |; empty when none"},
-  {"name": "source_file", "type": "string", "description": "name of the upstream file the row came from"}
+  {"name": "source_file", "type": "string", "description": "name of the upstream file the row came from"},
+  {"name": "supported_resolution", "type": "string", "description": "evidence_scope of the upstream hit or passed standard: connectivity, candidate or analog; empty when the file states none. name and inchikey are the reference record, never more than this is established"},
+  {"name": "stereochemistry", "type": "string", "description": "unconfirmed when the upstream file states it, else empty"},
+  {"name": "common_label", "type": "string", "description": "annot/1 shorthand common to tied lipid candidates, repeated on every row of the feature: report this and not the name of one candidate"}
  ],
  "x-parameters": {
   "top_per_method": "integer >= 1, default 10",

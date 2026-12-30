@@ -121,3 +121,24 @@ impl Offsets {
         Ok((o, false))
     }
 }
+
+/// The spectra `analysis.baf_idx` lists and the largest place in `analysis.baf` it names for one of them. The index is a file of its own, so it still
+/// says how many spectra a run had when `analysis.baf` is cut. It is a chain of entries: a 12-byte head with the length of the whole entry, a body and a
+/// 12-byte tail. The body of a spectrum is 24 bytes, with its tag at 0, its id at 8 and its offset at 16.
+pub fn listed(idx: &[u8]) -> (usize, u64) {
+    const HEAD: [u8; 8] = [12, 0, 0, 0, 1, 0x50, 0xA0, 0xBF];
+    let (mut at, mut spectra, mut last) = (0, 0, 0);
+    while let Some(h) = idx.get(at..).filter(|h| h.starts_with(&HEAD)) {
+        let len = super::u32_at(h, 8).unwrap_or(0) as usize;
+        let Some(entry) = h.get(..len).filter(|e| e.len() >= 24) else {
+            break;
+        };
+        let body = &entry[12..len - 12];
+        if body.len() == 24 && super::u32_at(body, 0) == Some(rec::SPECTRUM & 0xFFFF) {
+            spectra += 1;
+            last = last.max(super::u64_at(body, 16).unwrap_or(0));
+        }
+        at += len;
+    }
+    (spectra, last)
+}

@@ -217,9 +217,17 @@ pub(crate) fn scan_file(path: &Path) -> Option<File> {
     File::open(p).ok()
 }
 
+/// A file that is not there or cannot be looked at, named (`err.cli.file`): the engine's i/o error says only the system's reason.
+pub(crate) fn present(path: &Path) -> Result<()> {
+    std::fs::metadata(path)
+        .map(|_| ())
+        .map_err(|_| Error::new("err.cli.file").with("path", path.display()))
+}
+
 /// The `FileSet` of the dataset at `path`, its members opened on the disk.
 pub(crate) fn file_set(path: &Path) -> Result<FileSet> {
     let mut list = Vec::new();
+    present(path)?;
     let found = members(path)?;
     refuse_growing(&found)?;
     for (name, p) in found {
