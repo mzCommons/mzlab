@@ -41,18 +41,6 @@
     ],
     "seen": 1798641472
   },
-  "FLOW-9836": {
-    "branch": "codex/ionnet-charge-9836",
-    "checkout": "c4c1b9f966b74503a4ea6f96a6b464b7",
-    "created": 1798640291,
-    "expires": 1798654691,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/tests/ionnet_charge.rs"
-    ],
-    "seen": 1798640291
-  },
   "SESSION-SHORT-FILE": {
     "branch": "claude/project-thread-bmqlhw",
     "checkout": "cd63b310f6674d439d639a3a38c359d8",
