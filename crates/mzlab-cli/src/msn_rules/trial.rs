@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use mzlab_core::json::Out;
 use mzlab_core::msngraph::{
-    graph_from_peaks, tabella_regole, valuta_regole, Evaluation, Expectation, Graph, Options,
+    graph_from_peaks, tabella_regole, valuta_regole, Evaluation, Expectation, Graph, Options, Rule,
     RuleParams,
 };
 use mzlab_core::msngraph::{named_adduct, Activation};
@@ -212,6 +212,25 @@ pub fn decoy(
     }
 }
 
+/// `{"rules":[{"id","weak","s"}...` of one arc: the cited rules for its loss and how the structure stands against each (`s`: c, i, n or u).
+fn write_rules(o: &mut Out, hints: &[(&Rule, LossSupport)]) {
+    o.raw("{\"rules\":[");
+    for (i, (rule, support)) in hints.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"id\":")
+            .str(&rule.id);
+        o.raw(",\"weak\":")
+            .raw(if weak(rule) { "true" } else { "false" });
+        o.raw(",\"s\":").str(match support {
+            LossSupport::Compatible => "c",
+            LossSupport::Incompatible => "i",
+            LossSupport::NoPredicate => "n",
+            LossSupport::Unchecked => "u",
+        });
+        o.raw("}");
+    }
+}
+
 /// The groups behind each loss of the precursor of a record whose fragment formulas the strict window alone chose (the rule of `loss_groups`): per arc the
 /// rules that name the loss with what the true structure says of each, and per group whether the structure has it and how many other ions point to it.
 /// `sat` lists the rules whose predicate the structure satisfies. Numbers for the validation of the groups, never a verdict; a record whose ion or structure
@@ -269,21 +288,7 @@ pub fn groups(r: &Registry) -> String {
         }
         o.raw(if first { "" } else { "," });
         first = false;
-        o.raw("{\"rules\":[");
-        for (i, (rule, support)) in hints.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .raw("{\"id\":")
-                .str(&rule.id);
-            o.raw(",\"weak\":")
-                .raw(if weak(rule) { "true" } else { "false" });
-            o.raw(",\"s\":").str(match support {
-                LossSupport::Compatible => "c",
-                LossSupport::Incompatible => "i",
-                LossSupport::NoPredicate => "n",
-                LossSupport::Unchecked => "u",
-            });
-            o.raw("}");
-        }
+        write_rules(&mut o, &hints);
         o.raw("],\"groups\":[");
         let others: Vec<(usize, &str)> = arcs.iter().copied().filter(|a| a.0 != node).collect();
         for (i, b) in basis(root, (node, product), &others, &set)
