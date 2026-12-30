@@ -51,15 +51,47 @@ FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PIC
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None)
-        def window():
+        def window(held=None):
             ctx = b.new_context(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", viewport={"width": 1280, "height": 800})
             ctx.add_init_script(FAKE); ctx.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}))}catch(_){}")
             ctx.route(re.compile(r"http://mzlab\.localhost/.*"), native)
             pg = ctx.new_page(); pg.set_default_timeout(60000); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
             pg.add_init_script("""document.addEventListener('flowpkg', async e => { const b = new Uint8Array(await e.detail.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); window.__GOT = [e.detail.name, btoa(s)]; })""")
+            if held is not None:
+                pg.route(re.compile(r"/static/shell\.js(?:\?.*)?$"), lambda r: held.append(r))
+                pg.goto(f"http://127.0.0.1:{PAGE}/index.html", wait_until="commit")
+                return pg
             pg.goto(f"http://127.0.0.1:{PAGE}/index.html")
             pg.wait_for_function("window.MZLAB_RUST !== undefined && !!window.__DROP && !!document.getElementById('v-flow')")
             return pg
+        def early_drop():
+            held = []
+            early = window(held)
+            try:
+                early.wait_for_selector("#drop", timeout=60000)
+                early.wait_for_function("window.scriptsListed && window.__DROP && [...document.scripts].some(s => s.src.includes('/shell.js'))")
+                assert early.evaluate("typeof window.upload") == "undefined"
+                early.evaluate("""async () => {
+                    await import('./static/own-files.js');
+                    window.received = [];
+                    window.scriptsListed.then(() => {
+                        window.upload = (files, into) => received.push([files.map(f => f.name), into]);
+                    });
+                    window.dropOne = name => {
+                        window.__DROPPED = [{id: 1, name, size: 12}];
+                        return window.__DROP({payload: {paths: ['/test/' + name]}});
+                    };
+                    window.firstDrop = dropOne('early.mzML');
+                }""")
+                held.pop().continue_()
+                early.evaluate("window.firstDrop")
+                early.wait_for_function("window.AVVIO.stato === 'ready'", timeout=60000)
+                early.evaluate("dropOne('later.mzML')")
+                received = early.evaluate("received")
+                assert received == [[["early.mzML"], "data"], [["later.mzML"], "data"]], received
+            finally:
+                early.context.close()
+        step("desktop drops before and after the shell loads reach upload once each", early_drop)
         def drop(pg, *names):
             pg.evaluate("f => { window.__DROPPED = f; return window.__DROP({ payload: { paths: f.map(x => '/dropped/' + x.name) } }); }", [picked[n] for n in names])
         def given(pg):
