@@ -62,6 +62,7 @@
   },
   "FLOW-STUDY-IMPORT": {
     "branch": "codex/study-roundtrip-9064",
+    "checkout": "0b60c6c24e3c4e5eb0331868e640f6ee",
     "created": 1798619728,
     "expires": 1798634128,
     "lease": 14400,
