@@ -11,6 +11,18 @@
     ],
     "seen": 1798658913
   },
+  "C-ERR-FOCUS-10012": {
+    "branch": "codex/error-focus-10012",
+    "created": 1798659298,
+    "expires": 1798673698,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/errori.js",
+      "tests_e2e/e2e_errori.py"
+    ],
+    "seen": 1798659298
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
