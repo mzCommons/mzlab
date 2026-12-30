@@ -58,27 +58,6 @@
     ],
     "seen": 1798645017
   },
-  "CLI-MISSING-INPUT-NAME": {
-    "branch": "claude/project-thread-aprp1j",
-    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
-    "created": 1798644448,
-    "expires": 1798673248,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/error_text_tests.rs",
-      "crates/mzlab-cli/src/extract.rs",
-      "crates/mzlab-cli/src/flow_results_cmd.rs",
-      "crates/mzlab-cli/src/flow_set.rs",
-      "crates/mzlab-cli/src/msn_graph/grouping.rs",
-      "crates/mzlab-cli/src/msn_graph_compare.rs",
-      "crates/mzlab-cli/src/msn_lib.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-cli/tests/input_errors_cli.rs"
-    ],
-    "seen": 1798644448
-  },
   "MULTI-STUDY": {
     "branch": "claude/project-thread-v6l5ep",
     "checkout": "9429016bb23c4280829caba55f6afd79",
