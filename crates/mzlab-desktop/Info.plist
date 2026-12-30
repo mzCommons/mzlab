@@ -245,6 +245,12 @@
       <key>UTTypeConformsTo</key><array><string>public.data</string></array>
       <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>iarc</string></array></dict>
     </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.icp</string>
+      <key>UTTypeDescription</key><string>Agilent ICP-MS ChemStation run</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>icp</string></array></dict>
+    </dict>
   </array>
 </dict>
 </plist>

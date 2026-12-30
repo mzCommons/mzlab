@@ -68,7 +68,7 @@ fn the_mac_bundle_declares_every_type_except_the_one_of_macos() {
     let named = |k: &&Kind| plist.contains(&format!("<array><string>{}</string></array>", k.ext()));
     let missing: Vec<_> = KINDS.iter().filter(|k| !named(k)).map(Kind::ext).collect();
     assert_eq!(missing, ["raw"]);
-    assert_eq!(plist.matches("<key>UTTypeIdentifier</key>").count(), 38);
+    assert_eq!(plist.matches("<key>UTTypeIdentifier</key>").count(), 39);
 }
 
 #[test]

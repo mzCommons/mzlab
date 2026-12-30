@@ -45,6 +45,10 @@
     <comment>Elementar isotope-ratio mass spectrometry data</comment>
     <glob pattern="*.iarc"/>
   </mime-type>
+  <mime-type type="application/x-agilent-icp">
+    <comment>Agilent ICP-MS ChemStation run</comment>
+    <glob pattern="*.icp"/>
+  </mime-type>
   <mime-type type="application/x-jeol-jpf">
     <comment>JEOL MassCenter spectrum</comment>
     <glob pattern="*.jpf"/>

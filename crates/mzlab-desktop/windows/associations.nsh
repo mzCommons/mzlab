@@ -17,6 +17,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "uimf" "UIMF"
   !insertmacro ${DO} "mbi" "MBI"
   !insertmacro ${DO} "iarc" "IARC"
+  !insertmacro ${DO} "icp" "icp"
   !insertmacro ${DO} "jpf" "JPF"
   !insertmacro ${DO} "gaml" "GAML"
   !insertmacro ${DO} "animl" "AnIML"
