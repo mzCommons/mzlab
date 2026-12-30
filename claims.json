@@ -32,6 +32,7 @@
   },
   "DESKTOP-EARLY-DROP": {
     "branch": "codex/early-drop-9835",
+    "checkout": "1ac27918a4874a94a727e612198cac45",
     "created": 1798640260,
     "expires": 1798654660,
     "lease": 14400,
