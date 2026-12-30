@@ -19,8 +19,8 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request F)
 | Flag | Type | Meaning |
 |---|---|---|
 | `--spectrum` | path | peaks file |
-| `--adduct` | string | adduct or shift |
-| `--request` | string | JSON |
+| `--adduct` | string | adduct/shift |
+| `--request` | string | request |
 | `--tol` | string | tolerance (default: 5 ppm with --res hr, 300 mDa with --res lr) |
 | `--unit` | ppm\|mda | ppm (default) or mda, the unit of --tol |
 | `--res` | hr\|lr | hr (default) or lr: the tolerance when --tol is not given |
@@ -54,7 +54,7 @@ mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)
 | Flag | Type | Meaning |
 |---|---|---|
 | `--ms1` | path | ms1 |
-| `--request` | string | JSON |
+| `--request` | string | request |
 | `--out` | path | output |
 
 Output: JSON, schema `querychecks/1`.

@@ -45,7 +45,7 @@ mzlab-cli search commands TEXT --items FILE|- [--recent IDS]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--items` | path | commands JSON |
-| `--recent` | string | newest first |
+| `--recent` | string | recent |
 | `--out` | path | output |
 
 Output: JSON, schema `cmd-fuzzy/1`.
@@ -67,10 +67,10 @@ mzlab-cli search peptides FILE --fasta F ...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--fasta` | string | proteins |
+| `--fasta` | string | fasta |
 | `--set` | set | NAME=VALUE |
 | `--threads` | int | threads |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 
@@ -95,11 +95,11 @@ mzlab-cli search glyco FILE --fasta F ...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--fasta` | string | proteins |
-| `--glycans` | string | human, mammal or FILE |
+| `--fasta` | string | fasta |
+| `--glycans` | string | human\|mammal\|FILE |
 | `--set` | set | NAME=VALUE |
 | `--threads` | int | threads |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 
