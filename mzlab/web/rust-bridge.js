@@ -105,7 +105,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
     });
   }
   api.start = () => { if (!worker && !api.disabled) { if (stato("motore") !== "no") spawn(); else { serve("motore"); off(api, slots, notify, ha("simd128") ? "cap.engine" : "error.noSimd"); } } }; BUD.wire(api, () => worker);
-  api.noteUpload = (name, body) => { try { blobs.set(base(name), body instanceof Blob ? body : new Blob([body])); } catch (_) { /* optional */ } }; api.blobOf = name => blobs.get(base(name)) || null;   // the file as the page was given it (the Export mzML of Flow)
+  api.noteUpload = (name, body) => { try { blobs.set(base(name), body instanceof Blob ? body : new Blob([body])); for (const s of slots) if (s && s.name === base(name)) s.blob = blobs.get(base(name)); } catch (_) { /* optional */ } }; api.blobOf = name => blobs.get(base(name)) || null;   // the file as the page was given it (the Export mzML of Flow)
   api.noteRemove = name => { blobs.delete(base(name)); if (api.unmarkNative) api.unmarkNative(name); };
   // a new session keeps the uploaded files (and their blobs) unless it starts afresh
   api.noteNew = (/** @type {boolean} */ fresh) => { if (fresh) blobs.clear(); api.noteExplore(null); }; api.noteOrder = (/** @type {any} */ body) => { order = body; };
