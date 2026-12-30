@@ -21,8 +21,8 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--rt` | string | min: A,B or A |
 | `--scan` | string | scan |
 | `--ms-level` | string | MS level (1) |
-| `--id` | string | step or channel id |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--id` | string | step/channel id |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--sum` | bool | sum |
 | `--fill-ms` | string | time, ms |
 | `--minus` | path | blank file |
@@ -33,7 +33,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
 | `--profile` | bool | one scan: add `profile` {mz, intensity}, the profile points a Thermo .raw keeps beside its centroids (null if none) |
@@ -132,9 +132,9 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--scan` | string | scan |
 | `--lib` | path | .mzlib or folder |
 | `--set` | set | NAME=VALUE |
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--ms-level` | string | MS level (1) |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
 | `--contaminants` | path | the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered. `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level |
 | `--blank` | path | blank |
@@ -161,11 +161,11 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 |---|---|---|
 | `--format` | mgf\|msp\|massbank\|sirius | format |
 | `--rt` | string | min: A,B or A |
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--scan` | string | scan |
 | `--ms-level` | string | MS level (1) |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--adduct` | string | adduct or shift |
+| `--sample` | string | ids: 1,3 or 2-4 |
+| `--adduct` | string | adduct/shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
 | `--spectrum` | path | peaks file |
@@ -190,11 +190,11 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precur
 | Flag | Type | Meaning |
 |---|---|---|
 | `--ms-level` | string | MS level (1) |
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--node` | string | full MSn path |
-| `--precursor-tol` | string | nom, Da or Nppm |
-| `--merge-energies` | bool | join the energies |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--precursor-tol` | string | nom\|Da\|Nppm |
+| `--merge-energies` | bool | join energies |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 
@@ -217,8 +217,8 @@ mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--ms-level` | string | MS level (1) |
-| `--precursor` | string | m/z |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--precursor` | string | precursor |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `spectrum-injections/1`.
@@ -244,9 +244,9 @@ mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precur
 | `--rt` | string | min: A,B or A |
 | `--injection` | string | plug number |
 | `--ms-level` | string | MS level (1) |
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--min-rel` | string | lowest % |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 | `--minus-rt` | string | blank RT, min |
@@ -274,8 +274,8 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--scan` | string | scan |
 | `--rt` | string | min: A,B or A |
 | `--ms-level` | string | MS level (1) |
-| `--id` | string | step or channel id |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--id` | string | step/channel id |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--resolutions` | bool | resolutions |
 | `--out` | path | output |
 
@@ -322,9 +322,9 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--row` | string | row id |
+| `--row` | string | row |
 | `--file` | string | file |
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--unlink` | bool | unlink |
 | `--ce` | string | CE, eV |
 | `--rt` | string | min: A,B or A |

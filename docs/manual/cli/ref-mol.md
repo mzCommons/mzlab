@@ -161,9 +161,9 @@ mzlab-cli mol parent SPEC [--set N=V...]
 |---|---|---|
 | `--set` | set | NAME=VALUE |
 | `--card` | path | parent/1 card |
-| `--ms2` | path | MS2 mzML |
+| `--ms2` | path | ms2 |
 | `--scan` | string | scan |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: Text, schema `parent/1`.
@@ -188,7 +188,7 @@ mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
 |---|---|---|
 | `--scan` | string | scan |
 | `--card` | string | parent/1 card |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: Text, schema `parentms2/1`.
@@ -442,7 +442,7 @@ mzlab-cli mol find QUERY [--db FILE]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--db` | path | catalog CSV |
+| `--db` | path | db |
 | `--user` | path | molecules/1 or CSV |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
@@ -467,10 +467,10 @@ mzlab-cli mol search --sub QUERY TARGET...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sub` | string | substructure |
+| `--sub` | string | sub |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
-| `--db` | list | catalog CSV |
+| `--db` | list | db |
 
 Output: JSON.
 

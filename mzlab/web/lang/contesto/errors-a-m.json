@@ -206,6 +206,7 @@
   "err.mol.draw.element": "Error of mol draw; {symbol} = the atom label that is no element.",
   "err.mol.draw.set": "Error of mol draw; {name} = the setting (format, file, layout, scale, cip, highlight), {value} = the value given.",
   "err.mol.draw.smiles": "Error of mol draw; {message} = technical text from the SMILES reader.",
+  "err.mol.parent.polymer": "Error of the card of the parent compound when its SMILES has open ends. flow auto, --tp and --tp-n are command line words.",
   "err.mol.draw.molfile": "Error of mol draw; {message} = technical text from the molfile reader.",
   "err.mol.draw.needDb": "Error of mol draw; {kind} = name or InChIKey; --set db is a command-line option, keep it as written.",
   "err.mol.draw.inchi": "Error of mol draw; InChI and InChIKey are chemistry terms; {message} = why the InChI text was not read.",
