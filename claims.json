@@ -1,4 +1,31 @@
 {
+  "ANNOT-EXPORT-GAPS": {
+    "branch": "claude/project-thread-fa9gb0",
+    "created": 1798641595,
+    "expires": 1798655995,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/msngraph/search_step.rs",
+      "crates/mzlab-feat/src/attributio/export/schymanski_notes.rs",
+      "crates/mzlab-feat/src/export_mztab.rs",
+      "crates/mzlab-feat/src/export_mztab_evidence.rs",
+      "crates/mzlab-feat/src/flow_export_annot.rs",
+      "crates/mzlab-feat/src/flow_export_annot_tests.rs",
+      "crates/mzlab-feat/tests/golden/export_annotations.csv",
+      "crates/mzlab-lib/src/evidence_scope.rs",
+      "docs/schemi/annotations-1.json",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/ident-specchio.js",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-triage.js",
+      "mzlab/web/libreria-tutti.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/rapporto.js"
+    ],
+    "seen": 1798641595
+  },
   "DATA-CHANNEL-FOCUS": {
     "branch": "codex/channel-focus-9855",
     "checkout": "f002fbf9eda0435297f04f421400298e",
