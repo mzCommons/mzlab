@@ -1,4 +1,16 @@
 {
+  "AG-DESKTOP-MEMORY": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798661717,
+    "expires": 1798665317,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
+      "crates/mzlab-desktop/src/natives_slots.rs"
+    ],
+    "seen": 1798661717
+  },
   "B10023": {
     "branch": "codex/b-10023-export-space",
     "checkout": "c722295c3557427b9f99282f8bf07a4c",
