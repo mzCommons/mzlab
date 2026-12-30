@@ -143,10 +143,13 @@ fn a_former_name_of_a_term_is_only_a_warning() {
 
 #[test]
 fn every_former_name_belongs_to_a_term_that_has_another_name_today() {
-    for (accession, former) in super::names::FORMER {
+    let mut rows = 0;
+    for (accession, former) in super::names::former() {
         let (name, _) = super::cv::get().term(accession).unwrap();
-        assert_ne!(name, *former, "{accession}");
+        assert_ne!(name, former, "{accession}");
+        rows += 1;
     }
+    assert!(rows > 20, "{rows}");
 }
 
 #[test]
