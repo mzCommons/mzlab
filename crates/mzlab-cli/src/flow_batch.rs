@@ -26,7 +26,7 @@ const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, gr
 
 usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]...
                             [--lib FILE]... [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed] [--tp-n N [--tp-unit F] [--tp-ends P] [--tp-loss M]]] [--max-runtime TIME]
-                            [--fresh] [--dry-run] [--json]
+                            [--fresh] [--dry-run] [--json] [--progress text|jsonl]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
   --out DIR        DIR/<group>/run is the run folder of each group (the files of the steps, prov.json, report.json); DIR/batch.json is the answer
@@ -57,6 +57,8 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --fresh          compute every step again
   --dry-run        the plans, their check and the memory budget, no file written
   --json           the flowbatch/1 document on stdout; without it, one line per group and one per file that failed
+  --progress jsonl one JSON line per job on stderr instead of `[3/9] ...`, as `flow run`; a finished step that makes a table to read while the batch
+                   runs has `partial`: {\"stage\": groups, products or dig, \"file\": its path, under --out}. Partial rows are not the final result
 
 A file whose job fails (an unreadable or corrupt file) is named with its step and the key of the error, and the group goes on without it: state `partial`, with
 the table of the other files. It is `partial` too, with its table, when only the search of --tp fails (a molecule absent from the files). Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
@@ -86,6 +88,8 @@ struct Args {
     fresh: bool,
     dry: bool,
     json: bool,
+    /// `--progress jsonl`: the line of each job on stderr is one JSON object.
+    jsonl: bool,
     /// Set by the page of the app (`page.rs`).
     host: Option<page::Host>,
 }
@@ -98,6 +102,23 @@ impl Args {
             "--suspects" => &mut self.suspects,
             _ => &mut self.lists,
         }
+    }
+}
+
+/// The number of `--budget-mb`.
+fn megabytes(word: &str) -> Result<f64, String> {
+    word.parse()
+        .ok()
+        .filter(|&n: &f64| n.is_finite() && n > 0.0)
+        .ok_or(format!("--budget-mb {word}: not a positive number"))
+}
+
+/// The word of `--progress`: true for JSONL.
+fn jsonl(word: &str) -> Result<bool, String> {
+    match word {
+        "text" => Ok(false),
+        "jsonl" => Ok(true),
+        p => Err(format!("--progress {p}: expected text or jsonl")),
     }
 }
 
@@ -126,6 +147,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         fresh: false,
         dry: false,
         json: false,
+        jsonl: false,
         host: None,
     };
     let mut it = args.into_iter();
@@ -134,6 +156,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         match x.as_str() {
             "--json" => a.json = true,
             "--dry-run" => a.dry = true,
+            "--progress" => a.jsonl = jsonl(&value("text or jsonl")?)?,
             "--fresh" => a.fresh = true,
             "--sample" => {
                 let ids = crate::sample_select::parse(&value("ids as 1,3 or 2-4")?);
@@ -155,15 +178,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
                     .filter(|&n| n > 0)
                     .ok_or(format!("--workers {n}: not a positive number"))?;
             }
-            "--budget-mb" => {
-                let n = value("a number of MB")?;
-                a.budget_mb = Some(
-                    n.parse()
-                        .ok()
-                        .filter(|&n: &f64| n.is_finite() && n > 0.0)
-                        .ok_or(format!("--budget-mb {n}: not a positive number"))?,
-                );
-            }
+            "--budget-mb" => a.budget_mb = Some(megabytes(&value("a number of MB")?)?),
             "--max-runtime" => a.max_runtime = Some(limit::parse(&value("a time as 90s, 20m")?)?),
             f if f.starts_with("--tp") => {
                 let word = || it.next().ok_or(format!("{f} needs a value"));
@@ -318,7 +333,11 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
                 Err(key) => return batch.refuse(k, true, &key),
             };
         let workers = ctx.a.workers.min(g.files.len().max(1) * plan.steps.len());
-        let opts = (fresh, ctx.a.budget_mb, Style::default(), ctx.limit());
+        let style = Style {
+            jsonl: ctx.a.jsonl,
+            ..Style::default()
+        };
+        let opts = (fresh, ctx.a.budget_mb, style, ctx.limit());
         let out = dir.join("run");
         let host = ctx.a.host.as_ref();
         let tell = |line: &str| {
