@@ -1,4 +1,17 @@
 {
+  "B10069": {
+    "branch": "codex/b-10069-advanced-plan-read",
+    "created": 1798666541,
+    "expires": 1798680941,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-page.js",
+      "mzlab/web/lang/en/flow-plan.js",
+      "tests_e2e/e2e_flow_plan_read.py"
+    ],
+    "seen": 1798666541
+  },
   "C-LIB-KEYS-10040": {
     "branch": "codex/library-keys-10040",
     "checkout": "00a2979411f341c39a11952ae694d21f",
