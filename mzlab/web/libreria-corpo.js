@@ -414,7 +414,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (!again) queuedDone = false; else if (done) queuedDone = true;
     if (queuedDone && again && !busy && !pending.size) { queuedDone = false; L.pending = null; d.close(); again(); }
   }
-  /** Import one batch, returning successful and failed names. Errors outside the dialog go to notices. */
+  /** Imports library files. Returns successful and failed names. Errors outside the dialog go to notices. */
   async function addFiles(/** @type {File[]} */ files) {
     const progress = document.createElement("div"), results = document.createElement("div");
     results.setAttribute("role", "status"); results.setAttribute("aria-atomic", "false");
