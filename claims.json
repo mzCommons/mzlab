@@ -13,6 +13,7 @@
   },
   "FEAT-RELATION-HIDES-COMPOUND": {
     "branch": "claude/project-thread-d8nzki",
+    "checkout": "7973c14fe014488e803c1792091dc5b2",
     "created": 1798605174,
     "expires": 1798619574,
     "lease": 14400,
