@@ -152,7 +152,7 @@ try:
 
         def exclude():
             pg.evaluate(PLAN, None); pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
-            assert "of step cu with your reason" in pg.locator(".flx-res [data-cal=how]").inner_text()
+            assert "(step cu)" in pg.locator(".flx-res [data-cal=how]").inner_text()
             click_point("A", "std3")
             act = pg.locator(ACT.format(a="A"))
             assert act.locator("label").inner_text() == "Why exclude std3 from the line of A? (required)"
