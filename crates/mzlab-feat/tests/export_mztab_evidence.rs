@@ -184,6 +184,10 @@ fn the_level_of_one_match_gives_the_table_the_chains_and_the_evidence_the_hit() 
     assert!(rows(&text, "SME")[0].contains(&ordered));
     // read back, the row is still named by its chains and the hit is kept as an alternative
     let back = mzlab_feat::import::read_mztab(&text, "x.mztab", 0).unwrap();
-    let names: Vec<_> = back.features[0].ann.iter().map(|a| a.text("name")).collect();
+    let names: Vec<_> = back.features[0]
+        .ann
+        .iter()
+        .map(|a| a.text("name"))
+        .collect();
     assert_eq!(names, ["PC 16:0_18:1", ordered]);
 }
