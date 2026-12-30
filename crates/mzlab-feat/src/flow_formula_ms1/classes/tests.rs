@@ -157,3 +157,62 @@ fn display_limit_does_not_turn_a_search_with_alternatives_into_one_assignment() 
     let unique = check(1, "C:12-12,H:14-15,N:2-2,O:4-4,S:2-2");
     assert_eq!(unique.samples[0].classes["CHONS"].area, 1000.0);
 }
+
+#[test]
+fn exports_distinguish_missing_cells_zero_area_and_unresolved_formulas() {
+    let table = format!("{HEAD}x,42,1,1,0\ny,61,2,3,\nz,72,3,5,\na,83,4,,8\n");
+    let formulas = ms1_join(&[
+        hit("y", "C2H4O2", 1.0),
+        hit("x", "C2H6O", 0.0),
+        json!({"id":"z","result":{"chosen":0,"candidates":[{},{}]}}).to_string(),
+        json!({"id":"a","result":{"chosen":null,"candidates":[]}}).to_string(),
+    ]);
+    let report = summarize(table.as_bytes(), formulas.as_bytes()).unwrap();
+    assert_eq!(
+        report.features_csv(),
+        concat!(
+            "id,status,formula,class,O/C,H/C,DBE,carbon_oxidation\n",
+            "x,assigned,C2H6O,CHO,0.5,3,0,-2\n",
+            "y,assigned,C2H4O2,CHO,1,2,1,0\n",
+            "z,ambiguous,,,,,,\na,missing,,,,,,\n"
+        )
+    );
+    assert_eq!(
+        report.samples_csv(),
+        concat!(
+            "sample,status,class,count,area,mean_O/C,mean_H/C\n",
+            "first,assigned,CHO,2,4,0.875,2.25\n",
+            "first,ambiguous,,1,,,\nfirst,missing,,0,,,\n",
+            "second,assigned,CHO,1,0,,\n",
+            "second,ambiguous,,0,,,\nsecond,missing,,1,,,\n"
+        )
+    );
+    let bytes = report.xlsx();
+    assert_eq!(bytes, report.xlsx());
+    let xml = String::from_utf8_lossy(&bytes);
+    assert!(xml.contains(r#"<c r="H2"><v>-2</v></c>"#));
+    assert!(xml.contains(r#"<c r="F2"><v>0.875</v></c>"#));
+    assert!(xml.contains(r#"<c r="E5"><v>0</v></c>"#));
+    assert!(!xml.contains(r#"<c r="F5""#));
+}
+
+#[test]
+fn exports_keep_untrusted_names_as_text() {
+    let mut report = Report {
+        rows: vec![("=1+1".into(), Assignment::Missing)],
+        samples: vec![Sample {
+            name: "@a,\"b\"".into(),
+            ..Sample::default()
+        }],
+    };
+    assert!(report.features_csv().contains("'=1+1,missing"));
+    assert!(report
+        .samples_csv()
+        .contains("\"'@a,\"\"b\"\"\",missing,,0,,,"));
+    let bytes = report.xlsx();
+    let xml = String::from_utf8_lossy(&bytes);
+    assert!(xml.contains(">=1+1</t>"));
+    assert!(!xml.contains("<f>"));
+    report.rows.clear();
+    assert_eq!(report.features_csv().lines().count(), 1);
+}

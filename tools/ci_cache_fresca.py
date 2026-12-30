@@ -1,5 +1,5 @@
 """Decides whether a run on main saves its Rust `target` cache: not while the newest cache of main with the same prefix (job kind and Cargo.lock) is younger
-than MZLAB_CACHE_ORE hours (default 6). Every push to main that touched a crate saved ~1 GB per job, ~130 GB a day against the 10 GB of the repository,
+than MZLAB_CACHE_ORE hours (default 24: at 6, the saves of one afternoon were 78 GB and evicted each other, and an evicted cache looks absent here). Every push to main that touched a crate saved ~1 GB per job, ~130 GB a day against the 10 GB of the repository,
 and the constant eviction also took the small caches (pages-*, sito-pw, playwright). Pull requests and later runs restore the older cache and rebuild only
 the crates changed since (tools/ci_cargo_mtime.py). Writes `fresh=true|false` to $GITHUB_OUTPUT; any API failure means false (save as before).
 Usage: ci_cache_fresca.py PREFIX; reads GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_API_URL (job needs `actions: read`)."""
@@ -12,7 +12,7 @@ import urllib.request
 from datetime import datetime
 from typing import Callable
 
-HOURS = float(os.environ.get("MZLAB_CACHE_ORE") or 6)
+HOURS = float(os.environ.get("MZLAB_CACHE_ORE") or 24)
 
 
 def newest(prefix: str) -> list[dict]:

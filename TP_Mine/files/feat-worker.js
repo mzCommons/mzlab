@@ -2,7 +2,7 @@
 // Workers read OPFS indexes synchronously and transfer copies of WASM output. The pool shares its memory budget
 // across jobs and retries a crashed job once. The archive worker alone writes files, through a temporary .part.
 // Messages of the worker: { op, id, ... } -> { id, ok: true, ...result } | { id, error: { key, params, text }, fatal }. Errors of the .wasm are JSON { error_key, params } (a recipe the engine refuses is "error.badRecipe").
-import { noSpace, ownName, writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js";
+import { noSpace, ownName, writeNew, writeWhole } from "./feat-write.js"; import { knownHere, knownStore } from "./feat-known.js"; import { alignHandlers, alignOps } from "./feat-align.js";
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope;
 // ---------------------------------------------------------------- page side
 export const poolSize = (small, cores, cap) => { const n = Math.max(1, Math.min((cores || 2) - 1, cap >= 1 ? Math.min(cap, 16) : 4)); return small ? Math.min(n, 2) : n; };   // cap: hidden test knob (flow-web-run.js `workers`), default 4
@@ -107,7 +107,7 @@ function createCore(opts) {
   const cancelJob = makeCancel({ queue, slots, kill, fail });
   const atOnce = () => Math.min(limit, [...slots].filter(s => s.busy).length + queue.length);
   const copy = list => list.map(own);      // inputs of a job that may run again are copied, never transferred
-  return { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, known, budget: () => shareOf(budgetOf(opts), atOnce()), hold: () => holdOf(budgetOf(opts), atOnce()) };   // budget: a step's share among the jobs running or waiting, all of it alone
+  return { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, known, limit, budget: () => shareOf(budgetOf(opts), atOnce()), hold: () => holdOf(budgetOf(opts), atOnce()) };   // budget: a step's share among the jobs running or waiting, all of it alone
 }
 // the folder of a campaign as the worker reads it
 const folder = (root, files) => JSON.stringify({ root, files: files.map(f => ({ path: f.path, size: f.file.size })) });
@@ -223,7 +223,7 @@ function rowOps(submit, call) {
 }
 
 export function createFeatPool(opts) {
-  const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold, known } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
+  const { st, slots, queue, spawn, call, submit, cancelJob, kill, copy, rest, classesText, budget, hold, known, limit } = createCore(opts), weak = new WeakMap();   // weak: .mzfeatf bytes of `detectAll` -> their weak candidates, for `align`
   return {
     // for a page that stores the .mzfeatf and reads it again: `take` gives the weak candidates of the bytes of `detectAll` (or null), `give` puts them beside the bytes read back
     weak: { take: b => { const w = weak.get(b) || null; weak.delete(b); return w; }, give: (b, w) => { weak.set(b, w); } },
@@ -288,17 +288,7 @@ export function createFeatPool(opts) {
     ...previewOps(submit, call, opts, hold),
     ...proofOps(submit, call, copy, opts, budget),
     ...rowOps(submit, call),
-    // L4-L6: alignment and gap filling of the series in one worker. `stored`: .mzfeatf bytes in the order of `paths`. Resolves with the .mzfeat bytes.
-    align(stored, paths, recipe, id, recycle) {
-      return submit(async (slot, load) => {
-        await load("feat");
-        if (recycle) slot.recycle = true;
-        const t0 = performance.now();
-        const held = stored.map(b => weak.get(b) || null), r = await call(slot, { op: "align", files: copy(stored), paths, recipe, budgetMb: budget(), weak: held.some(Boolean) ? held : undefined }, undefined, (d, t) => opts.onProgress?.({ phase: "align", done: d, total: t }));   // the step: slabs and files of gap filling, at most once per 1 %
-        if (opts.onProgress) opts.onProgress({ phase: "align", done: 1, total: 1, ms: Math.round(performance.now() - t0), memMB: r.mem / 1048576 });
-        return r.bytes;
-      }, id, paths);
-    },
+    ...alignOps({ submit, call, copy, budget, weak, opts, helpers: () => (st.together ? limit - 1 : 0) }),
     // both phases in a row (hypotheses worker, then proofs worker). Resolves with { table, tried, found, registry, msHypotheses }.
     async proofs({ table, stored, paths, rules, parent, parentRt, minutes, parentMz, recipe }) {
       const h = await this.hypotheses({ stored, paths, rules, parent, parentRt, recipe });
@@ -432,10 +422,6 @@ const OPS = {
     try { return { json: mods.feat.preview_file(f.read, f.sizes[0], m.recipe || "") }; } finally { f.close(); }
   },
   async family(m) { const f = await openAll([m.path]); try { return { json: mods.feat.family_record(f.read, f.sizes[0], m.name, m.recipe || "") }; } finally { f.close(); } },
-  async align(m) {
-    const f = await openAll(m.paths), out = memSink();
-    try { mods.feat.align_series_to(arrays(m.files), f.read, f.sizes, m.recipe, out.write, m.budgetMb || 0, m.samples || undefined, m.weak ? m.weak.map(w => (w ? u8(w) : null)) : undefined, (d, t) => self.postMessage({ id: m.id, progress: [d, t] })); return { bytes: out.bytes() }; } finally { f.close(); }
-  },
   async hypotheses(m) {
     if (hypo) { hypo.free(); hypo = null; }
     const f = await openAll(m.paths);
@@ -494,7 +480,7 @@ function describe(e) {
   return { key: (e && e.key) || (e instanceof WebAssembly.RuntimeError ? "error.featWorker" : "error.featFailed"), params: (e && e.params) || {}, text };
 }
 // the Banco 2b (`.wasm` `attributio_rev`): the review of one feature, and the decisions file after a decision
-Object.assign(OPS, {
+Object.assign(OPS, alignHandlers({ mods, openAll, memSink, u8 }), {
   async file_key(m) { const f = await openAll([m.path]), w = mods[m.which]; try { return { text: (m.which === "untargeted" ? w.file_key_untargeted : w.file_key)(f.read, f.sizes[0], m.name, m.recipe) }; } finally { f.close(); } },
   async check_stored(m) { return { text: mods[m.which].check_stored(u8(m.bytes), m.key) }; },
   async "fs.trim"(m) { const dir = await dirOf(m.dir.split("/").filter(Boolean), true), all = []; let freed = 0;

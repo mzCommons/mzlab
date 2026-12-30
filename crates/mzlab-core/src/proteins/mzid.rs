@@ -263,7 +263,10 @@ impl Writer<'_> {
                 kinds.concat(),
                 user("model", crate::pepsearch::MODEL)
             );
-            let rules = self.rules(&s.fixed, true) + &self.rules(&s.variable, false);
+            let mut rules = self.rules(&s.fixed, true) + &self.rules(&s.variable, false);
+            for form in &s.labels {
+                rules += &self.rules(form, false);
+            }
             if !rules.is_empty() {
                 let _ = writeln!(out, "<ModificationParams>\n{rules}</ModificationParams>");
             }

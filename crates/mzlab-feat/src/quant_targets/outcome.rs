@@ -35,7 +35,7 @@ impl Outcome {
             &self.log,
             self.rt_on,
             self.ions_on,
-            self.ratios.as_deref(),
+            self.ratios.as_deref().map(|r| (r, &*self.pairs)),
         )
     }
 

@@ -79,3 +79,59 @@ fn quantifier_keeps_the_entire_worst_ratio_in_either_order() {
         );
     }
 }
+
+#[test]
+fn a_named_quantifier_gets_the_verdict_without_a_precursor() {
+    let standards =
+        b"sample,concentration,role\ns1,1,standard\ns2,2,standard\ns3,3,standard\nu,,sample\n";
+    // the table of `quant.targets`: ids of any shape, the qualifier names its quantifier
+    let mut targets = String::from(
+        "file,id,area,state,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40,quantifier\n",
+    );
+    // SIM windows of a manual table: one name, `quant` on the quantifier
+    let mut sim = String::from(
+        "sample,channel,label,area,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\n",
+    );
+    for (s, x) in [("s1", 10), ("s2", 20), ("s3", 30), ("u", 16)] {
+        targets += &format!(
+            "{s},main,{x},detected,,,,,,\n{s},second,{},detected,0.5,0.2,0.25,fail,fail,main\n",
+            x / 2
+        );
+        sim += &format!(
+            "{s},117,Inventol quant,{x},,,,,\n{s},119,Inventol,{},0.5,0.2,0.25,fail,fail\n",
+            x / 2
+        );
+    }
+    for (input, quantifier) in [(targets, "main"), (sim, "Inventol quant")] {
+        let (_, csv, _) = curve_text(&[], input.as_bytes(), standards).unwrap();
+        let line = csv
+            .lines()
+            .find(|l| l.starts_with(&format!("{quantifier},u,")))
+            .unwrap();
+        assert!(line.ends_with(",fail,fail"), "{line}");
+    }
+}
+
+#[test]
+fn a_qualifier_under_the_same_name_is_evidence_and_not_a_second_peak() {
+    let standards =
+        b"sample,concentration,role\ns1,1,standard\ns2,2,standard\ns3,3,standard\nu,,sample\n";
+    // the table of the manual integrations of two SIM windows that share their name
+    let mut input = String::from(
+        "sample,channel,label,area,start_min,end_min,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\n",
+    );
+    for (s, x) in [("s1", 10), ("s2", 20), ("s3", 30), ("u", 16)] {
+        input += &format!(
+            "{s},117,Inventol,{x},1,2,,,,,\n{s},119,Inventol,{},1,2,0.5,0.2,0.25,fail,fail\n",
+            x / 2
+        );
+    }
+    let (_, csv, warn) = curve_text(&[], input.as_bytes(), standards).unwrap();
+    let line = csv.lines().find(|l| l.starts_with("Inventol,u,")).unwrap();
+    assert!(
+        (line.split(',').nth(7).unwrap().parse::<f64>().unwrap() - 1.6).abs() < 1e-10,
+        "{line}"
+    );
+    assert!(line.ends_with(",fail,fail"), "{line}");
+    assert!(!warn.iter().any(|w| w.ends_with(".several")), "{warn:?}");
+}
