@@ -177,6 +177,49 @@ fn a_dry_run_lists_and_writes_nothing() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+#[test]
+fn existing_work_and_temporary_files_survive_dry_run_write_and_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    let run = d.join("run");
+    std::fs::create_dir(&run).unwrap();
+    for file in ["plan.json", "prov.json"] {
+        std::fs::write(run.join(file), "{}").unwrap();
+    }
+    let zip = d.join("bundle.zip");
+    let work = d.join(".bundle.zip.mzarchive-work");
+    let temp = d.join(".bundle.zip.mzarchive-tmp");
+    std::fs::create_dir(&work).unwrap();
+    let keep = work.join("keep.txt");
+    for path in [&keep, &temp] {
+        std::fs::write(path, "original").unwrap();
+    }
+    let check = |count| {
+        for path in [&keep, &temp] {
+            assert_eq!(std::fs::read_to_string(path).unwrap(), "original");
+        }
+        assert_eq!(std::fs::read_dir(d).unwrap().count(), count);
+    };
+    let dry = archive(&[p(&run), "--out", p(&zip), "--dry-run", "--json"]);
+    assert_eq!(dry.code, 0, "{}", dry.stderr);
+    assert_eq!(doc(&dry).get("dry_run").and_then(Value::bool), Some(true));
+    assert!(!zip.exists());
+    check(3);
+
+    let saved = archive(&[p(&run), "--out", p(&zip), "--json"]);
+    assert_eq!(saved.code, 0, "{}", saved.stderr);
+    assert!(zip.is_file());
+    check(4);
+
+    // Replacing a directory with a file fails after staging the archive.
+    std::fs::remove_file(&zip).unwrap();
+    std::fs::create_dir(&zip).unwrap();
+    let failed = archive(&[p(&run), "--out", p(&zip), "--force", "--json"]);
+    assert_eq!(failed.code, 6, "{}", failed.stderr);
+    assert!(zip.is_dir());
+    check(4);
+}
+
 fn code(args: &[&str]) -> (u8, String) {
     let o = archive(args);
     (o.code, o.stderr)

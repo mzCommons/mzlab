@@ -261,6 +261,8 @@ fn the_commands_that_read_one_sample_name_sample_id_and_keep_their_exit_and_byte
             &wiff,
             "--blank-sample",
             "3",
+            "--set",
+            "mode=blank",
         ],
         &["dad", "ms-at", &wiff, "--rt", "0.5", "--sample", "2"],
     ] {
@@ -281,6 +283,8 @@ fn the_commands_that_read_one_sample_name_sample_id_and_keep_their_exit_and_byte
         "2",
         "--blank",
         &wiff,
+        "--set",
+        "mode=blank",
     ]);
     assert_eq!(blank.stderr.matches(key).count(), 1, "{}", blank.stderr);
     let _ = std::fs::remove_dir_all(&dir);

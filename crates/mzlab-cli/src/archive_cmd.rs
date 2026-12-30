@@ -73,6 +73,33 @@ fn mem(path: &str, b: Vec<u8>) -> Member {
     }
 }
 
+/// Only clean up a directory we created exclusively. A previous run's files may still be in use.
+struct Workspace(PathBuf);
+
+impl Workspace {
+    fn create(at: &Path, name: &str) -> std::io::Result<Self> {
+        fs::create_dir_all(at)?;
+        let base = format!(".{name}.mzarchive-work");
+        let mut path = at.join(&base);
+        for n in 1..=100 {
+            match fs::create_dir(&path) {
+                Ok(()) => return Ok(Self(path)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    path = at.join(format!("{base}.{n}"));
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Err(std::io::ErrorKind::AlreadyExists.into())
+    }
+}
+
+impl Drop for Workspace {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 /// `flow archive`.
 pub fn run(args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
@@ -115,11 +142,18 @@ pub fn run(args: Vec<String>) -> Outcome {
         .parent()
         .filter(|d| !d.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let work = at.join(format!(".{name}.mzarchive-work"));
+    let work = if dry {
+        None
+    } else {
+        match Workspace::create(at, &name) {
+            Ok(dir) => Some(dir),
+            Err(e) => return Outcome::fail_error(&crate::emit::output_error(&out, e)),
+        }
+    };
     let mut g = Gather {
         dir,
         ins: p.all("--in").into_iter().map(PathBuf::from).collect(),
-        work: work.clone(),
+        work: work.as_ref().map(|w| w.0.clone()).unwrap_or_default(),
         skip: out.canonicalize().ok(),
         dry,
         vendor: p.flag("--vendor"),
@@ -127,14 +161,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         left: Vec::new(),
         log: String::new(),
     };
-    if !dry {
-        let _ = fs::remove_dir_all(&work);
-        if let Err(e) = fs::create_dir_all(&work) {
-            return Outcome::fail_error(&crate::emit::output_error(&out, e));
-        }
-    }
     let o = archive(&mut g, &plan, (&out, &name), json);
-    let _ = fs::remove_dir_all(&work);
     with_log(o, std::mem::take(&mut g.log))
 }
 
@@ -212,7 +239,7 @@ fn written(
     hashes.extend(rows.iter().skip(1).map(|r| Some(r.1.clone())));
     let mut all = vec![mem("README.txt", readme), mem("MANIFEST.sha256", manifest)];
     all.extend(members);
-    let (bytes, sha) = write(&all, &hashes, out, name)?;
+    let (bytes, sha) = write(&all, &hashes, out, name, &g.work)?;
     g.log += &format!(
         "wrote {} ({} files, {bytes} bytes)\n",
         out.display(),
@@ -234,6 +261,7 @@ fn write(
     hashes: &[Option<String>],
     out: &Path,
     name: &str,
+    work: &Path,
 ) -> Result<(u64, String), Error> {
     let list: Vec<(String, u64)> = all
         .iter()
@@ -245,8 +273,8 @@ fn write(
         zip64_at: mzlab_core::zipstream::ZIP64_AT,
     };
     pack::check_files(&list, &o)?;
-    let tmp = out.with_file_name(format!(".{name}.mzarchive-tmp"));
-    let f = File::create(&tmp).map_err(|e| crate::emit::output_error(out, e))?;
+    let tmp = work.join("archive.zip");
+    let f = File::create_new(&tmp).map_err(|e| crate::emit::output_error(out, e))?;
     let mut sink = One(BufWriter::with_capacity(1 << 20, f));
     let mut open = |i: usize| -> Result<Box<dyn Read>, Error> {
         match &all[i].body {
@@ -275,7 +303,6 @@ fn write(
         rename_retry(&tmp, out).map_err(out_err)
     });
     if let Err(e) = moved {
-        let _ = fs::remove_file(&tmp);
         if e.key != "err.run.output" {
             return Err(e);
         }

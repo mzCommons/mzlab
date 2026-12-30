@@ -22,6 +22,9 @@ window.DESKUPD = (() => {
     return host;
   }
   function mount(node) { node.classList.add("upd-section"); panel().append(node); }
+  function focusSection(/** @type {HTMLElement | null} */ section) {
+    if (section) { section.tabIndex = -1; section.focus(); }
+  }
   // Only the phase is live. The byte counter updates in place, outside that region.
   function transfer(msg, version) {
     msg.textContent = I18N.t("update.panel.transfer");
@@ -42,7 +45,11 @@ window.DESKUPD = (() => {
         details.hidden = false;
         size.textContent = [version, mb(bytes) + " MB"].filter(Boolean).join(" · ");
       },
-      end() { meter.remove(); pct.remove(); details.remove(); }
+      end() {
+        const held = details.contains(document.activeElement);
+        meter.remove(); pct.remove(); details.remove();
+        if (held) focusSection(msg.parentElement);
+      }
     };
   }
 
@@ -108,12 +115,12 @@ window.DESKUPD = (() => {
       show(EH(I18N.t("update.checking")), []);
       const [r, app] = await Promise.all([ask(), release(true, true)]);
       const held = box?.contains(document.activeElement), rel = document.getElementById("relbox");
-      if (app === "install") {      // its box speaks for both
+      if (app === "install" || (app === "link" && r.status !== "available")) {
         if (quiet(r)) stage();
+        if (box?.hasAttribute("data-from-settings")) rel?.setAttribute("data-from-settings", "");
         box?.remove(); box = null;
-        if (held && rel) { rel.tabIndex = -1; rel.focus(); }
+        if (held) focusSection(rel);
       } else if (r.status === "available") { rel?.remove(); await go(); }
-      else if (app === "link") { box?.remove(); box = null; }
       else if (r.status === "error") await fail(r);
       else if (r.status === "newapp") show(EH(I18N.t("update.newapp", { min: r.min })), [closeBtn()]);
       else if (app === "failed" && r.status !== "store") show(EH(I18N.t("update.panel.failed")), [["again", I18N.t("update.panel.retry")], closeBtn()]);
@@ -172,7 +179,16 @@ window.DESKUPD = (() => {
     mount(d);
     // the timer (not marked as seen: it comes back at the next check) and Close both end in one close, so `onClose` runs once
     const shut = window.avvisoAuto && !onClose && id !== "relbox" ? avvisoAuto(d, { x: false }) : () => { d.remove(); if (onClose) onClose("api"); };
-    btn.onclick = () => { if (seenKey) try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } shut(); };
+    btn.onclick = () => {
+      if (seenKey) try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ }
+      const held = id === "relbox" && d.contains(document.activeElement);
+      shut();
+      if (held) {
+        const chip = document.getElementById("updchip");
+        if (chip) chip.focus();
+        else if (d.hasAttribute("data-from-settings")) document.getElementById("np-set")?.focus();
+      }
+    };
     return d;
   }
 

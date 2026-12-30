@@ -16,7 +16,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
 | MS² search | a search for spectra in the libraries |
 | Search | commands and tools by name (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Forget everything** also clears stored data, your saved molecules included. |
+| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Restart app** also loads mzLab again from scratch. To delete all stored data, use **Forget everything** in the settings (gear). |
 
 Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Protein amounts**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
 
@@ -61,8 +61,8 @@ On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the sam
 
 ## Settings
 
-The gear opens Settings: light or dark theme and its color tint, font, text size and chart colors. With high-resolution files it also has the HR tolerance (the ppm window of the XICs), the number of decimals and the spectral libraries. "Reset to defaults" puts everything back.
+The gear opens Settings: light or dark theme and its color tint, font, text size and chart colors. With high-resolution files it also has the HR tolerance (the ppm window of the XICs) and the number of decimals. Spectral libraries are in **Libraries**. "Reset to defaults" puts everything back.
 
 ## The information button
 
-The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages, beside your data), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.
+The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages: beside your data on the website, in your web browser from the desktop app), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the legal notes and, on the website, the download of the desktop app.

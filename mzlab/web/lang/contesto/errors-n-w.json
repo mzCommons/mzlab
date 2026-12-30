@@ -20,6 +20,9 @@
   "err.suspects.registry": "Error of tp.suspects: the input is not a hypotheses/3 registry (the output of tp.generate).",
   "err.suspects.empty": "Error of tp.suspects: the registry holds no hypothesis with a positive m/z.",
   "err.tags.word": "Error of the row tags (tags/1, table tag): a word is empty, longer than {max} characters or has a space, comma or quote; {max} = the longest tag.",
+  "err.ticbg.blankLevel": "Engine error: the blank of the TIC background removal has no scan of the MS level; {level} = the level.",
+  "err.ticbg.blankUnused": "Engine error: a blank was given to the TIC background removal with another mode.",
+  "err.ticbg.quietEmpty": "Engine error: the quiet RT window of the TIC background removal holds no scan; {rt0} {rt1} = its ends in minutes.",
   "err.tablediff.files": "Error of the table comparison (table diff, Compare with another table): the two feature tables come from different files; {shared} = files of both, {a}, {b} = files of each table.",
   "err.tablediff.param": "Error of the table comparison: a parameter name that does not exist or a value out of range; {name} = the parameter.",
   "err.tablems2.none": "Error of the export of the MS2 spectra of a feature table (table spectra): no row has one, so no file is written; no placeholders.",
@@ -288,5 +291,10 @@
   "err.peptide.forms": "Peptide error; {limit} = the most forms listed.",
   "err.peptidePanel.empty": "Peptide panel error; the CSV list of transitions is empty. No placeholders.",
   "err.peptidePanel.row": "Peptide panel error; {row} = line of the CSV file, 1 = the header; {detail} = the column, or a fixed word: no_such_ion, open_site, repeated, same_label.",
-  "err.peptidePanel.standards": "Peptide panel error; {row} = line of the CSV file with the calibration runs, 1 = the header."
+  "err.peptidePanel.standards": "Peptide panel error; {row} = line of the CSV file with the calibration runs, 1 = the header.",
+  "err.study.input": "Error when the analyses of a study are combined (the request); {detail} = what is wrong, from the engine.",
+  "err.study.layer": "Error when the analyses of a study are combined (one table of a study); {detail} = what is wrong, from the engine.",
+  "err.study.sheet": "Error when the analyses of a study are combined (the sample sheet of a study); {detail} = what is wrong, from the engine.",
+  "err.study.table": "Error when the analyses of a study are combined (a table that cannot be read); {detail} = what is wrong, from the engine.",
+  "err.study.tooMany": "Error when the analyses of a study are combined (too many feature pairs); {detail} = what is wrong, from the engine."
 }

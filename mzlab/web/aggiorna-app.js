@@ -15,7 +15,12 @@ const updChip = (host, onOpen) => {
   b.style.cssText = "display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer";
   b.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span class="lb"></span>';
   /** @type {HTMLElement} */ (b.querySelector(".lb")).textContent = I18N.t("selfupdate.chip");
-  b.onclick = () => { b.remove(); onOpen(); };
+  b.onclick = () => {
+    const held = document.activeElement === b;
+    b.remove(); onOpen();
+    const notice = document.getElementById("relbox");
+    if (held && notice) { notice.tabIndex = -1; notice.focus(); }
+  };
   host.append(b);
 };
 // a build of main has its time in the number (tools/note_app_main.py): that is what the user reads

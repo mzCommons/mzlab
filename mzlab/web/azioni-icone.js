@@ -31,6 +31,8 @@ const AZIONI_ICONE = (() => {
     flag: '<path d="M4 14V2.5"/><path d="M4 3h8l-2 2.5L12 8H4"/>',
     filter: '<path d="M2.5 3h11L9.5 8.3v4.7l-3-1.6V8.3z"/>',
     gear: '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6 5 5M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/>',
+    opacity: '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11M10.5 3.5v9"/>',
+    kind: '<rect x="2" y="3" width="12" height="4" rx="1"/><rect x="2" y="9" width="12" height="4" rx="1"/>',
     sliders: '<path d="M2.5 5h11M2.5 11h11"/><path d="M6 3v4M10 9v4"/>',
     eye: '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/>',
     book: '<path d="M3 2.5h8a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z"/><path d="M3 11.5a2 2 0 0 1 2-2h8"/>',

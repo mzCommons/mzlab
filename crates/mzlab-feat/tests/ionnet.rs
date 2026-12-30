@@ -272,12 +272,20 @@ fn the_bytes_stay_on_a_crowded_table() {
     // envelope (seed 7: only the notes of the +1 edges changed; seeds 99 and 2026: also the 20 and 42 rows of z=1 compounds that read as z=2); refrozen when the +2 step
     // took the halogen cap of the per-file grouping in place of a flat 1.2 (same edge counts per kind, other readings of the random +2 pairs); refrozen when a pair that ties on both rows got
     // one ion edge (2, 21 and 58 more edges on the three tables: 119 to 121, 771 to 792, 2379 to 2437)
+    // With singly charged envelopes constraining ion candidates, only 2, 21 and 58 tie notes lost
+    // an incompatible doubly charged alternative. All row columns and edge counts are unchanged.
     let mut got = Vec::new();
     for (seed, n) in [(7u64, 40), (99, 300), (2026, 900)] {
         let t = crowded(seed, n);
         let bytes = write_table(&t, &Recipe::default(), &Origin::default());
         let text = group_text(&[], &bytes, &site()).unwrap().text;
         let g = group(&t, &defaults());
+        let params = defaults();
+        for (&charge, &ion) in g.charge.iter().zip(&g.ion) {
+            if let Some(i) = ion.filter(|_| charge != 0) {
+                assert_eq!(params.ions[i].z.abs(), charge, "seed {seed}");
+            }
+        }
         // a pair of rows has at most one edge of each kind, and a correlation edge only when no other edge links them
         let mut seen = std::collections::BTreeSet::new();
         for e in &g.edges {
@@ -298,7 +306,7 @@ fn the_bytes_stay_on_a_crowded_table() {
 }
 
 const GOLD: [&str; 3] = [
-    "a5f058666b6e65747e24aa98eac06b2d710945cc4266e35f8adf3aef1e9286ee",
-    "ccea4c20dde04f5449ff8a94e3811e20fc6ddf08b9955b62cd39c9642b311f8b",
-    "ccee8275ce66932668f435fce424ec2fa28c8d4dcc03f7eaea4a8efc0cf830df",
+    "554201e1ad3f2c9bcd5ed3c65186639832babed1dd4e14c091cdf5aa2ad239e1",
+    "2e4a19a3ebbca334cce88e9ae5db7466cca8b8c6aa5cdd8d62cbab67ce8b06ff",
+    "8726016f5f51e7dfa3eaed50986d9a359dd7ebcc04345058eec5e48b4a138e3f",
 ];

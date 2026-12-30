@@ -228,13 +228,12 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     contTab(d);      // on every open: the switches may have changed in the side panel
     delete d.dataset.auto; refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog().then(autoUpdate); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
-  /** @type {string[]} */ let toIndex = [];
-  let libraryCount = 0;
+  let /** @type {string[]} */ toIndex = [], libraryCount = 0;
   async function refresh() {
     const d = /** @type {any} */ (document.getElementById("libdlg")); if (!d) return;
     const box = d.querySelector("#lib-list");
     try {
-      await loadTips(); const r = await call("list"), L = r.libs, V = r.voci || [], inV = new Set(V.map((/** @type {Bag} */ v) => v.id));
+      const ui = await loadTips(), r = await call("list"), L = r.libs, V = r.voci || [], inV = new Set(V.map((/** @type {Bag} */ v) => v.id));
       const f = r.folder || { mode: folderInfo.mode, name: "" };
       d.querySelector("#lib-fwhere").innerHTML = `<b>${EHt(f.mode === "native" ? I18N.t("lib.folder.native", { name: f.name }) : f.mode === "fs" ? I18N.t("lib.folder.fs", { name: folderInfo.name || f.name }) : I18N.t("lib.folder.opfs"))}</b>${r.folderError ? ` <span class="err">${EHt(I18N.t("lib.folder.error", { name: r.folderError }))}</span>` : ""}`;
       const bc = d.querySelector("#lib-fchoose"); bc.hidden = false; if (!T() && !folderOk()) CAPACITA.serve("cartella", bc); bc.textContent = I18N.t(T() ? "lib.folder.change" : "lib.folder.choose");
@@ -256,7 +255,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       libraryCount = V.length + legacy.length;
       const nMb = fmtN(Math.round((V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + (v.size || 0), 0) + L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.size || 0), 0)) / 1e5) / 10);      // the Size column added up
       box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum" title="${EHt(I18N.t("lib.sum.tip", { spectra: fmtN(nSp), mb: nMb }))}">${I18N.t("lib.sum", { n: rows.length + legacy.length })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
-      box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = async () => { b.disabled = true; await call("remove", { id: b.dataset.rm }); refresh(); });
+      const remove = async (/** @type {HTMLButtonElement} */ b) => { b.disabled = true; await call("remove", { id: b.dataset.rm }); await refresh(); return libraryCount; };
+      box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => ui ? ui.removeRow(d, b, remove) : remove(b));
       box.querySelectorAll("[data-idx]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => indexOne(/** @type {string} */ (b.dataset.idx)));
       if (avail && !busy) { try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (_) { /* the list stays as it was */ } }     // a removed package becomes selectable again
       if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); d.querySelector("#lib-space").textContent = f.mode === "opfs" || f.mode == null ? I18N.t("lib.space", { mb: Math.round((s.usage || 0) / 1e6) }) + (r.opfs ? "" : " " + I18N.t("lib.noOpfs")) : ""; }
@@ -316,7 +316,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   }
   // a row of the list: only the name; its description is in the tooltip (libreria-tip.js), never under the name
   let /** @type {(id: string, name: string, lines: (string | null | undefined)[]) => string} */ tipHtml = () => "", /** @type {(p: any) => string} */ contentText = () => "", /** @type {(p: any) => string} */ cautionBadge = () => "";
-  async function loadTips() { try { const m = await import("./libreria-tip.js"); tipHtml = m.tipHtml; contentText = m.contentText; cautionBadge = m.cautionBadge; m.bindTips(/** @type {HTMLElement} */ (document.getElementById("libdlg"))); } catch (_) { /* the list works without them */ } }
+  async function loadTips() { try { const m = await import("./libreria-tip.js"); tipHtml = m.tipHtml; contentText = m.contentText; cautionBadge = m.cautionBadge; m.bindTips(/** @type {HTMLElement} */ (document.getElementById("libdlg"))); return m; } catch (_) { /* the list works without them */ } }
   const linkRow = (/** @type {Bag} */ l) => `<tr data-tiprow><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer" aria-describedby="lib-tip-${l.id}">${EHt(l.name)} ${l.out}</a>${tipHtml("lib-tip-" + l.id, l.name, [l.why, l.get, l.license])}</td><td></td><td></td><td></td></tr>`;
   async function loadLinks(/** @type {string[]} */ ids) { await loadTips(); try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
   // no automatic catalogue (development server): the web links still show, they need no catalogue
@@ -414,21 +414,27 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (!again) queuedDone = false; else if (done) queuedDone = true;
     if (queuedDone && again && !busy && !pending.size) { queuedDone = false; L.pending = null; d.close(); again(); }
   }
-  /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
+  /** Imports library files. Returns successful and failed names. Errors outside the dialog go to notices. */
   async function addFiles(/** @type {File[]} */ files) {
-    // the progress line of the open window, looked up at each write: the user can close the window meanwhile
-    const win = () => { const d = /** @type {any} */ (document.getElementById("libdlg")); return d && d.open ? d.querySelector("#lib-st") : null; };
-    const show = (/** @type {string} */ html) => { const st = win(); if (st) st.innerHTML = html; return !!st; };
+    const progress = document.createElement("div"), results = document.createElement("div");
+    results.setAttribute("role", "status"); results.setAttribute("aria-atomic", "false");
+    const show = (/** @type {string} */ html, done = false) => {
+      const st = document.querySelector("#libdlg[open] #lib-st"); if (!st) return false;
+      if (progress.parentNode !== st) st.replaceChildren(progress, results);
+      progress.innerHTML = html;
+      if (done) results.append(...progress.childNodes);
+      return true;
+    };
     /** @type {string[]} */ const ok = [], bad = [];
     for (const f of files) {
       show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`);
       try {
         const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`); });
-        show(doneLine(f.name, r.info));
+        show(doneLine(f.name, r.info), true);
         ok.push(f.name);
       } catch (e_) {
         const e = /** @type {Lanciato} */ (e_); bad.push(f.name);
-        if (!show(`<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`)) window.toast(`${f.name}: ${e.message}`);
+        if (!show(`<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`, true)) window.toast(`${f.name}: ${e.message}`);
       }
       await refresh();
     }

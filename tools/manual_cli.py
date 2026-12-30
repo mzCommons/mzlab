@@ -29,6 +29,7 @@ FAMILIES = {
     "sample": "Sample names, roles, groups and designs.",
     "features": "The non-targeted feature table of a series of files.",
     "table": "Work on feature tables.",
+    "study": "Several analyses of the same study joined by sample.",
     "quant": "Target lists integrated over a series of files.",
     "estimate": "Detection parameters estimated from the data.",
     "campaign": "Decisions saved for a measurement campaign.",
