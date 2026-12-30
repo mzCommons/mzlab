@@ -6,8 +6,7 @@
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
 
-use crate::catalog::full::{self, form_usages};
-use crate::catalog::{help_of, usage_of, Flag, Usage};
+use crate::catalog::{full, help_of, Flag, Usage};
 use crate::cmd::Entry;
 
 /// The JSON schema of the value of one flag, with `note` as its description.
@@ -56,9 +55,7 @@ pub(crate) const SAID_ONCE: [(&str, &str); 3] = [
 ];
 
 /// `flags`: an object with one typed property per flag of the command, named without the dashes.
-fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
-    let u = usage_of(e);
-    let all = full::flags(e, &u);
+fn flags_schema(u: &Usage, all: &[Flag]) -> Option<(Value, bool)> {
     if all.is_empty() {
         return None;
     }
@@ -107,17 +104,14 @@ fn flags_schema(e: &Entry) -> Option<(Value, bool)> {
 
 /// How many arguments every call needs: a command with more than one usage form (`spectrum match --spectrum FILE` takes no argument) needs those of the
 /// form with fewest.
-fn least_args(e: &Entry, table: &Usage) -> usize {
+fn least_args(table: &Usage, forms: &[Usage]) -> usize {
     let count = |u: &Usage| u.args.iter().filter(|a| a.required && !a.repeat).count();
-    form_usages(e)
-        .iter()
-        .map(count)
-        .fold(count(table), usize::min)
+    forms.iter().map(count).fold(count(table), usize::min)
 }
 
 /// The `inputSchema` of the generated tool of `e`.
-pub(crate) fn input_schema(e: &Entry) -> Value {
-    let u = usage_of(e);
+pub(crate) fn input_schema(e: &Entry, u: &Usage) -> Value {
+    let (all, forms) = full::flags_and_forms(e, u);
     let names: Vec<String> = u
         .args
         .iter()
@@ -130,7 +124,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
             )
         })
         .collect();
-    let min = least_args(e, &u);
+    let min = least_args(u, &forms);
     let mut args = Obj::new()
         .put("type", text("array"))
         .put("items", Obj::new().put("type", text("string")).done())
@@ -146,7 +140,7 @@ pub(crate) fn input_schema(e: &Entry) -> Value {
     }
     let mut props = Obj::new().put("args", args.done());
     let mut required: Vec<&str> = if min > 0 { vec!["args"] } else { vec![] };
-    if let Some((flags, req)) = flags_schema(e) {
+    if let Some((flags, req)) = flags_schema(u, &all) {
         props = props.put("flags", flags);
         if req {
             required.push("flags");
