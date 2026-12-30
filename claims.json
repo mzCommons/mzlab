@@ -87,6 +87,7 @@
   },
   "TP-REPLICATES-9990": {
     "branch": "claude/project-thread-euqd4l",
+    "checkout": "0eafbd4747a9481d8165370402bdcc00",
     "created": 1798672882,
     "expires": 1798701682,
     "lease": 28800,
