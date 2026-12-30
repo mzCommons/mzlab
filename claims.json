@@ -12,18 +12,6 @@
     ],
     "seen": 1798654994
   },
-  "APP-RESTART-PRIVACY": {
-    "branch": "claude/restart-app-privacy",
-    "checkout": "2651948b57b44bc49c0f641da5e843c9",
-    "created": 1798655116,
-    "expires": 1798669516,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "docs/users/privacy.md"
-    ],
-    "seen": 1798655116
-  },
   "B9975": {
     "branch": "codex/b-9975-card-focus",
     "checkout": "f3ce575d72a148f4bbee74899c8f6710",
