@@ -6,7 +6,7 @@ use super::broken;
 use super::calib::{self, Masses};
 use super::header::BafHeader;
 use super::listing::{Leading, Listing};
-use super::offsets::Offsets;
+use super::offsets::{self, Offsets};
 use super::records::{self as rec, Acquisition, Source};
 use super::row::Row;
 use crate::bruker::lc::Lc;
@@ -67,6 +67,25 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
 
 fn take(fs: &mut FileSet, name: &str) -> Option<Member> {
     fs.find(name).map(|i| fs.members.remove(i))
+}
+
+/// The spectra of `analysis.baf_idx` and the last place it names (`offsets::listed`); nothing without the file.
+fn listed(fs: &mut FileSet, limits: &Limits) -> (usize, u64) {
+    let file = take(fs, "analysis.baf_idx").and_then(|m| content(m, limits).ok());
+    file.map(|(_, b)| offsets::listed(&b)).unwrap_or_default()
+}
+
+/// The spectra not read and whether the file is cut. A cut between two records leaves a whole chain: the index still names what was after it.
+fn unread(
+    (listed, last): (usize, u64),
+    dim: u64,
+    (summed, read): (usize, usize),
+    damaged: usize,
+    cut: bool,
+) -> (usize, bool) {
+    let cut = cut || last >= dim;
+    let missing = summed.max(listed).saturating_sub(read);
+    (missing.max(damaged + usize::from(cut)), cut)
 }
 
 /// The name and the bytes of a small member.
@@ -146,6 +165,7 @@ impl BafReader {
         let baf = take(&mut fs, "analysis.baf").ok_or_else(|| fs.not_accepted())?;
         let (given, ami) = recalibration(&mut fs, limits)?;
         let (mut recal, state) = Recal::open(&mut fs, limits);
+        let listed = listed(&mut fs, limits);
         let lc = Lc::take(&mut fs, limits);
         let mut src = Source::new(baf.data, baf.dim);
         let first = src.record(0, rec::POINTERS, limits)?;
@@ -176,10 +196,7 @@ impl BafReader {
             }));
         }
         list.sortc_by_key(|(t, r, _)| (*t, r.id));
-        let missing = sums
-            .len()
-            .saturating_sub(list.len())
-            .max(damaged + usize::from(cut));
+        let (missing, cut) = unread(listed, src.dim, (sums.len(), list.len()), damaged, cut);
         let last = list
             .iter()
             .fold(sums.len(), |n, (_, r, _)| n.max(r.id as usize));

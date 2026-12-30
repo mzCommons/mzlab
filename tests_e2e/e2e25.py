@@ -121,10 +121,10 @@ try:
             set_pal(pg, "bw"); pg.wait_for_timeout(300)
             n0 = pg.evaluate("E.files.length"); assert n0 > 0
             pg.keyboard.press("Escape"); pg.click("#newrun"); pg.wait_for_timeout(500)
-            assert pg.is_visible("#resetdlg [data-reset=all]") and pg.is_visible("#resetdlg [data-reset=files]")
+            assert pg.is_visible("#resetdlg [data-reset=restart]") and pg.is_visible("#resetdlg [data-reset=files]")
             pg.click("#resetdlg .rs-x"); pg.wait_for_timeout(500)                                    # close X: nothing is touched
             assert pg.evaluate("E.files.length") == n0 and pg.evaluate("localStorage.getItem('mzlab.extra')") == "1" and pg.evaluate("UIP.pal") == "bw"
-            pg.keyboard.press("Escape"); pg.click("#newrun"); pg.click("#resetdlg [data-reset=all]"); pg.wait_for_timeout(3000)
+            pg.keyboard.press("Escape"); pg.click("#np-set"); pg.click("#uip-wipe"); pg.click("#askok"); pg.wait_for_timeout(3000)
             print("after:", pg.evaluate("[E.files.length, localStorage.getItem('mzlab.extra'), localStorage.getItem('mzlab.prefs')]"))
             assert pg.evaluate("E.files.length") == 0 and pg.evaluate("localStorage.getItem('mzlab.extra')") is None and pg.evaluate("localStorage.getItem('mzlab.prefs')") is None
             assert pg.evaluate("UIP.pal") == "file" and pg.evaluate("UIP.palAuto") is True and pg.evaluate("document.documentElement.dataset.pal") == "file" and pg.evaluate("UIP.font") is None

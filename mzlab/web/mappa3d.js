@@ -116,7 +116,8 @@ dialog.m3d[open]{display:flex}dialog.m3d::backdrop{background:rgba(0,0,0,.5)}
 .m3d-mini canvas{width:100%;height:104px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:6px}
 .m3d-time{position:absolute;left:12px;right:12px;bottom:26px;display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--tz,1));color:var(--muted)}.m3d-time input[type=range]{flex:1 1 0}
 .m3d-side{flex:none;width:320px;height:100%;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:calc(12px*var(--tz,1));box-sizing:border-box}
-dialog.m3d.hid .m3d-side{display:none}
+dialog.m3d.hid .m3d-side,dialog.m3d:not(.hid)>.cl-x{display:none}
+dialog.m3d.hid .m3d-tog{right:52px}
 .m3d-side details{border-bottom:1px solid var(--line);padding:4px 0}.m3d-side summary{cursor:pointer;font-weight:700;padding:4px 0}
 .m3d-side .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.m3d-side .rw>label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 .m3d-side select{max-width:170px}.m3d-side input.mzf{width:70px}.m3d-side input[type=range]{width:120px}
@@ -190,7 +191,8 @@ function dialogHtml({ f, lv, hr, files, others, V, P, prefs, opt, pal }) {
 <div class="rw"><label><input type="checkbox" data-m="lt"${P.lt ? " checked" : ""}> ${T("m3d.light")}</label><label><input type="checkbox" data-m="fl"${P.fl ? " checked" : ""}> ${T("m3d.floor")}</label><label><input type="checkbox" data-m="pl"> ${T("m3d.plane")}</label></div>
 <div class="rw"><label>${T("m3d.sig")} <input type="range" data-m="sig" min="0" max="4" step="0.5" value="${P.sig}" aria-label="${T("m3d.sig")}"></label></div>
 <canvas class="m3d-hist" data-m="hist" aria-label="${T("m3d.hist.aria")}" title="${T("m3d.hist.title")}"></canvas>
-</details></aside>`;
+</details></aside>
+<button type="button" class="x cl-x" data-m="corner" aria-label="${T("common.close")}" title="${T("common.close")}"></button>`;
 }
 
 /** @param {HTMLCanvasElement} c @param {null} xs @param {ArrayLike<number>} ys @param {number} cx @param {string} label @param {string[]} xlab */
@@ -625,7 +627,7 @@ export function open(p, opener) {
   /** @param {string} k @param {string} ev @param {(e: MouseEvent & { target: Ctl3d }) => void} fn */
   const on = (k, ev, fn) => Q(k).addEventListener(ev, /** @type {EventListener} */ (fn));
   const more = /** @type {HTMLDetailsElement} */ (dlg.querySelector("[data-m=more]")); more.addEventListener("toggle", () => { P.more = more.open; savePrefs(); });
-  on("close", "click", () => close()); on("tog", "click", () => { dlg.classList.toggle("hid"); P.side = !dlg.classList.contains("hid"); savePrefs(); resize(); });
+  on("close", "click", close); on("corner", "click", close); on("tog", "click", () => { dlg.classList.toggle("hid"); P.side = !dlg.classList.contains("hid"); savePrefs(); resize(); });
   on("file", "change", e => { V.k = +e.target.value; if (V.ref === V.k) { V.ref = null; Q("ref").value = ""; } load(); });
   on("ref", "change", e => { V.ref = e.target.value === "" ? null : +e.target.value; if (V.ref != null && P.mode === "sticks") { P.mode = "surf"; Q("mode").value = "surf"; } load(); });
   on("norm", "change", e => { V.norm = e.target.value; if (V.ref != null) load(); });
