@@ -491,7 +491,12 @@ impl Reader for SrmFromScans {
         self.inner.extra_mzml(s)
     }
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
-        self.inner.scan_extra(c, k, s)
+        let mut e = self.inner.scan_extra(c, k, s);
+        #[cfg(feature = "thermo")]
+        if let Ok(t) = self.traces(c) {
+            energy::fill(&mut e, s, t);
+        }
+        e
     }
     fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
         self.inner.row_extra(c, k, s)
@@ -508,6 +513,10 @@ pub fn has_srm_scans(l: &mut dyn Reader, c: usize) -> bool {
         .map(|i| i.iter().any(scan_srm))
         .unwrap_or(false)
 }
+
+#[cfg(feature = "thermo")]
+#[path = "srm_energy.rs"]
+mod energy;
 
 #[cfg(test)]
 #[path = "srm_tests.rs"]
