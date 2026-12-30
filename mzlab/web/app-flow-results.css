@@ -244,9 +244,3 @@
 #flow-review .flow-find fieldset{border:0;margin:0;padding:0;display:grid;gap:.2rem}
 #flow-review .flow-find fieldset label{display:flex;gap:.4rem;align-items:center;min-height:28px}
 #flow-review .flow-find [hidden]{display:none}
-#flow-study{width:min(52rem,calc(100% - 2rem));max-width:none}
-#flow-study>:is(label,button,fieldset){display:block;margin-block:.6rem}
-#flow-study>label input{display:block;margin-block-start:.25rem;max-width:100%}
-#flow-study fieldset label{margin-inline-end:1rem;white-space:nowrap}
-#flow-study .flow-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.6rem}
-#flow-study :is(th,td){text-align:start;padding-inline-end:.75rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
