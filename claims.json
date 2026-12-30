@@ -305,5 +305,18 @@
       "tools/moduli/molkit.toml"
     ],
     "seen": 1798652430
+  },
+  "UI-SIDEBAR-LABEL": {
+    "branch": "codex/sidebar-label-9940",
+    "created": 1798654070,
+    "expires": 1798668470,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/draw.js",
+      "tests_e2e/e2e_sidebar_label.py"
+    ],
+    "seen": 1798654070
   }
 }
