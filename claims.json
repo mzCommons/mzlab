@@ -11,6 +11,21 @@
     ],
     "seen": 1798582686
   },
+  "CI-E2E-PR-GAP": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798593266,
+    "expires": 1798607666,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/sito-rust.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_e2e_cambiati.py",
+      "tools/ci_e2e_cambiati.py",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798593266
+  },
   "FLOW-BACK-WORK-M3": {
     "branch": "claude/project-thread-d7uool",
     "checkout": "e635300bf4fd4895a7f0b0af03aa0491",
