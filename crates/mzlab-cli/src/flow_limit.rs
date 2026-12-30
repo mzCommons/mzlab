@@ -31,7 +31,7 @@ pub(crate) struct Limit {
     secs: f64,
     start: f64,
     clock: Clock,
-    /// Cancel of the page of the app: when it is up, the time is up.
+    /// User cancellation from the batch page or Ctrl-C, independent of the deadline.
     stop: Option<Arc<AtomicBool>>,
 }
 
@@ -55,11 +55,13 @@ impl Limit {
         (self.clock)() - self.start
     }
 
-    /// The error of a job that is not started because the time is up; None while there is time.
+    /// Tell a user cancellation apart from a deadline, including when both are armed.
     pub(crate) fn expired(&self) -> Option<Error> {
         let at = self.elapsed();
-        let stop = self.stop.as_ref();
-        (at >= self.secs || stop.is_some_and(|s| s.load(Ordering::SeqCst))).then(|| {
+        if self.stop.as_ref().is_some_and(|s| s.load(Ordering::SeqCst)) {
+            return Some(Error::new("err.flow.cancelled"));
+        }
+        (at >= self.secs).then(|| {
             Error::new(KEY)
                 .with("elapsed_s", format!("{at:.1}"))
                 .with("limit_s", self.secs)
