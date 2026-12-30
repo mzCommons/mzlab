@@ -66,7 +66,7 @@ fn samples(dir: &dyn Files, prov: &Value) -> Result<Option<Vec<u8>>> {
 }
 
 /// The tables the record names, in its order, and the one to show: `final_table` of the plan, else the last one.
-fn tables<'a>(plan: &Value, prov: &'a Value) -> (Vec<&'a str>, Option<&'a str>) {
+pub fn tables<'a>(plan: &Value, prov: &'a Value) -> (Vec<&'a str>, Option<&'a str>) {
     let marked = plan.get("final_table").and_then(Value::str);
     let (mut all, mut last) = (Vec::new(), None);
     for (key, e) in prov.get("entity").map_or(&[][..], Value::entries) {

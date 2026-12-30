@@ -231,3 +231,16 @@
 .flow-table .tp-enlarged{position:fixed;z-index:10;background:var(--panel);color:var(--ink);padding:.5rem;border:1px solid var(--line);border-radius:.4rem;inset:auto;margin:0;width:min(20rem,85vw);pointer-events:none;white-space:normal}
 .flow-table .tp-enlarged svg{width:100%;height:min(13rem,50vh)}
 @media(max-width:1239px){.flow-table .tp-preview{display:none}}   /* beside the list of results a narrower window has no room for it: the table went past its edge */
+/* filters and download above the table of the results: one row that wraps, the download at its end */
+#flow-review .flow-find{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin-block:.5rem}
+#flow-review .flow-find form{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:0}
+#flow-review .flow-find .flow-field{display:inline-flex;align-items:center;gap:.3rem;color:var(--muted)}
+#flow-review .flow-find input:is([type=number]){width:5.5rem}
+#flow-review .flow-find input[type=text]{width:10rem}
+#flow-review .flow-find :is(input,select,summary,button){min-height:32px;margin:0}
+#flow-review .flow-find .flow-download{position:relative;margin:0 0 0 auto;padding:0;border:0;background:none}
+#flow-review .flow-find summary{line-height:32px;padding-inline:.75rem;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--ink);font-weight:600}
+#flow-review .flow-find .flow-download[open]>div{position:absolute;z-index:4;top:100%;inset-inline-end:0;display:grid;gap:.4rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.6rem;white-space:nowrap}
+#flow-review .flow-find fieldset{border:0;margin:0;padding:0;display:grid;gap:.2rem}
+#flow-review .flow-find fieldset label{display:flex;gap:.4rem;align-items:center;min-height:28px}
+#flow-review .flow-find [hidden]{display:none}
