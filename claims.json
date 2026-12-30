@@ -14,6 +14,7 @@
   },
   "C-UI-10144": {
     "branch": "codex/restore-pending-10144",
+    "checkout": "e95b2d01cb9846eb88638a20c93d570e",
     "created": 1798673772,
     "expires": 1798688172,
     "lease": 14400,
