@@ -12,21 +12,6 @@
     ],
     "seen": 1798652184
   },
-  "B9872-SYNC": {
-    "branch": "codex/b-9429-card",
-    "checkout": "9e75eae34dcc4a178a926121cda9a3db",
-    "created": 1798651996,
-    "expires": 1798666396,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-card.js",
-      "mzlab/web/lang/contesto/flow-detail.json",
-      "mzlab/web/lang/en/flow-detail.js",
-      "tests_e2e/e2e_flow_card_hypothesis.py"
-    ],
-    "seen": 1798651996
-  },
   "C-TABLE-LIST-9300": {
     "branch": "codex/table-cli-9300",
     "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
