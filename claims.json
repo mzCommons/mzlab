@@ -88,6 +88,18 @@
     ],
     "seen": 1798646347
   },
+  "FLOW-8985-PURITY": {
+    "branch": "codex/b-8985-purity",
+    "created": 1798646687,
+    "expires": 1798661087,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/interp/comparability.rs",
+      "crates/mzlab-feat/tests/interp_comparability.rs"
+    ],
+    "seen": 1798646687
+  },
   "FLOW-9428": {
     "branch": "codex/desktop-stage-9428",
     "checkout": "87e182592f604853aa40fe69d0f9a2f8",
