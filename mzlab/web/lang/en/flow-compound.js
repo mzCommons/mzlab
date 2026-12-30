@@ -106,6 +106,7 @@ I18N.add("en", {
   "flow.one.chart.apex": "top at {rt} min",
   "flow.one.chart.edges": "peak from {from} to {to} min",
   "flow.one.chart.window": "{name}: area above the base from {from} to {to} min",
+  "flow.one.chart.windowDa": "{name}: area above the base from {from} to {to} min; the curve is m/z ± {da} Da",
   "flow.one.chart.over": "larger signal at {rt} min, up to {height}, goes over the top",
   "flow.one.chart.time": "Area over time",
   "flow.one.chart.isotope": "{name} measured {seen}%, expected {due}%",

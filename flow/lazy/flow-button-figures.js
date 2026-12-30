@@ -53,7 +53,7 @@
     const { svg, X, Y } = plot({ w, h: h + strip, left: 62, x: [from, to], y: [-high_ * strip / (h - GAP - BOTTOM), high_], xs: ticks(from, to, w / 90), ys: ticks(0, top, 4), unit: "RT (min)", yText: sci, label: I18N.t("flow.one.chart.signal") + (said ? ": " + said : "") });
     for (const [i, t] of windows.entries()) {
       const a = X(Math.max(from, Number(t.lo))), bar = el("rect", { x: a, y: h - BOTTOM + 2 + i * BAR, width: Math.max(1, X(Math.min(to, Number(t.hi))) - a), height: BAR - 1, fill: t.colour, class: "window" });
-      bar.append(el("title", {}, I18N.t("flow.one.chart.window", { name: t.name, from: Number(t.lo).toFixed(2), to: Number(t.hi).toFixed(2) })));
+      bar.append(el("title", {}, I18N.t(t.da ? "flow.one.chart.windowDa" : "flow.one.chart.window", { name: t.name, from: Number(t.lo).toFixed(2), to: Number(t.hi).toFixed(2), da: t.da })));
       svg.append(bar);
     }
     if (!windows.length && peak.lo != null && peak.hi != null) { const a = X(Math.max(from, peak.lo)), b = X(Math.min(to, peak.hi)); svg.prepend(el("rect", { x: a, y: GAP, width: Math.max(0, b - a), height: h - GAP - BOTTOM, class: "band" })); }
