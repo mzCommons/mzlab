@@ -108,3 +108,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `flowtab` 1,708,032 -> 1,826,816 B (TP-POLYMER-TABLE, #9538, 29 Dec 2026): the new step `tp.chains`; local build 1,762,728 (main) -> 1,804,321 B (+2.4 %).
 - `flowtab` 1,826,816 -> 1,880,064 B (FLOW-RESULTS-TABLE, #9459, 30 Dec 2026): `flow results`; local build 1,804,321 (main) -> 1,857,394 B (+2.9 %).
 - `flowtab` 1,880,064 -> 1,941,504 B (#8907): `flow_study`; details in `tools/moduli/flowtab.toml`.
+- `interp` 698,300 -> 765,952 B (TP-LOCATION-EXPORT, #9429, 30 Dec 2026): `tp_link_interp` also writes the input of the places file (parent and product MS2, generation rules), so the MS2 pairing of the rows is now in this module; CI build 707,716 (main) -> 737,586 B (+4.2 %). No new module: the pairs come from the rows the run already reads.
