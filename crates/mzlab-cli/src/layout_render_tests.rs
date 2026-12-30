@@ -154,3 +154,64 @@ fn exit_codes() {
     assert_eq!(run(&["layout", "render", &good, f, "--bogus"]).code, 2);
     assert_eq!(run(&["layout", "render", "--help"]).code, 0);
 }
+
+#[test]
+fn dry_run_json_keeps_the_report_and_distinguishes_input_errors() {
+    let (dir, data) = crate::extract::tests::mzml_file("layout_dry_json");
+    let out = dir.join("out");
+    let valid = layout(&dir, r#"{"schema":"layout/1","panels":[{"type":"chrom"}]}"#);
+    let invalid = dir.join("invalid.json");
+    std::fs::write(
+        &invalid,
+        r#"{"schema":"layout/1","panels":[{"type":"pie"}]}"#,
+    )
+    .unwrap();
+    let other = dir.join("other.json");
+    std::fs::write(&other, "{}").unwrap();
+    let missing = dir.join("missing.json");
+    for (input, code, error) in [
+        (valid.as_str(), 0, None),
+        (invalid.to_str().unwrap(), 1, None),
+        (other.to_str().unwrap(), 3, Some("err.layout.notLayout")),
+        (missing.to_str().unwrap(), 4, Some("err.cli.file")),
+    ] {
+        let mut args = vec![
+            "layout",
+            "render",
+            input,
+            &data,
+            "--dry-run",
+            "--out",
+            out.to_str().unwrap(),
+        ];
+        let plain = run(&args);
+        assert_eq!(plain.code, code, "{input}: {}", plain.stderr);
+        assert!(!out.exists());
+        args.push("--json");
+        let json = run(&args);
+        assert_eq!(json.code, code, "{input}: {}", json.stderr);
+        assert!(!out.exists());
+        let doc: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+        if let Some(key) = error {
+            assert_eq!(doc["schema"], "error/1");
+            assert_eq!(doc["code"], code);
+            assert_eq!(doc["error_key"], key);
+        } else {
+            assert_eq!(json.stdout, plain.stdout);
+            assert_eq!(doc["schema"], "layout_render/1");
+            assert_eq!(doc["dry_run"], true);
+            assert_eq!(doc["ok"], code == 0);
+        }
+    }
+}
+
+#[test]
+fn layout_render_catalog_describes_the_json_report_and_exit_codes() {
+    let o = run(&["commands", "--json", "layout", "render"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let catalog: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    let render = &catalog["commands"][0];
+    assert_eq!(render["stdout"]["format"], "json");
+    assert_eq!(render["stdout"]["schema"], "layout_render/1");
+    assert_eq!(render["exit_codes"], serde_json::json!([0, 1, 2, 3, 4, 6]));
+}
