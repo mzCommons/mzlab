@@ -50,7 +50,12 @@
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, detail: true, ion_evidence: true })));
+    /** How a spectrum was measured, as its row states it, with the instrument of its file (what the file does not state stays missing: the engine then says unassessable). */
+    const measured = (/** @type {any} */ s) => {
+      const file = (G.FLOW?.openFiles?.() || []).find((/** @type {any} */ f) => String(f.file) === s?.file);
+      return { ...(s?.acq || {}), ...(file?.instrument ? { instrument: String(file.instrument) } : {}) };
+    };
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, detail: true, ion_evidence: { parent: measured(parent), product: measured(doc.ms2) } })));
     if (said.answer === "none") return { why: said.reason };
     if (!said.spectra.product.length) return { why: "peaks" };
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };

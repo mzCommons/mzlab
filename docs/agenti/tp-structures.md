@@ -44,9 +44,15 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - The TP table and the compound page read this key (Codex); the table shows the best zone and the tier from it.
 
 ## Ions of the parent in the product (`"ion_evidence"`, #8987)
-- `"ion_evidence": true`, or `{"parent": SCAN, "product": SCAN}` with `method`, `instrument`, `energy`, `energy_unit` (`ev` or `nce`), `purity`, `mz_low`, `mz_high`, `min_rel`, `scan`, adds `ion_evidence`. It changes no probability and no structure; without the key the output is the same bytes.
+- `"ion_evidence": true`, or `{"parent": SCAN, "product": SCAN, "replicates": [SCAN + "ms2", ...]}` with `method`, `instrument`, `energy`, `energy_unit` (`ev` or `nce`), `purity`, `mz_low`, `mz_high`, `min_rel`, `scan`, adds `ion_evidence`. It changes no probability and no structure; without the key the output is the same bytes.
 - Code: `chem/tp_ion_evidence.rs` calls `compare_pair` of `comparability.rs` (#8985, now compiled with `record` too). The 30 strongest parent peaks (2% of the base peak or more) are each `retained`, `shifted` by the change of neutral mass (charge one) or `unobserved` with a `cause`.
-- `status` is `comparable`, `incomparable` or `unassessable`, with `reasons`. The Flow page sends no acquisition data (the row has none), so it always says unassessable and names what is missing: a missing ion then proves nothing. `no_parent_ms2`, `no_product_ms2` and `unit_resolution` say there is nothing to compare.
+- `status` is `comparable`, `incomparable` or `unassessable`, with `reasons`. The page gives what the row states of each scan (`acq` of `row_traces/2`) and the instrument of its file; what is missing makes it unassessable and `reasons` names it: a missing ion then proves nothing. `no_parent_ms2`, `no_product_ms2` and `unit_resolution` say there is nothing to compare.
+- Rules written before the code (#8985, `interp/comparability_iso.rs`):
+  - One pair never says a missing ion is diagnostic: the cause is `matched_absent`. `consensus` of each ion reads it over the product scans that have an ID and compare with the parent: `observed`, `reproducibly_missing` (at least two distinct comparable scans, all matched absent), `disagreement`, or `unassessable` (one scan, an incomparable scan, or no ID). A replicate needs its `scan` ID and its `ms2` peaks, or the request is refused. An incomparable or unassessable replicate is listed in `replicates` and not counted.
+  - Isotopes (singly charged): a peak one 13C spacing (1.003355) above a stronger peak, within 10 ppm, is its isotope. Such peaks share a `group` and count once in `counts`. A product peak that may be the isotope of a stronger one makes a match `competing`. The isotope of a missing ion is never a reason for it to be missing.
+  - Adducts tried as competing readings: Na, K, NH4 (positive), Cl, formate, acetate (negative). Nothing else.
+  - The absence of an ion is never used alone to place or exclude a change.
+  - Scan IDs: `scans` gives them back (`null` when none).
 - The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. The groups behind the losses (#8986) are not shown as proof here: see `loss_groups` below.
 
 ## Groups behind the losses (`"loss_groups"`, #8986)

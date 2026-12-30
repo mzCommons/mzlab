@@ -520,7 +520,7 @@
     },
     "ion_evidence": {
       "type": "object",
-      "description": "Only with `ion_evidence` in the request (true, or {parent, product} with method, instrument, energy, energy_unit ev|nce, purity, mz_low, mz_high, min_rel, scan). Each strong ion of the parent MS2 read against the product MS2. Nothing here changes a probability. `status`: comparable, incomparable or unassessable (`reasons` says what is missing or differs), or no_parent_ms2, no_product_ms2, unit_resolution when there is nothing to compare. `delta` is the change of the neutral mass in Da.",
+      "description": "Only with `ion_evidence` in the request (true, or {parent, product, replicates} with method, instrument, energy, energy_unit ev|nce, purity, mz_low, mz_high, min_rel, scan; each replicate is another MS2 of the product with its own `scan` ID and `ms2` peaks). Each strong ion of the parent MS2 read against the product MS2. Nothing here changes a probability. `status`: comparable, incomparable or unassessable (`reasons` says what is missing or differs), or no_parent_ms2, no_product_ms2, unit_resolution when there is nothing to compare. `delta` is the change of the neutral mass in Da. One pair never makes an absence diagnostic: an ion missing under matched conditions is `matched_absent`, and `consensus` reads it over the product scans that have an ID. Isotope peaks of one ion share a `group` and count once.",
       "required": [
         "delta",
         "status",
@@ -553,7 +553,8 @@
             "type": "object",
             "required": [
               "parent_mz",
-              "outcome"
+              "outcome",
+              "consensus"
             ],
             "properties": {
               "parent_mz": {
@@ -583,8 +584,97 @@
               },
               "cause": {
                 "type": "string",
-                "description": "Unobserved ions: why it may be missing (unassessable_acquisition, low_mass_cutoff, out_of_window, competing_explanation, diagnostic_absent, ...)"
+                "description": "Unobserved ions: why it may be missing (unassessable_acquisition, low_mass_cutoff, out_of_window, competing_explanation, matched_absent, ...)"
+              },
+              "group": {
+                "type": "integer",
+                "description": "Ions of the parent that are isotope peaks of each other share it: count them once"
+              },
+              "consensus": {
+                "enum": [
+                  "observed",
+                  "reproducibly_missing",
+                  "disagreement",
+                  "unassessable"
+                ],
+                "description": "Over the product scans that have an ID and compare with the parent: `reproducibly_missing` needs at least two distinct comparable scans, all with the ion missing under matched conditions; one scan is `unassessable`."
               }
+            }
+          }
+        },
+        "scans": {
+          "type": "object",
+          "description": "The scan IDs given: `parent` (null when none) and `product` (the IDs of the product scans, in the order given).",
+          "required": [
+            "parent",
+            "product"
+          ],
+          "properties": {
+            "parent": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "product": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "replicates": {
+          "type": "array",
+          "description": "Only with replicates in the request: how each one compares with the parent. An incomparable or unassessable replicate is told and not counted in `consensus`.",
+          "items": {
+            "type": "object",
+            "required": [
+              "scan",
+              "status",
+              "reasons"
+            ],
+            "properties": {
+              "scan": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "comparable",
+                  "incomparable",
+                  "unassessable"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "description": "Of the product given first, each isotope group counted once: ions `retained`, `shifted`, `matched_absent` (missing under matched conditions) and `unobserved_other` (missing, but not readable as absence).",
+          "required": [
+            "retained",
+            "shifted",
+            "matched_absent",
+            "unobserved_other"
+          ],
+          "properties": {
+            "retained": {
+              "type": "integer"
+            },
+            "shifted": {
+              "type": "integer"
+            },
+            "matched_absent": {
+              "type": "integer"
+            },
+            "unobserved_other": {
+              "type": "integer"
             }
           }
         }

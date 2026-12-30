@@ -40,5 +40,7 @@ I18N.add("en", {
   "flow.ions.cause.low_signal": "Too weak to see",
   "flow.ions.cause.unknown_detectability": "Detection limit not known",
   "flow.ions.cause.competing_explanation": "Another ion fits at a moved m/z",
-  "flow.ions.cause.diagnostic_absent": "Absent under matching conditions"
+  "flow.ions.cause.matched_absent": "Absent in one matched scan",
+  "flow.ions.consensus.reproducibly_missing": "Absent in every matched scan",
+  "flow.ions.consensus.disagreement": "Seen in some scans, not in others"
 });
