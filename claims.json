@@ -1,4 +1,16 @@
 {
+  "B9068-SUM": {
+    "branch": "codex/b-9068-summary",
+    "created": 1798652184,
+    "expires": 1798666584,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-steps.js",
+      "tests_e2e/e2e_flow_align_card.py"
+    ],
+    "seen": 1798652184
+  },
   "B9872-SYNC": {
     "branch": "codex/b-9429-card",
     "checkout": "9e75eae34dcc4a178a926121cda9a3db",
