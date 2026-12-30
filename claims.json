@@ -32,6 +32,7 @@
   },
   "MANUAL-FLOW-9410": {
     "branch": "claude/project-thread-rohc9f",
+    "checkout": "f79d93e5e57d4b728f65cfd5c9660a61",
     "created": 1798640219,
     "expires": 1798654619,
     "lease": 14400,
