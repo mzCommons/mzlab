@@ -9,7 +9,7 @@ const [pkg, out, ...rest] = process.argv.slice(2);
 const w = require(path.join(pkg, "mzlab_feat_wasm.js"));
 
 const files = [];
-const opt = { recipe: "", parent: "", rules: "", structure: "", "parent-mz": NaN, "parent-rt": NaN, "budget-mb": "", spill: "", weak: "", notes: "" };
+const opt = { recipe: "", parent: "", rules: "", structure: "", "parent-mz": NaN, "parent-rt": NaN, "budget-mb": "", spill: "", weak: "", notes: "", split: "" };
 for (let i = 0; i < rest.length; i++) {
   if (rest[i].startsWith("--")) opt[rest[i].slice(2)] = rest[++i]; else files.push(rest[i]);
 }
@@ -49,7 +49,18 @@ if (budget !== null) {
   const weak = opt.weak ? files.map((_, k) => { const b = []; w.detect_weak_file_to((_, off, len) => read(k, off, len), sizes[k], opt.recipe, (_, x) => b.push(x.slice())); return Buffer.concat(b); }) : undefined;
   reads = 0;
   let steps = 0, last = [0, 0];
-  const done = JSON.parse(w.align_series_to(stored, read, sizes, opt.recipe, s.write, budget, spill, weak, (d, t) => { steps++; last = [d, t]; }));
+  const told = (d, t) => { steps++; last = [d, t]; };
+  let done;
+  if (opt.split) {
+    // --split 1: the gap filling as the workers of the page share it, each file from the context alone, in reverse order
+    const heldAlign = w.align_series_begin(stored, read, sizes, opt.recipe, s.write, budget, spill, weak, told);
+    console.error(`align split ${heldAlign ? 1 : 0}`);
+    if (heldAlign) {
+      const context = heldAlign.context(), cells = [];
+      for (let k = files.length - 1; k >= 0; k--) cells[k] = w.align_fill_cells(context, k, (_, off, len) => read(k, off, len), sizes[k]);
+      done = JSON.parse(heldAlign.finish(cells, s.write));
+    } else done = { sha256: sha(fs.readFileSync(path.join(out, "series.mzfeat"))) };
+  } else done = JSON.parse(w.align_series_to(stored, read, sizes, opt.recipe, s.write, budget, spill, weak, told));
   console.error(`align reads ${reads}`);
   console.error(`align steps ${steps} last ${last[0]} of ${last[1]}`);       // the steps the worker posts to the page
   if (spill) console.error(`spill puts ${puts} gets ${gets}`);

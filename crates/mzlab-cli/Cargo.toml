@@ -43,7 +43,7 @@ windows-registry = "0.6"
 png = ["dep:resvg"]
 
 [dev-dependencies]
-# the entry points of `fuzz/ingressi_text.rs` in the ordinary tests
+# the entry points of `tests/fuzz/ingressi_text.rs` in the ordinary tests
 mzlab-mol = { path = "../mzlab-mol" }
 tempfile = "3"
 # the synthetic Thermo `.raw` files of the tests

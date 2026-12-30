@@ -168,6 +168,9 @@ pub fn align_series(
     Ok(sink.finish().0.held)
 }
 
+#[path = "series_split_js.rs"]
+mod split_js;
+
 /// The `.mzfeatf` of a series with the weak candidates the page kept from their detection (`detect_weak_file_to`; `null` or absent for a file
 /// without them): the alignment takes a stored table whose recipe key agrees and detects the weak tier again only for the others.
 pub(crate) struct WithWeak {

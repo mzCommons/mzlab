@@ -59,8 +59,7 @@ LANES = {
     "wasm-a": [
         # the engine and the small route modules (one mzlab-core)
         _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-raw-wasm",
-              "mzlab-filemethod-wasm", "mzlab-spectrum-wasm",
-              "mzlab-search-wasm", "mzlab-peptide-wasm", "mzlab-peppanel-wasm", "mzlab-pepsearch-wasm", "mzlab-proteins-wasm", "mzlab-pepdia-wasm", "mzlab-pack-wasm"),
+              "mzlab-filemethod-wasm", "mzlab-spectrum-wasm", "mzlab-search-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
         _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-publink-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm",
               *_finder("interp", "flow_tab", "finder_edge")),
@@ -69,8 +68,10 @@ LANES = {
         # Attributio and the regulatory lists
         _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
     ],
-    # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida", "misc", "traces"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo"))],
+    # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane,
+    # and a fourth lane with the peptide modules: in wasm-a they made its longest lane reach the 30 minute limit of the job on a cold cache
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida", "misc", "traces"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo"))]
+    + [_wasm("mzlab-peptide-wasm", "mzlab-peppanel-wasm", "mzlab-pepsearch-wasm", "mzlab-proteins-wasm", "mzlab-pepdia-wasm", "mzlab-pack-wasm")],
 }
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {
