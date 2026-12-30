@@ -58,7 +58,10 @@ fn options(p: &extract::Parsed) -> std::result::Result<(usize, Weights, Option<f
     let weights = p
         .get("--weights")
         .map_or(Ok(Weights::default()), Weights::parse)?;
-    let budget = p.get("--budget").map(flow_limit::parse).transpose()?;
+    let budget = p
+        .get("--budget")
+        .map(|v| flow_limit::parse_for("--budget", v))
+        .transpose()?;
     Ok((n, weights, budget))
 }
 
