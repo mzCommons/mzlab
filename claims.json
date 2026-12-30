@@ -55,6 +55,7 @@
   },
   "ESTIMATE-WEIGHTS-9735": {
     "branch": "codex/estimate-weights-9735",
+    "checkout": "a7ea9a62813548f4a2eb3d2ad841dd95",
     "created": 1798628673,
     "expires": 1798643073,
     "lease": 14400,
