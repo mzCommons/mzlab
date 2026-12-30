@@ -167,6 +167,18 @@
     ],
     "seen": 1798665882
   },
+  "SHIMADZU-9956": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798666299,
+    "expires": 1798673499,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798666299
+  },
   "SWATH-NO-WIDTH": {
     "branch": "claude/project-thread-xfax7q",
     "checkout": "aa2250553f714a57b81cc2c1a0a55965",
