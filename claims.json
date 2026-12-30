@@ -19,6 +19,7 @@
   },
   "C-UI-10132": {
     "branch": "codex/feature-focus-10132",
+    "checkout": "14cabf59a0fb479b83d9c2d4a2c14f5b",
     "created": 1798672228,
     "expires": 1798686628,
     "lease": 14400,
