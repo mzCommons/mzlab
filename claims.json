@@ -10,22 +10,5 @@
       "crates/mzlab-lib/src/build_parts/index.rs"
     ],
     "seen": 1798582686
-  },
-  "LIP-QUANT-PANEL": {
-    "branch": "claude/lip-same-signal",
-    "checkout": "b36d817249024b1690f6e77f50b72f90",
-    "created": 1798611552,
-    "expires": 1798633152,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/import/lipid_amounts.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts/extra.rs",
-      "crates/mzlab-feat/tests/lipid_amounts.rs",
-      "docs/users/lipid-amounts.md",
-      "mzlab/web/lang/contesto/errors-flow.json",
-      "mzlab/web/lang/en/errors-flow.js"
-    ],
-    "seen": 1798611552
   }
 }
