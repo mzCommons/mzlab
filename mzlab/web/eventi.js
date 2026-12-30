@@ -628,8 +628,18 @@ const CALC = { ans: 0, tape: /** @type {{ e: any, r: any }[]} */ ([]), fresh: fa
 // the field holds a CALCULATION (digits and + - x / ( )) -> big result, keypad and tape; or a chemical FORMULA -> table of the adducts
 function calcTape() {
   const tp = Q("#calctape"); tp.hidden = !CALC.tape.length || !Q("#calcpad") || Q("#calcpad").hidden;
-  tp.innerHTML = CALC.tape.map((r, i) => `<div data-i="${i}" title="${I18N.t("calc.tape.title")}">${EH(r.e)} = <b>${EH(r.r)}</b></div>`).join("");
-  tp.querySelectorAll("div").forEach(d => d.onclick = () => { const r = CALC.tape[+d.dataset.i]; Q("#calcin").value = r.r; CALC.ans = parseFloat(r.r); CALC.fresh = true; calcRun(); Q("#calcin").focus(); });
+  tp.innerHTML = CALC.tape.map((r, i) => `<div role="button" tabindex="0" style="outline-offset:-2px" data-i="${i}" title="${I18N.t("calc.tape.title")}">${EH(r.e)} = <b>${EH(r.r)}</b></div>`).join("");
+  tp.querySelectorAll("div").forEach(d => {
+    d.onclick = () => {
+      const r = CALC.tape[+d.dataset.i];
+      Q("#calcin").value = r.r; CALC.ans = parseFloat(r.r); CALC.fresh = true; calcRun(); Q("#calcin").focus();
+    };
+    d.onkeydown = ev => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      if (!ev.repeat) d.click();
+    };
+  });
 }
 async function calcEquals() {
   const t = Q("#calcin").value.trim(), r = await CALCQUI.read(t, CALC.ans);
