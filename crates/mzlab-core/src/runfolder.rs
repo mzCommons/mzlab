@@ -15,7 +15,8 @@ const RUN_FILES: [&str; 9] = [
 ];
 
 /// The other files of a Bruker run that its readers take.
-const COMPANIONS: [&str; 7] = [
+const COMPANIONS: [&str; 8] = [
+    "analysis.baf_idx",
     "analysis.tdf_bin",
     "analysis.tdf-wal",
     "analysis.tsf_bin",

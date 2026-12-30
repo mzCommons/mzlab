@@ -4,6 +4,26 @@ use mzlab_core::json::{Out, Value};
 
 use super::*;
 
+/// The measures of the rows of pure background, when any row has them.
+fn background_json(j: &mut Out, rows: &[(u32, crate::tp_block::Background)]) {
+    if rows.is_empty() {
+        return;
+    }
+    j.raw(",\"background\":[");
+    for (i, (row, b)) in rows.iter().enumerate() {
+        j.raw(if i > 0 { ",{\"row\":" } else { "{\"row\":" })
+            .int(i64::from(*row) + 1)
+            .raw(",\"height\":")
+            .num(b.height)
+            .raw(",\"flank_variation\":")
+            .num(b.flank_variation)
+            .raw(",\"apex_offset\":")
+            .num(b.apex_offset)
+            .raw("}");
+    }
+    j.raw("]");
+}
+
 impl TpBlock {
     /// The object `tp` of the meta of the `.mzfeat`: schema, thresholds used, id of the parent and the rows of every status.
     pub fn meta_json(&self) -> String {
@@ -53,6 +73,7 @@ impl TpBlock {
             }
             j.raw("]");
         }
+        background_json(&mut j, &self.background);
         if let Some((structure, ms2)) = self.scale {
             j.raw(",\"scale\":{\"structure\":")
                 .raw(if structure { "true" } else { "false" })
@@ -120,6 +141,20 @@ impl TpBlock {
                             x.get("c").map(|c| c.arr()).unwrap_or_default(),
                         ),
                     )
+                })
+                .collect(),
+            background: v
+                .get("background")
+                .map(Value::arr)
+                .unwrap_or_default()
+                .iter()
+                .map(|x| {
+                    let measured = crate::tp_block::Background {
+                        height: num(x, "height", 0.0),
+                        flank_variation: num(x, "flank_variation", 0.0),
+                        apex_offset: num(x, "apex_offset", 0.0),
+                    };
+                    ((num(x, "row", 0.0) as u32).wrapping_sub(1), measured)
                 })
                 .collect(),
             network: v

@@ -1,5 +1,6 @@
 //! The sentences of `why-missing/1` and its JSON. A sentence is short, with the number that decided and its limit; the page shows it as it is.
 
+use crate::tp_block::Background;
 use mzlab_core::json::Out;
 
 use super::{Docs, Peak, Query, Signal, Verdict};
@@ -227,11 +228,15 @@ pub(super) fn planned(docs: &Docs, mz: f64, q: &Query) -> Option<bool> {
     )
 }
 
-pub(super) fn background(id: u32) -> Verdict {
+pub(super) fn background(id: u32, measured: Option<Background>) -> Verdict {
     Verdict {
         case: "not_candidate",
         message: format!(
-            "Row {id} remains in All signals. No treated trace rose above its local background."
+            "Row {id} remains in All signals. No treated trace rose above its local background.{}",
+            measured.map_or(String::new(), |b| format!(
+                " Highest point {:.0} counts from the baseline, flank variation {:.0}, {:+.2} min from the aligned time.",
+                b.height, b.flank_variation, b.apex_offset
+            ))
         ),
         row: Some(id),
         ..Verdict::default()

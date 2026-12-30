@@ -7,7 +7,7 @@
 
 // A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers module `bruker` reads it; the engine does not.
 const BrukerD = {
-  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", cal: "calibration.sqlite", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid", scans: "scan.xml", imaging: "ImagingInfo.xml", sample: "SampleInfo.xml" },
+  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", idx: "analysis.baf_idx", ami: "Calibrator.ami", cal: "calibration.sqlite", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid", scans: "scan.xml", imaging: "ImagingInfo.xml", sample: "SampleInfo.xml" },
   /** the LC program of the run, in the method folder the name of which changes from run to run (`bruker::hystar`) */
   HYSTAR: /^[^/]+\.m\/hystar\.method$/i,
   /** what HyStar measured, traces and diode array, beside the mass data or alone; any name (`bruker::unt`, `bruker::u2`) */
@@ -18,7 +18,7 @@ const BrukerD = {
   LEGACY: ["ser", "fid"],
   is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k]) || Object.keys(r.files).some(k => BrukerD.LC.test(k))),
   /** the members of each kind of run: the timsTOF files and `analysis.baf`, both with their recalibration (`cal`, `ami`) and with what the LC measured, `analysis.yep` */
-  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc", "hystar"], baf: ["baf", "ami", "cal", "lc"], yep: ["yep", "lc"], ftms: ["ser", "fid", "scans", "imaging", "sample", "lc", "apex"], lc: [] }),
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc", "hystar"], baf: ["baf", "idx", "ami", "cal", "lc"], yep: ["yep", "lc"], ftms: ["ser", "fid", "scans", "imaging", "sample", "lc", "apex"], lc: [] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
   taken: (/** @type {any} */ r) => { const kind = BrukerD.kind(r), own = BrukerD.MEMBERS[kind].filter(k => r.files[k]); return own.length || kind === "lc" ? [...own, ...Object.keys(r.files).filter(k => BrukerD.LC.test(k))] : own; },
   /** the path of the member `n` in the run, with the capitals it has on the disk (`Analysis.yep`): the mzML names it, as the app and the CLI do; a data file given alone has the name of its sample, and takes the one of the member */

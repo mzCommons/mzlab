@@ -51,7 +51,7 @@ const ONLY_HERE: [&str; 40] = [
 /// The open format a file is of whatever its name, from its start.
 pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
     let has = |t: &str| head.windows(t.len()).any(|w| w == t.as_bytes());
-    if has("<mzXML") {
+    if has("<mzXML") || (has("<msRun") && has("sashimi.sourceforge.net")) {
         Some("mzXML")
     } else if has("<mzML") || has("<indexedmzML") {
         Some("mzML")
