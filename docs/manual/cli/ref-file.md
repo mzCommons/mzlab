@@ -416,8 +416,8 @@ mzlab-cli file mgf INPUT... --out DIR [--force] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output |
-| `--force` | bool | replace |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--force` | bool | force |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--name` | file\|sample | name or sample |
 | `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
