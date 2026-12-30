@@ -1,4 +1,17 @@
 {
+  "CI-MISC-B-TIME": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798675130,
+    "expires": 1798689530,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "docs/agenti/ci-fast.md",
+      "docs/agenti/rust.md"
+    ],
+    "seen": 1798675130
+  },
   "RAW-LCQ-SOURCE-CHARGE": {
     "branch": "claude/project-thread-16yoro",
     "checkout": "33a3830993cb4a0cae3619050a73c2e3",
