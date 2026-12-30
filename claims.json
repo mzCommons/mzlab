@@ -32,19 +32,6 @@
     ],
     "seen": 1798655713
   },
-  "C-TIME-ID-9063": {
-    "branch": "codex/sample-view-9063",
-    "checkout": "58401a612c1e4cc6b02a7092a6a1a01a",
-    "created": 1798655899,
-    "expires": 1798670299,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "tests_e2e/e2e_sample_sort_time.py"
-    ],
-    "seen": 1798655899
-  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
