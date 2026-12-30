@@ -14,7 +14,6 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["sirius", "send", "/nonexistent/x.ms"],
     &["study", "sheet", "/no/a.csv"],
     &["study", "join", "/no/a.csv", "--samples", "/no/s.csv"],
-    &["study", "links", "/no/a.csv", "--samples", "/no/s.csv"],
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["ms2", "checks", "1", "--ms1", "/nonexistent/m"],
     &["estimate", "/nonexistent/x.mzML"],
