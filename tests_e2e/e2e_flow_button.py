@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_activity, check_closed_stage, check_stages, check_step_keys, tab, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import NO_APP, TAB_KEY, check_cancelled_reading, check_ends, check_files, check_slow_download, show_more_by_keyboard  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
@@ -15,7 +15,7 @@ from lib_ring import check_rings  # noqa: E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-map", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -51,7 +51,7 @@ const F = {
   },
   start:async(q,o)=>{
     if (window.full) throw new DOMException(window.full, "QuotaExceededError");
-    window.event = o.onEvent;
+    window.event = o.onEvent; window.stage = o.onStage;
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
     return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
@@ -258,27 +258,9 @@ def check_molecule(pg, modal):
     expect(card).not_to_contain_text("Twin")
 
 
-def tab(modal, name):
-    return modal.get_by_role("tab", name=re.compile("^" + name))
-
-
 def check_steps(pg, modal, width):
     """The row of steps: one panel at a time, arrow keys, and an edit of a form that reaches the engine as a --set line."""
-    expect(modal.get_by_role("tab")).to_have_count(5)
-    expect(tab(modal, "Files")).to_contain_text("1 file")
-    tab(modal, "Files").focus()
-    stacked = width <= 700   # the steps stand one above the other, and the arrows that move follow
-    expect(modal.get_by_role("tablist")).to_have_attribute("aria-orientation", "vertical" if stacked else "horizontal")
-    pg.keyboard.press("ArrowDown" if stacked else "ArrowRight")
-    expect(tab(modal, "Find peaks")).to_be_focused()
-    expect(modal.get_by_role("tabpanel")).to_have_count(1)
-    expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find peaks"))
-    pg.keyboard.press("End")
-    expect(tab(modal, "Export")).to_have_attribute("aria-selected", "true")
-    pg.keyboard.press("Home")
-    expect(tab(modal, "Files")).to_be_focused()
-    boxes = modal.get_by_role("tab").evaluate_all("all => all.map(b => b.getBoundingClientRect().top)")
-    assert len(set(boxes)) == (1 if width > 700 else 5), boxes
+    check_step_keys(pg, modal, width)
     tab(modal, "Find peaks").click()
     field = modal.get_by_label("Noise floor")
     field.fill("7")
@@ -373,6 +355,7 @@ def check_run(pg, page, modal, start, desktop):
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     check_progress_text(running)
     check_drawing(pg, page)
+    check_stages(pg, page, running)
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
@@ -389,6 +372,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(page.locator("#flow-running")).to_have_count(1)
     pg.evaluate("setView('data'); window.finish()")
     expect(running).to_contain_text("Flow has finished")
+    check_closed_stage(pg)
     expect(page).to_be_hidden()
     running.get_by_role("button", name="Show the results").click()
     expect(running).to_have_count(0)

@@ -71,8 +71,9 @@ fn zeroed<T: Clone + Default>(v: &mut Vec<T>, n: usize) -> Result<()> {
 fn response(y: &[f64], w: &Wavelet, r: &mut Vec<f64>) -> Result<()> {
     let n = y.len();
     let (half, kernel, norm) = (w.half, &w.kernel, w.norm);
-    zeroed(r, n)?;
-    for (t, out) in r.iter_mut().enumerate() {
+    r.clear();
+    reserve(r, n)?;
+    for t in 0..n {
         // the taps that fall inside the series, in the order of the kernel
         let (i0, i1) = (
             (t as isize - half).max(0) as usize,
@@ -83,7 +84,7 @@ fn response(y: &[f64], w: &Wavelet, r: &mut Vec<f64>) -> Result<()> {
         for (v, w) in y[i0..i1].iter().zip(&kernel[j0..]) {
             acc += v * w;
         }
-        *out = acc * norm;
+        r.push(acc * norm);
     }
     Ok(())
 }
@@ -471,3 +472,18 @@ mod known;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn response_reuses_buffer_across_growing_sizes() {
+    let w = Wavelet::new(1.0);
+    let mut r = Vec::new();
+    let small = vec![1.0; 16];
+    let large = vec![2.0; 256];
+    response(&small, &w, &mut r).unwrap();
+    assert_eq!(r.len(), small.len());
+    assert!(r.capacity() >= small.len());
+    response(&large, &w, &mut r).unwrap();
+    assert_eq!(r.len(), large.len());
+    assert!(r.capacity() >= large.len());
+}
