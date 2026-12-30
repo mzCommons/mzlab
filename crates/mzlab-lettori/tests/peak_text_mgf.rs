@@ -92,7 +92,8 @@ fn zero_bytes_cost_only_what_they_covered() {
     let between = format!("{whole}{nul}\n{whole}");
     assert_eq!(read(between.as_bytes()).len(), 2);
     // zeros that cover the end of a block and the start of the next one
-    let joined = format!("BEGIN IONS\nPEPMASS=250.5\n101.25 10\n150.5 2{nul}0 4\n99.5 1\nEND IONS\n{whole}");
+    let joined =
+        format!("BEGIN IONS\nPEPMASS=250.5\n101.25 10\n150.5 2{nul}0 4\n99.5 1\nEND IONS\n{whole}");
     let got = read(joined.as_bytes());
     assert_eq!(got.iter().map(|s| s.4).collect::<Vec<_>>(), [1, 2]);
     assert_eq!(losses(joined.as_bytes()).2, TRUNCATED);
