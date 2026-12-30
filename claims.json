@@ -40,6 +40,7 @@
   },
   "SAMPLES-DOWNLOAD-TAB": {
     "branch": "codex/samples-download-tab",
+    "checkout": "e1a068a66dc64de8b19d79cfb8065476",
     "created": 1798626498,
     "expires": 1798640898,
     "lease": 14400,
