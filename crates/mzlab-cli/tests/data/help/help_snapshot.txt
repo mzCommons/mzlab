@@ -126,6 +126,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries
        mzlab-cli lib manifest ...   library list
        mzlab-cli lib sources   public libraries
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
@@ -360,6 +361,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries
        mzlab-cli lib manifest ...   library list
        mzlab-cli lib sources   public libraries
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
@@ -594,6 +596,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries
        mzlab-cli lib manifest ...   library list
        mzlab-cli lib sources   public libraries
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
@@ -1059,7 +1062,7 @@ usage: mzlab-cli trace background FILE [--sample ID] [--blank FILE [--blank-samp
 
   FILE        an mzML, or any single file the app reads (.raw, mzXML, .wiff, ...)
   --sample ID the sample of a file with several (.wiff), by its id from `sample list`; default the first; --blank-sample ID the same for the blank
-  --blank     a blank sample: with mode=blank its persistent ions and their levels are the background
+  --blank     a blank sample, only with mode=blank: its persistent ions and their levels are the background; it needs scans of the level
   --set       kind=tic|bpc, level=N, mode=auto|quiet|blank, action=subtract|exclude, persist=0.8, res=auto|unit|hr,
               bin=1 (Da), ppm=10, block=0.01, window=15, floor=1|0, rt0=MIN, rt1=MIN (mode=quiet),
               ex=MZ:TOL,... (windows taken out), keep=MZ,... (ions left raw); NAME may carry an instance prefix (background.mode=quiet)

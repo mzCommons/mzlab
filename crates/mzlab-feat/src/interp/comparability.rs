@@ -65,6 +65,11 @@ fn check_strata(
         (Some(ca), Some(cb)) if ca != cb => hard.push(Reason::ChargeMismatch),
         _ => {}
     }
+    // A malformed cutoff cannot establish either adequate isolation or a mixture.
+    if !(0.0..=1.0).contains(&p.min_isolation_purity) {
+        unknown.push(Reason::MissingIsolationPurity);
+        return (hard, unknown);
+    }
     for m in [a, b] {
         match m.isolation_purity {
             None => {

@@ -89,6 +89,26 @@ Output: JSON, schema `lib-find/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
 
+## `lib import`
+
+Index mixed libraries.
+
+```
+mzlab-cli lib import FILE... --dir OUTPUT_DIR
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--dir` | path | files folder |
+
+Output: JSON, schema `lib-import/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `lib manifest`
 
 Library list.

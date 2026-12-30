@@ -55,7 +55,13 @@ pub(super) fn precursors_of(t: &Head, index: (&[ScanEntry], bool)) -> Vec<Precur
             })
         })
         .collect();
-    if let (Some(p), Some(e)) = (v.last_mut(), number(t.scan, "collisionEnergy")) {
+    // versions 1.x state it on `precursorMz`
+    let energy = number(t.scan, "collisionEnergy").or_else(|| {
+        t.precursori
+            .last()
+            .and_then(|(g, _)| number(g, "collisionEnergy"))
+    });
+    if let (Some(p), Some(e)) = (v.last_mut(), energy) {
         p.energy = Some(("MS:1000045".into(), e));
     }
     v
