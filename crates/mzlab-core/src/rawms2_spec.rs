@@ -297,6 +297,32 @@ impl<R: ReadAt> Routes<R> {
         Ok(y)
     }
 
+    /// The traces of the product windows `mzs` over the MS2 scans whose precursor is within `tol` Da of `precursor`, in scan order; `None`
+    /// without such a scan.
+    pub fn product_traces(
+        &mut self,
+        precursor: f64,
+        tol: f64,
+        mzs: &[(f64, f64)],
+    ) -> Result<Option<(Vec<f64>, Vec<Vec<f64>>)>> {
+        let Some(si) = self.idx.section_of(LEVEL, self.pol) else {
+            return Ok(None);
+        };
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let (rt, pos): (Vec<f64>, Vec<usize>) = (ar.rt.iter().zip(&ar.scan_ids).enumerate())
+            .filter(|&(_, (_, &id))| {
+                let ion = scans.get(id as usize).map_or(f64::NAN, |s| s.ion(f64::NAN));
+                (ion - precursor).abs() <= tol
+            })
+            .map(|(j, (&t, _))| (t, j))
+            .unzip();
+        if pos.is_empty() {
+            return Ok(None);
+        }
+        let y = self.traces(si, &pos, mzs)?;
+        Ok(Some((rt, y)))
+    }
+
     /// The MS1 trace of `mz` (± `da`) over the scans inside `(a, b)`: times and intensities; `None` without MS1 scans.
     pub(crate) fn ms1_trace(
         &mut self,
