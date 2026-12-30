@@ -1,10 +1,10 @@
 """Flow names the run of a maker as the user has it on the disk (`RUN.D`), not as Data lists it (`RUN.mzML`, a file that exists nowhere): in the plan, the samples, the record and the report
 of the batch. The names of both kinds find the open file, so a result saved with the old names keeps its traces. Invented runs of tools/agilent_sintetico.py.
 Needs the whole site with the readers and the Flow engine (`sito` in tools/verifica_needs.py): without wasm-feat the page has no Start."""
-# covers: flow/lazy/flow-fix.js, flow/lazy/flow-web-batch.js, flow/lazy/flow-live.js, flow/lazy/flow-samples.js, flow/lazy/flow-evidence.js, flow/lazy/flow-button-programs.js
+# covers: flow/lazy/flow-button-roles.js, flow/lazy/flow-fix.js, flow/lazy/flow-web-batch.js, flow/lazy/flow-live.js, flow/lazy/flow-samples.js, flow/lazy/flow-evidence.js, flow/lazy/flow-button-programs.js
 import json, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 import lib
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -51,6 +51,17 @@ try:
         for name in ("batch", "plan", "samples"): assert doc[name] and "river_0min.D" in doc[name] and "river_0min.mzML" not in doc[name], (name, doc[name][:600], doc["errors"])
         assert [i["name"] for i in json.loads(doc["plan"])["inputs"] if i["type"] in ("raw", "mzml")] == DISK and doc["state"] == ["complete"], (doc["plan"][:600], doc["errors"])
         print("  the plan, the samples and the report of a run name them so: ok")
+
+        # what is typed in the page reaches the table of Data, which lists the runs as .mzML, and the next run
+        expect(start).to_be_enabled(timeout=120000)
+        for name, minutes in zip(DISK, ("3", "12")):
+            field = pg.get_by_label(f"Time of {name}, in minutes"); field.fill(minutes); field.press("Tab")
+            pg.wait_for_function("([n, m]) => E.files.some(f => f.file === n && f.time === m)", arg=[name[:-2] + ".mzML", int(minutes)])
+        pg.locator("#flow-review").get_by_label("One molecule").check()      # asks for the plan again
+        expect(start).to_be_enabled(timeout=120000)
+        for name, minutes in zip(DISK, ("3", "12")): expect(pg.get_by_label(f"Time of {name}, in minutes")).to_have_value(minutes)
+        times = pg.evaluate("FLOW.batch.fromData().then(q => q.files.map(f => [f.name, f.time_min]))"); assert sorted(times) == [[DISK[0], 3], [DISK[1], 12]], times
+        print("  a time typed in the page is kept for a maker's run: ok")
 
         # a .wiff whose first sample has its name is that file; a sample with another name keeps it, as the name tells the samples apart
         wiff = Path(tempfile.mkdtemp(prefix="flow_wiff_"))

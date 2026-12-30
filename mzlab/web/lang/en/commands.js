@@ -1,6 +1,6 @@
 I18N.add("en", {
   "cmd.libraries.lab": "Libraries",
-  "cmd.libraries.tip": "Open spectral libraries and contaminant lists",
+  "cmd.libraries.tip": "Spectral libraries, contaminants and regulatory lists",
   "cmd.chemistry.lab": "Chemistry",
   "cmd.chemistry.tip": "Open chemistry tools",
   "cmd.more.lab": "More",

@@ -358,9 +358,6 @@ fn notes_of(
     (adduct, mz): (&str, f64),
 ) -> Vec<String> {
     let mut notes = vec![format!("TP search: one generation, at most {cap} formulas; expected m/z {mz:.4} as {adduct}; the search runs even if the parent is absent from the files")];
-    if hr {
-        notes.push("the products are tied to the signal of the parent: if no file has it, they are searched all the same but not tied to it, and only the table of the signals is complete".into());
-    }
     if matches!(parent, Parent::Formula(_)) {
         notes.push("the parent is a formula only: rules that need a structure are not used".into());
     }

@@ -2,7 +2,7 @@
 
 ![The Known contaminants panel: search by m/z, the built-in lists and the matches](../img/contaminants.png)
 
-"Libraries ▸ Contaminants" in the toolbar opens the lists of contaminants and known background substances: the built-in laboratory contaminants and the suspect lists you load. The built-in ones are the known contaminants of LC-MS, the additives of plastics, rubber and polymers, and the products of personal care, cleaning and the lab. Search them by m/z, name or formula.
+The "Contaminants" tab of the "Libraries" window holds the lists of contaminants and known background substances: the built-in laboratory contaminants and the suspect lists you load. The built-in ones are the known contaminants of LC-MS, the additives of plastics, rubber and polymers, and the products of personal care, cleaning and the lab. Search them by m/z, name or formula.
 
 ## Plastic additives
 

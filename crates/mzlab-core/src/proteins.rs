@@ -28,7 +28,7 @@ pub use results::Results;
 pub use study::{Run, Study};
 
 /// The rules a result was computed with: goes in every saved result, and changes when a rule or a default changes.
-pub const MODEL: &str = "protein-quant/1";
+pub const MODEL: &str = "protein-quant/2";
 
 #[cfg(test)]
 mod groups_tests;

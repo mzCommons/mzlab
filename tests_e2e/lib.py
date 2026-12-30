@@ -215,9 +215,8 @@ def stage(pg, files, timeout=90000):
 
 
 def click_lists(pg):
-    """Known contaminants has no button of its own: it lives in the Libraries menu of the toolbar (the same row toggles the panel)."""
-    pg.click("#stbar [data-cmd=libraries]"); pg.wait_for_selector("#stmenu [data-cmd=lists]")
-    pg.click("#stmenu [data-cmd=lists]")
+    """Known contaminants has no button: in the app Search and the spectrum menu open its side panel (a second call closes it)."""
+    pg.evaluate("BARRA.toggle('lists')")
 
 
 def open_editor(pg):
