@@ -324,6 +324,8 @@ pub(super) struct Std {
     pub(super) batch: String,
     /// of a `spike`: the matrix samples without the addition, names separated by `|`
     pub(super) unspiked: String,
+    /// the matrix a standard was prepared in; empty = in solvent
+    pub(super) matrix: String,
 }
 
 impl Std {
@@ -339,6 +341,7 @@ impl Std {
             dilution: 1.0,
             batch: String::new(),
             unspiked: String::new(),
+            matrix: String::new(),
         }
     }
 }
@@ -382,8 +385,8 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
     let conc = csv
         .col("concentration")
         .ok_or_else(|| bad("no column concentration".into()))?;
-    let [analyte, level, unit, role, dil, batch, unspiked] = [
-        "analyte", "level", "unit", "role", "dilution", "batch", "unspiked",
+    let [analyte, level, unit, role, dil, batch, unspiked, matrix] = [
+        "analyte", "level", "unit", "role", "dilution", "batch", "unspiked", "matrix",
     ]
     .map(|n| csv.col(n));
     let mut out: Vec<Std> = Vec::new();
@@ -405,6 +408,10 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
                 .unwrap_or(1.0),
             batch: cell(f, batch).to_string(),
             unspiked: cell(f, unspiked).to_string(),
+            matrix: Some(cell(f, matrix).trim())
+                .filter(|m| !m.eq_ignore_ascii_case("solvent"))
+                .unwrap_or("")
+                .to_string(),
         };
         if s.sample.is_empty() {
             return Err(row_err("standards", *n, "sample"));
