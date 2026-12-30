@@ -125,12 +125,13 @@ def numbers(modal, row):
 
 
 def check_whole(modal):
-    """Headers and numbers stay on one line; where they do not fit, the table scrolls in its own box, which the keyboard reaches."""
+    """Numbers stay on one line, and so do the headings on a wide window; up to 1200 px a heading may take a second line (app-phone.css). Where they do not fit, the table scrolls in its own box, which the keyboard reaches."""
     region = modal.get_by_role("region", name="Flow results")
     split = region.evaluate("""box => [...box.querySelectorAll("th, .num")].filter(cell => {
       const text = document.createRange();
       text.selectNodeContents(cell);
-      return new Set([...text.getClientRects()].map(r => r.top)).size > 1;
+      const most = innerWidth <= 1200 && cell.tagName === "TH" ? 2 : 1;
+      return new Set([...text.getClientRects()].map(r => r.top)).size > most;
     }).map(cell => cell.textContent)""")
     assert not split, split
     assert modal.evaluate("d => d.scrollWidth <= d.clientWidth")

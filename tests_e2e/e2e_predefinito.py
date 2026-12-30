@@ -201,7 +201,7 @@ try:
         def lang_en():
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_function("window.DESKDEF", timeout=20000)
             pg.evaluate("DESKDEF.ask()"); pg.wait_for_selector("#predefdlg[open]")
-            assert "double click" in pg.inner_text("#predefdlg") and "Don't ask again" in pg.inner_text("#predefdlg")
+            assert "Double-click" in pg.inner_text("#predefdlg") and "Don't ask again" in pg.inner_text("#predefdlg")
         step("the texts come from the English catalog too", lang_en)
 finally:
     r.close()

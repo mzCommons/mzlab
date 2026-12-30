@@ -409,7 +409,7 @@
       let before = "";
       for (;;) {
         await pump(live); await drain(live);
-        if (live.stopped) { if (!live.running.size) break; await new Promise(res => { live.waiters.push(res); setTimeout(res, 500); }); continue; }
+        if (live.stopped) { if (!live.running.size) { await Promise.resolve(live.planMade).catch(() => {}); break; } await new Promise(res => { live.waiters.push(res); setTimeout(res, 500); }); continue; }
         const nodes = /** @type {any[]} */ (await call(live, "nodes")), pending = nodes.filter(n => !TERMINAL.has(n.state)), seen = JSON.stringify(nodes.map(n => n.state));
         if (live.memAsk.size && !live.running.size) { await answerAsks(live, o); continue; }
         if (!pending.length && !live.running.size) break;
