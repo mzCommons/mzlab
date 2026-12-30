@@ -343,7 +343,7 @@ fn outcome(run: &Run) -> Option<Outcome> {
 /// The answer of `file convert` for inputs that are all `.wiff2`; `None` when mzLab reads them itself.
 pub(super) fn instead(a: &mut super::Args, out: &Path, work: &Path) -> Option<Outcome> {
     prefer_pairs(&mut a.inputs);
-    outcome(Run {
+    outcome(&Run {
         inputs: &a.inputs,
         out,
         work,
