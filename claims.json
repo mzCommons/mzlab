@@ -82,6 +82,7 @@
   },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
+    "checkout": "9429016bb23c4280829caba55f6afd79",
     "created": 1798663519,
     "expires": 1798670719,
     "lease": 7200,
