@@ -92,6 +92,20 @@ fn whitespace_inside_a_dta_does_not_turn_a_peak_into_a_header() {
 }
 
 #[test]
+fn fractional_dta_charge_never_supplies_a_precursor() {
+    let invalid = |s: &str| s.replacen(" 2\n", " 1.5\n", 1);
+    assert!(open("bad.dta", &invalid(DTA)).is_err());
+    let mut clean = open("joined.txt", JOINED).unwrap();
+    let mut damaged = open("joined.txt", &invalid(JOINED)).unwrap();
+    let mut expected = lines(&mut *clean);
+    assert!(expected[0].3.is_some());
+    expected[0].3 = None;
+    assert_eq!(lines(&mut *damaged), expected);
+    assert_eq!(losses(&mut *damaged), (2, 1, TRUNCATED));
+    assert_eq!(points(&mut *damaged, 0), points(&mut *clean, 0));
+}
+
+#[test]
 fn a_dta_gives_the_m_z_of_its_ion() {
     let proton = 1.007_276_466_88;
     let mz = (1000.5 + proton) / 2.0;
