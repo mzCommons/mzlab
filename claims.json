@@ -1,17 +1,4 @@
 {
-  "B9068-SUM": {
-    "branch": "codex/b-9068-summary",
-    "checkout": "5fe21d6c708f45d6a809c8367d795461",
-    "created": 1798652184,
-    "expires": 1798666584,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-steps.js",
-      "tests_e2e/e2e_flow_align_card.py"
-    ],
-    "seen": 1798652184
-  },
   "C-TABLE-LIST-9300": {
     "branch": "codex/table-cli-9300",
     "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
