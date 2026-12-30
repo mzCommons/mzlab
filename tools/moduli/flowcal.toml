@@ -4,5 +4,5 @@ chiavi = { flowcal = 28 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 512000
-misura = 286108
-nota = "quant.calibrate, quant.curve and quant.kinetics of the Flow; standard cap, decided by the owner on 14 Nov 2026; quant.kinetics joined (WASM-JOIN-FLOW, 23 Dec 2026): 217,381 + 162,254 -> 286,108 B (local build), the cap 163,840 of flowkin is gone"
+misura = 475990
+nota = "`manual_auto` (api/manauto) moved in from the engine (#9767), 388,168 -> 475,412 B in a local build; quant.calibrate, quant.curve and quant.kinetics of the Flow; standard cap, decided by the owner on 14 Nov 2026; quant.kinetics joined (WASM-JOIN-FLOW, 23 Dec 2026): 217,381 + 162,254 -> 286,108 B (local build), the cap 163,840 of flowkin is gone"

@@ -22,7 +22,7 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 | `--polarity` | string | polarity |
 | `--emit-set` | path | plan instances |
 | `--out` | path | output |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--samples` | path | samples/1 file |
 | `--band-width` | string | width of the m/z bands of the blank level (default 50) |
 | `--moved` | string | RT shift that counts as drift (default 0.1) |

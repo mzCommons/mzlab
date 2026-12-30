@@ -123,15 +123,21 @@ fn link_out(root: &Path, p: &Path) -> Option<PathBuf> {
     None
 }
 
-pub(super) fn inside(root: &Path, s: &str) -> Result<String, Error> {
+/// Check one entry, including future outputs. Recursive import checks each child itself.
+pub(crate) fn user_path(root: &Path, s: &str) -> Result<PathBuf, Error> {
     let p = confine(root, s)?;
-    if let Some(l) = link_out(root, &p) {
-        let name = l.strip_prefix(root).unwrap_or(&l).display().to_string();
-        return Err(Error::new("err.mcp.path.outside").with("path", name));
-    }
     // the log and the review records are the server's own: no command may read or overwrite them
     if p == root.join(LOG_FILE) || p.starts_with(root.join("reviews")) {
         return Err(Error::new("err.mcp.path.outside").with("path", s));
+    }
+    Ok(p)
+}
+
+pub(super) fn inside(root: &Path, s: &str) -> Result<String, Error> {
+    let p = user_path(root, s)?;
+    if let Some(l) = link_out(root, &p) {
+        let name = l.strip_prefix(root).unwrap_or(&l).display().to_string();
+        return Err(Error::new("err.mcp.path.outside").with("path", name));
     }
     Ok(p.to_string_lossy().into_owned())
 }

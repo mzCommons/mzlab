@@ -38,7 +38,7 @@ def test_an_agilent_folder_is_not_bruker():
 def test_a_baf_folder_is_a_bruker_run_with_its_recalibration():
     code = """(()=>a.group(['analysis.baf','analysis.baf_idx','Calibrator.ami','fid'].map(n=>F(n,'t/b.d/')).concat([F('analysis.baf','t/c.d/')]))
       .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
-    assert run(code) == [[True, [], ["baf", "ami"], "baf"], [True, [], ["baf"], "baf"]]
+    assert run(code) == [[True, [], ["baf", "idx", "ami"], "baf"], [True, [], ["baf"], "baf"]]
 
 
 def test_a_signal_alone_goes_with_its_settings():
