@@ -196,7 +196,11 @@ fn put(k: &Known, file: PathBuf, old: &str, new: String, dry: bool) -> Result<Do
             copy = Some(c);
         }
         let tmp = near(".mzlab-new");
-        std::fs::write(&tmp, &new)
+        std::fs::File::create(&tmp)
+            .and_then(|mut f| {
+                std::io::Write::write_all(&mut f, new.as_bytes())?;
+                f.sync_all()
+            })
             .and_then(|()| match std::fs::metadata(&target) {
                 Ok(m) => std::fs::set_permissions(&tmp, m.permissions()),
                 Err(_) => Ok(()),
@@ -226,7 +230,7 @@ pub fn connect(home: &Path, id: &str, ask: &Ask, folder: &Path, dry: bool) -> Re
         if !dry {
             let zip = bundle::build(&exe, &args).map_err(|e| bad(&file, e))?;
             std::fs::create_dir_all(folder)
-                .and_then(|()| std::fs::write(&file, zip))
+                .and_then(|()| crate::emit::write_whole(&file, &zip))
                 .map_err(|e| bad(&file, e))?;
         }
         return Ok(Done {

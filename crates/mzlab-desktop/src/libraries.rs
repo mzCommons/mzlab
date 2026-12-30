@@ -68,8 +68,17 @@ pub fn read_config(data_dir: &Path) -> Config {
 
 pub fn write_config(data_dir: &Path, c: &Config) -> Result<()> {
     let tmp = data_dir.join("config.json.part");
-    fs::write(&tmp, serde_json::to_vec_pretty(c).unwrap_or_default()).map_err(|e| io(&e))?;
-    fs::rename(&tmp, data_dir.join("config.json")).map_err(|e| io(&e))
+    let bytes = serde_json::to_vec_pretty(c).unwrap_or_default();
+    let res = fs::File::create(&tmp)
+        .and_then(|mut f| {
+            std::io::Write::write_all(&mut f, &bytes)?;
+            f.sync_all()
+        })
+        .and_then(|()| fs::rename(&tmp, data_dir.join("config.json")));
+    if res.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    res.map_err(|e| io(&e))
 }
 
 /// `~/Documents/mzLab/Librerie` (macOS, Linux) or `%USERPROFILE%\Documents\mzLab\Librerie` (Windows).

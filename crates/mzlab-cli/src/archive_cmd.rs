@@ -286,6 +286,7 @@ fn write(
     };
     let done = pack::pack(&list, &mut open, &mut sink, &o).and_then(|m| {
         sink.0.flush().map_err(out_err)?;
+        sink.0.get_ref().sync_all().map_err(out_err)?;
         // a file rewritten between its hash and its copy has the same size but other bytes: refused like one that grew
         match m
             .files

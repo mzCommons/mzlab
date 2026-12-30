@@ -136,7 +136,7 @@ pub(crate) fn report(recipe: &Recipe, idxs: &[PathBuf], files: &[PathBuf], label
     if let Some(h) = blank_hint(&names) {
         crate::said::say(&h);
     }
-    let _ = std::fs::write(notes_path(&idxs[0]), notes_text(&notes));
+    let _ = crate::emit::write_whole(&notes_path(&idxs[0]), notes_text(&notes).as_bytes());
 }
 
 /// Where `report` keeps the note for the index `idx`.

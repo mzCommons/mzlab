@@ -58,3 +58,48 @@ fn an_output_that_cannot_be_written_keeps_path_and_cause_apart() {
         o.stderr
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn read_only_target_and_enospc_keep_old_file_and_leave_no_part() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let ro = dir.path().join("ro");
+    std::fs::create_dir(&ro).unwrap();
+    let keep = ro.join("keep.csv");
+    std::fs::write(&keep, b"original").unwrap();
+    let mut rp = std::fs::metadata(&keep).unwrap().permissions();
+    rp.set_mode(0o444);
+    std::fs::set_permissions(&keep, rp).unwrap();
+    let mut dp = std::fs::metadata(&ro).unwrap().permissions();
+    dp.set_mode(0o555);
+    std::fs::set_permissions(&ro, dp).unwrap();
+
+    // read-only directory: fails cleanly, preserves existing file, leaves no .part
+    let err = super::write_whole(&keep, b"replacement").unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(std::fs::read(&keep).unwrap(), b"original");
+    assert_eq!(std::fs::read_dir(&ro).unwrap().count(), 1);
+
+    // symlink in writable dir pointing at read-only file: preserves target
+    let link = dir.path().join("sym.csv");
+    std::os::unix::fs::symlink(&keep, &link).unwrap();
+    assert!(super::write_whole(&link, b"replacement").is_err());
+    assert_eq!(std::fs::read(&keep).unwrap(), b"original");
+
+    // restore permissions so tempdir drops cleanly
+    let mut dp = std::fs::metadata(&ro).unwrap().permissions();
+    dp.set_mode(0o755);
+    std::fs::set_permissions(&ro, dp).unwrap();
+    let mut rp = std::fs::metadata(&keep).unwrap().permissions();
+    rp.set_mode(0o644);
+    std::fs::set_permissions(&keep, rp).unwrap();
+
+    // /dev/full simulates disk full (ENOSPC)
+    let full = std::path::Path::new("/dev/full");
+    if full.exists() {
+        let o = crate::emit("payload", &Some(full.to_path_buf()));
+        assert_eq!(o.code, 6);
+        assert!(o.stderr.contains("No space left on device") || o.stderr.contains("28"));
+    }
+}
