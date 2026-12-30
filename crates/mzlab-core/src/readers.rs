@@ -232,6 +232,9 @@ pub struct ChromatogramEntry {
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
+/// Peak rows with nonfinite masses were discarded. Other peaks in the spectrum survive.
+pub const INVALID_PEAK: &str = "warn.file.invalidPeak";
+
 pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
     cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,

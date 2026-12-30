@@ -7,7 +7,7 @@ mod reader_text;
 mod common_peak_text;
 
 use common_peak_text::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, TRUNCATED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, INVALID_PEAK, TRUNCATED};
 use reader_text::mzml;
 
 fn open(name: &str, t: &str) -> Result<Box<dyn Reader>, String> {
@@ -126,6 +126,9 @@ fn a_cut_or_damaged_text_gives_what_it_holds() {
     let mut l = open("cut.mgf", cut).unwrap();
     assert_eq!(losses(&mut *l), (2, 1, TRUNCATED));
     assert_eq!(points(&mut *l, 1), [(99.5, 3.0)]);
+    let mixed = cut.replace("INSTRUMENT=Imagined", "INSTRUMENT=Imagined\nNaN 20");
+    let mut mixed = open("cut.mgf", &mixed).unwrap();
+    assert_eq!(losses(&mut *mixed), (2, 1, TRUNCATED));
     let bad = MGF.replace("101.5 10", "101.5 ?");
     let mut l = open("bad.mgf", &bad).unwrap();
     assert_eq!(
@@ -153,15 +156,27 @@ fn nonfinite_first_fields_mark_only_the_damaged_spectrum_partial() {
             "iNfInItY\t20",
             "nan;20",
             "INF,20",
+            "NaN 20\nInf 20",
             "1e999 20",
         ] {
             let damaged = text.replacen(marker, &format!("{marker}\n{row}"), 1);
             let mut reader = open(name, &damaged).unwrap();
             assert_eq!(
                 losses(&mut *reader),
-                (count, count - 1, TRUNCATED),
+                (count, count - 1, INVALID_PEAK),
                 "{name} {row}"
             );
+            let loss = reader.losses(0).unwrap();
+            assert_eq!(
+                mzlab_core::readers::cause_key(loss.cause),
+                Some(INVALID_PEAK)
+            );
+            let report = loss.report(std::path::Path::new(name)).unwrap();
+            assert!(
+                report.contains("discarded invalid peak rows in 1 of"),
+                "{report}"
+            );
+            assert!(!report.contains("file ends"), "{report}");
             assert_eq!(lines(&mut *reader), metadata);
             assert_eq!(field(&mut *reader, 0, "Inf").as_deref(), Some("kept"));
             assert_eq!(points(&mut *reader, 0), valid);

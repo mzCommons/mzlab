@@ -55,16 +55,8 @@ impl Losses {
         let declared = declared.max(read);
         Losses {
             declared,
-            read,
             cause: if read < declared { cause } else { "" },
-            unit: "",
-            traces: 0,
-            rewidth: 0,
-            headers: 0,
-            members: 0,
-            detectors: 0,
-            no_times: false,
-            reduced: false,
+            ..Self::complete(read)
         }
     }
     /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
@@ -305,6 +297,12 @@ impl Losses {
             String::new()
         };
         let partial = self.partial().then(|| {
+            if self.cause == super::INVALID_PEAK {
+                return format!(
+                    "{}: {}: discarded invalid peak rows in {} of {} spectra. Valid peaks were retained{traces}{heads}{detectors}{members}.",
+                    self.cause, file.display(), self.lost(), self.declared
+                );
+            }
             format!(
                 "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}{members}",
                 self.cause,
@@ -442,6 +440,7 @@ pub const SHIMADZU_PROFILE: &str = "warn.shimadzu.profile";
 pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
+        super::INVALID_PEAK,
         DAMAGED,
         WIFF_DIRECTORY,
         WIFF_NO_MASSES,
