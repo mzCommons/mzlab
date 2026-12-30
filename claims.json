@@ -13,6 +13,7 @@
   },
   "FLOW-CARD-OPEN": {
     "branch": "claude/project-thread-dvwkx9",
+    "checkout": "6af3f83c3df54527aa6df9c2223f2805",
     "created": 1798595718,
     "expires": 1798599318,
     "lease": 3600,
