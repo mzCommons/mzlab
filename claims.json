@@ -14,6 +14,7 @@
   },
   "C-UI-10124": {
     "branch": "codex/lab-focus-10124",
+    "checkout": "93a0e25b07014ff3b1fdc5b30bc277e1",
     "created": 1798672029,
     "expires": 1798686429,
     "lease": 14400,
