@@ -140,6 +140,18 @@
     ],
     "seen": 1798650995
   },
+  "TP-COMPARE-WIRE-8985": {
+    "branch": "claude/project-thread-l6x8hb",
+    "created": 1798651655,
+    "expires": 1798673255,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
+      "flow/lazy/flow-button-structures.js"
+    ],
+    "seen": 1798651655
+  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
