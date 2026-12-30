@@ -22,7 +22,7 @@ pub struct Series {
     pub areas: Vec<f64>,
 }
 
-/// The initial rate of one run. `se` is the asymptotic standard error of the decay fit times the concentration.
+/// The initial rate of one run. `se` is the asymptotic standard error of the decay fit, with the scatter of all runs, times the concentration.
 #[derive(Debug)]
 pub struct RunRate {
     pub id: String,
@@ -112,34 +112,67 @@ pub fn read(text: &str) -> Result<Vec<Series>> {
     Ok(out)
 }
 
-/// The standard error of `k` for `area = A exp(-k t)` with independent errors of one size, from the residuals and the slopes of the curve.
-fn k_error(times: &[f64], areas: &[f64], k: f64) -> Option<f64> {
+/// What a decay fit says about its own scatter, areas taken relative to the largest of the run.
+struct Scatter {
+    /// Sum of the squared residuals.
+    residual: f64,
+    /// Points less the two constants of the curve.
+    free: usize,
+    /// Information on `k` per unit of area variance.
+    information: f64,
+}
+
+/// `area = A exp(-k t)` with independent errors of one size: the residuals and the slopes of the curve.
+fn scatter(times: &[f64], areas: &[f64], k: f64) -> Scatter {
     let start = earliest(times);
+    let peak = areas.iter().copied().fold(0.0, f64::max);
     let shape: Vec<f64> = times.iter().map(|t| libm::exp(-k * (t - start))).collect();
     let sum = |f: &dyn Fn(usize) -> f64| psum(&(0..times.len()).map(f).collect::<Vec<_>>());
     let ee = sum(&|i| shape[i] * shape[i]);
-    let a = sum(&|i| areas[i] * shape[i]) / ee;
+    let a = sum(&|i| areas[i] / peak * shape[i]) / ee;
     let slope = |i: usize| -a * (times[i] - start) * shape[i];
     let (es, ss) = (sum(&|i| shape[i] * slope(i)), sum(&|i| slope(i) * slope(i)));
-    let information = ss - es * es / ee;
-    let residual = sum(&|i| (areas[i] - a * shape[i]).powi(2)) / (times.len() as f64 - 2.0);
-    // A curve with no scatter still carries the rounding of its areas.
-    let se = libm::sqrt(residual / information).max(k * 1e-6);
-    (information > 0.0 && se.is_finite() && se > 0.0).then_some(se)
+    Scatter {
+        residual: sum(&|i| (areas[i] / peak - a * shape[i]).powi(2)),
+        free: times.len() - 2,
+        information: ss - es * es / ee,
+    }
 }
 
-fn rate_of(series: &Series, seed: u32) -> Option<RunRate> {
-    let c = series.concentration;
-    let start = initial_rate(&series.times, &series.areas, c, seed)?;
-    let se = k_error(&series.times, &series.areas, start.rate / c)? * c;
-    Some(RunRate {
-        id: series.id.clone(),
-        matrix: series.matrix,
-        concentration: c,
-        rate: start.rate,
-        se,
-        interval: start.interval,
-    })
+/// The rates of the runs with a usable decay. The scatter is pooled over all of them: one run of a few points says little about its own noise, and
+/// a run that happens to lie on its curve would then take all the weight. So the noise relative to the largest area is assumed the same in every run.
+fn rates(series: &[Series], seed: u32) -> (Vec<RunRate>, Vec<String>) {
+    let (mut found, mut skipped) = (Vec::new(), Vec::new());
+    for s in series {
+        match initial_rate(&s.times, &s.areas, s.concentration, seed) {
+            Some(start) => {
+                let fit = scatter(&s.times, &s.areas, start.rate / s.concentration);
+                found.push((s, start, fit));
+            }
+            None => skipped.push(s.id.clone()),
+        }
+    }
+    let free: usize = found.iter().map(|f| f.2.free).sum();
+    let variance = psum(&found.iter().map(|f| f.2.residual).collect::<Vec<_>>()) / free as f64;
+    let mut runs = Vec::new();
+    for (s, start, fit) in found {
+        // A curve with no scatter still carries the rounding of its areas.
+        let se = libm::sqrt(variance / fit.information) * s.concentration;
+        let se = se.max(start.rate * 1e-6);
+        if fit.information > 0.0 && se.is_finite() {
+            runs.push(RunRate {
+                id: s.id.clone(),
+                matrix: s.matrix,
+                concentration: s.concentration,
+                rate: start.rate,
+                se,
+                interval: start.interval,
+            });
+        } else {
+            skipped.push(s.id.clone());
+        }
+    }
+    (runs, skipped)
 }
 
 /// Rates per run, one saturation fit per matrix present and, with both and a known probe constant, their difference.
@@ -150,13 +183,7 @@ pub fn chain<'a>(
     probe: Option<(f64, &'a str)>,
     seed: u32,
 ) -> Chain<'a> {
-    let (mut runs, mut skipped) = (Vec::new(), Vec::new());
-    for s in series {
-        match rate_of(s, seed) {
-            Some(r) => runs.push(r),
-            None => skipped.push(s.id.clone()),
-        }
-    }
+    let (runs, skipped) = rates(series, seed);
     let of = |matrix: usize| -> Vec<Run> {
         runs.iter()
             .filter(|r| r.matrix == matrix)
