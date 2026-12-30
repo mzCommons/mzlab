@@ -12,20 +12,6 @@
     ],
     "seen": 1798662381
   },
-  "C-DRAW-DROP-10042": {
-    "branch": "codex/draw-drop-10042",
-    "checkout": "ed58f19d38484517b107ff129ee5d6b4",
-    "created": 1798663455,
-    "expires": 1798677855,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-file.js",
-      "tests_e2e/e2e_draw_input.py"
-    ],
-    "seen": 1798663455
-  },
   "C-NAV-HINT-10043": {
     "branch": "codex/nav-hint-10043",
     "checkout": "73178071bc7f46c68cd8fe0e265bd52f",
