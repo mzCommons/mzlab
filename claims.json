@@ -48,6 +48,7 @@
   },
   "RAW-SRM-CE-SPECTRA": {
     "branch": "claude/project-thread-16yoro",
+    "checkout": "33a3830993cb4a0cae3619050a73c2e3",
     "created": 1798670567,
     "expires": 1798684967,
     "lease": 14400,
