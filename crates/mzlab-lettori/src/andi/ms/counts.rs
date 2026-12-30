@@ -18,6 +18,11 @@ pub(in crate::andi) fn is_fill(v: &Var, x: f64) -> bool {
         Kind::Int => -2_147_483_647.0,
         Kind::Float => f64::from(9.969_21e36_f32),
         Kind::Double => 9.969_209_968_386_869e36,
+        Kind::UByte => 255.0,
+        Kind::UShort => 65_535.0,
+        Kind::UInt => 4_294_967_295.0,
+        Kind::Int64 => -9_223_372_036_854_775_806.0,
+        Kind::UInt64 => 18_446_744_073_709_551_614.0,
         Kind::Char => f64::NAN,
     };
     x == default || x == AIA_MISSING || v.number("_FillValue").is_some_and(|f| x == f)

@@ -11,16 +11,16 @@ use mzlab_core::method::sha1_hex;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Position, Reader, ReaderEntry,
+    losses_if_cut, ChromatogramEntry, Field, Format, Limits, Losses, Position, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
 };
 
 mod bpc;
 pub(super) mod counts;
+mod open;
 use counts::{agrees_with_tic, column, is_fill, plausible};
+use open::{open, recognize};
 
-/// The bytes of the start of the file that `riconosci` looks at: the names of the variables are in the header.
-const HEAD: usize = 1 << 18;
 const UNITS: &str = "Arbitrary Intensity Units";
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
@@ -86,19 +86,33 @@ impl AndiReader {
             (false, true) => "SIM",
             (false, false) => "",
         };
+        // a fill is no value: NaN in `column`
+        let at = |c: &Option<Vec<f64>>, k: usize| {
+            c.as_ref()
+                .and_then(|c| c.get(k).copied())
+                .filter(|x| !x.is_nan())
+        };
+        let mut times = Vec::with_capacity(n);
         for k in 0..n {
-            // a fill is no value: NaN in `column`
-            let v = |c: &Option<Vec<f64>>| {
-                c.as_ref()
-                    .and_then(|c| c.get(k).copied())
-                    .filter(|x| !x.is_nan())
-            };
-            let rt = match v(&moment) {
-                Some(t) => t,
-                None => self
-                    .point_time(k)?
-                    .ok_or_else(|| broken("a scan has no acquisition time"))?,
-            };
+            times.push(match at(&moment, k) {
+                Some(t) => Some(t),
+                None => self.point_time(k)?,
+            });
+        }
+        // a spectral library has no times at all (its variable is all fill, or it says it is one); a time that only some scans lack is damage,
+        // and so is a chromatography run without them
+        let untimed_by_design = moment.is_some()
+            || self
+                .cdf
+                .text("experiment_type")
+                .is_some_and(|t| t.to_ascii_lowercase().contains("library"));
+        self.timed = n == 0 || !untimed_by_design || times.iter().any(Option::is_some);
+        if self.timed && times.iter().any(Option::is_none) {
+            return Err(broken("a scan has no acquisition time"));
+        }
+        for (k, t) in times.into_iter().enumerate() {
+            let v = |c: &Option<Vec<f64>>| at(c, k);
+            let rt = t.unwrap_or(0.0);
             self.windows.push(v(&lo).zip(v(&hi)));
             self.indice.push(ScanEntry {
                 id: format!("scan={}", k + 1),
@@ -190,7 +204,11 @@ impl AndiReader {
         }
         let broad = matches!(
             y.tipo,
-            super::netcdf::Kind::Double | super::netcdf::Kind::Int
+            super::netcdf::Kind::Double
+                | super::netcdf::Kind::Int
+                | super::netcdf::Kind::UInt
+                | super::netcdf::Kind::Int64
+                | super::netcdf::Kind::UInt64
         );
         Ok((mz, it, broad))
     }
@@ -282,6 +300,10 @@ impl Reader for AndiReader {
         }
     }
 
+    fn losses(&mut self, c: usize) -> Result<Losses> {
+        Ok(losses_if_cut(self.cut_trace, self, c)?.with_no_times(!self.timed))
+    }
+
     fn samples(&self) -> &[Sample] {
         &self.samples
     }
@@ -371,6 +393,7 @@ impl Reader for AndiReader {
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         SpectrumExtra {
             sim: self.sim,
+            untimed: !self.timed,
             observed: false,
             window: self.windows.get(s.index).copied().flatten(),
             ..SpectrumExtra::default()
@@ -399,90 +422,15 @@ pub struct AndiReader {
     bpc_seen: usize,
     /// Scans listed by the file whose points lie past the end of a copy cut short.
     cut: usize,
+    /// A chromatogram whose points run past the end of a copy cut short.
+    cut_trace: bool,
+    /// Whether the file states the times of its scans.
+    timed: bool,
     profilo: bool,
     sim: bool,
     sha1: Option<Option<String>>,
 }
 
-fn recognize(fs: &mut FileSet) -> Fiducia {
-    let Some(i) = fs.find(".cdf").or_else(|| fs.find(".nc")) else {
-        return Fiducia::No;
-    };
-    let head = fs.testa(i, HEAD);
-    let ha = |n: &[u8]| head.windows(n.len()).any(|w| w == n);
-    if head.starts_with(b"\x89HDF") {
-        Fiducia::Forse
-    } else if !head.starts_with(b"CDF") {
-        Fiducia::No
-    } else if ha(b"mass_values") {
-        Fiducia::Si
-    } else if ha(b"ordinate_values") {
-        Fiducia::Forse
-    } else {
-        Fiducia::No
-    }
-}
-
 fn bad_index(k: usize) -> Error {
     Error::new("error.badIndex").with("k", k)
-}
-
-fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let i = fs
-        .find(".cdf")
-        .or_else(|| fs.find(".nc"))
-        .ok_or_else(|| fs.not_accepted())?;
-    let refused = fs.not_accepted();
-    let m = fs.members.get_mut(i).ok_or(refused)?;
-    let name = m
-        .name
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("x.cdf")
-        .to_string();
-    let dim = m.dim;
-    let sha1 = m.sha1.take().map(Some);
-    let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
-    let cdf = Cdf::open(&mut data, dim, limits)?;
-    let testata = AndiHeader::read(&cdf, &mut data, limits)?;
-    let mut l = AndiReader {
-        data,
-        dim,
-        name,
-        limits: *limits,
-        cdf,
-        header: testata,
-        samples: Vec::new(),
-        indice: Vec::new(),
-        inizi: Vec::new(),
-        counts: Vec::new(),
-        windows: Vec::new(),
-        known_tic: false,
-        bpc: Vec::new(),
-        bpc_seen: 0,
-        cut: 0,
-        profilo: false,
-        sim: false,
-        sha1,
-    };
-    let scans = if l.cdf.find("mass_values").is_some() {
-        l.scans()?
-    } else if l.cdf.find("ordinate_values").is_some() {
-        chromato::check(&l.cdf, &mut l.data, &l.limits)?;
-        0
-    } else {
-        return Err(Error::new("err.file.notAccepted").with("name", l.name));
-    };
-    let stem = l
-        .name
-        .rsplit_once('.')
-        .map_or(l.name.as_str(), |(s, _)| s)
-        .to_string();
-    l.samples = vec![Sample {
-        id: 1,
-        name: l.header.title.clone().unwrap_or(stem),
-        scansioni: scans,
-        size: None,
-    }];
-    Ok(Box::new(l))
 }

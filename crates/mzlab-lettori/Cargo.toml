@@ -17,7 +17,7 @@ traces = ["isodat", "totalchrom", "mzlab-core/precursori", "mzlab-core/uv-out"]
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
 zstd = ["dep:ruzstd", "mzlab-parquet?/zstd"]
-andi = []
+andi = ["hdf5"]
 # LECO Pegasus GC time-of-flight files (.peg and .smp)
 leco = []
 # Waters UNIFI packages (.uep)

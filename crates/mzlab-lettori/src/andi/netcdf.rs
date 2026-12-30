@@ -1,13 +1,18 @@
-//! A netCDF-3 file, read only (classic `CDF\x01` and 64-bit offset `CDF\x02`; the format of the Unidata documentation, "The NetCDF File Format"): the header (`numrecs`, dimensions, global
-//! attributes, variables with their attributes) and the data of a variable, big-endian, record variables included. Every number read from the file (name lengths, counts, dimensions, offsets)
-//! is checked against `Limiti` and against the size of the file before it allocates or reads. netCDF-4 (HDF5) is `err.file.netcdf4`.
+//! A netCDF-3 file, read only (classic `CDF\x01`, 64-bit offset `CDF\x02` and 64-bit data `CDF\x05`; the Unidata documentation, "The NetCDF File Format"): the header (`numrecs`,
+//! dimensions, global attributes, variables with their attributes) and the data of a variable, big-endian, record variables included. Every number read from the file (name lengths,
+//! counts, dimensions, offsets) is checked against `Limiti` and against the size of the file before it allocates or reads. netCDF-4 (HDF5) goes through `hdf.rs`.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
 
 mod counts;
+mod cur;
+mod hdf;
 mod pieces;
+
+use cur::Cur;
+pub(super) use hdf::classic;
 
 /// The bytes of the window the header is read through.
 const WINDOW: u64 = 1 << 16;
@@ -19,7 +24,8 @@ const TAG_VAR: u32 = 0x0B;
 const TAG_ATT: u32 = 0x0C;
 
 impl Kind {
-    fn da(n: u32) -> Result<Kind> {
+    /// The nc_type `n`; the unsigned and 64-bit integers only exist in the 64-bit data format (`wide`).
+    fn da(n: u32, wide: bool) -> Result<Kind> {
         Ok(match n {
             1 => Kind::Byte,
             2 => Kind::Char,
@@ -27,21 +33,29 @@ impl Kind {
             4 => Kind::Int,
             5 => Kind::Float,
             6 => Kind::Double,
+            7 if wide => Kind::UByte,
+            8 if wide => Kind::UShort,
+            9 if wide => Kind::UInt,
+            10 if wide => Kind::Int64,
+            11 if wide => Kind::UInt64,
             _ => return Err(broken("unknown nc_type")),
         })
     }
     pub fn width(self) -> u64 {
         match self {
-            Kind::Byte | Kind::Char => 1,
-            Kind::Short => 2,
-            Kind::Int | Kind::Float => 4,
-            Kind::Double => 8,
+            Kind::Byte | Kind::Char | Kind::UByte => 1,
+            Kind::Short | Kind::UShort => 2,
+            Kind::Int | Kind::Float | Kind::UInt => 4,
+            Kind::Double | Kind::Int64 | Kind::UInt64 => 8,
         }
     }
     /// Appends to `out` the values of the big-endian elements of `b` (a whole number of them): the type is matched once for the piece, not for each element.
     fn values(self, b: &[u8], out: &mut Vec<f64>) {
         match self {
             Kind::Byte => out.extend(b.iter().map(|&x| f64::from(x as i8))),
+            Kind::UByte | Kind::UShort | Kind::UInt | Kind::Int64 | Kind::UInt64 => {
+                out.extend(b.chunks_exact(self.width() as usize).map(|x| self.value(x)))
+            }
             Kind::Char => out.extend(b.iter().map(|&x| f64::from(x))),
             Kind::Short => out.extend(
                 b.chunks_exact(2)
@@ -76,96 +90,17 @@ impl Kind {
             Kind::Int => f64::from(i32::from_be_bytes([b[0], b[1], b[2], b[3]])),
             Kind::Float => f64::from(f32::from_be_bytes([b[0], b[1], b[2], b[3]])),
             Kind::Double => f64::from_be_bytes(a(8)),
+            Kind::UByte => f64::from(b[0]),
+            Kind::UShort => f64::from(u16::from_be_bytes([b[0], b[1]])),
+            Kind::UInt => f64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])),
+            Kind::Int64 => i64::from_be_bytes(a(8)) as f64,
+            Kind::UInt64 => u64::from_be_bytes(a(8)) as f64,
         }
     }
 }
 
 /// The most bytes of a variable held at once when it is decoded.
 const PIECE: usize = 1 << 18;
-
-impl Cur<'_> {
-    fn bytes(&mut self, n: u64) -> Result<Vec<u8>> {
-        if n > self.limits.byte || self.pos.checked_add(n).is_none_or(|f| f > self.dim) {
-            return Err(broken("header runs past the end of the file"));
-        }
-        let (a, f) = (self.pos, self.pos + n);
-        if a < self.base || f > self.base + self.buf.len() as u64 {
-            let l = n.max(WINDOW).min(self.dim - a);
-            self.buf = vec![0u8; usize::try_from(l).map_err(|_| Error::memory_budget())?];
-            self.data.read_at(a, &mut self.buf)?;
-            self.base = a;
-        }
-        self.pos = f;
-        let i = (a - self.base) as usize;
-        Ok(self.buf[i..i + n as usize].to_vec())
-    }
-    fn u32(&mut self) -> Result<u32> {
-        let b = self.bytes(4)?;
-        Ok(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
-    }
-    /// An offset: 32 bits in the classic format, 64 in the other.
-    fn offset(&mut self, v64: bool) -> Result<u64> {
-        if v64 {
-            let b = self.bytes(8)?;
-            Ok(u64::from_be_bytes([
-                b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
-            ]))
-        } else {
-            self.u32().map(u64::from)
-        }
-    }
-    fn fill(&mut self, n: u64) -> Result<()> {
-        self.bytes((4 - n % 4) % 4).map(drop)
-    }
-    fn name(&mut self) -> Result<String> {
-        let n = u64::from(self.u32()?);
-        if n > NAME_MAX {
-            return Err(broken("name too long"));
-        }
-        let b = self.bytes(n)?;
-        self.fill(n)?;
-        Ok(String::from_utf8_lossy(&b).into_owned())
-    }
-    /// The tag and the count of a list (`ABSENT` is two zeros).
-    fn list(&mut self, tag: u32) -> Result<usize> {
-        let (t, n) = (self.u32()?, self.u32()?);
-        if t == 0 && n == 0 {
-            return Ok(0);
-        }
-        if t != tag {
-            return Err(broken("unexpected tag in the header"));
-        }
-        // every entry of a list takes at least four bytes: a count past that is damage, not a file too big for memory
-        if u64::from(n) > (self.dim - self.pos.min(self.dim)) / 4 {
-            return Err(broken(
-                "a list of the header counts more entries than the file holds",
-            ));
-        }
-        self.limits.ok_entries(u64::from(n))
-    }
-    fn attributes(&mut self) -> Result<Vec<Attr>> {
-        let n = self.list(TAG_ATT)?;
-        let mut out = Vec::new();
-        for _ in 0..n {
-            let name = self.name()?;
-            let kind = Kind::da(self.u32()?)?;
-            let c = u64::from(self.u32()?);
-            let byte = c
-                .checked_mul(kind.width())
-                .ok_or_else(|| broken("header runs past the end of the file"))?;
-            let b = self.bytes(byte)?;
-            self.fill(byte)?;
-            let val = if kind == Kind::Char {
-                Val::Testo(text_of(&b).trim_end_matches('\0').to_string())
-            } else {
-                let w = kind.width() as usize;
-                Val::Num(b.chunks_exact(w).map(|x| kind.value(x)).collect())
-            };
-            out.push(Attr { name, val });
-        }
-        Ok(out)
-    }
-}
 
 impl Cdf {
     /// Parses the header of the file `data` of `dim` bytes.
@@ -177,16 +112,24 @@ impl Cdf {
             buf: Vec::new(),
             base: 0,
             limits: *limits,
+            wide: false,
         };
         let m = c.bytes(4.min(dim)).map_err(|_| broken("too short"))?;
         if m.starts_with(b"\x89HDF") {
             return Err(Error::new("err.file.netcdf4"));
         }
-        if m.len() < 4 || &m[..3] != b"CDF" || !matches!(m[3], 1 | 2) {
+        if m.len() < 4 || &m[..3] != b"CDF" || !matches!(m[3], 1 | 2 | 5) {
             return Err(broken("not a netCDF-3 file"));
         }
-        let v64 = m[3] == 2;
-        let numrecs = u64::from(c.u32()?);
+        c.wide = m[3] == 5;
+        let v64 = m[3] != 1;
+        let numrecs = c.count()?;
+        let streaming = numrecs
+            == if c.wide {
+                u64::MAX
+            } else {
+                u64::from(u32::MAX)
+            };
         let mut cdf = Cdf {
             numrecs,
             dim: Vec::new(),
@@ -194,12 +137,12 @@ impl Cdf {
             var: Vec::new(),
             recsize: 0,
             size: dim,
-            streaming: numrecs == 0xFFFF_FFFF,
+            streaming,
         };
         cdf.sizes(&mut c)?;
         cdf.att = c.attributes()?;
         cdf.variables(&mut c, v64)?;
-        cdf.record(numrecs);
+        cdf.record();
         cdf.counts_agree(c.pos)?;
         Ok(cdf)
     }
@@ -207,7 +150,7 @@ impl Cdf {
     fn sizes(&mut self, c: &mut Cur) -> Result<()> {
         for _ in 0..c.list(TAG_DIM)? {
             c.name()?;
-            let length = u64::from(c.u32()?);
+            let length = c.count()?;
             self.dim.push(Dim { length });
         }
         Ok(())
@@ -216,24 +159,21 @@ impl Cdf {
     fn variables(&mut self, c: &mut Cur, v64: bool) -> Result<()> {
         for _ in 0..c.list(TAG_VAR)? {
             let name = c.name()?;
-            let n = u64::from(c.u32()?);
+            let n = c.count()?;
             let nd = c.limits.ok_entries(n)?;
             let mut dims = Vec::new();
             for _ in 0..nd {
-                let d = c.u32()? as usize;
+                let d = usize::try_from(c.count()?).unwrap_or(usize::MAX);
                 if d >= self.dim.len() {
                     return Err(broken("dimension id out of range"));
                 }
                 dims.push(d);
             }
             let att = c.attributes()?;
-            let kind = Kind::da(c.u32()?)?;
-            let vsize = u64::from(c.u32()?);
+            let kind = Kind::da(c.u32()?, c.wide)?;
+            let vsize = c.count()?;
             let begin = c.offset(v64)?;
             let record = dims.first().is_some_and(|&d| self.dim[d].length == 0);
-            if begin > self.size && !record {
-                return Err(broken("variable starts past the end of the file"));
-            }
             self.var.push(Var {
                 name,
                 dims,
@@ -248,13 +188,13 @@ impl Cdf {
     }
 
     /// `recsize` (a single record variable is not padded), and `numrecs` when the file says "streaming".
-    fn record(&mut self, numrecs: u64) {
+    fn record(&mut self) {
         let rec: Vec<&Var> = self.var.iter().filter(|v| v.record).collect();
         self.recsize = match rec.as_slice() {
             [v] => per_record(&self.dim, v).saturating_mul(v.tipo.width()),
             _ => rec.iter().map(|v| v.vsize).sum(),
         };
-        if numrecs == 0xFFFF_FFFF {
+        if self.streaming {
             let start = rec.iter().map(|v| v.begin).min().unwrap_or(0);
             self.numrecs = (self.size.saturating_sub(start))
                 .checked_div(self.recsize)
@@ -319,6 +259,20 @@ impl Cdf {
             ));
         }
         limits.ok_entries(n)
+    }
+
+    /// The elements of `v` that lie whole in the file from its first: fewer than `elements` in a copy cut short.
+    pub fn held(&self, v: &Var) -> u64 {
+        let (mut a, mut b) = (0, self.elements(v));
+        while a < b {
+            let m = a + (b - a).div_ceil(2);
+            if self.whole(v, m - 1, 1) {
+                a = m;
+            } else {
+                b = m - 1;
+            }
+        }
+        a
     }
 
     pub fn elements(&self, v: &Var) -> u64 {
@@ -399,6 +353,11 @@ pub enum Kind {
     Int,
     Float,
     Double,
+    UByte,
+    UShort,
+    UInt,
+    Int64,
+    UInt64,
 }
 
 pub struct Dim {
@@ -437,16 +396,6 @@ pub struct Cdf {
     pub size: u64,
     /// `numrecs` was not written ("streaming"): it is counted from the bytes of the file.
     pub streaming: bool,
-}
-
-/// The header read through a window over the file.
-struct Cur<'a> {
-    data: &'a mut dyn ReadAt,
-    dim: u64,
-    pos: u64,
-    buf: Vec<u8>,
-    base: u64,
-    limits: Limits,
 }
 
 /// A header that does not match the bytes of the file: one notice for a cut copy and a damaged one.
