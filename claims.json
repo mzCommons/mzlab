@@ -13,6 +13,7 @@
   },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/b-9068-flow",
+    "checkout": "1a5b7db6443849ea9c46140b80437387",
     "created": 1798619548,
     "expires": 1798633948,
     "lease": 14400,
