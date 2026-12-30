@@ -1,4 +1,20 @@
 {
+  "AGILENT-QQQ-SIM-TRACE": {
+    "branch": "claude/project-thread-b1mbhr",
+    "created": 1798665024,
+    "expires": 1798679424,
+    "lease": 14400,
+    "owner": "claude-agilent",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_traces.rs",
+      "crates/mzlab-core/src/agilent/run.rs",
+      "crates/mzlab-core/src/agilent/srm.rs",
+      "crates/mzlab-core/tests/agilent_sic.rs",
+      "docs/agenti/agilent.md"
+    ],
+    "seen": 1798665024
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
