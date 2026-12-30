@@ -22,8 +22,9 @@ jobs:
           shutil.rmtree(web, ignore_errors=True)
           def one(rel):
               body = get(rel); assert hashlib.sha256(body).hexdigest() == files[rel]["sha256"], rel
-              if rel == "static/browser.js" and not fixed:      # the page script as it was before #9641
-                  old = b"".join(l for l in body.splitlines(True) if b"desktop-menu.js" not in l); assert old != body; body = old
+              if rel == "static/browser.js" and not fixed:      # the page script as it was before #9641 (minified: cut the one statement)
+                  cut = b'''if(window.__TAURI__&&!document.querySelector('script[src$="desktop-menu.js"]'))document.head.append(Object.assign(document.createElement("script"),{src:"static/desktop-menu.js"}));'''
+                  assert body.count(cut) == 1; body = body.replace(cut, b"")
               if rel == "index.html":                            # as 1.4.1 and 1.4.2 rewrite it: the shim alone
                   h = body.decode(); tag = '<script src="static/browser.js"></script>'; assert tag in h and "desktop-menu" not in h
                   h = h.replace("connect-src 'self'", "connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost", 1)
@@ -36,12 +37,24 @@ jobs:
           (web / "check.json").write_text(json.dumps(check)); print("web/ written:", len(check), "files, fixed =", fixed)
           PY
           DATA="$HOME/Library/Application Support/io.github.freeesta.mzlab"
-          for v in 1.4.2 1.4.3; do mkdir $v; curl -sSfL "$REL/v$v/mzLab-$v-Mac-aarch64.app.tar.gz" | tar xz -C $v; done
-          start() { open -n $1/*.app; sleep 25; }
+          for v in 1.4.2 1.4.3; do mkdir pristine-$v; curl -sSfL "$REL/v$v/mzLab-$v-Mac-aarch64.app.tar.gz" | tar xz -C pristine-$v; done
+          for m in old live; do python3 mkweb.py "$PWD/tpl-$m" $m; done
+          # offline from here: otherwise the app updates itself (program and pages) during the test
+          echo "127.0.0.1 mzcommons.github.io freeesta.github.io github.com api.github.com objects.githubusercontent.com release-assets.githubusercontent.com" | sudo tee -a /etc/hosts >/dev/null
+          sudo dscacheutil -flushcache
+          fresh() { rm -rf app-$1; cp -R pristine-$1 app-$1; }
+          start() { open -n app-$1/*.app; sleep 25; }
           stop() { pkill -x mzlab || true; sleep 4; }
           shot() { screencapture -x $1.png; sips -Z 800 -s format jpeg -s formatOptions 60 $1.png --out $1.jpg >/dev/null; echo "IMG $1 $(base64 -i $1.jpg)"; }
           menu() { osascript -e 'tell application "System Events" to tell process "mzlab"' -e 'set frontmost to true' -e 'delay 1' -e 'click menu item "Drawing" of menu "View" of menu bar item "View" of menu bar 1' -e 'end tell' && echo "clicked View > Drawing"; sleep 8; }
-          case_() { rm -rf "$DATA"; start $2; stop; python3 mkweb.py "$DATA" $3; rm -rf "$DATA/sessione"; start $4; shot $1-before; menu; shot $1-after; echo "$1 data folder: $(ls "$DATA" | tr '\n' ' ')"; stop; }
-          case_ A-142-before-fix 1.4.2 old 1.4.2
-          case_ B-142-live-site 1.4.2 live 1.4.2
+          case_() {  # name, program that wrote the data folder, page script (old|live|none), program tested
+            fresh $2; fresh $4; rm -rf "$DATA"; start $2; stop
+            if [ $3 != none ]; then cp -R tpl-$3/web "$DATA/web"; fi; rm -rf "$DATA/sessione"
+            start $4; shot $1-before; menu; shot $1-after
+            echo "$1 program $(defaults read "$PWD/$(echo app-$4/*.app)/Contents/Info" CFBundleShortVersionString), data folder: $(ls "$DATA" | tr '\n' ' ')"; stop
+          }
+          for v in 1.4.2 1.4.3; do fresh $v; start $v; stop; done
+          case_ A-142-broken 1.4.2 old 1.4.2
+          case_ B-142-live-pages 1.4.2 live 1.4.2
           case_ C-143-after-broken-142 1.4.2 old 1.4.3
+          case_ D-143-live-pages 1.4.3 live 1.4.3
