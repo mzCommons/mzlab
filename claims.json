@@ -199,22 +199,6 @@
     ],
     "seen": 1798653875
   },
-  "UI-TEXT-TRIM-3": {
-    "branch": "claude/project-thread-d94c5x",
-    "checkout": "039cbe4ce7ea437b87b6988846f3d2c4",
-    "created": 1798655521,
-    "expires": 1798669921,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_compound.py",
-      "tests_e2e/e2e_flow_overview.py",
-      "tests_e2e/e2e_flow_tentative.py"
-    ],
-    "seen": 1798655521
-  },
   "UNION-SHARED-TOTALS": {
     "branch": "claude/union-shared-limits",
     "checkout": "1752d31940e447258fc541b46b5172d7",
