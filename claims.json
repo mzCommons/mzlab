@@ -11,6 +11,19 @@
     ],
     "seen": 1798582686
   },
+  "FLOW-CARD-OPEN": {
+    "branch": "claude/project-thread-dvwkx9",
+    "created": 1798595718,
+    "expires": 1798599318,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-card.js",
+      "flow/lazy/flow-button-compound.js",
+      "tests_e2e/e2e_flow_compound.py"
+    ],
+    "seen": 1798595718
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
