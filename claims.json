@@ -10,5 +10,22 @@
       "crates/mzlab-lib/src/build_parts/index.rs"
     ],
     "seen": 1798582686
+  },
+  "FEAT-RELATION-HIDES-COMPOUND": {
+    "branch": "claude/project-thread-d8nzki",
+    "created": 1798605174,
+    "expires": 1798619574,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/family.rs",
+      "crates/mzlab-feat/src/family/evidence.rs",
+      "crates/mzlab-feat/src/family/spectra.rs",
+      "crates/mzlab-feat/tests/families_dia_window.rs",
+      "crates/mzlab-feat/tests/family_aggregates.rs",
+      "crates/mzlab-feat/tests/untargeted_common/synth.rs",
+      "docs/agenti/mzfeat-tests.md"
+    ],
+    "seen": 1798605174
   }
 }
