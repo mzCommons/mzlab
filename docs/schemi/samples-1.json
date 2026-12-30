@@ -168,6 +168,10 @@
          "number",
          "null"
         ]
+       },
+       "polarity_mixed": {
+        "type": "boolean",
+        "description": "true when the scans of the file have both polarities; absent otherwise"
        }
       }
      },
