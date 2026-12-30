@@ -112,6 +112,7 @@
   },
   "SPECTRUM-VIEW-REASON": {
     "branch": "codex/spectrum-disabled-hints",
+    "checkout": "c26606d3a7334301996de8c1781b22db",
     "created": 1798629008,
     "expires": 1798643408,
     "lease": 14400,
