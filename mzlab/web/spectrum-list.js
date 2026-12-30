@@ -420,10 +420,8 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   const modes = ["plot", "list", "both"];
   const toggles = {plot: button(views, t("plot"), () => flip("plot")), list: button(views, t("list"), () => flip("list"))};
   function flip(name) {
-    const other = name === "plot" ? "list" : "plot";
-    const shown = state.mode === "both" || state.mode === name;
-    if (!shown) setMode("both");
-    else if (state.mode === "both") setMode(other);
+    if (state.mode === "both") setMode(name === "plot" ? "list" : "plot");
+    else if (state.mode !== name) setMode("both");
   }
   const ui = buildList(layout, options);
   const {body, scroll, count, reference, cols, list} = ui;
@@ -480,7 +478,9 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     for (const [name, b] of Object.entries(toggles)) {
       const on = next === "both" || next === name;
       b.setAttribute("aria-pressed", String(on));
-      if (on && next !== "both") b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+      const reason = next === name ? t(name === "plot" ? "keepPlot" : "keepList") : "";
+      if (reason) { b.setAttribute("aria-disabled", "true"); b.dataset.tip = reason; b.setAttribute("aria-description", reason); }
+      else { b.removeAttribute("aria-disabled"); delete b.dataset.tip; b.removeAttribute("aria-description"); }
     }
     PEAKINFO.stick(p,null);
     sync();
