@@ -36,6 +36,18 @@ def check(browser, desktop, width, height):
     dialog.get_by_text("All (3)", exact=True).click()
     card = dialog.locator(".flow-inspector")
     title = card.locator("h2")
+    first = dialog.locator('tr[data-uid="uid0"] button').first
+    first.press("Enter")
+    expect(title).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(card).to_be_hidden()
+    expect(first).to_be_focused()
+    if width <= 1024:
+        first.tap()
+        expect(title).to_have_text("Signal 0")
+        card.locator(".flow-close").tap()
+        expect(card).to_be_hidden()
+        expect(first).to_be_focused()
     for start, direction in [(0, "Next"), (2, "Previous")]:
         opener = dialog.locator(f'tr[data-uid="uid{start}"] button').first
         opener.press("Enter")
