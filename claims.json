@@ -10,32 +10,5 @@
       "crates/mzlab-lib/src/build_parts/index.rs"
     ],
     "seen": 1798582686
-  },
-  "APP-RESET-MOLECULES": {
-    "branch": "claude/reset-molecules",
-    "checkout": "2651948b57b44bc49c0f641da5e843c9",
-    "created": 1798599747,
-    "expires": 1798614147,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-desktop/src/conv_stop.rs",
-      "crates/mzlab-desktop/src/engine.rs",
-      "crates/mzlab-desktop/src/llm.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/store.rs",
-      "crates/mzlab-desktop/src/zip_back.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "crates/mzlab-desktop/tests/fake_tauri.js",
-      "crates/mzlab-desktop/tests/rpc.rs",
-      "docs/agenti/reset.md",
-      "docs/agenti/rust-desktop.md",
-      "docs/manual/start/load.md",
-      "docs/manual/start/workspace.md",
-      "mzlab/web/lang/en/reset-guard.js",
-      "mzlab/web/reset.js"
-    ],
-    "seen": 1798599747
   }
 }
