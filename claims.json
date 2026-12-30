@@ -190,6 +190,36 @@
     ],
     "seen": 1798652280
   },
+  "TP-STRUCTURE-ROWS-8984": {
+    "branch": "claude/project-thread-2jy2l0",
+    "created": 1798652430,
+    "expires": 1798666830,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "crates/mzlab-cli/src/flow_network.rs",
+      "crates/mzlab-cli/src/flow_scheme_tests.rs",
+      "crates/mzlab-feat/Cargo.toml",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/tp_row.rs",
+      "crates/mzlab-feat/src/chem/tp_row_tests.rs",
+      "crates/mzlab-feat/src/flow_scheme.rs",
+      "crates/mzlab-feat/src/flow_scheme/evidence.rs",
+      "crates/mzlab-feat/src/interp/build.rs",
+      "crates/mzlab-feat/src/interp/json.rs",
+      "crates/mzlab-feat/tests/tp_evidence_structure.rs",
+      "crates/mzlab-feat/tests/tp_structure_surfaces.rs",
+      "crates/mzlab-mol-wasm/src/lib.rs",
+      "docs/agenti/network.md",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/schemi/tp-evidence-1.json",
+      "flow/lazy/flow-web-tp.js",
+      "tests/test_tp_scheme_wasm.py",
+      "tools/moduli/molkit.toml"
+    ],
+    "seen": 1798652430
+  },
   "UI-SIDEBAR-LABEL": {
     "branch": "codex/sidebar-label-9940",
     "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
