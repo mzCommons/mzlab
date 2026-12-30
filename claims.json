@@ -1,4 +1,21 @@
 {
+  "ANDI-PACKED-INDEX": {
+    "branch": "claude/project-thread-zb7r9s",
+    "created": 1798639910,
+    "expires": 1798650710,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/andi/chromato.rs",
+      "crates/mzlab-lettori/src/andi/ms/counts.rs",
+      "crates/mzlab-lettori/tests/andi_counts.rs",
+      "crates/mzlab-lettori/tests/andi_ms.rs",
+      "crates/mzlab-lettori/tests/common/andi.rs",
+      "docs/agenti/readers-andi.md"
+    ],
+    "seen": 1798639910
+  },
   "B9813-LINT": {
     "branch": "codex/b-9732-flow-import",
     "checkout": "a8358dc870c9484986e13caa674d1bba",
