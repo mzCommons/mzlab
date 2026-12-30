@@ -147,22 +147,6 @@
     ],
     "seen": 1798646635
   },
-  "RAW-HOLE-SILENT": {
-    "branch": "claude/project-thread-16yoro",
-    "checkout": "33a3830993cb4a0cae3619050a73c2e3",
-    "created": 1798646313,
-    "expires": 1798660713,
-    "lease": 14400,
-    "owner": "claude-thermo-raw",
-    "paths": [
-      "crates/mzlab-core/src/raw.rs",
-      "crates/mzlab-lettori/tests/thermo_blank_packet.rs",
-      "crates/vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "crates/vendor/opentfraw/src/reader.rs",
-      "docs/agenti/readers-thermo-precursors.md"
-    ],
-    "seen": 1798646313
-  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
