@@ -125,18 +125,6 @@
     ],
     "seen": 1798646201
   },
-  "TP-GEN2-9435": {
-    "branch": "codex/b-9435-reaction-card",
-    "checkout": "b71be74fd9cd47c98133b18bedad14e8",
-    "created": 1798646740,
-    "expires": 1798661140,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_flow_card_focus.py"
-    ],
-    "seen": 1798646740
-  },
   "TP-WHERE-COLUMN": {
     "branch": "claude/project-thread-2wsx4o",
     "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
