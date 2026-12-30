@@ -53,6 +53,18 @@
     ],
     "seen": 1798662035
   },
+  "FILE-ROTATE-FOCUS": {
+    "branch": "codex/file-rotate-focus-10035",
+    "created": 1798662571,
+    "expires": 1798676971,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_filelist_scale.py"
+    ],
+    "seen": 1798662571
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
