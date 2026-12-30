@@ -194,7 +194,7 @@ See also: [`sample select`](#sample-select), `file convert`, `file method`.
 LIST picks.
 
 ```
-mzlab-cli sample select FILE (--sample LIST | --default)
+mzlab-cli sample select FILE (--default | --sample LIST)
 ```
 
 | Argument | Kind | Required |
@@ -203,8 +203,8 @@ mzlab-cli sample select FILE (--sample LIST | --default)
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--default` | bool | chooser ticks |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--ranges` | bool | with --sample: also the byte ranges of every member that those samples need (`bytes`, `total`, `tag`, `members[].ranges`, `[start, end)`): what the site copies into OPFS, the head of the .wiff.scan, the chosen sections and what follows the indexed part; any other member whole (the same bytes as the site's `sample_ranges`) |
 | `--budget-mb` | string | the memory budget for --default in MB (default 1024; 0 = the default) |
 
