@@ -148,3 +148,28 @@ impl Mol {
         out
     }
 }
+
+#[cfg(all(test, feature = "record"))]
+mod tests {
+    use super::{of_label, Mol};
+
+    fn places(smiles: &str, label: &str) -> Vec<Vec<usize>> {
+        let record = mzlab_mol::Mol::from_smiles(smiles).unwrap();
+        of_label(&Mol::from_record(&record, true).unwrap(), label)
+    }
+
+    #[test]
+    fn a_reaction_claims_atoms_only_when_it_names_a_group() {
+        // The ethyl on O of CCOc1ccccc1 is atoms 0 and 1.
+        assert_eq!(places("CCOc1ccccc1", "dealkylation_c2h4"), [[0, 1]]);
+        // Two methyls on N: two candidate places for one loss, both for two losses.
+        assert_eq!(places("CN(C)c1ccccc1", "n_demethylation"), [[0], [2]]);
+        let twice = "n_demethylation+n_demethylation";
+        assert_eq!(places("CN(C)c1ccccc1", twice), [[0, 2]]);
+        assert_eq!(places("OC(=O)c1ccccc1", "decarboxylation"), [[0, 1, 2]]);
+        assert_eq!(places("Clc1ccccc1", "hydrolytic_dechlorination"), [[0]]);
+        // Any carbon can be hydroxylated, alone or as one step of two.
+        assert!(places("CCOc1ccccc1", "hydroxylation").is_empty());
+        assert!(places("CCOc1ccccc1", "dealkylation_c2h4+hydroxylation").is_empty());
+    }
+}
