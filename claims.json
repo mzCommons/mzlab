@@ -28,5 +28,18 @@
       "tests_e2e/e2e_quancurve.py"
     ],
     "seen": 1798661617
+  },
+  "SHIMADZU-9971M": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798661647,
+    "expires": 1798665247,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/lss.rs",
+      "crates/mzlab-lettori/tests/shimadzu_signals.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798661647
   }
 }
