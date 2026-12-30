@@ -1,4 +1,17 @@
 {
+  "AG-BIG-TABLE-EXPORT": {
+    "branch": "ag/big-table-export",
+    "created": 1798662381,
+    "expires": 1798676781,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/xlsx.rs",
+      "crates/mzlab-core/src/zip.rs",
+      "crates/mzlab-feat/src/export.rs"
+    ],
+    "seen": 1798662381
+  },
   "CLI-PAIR-9699": {
     "branch": "claude/cli-choice-examples",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
