@@ -342,7 +342,9 @@ fn isotope_overlap_chains_and_the_stated_uncertainty_are_reported_beside_the_val
     // The new row is put at the time of row 3.
     table = table.replace("\n11,758.48435,6,", "\n11,758.48435,5.2,");
     let f = [("table.csv", table.as_bytes()), ("names.csv", &f[1].1[..])];
-    let standards = STANDARDS.replace("sample\n", "sample,rsd\n").replace("A1.mzML\n", "A1.mzML,3\n");
+    let standards = STANDARDS
+        .replace("sample\n", "sample,rsd\n")
+        .replace("A1.mzML\n", "A1.mzML,3\n");
     let (doc, csv) = lipids(&f, "positive", standards.as_bytes()).unwrap();
     let v: Value = serde_json::from_str(&doc).unwrap();
     let pc = class(&v, "PC");

@@ -108,7 +108,10 @@ pub(super) fn chains(c: &mut Class) {
     }
     let parts: Vec<Vec<String>> = c.species.iter().map(|s| chains_of(&s.label)).collect();
     let mut names: Vec<String> = Vec::new();
-    parts.iter().flatten().for_each(|n| super::push_new(&mut names, n));
+    parts
+        .iter()
+        .flatten()
+        .for_each(|n| super::push_new(&mut names, n));
     if names.is_empty() {
         return;
     }
