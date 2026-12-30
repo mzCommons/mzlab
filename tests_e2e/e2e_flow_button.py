@@ -141,6 +141,9 @@ def check_whole(modal):
         modal.page.wait_for_function("document.activeElement.scrollLeft > 0")
 
 
+whole_page = lambda modal: modal.locator(".flow-inspector").get_by_role("button", name="All details").click()      # a row opens its card first
+
+
 def check_results(modal):
     check_whole(modal)
     check_rings(modal)
@@ -162,7 +165,7 @@ def check_results(modal):
     assert [numbers(modal, row)[2] for row in (0, 3)] == ["0", "—"]
     for name, found in [("Files", "1 file"), ("Find peaks", "101 peaks"), ("Export", "2 files to save")]:
         expect(tab(modal, name)).to_contain_text(found)
-    modal.get_by_text("Signal 0", exact=True).click()
+    modal.get_by_text("Signal 0", exact=True).click(); whole_page(modal)
     # The page of a row takes the place of the table: its name has the focus, its ion is the first fact, and nothing names the key of the row.
     detail = modal.locator(".flow-one")
     expect(detail.get_by_role("heading", level=2)).to_be_focused()
@@ -172,26 +175,24 @@ def check_results(modal):
     expect(detail).not_to_contain_text("uid0")
     modal.page.keyboard.press("Escape")
     expect(modal.locator('[data-uid="uid0"] button')).to_be_focused()
-    modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
+    modal.get_by_role("button", name="Alpha", exact=True).press("Enter"); whole_page(modal)
     expect(detail.locator("li")).to_have_count(2)
     expect(detail.locator("li").first).to_have_text("Beta <candidate>, entry-b, Score 0.72, Failed criteria: mass, entropy")
-    expect(detail.locator("li").last).to_have_text("Gamma, entry-c, Score 0, Lower score")
-    expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
-    expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
+    expect(detail.locator("li").last).to_have_text("Gamma, entry-c, Score 0, Lower score"); expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
+    expect(modal.locator('[data-uid="uid17"] td[data-col=level]')).to_have_text("L2a")
     assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
     # the arrows go through the rows as the table shows them
     detail.get_by_role("button", name="Next compound").click()
     expect(detail.get_by_role("heading", level=2)).to_have_text("m/z 118.1235, 1.23 min")
     detail.get_by_role("button", name="Results").click()
-    modal.get_by_role("button", name="Nominal hit").click()
+    modal.get_by_role("button", name="Nominal hit").click(); whole_page(modal)
     expect(detail).to_contain_text("Unit-resolution match, no confidence level")
-    expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
+    expect(modal.locator('[data-uid="uid42"] td[data-col=level]')).to_have_text("—")
     detail.get_by_role("button", name="Results").click()
     for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
-        modal.locator(f'[data-uid="uid{i}"] button').click()
+        modal.locator(f'[data-uid="uid{i}"] button').click(); whole_page(modal)
         expect(detail).to_contain_text(label)
-        expect(detail.locator("li")).to_have_count(0)
-        detail.get_by_role("button", name="Results").click()
+        expect(detail.locator("li")).to_have_count(0); detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="New run").click()
 
 

@@ -33,6 +33,8 @@ pub struct Filter {
     pub course: String,
     /// Text in the name, formula, role, reaction or notes, whatever the case; a number also matches the start of the m/z.
     pub text: String,
+    /// The start of the identification level: `2` keeps 2a and 2b.
+    pub level: String,
 }
 
 impl Filter {
@@ -49,6 +51,7 @@ impl Filter {
             tp: v.get("tp").and_then(Value::bool) == Some(true),
             course: text(v, "course"),
             text: text(v, "text"),
+            level: text(v, "level"),
         }
     }
 
@@ -58,6 +61,7 @@ impl Filter {
         let needle = self.text.trim().to_lowercase();
         over(r.mz, self.mz_min)
             && under(r.mz, self.mz_max)
+            && (self.level.is_empty() || r.level.starts_with(&self.level))
             && over(r.rt, self.rt_min)
             && under(r.rt, self.rt_max)
             && self

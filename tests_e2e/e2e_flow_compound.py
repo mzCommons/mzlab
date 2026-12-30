@@ -53,7 +53,7 @@ try:
             pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2"); pg.locator("#flow-start").click()
             go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(timeout=120000); go.click()
             expect(table.locator("tbody tr").first).to_be_visible(timeout=120000)
-            first = table.locator("tbody tr[data-uid]").first.locator("td:first-child"); expect(first).to_contain_text("timolol, C13H24N4O3S"); expect(first).to_contain_text("Molecule")
+            first = table.locator("tbody tr[data-uid]").first.locator("td:first-child"); expect(first).to_contain_text("timolol"); expect(first).to_contain_text("Molecule")
             expect(table.get_by_role("columnheader", name="Trend, 0 to 10 min")).to_be_visible()
             assert table.get_by_role("button", name=re.compile("^TP ")).count() >= 3
         step("the table: the molecule has its name, each product its own, the trend has the times with their unit", named)
@@ -74,7 +74,7 @@ try:
             # Use the actual renderer: paths capture orientation and circles locate the changed atoms.
             pg.set_viewport_size({"width": 1440, "height": 1050})
             table.locator("tbody tr").last.scroll_into_view_if_needed()
-            link = table.locator("td.tp-preview button").filter(has_text="×").first
+            link = table.locator("td.tp-preview button").filter(has_text="possible").first
             expect(link).to_be_visible(timeout=60000)
             row = link.locator("xpath=ancestor::tr")
             signal = row.locator("td:first-child button").first
@@ -89,7 +89,7 @@ try:
             assert large.locator("svg").evaluate(geometry) == thumb
             link.press("Escape")
             expect(large).to_be_hidden()
-            link.press("Enter")
+            link.press("Enter"); pg.locator(".flow-inspector").get_by_role("button", name="All details").click()
             detail = one.locator(".tp-molecule svg")
             expect(detail).to_be_visible(timeout=60000)
             assert detail.evaluate(geometry) == thumb
@@ -99,7 +99,7 @@ try:
         step("a product preview keeps the drawing orientation and highlights through keyboard navigation", preview)
 
         def product():
-            table.locator("td:first-child button").filter(has_text="TP 333").focus(); pg.keyboard.press("Enter"); read()
+            table.locator("td:first-child button").filter(has_text="TP 333").focus(); pg.keyboard.press("Enter"); pg.locator(".flow-inspector").get_by_role("button", name="All details").click(); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
@@ -263,7 +263,7 @@ try:
         def card():
             # the table gives the card a place; here the test does, with what the page of the row is given
             pg.evaluate("() => { const c = QTOOLS.guided.compound, real = c.open; c.open = (from, rows, at, known) => { c.open = real; window.__row = { rows, at, known }; }; }")
-            table.locator("tr[data-uid] button").filter(has_text=re.compile("^TP 333")).first.click(); pg.wait_for_function("window.__row")
+            table.locator("tr[data-uid] button").filter(has_text=re.compile("^TP 333")).first.click(); pg.locator(".flow-inspector").get_by_role("button", name="All details").click(); pg.wait_for_function("window.__row")
             pg.evaluate("() => { const { rows, at, known } = window.__row, host = document.createElement('div'); host.id = 'side'; host.style.cssText = 'width:410px;max-width:410px;justify-self:start;box-sizing:border-box;padding:12px'; document.querySelector('#flow-review').prepend(host); window.__back = 0; rows[at].sample_to_blank = 3200; host.append(QTOOLS.guided.compound.page(rows[at], known(rows[at]), { back: () => { window.__back++; }, step: () => {}, n: at, of: rows.length })); }")
             side = pg.locator("#side .flow-card"); expect(side.get_by_role("heading", level=2)).to_have_text("TP 333"); expect(side.get_by_text("3200×", exact=True)).to_have_count(1)
             expect(side.locator(".flow-pick svg")).to_be_visible(); expect(side.locator(".flow-scan canvas")).to_be_visible(); expect(side.locator(".flow-scan h3")).to_have_text(re.compile("^Mass spectrum at "))

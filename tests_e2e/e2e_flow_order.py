@@ -72,13 +72,14 @@ try:
         def sizes():
             for w, h in ((1280, 800), (1440, 900), (820, 1180), (1180, 820)):
                 pg.set_viewport_size({"width": w, "height": h})
-                pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).every(t => t.scrollWidth <= t.clientWidth + 1)")
-        step("the table fits the four sizes", sizes)
+                pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth")
+        step("the page fits the four sizes, the table scrolls in its box", sizes)
         def details():
             for w, h, theme in ((1440, 900, "light"), (820, 1180, "dark")):
                 pg.set_viewport_size({"width": w, "height": h})
                 pg.evaluate("theme => {document.documentElement.dataset.theme = theme; document.body.style.zoom = '125%'}", theme)
                 review.locator(".flow-table tbody tr").nth(1).locator("button").first.press("Enter")
+                review.locator(".flow-inspector").get_by_role("button", name="All details").click()
                 score = review.locator(".flow-one details", has_text="Formula score:")
                 score.locator("summary").press("Enter")
                 expect(score).to_contain_text("mass error")
