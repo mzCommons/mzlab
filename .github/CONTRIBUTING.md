@@ -22,7 +22,7 @@ mzLab is a free LC-MS and GC-MS analysis program (browser site, desktop app and 
 | `TP_Mine/`, `flow/` | Web modules for transformation products and for multi-step plans (Flow) |
 | `mzlab/data/regulatory/` | Regulatory substance lists with their sources |
 | `mzlab/proxy/` | Cloudflare Worker of the optional AI assistant demo |
-| `tests/`, `tests_e2e/`, `fuzz/` | Python tests, browser tests (Playwright), fuzz targets |
+| `tests/`, `tests_e2e/`, `tests/fuzz/` | Python tests, browser tests (Playwright), fuzz targets |
 | `tools/`, `docs/`, `vendor/` | Development tools, documentation, vendored third-party code |
 
 Only the files that Git, GitHub, Cargo, Zenodo and the coding agents look for in the root stay there, with the licenses and the download page. `tests/test_root_layout.py` lists them with the reason of each one.

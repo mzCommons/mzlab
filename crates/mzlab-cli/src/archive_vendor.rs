@@ -41,7 +41,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "lcd" | "qgd" | "gcd" => "Shimadzu LabSolutions (Shimadzu)",
         "ffc" | "fft" => "AccuTOF FastFlight run (JEOL)",
         "qmp" => "Quadera run (Pfeiffer Vacuum)",
-        "jpf" => "JEOL MassCenter spectrum (JEOL)",
+        "jpf" | "jsp" => "JEOL MassCenter spectrum (JEOL)",
         "jdx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
         "spc" => "GRAMS spectrum (Thermo Galactic)",
         "gaml" => "GAML run (Thermo, open format)",

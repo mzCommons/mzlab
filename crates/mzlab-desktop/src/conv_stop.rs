@@ -1,4 +1,4 @@
-//! What stops the conversions of the queue: «Cancel», a file that leaves the list and «Delete everything». A waiting job never starts; a running one
+//! What stops the conversions of the queue: «Cancel», a file that leaves the list and «Forget everything». A waiting job never starts; a running one
 //! ends at its next read and leaves no mzML. Neither counts as pending, so a quit does not ask about work the user gave up.
 
 use std::sync::atomic::Ordering;
@@ -19,7 +19,7 @@ fn halt(j: &mut Job) -> bool {
 }
 
 impl Queue {
-    /// `lr_clear`: «Delete everything» (no scope, not a cold start) removes the copies of earlier runs too. A running conversion removes its own when it ends.
+    /// `lr_clear`: «Forget everything» (no scope, not a cold start) removes the copies of earlier runs too. A running conversion removes its own when it ends.
     pub(crate) fn reset(&self, p: &serde_json::Value) {
         if !p["scope"].is_null() || p["keep"].as_bool().unwrap_or(false) {
             return;
@@ -74,5 +74,27 @@ impl Queue {
         if any {
             crate::job_signal::note_cancel();
         }
+    }
+}
+
+impl crate::State {
+    /// «Forget everything» (`lr_clear` with no scope, not a cold start): the last results of the Flow and what is the user's outside the session go too.
+    pub(crate) fn forget_all(&self, p: &serde_json::Value) -> mzlab_core::Result<()> {
+        if !p["scope"].is_null() || p["keep"].as_bool().unwrap_or(false) {
+            return Ok(());
+        }
+        // only the app's own folder: the fallback in the system temp dir is not this state's alone
+        if let Some(d) = self
+            .flow_dir
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            let _ = std::fs::remove_dir_all(d);
+        }
+        self.store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .forget_user()
     }
 }

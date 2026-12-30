@@ -14,9 +14,12 @@ use crate::attributio::review::explain::{
 use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
 
+mod bottom_up;
 mod feature;
 mod precursor;
 mod rank;
+mod reliability;
+mod shared;
 use rank::{fit, scores, Evidence};
 
 /// The warning of a candidate whose ion has more sub-formulas than `max_subformulas`: kept, with no fragment explained.

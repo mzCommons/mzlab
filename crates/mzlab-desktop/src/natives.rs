@@ -125,6 +125,16 @@ pub(crate) fn open_one(
     Ok(shape.of(l))
 }
 
+/// `open_one` for an export of the scans: a profile stays one whatever its size.
+pub(crate) fn open_whole(
+    members: &[(String, PathBuf)],
+    shape: Shape,
+    id: u32,
+) -> Result<Box<dyn Reader>> {
+    let l = mzlab_lettori::open_sample(fileset(members)?, &Limits::desktop(), Some(id))?;
+    Ok(shape.whole(l))
+}
+
 /// The samples of a dataset: the JSON `samples_list/1` of `readers::list_samples`, the listing the site gives too; with `listing` a `.wiff` is listed from its
 /// container and index alone (the `.wiff.scan` is not read).
 pub(crate) fn samples(members: &[(String, PathBuf)], listing: bool) -> Result<String> {

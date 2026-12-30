@@ -124,6 +124,17 @@ fn counterexamples_give_no_loss() {
 }
 
 #[test]
+fn nitro_losses_are_for_nitro_compounds_only() {
+    // 4-chloronitrobenzene loses NO2 and NO; the nitrite and nitrate esters of phenol do not (#9548)
+    for rule in ["loss_no2_radical", "loss_no_radical"] {
+        assert!(ids("Clc1ccc(cc1)[N+](=O)[O-]").contains(&rule.to_string()));
+        for ester in ["c1ccccc1ON=O", "c1ccccc1O[N+](=O)[O-]"] {
+            assert!(!ids(ester).contains(&rule.to_string()), "{rule} on {ester}");
+        }
+    }
+}
+
+#[test]
 fn a_rule_that_reads_the_structure_without_a_product_gives_nothing() {
     assert!(!ids("CCOC(=O)CC").contains(&"remote_fixed_charge".to_string()));
 }

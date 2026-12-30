@@ -3,7 +3,7 @@
 
 mod evaluate;
 
-pub use evaluate::{evaluate, to_json, ClassHit, Evidence, Report, Unmet};
+pub use evaluate::{evaluate, evaluate_with_adduct, to_json, ClassHit, Evidence, Report, Unmet};
 
 use mzlab_core::elements::{self, ELECTRON};
 use mzlab_core::error::{Error, Result};
@@ -48,6 +48,7 @@ pub struct Rule {
     pub formula: String,
     /// `None`: both polarities (losses only).
     pub polarity: Option<Polarity>,
+    pub adduct: Option<String>,
     pub role: Role,
     pub weight: f64,
     pub why: String,
@@ -76,9 +77,11 @@ impl Table {
 
     pub fn parse(src: &str) -> Result<Table> {
         let v = json::parse(src.as_bytes())?;
-        if text(&v, "format")? != TABLE_FORMAT {
-            return Err(bad("format"));
-        }
+        let restricted = match text(&v, "format")? {
+            TABLE_FORMAT => false,
+            "classi-regole/2" => true,
+            _ => return Err(bad("format")),
+        };
         let mut t = Table {
             classes: vec![],
             rules: vec![],
@@ -93,7 +96,7 @@ impl Table {
             t.classes
                 .push((text(c, "id")?.to_string(), text(c, "name")?.to_string()));
             for r in c.get("rules").map(Value::arr).unwrap_or(&[]) {
-                t.rules.push(parse_rule(r, ci)?);
+                t.rules.push(parse_rule(r, ci, restricted)?);
             }
         }
         if t.rules.is_empty() {
@@ -103,7 +106,7 @@ impl Table {
     }
 }
 
-fn parse_rule(r: &Value, class: usize) -> Result<Rule> {
+fn parse_rule(r: &Value, class: usize, restricted: bool) -> Result<Rule> {
     let id = text(r, "id")?.to_string();
     let kind = match text(r, "kind")? {
         "frag" => Kind::Frag,
@@ -115,6 +118,21 @@ fn parse_rule(r: &Value, class: usize) -> Result<Rule> {
         "-" => Some(Polarity::Neg),
         "both" if kind == Kind::Loss => None,
         _ => return Err(bad(format!("{id}: polarity"))),
+    };
+    if let Value::Obj(fields) = r
+        && fields.iter().filter(|(key, _)| key == "adduct").count() > 1
+    {
+        return Err(bad(format!("{id}: duplicate adduct")));
+    }
+    let adduct = match r.get("adduct") {
+        None => None,
+        Some(v) => {
+            let name = v.str().ok_or_else(|| bad("adduct"))?;
+            if !restricted || !valid_adduct(name, polarity) {
+                return Err(bad(format!("{id}: adduct")));
+            }
+            Some(name.to_owned())
+        }
     };
     let role = match text(r, "role")? {
         "diagnostic" => Role::Diagnostic,
@@ -140,9 +158,15 @@ fn parse_rule(r: &Value, class: usize) -> Result<Rule> {
         kind,
         formula,
         polarity,
+        adduct,
         role,
         weight,
         why: text(r, "why")?.to_string(),
         value,
     })
+}
+
+fn valid_adduct(name: &str, polarity: Option<Polarity>) -> bool {
+    mzlab_core::composition::adduct_atoms(name)
+        .is_some_and(|(_, charge)| polarity.is_none_or(|p| (p == Polarity::Pos) == (charge > 0)))
 }

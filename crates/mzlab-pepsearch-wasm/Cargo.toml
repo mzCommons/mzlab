@@ -11,5 +11,5 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 js-sys = "0.3"
 mzlab-bridge = { path = "../mzlab-bridge" }
-mzlab-core = { path = "../mzlab-core", default-features = false }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["ms2annot"] }
 wasm-bindgen = "0.2"

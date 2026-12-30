@@ -44,8 +44,8 @@ try:
             with pg.expect_download() as d: review.get_by_role("button", name=name, exact=True).click()
             d.value.save_as(tmp / as_name); return tmp / as_name, d.value.suggested_filename
         def shown():
-            review.get_by_label("All signals").check(); review.get_by_role("tab", name=re.compile("^Find signals")).click()
-            field = review.get_by_role("spinbutton", name="m/z tolerance", exact=True); field.fill("7"); field.press("Tab"); expect(review.get_by_role("tab", name=re.compile("^Find signals"))).to_contain_text("1 setting changed")
+            review.get_by_label("All signals").check(); review.get_by_role("tab", name=re.compile("^Find peaks")).click()
+            field = review.get_by_role("spinbutton", name="m/z tolerance", exact=True); field.fill("7"); field.press("Tab"); expect(review.get_by_role("tab", name=re.compile("^Find peaks"))).to_contain_text("1 setting changed")
             start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
             expect(review.locator(".flow-table tbody tr").first).to_be_visible(); expect(table).to_have_count(0)      # the engine starts when Export opens
             review.get_by_role("tab", name=re.compile("^Export")).click(); expect(rows.first).to_be_visible()

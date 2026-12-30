@@ -1,5 +1,5 @@
 // @ts-check
-// The installed libraries of the Identify step: which ones the run searches, with their size, and the way to the Libraries window to download more. The engine chooses the ones that serve
+// The installed libraries of the Identify step: which ones the run searches, with their size, and the way to the Libraries window, where one is downloaded or added from a file. The engine chooses the ones that serve
 // the ion mode of the files (`installed-libs/1`, the rule of `mzlab-cli lib manifest --pol`); all of them are on until the user clears one.
 (() => {
   "use strict";
@@ -65,24 +65,24 @@
     });
     box.append(node("legend", t("title")), list, said, more);
 
-    /** @param {any[]} rows @param {number} room */
-    function draw(rows, room) {
+    /** @param {any[]} rows */
+    function draw(rows) {
       const drawn = rows.map(l => l.id + l.sha256).join("\n");
       if (list.dataset.drawn !== drawn) {
         list.dataset.drawn = drawn;
         list.replaceChildren(...rows.map(l => line(l, on => { if (on) off.delete(l.id); else off.add(l.id); })));
       }
       list.querySelectorAll("input").forEach((input, i) => { input.checked = !off.has(rows[i].id); });
-      const over = rows.filter(l => !off.has(l.id)).slice(room);
+      const over = rows.filter(l => !off.has(l.id)).slice(MOST);
       said.textContent = !rows.length ? t("none") : over.length ? t("over", { n: MOST, names: over.map(l => l.name).join(", ") }) : "";
     }
 
     return {
       box,
-      /** The libraries to search in these files, as the request of a batch takes them. @param {any[]} files @param {number} own how many files the user added */
-      async ask(files, own) {
+      /** The libraries to search in these files, as the request of a batch takes them. @param {any[]} files */
+      async ask(files) {
         const searched = files.filter(U.hasMs2), modes = ["pos", "neg"].filter(m => searched.some(f => f.polarity.some((/** @type {number} */ p) => (p < 0) === (m === "neg"))));
-        const key = modes.join(" "), room = Math.max(0, MOST - own);
+        const key = modes.join(" ");
         if (!modes.length || !G.LIB) {
           list.replaceChildren();
           delete list.dataset.drawn;
@@ -96,8 +96,8 @@
         const mine = known;
         try {
           const rows = await mine.rows;
-          if (known === mine) draw(rows, room);
-          return rows.filter(l => !off.has(l.id)).slice(0, room).map(l => ({ name: l.name, bytes: l.bytes, sha256: l.sha256, text: MARK + l.id }));
+          if (known === mine) draw(rows);
+          return rows.filter(l => !off.has(l.id)).slice(0, MOST).map(l => ({ name: l.name, bytes: l.bytes, sha256: l.sha256, text: MARK + l.id }));
         } catch (_) {
           if (known === mine) known = null;
           said.textContent = t("failed");

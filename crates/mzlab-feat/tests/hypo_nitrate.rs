@@ -125,3 +125,18 @@ fn the_products_of_a_link_are_read_with_the_set_they_were_made_with() {
     assert_eq!(of(r#"{"parent":{"mz":200.1}}"#), "photocatalysis");
     assert_eq!(of(r#"{"parent":{"profile":"mine"}}"#), "photocatalysis");
 }
+
+/// Denitration asks for a nitro group; a nitrate or nitrite ester of the same formula does not give it (#9548).
+#[test]
+fn esters_are_not_denitrated_like_nitro_compounds() {
+    let denitrated = |formula: &str, smiles: &str| {
+        let r = run(None, formula, smiles, 1);
+        r.hyps.iter().any(|h| {
+            h.label.contains("denitration")
+                || h.alternatives.iter().any(|a| a.contains("denitration"))
+        })
+    };
+    assert!(denitrated("C6H5NO2", "c1ccccc1[N+](=O)[O-]"));
+    assert!(!denitrated("C6H5NO3", "c1ccccc1O[N+](=O)[O-]"));
+    assert!(!denitrated("C6H5NO2", "c1ccccc1ON=O"));
+}

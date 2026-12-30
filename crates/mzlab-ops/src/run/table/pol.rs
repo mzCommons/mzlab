@@ -2,10 +2,12 @@
 //! polarities of the files of its lineage, positive when neither says.
 use mzlab_core::error::Result;
 use mzlab_core::idxread::{Index, ReadAt};
-use mzlab_core::samples as core_samples;
+#[path = "sample_keys.rs"]
+mod sample_keys;
 use mzlab_feat::facts::file_facts;
 use mzlab_feat::store::read_table_from;
 use mzlab_feat::tables::recipe_polarity;
+pub(super) use sample_keys::ordered;
 
 /// `-1` or `1`; `indexes` are the `.mzidx` of the files the table was made from (none when they are not at hand).
 pub fn of_table<R: ReadAt, I: ReadAt>(r: &mut R, size: u64, indexes: &[Index<I>]) -> Result<i32> {
@@ -22,8 +24,8 @@ pub fn of_table<R: ReadAt, I: ReadAt>(r: &mut R, size: u64, indexes: &[Index<I>]
     Ok(if sum < 0 { -1 } else { 1 })
 }
 
-/// The samples text with its files in the order of the files of the table (`core_samples::order_like` on the names its meta records): the readers pair them by position.
+/// Order sample metadata by the inputs recorded in the table header.
 pub fn samples_like<R: ReadAt>(r: &mut R, size: u64, bytes: &[u8]) -> Result<String> {
-    let names = mzlab_feat::store::table_names(r, size)?;
-    core_samples::order_like(&String::from_utf8_lossy(bytes), &names)
+    let meta = mzlab_feat::store::table_meta(r, size)?;
+    ordered(&String::from_utf8_lossy(bytes), &meta)
 }

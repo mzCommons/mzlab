@@ -261,6 +261,38 @@ fn the_broad_band_pass_is_one_switch_of_the_wavelet_model() {
 }
 
 #[test]
+fn dry_run_with_out_says_what_the_run_folder_gives_back() {
+    let (dir, _) = fixture("dry_reuse");
+    let plan = dir.join("plan.json");
+    let data = dir.join("data");
+    // after a run, --dry-run --out says what the folder gives back, and leaves its index as it is
+    let out = dir.join("out");
+    let none = flow_run(&[p(&plan), "--in", p(&data), "--out", p(&out), "--dry-run"]);
+    let none = String::from_utf8(none.stdout).unwrap();
+    assert!(none.contains("0 steps reused, 4 to compute"), "{none}");
+    assert!(!out.exists());
+    let args = [p(&plan), "--in", p(&data), "--out", p(&out)];
+    let run = flow_run(&args);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    let index = std::fs::read(out.join("cache").join("index.json")).unwrap();
+    let probe = |more: &[&str]| {
+        let o = flow_run(&[&args[..], &["--dry-run"], more].concat());
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        String::from_utf8(o.stdout).unwrap()
+    };
+    assert!(probe(&[]).contains("4 steps reused, 0 to compute"));
+    assert!(probe(&["--json"]).contains(r#""reused":4,"compute":0"#));
+    assert!(probe(&["--fresh"]).contains("0 steps reused, 4 to compute"));
+    assert!(probe(&["--set", "features.align.drop_artefacts=false"])
+        .contains("2 steps reused, 2 to compute"));
+    assert_eq!(
+        std::fs::read(out.join("cache").join("index.json")).unwrap(),
+        index
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn dry_run_writes_nothing_and_the_exit_codes_say_what_is_wrong() {
     let (dir, _) = fixture("dry");
     let plan = dir.join("plan.json");

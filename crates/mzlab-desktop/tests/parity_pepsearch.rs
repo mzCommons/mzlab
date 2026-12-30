@@ -8,19 +8,40 @@ use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::json;
 
-const QUERIES: [&str; 5] = [
+const QUERIES: [&str; 7] = [
     "",
     "variable=Phospho@S,T;Oxidation@M&maxvar=1&decoys=1&q=0.5",
     "format=csv",
     "format=csv&table=peptides&enzyme=lys-c&q=1",
     "q=7",
+    "of=glycopeptides&motif=N&q=1",
+    "of=glycopeptides&glycans=Nope3",
+];
+
+const GLYCO: [&str; 3] = [
+    "of=glycopeptides",
+    "of=glycopeptides&glycans=Hex5HexNAc2%0AHex5HexNAc4NeuAc2&decoys=1&q=0.5",
+    "of=glycopeptides&format=csv&table=glycopeptides",
 ];
 
 #[test]
 fn the_app_gives_the_answer_of_the_core() {
-    let dir = std::env::temp_dir().join(format!("mzlab_pepsearch_{}", std::process::id()));
+    same("pepsearch", &QUERIES, ["", "spectra", "peptides"]);
+}
+
+#[test]
+fn the_app_gives_the_glycopeptides_of_the_core() {
+    let tables = ["of=glycopeptides", "spectra", "glycopeptides"];
+    same("glycopepsearch", &GLYCO, tables);
+}
+
+/// `tables`: a search, then the tables of its answer.
+fn same(folder: &str, queries: &[&str], [asked, first, second]: [&str; 3]) {
+    let dir = std::env::temp_dir().join(format!("mzlab_{folder}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/pepsearch");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data")
+        .join(folder);
     let st = State::new();
     st.set_index_folder(dir.join("idx")).unwrap();
     st.set_data_folder(dir.join("store"));
@@ -39,7 +60,7 @@ fn the_app_gives_the_answer_of_the_core() {
         name: "proteins.fasta",
         bytes: &bytes,
     };
-    for q in QUERIES {
+    for q in queries {
         let want = core.peptide_search(&Query::parse(q), &proteins, 1, &mut |_, _| true);
         let ask = json!({"name": "run.mzML", "fid": fasta, "query": q});
         let got = match st.rpc("lr_pepsearch", &ask, &[]) {
@@ -51,9 +72,9 @@ fn the_app_gives_the_answer_of_the_core() {
     }
     // the page saves the tables of the answer it has: the bytes of a search asked as CSV
     let mut told = |q: &str| core.peptide_search(&Query::parse(q), &proteins, 1, &mut |_, _| true);
-    let answer = told("").unwrap();
-    for table in ["spectra", "peptides"] {
-        let want = told(&format!("format=csv&table={table}")).unwrap();
+    let answer = told(asked).unwrap();
+    for table in [first, second] {
+        let want = told(&format!("{asked}&format=csv&table={table}")).unwrap();
         let ask = json!({"body": answer, "table": table});
         match st.rpc("lr_pepsearch_csv", &ask, &[]).unwrap() {
             Answer::Text(got) => assert_eq!(got, want, "{table}"),

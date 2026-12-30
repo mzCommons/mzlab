@@ -63,6 +63,8 @@ pub mod flow_drift;
 pub mod flow_export_annot;
 pub mod flow_fbmn;
 pub mod flow_semi;
+pub mod flow_results;
+mod flow_results_docs;
 #[cfg(feature = "untargeted")]
 pub mod flow_formula_ms1;
 #[cfg(feature = "flow_formula")]
@@ -84,6 +86,7 @@ mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
 pub mod flow_scheme;
+pub mod tp_chains;
 mod flow_scheme_react;
 mod flow_scheme_svg;
 mod flow_scheme_tree;
@@ -103,6 +106,10 @@ pub mod hypo;
 pub mod iimn;
 pub mod import;
 pub mod inclusion_row;
+// Parent/product MS2 comparability: the product structures (`record`) and the row interpretation (`interp`) both read it.
+#[cfg(any(feature = "interp", feature = "record"))]
+#[path = "interp/comparability.rs"]
+pub mod comparability;
 #[cfg(feature = "interp")]
 pub mod interp;
 pub mod interp_read;

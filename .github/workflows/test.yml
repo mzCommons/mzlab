@@ -74,10 +74,8 @@ jobs:
 
   # Builds once what most tests build in every shard (tools/ci_prebuilt.py): mzlab-cli, the examples and the .wasm of the crates, in three parallel groups. The shards wait for it and set
   # MZLAB_PREBUILT (tests/cargo_util.py installs the file instead of running cargo). NOT a required check: if it fails the shards build for themselves, as before.
-  # Each group builds its lanes side by side (a target directory per lane, the four CPUs busy). The only cache is the third-party crates of the lanes (`strip`): its key moves with
-  # Cargo.lock, the toolchain and the manifests, not with each commit, so every run restores it; ~25-100 MB compressed. 4 CPU, same commit: native 358 -> 290 s, wasm-a 493 -> 455 s,
-  # wasm-b 211 -> 192 s, same bytes. The full `target` cache these jobs had was restored by 4 runs in 10 (mzlab-core changes on main faster than a cache lives) and was two thirds of
-  # all the bytes the repository saved against its 10 GB.
+  # Each group builds its lanes side by side (a target directory per lane, the four CPUs busy). No cache: the one of the third-party crates saved no time (29 December 2026,
+  # median of the Build step of 90 jobs per group, restored vs not found: native 14.8 vs 15.8 min, wasm-a 20.0 vs 19.0, wasm-b 12.5 vs 12.3) and took room from the others.
   prebuilt:
     name: prebuilt (${{ matrix.parte }})
     strategy:
@@ -107,14 +105,6 @@ jobs:
         run: |
           python tools/ci_toolchain.py
           rustup target add wasm32-unknown-unknown
-      # the third-party crates of the lanes, as main left them (a stale key still serves: cargo rebuilds what its fingerprints reject)
-      - id: deps
-        if: steps.solo.outputs.solo != 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target/fam
-          key: prebuilt-deps-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'Cargo.toml', 'crates/*/Cargo.toml', 'vendor/*/Cargo.toml', 'tools/ci_prebuilt.py') }}
-          restore-keys: prebuilt-deps-${{ matrix.parte }}-${{ runner.os }}-
       # one target directory per lane (target/fam/<group>-<n>), the lanes of the group at the same time
       - name: Build
         if: steps.solo.outputs.solo != 'true'
@@ -125,15 +115,6 @@ jobs:
           name: prebuilt-${{ matrix.parte }}
           path: ${{ runner.temp }}/prebuilt
           retention-days: 1
-      # a push to main with a new key saves the lanes without the path packages (tools/ci_prebuilt.py strip): no commit of this repository changes what is left
-      - name: Keep only the third-party crates
-        if: steps.solo.outputs.solo != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true'
-        run: python3 tools/ci_prebuilt.py strip "${{ matrix.parte }}"
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.solo.outputs.solo != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true'
-        with:
-          path: target/fam
-          key: ${{ steps.deps.outputs.cache-primary-key }}
 
   # Three parallel shards on 3.11: `rest-a` and `rest-b` (the two halves of `rest`) run every test except tools/pytest_solo_311.txt, `solo311` runs exactly those (slow tests where Python only
   # drives the Rust binaries and .wasm). Together they cover the whole suite once. Python 3.14 runs the whole suite in notte.yml; the `pytest` job below is the gate that keeps
@@ -200,7 +181,8 @@ jobs:
         run: |
           python tools/ci_toolchain.py
           rustup target add wasm32-unknown-unknown wasm32-wasip1
-      # Only the 3.11 shards save a cache, one per shard (`solo311` runs the release builds of the slow tests, which 3.14 skips). The unprefixed key is the one saved before the shards existed.
+      # `rest-a` saves none: its `target` was 7.5 GB of the 10 GB of the repository to save about 3 min; it starts from the one of `rest-b` (1.3 GB).
+      # Only the other 3.11 shards save a cache, one per shard (`solo311` runs the release builds of the slow tests, which 3.14 skips). The unprefixed key is the one saved before the shards existed.
       # Every run restores the newest cache; only main saves one, keyed by the Rust sources (crates/, vendor/), so a pull request finds the crates of main
       # already compiled and rebuilds only what it changed. A cache saved on a pull request is seen by no other pull request.
       - id: rcache
@@ -215,6 +197,7 @@ jobs:
           key: pytest-wasm-v3-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-${{ hashFiles('tools/ci_cargo_mtime.py', 'tools/ci_cargo/cargo') }}-rel
           restore-keys: |
             pytest-wasm-v3-${{ matrix.parte }}-${{ runner.os }}-
+            pytest-wasm-v3-rest-b-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -310,7 +293,7 @@ jobs:
       - name: Unit tests (documents only)
         if: steps.solo.outputs.solo == 'true' && matrix.parte == 'rest-a'
         run: python -m pytest -q -n auto --dist loadfile $(python tools/ci_solo_doc.py --pytest)
-      # main saves at most once every 6 h per shard (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per shard (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
@@ -318,10 +301,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/ci_cache_fresca.py "pytest-wasm-v3-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
       - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
+        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && matrix.parte != 'rest-a' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
         run: python3 tools/ci_cargo_mtime.py record
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
+        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && matrix.parte != 'rest-a' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
         with:
           path: |
             ~/.cargo/registry
@@ -356,6 +339,9 @@ jobs:
     name: browser site
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read   # tools/ci_cache_fresca.py lists the caches of main
     env:
       MZLAB_CACHE_JOB: browser-shard
     # what the jobs after this one start: nothing for documents only (`doc`), and only the parts of `e2e-cambiati` that have a test (`parti`, a JSON list)
@@ -415,14 +401,21 @@ jobs:
             site/static/wasm-feat
           retention-days: 1
           if-no-files-found: error
+      # main saves this cache at most once a day (tools/ci_cache_fresca.py): one per commit was 0.5 GB each and evicted the others
+      - id: fresca
+        name: Skip the save while the cache of main is fresh
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_cache_fresca.py "sito-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
       # incremental data only bloats the cache; the record vouches for the sources of the crates this run compiled, so the next run reuses them
       - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' && steps.fresca.outputs.fresh != 'true' }}
         run: |
           find target -maxdepth 4 -type d -name incremental -prune -exec rm -rf {} + || true
           python3 tools/ci_cargo_mtime.py record
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' && steps.fresca.outputs.fresh != 'true' }}
         with:
           path: |
             ~/.cargo/registry

@@ -20,7 +20,7 @@ import moduli
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
-ROUTES = ("rotte", "flowcal", "spectrum", "pack", "publink", "peptide", "peppanel", "pepsearch", "proteins", "raw", "filemethod", "figure", "search")     # names of tools/moduli
+ROUTES = ("rotte", "flowcal", "spectrum", "pack", "publink", "peptide", "peppanel", "pepsearch", "proteins", "pepdia", "raw", "filemethod", "figure", "search")     # names of tools/moduli
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -91,7 +91,7 @@ def main() -> int:
         print("cargo not found: the e2e tests need the Rust toolchain (rustup show)")
         return 1
     run([sys.executable, "tools/build_site.py"])
-    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-peptide-wasm", "-p", "mzlab-peppanel-wasm", "-p", "mzlab-pepsearch-wasm", "-p", "mzlab-proteins-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-search-wasm", "-p", "mzlab-peptide-wasm", "-p", "mzlab-peppanel-wasm", "-p", "mzlab-pepsearch-wasm", "-p", "mzlab-proteins-wasm", "-p", "mzlab-pepdia-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # figure and spectrum enable features of mzlab-core the engine leaves off for size (cascade-figure, ms2annot): a build of their own, like flowcal.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm", "-p", "mzlab-spectrum-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # publink builds mzlab-core at opt-level "z" (tools/cargo_wasm.sh)

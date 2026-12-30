@@ -1,7 +1,7 @@
 //! `mzlab-cli search peptides FILE --fasta F`: the peptides of a FASTA file in the MS2 spectra of a run. The answer is that of `/api/pepsearch`
-//! (`mzlab_core::pepsearch::route`, the same function as the site and the app).
+//! (`mzlab_core::pepsearch::route`, the same function as the site and the app). `search glyco` (`glycopeptide_search_cmd.rs`) runs here too.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::pepsearch::route::Proteins;
@@ -43,6 +43,21 @@ output  peptide-search/1: settings and counts, then `peptides` (each sequence on
 Not searched, and counted: negative scans, wide windows (DIA), scans without a precursor.
 exit codes: 0 ok, 1 no MS2 scans or no peptide from these proteins, 2 usage, 4 a file missing or unreadable, 5 a sample the file does not have, 6 the output cannot be written";
 
+/// One of the two searches: its words, its help and what `--set` takes. `glycans`: it has the option.
+pub(crate) struct Kind {
+    pub name: &'static str,
+    pub help: &'static str,
+    pub sets: &'static [&'static str],
+    pub glycans: bool,
+}
+
+const PEPTIDES: Kind = Kind {
+    name: "search peptides",
+    help: HELP,
+    sets: &NAMES,
+    glycans: false,
+};
+
 const NAMES: [&str; 16] = [
     "enzyme", "missed", "length", "fixed", "variable", "maxvar", "prec", "frag", "isotopes",
     "charges", "series", "depth", "minions", "q", "decoys", "table",
@@ -51,22 +66,28 @@ const NAMES: [&str; 16] = [
 struct Ask {
     file: PathBuf,
     fasta: PathBuf,
+    /// The name of a set, or a file.
+    glycans: Option<String>,
     sample: Option<u32>,
     threads: usize,
     query: Query,
     out: Option<PathBuf>,
 }
 
-fn read(p: &Parsed) -> Result<Ask, String> {
+fn read(p: &Parsed, kind: &Kind) -> Result<Ask, String> {
     let [file] = p.pos.as_slice() else {
-        return Err("search peptides takes one file".into());
+        return Err(format!("{} takes one file", kind.name));
     };
     let file = PathBuf::from(file);
-    let fasta = p.get("--fasta").ok_or("search peptides needs --fasta")?;
+    let needs = || format!("{} needs --fasta", kind.name);
+    let fasta = p.get("--fasta").ok_or_else(needs)?;
     let mut q = vec![];
+    if kind.glycans {
+        q.push(("of".into(), "glycopeptides".into()));
+    }
     for one in p.all("--set") {
         match one.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
-            Some((k, v)) if NAMES.contains(&k) => q.push((k.into(), v.into())),
+            Some((k, v)) if kind.sets.contains(&k) => q.push((k.into(), v.into())),
             _ => return Err(format!("--set does not take {one}; see --help")),
         }
     }
@@ -82,6 +103,7 @@ fn read(p: &Parsed) -> Result<Ask, String> {
     Ok(Ask {
         sample: p.sample(&file)?,
         fasta: fasta.into(),
+        glycans: p.get("--glycans").map(String::from),
         file,
         threads,
         query: Query(q),
@@ -89,8 +111,20 @@ fn read(p: &Parsed) -> Result<Ask, String> {
     })
 }
 
+fn read_file(path: &Path) -> Result<Vec<u8>, Error> {
+    std::fs::read(path).map_err(|e| {
+        Error::new("err.cli.file")
+            .with("path", path.display())
+            .with("detail", e.to_string())
+    })
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
-    let valued = [
+    search(args, &PEPTIDES)
+}
+
+pub(crate) fn search(args: Vec<String>, kind: &Kind) -> Outcome {
+    let mut valued = vec![
         "--fasta",
         "--set",
         "--threads",
@@ -98,21 +132,28 @@ pub fn run(args: Vec<String>) -> Outcome {
         "--format",
         "--out",
     ];
+    if kind.glycans {
+        valued.push("--glycans");
+    }
     let ask = match extract::parse(args, &valued, &[]) {
-        Ok(Some(p)) => read(&p),
-        Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
+        Ok(Some(p)) => read(&p, kind),
+        Ok(None) => return Outcome::ok(format!("{}\n", kind.help).into_bytes()),
         Err(e) => Err(e),
     };
-    let ask = match ask {
+    let mut ask = match ask {
         Ok(a) => a,
         Err(e) => return Outcome::fail(&e),
     };
     let done = extract::with_tmp("pepsearch", |tmp| {
-        let bytes = std::fs::read(&ask.fasta).map_err(|e| {
-            Error::new("err.cli.file")
-                .with("path", ask.fasta.display())
-                .with("detail", e.to_string())
-        })?;
+        let bytes = read_file(&ask.fasta)?;
+        if let Some(name) = ask.glycans.take() {
+            let made = ["human", "mammal"].contains(&name.as_str());
+            let text = match made {
+                true => name,
+                false => String::from_utf8_lossy(&read_file(Path::new(&name))?).into_owned(),
+            };
+            ask.query.0.push(("glycans".into(), text));
+        }
         let name = ask.fasta.file_name().unwrap_or_default().to_string_lossy();
         let proteins = Proteins {
             name: &name,
@@ -125,7 +166,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             let tenth = (done * 10).checked_div(all).unwrap_or(10);
             if tenth > told {
                 told = tenth;
-                eprintln!("search peptides: {done} of {all} spectra");
+                eprintln!("{}: {done} of {all} spectra", kind.name);
             }
             true
         };

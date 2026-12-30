@@ -23,6 +23,7 @@ it yet.
 | `response_factor` | no | response of the class divided by that of the standard (1 if empty) |
 | `dilution` | no | dilution of the sample (1 if empty) |
 | `sample` | no | the sample the line is for (all if empty) |
+| `rsd` | no | uncertainty of the concentration and response factor you know, as a relative standard deviation in percent |
 
 Use one line for each sample when the standard was not the same in all of them,
 for example in two batches.
@@ -59,7 +60,9 @@ A class is the sum of its lipids. mzLab applies these rules to the sum:
   otherwise the one with the largest area. The other adducts are left out,
   because they are the same molecules.
 - Two signals with the same lipid name at different times are added. They are
-  taken as isomers.
+  taken as isomers. When they also have the same m/z and time (two transitions of
+  one compound in a targeted export, for example), mzLab warns: keep one row if
+  they are the same signal. A standard takes one row only.
 - A signal with names of two classes is left out. So is a name that mzLab
   cannot read. The result lists each signal left out, with the reason.
 
@@ -80,9 +83,30 @@ with another sample's standard.
 A mass unit such as ng/mL is a mass of the standard, not of each lipid. Use a
 molar unit to add lipids of different mass.
 
+## Isotope overlap
+
+The second isotope peak (M+2) of a lipid lies 0.009 Da from the lipid with one
+double bond less. When both elute within 0.1 min, mzLab gives the largest share
+of the second area that can come from the first, in percent, and warns from 5 %.
+It does not correct the value: with enough resolving power the feature table
+already keeps the two apart, and the table does not say if it did.
+
+## Acyl chains
+
+When names declare the chains (`PC 16:0_18:1`), each class also has the amount
+of every chain. A lipid with the same chain twice counts twice. Lipids known
+only by their sum are given apart as unresolved. There are no chain amounts in a
+mass unit.
+
+## Uncertainty
+
+The `rsd` of the standard is repeated on each result that used that standard. It
+is a lower bound: it does not include the noise of the peak areas.
+
 ## What is not checked
 
-- Overlap of isotopes between lipids that differ by one double bond.
+- The isotope distribution of lipid and standard: an area of the first isotope
+  peak is taken as the whole signal.
 - The evidence for the names: mzLab takes those of the other program.
-- The uncertainty of the amounts.
+- The uncertainty of the peak areas.
 - Differences of response between lipids of one class.

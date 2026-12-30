@@ -5,6 +5,7 @@
 pub fn files() -> Vec<(&'static str, Vec<u8>)> {
     vec![
         ("profile.jpf", jpf()),
+        ("profile.jsp", jpf()),
         ("library.jdx", library()),
         ("series.jdx", series()),
     ]

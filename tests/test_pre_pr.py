@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -159,3 +161,59 @@ def test_steps_run_without_the_git_location_variables_and_core_bare_is_watched(m
     assert pre_pr.bare_flag() == "false"
     subprocess.run(["git", "config", "core.bare", "true"], cwd=tmp_path, check=True, env=env)
     assert pre_pr.bare_flag() == "true"
+
+
+def test_release_branch_checks_only_the_files_of_the_push(monkeypatch, tmp_path):
+    m = load()
+    remote, work = tmp_path / "remote.git", tmp_path / "work"
+    work.mkdir()
+
+    def git(*cmd):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", *cmd], cwd=work, check=True, capture_output=True, env=m.clean_env())
+
+    def commit(name):
+        (work / name).write_text(name)
+        git("add", name)
+        git("commit", "-qm", name)
+
+    subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True, env=m.clean_env())
+    git("init", "-q")
+    git("remote", "add", "origin", str(remote))
+    commit("base")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("tag", "v1.0.0")
+    git("checkout", "-qb", "release/1.0")
+    commit("earlier")
+    monkeypatch.setattr(m, "ROOT", work)
+    monkeypatch.setattr(m.agent_checkpoint, "ROOT", work)
+    monkeypatch.delenv("MZLAB_TASK", raising=False)
+    monkeypatch.delenv("MZLAB_CLAIMS_DB", raising=False)
+    monkeypatch.setenv("MZLAB_CLOUD", "1")
+    import cloud_claims
+
+    def claim(path):
+        claims = {"OTHER": dict(branch="claude/other", owner="Claude", paths=[path], expires=2**40)}
+        claims["MINE"] = dict(branch="release/1.0", owner="Claude", paths=["base", "earlier", "new", "loose"], expires=2**40, checkout="me")
+        monkeypatch.setattr(cloud_claims, "read", lambda: ({}, claims))
+        monkeypatch.setattr(cloud_claims, "checkout_id", lambda: "me")
+
+    # not on GitHub yet: everything since the last release tag
+    claim("earlier")
+    assert m.files_cambiati() == ["earlier"]
+    with pytest.raises(SystemExit, match="OTHER"):
+        m.agent_checkpoint.snapshot()
+    # once pushed, only the new files count, for the claim check and for the steps
+    git("push", "-q", "origin", "release/1.0")
+    commit("new")
+    (work / "loose").touch()
+    assert m.files_cambiati() == ["new", "loose"]
+    assert m.changed("new") and not m.changed("earlier")
+    m.agent_checkpoint.snapshot()
+    for path in ("new", "loose"):
+        claim(path)
+        with pytest.raises(SystemExit, match="OTHER"):
+            m.agent_checkpoint.snapshot()
+    # any other branch still compares with origin/main
+    git("checkout", "-qb", "claude/topic")
+    assert m.agent_checkpoint.base_ref(work) == "origin/main"
+    assert m.files_cambiati() == ["earlier", "new", "loose"]

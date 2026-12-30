@@ -1,7 +1,7 @@
-//! The entry points of the cargo-fuzz targets (`fuzz/ingressi.rs`) in the ordinary tests: the seeds and the stored crashes (`fuzz/regressioni/<target>/*`) must return,
+//! The entry points of the cargo-fuzz targets (`tests/fuzz/ingressi.rs`) in the ordinary tests: the seeds and the stored crashes (`tests/fuzz/regressioni/<target>/*`) must return,
 //! never panic. The fuzz run itself is not part of the mandatory CI (`.github/workflows/fuzz.yml`). Lives here because this crate sees both `mzlab-core` and `mzlab-lib`.
 
-#[path = "../../../fuzz/ingressi.rs"]
+#[path = "../../../tests/fuzz/ingressi.rs"]
 #[allow(dead_code)]
 mod ingressi;
 
@@ -39,7 +39,7 @@ fn every_entry_point_survives_the_seeds_and_degenerate_inputs() {
 
 #[test]
 fn the_stored_crashes_no_longer_crash() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/regressioni");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fuzz/regressioni");
     for (name, f) in ENTRIES {
         let Ok(dir) = std::fs::read_dir(root.join(name)) else {
             continue;

@@ -291,7 +291,7 @@ fn exact(
             query: 0,
         };
         // the gates of the entropy algorithm; the other two rank everything inside the precursor window
-        if alg == "spectral_entropy" && !few::passes(set, q.pol, (min_score, min_shared), &cand)? {
+        if alg == "spectral_entropy" && !few::passes(set, (min_score, min_shared), &cand)? {
             continue;
         }
         let from_pairs = || peaks.then(|| ev::from_pairs(&q.spec, &h.spec, &h.pairs));

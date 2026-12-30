@@ -47,12 +47,13 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 Series as targets.
 
 ```
-mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]
+mzlab-cli quant union TABLE.csv... ...
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `TABLE.csv...` | path | yes |
+| `......` | rest | no |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -63,12 +64,12 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--min-series` | string | in >=N series |
 | `--pad` | string | widen, min |
 | `--polarity` | string | polarity |
-| `--set` | set | NAME=VALUE |
-| `--out` | path | output |
 | `--origin` | on\|off | on adds an `origin` column (the series that hold the target, joined by `+`) to the list and `origin` and `origins` to --json (default off: the bytes of a run without it do not change) |
 | `--states` | list | for an aligned table (datafile:<F>:feature_state columns): each file is a series of the rows in these states, default detected,filled (words detected, filled, targeted, estimated); logged in `choices` |
 | `--blanks` | string | a feature table (.mzfeat) holding blank files, with --samples (its samples/1): the list gains the columns contaminant (yes, no, unknown), blank_fold, blank_value and rule of the inclusion list (`flow steps export.inclusion`); no row is removed |
 | `--samples` | path | samples/1 file |
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output |
 
 Output: Text, schema `union/1`.
 
@@ -144,17 +145,47 @@ Output: Csv. With `--json`: JSON.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
 
-## `quant peptides`
+## `quant dia`
 
-SRM, PRM peptides.
+DIA peptides.
 
 ```
-mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]
+mzlab-cli quant dia FILE... (--library L | --fasta F) ...
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `FILE...` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--library` | string | transitions |
+| `--fasta` | string | proteins |
+| `--set` | set | NAME=VALUE |
+| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--threads` | int | threads |
+| `--format` | json\|csv | format |
+| `--out` | path | output |
+
+Output: Text, schema `peptide-dia/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: `search peptides`, [`quant proteins`](#quant-proteins), [`quant peptides`](#quant-peptides).
+
+## `quant peptides`
+
+SRM, PRM peptides.
+
+```
+mzlab-cli quant peptides --targets LIST FILE... ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE...` | path | yes |
+| `......` | rest | no |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -173,7 +204,7 @@ See also: `ion peptide`, [`quant targets`](#quant-targets), [`quant ion-ratio`](
 
 ## `quant proteins`
 
-Label-free proteins.
+Protein amounts.
 
 ```
 mzlab-cli quant proteins FILE... --fasta F ...
@@ -188,6 +219,9 @@ mzlab-cli quant proteins FILE... --fasta F ...
 |---|---|---|
 | `--fasta` | string | proteins |
 | `--set` | set | NAME=VALUE |
+| `--label` | string | a name, or tmt6, itraq8, silac:K8+R10 |
+| `--design` | string | channels and samples, CSV |
+| `--impurities` | string | reagent lot, CSV |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--threads` | int | threads |
 | `--format` | json\|csv | format |

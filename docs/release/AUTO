@@ -1,5 +1,4 @@
-pause-until 2026-12-30
-# Reason: 1.4.2 goes out by hand from release/1.4 on the evening of 29 December. Take the pause away when it is published and checked.
+on
 # Switch of the automatic releases (.github/workflows/release-auto.yml, tools/release_auto.py). The first line decides:
 #   on                       a version goes out by itself after 10 changes, or 3 days with at least one, at most one a day (docs/agenti/release.md, 3d)
 #   off                      no automatic release until this line changes

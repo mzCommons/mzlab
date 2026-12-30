@@ -63,6 +63,7 @@ fn check(
     roles: &TpRoles,
     unit: bool,
 ) -> Result<f64> {
+    let mut evidence_tol = tol;
     let mut found = places(t, ion, tol, rt, &roles.t0);
     // Match the unit-resolution product gate: the broad offset window can
     // include distinct ions. Equal offsets still require a user choice.
@@ -72,6 +73,9 @@ fn check(
         };
         let nearest = found.iter().map(offset).fold(f64::INFINITY, f64::min);
         found.retain(|p| offset(p) == nearest);
+        // Keep the same mass window for the control check so a discarded ion
+        // cannot turn a resolved parent back into an ambiguous one.
+        evidence_tol = nearest;
     }
     let candidate = match found.as_slice() {
         [] if rt.is_some() && !places(t, ion, tol, None, &roles.t0).is_empty() => {
@@ -85,7 +89,7 @@ fn check(
     // A family member has no independent area trace. Do not use the
     // representative's curve to reject it, or pool independent conditions.
     if candidate.member_mz.is_none() && roles.conditions.len() <= 1 && !roles.t0.is_empty() {
-        let evidence = assess(t, roles, ion, tol, at, RefOpts::default().drop);
+        let evidence = assess(t, roles, ion, evidence_tol, at, RefOpts::default().drop);
         match evidence.decision {
             Decision::BlankDominated => return Err(Error::new("err.flow.link.parentBlank")),
             Decision::Flat => return Err(Error::new("err.flow.link.parentFlat")),

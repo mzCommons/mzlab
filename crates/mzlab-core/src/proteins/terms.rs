@@ -1,5 +1,6 @@
 //! What mzIdentML and mzTab both say: the terms of the vocabulary, the ids of the spectra, the modifications of a match.
 
+use super::label::{Kind, Label};
 use super::study::{Run, Seen};
 use super::Results;
 use crate::pepsearch::{Enzyme, Hit, ModRule, SiteChance};
@@ -154,5 +155,65 @@ impl Results {
     /// Every modification of a match with its site, the fixed ones too.
     pub(super) fn modifications(&self, h: &Hit) -> Vec<(Site, &ModRule, bool)> {
         self.study.db.modifications(h)
+    }
+}
+
+/// The reagents with a term of their own; the newer ones carry their name as the value of the family.
+const REAGENTS: [Term; 22] = [
+    ("MS:1002616", "TMT reagent 126"),
+    ("MS:1002617", "TMT reagent 127"),
+    ("MS:1002618", "TMT reagent 128"),
+    ("MS:1002619", "TMT reagent 129"),
+    ("MS:1002620", "TMT reagent 130"),
+    ("MS:1002621", "TMT reagent 131"),
+    ("MS:1002623", "iTRAQ reagent 113"),
+    ("MS:1002624", "iTRAQ reagent 114"),
+    ("MS:1002625", "iTRAQ reagent 115"),
+    ("MS:1002626", "iTRAQ reagent 116"),
+    ("MS:1002627", "iTRAQ reagent 117"),
+    ("MS:1002628", "iTRAQ reagent 118"),
+    ("MS:1002629", "iTRAQ reagent 119"),
+    ("MS:1002630", "iTRAQ reagent 121"),
+    ("MS:1002763", "TMT reagent 127N"),
+    ("MS:1002764", "TMT reagent 127C"),
+    ("MS:1002765", "TMT reagent 128N"),
+    ("MS:1002766", "TMT reagent 128C"),
+    ("MS:1002767", "TMT reagent 129N"),
+    ("MS:1002768", "TMT reagent 129C"),
+    ("MS:1002769", "TMT reagent 130N"),
+    ("MS:1002770", "TMT reagent 130C"),
+];
+
+impl Label {
+    /// The method and what the amounts are.
+    pub(super) fn terms(&self) -> (Term, Term) {
+        let method = match &self.kind {
+            Kind::Silac(_) => return (("MS:1001835", "SILAC quantitation analysis"), AREA),
+            _ if self.is_tmt() => ("MS:1002010", "TMT quantitation analysis"),
+            _ => ("MS:1001837", "iTRAQ quantitation analysis"),
+        };
+        (method, ("MS:1001847", "reporter ion intensity"))
+    }
+
+    pub(super) fn reagent(&self, channel: usize) -> (Term, &str) {
+        let names = self.channels();
+        let name = names[channel];
+        if let Kind::Silac(_) = self.kind {
+            let term = match channel {
+                0 => ("MS:1002614", "SILAC light reagent"),
+                1 if names.len() > 2 => ("MS:1002613", "SILAC medium reagent"),
+                _ => ("MS:1002612", "SILAC heavy reagent"),
+            };
+            return (term, name);
+        }
+        let (family, all) = match self.is_tmt() {
+            true => ("TMT reagent", ("MS:1002615", "TMT reagent")),
+            false => ("iTRAQ reagent", ("MS:1002622", "iTRAQ reagent")),
+        };
+        let own = |t: &&Term| t.1.strip_prefix(family).is_some_and(|n| n.trim() == name);
+        match REAGENTS.iter().find(own) {
+            Some(t) => (*t, ""),
+            None => (all, name),
+        }
     }
 }

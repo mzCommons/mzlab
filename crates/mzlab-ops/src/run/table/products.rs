@@ -18,9 +18,12 @@ pub fn tp_table_json<R: ReadAt>(
     text(r, size, samples_json, rows_json, samples_json, &[])
 }
 
-/// The samples of `text` (`samples/1`) in the order of the files `names`, with their condition (`series`), which the samples of the table do not keep.
-fn conditions(text: &str, names: &[String]) -> Result<Vec<mzlab_core::samples::Sample>> {
-    let text = mzlab_core::samples::order_like(text, names)?;
+/// The samples of `text` (`samples/1`) in the order of the table inputs, with their condition (`series`), which the samples of the table do not keep.
+fn conditions(
+    text: &str,
+    meta: &mzlab_core::json::Value,
+) -> Result<Vec<mzlab_core::samples::Sample>> {
+    let text = super::pol::ordered(text, meta)?;
     mzlab_core::samples::from_json(text.as_bytes())
 }
 
@@ -71,8 +74,8 @@ fn text<R: ReadAt>(
 ) -> Result<String> {
     let (t, mut s) = load(r, size, samples_json)?;
     let rows = rows_of(rows_json)?;
-    let names = mzlab_feat::store::table_names(r, size)?;
-    let cs = conditions(series_json, &names)?;
+    let meta = mzlab_feat::store::table_meta(r, size)?;
+    let cs = conditions(series_json, &meta)?;
     name_series(&mut s, &cs);
     let changes = changes_of(r, size, &t)?;
     mzlab_feat::tp::table_json_with(&t, &s, rows.as_deref(), Some((&cs, infos)), &changes)
@@ -90,8 +93,8 @@ pub fn row_evidence_json<R: ReadAt>(
     let asked = Asked::from_json(asked_json)?;
     let (t, mut s, recipe) = load_with_recipe(r, size, samples_json)?;
     let rows = asked.rows(&t)?;
-    let names = mzlab_feat::store::table_names(r, size)?;
-    let cs = conditions(samples_json, &names)?;
+    let meta = mzlab_feat::store::table_meta(r, size)?;
+    let cs = conditions(samples_json, &meta)?;
     name_series(&mut s, &cs);
     let changes = changes_of(r, size, &t)?;
     let products =

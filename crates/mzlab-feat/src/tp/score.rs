@@ -471,6 +471,7 @@ impl TpBlock {
         let Some(ranker) = Ranker::new(inp) else {
             return;
         };
+        self.clear_review();
         self.fit_candidates.clear();
         self.scale = Some(ranker.scale_key());
         let mut scores: Vec<(usize, f64)> = Vec::new();
@@ -506,7 +507,7 @@ impl TpBlock {
             } else if self.via[r] & VIA_IMPORTED == 0 {
                 self.status[r] = ST_UNEXPLAINED;
                 if support.get(r) == Some(&Support::NoProminence) {
-                    self.via[r] &= !VIA_FORMULA;
+                    self.via[r] = (self.via[r] & !VIA_FORMULA) | crate::tp_block::VIA_NO_PROMINENCE;
                 }
             }
         }

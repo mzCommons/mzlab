@@ -31,7 +31,7 @@ fn phenol_substitution_preserves_the_halogen_counts_in_both_polarities() {
         for formula in ["C8H9ClO", "C8H9BrO", "C8H8Cl2O", "C8H8Br2O", "C8H8BrClO"] {
             assert!(r.hyps.iter().any(|h| h.formula == formula), "{formula}");
         }
-        for structure in ["", "OCCc1ccccc1"] {
+        for structure in ["", "OCC=CC=CCC"] {
             let other = run(Some("chlorination"), "C8H10O", structure, polarity);
             assert!(!other
                 .hyps
@@ -50,5 +50,18 @@ fn ozone_requires_a_tertiary_amine_and_only_adds_one_oxygen() {
             structure == "CCN(C)C"
         );
         assert!(!r.hyps.iter().any(|h| h.formula == "C4H11NO2"));
+    }
+}
+
+/// An aromatic ring without a hydroxyl takes chlorine, not bromine; two at the default chain of two steps, three when the chain is raised (#9287; rule chosen on half of the CHLORINETPS parents).
+#[test]
+fn an_aromatic_ring_takes_chlorine_without_a_phenol() {
+    for polarity in [1, -1] {
+        let r = run(Some("chlorination"), "C8H11N", "NCCc1ccccc1", polarity);
+        for formula in ["C8H10ClN", "C8H9Cl2N"] {
+            assert!(r.hyps.iter().any(|h| h.formula == formula), "{formula}");
+        }
+        assert!(!r.hyps.iter().any(|h| h.formula.contains("Br")));
+        assert!(!r.hyps.iter().any(|h| h.formula == "C8H8Cl3N"));
     }
 }

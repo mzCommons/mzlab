@@ -145,6 +145,12 @@ pub fn group_is_hr(scans: &[Scan], survey: bool) -> bool {
     mass_profile(&g).hr
 }
 
+/// The same for the scans of one level: the MS2 and the MS3 of a run can come from two analyzers.
+pub(crate) fn level_is_hr(scans: &[Scan], level: u8) -> bool {
+    let g: Vec<&Scan> = scans.iter().filter(|s| s.level == level).collect();
+    mass_profile(&g).hr
+}
+
 /// `Item.profile(level, hr)` of the survey scans (`survey`) or of the product ions: whether they are read as high resolution (`on`), the decimals
 /// of their m/z and the tolerance in ppm. `hr` = false (the page switched high resolution off) gives the low-resolution profile.
 pub struct HrProfile {

@@ -17,19 +17,30 @@ def site_cargo(*a):
 
 def build_wasm(tmp: Path):
     """hr/ in `tmp`: the module `hr` as the site ships it (features, optimiser passes and cap of tools/moduli/hr.toml), one file for `feat` and `proofs`, and the workers of TP_Mine/files.
+    Copied from site/static when built there (CI, shared local site: nothing compiles twice), else built.
     Returns its size and the inclusive byte limit; tools/wasm_opt.sh fails when the file is beyond it. None without wasm-opt."""
     row = moduli.load_manifests()["hr"]
-    _, package, flags, cap, passes = moduli.riga(row).split("|")
-    module = wasm_module("--target", "wasm32-unknown-unknown", "-p", package, *flags.split(), runner=site_cargo)   # its own copy: other e2e build other features
     out = tmp / "hr"
-    sh("wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(out), str(module))
-    bg = out / "mzlab_feat_wasm_bg.wasm"
-    log = sh("bash", "tools/wasm_opt.sh", str(bg), cap, "hr", passes)
-    size = {"bytes": bg.stat().st_size, "limit": moduli.tollerato(row["tetto"])} if "(optimised)" in log else None
-    for n in ("feat-worker.js", "feat-known.js", "feat-write.js", "feat-run.js"):
+    ready = ROOT / "site" / "static" / "wasm-feat" / "hr"
+    if (ready / "mzlab_feat_wasm_bg.wasm").exists():
+        shutil.copytree(ready, out)
+        # the size is the one the build shipped: a strict build ran wasm-opt and its gate, any other may have left the file as compiled
+        size = {"bytes": (out / "mzlab_feat_wasm_bg.wasm").stat().st_size, "limit": moduli.tollerato(row["tetto"])} if os.environ.get("MZLAB_WASM_OPT_STRICT") == "1" else None
+    else:
+        size = _compile(out, row)
+    for n in ("feat-worker.js", "feat-known.js", "feat-align.js", "feat-write.js", "feat-run.js"):
         shutil.copy(ROOT / "TP_Mine/files" / n, tmp / n)
     (tmp / "index.html").write_text("<!doctype html><meta charset=utf-8><title>feat</title><body>feat</body>")
     return size
+
+def _compile(out: Path, row: dict):
+    """The module `hr` built and optimised into `out`."""
+    _, package, flags, cap, passes = moduli.riga(row).split("|")
+    module = wasm_module("--target", "wasm32-unknown-unknown", "-p", package, *flags.split(), runner=site_cargo)   # its own copy: other e2e build other features
+    sh("wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(out), str(module))
+    bg = out / "mzlab_feat_wasm_bg.wasm"
+    log = sh("bash", "tools/wasm_opt.sh", str(bg), cap, "hr", passes)
+    return {"bytes": bg.stat().st_size, "limit": moduli.tollerato(row["tetto"])} if "(optimised)" in log else None
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

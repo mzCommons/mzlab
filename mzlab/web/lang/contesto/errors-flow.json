@@ -4,6 +4,8 @@
   "warn.lipid.standardNotInTable": "Warning of the lipid amounts: the id of a standard has no row in the table.",
   "warn.lipid.relative": "Warning of the lipid amounts: at least one class is relative, not absolute.",
   "warn.lipid.standardMissing": "Warning of the lipid amounts: a sample has signal for a class but its standard has no peak or is not given there.",
+  "warn.lipid.isotopeOverlap": "Warning of the lipid amounts: 5 % or more of a peak can be the second isotope peak of the lipid with one more double bond.",
+  "warn.lipid.sameSignal": "Warning of the lipid amounts: two rows with the same lipid have the same m/z and time, and both are summed.",
   "warn.lipid.excluded": "Warning of the lipid amounts: named signals are not summed (another adduct, several classes, a name not read).",
   "warn.flow.handoff.memory": "Flow page, before Start. {file} is a file name, {need} the memory its peak detection asks for in MB, {high} the most this browser can give in MB.",
   "err.flow.report.duplicateFile": "Report input error. {file} is a repeated file name.",
@@ -98,6 +100,7 @@
   "err.flow.library.missing": "Engine error message; {input} = name of a library input of the flow.",
   "err.flow.link.series": "Engine error message; {peaks} = number of peak tables, {index} = number of indexed files.",
   "err.flow.read.big": "Engine error message; {name} = output file name.",
+  "err.tp.chains": "Error of the step tp.chains: one of its inputs is not from a polymer search; {value} = the input or column that is wrong.",
   "err.tp.polymer": "Error of tp.generate and of flow auto --tp-n: the polymer parent has a part that cannot be read; {value} = the text of that part. smiles, unit, n, ends and loss are words of the command: do not translate them.",
   "err.tp.polymerLimit": "Error of tp.generate and of flow auto --tp-n: the polymer parent makes too many oligomers; {count} = how many, {max} = the limit.",
   "err.flow.unknownStep": "Engine error message; {step} = step name."

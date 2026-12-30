@@ -4,7 +4,9 @@
 (() => {
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
-  const { node } = U;
+  const { node, button, save } = U;
+  /** A list to fill in: one row by structure, one by formula, one polymer. */
+  const EXAMPLE = "name,smiles,formula,mass,rt,n\nCaffeine,Cn1cnc2c1c(=O)n(C)c(=O)n2C,,,,\nParacetamol,CC(=O)Nc1ccc(O)cc1,C8H9NO2,,,\nPEG,*CCO*,,,,3-12\n";
   const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.suspects.${key}`, params);
 
   /** A list as the request of a batch takes it: a CSV is its text, a .mzsus is "b64:" and its bytes, as flow-web-suspects.js reads them. @param {File} file */
@@ -17,15 +19,20 @@
 
   /** The box of the lists; the settings hear a new choice as any other edit. @param {Map<string, string>} sets the settings of the plan */
   function suspects(sets) {
-    const box = node("fieldset"), label = node("label", t("add") + " "), pick = document.createElement("input"), columns = node("p", t("columns"));
+    const box = node("fieldset"), pick = document.createElement("input"), names = node("small"), bar = node("div");
     box.className = "flow-suspects";
     pick.type = "file";
     pick.multiple = true;
     pick.accept = ".csv,.mzsus";
-    columns.id = "flow-suspects-columns";
-    pick.setAttribute("aria-describedby", columns.id);
-    label.append(pick);
-    box.append(node("legend", t("legend")), label, columns);
+    pick.hidden = true;
+    pick.setAttribute("aria-label", t("files"));
+    const add = button(t("add"), () => pick.click());
+    add.title = I18N.t("flow.suspects.add.tip");
+    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:.5rem";
+    bar.append(add, button(t("example"), () => save("suspects-example.csv", EXAMPLE)));
+    const listed = () => { names.textContent = Array.from(pick.files || [], f => f.name).join(", "); };
+    pick.addEventListener("input", listed);
+    box.append(node("legend", t("legend")), bar, pick, names);
     return {
       box,
       ask() {
@@ -36,7 +43,7 @@
       /** @param {any} doc flowbatch/1 */
       show(doc) {
         const able = doc.groups.some(U.rows.accurate);
-        pick.disabled = !able && !pick.files?.length;
+        add.disabled = pick.disabled = !able && !pick.files?.length;
         box.title = able ? "" : I18N.t("flow.formulas.none");
       },
       keep: () => [...pick.files || []],
@@ -44,8 +51,9 @@
         const list = new DataTransfer();
         for (const f of files) list.items.add(f);
         pick.files = list.files;
+        listed();
       },
-      reset() { pick.value = ""; },
+      reset() { pick.value = ""; listed(); },
     };
   }
 

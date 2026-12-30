@@ -12,6 +12,8 @@ Which Thermo instruments were tried, and how each result compares with a convert
 
 Put the `.wiff` and its `.wiff.scan` file in the same folder and drag both onto the window. mzLab reads the file itself, so no SCIEX software is needed. If the `.wiff.scan` is lost, choose **Open without it**: you see the total trace and the detector traces, without spectra.
 
+A very large SWATH run saved as profile is read as centroids, because an index of every profile point would fill the disk. The row of the file says it. **Download mzML** and `file convert` still write the profile.
+
 Not every SCIEX file opens. The [reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md) table lists every public SCIEX file that was tried with its outcome, including the `.wiff2` files and several `.wiff` deposits that mzLab refuses. Check the Outcome column for your instrument first.
 
 ## Can it open GC-MS files?
@@ -36,7 +38,7 @@ mzLab integrates MRM peaks, builds calibration curves and writes a reproducible 
 
 ## How do I search MS² spectra in a spectral library?
 
-Open "Libraries ▸ Spectral libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. Each result has its similarity scores and the number of matched peaks. See [Spectral libraries](../hr/libraries.md).
+Press "Libraries" in the toolbar. You can download the libraries mzLab builds from free public sources or load your own MSP, MGF, JSON or MassBank files. Each result has its similarity scores and the number of matched peaks. See [Spectral libraries](../hr/libraries.md).
 
 ## Can an AI assistant use mzLab?
 

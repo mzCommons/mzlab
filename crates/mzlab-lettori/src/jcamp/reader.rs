@@ -15,7 +15,7 @@ use mzlab_core::readers::{
 const UNITS: &str = "number of detector counts";
 /// The `id` of `ENTRY`.
 const ID: &str = ENTRY.id;
-const EXTENSIONS: [&str; 4] = [".jpf", ".jdx", ".dx", ".jcamp"];
+const EXTENSIONS: [&str; 5] = [".jpf", ".jsp", ".jdx", ".dx", ".jcamp"];
 /// The bytes in which the first label must come.
 const HEAD: usize = 4096;
 

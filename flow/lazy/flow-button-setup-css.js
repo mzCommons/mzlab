@@ -37,26 +37,46 @@
 #flow-review .flow-setup>.flow-two:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 1rem;align-content:start}
 .flow-setup .flow-two>*{grid-column:1;min-width:0}
 .flow-setup .flow-two>:nth-child(2){grid-column:2;grid-row:1/span 9;border-inline-start:1px solid var(--line);padding-inline-start:1rem}
-#flow-review .flow-setup .flow-goal{margin:0;padding:0}
+#flow-review .flow-setup .flow-goal{margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 .9rem}
+#flow-review .flow-setup .flow-goal>legend{float:inline-start;margin-inline-end:auto}
+#flow-review .flow-setup .flow-goal>.flow-check{margin:0}
+.flow-setup .flow-goal>.flow-molecule{flex:1 1 100%}
+#flow-review .flow-setup .flow-parent-preview img{height:5.25rem}
+/* the three drawings of the Preview share one height, so five files fit a 900 px window */
+.flow-setup .flow-pv-map svg{max-width:27rem}
+/* the reactions on one line, what the water held on the next */
+#flow-review .flow-setup .flow-profile>.flow-water{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 .6rem}
+#flow-review .flow-setup .flow-water>legend{float:inline-start;font-size:.875rem}
+#flow-review .flow-setup .flow-water>.flow-check{margin:0;font-size:.9rem}
+@media not all and (pointer:coarse){#flow-review .flow-setup :is(.flow-goal,.flow-profile,.flow-water)>.flow-check{min-height:30px}}
 /* the molecule: its name and ion on one line, what the engine read beside the drawing, the reactions under them */
 #flow-review .flow-setup .flow-molecule:not([hidden]){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.4rem 1rem;align-items:start}
 .flow-setup .flow-molecule>div:not([hidden],.flow-tp-said){display:contents}
-.flow-setup .flow-molecule>div:first-child>:not(.flow-parent-preview){grid-area:1/1}
+.flow-setup .flow-molecule>div:first-of-type>:not(.flow-parent-preview){grid-area:1/1}
 .flow-setup .flow-molecule>div+div>label:first-child{grid-area:1/2}
 .flow-setup .flow-molecule .flow-parent-preview{grid-area:2/1}
 #flow-review .flow-setup .flow-molecule>.flow-tp-said{grid-area:2/2;align-self:center}
 #flow-review .flow-setup .flow-tp-said p{margin:.2rem 0}
 #flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-profile~label){grid-column:1/-1;margin:0}
 #flow-review .flow-setup .flow-molecule select{width:100%}
+#flow-review .flow-setup .flow-molecule>.flow-polymer:not([hidden]){grid-area:1/1/span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;align-content:start;padding:0}
+.flow-setup .flow-polymer>div:nth-of-type(3){grid-column:1/-1}
+.flow-setup .flow-polymer label{display:grid;gap:.15rem;align-content:start;min-width:0}
+.flow-setup .flow-polymer input{width:100%;min-width:0;min-height:34px}
+.flow-setup .flow-polymer input[aria-invalid=true]{border-color:var(--bad)}
+.flow-setup .flow-field-error{display:block;color:var(--bad);font-size:.85rem}
+.flow-setup .flow-field-error[hidden]{display:none}
 #flow-review .flow-setup .flow-rows{max-width:34rem}
-#flow-review .flow-setup .flow-rows label{flex:1 1 10rem}
+/* a unit stays beside its number, however narrow the column */
+#flow-review .flow-setup .flow-rows>div:not([role]){flex-wrap:nowrap}
+#flow-review .flow-setup .flow-rows label{flex:1 1 0;min-width:0}
 #flow-review .flow-setup .flow-rows>div:not([role])>span{flex:0 1 9rem}
 #flow-review .flow-setup .fl-form{max-width:46rem}
 /* beside the chromatogram the fields end at the divider */
 #flow-review .flow-setup .flow-two .fl-form{max-width:none;grid-template-columns:minmax(0,1fr) auto}
-#flow-review .flow-setup .flow-two .flow-rows{max-width:none}
-#flow-review .flow-setup .flow-two .flow-rows>div{display:grid;grid-template-columns:minmax(0,1fr) 9rem 2.2rem;gap:.3rem}
-#flow-review .flow-setup .flow-two .flow-rows input{width:100%}
+#flow-review .flow-setup .flow-one-row{max-width:none}
+#flow-review .flow-setup .flow-one-row>div{display:grid;grid-template-columns:minmax(0,1fr) 9rem 2.2rem;gap:.3rem}
+#flow-review .flow-setup .flow-one-row input{width:100%}
 /* the chromatogram beside the settings of Find */
 .flow-setup .flow-figure svg{display:block;max-width:100%;font-family:inherit}
 .flow-setup .flow-figure text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
@@ -79,11 +99,13 @@
 #flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads){display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) 8.5rem 5rem;gap:0 .6rem;min-height:38px;border-bottom:1px solid var(--line)}
 #flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads)>label{padding-inline:.3rem}
 #flow-review .flow-setup .flow-files .flow-heads>label{grid-column:1/3}
-/* the name selects its file for the row above the list */
+/* the name selects its file; the role and time for the selected ones then take the place of the head, so the list does not move */
 #flow-review .flow-setup .flow-name{min-height:32px;min-width:0;margin:0 0 0 -.3rem;padding:.2rem .4rem;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;text-align:start;overflow-wrap:anywhere;line-height:1.25;cursor:pointer}
 #flow-review .flow-setup .flow-name:hover{background:var(--soft)}
 #flow-review .flow-setup .flow-name[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:600;box-shadow:none}
-#flow-review .flow-setup .flow-several:not([hidden]){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 8.5rem 5rem auto;gap:.4rem .6rem;margin:.4rem 0;padding:0}
+#flow-review .flow-setup .flow-several:not([hidden]){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 8.5rem 5rem auto;gap:.4rem .6rem;margin:0;padding:0}
+#flow-review .flow-setup .flow-several{position:absolute;top:0;inset-inline:0;z-index:2;min-height:38px;background:var(--panel)}
+#flow-review .flow-setup .flow-files:not(:has(.flow-name[aria-pressed=true]))>.flow-several{visibility:hidden}
 #flow-review .flow-setup .flow-several>*{margin:0;min-height:34px;width:100%}
 .flow-setup .flow-several output{align-content:center;font-variant-numeric:tabular-nums}
 #flow-review .flow-setup .flow-files .flow-heads{position:sticky;top:0;z-index:1;background:var(--soft);font-size:.9rem}
@@ -97,7 +119,9 @@
 #flow-review .flow-setup .flow-files~section{color:var(--muted);font-size:.9rem;padding-bottom:0}
 #flow-review .flow-setup .flow-files~section :is(h3,p){margin:.15rem 0;font-size:inherit;font-weight:400}
 @media(pointer:coarse){#flow-review .flow-setup :is(.flow-pick select,.flow-files-head select,.flow-name,.flow-several>*){min-height:44px}.flow-setup .flow-pick input{width:26px;height:26px}#flow-page .flow-setup .flow-steps>*{min-height:8.5rem}}
+@container(max-width:1050px){#flow-review .flow-setup .flow-water>legend{width:100%}}
 @container(max-width:900px){
+  #flow-review .flow-setup .flow-goal>legend{width:100%}
   .flow-setup .flow-files-head{position:static;justify-content:space-between}
   #flow-review .flow-setup .flow-files :is(.flow-file,.flow-heads){grid-template-columns:auto minmax(0,1fr) 7.2rem 4.8rem}
   #flow-review .flow-setup .flow-several:not([hidden]){grid-template-columns:minmax(0,1fr) 7.2rem 4.8rem auto}

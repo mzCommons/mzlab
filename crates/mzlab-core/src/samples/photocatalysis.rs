@@ -1,5 +1,8 @@
 //! Removal for one explicitly selected analyte. No phase is inferred from a legacy dark time.
 use std::collections::BTreeMap;
+#[path = "photocatalysis_json.rs"]
+mod report;
+pub use report::report_json;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Phase {

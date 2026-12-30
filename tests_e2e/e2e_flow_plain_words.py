@@ -83,7 +83,7 @@ try:
             pg.set_input_files("#pick", [str(RAW[0])]); expect(none).to_contain_text("1 of 2 files are ready"); expect(review).to_have_count(0)
             none.get_by_role("button", name="Go on with the ready file").click()
             start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); expect(review).to_contain_text("Start leaves out 1 file still opening")
-            review.get_by_text("Transformation products of one molecule").click(); preset = review.get_by_label("Preset").first; preset.select_option("hrms")
+            review.get_by_text("One molecule").click(); preset = review.get_by_label("Preset").first; preset.select_option("hrms")
             box = review.locator(".flow-molecule [role=combobox]"); box.fill("C6H"); pg.evaluate("window.box = document.querySelector('#flow-review')")
             pg.set_input_files("#pick", [str(RAW[1])]); pg.wait_for_function("E.files.length >= 2"); expect(review).to_contain_text("leaves out 2 files")
             assert pg.evaluate("window.box === document.querySelector('#flow-review')"), "the settings started again at a new file"
@@ -116,9 +116,9 @@ try:
 
         def in_da():
             pg = page([ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML"]); review = pg.locator("#flow-review"); panel = review.get_by_role("tabpanel")
-            for name in ("Find signals", "Align"):
+            for name in ("Find peaks", "Align"):
                 review.get_by_role("tab", name=re.compile("^" + name)).click(); expect(panel.locator(".fl-form:visible").first).to_be_visible(); expect(panel.locator("label:visible", has_text="(ppm)")).to_have_count(0)
-            review.get_by_role("tab", name=re.compile("^Find signals")).click(); one = panel.get_by_label("m/z tolerance", exact=True); expect(one).to_have_attribute("placeholder", "0.5"); expect(one).to_have_accessible_description("Da"); pg.context.close()
+            review.get_by_role("tab", name=re.compile("^Find peaks")).click(); one = panel.get_by_label("m/z tolerance", exact=True); expect(one).to_have_attribute("placeholder", "0.5"); expect(one).to_have_accessible_description("Da"); pg.context.close()
         step("unit-resolution files have their tolerance in Da: the engine refuses one in ppm", in_da)
 
         def trend():

@@ -1,8 +1,8 @@
 // @ts-check
 // @ts-strict
 // The peptide search (`peptide-search/1`, docs/agenti/peptide-search.md) and the protein study (`protein-quant/1`, docs/agenti/proteins.md) in the worker of the engine
-// (rust-worker.js, ops "lr_pepsearch*" and "lr_proteins*"): one at a time, each in a worker of its own (pepsearch-worker.js). Same bytes as the app and as
-// `mzlab-cli search peptides` and `quant proteins`.
+// (rust-worker.js, ops "lr_pepsearch*" and "lr_proteins*"), with the peptides of DIA runs (`peptide-dia/1`, docs/agenti/peptide-dia.md, ops "lr_dia*"): one at a time, each in a
+// worker of its own (pepsearch-worker.js). Same bytes as the app and as `mzlab-cli search peptides`, `quant proteins` and `quant dia`.
 
 /** @typedef {{ done: number, all: number, run?: number, runs?: number }} PepStep */
 /** @typedef {{ text: string, files?: Record<string, Blob> }} PepAnswer */
@@ -41,16 +41,27 @@ export async function pepSearch({ name, blob: fasta, query = "" }, index, tell) 
   return (await start({ index, fasta, query }, tell)).text;
 }
 
-/** the study of the runs `names`; `get` finds the index of a run @param {{ names: string[], blob: File, query?: string }} asked @param {(name: string) => Promise<Blob | null | undefined>} get
- * @param {(p: PepStep) => void} tell @returns {Promise<string>} */
-export async function proteinStudy({ names, blob: fasta, query = "" }, get, tell) {
+/** @typedef {(name: string) => Promise<Blob | null | undefined>} PepIndex finds the index of a run */
+/** @param {string[]} names @param {PepIndex} get */
+async function indexes(names, get) {
   /** @type {{ name: string, index: Blob }[]} */ const runs = [];
   for (const name of names) {
     const index = await get(name);
     if (!index) return missing(name);
     runs.push({ name, index });
   }
-  const m = await start({ runs, fasta, query }, tell);
+  return runs;
+}
+
+/** the peptides of a library or of a FASTA file in the DIA runs `names`; `tell` hears thousandths of the work @param {{ names: string[], blob: File, query?: string }} asked @param {PepIndex} get
+ * @param {(p: PepStep) => void} tell @returns {Promise<string>} */
+export async function diaPeptides({ names, blob: fasta, query = "" }, get, tell) {
+  return (await start({ runs: await indexes(names, get), fasta, query, dia: true }, tell)).text;
+}
+
+/** the study of the runs `names` @param {{ names: string[], blob: File, query?: string }} asked @param {PepIndex} get @param {(p: PepStep) => void} tell @returns {Promise<string>} */
+export async function proteinStudy({ names, blob: fasta, query = "" }, get, tell) {
+  const m = await start({ runs: await indexes(names, get), fasta, query }, tell);
   files = m.files || {};
   return m.text;
 }

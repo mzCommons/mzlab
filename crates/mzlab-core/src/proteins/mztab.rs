@@ -1,5 +1,5 @@
 //! The study as mzTab 1.0 for proteomics (Griss et al. 2014, 10.1074/mcp.O113.036681): proteins, peptide ions and spectra with their amounts. It is another format
-//! than the mzTab-M of the feature tables. Each run is an assay and a study variable of its own: mzLab does not know which runs are replicates.
+//! than the mzTab-M of the feature tables. Each run, or each sample of a label, is an assay and a study variable of its own: mzLab does not know which ones are replicates.
 
 use std::collections::BTreeMap;
 
@@ -96,8 +96,9 @@ impl Results {
         m(
             "description",
             format!(
-                "Proteins of {} run(s), label-free. FASTA file {} (SHA-256 {sha})",
+                "Proteins of {} run(s), {}. FASTA file {} (SHA-256 {sha})",
                 study.runs.len(),
+                study.label.as_ref().map_or("label-free", |l| &l.name),
                 study.facts.name
             ),
         );
@@ -111,13 +112,24 @@ impl Results {
             param(enzyme(first.settings.enzyme), ""),
         );
         m("software[1]", engine());
+        let (c, mut more) = (&study.choices, vec![]);
+        if let Some(text) = &c.reference {
+            more.push(("normalized on", text.clone()));
+        }
+        if let Some(l) = &study.label {
+            let known = study.shares.is_some().to_string();
+            more.push(("label", l.name.clone()));
+            more.push(("isotope impurities corrected", known));
+            more.push(("lowest purity", c.purity.to_string()));
+        }
         for (i, (k, v)) in [
             ("search model", crate::pepsearch::MODEL.to_string()),
             ("protein model", super::MODEL.to_string()),
             ("missed cleavages", first.settings.missed.to_string()),
-            ("normalized", study.choices.normalize.to_string()),
+            ("normalized", c.normalize.to_string()),
         ]
         .into_iter()
+        .chain(more)
         .enumerate()
         {
             m(
@@ -145,16 +157,24 @@ impl Results {
     /// The modifications asked, one line for each residue or end they name.
     fn rules(&self, out: &mut String) {
         let first = &self.study.runs[0].asked;
+        // the heavy residues of a label: a peptide has them all or none
+        let s = &first.settings;
+        let variable: Vec<ModRule> = s
+            .variable
+            .iter()
+            .chain(s.labels.iter().flatten())
+            .cloned()
+            .collect();
         let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
         for (name, rules, none) in [
             (
                 "fixed_mod",
-                &first.settings.fixed,
+                &s.fixed,
                 ("MS:1002453", "No fixed modifications searched"),
             ),
             (
                 "variable_mod",
-                &first.settings.variable,
+                &variable,
                 ("MS:1002454", "No variable modifications searched"),
             ),
         ] {
@@ -187,13 +207,17 @@ impl Results {
         }
     }
 
-    /// The runs, each an assay and a study variable.
+    /// The runs and the assays: each run, or each sample of a label. Each assay is a study variable of its own.
     fn runs(&self, out: &mut String) {
         let study = &self.study;
         let mut m = |k: &str, v: String| line(out, &["MTD".into(), k.into(), v]);
-        m("quantification_method", param(LABEL_FREE, ""));
-        m("protein-quantification_unit", param(AREA, ""));
-        m("peptide-quantification_unit", param(AREA, ""));
+        let (method, unit) = match &study.label {
+            Some(l) => l.terms(),
+            None => (LABEL_FREE, AREA),
+        };
+        m("quantification_method", param(method, ""));
+        m("protein-quantification_unit", param(unit, ""));
+        m("peptide-quantification_unit", param(unit, ""));
         for (k, run) in study.runs.iter().enumerate() {
             let n = k + 1;
             m(&format!("ms_run[{n}]-format"), param(run.file_format(), ""));
@@ -204,29 +228,29 @@ impl Results {
                 m(&format!("ms_run[{n}]-hash_method"), param(SHA, ""));
             }
         }
-        for n in 1..=study.runs.len() {
-            m(
-                &format!("assay[{n}]-quantification_reagent"),
-                param(NO_LABEL, ""),
-            );
-            m(&format!("assay[{n}]-ms_run_ref"), format!("ms_run[{n}]"));
-        }
-        for (k, run) in study.runs.iter().enumerate() {
+        for (k, name) in self.names().iter().enumerate() {
             let n = k + 1;
-            m(
-                &format!("study_variable[{n}]-assay_refs"),
-                format!("assay[{n}]"),
-            );
-            m(
-                &format!("study_variable[{n}]-description"),
-                run.name.clone(),
-            );
+            let mut reagent = param(NO_LABEL, "");
+            let mut runs = format!("ms_run[{n}]");
+            if let (Some(l), Some(d)) = (&study.label, &self.design) {
+                let s = &d.samples[k];
+                let (term, value) = l.reagent(s.channel);
+                reagent = param(term, value);
+                let of = d.of.iter().enumerate().filter(|(_, p)| **p == s.plex);
+                let of: Vec<String> = of.map(|(r, _)| format!("ms_run[{}]", r + 1)).collect();
+                runs = of.join(",");
+            }
+            m(&format!("assay[{n}]-quantification_reagent"), reagent);
+            m(&format!("assay[{n}]-ms_run_ref"), runs);
+            let variable = format!("study_variable[{n}]");
+            m(&format!("{variable}-assay_refs"), format!("assay[{n}]"));
+            m(&format!("{variable}-description"), name.to_string());
         }
     }
 
     /// The columns of the amounts: the assays, then each as a study variable of one assay, which has no spread.
     fn amount_heads(&self, of: &str) -> Vec<String> {
-        let n = self.study.runs.len();
+        let n = self.columns();
         let mut out = heads(&format!("{of}_abundance_assay[#]"), n);
         for k in 1..=n {
             for what in ["", "_stdev", "_std_error"] {
@@ -334,7 +358,7 @@ impl Results {
         line(out, &head);
         let mut of: BTreeMap<super::study::Ion, Vec<&Match>> = BTreeMap::new();
         for m in matches {
-            of.entry(super::study::ion(m.hit)).or_default().push(m);
+            of.entry(super::study::ion(db, m.hit)).or_default().push(m);
         }
         for i in &self.ions {
             let (peptide, rules, charge) = &i.ion;

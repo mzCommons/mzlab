@@ -24,8 +24,8 @@ crippen = ["dep:mzlab-mol"]
 sel = ["chem", "dep:mzlab-mol"]
 # `attributio`: reading of the campaign folders of Attributio (campaign.toml, mzMine/SIRIUS/GNPS2 tables, decisions), its review matching on top of `mzlab-lib` and its level cascade and table (`docs/agenti/attributio.md`). Off by default; the `.wasm` `attributio` (`crates/mzlab-attributio-wasm`) and the desktop app carry it.
 attributio = ["dep:mzlab-lib", "chem"]
-# `flow_formula`: the text of `formula.ms2@1` (`flow_formula_ms2`), which reads the MGF with the reader of `mzlab-lib` (`flowmatch`). Off by default; the `.wasm` `attributio` (feature `all`) and the CLI carry it.
-flow_formula = ["attributio", "mzlab-lib/flow"]
+# `flow_formula`: the text of `formula.ms2@1` (`flow_formula_ms2`), which reads the MGF with the reader of `mzlab-lib` (`flowmatch`); it takes `untargeted` for the formula search of the fragments. Off by default; the `.wasm` `attributio` (feature `all`) and the CLI carry it.
+flow_formula = ["attributio", "untargeted", "mzlab-lib/flow"]
 # `untargeted`: detection of the features from the raw data after the algorithms of mzmine 3.9.0 (`src/untargeted/`), rewritten from scratch. Off by default.
 untargeted = []
 # `legacy`: the engine of mzFinder (`src/legacy/`: the Dig, the low-resolution Dig, the rules), on top of `finder_base` (the fragmentation and MSn
@@ -221,4 +221,8 @@ required-features = ["interp"]
 
 [[test]]
 name = "scheme"
+required-features = ["interp"]
+
+[[test]]
+name = "tp_structure_surfaces"
 required-features = ["interp"]

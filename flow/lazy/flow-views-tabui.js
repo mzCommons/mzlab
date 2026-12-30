@@ -34,7 +34,7 @@
   /** tptab/1 → products table; the modification only for a table whose rows were interpreted, the maximum over the half-life only when the parent has one @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
   F.readTptab = j => ({
     head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", ...(read(j) ? ["Modification"] : []), "Files detected", "Largest area", "Time of maximum", ...(timed(j) ? ["Maximum (parent half-lives)"] : []), "In time 0", "In blank or dark"],
-    rows: (j.rows || []).map((/** @type {any} */ r) => [txt(r.row), txt(r.id), fx(r.mz, 4), fx(r.rt, 2), word(STATUS, r.status), word(KIN, r.kinship),
+    rows: (j.rows || []).map((/** @type {any} */ r) => [txt(r.row), txt(r.id), fx(r.mz, 4), fx(r.rt, 2), r.via & 128 ? "Not promoted: no local prominence" : word(STATUS, r.status), word(KIN, r.kinship),
       r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", ...(read(j) ? [change(r)] : []), txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1), ...(timed(j) ? [F.halfLives(r.tmax_over_half_life)] : []),
       control(r.in_t0, r.t0_ratio), control(r.in_blank, r.blank_ratio)]),
     ids: (j.rows || []).map((/** @type {any} */ r) => r.row),
@@ -64,7 +64,7 @@
     add("MS2 scans", scans.length); add("Files with MS2", ms2.files_with_ms2); add("Mixed spectra left out", scans.filter((/** @type {any} */ s) => s.chimeric).length || "");
     add("Modified cosine to the parent", fx(vp.cos_mod, 3)); add("Spectral entropy similarity", fx(vp.entropy, 3));
     add("Fragments shared with the parent", (vp.equal || []).length || ""); add("Fragments shifted by the change", (vp.shifted || []).length || "");
-    add("Site: change", site.transform); add("Site: confidence", txt(site.confidence)); add("Site: informative fragments", site.informative); add("Site: margin", fx(site.margin, 2));
+    add("Site: change", site.transform); add("Site: confidence", txt(site.confidence)); add("Site: reasons", (site.reasons || []).join(", ")); add("Site: zone", site.region ? site.region.name : ""); add("Site: informative fragments", site.informative); add("Site: margin", fx(site.margin, 2));
     add("Row hidden by", j.hidden);
     return {
       summary: { head: ["What", "Value"], rows: kv },
