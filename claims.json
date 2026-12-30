@@ -11,18 +11,6 @@
     ],
     "seen": 1798627814
   },
-  "DRAW-TURN-FOCUS": {
-    "branch": "codex/draw-turn-focus",
-    "checkout": "8ea0e8079a194bef966979614f320c80",
-    "created": 1798627441,
-    "expires": 1798641841,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/disegno-copia.js"
-    ],
-    "seen": 1798627441
-  },
   "LIB-REG-STATUS": {
     "branch": "codex/regulatory-empty-status",
     "checkout": "fbd0cef952c84d438c0e2846aede5033",
