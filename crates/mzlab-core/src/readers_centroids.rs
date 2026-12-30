@@ -19,8 +19,8 @@ pub struct Centroidato {
     params: Vec<Option<Estimate>>,
     /// Values given in place of the estimate.
     over: Over,
-    /// Per sample the scan after the last one whose flagged centroids were counted: a scan read again is not counted twice.
-    counted: Vec<usize>,
+    /// Per sample the scans whose flagged centroids were counted: one read again, or looked at before the others, is counted once.
+    counted: Vec<Vec<bool>>,
     buf: Buf,
     /// The scan last given by `grezza`, kept for the `scansione` that asks for the same one (the two versions of an index from one decoding).
     last: Option<(usize, usize, Spectrum)>,
@@ -38,7 +38,7 @@ impl Centroidato {
             l,
             params: vec![None; n],
             over: Over::default(),
-            counted: vec![0; n],
+            counted: vec![Vec::new(); n],
             buf: Buf::default(),
             last: None,
             heavy: None,
@@ -146,10 +146,13 @@ impl Centroidato {
 
     /// Adds the flagged centroids of scan `k`, once.
     fn count(&mut self, c: usize, k: usize, (merged, saturated): (usize, usize)) {
-        if let (Some(next), Some(Some(e))) = (self.counted.get_mut(c), self.params.get_mut(c))
-            && k >= *next
-        {
-            *next = k + 1;
+        if let (Some(done), Some(Some(e))) = (self.counted.get_mut(c), self.params.get_mut(c)) {
+            if done.len() <= k {
+                done.resize(k + 1, false);
+            }
+            if std::mem::replace(&mut done[k], true) {
+                return;
+            }
             e.merged += merged;
             e.saturated += saturated;
         }
@@ -298,7 +301,7 @@ impl Reader for Centroidato {
     fn leave_profiles(&mut self) -> usize {
         // the scans have other numbers from here on
         self.last = None;
-        self.counted.fill(0);
+        self.counted.fill(Vec::new());
         self.l.leave_profiles()
     }
     fn format(&self) -> Format {
@@ -318,7 +321,7 @@ impl Reader for Centroidato {
         let joined = self.l.join_moving_windows(c)?;
         if joined.is_some() {
             self.params[c] = None;
-            self.counted[c] = 0;
+            self.counted[c].clear();
             self.last = None;
         }
         Ok(joined)

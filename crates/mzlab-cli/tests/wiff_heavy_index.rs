@@ -66,10 +66,14 @@ fn of_the_cli(p: &Path, id: u32, dir: &Path, threads: &str) -> (Vec<u8>, bool) {
     (std::fs::read(cache.join(key)).unwrap(), said)
 }
 
-fn peaks(b: Vec<u8>) -> (Vec<u64>, bool) {
+/// The peaks of each section, and the note of the peak picking (its parameters and how many centroids it flagged).
+fn peaks(b: Vec<u8>) -> (Vec<u64>, String) {
     let n = b.len() as u64;
     let i = Index::open(b, n).unwrap();
-    let noted = i.source.get("centroids").is_some();
+    let noted = i
+        .source
+        .get("centroids")
+        .map_or(String::new(), |v| format!("{v:?}"));
     (i.sections.iter().map(|s| s.n_peaks).collect(), noted)
 }
 

@@ -7,7 +7,7 @@ A SWATH run of a TripleTOF or ZenoTOF saved as profile packs a point in about 2 
 - **What it says**: `Losses::reduced`, key `warn.profile.reduced`, on the row of the file, on stderr of the CLI and in the `read_report` of `file info`. The read is complete (exit 0). The index keeps the parameters in `source.centroids`.
 - **Room**: before a scan is decoded, `disk_bytes` tells what the index and the scratch file take. Less room than that ends in `err.run.output` (app, CLI) or `error.quota` (site), with both numbers.
 - **Threshold**: 1.2 sigma (`readers_heavy::picking`), not the usual 3. A TOF counts few ions for a fragment and the index keeps no profile to look at again. `pepdia` takes the same value on a profile index.
-- **Threads**: the app and the CLI reduce the scans on the decoder threads. The readers of one build share one estimate and the counts of the flagged centroids (`Reader::share`, `readers_centroids/shared.rs`), and the base peaks of the profile go to the caller's reader for its BPC, so the index has the same bytes with any number of threads. The site has one thread for this.
+- **Threads**: the app and the CLI reduce the scans on the decoder threads. The readers of one build share one estimate and the counts of the flagged centroids, each scan once (`Reader::share`, `readers_centroids/shared.rs`), and the base peaks of the profile go to the caller's reader for its BPC, so the index has the same bytes with any number of threads. The site has one thread for this.
 - **Tests**: `crates/mzlab-cli/tests/wiff_heavy_index.rs` lowers the limit (`set_most`) on synthetic pairs.
 
 ## Measured (30 December 2026)
