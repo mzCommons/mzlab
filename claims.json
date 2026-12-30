@@ -1,4 +1,15 @@
 {
+  "ANNOT-EXPORT": {
+    "branch": "claude/library-scope-columns-8939",
+    "created": 1798670867,
+    "expires": 1798685267,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-corpo.js"
+    ],
+    "seen": 1798670867
+  },
   "LIP-RESOLUTION": {
     "branch": "claude/project-thread-8vjdb1",
     "checkout": "eccf9fb98ee549b09840f3beb6de57d5",
