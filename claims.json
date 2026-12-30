@@ -107,6 +107,24 @@
     ],
     "seen": 1798648277
   },
+  "MZML-DUP-CHROM-ID": {
+    "branch": "claude/project-thread-vcomzf",
+    "created": 1798648470,
+    "expires": 1798662870,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml_validate.rs",
+      "crates/mzlab-core/src/mzml_validate/elements.rs",
+      "crates/mzlab-core/src/mzml_validate/index.rs",
+      "crates/mzlab-core/src/mzml_validate/names.rs",
+      "crates/mzlab-core/src/mzml_validate/tests_broken.rs",
+      "crates/mzlab-core/src/mzml_validate/tests_other_writers.rs",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/mzmlwrite/content.rs"
+    ],
+    "seen": 1798648470
+  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
