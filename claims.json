@@ -66,6 +66,7 @@
   },
   "TP-WHERE-COLUMN": {
     "branch": "claude/project-thread-2wsx4o",
+    "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
     "created": 1798631110,
     "expires": 1798659910,
     "lease": 28800,
