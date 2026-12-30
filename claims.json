@@ -14,6 +14,7 @@
   },
   "B10006": {
     "branch": "codex/b-10006-failure-focus",
+    "checkout": "b430f2d9d1884e8d91a974d3e3286ada",
     "created": 1798657579,
     "expires": 1798671979,
     "lease": 14400,
