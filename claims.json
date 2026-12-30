@@ -26,22 +26,5 @@
       "docs/agenti/readers-mzpeak.md"
     ],
     "seen": 1798655754
-  },
-  "WASM-CAPS-REMAINING": {
-    "branch": "claude/project-thread-glxh47",
-    "checkout": "65dbd1e24d24479196938d205d7d343d",
-    "created": 1798655713,
-    "expires": 1798670113,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-flowcal-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/peak_area.rs",
-      "docs/agenti/wasm-caps.md",
-      "mzlab/web/rust-worker.js",
-      "tools/moduli/flowcal.toml",
-      "tools/moduli/motore.toml"
-    ],
-    "seen": 1798655713
   }
 }
