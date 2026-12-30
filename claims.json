@@ -81,23 +81,6 @@
     ],
     "seen": 1798629374
   },
-  "MIXED-IMPORT-9422": {
-    "branch": "codex/mixed-import-9422",
-    "checkout": "d055d35ba6db456fa6790a55d17704ed",
-    "created": 1798629502,
-    "expires": 1798643902,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-lib.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/tools-1.json"
-    ],
-    "seen": 1798629502
-  },
   "TP-WHERE-COLUMN": {
     "branch": "claude/project-thread-2wsx4o",
     "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
