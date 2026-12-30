@@ -28,6 +28,7 @@
   },
   "B9738-CANCEL": {
     "branch": "codex/b-9738-cancel",
+    "checkout": "34ae6d75820b45d591319801198ef977",
     "created": 1798629860,
     "expires": 1798644260,
     "lease": 14400,
