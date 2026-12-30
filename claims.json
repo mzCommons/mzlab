@@ -14,6 +14,7 @@
   },
   "DATA-TURN-FOCUS": {
     "branch": "codex/data-turn-focus",
+    "checkout": "7163b90428e64150a6dc9e5858245c3e",
     "created": 1798632967,
     "expires": 1798647367,
     "lease": 14400,
