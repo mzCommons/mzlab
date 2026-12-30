@@ -70,22 +70,5 @@
       "docs/users/flow-result-file.md"
     ],
     "seen": 1798592386
-  },
-  "PRO-GROUP-FDR": {
-    "branch": "claude/project-thread-h0zq5b",
-    "checkout": "77c861cebf2f426f9233b2f4a9901a93",
-    "created": 1798592333,
-    "expires": 1798606733,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/proteins.rs",
-      "crates/mzlab-core/src/proteins/groups_tests.rs",
-      "crates/mzlab-core/src/proteins/picked.rs",
-      "docs/agenti/proteins.md",
-      "docs/manual/tools/proteins.md"
-    ],
-    "seen": 1798592333
   }
 }
