@@ -25,6 +25,18 @@
     ],
     "seen": 1798657581
   },
+  "FLOW-RESULTS-HEADERS": {
+    "branch": "claude/flow-results-headers",
+    "created": 1798657614,
+    "expires": 1798679214,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_results_rows.rs",
+      "crates/mzlab-feat/src/flow_results_tests.rs"
+    ],
+    "seen": 1798657614
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
