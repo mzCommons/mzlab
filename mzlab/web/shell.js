@@ -182,13 +182,14 @@ const idle=()=>UPBUSY>0?new Promise(ok=>IDLE.push(ok)):Promise.resolve();
 const sendFile=(/** @type {string} */ url,/** @type {Blob} */ f,/** @type {(loaded: number, total: number) => void} */ onp)=>window.MZLAB_BROWSER?fetch(url,{method:"POST",body:f}).then(r=>{onp(1,1);return r.json()}):new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open("POST",url);
   x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded,e.total)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(_){}ok(j)};x.onerror=()=>ko(new Error(I18N.t("err.upload.network")));x.send(f)});
 const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].map(t=>`FullScan-${t}min.mzML`),ms2:[15,60].map(t=>`MS2-${t}min.mzML`),mrm:[...["0.6","2.4","7.2","18"].map(c=>`MRM-Std-${c}ppm.mzML`),...[0,5,10,15,30].map(t=>`MRM-Sample-${t}min.mzML`)],hrms:[0,10].map(t=>`HRMS-${t}min.mzML`),gc:["GC-EI.mzML"]});
-(()=>{const d=$("#demo");if(!d)return;
- const ch=$("#demochoice"),b=$("#demobtn");
- // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~5 MB, HRMS ~3 MB, GC ~3 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
+(()=>{if(!$("#demo"))return;const ch=$("#demochoice"),b=$("#demobtn");
+ // Only the chosen set downloads. Its rows appear immediately in the file list.
  const setOpen=(/** @type {boolean} */ on)=>{ch.hidden=!on;ch.style.display=on?"flex":"none";b.setAttribute("aria-expanded",on?"true":"false")};
  b.onclick=()=>setOpen(ch.hidden);
- ch.querySelectorAll("[data-demo]").forEach((/** @type {ElementoDati} */ o)=>o.onclick=async()=>{setOpen(false);b.disabled=true;try{await upload([],"data",DEMO_SETS[o.dataset.demo])}finally{b.disabled=false}})})();
-// files of the instruments are not read by the program (no reader of proprietary formats): a message with the recipe instead of a generic error
+ ch.querySelectorAll("[data-demo]").forEach((/** @type {ElementoDati} */ o)=>o.onclick=async()=>{
+   const focused=document.activeElement===o;setOpen(false);b.disabled=true;
+   let failed;try{failed=await upload([],"data",DEMO_SETS[o.dataset.demo])===false}finally{b.disabled=false}
+   if(failed&&focused&&document.activeElement===document.body)b.focus()})})();
 // full screen of the whole app (Fullscreen API; the button stays hidden where the browser has none, e.g. iPhone)
 (()=>{const b=$("#fs-btn"),de=document.documentElement;if(!b)return;if(!de.requestFullscreen||!document.exitFullscreen||document.fullscreenEnabled===false){b.hidden=true;return}
   const sync=()=>{const on=!!document.fullscreenElement,k=on?"header.fullscreen.exit":"header.fullscreen";b.setAttribute("aria-pressed",on);b.querySelector(".fs-in").hidden=on;b.querySelector(".fs-out").hidden=!on;const label=I18N.t(k);
@@ -387,11 +388,11 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   // a row of the wait whose file entered under another name (converted) or not at all goes with the batch, also when the saved session brought every file back meanwhile
   const rowsOut=()=>pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});
   const box=$("#up");fail();await filesFreed();
-  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=await openFormats(files);regiven(files);files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
+  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=await openFormats(files);regiven(files);files=await restoreCopies(files);files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
   OPENNOW.given(demo||files.map(f=>f.name));if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
-  try{if(demo){files=await fetchDemo(demo,ctl.signal);files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
+  try{if(demo){files=await fetchDemo(demo,ctl.signal);if(!files.length&&!ctl.signal.aborted)return false;files.forEach(f=>INFLIGHT.add(fkey(f)));mine=files}await upload0(files,into,box,ctl.signal);if(!demo&&into!=="dam"&&files.some(f=>/\.wiff(\.scan)?$/i.test(f.name)))loadScript("wiff-pair.js").then(()=>WIFFPAIR.offer(files)).catch(()=>{})}finally{
     rowsOut();FILETAB.flush();LOADS.delete(ctl);mine.forEach(f=>INFLIGHT.delete(fkey(f)));(demo||[]).forEach(n=>INFLIGHT.delete(n));UPBUSY--;syncWork();if(!UPBUSY){CONVROWS.onCancel=null;CONVROWS.skip.clear();CONVROWS.paint();IDLE.splice(0).forEach(ok=>ok());OPENNOW.note();window.ZIPOPEN&&window.ZIPOPEN.sweep()}}}
 // a file the user gives with a sign the list cannot hold in its name enters with "_" (signFree, conversione.js) and the notice says so, once per .wiff pair; spaces at the ends go without a word
 function signRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ rep){const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)];

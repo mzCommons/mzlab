@@ -283,7 +283,7 @@
   const pair = async (b, p, me) => {
     const out = [];
     for (const t of JSON.parse(b.twins())) {
-      if (me.cancelled) break;
+      if (me.cancelled) { b.twins_failed(t.csv, "err.flow.cancelled"); continue; }
       try {
         const [pos, neg] = await Promise.all([t.pos, t.neg].map(async path => (await p.fs.read(OUT + path)).slice()));
         const doc = await p.ident("flowtab", "flow_pair", { params: JSON.stringify(t.params), posName: t.pos, negName: t.neg, pos, neg });

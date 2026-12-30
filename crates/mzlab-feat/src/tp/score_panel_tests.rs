@@ -82,6 +82,7 @@ fn matched_area_drift_and_transient_peak_under_both_promotion_routes() {
                     ranked.via[row] & VIA_NO_PROMINENCE != 0,
                     expected == Support::NoProminence
                 );
+                check_measures(&ranked, row, expected);
                 if expected == Support::NoProminence {
                     // A rerun without trace coverage cannot retain a previous veto.
                     ranked.rank_with_traces(&input, &[0], |_, _| None, |_, _, _| {});
@@ -93,6 +94,17 @@ fn matched_area_drift_and_transient_peak_under_both_promotion_routes() {
     }
 }
 
+/// Only a row of pure background keeps its measures, and they survive the meta of the table.
+fn check_measures(ranked: &TpBlock, row: usize, expected: Support) {
+    let kept = ranked.background_of(row);
+    assert_eq!(kept.is_some(), expected == Support::NoProminence);
+    if let Some(b) = kept {
+        assert!(b.height <= 0. && b.flank_variation == 0.);
+        let meta = mzlab_core::json::parse(ranked.meta_json().as_bytes()).unwrap();
+        assert_eq!(TpBlock::from_meta(&meta).background, ranked.background);
+    }
+}
+
 #[test]
 fn full_csv_marks_only_the_row_without_local_prominence() {
     let mut case = panel(1.);
@@ -101,6 +113,10 @@ fn full_csv_marks_only_the_row_without_local_prominence() {
     let mut support = vec![Support::Uncertain; n];
     support[n - 1] = Support::NoProminence;
     case.with_support(&mut ranked, -9., Some(&support));
+    let mut best = vec![None; n];
+    best[n - 1] =
+        mzlab_core::peakq::local_evidence::measure(&[0., 1., 2., 3., 4., 5., 6.], &[5.; 7], 3., 1.);
+    ranked.record_background(&best);
     case.table.tp = ranked;
     case.table.state = vec![crate::aligned::CELL_DETECTED; n];
     case.table.height = vec![1.; n];
@@ -133,4 +149,6 @@ fn full_csv_marks_only_the_row_without_local_prominence() {
     assert_eq!(reasons.len(), n);
     assert!(reasons[..n - 1].iter().all(|s| s.is_empty()));
     assert_eq!(reasons[n - 1], "no_local_prominence");
+    let last: Vec<_> = csv.lines().last().unwrap().split(',').collect();
+    assert_eq!(&last[column + 1..column + 4], ["0", "0", "1"]);
 }

@@ -10,7 +10,14 @@
 /** A notice for 20 s with its X (explore.js avvisoAuto): #err is emptied when the start of the page ends, where the saved roles are read. @param {string} key @param {string[]} names */
 function sampleFileWarning(key, names) {
   let host = document.getElementById("toast-container");
-  if (!host) { host = document.createElement("div"); host.id = "toast-container"; host.className = "toast-container"; document.body.appendChild(host); }
+  if (!host) {
+    // Later confirmations reuse this container, just as when toast() runs first.
+    host = document.createElement("div");
+    host.id = host.className = "toast-container";
+    host.setAttribute("role", "status");
+    host.setAttribute("aria-live", "polite");
+    document.body.appendChild(host);
+  }
   const box = document.createElement("div"), text = document.createElement("span"), more = names.length - 5;
   box.className = "toast-msg show"; box.setAttribute("role", "alert"); box.style.pointerEvents = "auto";
   text.textContent = I18N.t(key, { list: names.slice(0, 5).join(", ") + (more > 0 ? ` (+${more})` : "") });

@@ -136,7 +136,8 @@ pub fn build(files: &[InFile], pol: i32, max_features: usize) -> Result<Table, I
         "msdial" => msdial::read_msdial(&main.text, &main.name, pol)?,
         "mztab" => mztab::read_mztab(&main.text, &main.name, pol)?,
         "mzmine-quant" => mzmine::read_quant(&main.text, &main.name, pol)?,
-        _ => mzmine::read_full(&main.text, &main.name, pol, max_features)?,
+        // A saved sparse table cannot distinguish a discarded detection from absence.
+        _ => mzmine::read_rows(&main.text, &main.name, pol, max_features, true)?,
     };
     t.sha256 = main.sha256.clone();
     for r in t.lipid_annotations.iter_mut() {

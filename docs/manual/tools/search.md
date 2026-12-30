@@ -21,7 +21,7 @@ Type `peptide` and choose **Peptide** to [calculate masses and fragments from a 
 
 ## Commands by name
 
-Each command is listed under the name the box shows. The commands of a panel work on the panel in use, and those of the 3D view ("From above", "Side RT", "Side m/z") only while it is open.
+Each command is listed under the name the box shows. The commands of a panel work on the panel in use.
 
 ### Adding panels
 
@@ -68,9 +68,6 @@ Each command is listed under the name the box shows. The commands of a panel wor
 | Lock sight, Unlock sight | Freezes the sight where it is, so that the XIC and the spectrum stay (L); the second name frees it. |
 | Mark point, Unmark point | Marks the point with its number, RT and m/z in the table, or removes the mark. |
 | Reset zoom | Puts the axes back on the data range (0, Home or a double click). |
-| From above | Looks straight down on the RT × m/z plane (key 1). |
-| Side RT | Shows intensity against RT, like a chromatogram (key 2). |
-| Side m/z | Shows intensity against m/z, like a spectrum (key 3). |
 | Zoom out | Zooms the map out (key −, or the wheel). |
 | Copy coordinates | Copies RT, m/z and intensity of the sight as text. |
 

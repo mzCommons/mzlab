@@ -2,11 +2,20 @@
 clears it, and the CSV and the workbook hold the shown rows or all of them, with area and height of every file. The bar fits the desktop and the tablet in both orientations.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_find.py"""
 # covers: flow/lazy/flow-button-find.js, flow/lazy/flow-button-result.js, flow/lazy/worker-flow-package.js
-import csv, io, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import base64, csv, io, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+
+from cli_cmd import cli_command
+
+FOLDER = """async () => {
+  let d = await navigator.storage.getDirectory(); for (const n of ["mzlab", "flow", "batch", "g1"]) d = await d.getDirectoryHandle(n);
+  const out = {}, b64 = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+  const read = async (at, dir) => { for await (const [n, h] of at.entries()) if (h.kind === "file") out[dir + n] = b64(new Uint8Array(await (await h.getFile()).arrayBuffer())); else await read(h, dir + n + "/"); };
+  await read(d, ""); return out;
+}"""
 
 steps = []
 def step(name, fn):
@@ -101,6 +110,18 @@ try:
             name, book = take("Excel", "shown")
             assert name.endswith(".xlsx") and book.startswith(b"PK"), name
         step("CSV and workbook of the shown rows and of all of them", downloads)
+
+        def command():
+            """The files of the page and of `flow results` on the folder of the same run."""
+            made = {kind: take(label, "all")[1] for label, kind in (("CSV", "csv"), ("Excel", "xlsx"))}   # first: the command can take minutes to start
+            for path, text in pg.evaluate(FOLDER).items():
+                to = tmp / "cli" / path; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(base64.b64decode(text))
+            for kind, data in made.items():
+                out = tmp / f"cli.{kind}"
+                o = subprocess.run([*cli_command(), "flow", "results", str(tmp / "cli" / "run"), "--out", str(out)], cwd=ROOT, capture_output=True, encoding="utf-8")
+                assert o.returncode == 0, o.stderr[-900:]
+                assert data == out.read_bytes(), f"the {kind} of the page is not the one of flow results"
+        step("the page saves the bytes of the command", command)
 
         def sizes():
             bar.get_by_role("button", name="Reset").click()
