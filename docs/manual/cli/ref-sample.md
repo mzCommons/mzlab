@@ -102,6 +102,22 @@ Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
 
+## `sample removal`
+
+Removal by reactor.
+
+```
+mzlab-cli sample removal INPUT.json [--json]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `INPUT.json` | path | yes |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
 ## `sample import`
 
 Roles from CSV.

@@ -52,18 +52,20 @@ fn series() -> Vec<(&'static str, Vec<u8>)> {
     ]
 }
 
-/// The five last cells of the row `file,id`.
+/// The five ratio cells of the row `file,id` (the quantifier follows them).
 fn cells<'a>(csv: &'a str, file: &str, id: &str) -> Vec<&'a str> {
     let head = format!("{file}.mzML,{id},");
     let line = csv.lines().find(|l| l.starts_with(&head)).unwrap();
     let all: Vec<&str> = line.split(',').collect();
-    all[all.len() - 5..].to_vec()
+    all[all.len() - 6..all.len() - 1].to_vec()
 }
 
 #[test]
 fn a_qualifier_is_judged_against_the_standards() {
     let out = go(&series(), LIST, &[("standards", "std*")]);
-    let head = format!("{HEADER},ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40");
+    let head = format!(
+        "{HEADER},ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40,quantifier"
+    );
     assert_eq!(out.csv.lines().next(), Some(&*head));
     let get = |f: &str, id: &str| cells(&out.csv, f, id);
     let near = |t: &str, v: f64| (t.parse::<f64>().unwrap() - v).abs() < 0.01 * v;
@@ -84,6 +86,13 @@ fn a_qualifier_is_judged_against_the_standards() {
     }
     let json = out.json();
     assert!(json.contains(r#""ion_ratio_eu":"fail","ion_ratio_40":"pass""#));
+    // a qualifier names its quantifier, also without a ratio
+    for (id, q) in [("q1", "main"), ("q2", "main"), ("main", ""), ("other", "")] {
+        let head = format!("apart.mzML,{id},");
+        let line = out.csv.lines().find(|l| l.starts_with(&head)).unwrap();
+        assert_eq!(line.rsplit(',').next(), Some(q), "{id}");
+    }
+    assert!(json.contains(r#""quantifier":"main""#));
     assert!(out.log.contains(r#""standards":"std*""#));
 }
 

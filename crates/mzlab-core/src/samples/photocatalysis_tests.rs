@@ -211,3 +211,92 @@ fn physical_series_requires_unambiguous_compatible_measurements() {
     .is_none());
     assert!(irradiation_series(&[zero, light, light], "A").is_none());
 }
+
+#[test]
+fn report_preserves_clock_and_denominators() {
+    let input = r#"{"observations":[
+        {"id":"end","reactor":"R","phase":"light","measured":40,"unit":"mg/L","irradiation_min":15},
+        {"id":"start","reactor":"R","phase":"initial","measured":100,"unit":"mg/L"},
+        {"id":"dark","reactor":"R","phase":"adsorbed","measured":80,"unit":"mg/L","adsorption_min":30}
+    ]}"#;
+    let out = crate::samples::route_all("photocatalysis", input).unwrap();
+    assert_eq!(report_json(input).unwrap(), out);
+    let doc = crate::json::parse(out.as_bytes()).unwrap();
+    let rows = doc.get("rows").unwrap().arr();
+    for (i, key, amount, percent) in [
+        (0, "light_removal", 80., 50.),
+        (0, "total_removal", 100., 60.),
+        (2, "apparent_adsorption", 100., 20.),
+    ] {
+        let ratio = rows[i].get(key).unwrap();
+        assert_eq!(ratio.get("denominator").unwrap().f64(), Some(amount));
+        assert_eq!(ratio.get("percent").unwrap().f64(), Some(percent));
+    }
+    assert_eq!(
+        rows[2]
+            .get("observation")
+            .unwrap()
+            .get("adsorption_min")
+            .unwrap()
+            .f64(),
+        Some(30.)
+    );
+    assert!(report_json(&input.replace("start", "end")).is_err());
+    assert!(report_json(&input.replace("adsorbed", "dark")).is_err());
+}
+
+const FIT_INPUT: &str = r#"{"fit_irradiation":true,"observations":[
+    {"id":"end","reactor":"R","phase":"light","measured":16,"unit":"mg/L","irradiation_min":10},
+    {"id":"dark","reactor":"R","phase":"adsorbed","measured":90,"unit":"mg/L","adsorption_min":30},
+    {"id":"zero","reactor":"R","phase":"light","measured":64,"unit":"mg/L","irradiation_min":0},
+    {"id":"mid","reactor":"R","phase":"light","measured":32,"unit":"mg/L","irradiation_min":5}
+]}"#;
+
+#[test]
+fn irradiation_fit_uses_the_light_zero_and_orders_the_sources() {
+    let default_input = FIT_INPUT.replace(r#""fit_irradiation":true,"#, "");
+    let default_report = report_json(&default_input).unwrap();
+    assert!(!default_report.contains("irradiation_fits"));
+    let out = report_json(FIT_INPUT).unwrap();
+    let doc = crate::json::parse(out.as_bytes()).unwrap();
+    let fits = doc.get("irradiation_fits").unwrap().arr();
+    assert_eq!(fits.len(), 1);
+    let fit = &fits[0];
+    for (key, expected) in [("reactor", "R"), ("baseline", "zero"), ("unit", "mg/L")] {
+        assert_eq!(fit.get(key).unwrap().str(), Some(expected));
+    }
+    let ids = fit.get("ids").unwrap().arr();
+    assert_eq!(
+        ids.iter().map(|v| v.str().unwrap()).collect::<Vec<_>>(),
+        ["zero", "mid", "end"]
+    );
+    let decay = fit.get("decay").unwrap();
+    assert_eq!(decay.get("n").unwrap().f64(), Some(3.));
+    let k = decay.get("k").unwrap().f64().unwrap();
+    assert!((k - std::f64::consts::LN_2 / 5.).abs() < 1e-6, "{k}");
+}
+
+#[test]
+fn irradiation_fit_requires_three_distinct_times_and_measured_concentrations() {
+    for input in [
+        FIT_INPUT.replace(r#""id":"end""#, r#""id":"end","reinjection":true"#),
+        FIT_INPUT.replace(r#""irradiation_min":0"#, r#""irradiation_min":1"#),
+        FIT_INPUT.replace(r#""irradiation_min":10"#, r#""irradiation_min":5"#),
+        FIT_INPUT.replace(r#""measured":64"#, r#""measured":64,"reconstructed":true"#),
+        FIT_INPUT.replace(r#""unit":"mg/L""#, r#""basis":"relative_signal""#),
+    ] {
+        let out = report_json(&input).unwrap();
+        let doc = crate::json::parse(out.as_bytes()).unwrap();
+        assert_eq!(
+            doc.get("irradiation_fits"),
+            Some(&crate::json::Value::Arr(vec![])),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn explicitly_unconfirmed_phase_is_rejected() {
+    let input = FIT_INPUT.replace(r#""id":"mid""#, r#""id":"mid","phase_confirmed":false"#);
+    assert!(report_json(&input).is_err());
+}
