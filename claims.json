@@ -1,17 +1,4 @@
 {
-  "AG-SMOOTH-BASELINE-SPEED": {
-    "branch": "ag/smooth-baseline-speed",
-    "created": 1798639939,
-    "expires": 1798654339,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/peak1d.rs",
-      "crates/mzlab-core/src/trace_fondo.rs",
-      "crates/mzlab-picchi/src/arpls.rs"
-    ],
-    "seen": 1798639939
-  },
   "ANDI-PACKED-INDEX": {
     "branch": "claude/project-thread-zb7r9s",
     "checkout": "912771f0a0cd4082b69b4e0e7b8cd8c9",
