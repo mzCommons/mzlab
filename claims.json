@@ -149,6 +149,7 @@
   },
   "TICBG-NONFINITE-WINDOW": {
     "branch": "claude/project-thread-3pgrbh",
+    "checkout": "a5fd614a1c794702b8feeb5b73879e8c",
     "created": 1798648957,
     "expires": 1798656157,
     "lease": 7200,
