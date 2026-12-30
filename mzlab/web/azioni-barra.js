@@ -50,7 +50,7 @@
     ["tlink", LENS, "l", "panel.tlink.title", "panel.tlink.aria", () => IC_SYNC, "bt", { toggle: 1, checked: c => !!c.p.tl, run: c => toggleTl(c.p) }],
     ["rul", ["spec"], "s", "panel.rul.title", "=", () => IC_RULER, "bt", { checked: c => !!c.p.rul, run: c => { const p = c.p; COMMANDS.run("spec.ruler", p, () => { p.rul = !p.rul; if (!p.rul && p.meas && p.meas.ref != null && !p.meas.list.length) { p.meas = null; draw(p); } }); AZIONI.refresh(c); } }],
     ["par", ["spec"], "s", "panel.par.title", "panel.par.aria", IC_PAR, "bt", { run: c => specParams(c.p, c.b) }],
-    ["rel", ["spec"], "s", "panel.rel.title", "", "%", "bt", { checked: c => !!specRel(c.p), run: c => { const p = c.p; COMMANDS.run("spec.display", p, () => { p.rel = !specRel(p); }); AZIONI.refresh(c); draw(p); uiSave(); } }],
+    ["rel", ["spec"], "s", "panel.rel.title", "=", "%", "bt", { checked: c => !!specRel(c.p), run: c => { const p = c.p; COMMANDS.run("spec.display", p, () => { p.rel = !specRel(p); }); AZIONI.refresh(c); draw(p); uiSave(); } }],
     ["lock", ["spec"], "s", "lock.off.title", "=", c => c.p.lock || c.p.ymaxFix ? IC_LOCK : IC_UNLOCK, "bt", { toggle: 1, checked: c => !!(c.p.lock || c.p.ymaxFix), gone: c => !!c.p._exp, tip: c => T(c.p.lock || c.p.ymaxFix ? "lock.on.title" : "lock.off.title"), run: c => toggleLock(c.p) }],
     ["iauto", LENS, "i", "panel.iauto.title", "ctl.iauto.aria", () => IC_AUTO, "bt", { checked: c => c.p.imode === "auto", run: mode("auto") }],
     ["iall", LENS, "i", "panel.iall.title", "=", "&#9662;", "bt iall", { at: B + ' aria-haspopup="true"', run: c => intMenu(c.p, c.e) }],
