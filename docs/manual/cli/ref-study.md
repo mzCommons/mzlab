@@ -62,9 +62,9 @@ mzlab-cli study links TABLE... --samples CSV [--json]
 | `--samples` | string | samples/1 file |
 | `--adjust` | list | batch,group,subject |
 | `--alpha` | string | false discovery rate |
-| `--min-samples` | string | shared samples |
+| `--min-samples` | string | shared |
 | `--permutations` | string | shuffles |
-| `--seed` | string | of the shuffles |
+| `--seed` | string | seed |
 | `--out` | path | output |
 
 Output: CSV, schema `study/1`.

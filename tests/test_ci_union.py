@@ -181,5 +181,15 @@ def test_the_code_of_a_pull_request_runs_without_a_write_token():
 def test_the_quick_checks_of_the_union():
     for tool in ("controlla.py", "indice.py --verify", "controlla_tsc.py", "ci_quick_tests.py --run", "controlla_rust.py", "wasm32-wasip1 -p mzlab-cli"):
         assert tool in YML, tool
+    # the two .wasm near their tolerance are built and measured with the commands of the site
+    site = (ROOT / ".github/workflows/sito-rust.yml").read_text(encoding="utf-8")
+    for row in (r.strip() for r in YML.splitlines() if "tools/cargo_wasm.sh build" in r or "tools/wasm_opt.sh" in r):
+        assert row in site, row
+    # the filters of the shared totals still name the tests that hold them
+    assert "--lib -- catalog llm_tools_tests::the_ cmd::mcp::tests_schema" in YML
+    src = ROOT / "crates/mzlab-cli/src"
+    for f, test in (("catalog_tests.rs", "the_whole_listing_is_compact_and_the_path_listing_is_full"), ("llm_tools_tests.rs", "the_catalog_a_provider_gets_is_short_and_has_no_union_at_the_root"),
+                    ("cmd/mcp/tests_schema.rs", "the_tool_list_stays_under_100_kb")):
+        assert f"fn {test}()" in (src / f).read_text(encoding="utf-8"), test
     names = {w: (ROOT / f".github/workflows/{w}.yml").read_text(encoding="utf-8").split("\nname: ", 1)[1].split("\n")[0].strip() for w in ("test", "rust", "sito-rust")}
     assert f"workflows: [{', '.join(names.values())}]" in YML
