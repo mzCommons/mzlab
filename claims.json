@@ -13,6 +13,7 @@
   },
   "B9716-MGF": {
     "branch": "codex/b-9716-mgf",
+    "checkout": "85f9b45a8a9142b791a452139c1053ed",
     "created": 1798624503,
     "expires": 1798638903,
     "lease": 14400,
