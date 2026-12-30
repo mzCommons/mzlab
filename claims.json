@@ -94,19 +94,6 @@
     ],
     "seen": 1798671387
   },
-  "SHIMADZU-9957": {
-    "branch": "claude/project-thread-i3hdpv",
-    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
-    "created": 1798671448,
-    "expires": 1798678648,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu",
-      "docs/agenti/shimadzu-qtof.md"
-    ],
-    "seen": 1798671448
-  },
   "UI-MAP-FILE-KEYS": {
     "branch": "codex/map-file-keys-10126",
     "checkout": "5387c764249a4a74a085752598d43d10",
