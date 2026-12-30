@@ -1,4 +1,4 @@
-"""Part D: the «Spectral libraries» window (menu Libraries), a synthetic MSP library, search from the MS2 spectrum, results table and mirror plot, copy / Excel."""
+"""Part D: the «Spectral libraries» window (toolbar button Libraries), a synthetic MSP library, search from the MS2 spectrum, results table and mirror plot, copy / Excel."""
 # covers: mzlab/web/libreria, mzlab/web/livelli
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -26,7 +26,7 @@ try:
                          rec("Lontano", q["prec"] + 100, pk), rec("Negativo", q["prec"], pk, "Ion_mode: Negative\nPrecursor_type: [M-H]-\n"),
                          "Name: Senza precursore\nNum Peaks: 1\n100 100\n"])
         def load():
-            pg.click("#stbar [data-cmd=libraries]"); pg.click("[role=menuitem][data-cmd=libs]")
+            pg.click("#stbar [data-cmd=libraries]")
             pg.wait_for_function("document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
             wait_for_js(pg, "document.querySelector('#lib-list') && document.querySelector('#lib-list').innerText.trim() !== ''")
             assert "None yet" in pg.inner_text("#lib-list"), pg.inner_text("#lib-list")
@@ -34,7 +34,7 @@ try:
             t = pg.inner_text("#lib-list"); assert "prova" in t and "5" in t, t
             assert pg.locator("#lib-list tr").count() == 2 and pg.inner_text("#lib-list td.num:nth-child(5)").strip() == "1", pg.inner_text("#lib-list")     # one discarded (no precursor)
             pg.click("#lib-x"); wait_for_js(pg, DLG_CLOSED)
-        step("Libraries → Spectral libraries: a synthetic MSP is read, one spectrum discarded", load)
+        step("Libraries window: a synthetic MSP is read, one spectrum discarded", load)
         def search():
             c = pg.evaluate(f"(() => {{ const p = {SPEC}, q = p.cv.getBoundingClientRect(); p.el.scrollIntoView({{block:'center'}}); return {{x: q.left + q.width * 0.5, y: q.top + q.height * 0.3}}; }})()")
             c = pg.evaluate(f"(() => {{ const q = {SPEC}.cv.getBoundingClientRect(); return {{x: q.left + q.width * 0.5, y: q.top + q.height * 0.3}}; }})()")
