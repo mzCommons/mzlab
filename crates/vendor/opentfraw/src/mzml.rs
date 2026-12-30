@@ -155,6 +155,8 @@ pub struct ScanMetadata {
     pub srm_from_table: bool,
     /// Whether the event names an MS order the reader does not decode: the level is absent, yet the filter text says `ms`.
     pub ms_order_unknown: bool,
+    /// A precursor-ion or neutral-loss scan: level 2, no precursor, its fixed mass in the filter.
+    pub parent_scan: Option<crate::ParentScan>,
     /// Whether the event was found by the index's event number in a table cut short (`ScanEvents` skipped): not checked to be this scan's own.
     pub event_by_class: bool,
     /// Whether the event's calibration has a count of coefficients no known conversion uses: its profile is refused, not given in frequency units.
@@ -235,7 +237,7 @@ pub fn scan_metadata_with(
     };
 
     let mut selected_ion_rejected = false;
-    let precursor = if !is_ms1 {
+    let precursor = if !is_ms1 && event.is_none_or(|e| e.preamble.parent_scan().is_none()) {
         let info = if let Some(q1) = srm_q1 {
             PrecursorInfo {
                 target_mz: Some(q1),
@@ -392,6 +394,7 @@ pub fn scan_metadata_with(
         selected_ion_rejected,
         srm_from_table,
         ms_order_unknown: event.is_some_and(|e| e.preamble.ms_power_unknown()),
+        parent_scan: event.and_then(|e| e.preamble.parent_scan()),
         event_by_class: event.is_some() && raw.events_by_class(),
         calibration_unknown: event
             .is_some_and(|e| !crate::scan_data::calibration_known(&e.coefficients)),
@@ -673,7 +676,10 @@ pub fn scan_level(
     });
     // SRM is MS2 by construction; any other flat scan is MS1 unless its event says more, as RawFileReader reports it; the rest says its level only
     // through its event
-    let event_level = event.and_then(|e| e.preamble.ms_power()).and_then(ms_level);
+    let event_level = event.and_then(|e| {
+        let parent = e.preamble.parent_scan().map(|_| 2);
+        parent.or_else(|| e.preamble.ms_power().and_then(ms_level))
+    });
     let is_srm = flat_peaks && srm_run && !scanning;
     let level = if is_srm {
         Some(2)
