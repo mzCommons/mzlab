@@ -13,6 +13,7 @@
   },
   "APP-RESET-MOLECULES": {
     "branch": "claude/reset-molecules",
+    "checkout": "2651948b57b44bc49c0f641da5e843c9",
     "created": 1798599747,
     "expires": 1798614147,
     "lease": 14400,
