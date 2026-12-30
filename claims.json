@@ -115,24 +115,5 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798664785
-  },
-  "TP-GEN-CAP": {
-    "branch": "claude/project-thread-e1g9yr",
-    "checkout": "20a34e64741d49f4a00217e2ea92e518",
-    "created": 1798663981,
-    "expires": 1798678381,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/flow_auto.rs",
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-core/src/flow/auto_tp.rs",
-      "crates/mzlab-feat/src/hypo/sources.rs",
-      "crates/mzlab-feat/tests/hypo_cap.rs",
-      "docs/agenti/cli-flow.md",
-      "docs/agenti/mzfeat-tp.md"
-    ],
-    "seen": 1798663981
   }
 }
