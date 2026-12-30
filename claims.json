@@ -10,19 +10,6 @@
     ],
     "seen": 1798633937
   },
-  "B9770-DTA": {
-    "branch": "codex/b-9770-dta",
-    "checkout": "ea747cc4e02b4154bf830b168010102f",
-    "created": 1798633577,
-    "expires": 1798647977,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-lettori/src/peaktext/book.rs",
-      "crates/mzlab-lettori/tests/peak_text.rs"
-    ],
-    "seen": 1798633577
-  },
   "B9772-XY": {
     "branch": "codex/b-9772-xy",
     "checkout": "0b9c71fca898464da2230aa5cc73271e",
