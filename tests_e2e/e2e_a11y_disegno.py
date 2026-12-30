@@ -1,6 +1,7 @@
 """Accessibility of Disegno (WCAG 2.2 AA) outside Ketcher's own iframe: axe-core (serious/critical) in the three themes, accessible names, Tab with a visible focus
 indicator, target size >= 24 px (2.5.8), the editor iframe name, the loading announcement and the names and sizes of the controls of the drop-down bar (#tp-bar,
 inside the iframe). Known gaps live in docs/agenti/accessibility.md. Fails (does not skip) when axe is missing: in CI that is a failure."""
+# covers: mzlab/web/disegno-tinta.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -18,6 +19,22 @@ VISIBLE = """() => [...document.querySelectorAll('#v-draw button, #v-draw select
   .filter(e => e.offsetParent !== null && !e.disabled && e.tabIndex >= 0 && !e.closest('[hidden], [inert]') && e.checkVisibility({contentVisibilityAuto: true, visibilityProperty: true}))"""
 NAME = """() => (%s)().filter(e => { const n = (e.getAttribute('aria-label') || e.title || e.textContent || (e.labels && e.labels[0] && e.labels[0].textContent) || e.placeholder || e.value || ''); return !String(n).trim(); })
   .map(e => e.tagName + '#' + (e.id || e.className))""" % VISIBLE
+# Ketcher's white toolbar keeps its own background in both page themes.
+SYMBOLS = """() => {
+  const ctx = document.createElement('canvas').getContext('2d');
+  const lum = color => {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
+    const [r,g,b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, c => c / 255)
+      .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+    return .2126*r + .7152*g + .0722*b;
+  };
+  return [...document.querySelectorAll('[data-testid="right-toolbar"] button > span')].map(s => {
+    let b = s;
+    while (b && getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)') b = b.parentElement;
+    const bg = lum(b ? getComputedStyle(b).backgroundColor : 'white'), fg = lum(getComputedStyle(s).color);
+    return [s.textContent, (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)];
+  });
+}"""
 r = Run(port=8870, wd="/tmp/wd_a11y_dis")
 try:
     with sync_playwright() as p:
@@ -77,6 +94,23 @@ try:
                   .filter(([n, b]) => !n || b.width < 24 || b.height < 24).map(([n, b]) => (n || '(no name)') + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }""")
             assert not bad, bad
         step("the drop-down bar controls have a name and are at least 24 x 24 px", bar)
+        r.b.close()
+        tablet = r.page(p, touch=True, viewport={"width": 1180, "height": 820})
+        tablet.tap("#nav [data-v=draw]")
+        wait_for_js(tablet, "window.TPDraw?.ready()", 60000)
+        editor = tablet.locator("#kframe").element_handle().content_frame()
+        def symbols(theme, width, height):
+            tablet.set_viewport_size({"width": width, "height": height})
+            tablet.evaluate("t => document.documentElement.dataset.theme = t", theme)
+            frames(tablet, 4)
+            for symbol in ("C", "Cl"):
+                editor.tap(f'[data-testid="{symbol}-button"]')
+                ratios = dict(editor.evaluate(SYMBOLS))
+                assert {"O", "P", "S", "F", "Cl"} <= ratios.keys(), ratios
+                assert min(ratios.values()) >= 4.5, ratios
+        for theme in ("light", "dark"):
+            for width, height in ((1180, 820), (820, 1180)):
+                step(f"{theme} {width} px: element labels have 4.5:1 contrast", lambda: symbols(theme, width, height))
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
@@ -84,3 +118,4 @@ except Exception as e:
     except Exception: pass
 for n, s in steps: print(s.split(" ")[0].upper(), n, s if s != "ok" else "")
 r.report()
+sys.exit(0 if all(s == "ok" for _, s in steps) else 1)
