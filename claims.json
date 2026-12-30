@@ -1,4 +1,15 @@
 {
+  "AG-REPORT-SPEED": {
+    "branch": "ag/report-speed",
+    "created": 1798633937,
+    "expires": 1798648337,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/qc.rs"
+    ],
+    "seen": 1798633937
+  },
   "B9770-DTA": {
     "branch": "codex/b-9770-dta",
     "checkout": "ea747cc4e02b4154bf830b168010102f",
