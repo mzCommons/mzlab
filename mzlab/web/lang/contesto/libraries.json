@@ -77,7 +77,7 @@
   "lib.plot.specific": "Label next to the shared-peak count on the mirror plot; {n} = matched fragments found in 1 % or fewer of the searched library spectra.",
   "lib.plot.specificTip": "Tooltip of the mirror plot explaining the specific-peak count and the line thickness.",
   "lib.plot.shared": "Label at the top right of the mirror plot; {n} = number of peaks in common.",
-  "lw.best": "Title of the «What is it?» result; {name} = name of the best candidate (HTML in bold).",
+  "lw.best": "Title of the «Identification» result; {name} = name of the best candidate (HTML in bold).",
   "lw.hover.exp": "Label on hovering an experimental peak of the mirror plot; {mz} = m/z, {it} = relative intensity in %.",
   "lw.hover.lib": "Label on hovering a library peak of the mirror plot; {mz} = m/z, {it} = relative intensity in %.",
   "lw.hover.pair": "Continuation of the peak label: the peak paired on the other side; {mz} = its m/z, {d} = signed difference, with the formula of the loss or gain when known (e.g. −14.0158 = −CH₂ from the table of usual losses; «≈» when the formula is only the simplest one within 3 mDa).",
