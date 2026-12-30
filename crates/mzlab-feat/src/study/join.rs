@@ -144,6 +144,44 @@ fn confounding(pairs: &[(&str, &str)]) -> (&'static str, Option<f64>) {
     (kind, Some(v))
 }
 
+/// The mean of the replicates of one sample, the same in any order of the sheet (#9947): the values are sorted, added exactly (Shewchuk's partials, as
+/// Python's `fsum`) and, when huge, scaled down by a power of two so that the sum stays finite.
+fn mean(values: &mut [f64]) -> Option<f64> {
+    values.sort_by(f64::total_cmp);
+    let (&low, &high) = (values.first()?, values.last()?);
+    if low == high {
+        return Some(low);
+    }
+    let scale = if low.abs().max(high.abs()) > 1e300 {
+        TWO_POW_64
+    } else {
+        1.0
+    };
+    let mut partials: Vec<f64> = Vec::new();
+    for &value in values.iter() {
+        let (mut x, mut kept) = (value / scale, 0);
+        for j in 0..partials.len() {
+            let mut y = partials[j];
+            if x.abs() < y.abs() {
+                std::mem::swap(&mut x, &mut y);
+            }
+            let high = x + y;
+            let low = y - (high - x);
+            if low != 0.0 {
+                partials[kept] = low;
+                kept += 1;
+            }
+            x = high;
+        }
+        partials.truncate(kept);
+        partials.push(x);
+    }
+    let sum: f64 = partials.iter().sum();
+    Some(sum / values.len() as f64 * scale)
+}
+
+const TWO_POW_64: f64 = 18_446_744_073_709_551_616.0;
+
 fn layer(mut table: Table, sheet: &Sheet, samples: &mut [Sample], at: usize) -> Layer {
     let rows: Vec<Option<(&Row, usize)>> = table
         .columns
@@ -171,13 +209,13 @@ fn layer(mut table: Table, sheet: &Sheet, samples: &mut [Sample], at: usize) -> 
     let features = std::mem::take(&mut table.features)
         .into_iter()
         .map(|f| {
-            let mut sum = vec![(0.0, 0u32); samples.len()];
+            let mut cells = vec![Vec::new(); samples.len()];
             let mut units = BTreeSet::new();
             for (k, row) in rows.iter().enumerate() {
                 let (Some((row, i)), Some(v)) = (row, f.values[k]) else {
                     continue;
                 };
-                sum[*i] = (sum[*i].0 + v, sum[*i].1 + 1);
+                cells[*i].push(v);
                 units.insert(unit(row, &f));
             }
             let unit = match units.len() {
@@ -185,12 +223,10 @@ fn layer(mut table: Table, sheet: &Sheet, samples: &mut [Sample], at: usize) -> 
                 1 => units.into_iter().next().unwrap_or_default(),
                 _ => "mixed".to_string(),
             };
+            let replicates = cells.iter().map(|v| v.len() as u32).collect();
             Feature {
-                values: sum
-                    .iter()
-                    .map(|&(s, n)| (n > 0).then(|| s / f64::from(n)))
-                    .collect(),
-                replicates: sum.iter().map(|x| x.1).collect(),
+                values: cells.iter_mut().map(|v| mean(v)).collect(),
+                replicates,
                 id: f.id,
                 name: f.name,
                 unit,
@@ -260,4 +296,35 @@ pub fn join(tables: Vec<Table>, sheet: &Sheet) -> Result<Joined> {
         absent_layers: absent_layers.into_iter().map(String::from).collect(),
         sheet_sha256: sheet.sha256.clone(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mean;
+
+    fn every_order(v: [f64; 3]) -> Vec<f64> {
+        [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ]
+        .iter()
+        .map(|p| mean(&mut p.map(|i| v[i])).unwrap())
+        .collect()
+    }
+
+    #[test]
+    fn the_mean_of_replicates_does_not_depend_on_their_order() {
+        assert_eq!(every_order([1e16, -1e16, 1.0]), [1.0 / 3.0; 6]);
+        assert_eq!(every_order([1e308; 3]), [1e308; 6]);
+        assert!(every_order([f64::MAX, f64::MAX, -f64::MAX])
+            .iter()
+            .all(|m| (m / (f64::MAX / 3.0) - 1.0).abs() < 1e-15));
+        assert_eq!(mean(&mut [0.1; 7]), Some(0.1));
+        assert_eq!(mean(&mut [2.0, 4.0]), Some(3.0));
+        assert_eq!(mean(&mut []), None);
+    }
 }
