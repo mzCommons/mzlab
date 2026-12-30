@@ -11,6 +11,18 @@
     ],
     "seen": 1798668236
   },
+  "TP-LOCATION-CAP": {
+    "branch": "claude/project-thread-1p7sdb",
+    "created": 1798669167,
+    "expires": 1798676367,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/interp.toml"
+    ],
+    "seen": 1798669167
+  },
   "WATERS-LOCKMASS": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
