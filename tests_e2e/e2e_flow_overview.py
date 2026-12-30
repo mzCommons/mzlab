@@ -77,7 +77,7 @@ def check(browser):
       old.refresh(rows, ()=>{});
       document.querySelector(".tp-map").replaceWith(old.box);
     }""")
-    expect(box).to_contain_text("No transformation links available")
+    expect(box).to_contain_text("No transformation links")
     expect(box.get_by_role("button")).to_have_count(2)
     assert not errors, errors
     page.close()

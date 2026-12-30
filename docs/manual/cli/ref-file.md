@@ -40,7 +40,7 @@ mzlab-cli file info FILE... [--sample LIST] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `file_info/1`.
@@ -65,7 +65,7 @@ mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 | `--threads` | int | threads |
 
@@ -110,7 +110,7 @@ mzlab-cli file verify OUT.wiff --against SRC.wiff...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--against` | path | sources |
+| `--against` | path | against |
 | `--out` | path | output |
 
 Output: JSON.
@@ -131,7 +131,7 @@ mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--no-points` | bool | no-points |
 | `--out` | path | output |
 
@@ -153,7 +153,7 @@ mzlab-cli file method FILE [--sample LIST] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 | `--sequence` | path | add run_order (run_order/1): the row of this run (by file name) in a Thermo sequence, the nearest blank and standard before and after it (roles from the row names), and the injection volume or instrument method the row plans differently from what the run recorded |
 
@@ -199,7 +199,7 @@ mzlab-cli file functions FILE [--sample ID] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 | `--function` | set | Waters: 2=lock\|ms1\|ms2 |
 
@@ -223,7 +223,7 @@ mzlab-cli file channels FILE [--sample LIST] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `channels/1`.
@@ -282,7 +282,7 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 | `--part-size` | string | 25MB |
 | `--name` | string | name or sample |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 
 Output: Text, schema `pack-run/1`.
 
@@ -303,9 +303,9 @@ mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output |
-| `--parts` | path | folder |
+| `--parts` | path | parts |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 
 Output: Text, schema `unpack-run/1`.
 
@@ -325,7 +325,7 @@ mzlab-cli file check-pack MANIFEST [--parts DIR]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--parts` | path | folder |
+| `--parts` | path | parts |
 
 Output: Text, schema `verify-pack/1`.
 
@@ -348,7 +348,7 @@ mzlab-cli file convert INPUT... --out DIR [--name file|sample] [...]
 |---|---|---|
 | `--out` | path | output |
 | `--name` | file\|sample | name or sample |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress |
@@ -384,8 +384,8 @@ mzlab-cli file mzpeak INPUT... --out DIR [--force] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output |
-| `--force` | bool | replace |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--force` | bool | force |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--name` | file\|sample | name or sample |
 | `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
@@ -447,8 +447,8 @@ mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --d
 | Flag | Type | Meaning |
 |---|---|---|
 | `--format` | pdf\|svg\|pptx\|tiff | format |
-| `--width` | string | width, px |
-| `--height` | string | height, px |
+| `--width` | string | px |
+| `--height` | string | px |
 | `--dpi` | string | dpi |
 | `--out` | path | output |
 
@@ -474,7 +474,7 @@ mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]
 |---|---|---|
 | `--out` | path | output |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 | `--max-bytes` | string | the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary. Without it, files that inflate to more than 4 GiB and 250 times their packed size are refused |
 
 Output: Text, schema `unzip-run/1`.
@@ -500,7 +500,7 @@ mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--a
 | `--in` | path | files, folders |
 | `--file` | string | file |
 | `--all` | bool | every MS level |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 
 Output: Text, schema `public-files/1`.
 
