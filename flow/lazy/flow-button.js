@@ -179,10 +179,16 @@
         if (!retry) return;
       }
     } catch (error) {
-      body.replaceChildren(node("p", I18N.t("flow.start.flow.could.not.finish") + T.guided.reason(error)));
+      const message = node("p", T.guided.reason(error));
+      message.id = "flow-review-error";
+      title.textContent = I18N.t("flow.start.flow.could.not.finish").trim();
+      title.setAttribute("aria-describedby", message.id);
+      body.replaceChildren(message);
       body.before(again);
       d.open = true;
       guide.phase("results");
+      // The running bar went away while its destination was still closed.
+      if (guide.visible()) title.focus();
     }
     if (d.open) await new Promise(resolve => d.onclose = resolve);
   };
