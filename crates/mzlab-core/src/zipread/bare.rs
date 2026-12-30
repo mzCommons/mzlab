@@ -21,7 +21,7 @@ fn told<'a>(parts: &'a [&'a str]) -> Option<(&'a [&'a str], &'static str)> {
     if let Some(i) = dirs.iter().position(|d| d.eq_ignore_ascii_case("AcqData")) {
         return Some((&dirs[..i], ".d"));
     }
-    crate::runfolder::waters_run(last).then_some((dirs, ".raw"))
+    crate::runfolder::waters_data(last).then_some((dirs, ".raw"))
 }
 
 /// The name of the archive without `.zip` and its folders.
