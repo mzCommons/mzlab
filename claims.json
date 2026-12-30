@@ -38,6 +38,7 @@
   },
   "MGF-DIALECTS": {
     "branch": "claude/project-thread-v7yxvm",
+    "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
     "created": 1798647640,
     "expires": 1798662040,
     "lease": 14400,
