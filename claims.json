@@ -34,30 +34,5 @@
       "docs/schemi/isotope-simulation-1.json"
     ],
     "seen": 1798615078
-  },
-  "LIP-QUANT-FOLLOWUP": {
-    "branch": "claude/project-thread-2x3a0t",
-    "checkout": "f7c03751337743e8bd04689fc38ec343",
-    "created": 1798615892,
-    "expires": 1798626692,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/quant_lipids_cmd.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts/extra.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts/isotope.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts/isotope_tests.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts/repeats.rs",
-      "crates/mzlab-feat/src/import/lipid_amounts/text.rs",
-      "crates/mzlab-feat/src/import/lipid_standards.rs",
-      "crates/mzlab-feat/src/import/model.rs",
-      "crates/mzlab-feat/src/import/msdial.rs",
-      "crates/mzlab-feat/src/import/mztab.rs",
-      "crates/mzlab-feat/tests/lipid_amounts.rs",
-      "docs/schemi/lipid-amounts-1.json",
-      "docs/users/lipid-amounts.md"
-    ],
-    "seen": 1798615892
   }
 }
