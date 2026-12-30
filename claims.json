@@ -113,6 +113,7 @@
   },
   "LIP-MZTAB-8938": {
     "branch": "codex/mztab-lipids-8938",
+    "checkout": "63c5a78f539044a6bcab6afd2d33306b",
     "created": 1798620419,
     "expires": 1798634819,
     "lease": 14400,
