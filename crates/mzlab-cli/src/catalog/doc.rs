@@ -486,10 +486,10 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
                     .done(),
             )
-            .put("flag_help_note", text("path:leading a-z0-9-; help:flag_help|name; type:flag_type|value (none bool,a|b enum,LIST list,= set,FILE PATH DIR FOLDER .json .wiff path,else string); required outside [] (); ... repeats; unit:flag_unit; args:path if contains FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff,else value,... rest; stdin:NAME|-; bare flags:synopsis"))
-            .put("exit_codes_note", text("012 +3 flow/VERDICT(!raw)/partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/raw/msn graph +6 --out/mol/msn/raw/table"))
+            .put("flag_help_note", text("path:leading a-z0-9-; help:flag_help|name; type:flag_type|value (none bool,a|b enum,LIST list,= set,FILE PATH DIR FOLDER .json .wiff path,else string); required outside [](); ... repeats; unit:flag_unit; args:path if has FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff,else value,... rest; stdin:NAME|-; bare flags:synopsis"))
+            .put("exit_codes_note", text("012 +3 flow/VERDICT(!raw)/partial +4 path/rest arg or path flag but --out +5 --sample/--id/sample/dad/raw/msn graph +6 --out/mol/msn/raw/table"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
-            .put("stdout_note", text("format,schema (/; bare /N:path with -),--json if read; no format:json or text with --json; absent:schemaless json"));
+            .put("stdout_note", text("format,schema(/; bare /N:path with -),--json if read; no format:json, text if --json; absent:json"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }
