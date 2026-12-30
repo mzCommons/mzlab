@@ -14,12 +14,15 @@ const ENOUGH: usize = 8;
 /// The bytes of the copy between two known places of the view.
 const BLOCK: u64 = 64 << 10;
 /// The formats of one binary file that only this crate reads (the text formats keep the line ends they have).
-const BINARY: [&str; 40] = [
+const BINARY: [&str; 42] = [
     ".raw", ".qgd", ".lcd", ".uimf", ".mbi", ".h5", ".cdf", ".nc", ".mzpeak", ".t2d", ".xms",
     ".sms", ".gcd", ".unt", ".u2", ".cmbx", ".ch", ".uv", ".dx", ".prm", ".dat", ".res", ".result",
-    ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".dxf",
-    ".cf", ".did", ".caf", ".scn", ".peg", ".smp",
+    ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".icp",
+    ".dxf", ".cf", ".did", ".caf", ".scn", ".peg", ".smp", ".iarc",
 ];
+
+/// The start of a binary file that has a head of text with a CR before each LF of its own (`rare/trift.rs`); a copy in text mode has two.
+const TEXT_HEAD: &[u8] = b"SOFH\r\n";
 
 /// (line feeds, those not after a CR); `before` is the byte that precedes `b`.
 fn feeds(b: &[u8], mut before: u8) -> (usize, usize) {
@@ -37,7 +40,7 @@ fn feeds(b: &[u8], mut before: u8) -> (usize, usize) {
 /// Does the start of member `i` look like a binary file copied in text mode?
 fn suspect(fs: &mut FileSet, i: usize) -> bool {
     let mut head = fs.testa(i, HEAD);
-    if !head.contains(&0) || feeds(&head, 0).1 > 0 {
+    if head.starts_with(TEXT_HEAD) || !head.contains(&0) || feeds(&head, 0).1 > 0 {
         return false;
     }
     if feeds(&head, 0).0 < ENOUGH {

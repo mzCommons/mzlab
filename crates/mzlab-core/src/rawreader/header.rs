@@ -124,16 +124,31 @@ fn acquisition_software(l: &RawReader) -> Vec<(String, String, String)> {
         .collect()
 }
 
+/// The spectrum type of a precursor-ion (`pr`) or neutral-loss scan, by the word of its filter.
+pub(super) fn parent_term(word: &str) -> (&'static str, &'static str) {
+    match word {
+        "pr" => ("MS:1000341", "precursor ion spectrum"),
+        "cnl" => ("MS:1000326", "constant neutral loss spectrum"),
+        _ => ("MS:1000325", "constant neutral gain spectrum"),
+    }
+}
+
 /// The kinds of spectra of `fileContent`, as msconvert lists them: MSn when a scan has level 2 or more, MS1 only when a scan has level 1 (a run whose
 /// levels are all unknown keeps the MS1 term the writer puts by default).
 fn spectrum_kinds(index: &[crate::readers::ScanEntry]) -> (bool, Vec<(String, String)>) {
     let ms1 = index.iter().any(|r| r.livello == 1);
     let msn = index.iter().any(|r| r.livello >= 2);
-    let content = if msn {
-        vec![("MS:1000580".into(), "MSn spectrum".into())]
-    } else {
-        Vec::new()
-    };
+    // precursor-ion and neutral-loss scans are named as such, in place of `MSn`
+    let mut content: Vec<(String, String)> = Vec::new();
+    for r in index.iter().filter(|r| r.livello >= 2) {
+        let word = ["pr", "cnl", "cng"]
+            .into_iter()
+            .find(|w| r.filtro.contains(&format!(" {w} ")));
+        let (accession, name) = word.map_or(("MS:1000580", "MSn spectrum"), parent_term);
+        if content.iter().all(|(a, _)| a != accession) {
+            content.push((accession.into(), name.into()));
+        }
+    }
     (index.is_empty() || (msn && !ms1), content)
 }
 
