@@ -10,19 +10,6 @@
     ],
     "seen": 1798630754
   },
-  "B9738-CANCEL": {
-    "branch": "codex/b-9738-cancel",
-    "checkout": "34ae6d75820b45d591319801198ef977",
-    "created": 1798629860,
-    "expires": 1798644260,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "mzlab/web/mappa-tabella-varianti.js",
-      "tests/test_map_variants_cancel.py"
-    ],
-    "seen": 1798629860
-  },
   "B9740-UTF": {
     "branch": "codex/b-9740-duration",
     "checkout": "973c3e995cf0491caf3c74a2bed830c4",
