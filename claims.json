@@ -88,25 +88,5 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ],
     "seen": 1798641573
-  },
-  "TP-POLYMER-TABLE": {
-    "branch": "claude/project-thread-73v9bw",
-    "checkout": "b56819e9b49e4f86a7127c866851cc90",
-    "created": 1798642305,
-    "expires": 1798653105,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp_chains.rs",
-      "crates/mzlab-feat/src/tp_chains/write.rs",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-chains.js",
-      "flow/lazy/flow-button-result.js",
-      "mzlab/web/lang/contesto/flow-goal.json",
-      "mzlab/web/lang/en/flow-goal.js",
-      "tests/test_tp_polymer.py",
-      "tests_e2e/e2e_flow_polymer.py"
-    ],
-    "seen": 1798642305
   }
 }
