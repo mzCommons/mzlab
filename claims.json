@@ -29,6 +29,7 @@
   },
   "FLOW-BACK-WORK-M3": {
     "branch": "claude/project-thread-d7uool",
+    "checkout": "e635300bf4fd4895a7f0b0af03aa0491",
     "created": 1798592989,
     "expires": 1798596589,
     "lease": 3600,
