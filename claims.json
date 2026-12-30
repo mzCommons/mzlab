@@ -29,6 +29,7 @@
   },
   "C-DRAW-ZOOM-10020": {
     "branch": "codex/draw-zoom-10020",
+    "checkout": "9ebb207f63f44bf38ab8b033adce7f4f",
     "created": 1798659800,
     "expires": 1798674200,
     "lease": 14400,
