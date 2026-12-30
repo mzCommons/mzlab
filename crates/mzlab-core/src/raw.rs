@@ -224,6 +224,7 @@ pub(crate) fn scan_or_row_kept<R: Read + Seek>(
 ) -> Option<(Spectrum, bool, Option<Kept>)> {
     if raw.damaged.binary_search(&idx).is_err()
         && let Some((rec, m, p)) = opentfraw::mzml::extract_spectrum_kept(raw, source, idx, profile)
+        && !(rec.mz.is_empty() && raw.blank_packet(source, idx))
     {
         return Some((spectrum(rec), false, Some((m, p))));
     }
