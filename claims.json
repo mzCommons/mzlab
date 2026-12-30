@@ -26,6 +26,7 @@
   },
   "FLOW-LAST-SNAPSHOT": {
     "branch": "codex/b-10015-last-snapshot",
+    "checkout": "9b296a7a802845a6bfb5776976980688",
     "created": 1798659354,
     "expires": 1798673754,
     "lease": 14400,
