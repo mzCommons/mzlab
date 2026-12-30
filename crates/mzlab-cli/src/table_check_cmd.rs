@@ -1,7 +1,7 @@
 //! Check handwritten assignments without importing them into a catalogue.
 //! Leave parsing and all findings to the molecules route used by the app and site.
 
-use crate::{argv, emit, error_text, table_text, Outcome};
+use crate::{argv, emit, error_text, samples_import::table_text, Outcome};
 use serde_json::json;
 
 const HELP: &str =
