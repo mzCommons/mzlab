@@ -17,6 +17,7 @@
   },
   "C-UI-10073": {
     "branch": "codex/settings-escape-10073",
+    "checkout": "139ed0295c5e4109b7a971e211c80367",
     "created": 1798667251,
     "expires": 1798681651,
     "lease": 14400,
