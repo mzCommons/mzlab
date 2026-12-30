@@ -101,6 +101,52 @@ fn compose_isotopes() -> Algorithm {
     }
 }
 
+/// `formula.classes`: the formulas of `formula.ms1` grouped by element class, counted and summed per file. The limits are
+/// those of `flow_formula_ms1::classes::Limits`.
+pub(super) fn classes() -> Step {
+    let ratio = |name, title, doc| {
+        Param::number(name, title)
+            .min(0.0)
+            .default_num(0.0)
+            .doc(doc)
+    };
+    let params = vec![
+        Param::text("elements", "Element limits")
+            .default_str("any")
+            .doc("Ranges as C:0-40,H:0-80,O:0-20; an element not listed is outside. any: no element limit"),
+        ratio("oc_max", "Largest O/C", "0: no limit"),
+        ratio("hc_min", "Smallest H/C", "0: no limit"),
+        ratio("hc_max", "Largest H/C", "0: no limit"),
+    ];
+    let csv = |name, format, title| Port::new(name, DataType::Report, title).format(format);
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Aligned feature table")
+                .accepts(&[DataType::Report])
+                .formats(&["csv:table", "mzfeat"])
+                .requires(hr()),
+            Port::new("formulas", DataType::Formulas, "Formulas of formula.ms1"),
+        ],
+        outs: vec![
+            csv("samples", "csv:formula_class_samples", "Classes per file (CSV)"),
+            csv("features", "csv:formula_class_features", "Class of each feature (CSV)"),
+            Port::new("workbook", DataType::Report, "Both tables (Excel)"),
+        ],
+        params,
+        runs_in: RunsIn {
+            wasm: Some(UNTARGETED_WASM),
+            wasm_ceiling_bytes: Some(UNTARGETED_CEILING),
+            native: true,
+        },
+        errors: vec!["err.comp.element", "err.flow.format", "err.flow.formula.table"],
+        ..attributio_step(
+            "formula.classes",
+            "Element classes",
+            "Groups the features that have one formula by the elements it holds (CHO, CHNO and so on) and gives for each file the count, the summed area and the area-weighted O/C and H/C of each class; each feature also gets its double bond equivalents and, for CHO, 2O/C - H/C. A feature with several candidate formulas or none, or outside the limits you set, is counted apart. A class names elements, not a kind of compound.",
+        )
+    }
+}
+
 /// `formula.ms2`: explains the peaks of an MS2 spectrum with sub-formulas of the ion of a formula (`review::explain`, `ms2_engine::rearrange`).
 pub(super) fn ms2() -> Step {
     Step {
