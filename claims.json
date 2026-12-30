@@ -30,18 +30,6 @@
     ],
     "seen": 1798639910
   },
-  "FLOW-9802": {
-    "branch": "codex/web-pair-cancel-9802",
-    "checkout": "7958e2efd6e84a08890324db50062aa6",
-    "created": 1798639325,
-    "expires": 1798653725,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_flow_web_batch.py"
-    ],
-    "seen": 1798639325
-  },
   "PEAKTEXT-CHARGE-WARNING": {
     "branch": "claude/project-thread-rj5q7k",
     "checkout": "935113c236884fbabf45de03151c4846",
