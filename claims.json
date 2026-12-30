@@ -82,6 +82,22 @@
     ],
     "seen": 1798641437
   },
+  "SESSION-SHORT-FILE": {
+    "branch": "claude/project-thread-bmqlhw",
+    "created": 1798641694,
+    "expires": 1798656094,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/rust-worker.js",
+      "tests_e2e/e2e_stored_copy_cut.py"
+    ],
+    "seen": 1798641694
+  },
   "TICBG-NONFINITE-WINDOW": {
     "branch": "claude/project-thread-3pgrbh",
     "checkout": "a5fd614a1c794702b8feeb5b73879e8c",
