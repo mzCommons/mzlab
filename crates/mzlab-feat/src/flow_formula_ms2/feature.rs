@@ -8,6 +8,7 @@ use mzlab_lib::spec::Spectrum;
 
 use super::bottom_up;
 use super::rank::{scores, Evidence};
+use super::reliability::first_right;
 use super::{explained, Cand, ReviewSettings};
 use crate::attributio::review::explain::prep_ms2;
 use crate::sortc::SortC;
@@ -98,7 +99,7 @@ fn order_of(
 }
 
 /// Writes `old` into `result` in the new order, `keep` candidates at most: each keeps its MS1 score as `ms1_score`, `chosen` and `alternatives` follow
-/// their candidates.
+/// their candidates, and `p_first` says how often a first formula like this one is right.
 fn reorder(result: &mut Value, old: Vec<Value>, order: &[(usize, f64, usize)], keep: usize) {
     let order = &order[..order.len().min(keep)];
     let sum: f64 = order.iter().map(|o| o.1).sum();
@@ -133,6 +134,12 @@ fn reorder(result: &mut Value, old: Vec<Value>, order: &[(usize, f64, usize)], k
     // nothing was chosen when the MS1 search listed nothing: the best one of the MS2 is
     if let Some(v) = entry(result, "chosen").filter(|v| v.is_null()) {
         *v = Value::Num(0.0);
+    }
+    if let Some(top) = new.first() {
+        let num = |c: &Value, key: &str| c.get(key).and_then(Value::f64).unwrap_or(0.0);
+        let margin = num(top, "score") - new.get(1).map_or(0.0, |c| num(c, "score"));
+        let p = first_right(num(top, "confidence"), margin, num(top, "score"));
+        set(result, "p_first", Value::Num(p));
     }
     set(result, "candidates", Value::Arr(new));
 }
