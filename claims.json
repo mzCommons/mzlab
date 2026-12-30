@@ -1,17 +1,4 @@
 {
-  "C-UI-10123": {
-    "branch": "codex/feature-retry-10123",
-    "checkout": "62a2c790954f458682b88e19ce7015c0",
-    "created": 1798671982,
-    "expires": 1798686382,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/tabella.js",
-      "tests_e2e/e2e_feature_file_retry.py"
-    ],
-    "seen": 1798671982
-  },
   "C-UI-10124": {
     "branch": "codex/lab-focus-10124",
     "checkout": "93a0e25b07014ff3b1fdc5b30bc277e1",
