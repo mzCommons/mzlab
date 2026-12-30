@@ -58,3 +58,15 @@ def test_parts_cover_every_test_once():
     assert len({parts[0], parts[3], parts[6]}) == 3 and parts[0] == parts[1] == parts[2]          # one slow file per part, never divided
     assert min(parts[9:309].count(k) for k in (1, 2, 3)) > 60
     assert sorted(parts[309:]) == [1, 1, 2, 2, 3, 3]
+
+
+def test_the_night_parts_weigh_the_times_of_the_night():
+    """A file measured in a night counts those seconds, the others the seconds of the pull requests: no part of five carries more than its share (#9743)."""
+    slow, night = m.leggi(m.LIST.read_text(encoding="utf-8")), m.leggi(m.NIGHT.read_text(encoding="utf-8"))
+    assert m.night_weights([("a", 1.0), ("b", 2.0)], [("b", 9.0), ("c", 3.0)]) == [("a", 1.0), ("b", 9.0), ("c", 3.0)]
+    weights = dict(m.night_weights(slow, night))
+    files = sorted(f for f in weights if f not in m.SPLIT_FILES and (ROOT / f).is_file())
+    load = [0.0] * 5
+    for f, k in zip(files, m.part_of(files, list(weights.items()), 5)):
+        load[k - 1] += weights[f]
+    assert max(load) - min(load) <= 0.1 * max(load), load

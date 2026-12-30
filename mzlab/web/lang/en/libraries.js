@@ -417,6 +417,7 @@ I18N.add("en", {
   "lib.err.needWasm": "The library engine does not start here ({detail}): try again or reload the page.",
   "lib.err.noIndex": "This library has no search index yet: download it again.",
   "lib.err.restarted": "The library reader restarted.",
+  "lib.err.engineUnavailable": "The library engine is unavailable. Reload the page and try again.",
   "lib.err.engineStopped": "The library engine stopped again ({detail}): try the action again or reload the page.",
   "lib.st.notConverted": "old archive not converted: {detail}"
 });

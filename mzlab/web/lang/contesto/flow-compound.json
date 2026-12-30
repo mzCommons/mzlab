@@ -86,5 +86,7 @@
   "flow.tps.fits": "Group of peaks that every structure explains alike.",
   "flow.tps.none": "Group of peaks that the structure does not explain.",
   "flow.tps.cuts": "Tooltip of a peak in the table.",
-  "flow.tps.share": "Beside “Not explained”: number of peaks, and their share of the signal of the product spectrum."
+  "flow.tps.share": "Beside “Not explained”: number of peaks, and their share of the signal of the product spectrum.",
+  "flow.one.cardPanel": "Accessible name of the panel beside the results table that shows one compound.",
+  "flow.one.cardWidth": "Accessible name of the bar dragged to resize that panel."
 }

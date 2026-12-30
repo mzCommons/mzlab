@@ -416,6 +416,18 @@ pub fn andi_chromatogram(n: usize) -> Vec<u8> {
 
 /// The same with `retention_unit` when given.
 pub fn andi_chromatogram_in(n: usize, unit: Option<&str>) -> Vec<u8> {
+    chromatogram(n, unit, var("actual_sampling_interval", &[], 6, vec![0.5]))
+}
+
+/// The same trace with the sampling interval packed as `(0.5 - add_offset) / scale_factor`.
+pub fn andi_chromatogram_packed(n: usize) -> Vec<u8> {
+    let mut step = var("actual_sampling_interval", &[], 6, vec![3.0]);
+    step.att.push(("scale_factor".into(), At::N(6, vec![0.25])));
+    step.att.push(("add_offset".into(), At::N(6, vec![-0.25])));
+    chromatogram(n, None, step)
+}
+
+fn chromatogram(n: usize, unit: Option<&str>, step: Vb) -> Vec<u8> {
     let dims = [("point_number", 0u32), ("_32_byte_string", 32)];
     let mut y = var(
         "ordinate_values",
@@ -424,11 +436,7 @@ pub fn andi_chromatogram_in(n: usize, unit: Option<&str>) -> Vec<u8> {
         (0..n).map(|i| 1000.0 + (i * 7 % 50) as f64).collect(),
     );
     y.att.push(("units".into(), t("Volts")));
-    let vars = vec![
-        y,
-        var("actual_delay_time", &[], 6, vec![30.0]),
-        var("actual_sampling_interval", &[], 6, vec![0.5]),
-    ];
+    let vars = vec![y, var("actual_delay_time", &[], 6, vec![30.0]), step];
     let mut g = vec![
         ("detector_name".to_string(), t("FID1A")),
         ("sample_name".to_string(), t("blank")),

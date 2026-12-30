@@ -11,6 +11,7 @@ use mzlab_core::error::Result;
 use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
+use mzlab_core::sortc::SortC as _;
 
 use super::load::{Data, Event as Seen, Fam};
 use super::lss::Lss;
@@ -213,7 +214,7 @@ impl IttofReader {
                 out.push((event, Seen { filter, n: 1, mz }));
             }
         }
-        out.sort_by_key(|(n, _)| *n);
+        out.sortc_by_key(|(n, _)| *n);
         out.into_iter().map(|(_, e)| e).collect()
     }
 

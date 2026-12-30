@@ -378,7 +378,7 @@ pub(super) fn in_order(c: &mut Chromatogram) {
     }
     let pairs = c.time.iter().copied().zip(c.intensity.iter().copied());
     let mut pairs: Vec<(f64, f64)> = pairs.collect();
-    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    mzlab_core::sortc::by_first(&mut pairs);
     pairs.dedup();
     (c.time, c.intensity) = pairs.into_iter().unzip();
 }

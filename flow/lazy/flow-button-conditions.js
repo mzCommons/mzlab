@@ -106,7 +106,7 @@
   // ---- after the run
   /** The words of a state. @type {Record<string, string>} */
   const STATE = { treated_only: "only", present: "found", in_control: "in", control_not_measured: "unchecked", absent: "absent", not_measured: "missing" };
-  const HERE = ["treated_only", "present", "in_control", "control_not_measured"], EACH = 16, HIGH = 24;
+  const HERE = ["treated_only", "present", "in_control", "control_not_measured"];
   /** What the run says of the conditions of a row. @param {any[]} files of the group @param {any[]} rows of the table, in its order */
   function found(files, rows) {
     const doc = JSON.parse(files.find(f => /\.json$/.test(f.name) && f.text.startsWith('{"schema":"conditions/1"'))?.text || "null"), of = new Map();
@@ -126,52 +126,27 @@
   const here = (/** @type {any} */ x) => x.cells.filter((/** @type {any} */ c) => HERE.includes(c.state));
   /** The conditions a row is in, each with its ratio to the control. @param {any} x of `found` */
   const words = x => here(x).map((/** @type {any} */ c) => c.name + " (" + (c.ratio != null ? about_("ratio", c, { v: c.ratio.toPrecision(3) }) : state(c)) + ")").join(", ");
-  /** @param {string} tag @param {Record<string, string | number>} at */
-  function mark(tag, at) {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(at)) el.setAttribute(k, String(v));
-    return el;
-  }
-  /** The mark of a state: full = in the treated files, ring with a bar = the control has it too, small ring = not found, dashed = not measured. @param {string} state @param {number} x */
-  function sign(state, x) {
-    const full = state === "treated_only" || state === "present", dot = mark("circle", { cx: x, cy: HIGH / 2, r: state === "absent" ? 2.5 : 5 });
-    dot.setAttribute("class", full ? "on" : /not_measured/.test(state) ? "dashed" : "off");
-    return state === "in_control" ? [dot, mark("path", { d: `M${x - 5} ${HIGH / 2}h10` })] : state === "control_not_measured" ? [dot, mark("path", { d: `M${x} ${HIGH / 2}h.01`, class: "dot" })] : [dot];
-  }
-  /** One mark for each condition, with the area and the ratio on demand. @param {any} x of `found` */
-  function marks(x) {
-    const wide = EACH * x.cells.length, svg = mark("svg", { width: wide, height: HIGH, viewBox: `0 0 ${wide} ${HIGH}`, role: "img", class: "flow-marks", "aria-label": words(x) || I18N.t("flow.conditions.state.absent") });
-    for (const [i, c] of x.cells.entries()) svg.append(...sign(c.state, EACH * (i + .5)));
-    U.course.inspect(svg, x.cells, "", (/** @type {any} */ c) => (x.cells.indexOf(c) + .5) / x.cells.length, false, detail);
-    return svg;
-  }
   /** The column of the table. @param {any} all of `found` @returns {{ head: HTMLElement, cell: (row: any) => HTMLElement }[]} */
   function columns(all) {
     if (!all.doc) return [];
-    return [{ head: node("th", t("title")), cell: row => {
+    return [{ head: node("th", t("title")), value: (/** @type {any} */ row) => all.of(row) && here(all.of(row)).length, cell: (/** @type {any} */ row) => {
       const cell = node("td"), x = all.of(row);
+      cell.className = "flow-in";
       if (!x) return cell;
-      const on = here(x);
-      cell.append(marks(x));
-      if (on.length) cell.append(node("small", on.length > 2 ? t("some", { k: on.length, n: x.cells.length }) : on.map((/** @type {any} */ c) => c.name).join(", ")));
+      const on = here(x), only = on.filter((/** @type {any} */ c) => c.state === "treated_only").length;
+      // in words: in how many conditions, and in how many of them only the treated files have it
+      cell.textContent = !on.length ? I18N.t("flow.conditions.state.absent") : on.length > 2 ? t("some", { k: on.length, n: x.cells.length }) : on.map((/** @type {any} */ c) => c.name).join(", ");
+      if (only) cell.append(node("small", t("onlyIn", { k: only })));
+      cell.title = words(x);
       return cell;
     } }];
   }
   /** The tabs of the table: the word and the rows of each. */
   const TABS = [[t("tab"), (/** @type {any} */ x) => !!x?.only]];
-  /** The conditions of the run with the meaning of the marks, over the table; nothing without them. @param {{ doc: any }} all of `found` */
+  /** The conditions of the run, over the table; nothing without them. @param {{ doc: any }} all of `found` */
   function about({ doc }) {
     if (!doc) return "";
-    const key = node("p");
-    for (const state of Object.keys(STATE).filter(s => doc.conditions.some((/** @type {any} */ c) => c.counts[s]))) {
-      const one = node("span"), svg = mark("svg", { width: EACH, height: HIGH, class: "flow-marks", "aria-hidden": "true" });
-      svg.append(...sign(state, EACH / 2));
-      const blank = doc.conditions.every((/** @type {any} */ c) => c.blank || !c.controls.length);
-      one.append(svg, state === "treated_only" ? about_("only", { blank }, { v: doc.params.factor }) : state === "in_control" ? about_("state.in", { blank }) : t("state." + STATE[state]));
-      key.append(one);
-    }
-    key.className = "flow-key";
-    return list(doc.conditions, doc.params.proposed, key);
+    return list(doc.conditions, doc.params.proposed);
   }
   U.conditions = { found, columns, words, TABS, about };
 })();

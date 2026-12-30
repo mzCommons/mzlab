@@ -13,7 +13,6 @@
 #flow-page .flow-setup .flow-row>*{grid-area:1/1;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1fr;gap:1.6rem}
 #flow-page .flow-setup .flow-steps>*{min-height:7.75rem;gap:.2rem;padding:.55rem .65rem}
 #flow-page .flow-setup .flow-steps span{color:var(--ink);font-size:1rem;font-weight:700}
-#flow-page .flow-setup .flow-steps em{order:1;color:var(--muted);font-style:normal;font-size:.9rem;line-height:1.3}
 #flow-page .flow-setup .flow-steps :is(strong,small){order:2}
 #flow-page .flow-setup .flow-steps strong{margin-top:auto}
 /* the choice on the card says it; the text stays for a screen reader */

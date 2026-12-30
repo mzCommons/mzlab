@@ -286,7 +286,7 @@
       const tp = doc.tp;
       if (!poly.checked && (!one.checked || (input && input.value.trim() !== text))) return "";
       preview.render(tp, request);
-      if (!tp) { said.replaceChildren(node("p", I18N.t(text ? "flow.goal.mass" : "flow.goal.empty"))); return ""; }
+      if (!tp) { said.replaceChildren(...(text ? [node("p", I18N.t("flow.goal.mass"))] : [])); return ""; }
       const { lines, groups } = reading(doc, ion.value, choose), planned = groups.filter((/** @type {any} */ g) => g.tp.status === "planned");
       confirm.hidden = !planned.length || tp.state === "polymer";   // a polymer has no decay: nothing to confirm
       if (planned.length && sure.checked && groups.every((/** @type {any} */ g) => g.tp.kinetics !== "ready")) lines.push(node("p", I18N.t("flow.tp.no.times")));

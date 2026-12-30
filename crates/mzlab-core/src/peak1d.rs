@@ -50,28 +50,42 @@ fn median(v: &[f64]) -> f64 {
 
 /// 1-2-1 (k = 3) or 1-4-6-4-1 (k = 5) smoothing; the edges keep the weight of the points they have.
 pub fn smooth(y: &[f64], k: usize) -> Vec<f64> {
-    if k <= 1 || y.len() < k {
+    let n = y.len();
+    if k <= 1 || n < k {
         return y.to_vec();
     }
-    let w: &[f64] = if k == 3 {
-        &[1.0, 2.0, 1.0]
-    } else {
-        &[1.0, 4.0, 6.0, 4.0, 1.0]
-    };
-    let h = (w.len() / 2) as isize;
-    (0..y.len() as isize)
-        .map(|i| {
+    let mut out = vec![0.0; n];
+    if k == 3 {
+        out[0] = (2.0 * y[0] + y[1]) / 3.0;
+        for i in 1..n - 1 {
+            out[i] = ((y[i - 1] + 2.0 * y[i]) + y[i + 1]) / 4.0;
+        }
+        out[n - 1] = (y[n - 2] + 2.0 * y[n - 1]) / 3.0;
+        return out;
+    }
+    if n < 5 {
+        let w = [1.0, 4.0, 6.0, 4.0, 1.0];
+        for (i, slot) in out.iter_mut().enumerate() {
             let (mut num, mut den) = (0.0, 0.0);
-            for (j, wj) in w.iter().enumerate() {
-                let p = i + j as isize - h;
-                if p >= 0 && (p as usize) < y.len() {
+            for (j, &wj) in w.iter().enumerate() {
+                let p = i as isize + j as isize - 2;
+                if p >= 0 && (p as usize) < n {
                     num += wj * y[p as usize];
                     den += wj;
                 }
             }
-            num / den
-        })
-        .collect()
+            *slot = num / den;
+        }
+        return out;
+    }
+    out[0] = ((6.0 * y[0] + 4.0 * y[1]) + y[2]) / 11.0;
+    out[1] = (((4.0 * y[0] + 6.0 * y[1]) + 4.0 * y[2]) + y[3]) / 15.0;
+    for i in 2..n - 2 {
+        out[i] = ((((y[i - 2] + 4.0 * y[i - 1]) + 6.0 * y[i]) + 4.0 * y[i + 1]) + y[i + 2]) / 16.0;
+    }
+    out[n - 2] = (((y[n - 4] + 4.0 * y[n - 3]) + 6.0 * y[n - 2]) + 4.0 * y[n - 1]) / 15.0;
+    out[n - 1] = ((y[n - 3] + 4.0 * y[n - 2]) + 6.0 * y[n - 1]) / 11.0;
+    out
 }
 
 /// Raw points in a row above the level of the trace that are a peak, not noise, where the noise is read without the MAD.

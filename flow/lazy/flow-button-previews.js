@@ -38,35 +38,19 @@
       }
     });
   }
-  /** @param {HTMLTableCellElement} td @param {any} p @param {HTMLButtonElement} show */
-  function showChange(td, p, show, notice = "") {
-    // Only the engine's neutral difference, never an observed ion shift.
-    const net = p.net === "—" ? "0" : p.net;
-    const link = U.button("", () => show.click());
-    if (notice) link.title = notice;
-    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.card.pil.col.change"), net, notice].filter(Boolean).join(", "));
-    link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
-    td.append(link);
-  }
-  /** @param {HTMLTableRowElement} head */
-  function addHeadings(head) {
-    const h = U.node("th", I18N.t("draw.props.structure"));
-    h.className = "tp-preview";
-    h.scope = "col";
-    head.querySelector(".tp-location")?.remove();
-    const location = U.node("th", I18N.t("flow.tps.hypothesis"));
-    location.scope = "col";
-    location.className = "tp-location";
-    head.cells[0].after(h, location);
-  }
   /** @param {HTMLButtonElement} show @param {string} reason */
-  function explain(show, reason) {
-    show.title = I18N.t(reason);
+  function explain(show, reason, ion = "") {
+    show.title = I18N.t(reason, { ion });
     show.setAttribute("aria-description", show.title);
+  }
+  /** @param {string | undefined} why */
+  function unavailable(why) {
+    return why && ["ion", "ms2", "peaks", "unit", "change", "site"].includes(why)
+      ? `flow.tps.why.${why}` : "flow.preview.unsupported";
   }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
-    const tiers = new Map(), cache = new Map(), pending = new WeakMap();
+    const cache = new Map(), pending = new WeakMap();
     /** @type {Promise<any> | undefined} */ let parentTrace;
     /** @param {any} r @param {any} d */
     async function render(r, d) {
@@ -80,7 +64,6 @@
         if (doc.ms2.own === false) return "flow.preview.unassigned";
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
-        if (found?.said?.hypothesis) tiers.set(r, U.structures.tier(found.said.hypothesis));
         const said = found?.said, zone = said?.answer === "zone" ? said.zone : found?.zone;
         count = said?.structures.length || 0;
         if (said?.answer === "structure" && said.structures[0]?.explains) {
@@ -89,7 +72,7 @@
         } else if (zone?.atoms.length) {
           region = true;
           change = zone.atoms;
-        } else return "flow.preview.unsupported";
+        } else return unavailable(found?.why);
       }
       const drawing = await U.productPicture(smiles, change);
       if (region) U.structures.bracket(drawing, change);
@@ -97,51 +80,39 @@
       return { svg: drawing.svg, label, count, region };
     }
     const observer = observePreviews(pending);
-    /** @param {HTMLTableCellElement} td @param {any} r @param {any} d @param {HTMLButtonElement} show */
+    /** The drawing of a structure, or a dash with the reason in its tooltip.
+     * @param {HTMLTableCellElement} td @param {any} r @param {any} d @param {HTMLButtonElement} show */
     function cell(td, r, d, show) {
       td.className = "tp-preview";
-      const zone = document.createElement("td");
-      td.after(zone);
       const parent = r.tp === "parent";
-      if (!parent && !d.parent) return explain(show, "flow.preview.noParent");
-      if (!parent && !r.proposal?.formula) return explain(show, "flow.preview.noFormula");
-      if (!parent && r.proposal.possible) return explain(show, "flow.preview.possible");
-      if (!parent && !r.ms2) zone.textContent = I18N.t("flow.tps.noSpectrum");
-      zone.setAttribute("aria-busy", "true");
-      pending.set(zone, async () => {
-        if (!cache.has(r)) {
-          const preview = parent || r.ms2 ? render(r, d).catch(() => "flow.preview.failed") : "flow.preview.noScan";
-          cache.set(r, preview);
-        }
+      /** The dash, with the reason in the tooltip of the cell and of the name. @param {string} why */
+      const none = why => { td.textContent = "—"; explain(show, why, r.adduct); td.title = show.title; };
+      if (!parent && !d.parent) return none("flow.preview.noParent");
+      if (!parent && !r.proposal?.formula) return none("flow.preview.noFormula");
+      if (!parent && r.proposal.possible) return none("flow.preview.possible");
+      if (!parent && !r.ms2) return none("flow.preview.noScan");
+      td.setAttribute("aria-busy", "true");
+      pending.set(td, async () => {
+        if (!cache.has(r)) cache.set(r, render(r, d).catch(() => "flow.preview.failed"));
         const result = await cache.get(r);
         if (!td.isConnected) return;
-        if (tiers.has(r)) zone.append(U.button(tiers.get(r), () => show.click()));
-        else if (!parent && r.ms2) zone.textContent = result === "flow.preview.missingFiles" ? I18N.t("flow.preview.missingFiles") : "—";
-        if (typeof result === "string") {
-          explain(show, r.proposal?.tentative && result === "flow.preview.unassigned" ? "flow.preview.tentative" : result);
-          const notice = show.title;
-          if (!parent && d.parent.proposal?.formula && !r.proposal.tentative && r.proposal.net) showChange(td, r.proposal, show, notice);
-          else if (result === "flow.preview.missingFiles") td.textContent = notice;
-          return;
-        }
+        if (typeof result === "string") return none(r.proposal?.tentative && result === "flow.preview.unassigned" ? "flow.preview.tentative" : result);
         const { svg, label, count, region } = result;
         const link = U.button("", () => show.click()), large = document.createElement("div");
         link.setAttribute("aria-label", [show.textContent, label, count || "", parent ? "" : I18N.t("msngrafo.v.hyp")].filter(Boolean).join(", "));
         link.append(svg.cloneNode(true));
-        if (!parent) link.append(U.node("span", count > 1 ? "? ×" + count : "?"));
+        if (count > 1) link.append(U.node("small", I18N.t("flow.grid.possible", { n: count })));
         large.className = "tp-enlarged";
-        enlarge(link, large, svg, region && r.proposal.name ? label + " · " + r.proposal.name : label);
+        enlarge(link, large, svg, region && r.proposal.name ? label + ", " + r.proposal.name : label);
         td.append(link, large);
       });
-      observer.observe(zone);
+      observer.observe(td);
     }
     return {
-      /** @param {HTMLTableRowElement | false} head */
-      begin(head) {
+      /** Starts the drawings of one table; null when it has none. @param {boolean} wanted */
+      begin(wanted) {
         observer.disconnect();
-        if (!head) return;
-        addHeadings(head);
-        return cell;
+        return wanted ? cell : null;
       }
     };
   }

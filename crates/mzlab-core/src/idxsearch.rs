@@ -125,4 +125,117 @@ impl<R: ReadAt> Index<R> {
         }
         Ok(lo)
     }
+
+    /// Resolve every boundary in a non-decreasing slice `vals`, pinning each m/z block once.
+    /// Produces the exact same indices as calling `self.search(si, v, right)` for each `v`.
+    pub(crate) fn search_sorted(
+        &mut self,
+        si: usize,
+        vals: &[f64],
+        right: bool,
+        out: &mut Vec<u64>,
+    ) -> Result<()> {
+        out.clear();
+        out.reserve(vals.len());
+        let f4 = self.sections[si].f4;
+        let n = self.sections[si].n_peaks;
+        if vals.is_empty() || n == 0 {
+            out.resize(vals.len(), 0);
+            return Ok(());
+        }
+        let _ = self.fence_blocks(si, |_| false)?;
+        let n_fence = self.fences[si].as_deref().map_or(0, |f| f.len());
+        let mut lo_hint = 0u64;
+        let mut i = 0usize;
+        while i < vals.len() {
+            let v = if f4 { vals[i] as f32 as f64 } else { vals[i] };
+            let (mut lo, mut hi) = (lo_hint, n);
+            if n_fence > 0 {
+                let k = self.fences[si]
+                    .as_deref()
+                    .unwrap_or_default()
+                    .partition_point(|&x| if right { x <= v } else { x < v });
+                if k == 0 {
+                    out.push(0);
+                    i += 1;
+                    continue;
+                }
+                lo = ((k as u64 - 1) * BLOCK + 1).max(lo_hint);
+                hi = (k as u64 * BLOCK).min(n);
+            }
+            if lo < hi && lo / BLOCK == (hi - 1) / BLOCK {
+                let (next_i, next_lo) =
+                    self.search_in_block(si, f4, right, &vals[i..], (lo, hi), out)?;
+                i += next_i;
+                lo_hint = next_lo;
+            } else {
+                while lo < hi {
+                    let mid = lo + (hi - lo) / 2;
+                    let x = self.mz_at(si, mid)?;
+                    if if right { x <= v } else { x < v } {
+                        lo = mid + 1;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                out.push(lo);
+                lo_hint = lo;
+                i += 1;
+            }
+        }
+        Ok(())
+    }
+
+    fn search_in_block(
+        &mut self,
+        si: usize,
+        f4: bool,
+        right: bool,
+        vals: &[f64],
+        (lo, hi): (u64, u64),
+        out: &mut Vec<u64>,
+    ) -> Result<(usize, u64)> {
+        let blk = lo / BLOCK;
+        let blk_start = blk * BLOCK;
+        let n = self.sections[si].n_peaks;
+        let (bytes, w) = self.mz_block(si, blk)?;
+        let mut cur_lo = (lo - blk_start) as usize;
+        let max_pos = ((hi - blk_start) as usize).min(bytes.len() / w);
+        let last = widen(&bytes[(max_pos - 1) * w..max_pos * w]);
+        let pred = |x: f64, v: f64| if right { x <= v } else { x < v };
+        let mut taken = 0usize;
+        let mut lo_hint = lo;
+        while taken < vals.len() {
+            let v = if f4 {
+                vals[taken] as f32 as f64
+            } else {
+                vals[taken]
+            };
+            if pred(last, v) {
+                lo_hint = hi;
+                if hi == n || hi < (blk + 1) * BLOCK {
+                    out.push(hi);
+                    taken += 1;
+                    continue;
+                }
+                break;
+            }
+            let (mut a, mut b) = (cur_lo, max_pos);
+            while a < b {
+                let mid = a + (b - a) / 2;
+                let x = widen(&bytes[mid * w..mid * w + w]);
+                if pred(x, v) {
+                    a = mid + 1;
+                } else {
+                    b = mid;
+                }
+            }
+            let pos = blk_start + a as u64;
+            out.push(pos);
+            cur_lo = a;
+            lo_hint = pos;
+            taken += 1;
+        }
+        Ok((taken, lo_hint))
+    }
 }

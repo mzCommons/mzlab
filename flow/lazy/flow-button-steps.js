@@ -75,9 +75,9 @@
 
   /** Why a card has no step: the MRM table aligns its own peaks, so «Align» has no step but does have a result. A key of the texts, and the one of the reason.
    * @param {string} id the card @param {any[]} steps the steps of the plans */
-  const absent = (id, steps) => id === "align" && steps.some(s => /^features\.mrm(@|$)/.test(s.step)) ? ["flow.step.joined", "flow.step.joined.why"] : ["flow.step.none", "flow.step.none.why"];
+  const absent = (id, steps) => id === "align" && steps.some(s => /^features\.mrm(@|$)/.test(s.step)) ? ["flow.step.joined", "flow.step.joined.why"] : ["flow.step.none", ""];
 
-  /** @param {boolean} [shut] no panel is open at first @param {boolean} [setup] the settings: each card also says what its step is for */
+  /** @param {boolean} [shut] no panel is open at first @param {boolean} [setup] the cards of the settings, which stack on a narrow container */
   function row(shut, setup) {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map(), waiting = new Map();
     list.className = "flow-steps";
@@ -103,7 +103,6 @@
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-controls", "flow-panel-" + id);
       tab.append(node("span", I18N.t(NAMES[id])), node("strong"), node("small"));
-      if (setup) tab.append(node("em", I18N.t("flow.setup." + id)));
       tab.onclick = () => open(id);
       panel.id = "flow-panel-" + id;
       panel.className = "flow-panel";
@@ -236,7 +235,8 @@
     for (const host of Object.values(hosts)) { const rest = host.querySelector(".flow-rest"); if (rest) host.append(rest); }   // last, whatever the order of the plan
     for (const [id, host] of Object.entries(hosts)) {
       if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
-      host.append(node("p", I18N.t(plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why")));
+      const why = plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why";
+      if (why) host.append(node("p", I18N.t(why)));
     }
     for (const d of view.box.querySelectorAll("details[data-more]")) if (more.has(d.dataset.more)) d.open = true;
     if (at >= 0) controls()[at]?.focus();

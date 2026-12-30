@@ -117,3 +117,87 @@ fn a_file_with_scans_is_not_said_to_have_none() {
     }
     let _ = std::fs::remove_dir_all(d);
 }
+
+fn ms2_mzml(selected: &str, window: Option<f64>) -> String {
+    use crate::flow_quant_targets_tests::common_quant::{mzml_of, sample};
+    let ion = sample()[0];
+    let xml = String::from_utf8(mzml_of(&[(vec![ion.0], vec![ion.2])])).unwrap();
+    let isolation = window.map_or_else(String::new, |target| format!(
+        r#"<isolationWindow><cvParam accession="MS:1000827" value="{target}"/><cvParam accession="MS:1000828" value="1"/><cvParam accession="MS:1000829" value="1"/></isolationWindow>"#
+    ));
+    xml.replace(r#"name="ms level" value="1""#, r#"name="ms level" value="2""#)
+        .replace("</scanList>", &format!(
+            r#"</scanList><precursorList count="1"><precursor>{isolation}<selectedIonList count="1"><selectedIon><cvParam accession="MS:1000744" value="{selected}"/></selectedIon></selectedIonList></precursor></precursorList>"#
+        ))
+}
+
+fn ms2_mzxml(selected: &str) -> String {
+    format!(
+        r#"<mzXML><msRun scanCount="1"><scan num="1" msLevel="2" retentionTime="PT60S" peaksCount="2"><precursorMz>{selected}</precursorMz><peaks precision="32" byteOrder="network" pairOrder="m/z-int">QtwAAEEgAABC8AAAQaAAAA==</peaks></scan></msRun></mzXML>"#
+    )
+}
+
+fn check_precursor(ext: &str, xml: String, expected: Option<f64>) {
+    let d = dir("precursor_metadata");
+    let file = d.join(format!("one.{ext}"));
+    std::fs::write(&file, xml).unwrap();
+    let file = file.to_str().unwrap();
+    let cache = d.join("cache");
+    let cache = cache.to_str().unwrap();
+    for command in ["list", "header"] {
+        let mut args = vec!["spectrum", command, file];
+        if command == "header" {
+            args.extend(["--scan", "1"]);
+        }
+        let fresh = run(&args);
+        assert_eq!(fresh.code, 0, "{}", fresh.stderr);
+        assert_eq!(
+            fresh.stderr.contains("warn.scan.invalidIsolation"),
+            expected.is_none(),
+            "{ext} {command}"
+        );
+        let doc = parse(&fresh.stdout).unwrap();
+        let prec = if command == "header" {
+            assert_eq!(doc.get("iso").unwrap().is_null(), expected.is_none());
+            doc.get("prec").unwrap()
+        } else {
+            doc.get("scans")
+                .unwrap()
+                .at(0)
+                .unwrap()
+                .get("precursor_mz")
+                .unwrap()
+        };
+        assert_eq!(prec.is_null(), expected.is_none());
+        assert_eq!(prec.f64(), expected);
+        args.extend(["--cache", cache]);
+        for pass in 0..2 {
+            let cached = run(&args);
+            assert_eq!(cached.code, 0, "{}", cached.stderr);
+            assert_eq!(cached.stdout, fresh.stdout);
+            assert_eq!(
+                cached.stderr.contains("warn.scan.invalidIsolation"),
+                expected.is_none()
+            );
+            let status = if command == "list" && pass == 0 {
+                "index built"
+            } else {
+                "index reused"
+            };
+            assert!(cached.stderr.contains(status), "{}", cached.stderr);
+        }
+    }
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn invalid_precursors_keep_the_scan_without_inventing_a_window() {
+    for bad in ["NaN", "Inf", "1e999"] {
+        check_precursor("mzXML", ms2_mzxml(bad), None);
+        check_precursor("mzML", ms2_mzml(bad, None), None);
+    }
+    let ion = crate::flow_quant_targets_tests::common_quant::sample()[0].0;
+    check_precursor("mzXML", ms2_mzxml(&ion.to_string()), Some(ion));
+    check_precursor("mzML", ms2_mzml(&ion.to_string(), None), Some(ion));
+    check_precursor("mzML", ms2_mzml("NaN", Some(ion)), Some(ion));
+}

@@ -8,6 +8,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::sortc::SortC as _;
 use std::collections::BTreeMap;
 
 const EXT: &str = ".qmp";
@@ -99,7 +100,7 @@ fn decode(bytes: &[u8], limits: &Limits) -> Result<(One, usize)> {
         .ok_or_else(|| broken("No QMP measurement points"))?;
     let mut ends = std::collections::BTreeSet::new();
     for ch in series.values_mut() {
-        ch.points.sort_by_key(|p| p.0);
+        ch.points.sortc_by_key(|p| p.0);
         if ch.unit == 1
             && let Some(&(t, v)) = ch.points.last()
             && !ends.insert((t, v.to_bits()))

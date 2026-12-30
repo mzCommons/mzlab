@@ -76,7 +76,7 @@ try:
         def card():
             more(pg, "Start from template")
             c = pg.locator('.flx-tc[data-tpl="lrtable"]'); assert c.count() == 1
-            assert "Unit resolution: m/z values are nominal" in c.inner_text() and c.inner_text().count("Good for:") == 1, c.inner_text()
+            assert "Unit resolution: m/z values are nominal" in c.inner_text() and c.inner_text().count("Unit-resolution full scan: nominal-mass candidates, no formulas.") == 1, c.inner_text()
             c.click()
             assert pg.locator("#flx-root .flx-issues:not([hidden])").count() == 0, "the template must check clean"
         step("the template card carries the honest note; clicking it gives a plan with no issue", card)

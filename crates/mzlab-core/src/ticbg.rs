@@ -2,7 +2,7 @@
 //! and each one's slow time baseline (median of block medians, a local robust baseline) is subtracted from the trace, so a real peak that
 //! shares an m/z with a background line keeps its signal. Other modes: a quiet RT window or a blank sample give the baseline; manual m/z
 //! windows and `Action::Exclude` drop whole ions. Pure functions on peaks streamed in m/z order (the order of the index); `ticbg_route` reads the index.
-use crate::signal::{median as median_of, median_in};
+use crate::signal::median_in;
 pub use crate::ticbg_base::rolling_baseline;
 use crate::ticbg_base::{rolling_into, Work};
 
@@ -142,16 +142,39 @@ struct Bin {
 /// Per bin: the number of distinct scans it is in (first pass). `peaks` streams (scan, m/z, intensity) in m/z order.
 #[inline(never)]
 pub fn presence(n: usize, p: &Params, peaks: &mut Peaks) -> Vec<(i64, u32)> {
-    let mut seen = vec![i64::MIN; n];
+    let mut seen = vec![0_u32; n];
+    let mut tag = 1_u32;
     let mut out: Vec<(i64, u32)> = Vec::new();
-    bins(n, p, peaks, &mut |b| {
-        let c = b
-            .pts
-            .iter()
-            .filter(|q| std::mem::replace(&mut seen[q.0], b.id) != b.id)
-            .count();
-        out.push((b.id, c as u32));
+    let mut cur_id = i64::MIN;
+    let mut count = 0_u32;
+    let mut has_any = false;
+    let has_win = !p.windows.is_empty();
+    peaks(&mut |s, mz, _y| {
+        if s >= n || (has_win && p.dropped(mz)) {
+            return;
+        }
+        let b = p.bin(mz);
+        if !has_any || cur_id != b {
+            if has_any {
+                out.push((cur_id, count));
+            }
+            cur_id = b;
+            count = 0;
+            has_any = true;
+            tag = tag.wrapping_add(1);
+            if tag == 0 {
+                seen.fill(0);
+                tag = 1;
+            }
+        }
+        if seen[s] != tag {
+            seen[s] = tag;
+            count += 1;
+        }
     });
+    if has_any {
+        out.push((cur_id, count));
+    }
     out
 }
 
@@ -164,12 +187,13 @@ fn bins(n: usize, p: &Params, peaks: &mut Peaks, f: &mut dyn FnMut(&Bin)) -> (f6
         pts: Vec::new(),
     };
     let (mut raw, mut win) = (0.0, 0.0);
+    let has_win = !p.windows.is_empty();
     peaks(&mut |s, mz, y| {
         if s >= n {
             return;
         }
         raw += y;
-        if p.dropped(mz) {
+        if has_win && p.dropped(mz) {
             win += y;
             return;
         }
@@ -201,21 +225,38 @@ pub fn flagged(
     if let Some(b) = blank {
         return b.iter().map(|x| x.0).collect();
     }
+    if n == 0 {
+        return Vec::new();
+    }
     let need = p.persist * n as f64;
+    let sorted = p.hr && pres.windows(2).all(|w| w[0].0 < w[1].0);
     let count = |b: i64| {
         pres.binary_search_by_key(&b, |x| x.0)
             .map_or(0, |i| pres[i].1)
     };
     pres.iter()
-        .filter(|&&(b, c)| {
-            let c = if p.hr {
-                count(b - 1) + c + count(b + 1)
-            } else {
+        .enumerate()
+        .filter(|&(i, &(b, c))| {
+            let c = if !p.hr {
                 c
+            } else if sorted {
+                let prev = if i > 0 && pres[i - 1].0 == b - 1 {
+                    pres[i - 1].1
+                } else {
+                    0
+                };
+                let next = if i + 1 < pres.len() && pres[i + 1].0 == b + 1 {
+                    pres[i + 1].1
+                } else {
+                    0
+                };
+                prev + c + next
+            } else {
+                count(b - 1) + c + count(b + 1)
             };
-            n > 0 && c as f64 >= need
+            c as f64 >= need
         })
-        .map(|x| x.0)
+        .map(|(_, x)| x.0)
         .collect()
 }
 
@@ -238,17 +279,11 @@ pub fn clean(
     // the trace of the bin in hand, zero again after each one; the baselines share their buffers
     let mut x = vec![0.0; n];
     let mut w = Work::default();
+    let flags_sorted = flags.windows(2).all(|pair| pair[0] < pair[1]);
+    let mut flag_at = 0usize;
     let (raw_total, win) = bins(n, p, peaks, &mut |b| {
-        finish(
-            b,
-            rt,
-            p,
-            flags,
-            blank,
-            (&mut x, &mut w),
-            &mut out,
-            &mut parts,
-        )
+        let bg = is_flagged(b.id, flags, flags_sorted, &mut flag_at);
+        finish(b, rt, p, bg, blank, (&mut x, &mut w), &mut out, &mut parts)
     });
     let share = |v: f64| if raw_total > 0.0 { v / raw_total } else { 0.0 };
     out.ions = merge(parts, raw_total);
@@ -264,6 +299,20 @@ pub fn clean(
         crate::specpeaks::order_by_f64(&out.ions.iter().map(|i| i.share).collect::<Vec<_>>(), true);
     out.ions = order.into_iter().map(|k| out.ions[k].clone()).collect();
     out
+}
+
+#[inline]
+fn is_flagged(id: i64, flags: &[i64], sorted: bool, cursor: &mut usize) -> bool {
+    if !sorted {
+        return flags.binary_search(&id).is_ok();
+    }
+    if *cursor > 0 && flags[*cursor - 1] >= id {
+        return flags.binary_search(&id).is_ok();
+    }
+    while *cursor < flags.len() && flags[*cursor] < id {
+        *cursor += 1;
+    }
+    flags.get(*cursor) == Some(&id)
 }
 
 /// The baseline of a background bin's trace, into `base`: the whole trace under `exclude`, else the one of the mode.
@@ -305,7 +354,7 @@ fn finish(
     b: &Bin,
     rt: &[f64],
     p: &Params,
-    flags: &[i64],
+    flagged: bool,
     blank: Option<&BlankProfile>,
     (x, w): (&mut [f64], &mut Work),
     out: &mut Cleaned,
@@ -320,7 +369,7 @@ fn finish(
         lo = lo.min(mz);
         hi = hi.max(mz);
     }
-    let bg = flags.binary_search(&b.id).is_ok() && !p.kept(lo, hi);
+    let bg = flagged && !p.kept(lo, hi);
     if !bg {
         for &(s, ..) in &b.pts {
             // a scan with several peaks of the bin gives its sum at the first and zero after
@@ -343,11 +392,13 @@ fn finish(
             out.bpc[j] = v;
         }
     }
-    // the scans with the ion, in scan order both times (`med` is reordered by a median)
-    let present = || x.iter().copied().filter(|v| *v > 0.0);
-    let med = median_in(present(), &mut w.med);
+    // `w.med` already holds all present values after the median: mutate in place for MAD
+    let med = median_in(x.iter().copied().filter(|v| *v > 0.0), &mut w.med);
     let count = w.med.len();
-    let mad = median_in(present().map(|v| (v - med).abs()), &mut w.med);
+    for v in &mut w.med {
+        *v = (*v - med).abs();
+    }
+    let mad = crate::ticbg_base::median_slice(&mut w.med);
     let cv = if med > 0.0 { 1.4826 * mad / med } else { 0.0 };
     let persistence = count as f64 / n.max(1) as f64;
     let ion = Ion {
@@ -413,11 +464,17 @@ pub fn blank_profile(n: usize, p: &Params, peaks: &mut Peaks) -> BlankProfile {
         None,
     );
     let mut out: BlankProfile = Vec::new();
+    let mut x = vec![0.0; n];
+    let mut med = Vec::new();
     bins(n, p, peaks, &mut |b| {
         if keep.binary_search(&b.id).is_ok() {
-            let mut x = vec![0.0; n];
-            b.pts.iter().for_each(|q| x[q.0] += q.2);
-            out.push((b.id, median_of(&x)));
+            for &(s, _, y) in &b.pts {
+                x[s] += y;
+            }
+            out.push((b.id, median_in(x.iter().copied(), &mut med)));
+            for &(s, ..) in &b.pts {
+                x[s] = 0.0;
+            }
         }
     });
     out

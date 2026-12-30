@@ -7,7 +7,7 @@ mod reader_text;
 mod common_peak_text;
 
 use common_peak_text::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, TRUNCATED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, INVALID_PEAK, TRUNCATED, UNREAD_LINES};
 use reader_text::mzml;
 
 fn open(name: &str, t: &str) -> Result<Box<dyn Reader>, String> {
@@ -70,6 +70,24 @@ fn an_mgf_gives_each_spectrum_with_its_parameters() {
 }
 
 #[test]
+fn mgf_retention_times_keep_exponent_signs_before_range_separators() {
+    for (field, minutes) in [
+        ("6e-1", 0.01),
+        ("6E-1", 0.01),
+        ("0.6", 0.01),
+        ("6e+1", 1.0),
+        ("60", 1.0),
+        ("0.6-1.2", 0.01),
+        ("6e-1-1.2", 0.01),
+        ("6E-1,2.4", 0.01),
+    ] {
+        let text = MGF.replacen("RTINSECONDS=90", &format!("RTINSECONDS={field}"), 1);
+        let mut reader = open("list.mgf", &text).unwrap();
+        assert_eq!(reader.index(0).unwrap()[0].rt, minutes, "{field}");
+    }
+}
+
+#[test]
 fn an_ms2_keeps_its_charge_when_there_is_one() {
     let mut l = open("run.ms2", MS2).unwrap();
     let want = [(2, 1.5, 0, Some(450.75)), (2, 1.75, 0, Some(500.5))];
@@ -89,6 +107,20 @@ fn whitespace_inside_a_dta_does_not_turn_a_peak_into_a_header() {
     let mut copy = open("one.dta", &spaced).unwrap();
     assert_eq!(lines(&mut *copy), lines(&mut *original));
     assert_eq!(points(&mut *copy, 0), points(&mut *original, 0));
+}
+
+#[test]
+fn fractional_dta_charge_never_supplies_a_precursor() {
+    let invalid = |s: &str| s.replacen(" 2\n", " 1.5\n", 1);
+    assert!(open("bad.dta", &invalid(DTA)).is_err());
+    let mut clean = open("joined.txt", JOINED).unwrap();
+    let mut damaged = open("joined.txt", &invalid(JOINED)).unwrap();
+    let mut expected = lines(&mut *clean);
+    assert!(expected[0].3.is_some());
+    expected[0].3 = None;
+    assert_eq!(lines(&mut *damaged), expected);
+    assert_eq!(losses(&mut *damaged), (2, 1, UNREAD_LINES));
+    assert_eq!(points(&mut *damaged, 0), points(&mut *clean, 0));
 }
 
 #[test]
@@ -126,12 +158,72 @@ fn a_cut_or_damaged_text_gives_what_it_holds() {
     let mut l = open("cut.mgf", cut).unwrap();
     assert_eq!(losses(&mut *l), (2, 1, TRUNCATED));
     assert_eq!(points(&mut *l, 1), [(99.5, 3.0)]);
+    let mixed = cut.replace("INSTRUMENT=Imagined", "INSTRUMENT=Imagined\nNaN 20");
+    let mut mixed = open("cut.mgf", &mixed).unwrap();
+    assert_eq!(losses(&mut *mixed), (2, 1, TRUNCATED));
     let bad = MGF.replace("101.5 10", "101.5 ?");
     let mut l = open("bad.mgf", &bad).unwrap();
     assert_eq!(
         (losses(&mut *l), points(&mut *l, 0).len()),
-        ((3, 2, TRUNCATED), 2)
+        ((3, 2, UNREAD_LINES), 2)
     );
+}
+
+#[test]
+fn only_a_file_that_stops_is_called_truncated() {
+    for (name, t) in [("one.dta", DTA), ("list.pkl", PKL), ("run.ms2", MS2)] {
+        let mut l = open(name, &format!("{}\n101", t.trim_end())).unwrap();
+        assert_eq!(losses(&mut *l).2, TRUNCATED, "{name}");
+        let mut l = open(name, &format!("{}\n101\n", t.trim_end())).unwrap();
+        assert_eq!(losses(&mut *l).2, UNREAD_LINES, "{name}");
+    }
+}
+
+#[test]
+fn nonfinite_first_fields_mark_only_the_damaged_spectrum_partial() {
+    for (name, source, marker, extra) in [
+        ("list.mgf", MGF, "SCANS=12", "Inf = kept"),
+        ("run.ms2", MS2, "I\tActivationType\tCID", "I\tInf\tkept"),
+    ] {
+        let text = source.replacen(marker, &format!("{marker}\n{extra}"), 1);
+        let mut clean = open(name, &text).unwrap();
+        assert_eq!(field(&mut *clean, 0, "Inf").as_deref(), Some("kept"));
+        let metadata = lines(&mut *clean);
+        let valid = points(&mut *clean, 0);
+        let count = metadata.len();
+        assert_eq!(losses(&mut *clean), (count, count, ""));
+        for row in [
+            "NaN 20",
+            "Inf 20",
+            "iNfInItY\t20",
+            "nan;20",
+            "INF,20",
+            "NaN 20\nInf 20",
+            "1e999 20",
+        ] {
+            let damaged = text.replacen(marker, &format!("{marker}\n{row}"), 1);
+            let mut reader = open(name, &damaged).unwrap();
+            assert_eq!(
+                losses(&mut *reader),
+                (count, count - 1, INVALID_PEAK),
+                "{name} {row}"
+            );
+            let loss = reader.losses(0).unwrap();
+            assert_eq!(
+                mzlab_core::readers::cause_key(loss.cause),
+                Some(INVALID_PEAK)
+            );
+            let report = loss.report(std::path::Path::new(name)).unwrap();
+            assert!(
+                report.contains("discarded invalid peak rows in 1 of"),
+                "{report}"
+            );
+            assert!(!report.contains("file ends"), "{report}");
+            assert_eq!(lines(&mut *reader), metadata);
+            assert_eq!(field(&mut *reader, 0, "Inf").as_deref(), Some("kept"));
+            assert_eq!(points(&mut *reader, 0), valid);
+        }
+    }
 }
 
 #[test]
@@ -184,5 +276,29 @@ fn every_file_reads_the_same_after_its_line_ends_change() {
             assert_eq!(read(&t.replace('\n', end)), unix, "{name}");
         }
         assert_eq!(read(&format!("\u{feff}{t}")), unix, "{name}");
+    }
+}
+
+#[test]
+fn malformed_pkl_charge_cannot_merge_two_spectra() {
+    let mut clean = open("control.pkl", PKL).unwrap();
+    let first = points(&mut *clean, 0);
+    let second = points(&mut *clean, 1);
+    assert_eq!(losses(&mut *clean), (2, 2, ""));
+    for charge in ["NaN", "bad", "Inf"] {
+        let (head, tail) = PKL.split_once(" 3\n").unwrap();
+        let input = format!("{head} {charge}\n{tail}");
+        let mut reader = open("damaged.pkl", &input).unwrap();
+        assert_eq!(points(&mut *reader, 0), first);
+        assert_eq!(points(&mut *reader, 1), second);
+        assert_eq!(losses(&mut *reader), (2, 1, UNREAD_LINES));
+        let loss = reader.losses(0).unwrap();
+        assert_eq!(
+            mzlab_core::readers::cause_key(loss.cause),
+            Some(UNREAD_LINES)
+        );
+        let report = loss.report(std::path::Path::new("damaged.pkl")).unwrap();
+        assert!(report.contains("in 1 of 2 spectra"), "{report}");
+        assert!(!report.contains("file ends"), "{report}");
     }
 }
