@@ -1,4 +1,22 @@
 {
+  "CLI-PAIR-9699": {
+    "branch": "claude/cli-choice-examples",
+    "created": 1798661873,
+    "expires": 1798683473,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/peak_window_cmd_tests.rs",
+      "crates/mzlab-cli/src/samples_pair_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/manual/cli/ref-peak.md",
+      "docs/manual/cli/ref-sample.md"
+    ],
+    "seen": 1798661873
+  },
   "MZPEAK-STRING-ARRAY": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
