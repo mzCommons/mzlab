@@ -66,6 +66,7 @@ I18N.add("en", {
   "conv.row.detectorLost": "{n, plural, one {1 detector} other {# detectors}} of the file (UV, diode array, pressure) could not be read whole; all the scans are read",
   "conv.row.damagedTrace": "{n} chromatograms or parts outside the scans damaged: left out, the scans are read",
   "conv.row.cutEnd": "the file ends early: all the scans are listed, but some of their data or what follows them is missing. Check the copy of the file",
+  "conv.row.unreadLines": "Spectra with lines that could not be read: {n}. What could be read is kept",
   "conv.row.damaged": "Damaged scans: {n}. Their points could not be read, the other scans are read",
   "conv.row.noMasses": "{n} MRM transitions without their masses: the method in the .wiff is missing or damaged, the traces are read",
   "conv.row.wiffParts": "partial read: {n} parts of the .wiff cannot be found, its inner list is damaged",

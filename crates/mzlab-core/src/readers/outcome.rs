@@ -303,6 +303,12 @@ impl Losses {
                     self.cause, file.display(), self.lost(), self.declared
                 );
             }
+            if self.cause == super::UNREAD_LINES {
+                return format!(
+                    "{}: {}: unreadable lines or header values in {} of {} spectra. What could be read was kept{traces}{heads}{detectors}{members}.",
+                    self.cause, file.display(), self.lost(), self.declared
+                );
+            }
             format!(
                 "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}{members}",
                 self.cause,
@@ -441,6 +447,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
         super::INVALID_PEAK,
+        super::UNREAD_LINES,
         DAMAGED,
         WIFF_DIRECTORY,
         WIFF_NO_MASSES,

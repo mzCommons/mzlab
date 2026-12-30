@@ -7,7 +7,7 @@ mod reader_text;
 mod common_peak_text;
 
 use common_peak_text::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, INVALID_PEAK, TRUNCATED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, INVALID_PEAK, TRUNCATED, UNREAD_LINES};
 use reader_text::mzml;
 
 fn open(name: &str, t: &str) -> Result<Box<dyn Reader>, String> {
@@ -101,7 +101,7 @@ fn fractional_dta_charge_never_supplies_a_precursor() {
     assert!(expected[0].3.is_some());
     expected[0].3 = None;
     assert_eq!(lines(&mut *damaged), expected);
-    assert_eq!(losses(&mut *damaged), (2, 1, TRUNCATED));
+    assert_eq!(losses(&mut *damaged), (2, 1, UNREAD_LINES));
     assert_eq!(points(&mut *damaged, 0), points(&mut *clean, 0));
 }
 
@@ -147,8 +147,18 @@ fn a_cut_or_damaged_text_gives_what_it_holds() {
     let mut l = open("bad.mgf", &bad).unwrap();
     assert_eq!(
         (losses(&mut *l), points(&mut *l, 0).len()),
-        ((3, 2, TRUNCATED), 2)
+        ((3, 2, UNREAD_LINES), 2)
     );
+}
+
+#[test]
+fn only_a_file_that_stops_is_called_truncated() {
+    for (name, t) in [("one.dta", DTA), ("list.pkl", PKL), ("run.ms2", MS2)] {
+        let mut l = open(name, &format!("{}\n101", t.trim_end())).unwrap();
+        assert_eq!(losses(&mut *l).2, TRUNCATED, "{name}");
+        let mut l = open(name, &format!("{}\n101\n", t.trim_end())).unwrap();
+        assert_eq!(losses(&mut *l).2, UNREAD_LINES, "{name}");
+    }
 }
 
 #[test]
@@ -263,6 +273,14 @@ fn malformed_pkl_charge_cannot_merge_two_spectra() {
         let mut reader = open("damaged.pkl", &input).unwrap();
         assert_eq!(points(&mut *reader, 0), first);
         assert_eq!(points(&mut *reader, 1), second);
-        assert_eq!(losses(&mut *reader), (2, 1, TRUNCATED));
+        assert_eq!(losses(&mut *reader), (2, 1, UNREAD_LINES));
+        let loss = reader.losses(0).unwrap();
+        assert_eq!(
+            mzlab_core::readers::cause_key(loss.cause),
+            Some(UNREAD_LINES)
+        );
+        let report = loss.report(std::path::Path::new("damaged.pkl")).unwrap();
+        assert!(report.contains("in 1 of 2 spectra"), "{report}");
+        assert!(!report.contains("file ends"), "{report}");
     }
 }
