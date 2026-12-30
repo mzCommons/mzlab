@@ -1,6 +1,7 @@
 {
   "B9977-BG": {
     "branch": "codex/b-9977-stopped-retry",
+    "checkout": "ad66dab3b12d4ef5aa33d1ad4ce82e50",
     "created": 1798655687,
     "expires": 1798670087,
     "lease": 14400,
