@@ -138,3 +138,23 @@ fn scans_left_as_fills_by_a_stopped_export_are_missing() {
     assert!(l.index(0).unwrap().len() < n);
     assert!(l.losses(0).unwrap().partial());
 }
+
+#[test]
+fn a_cut_delay_is_damage_and_never_a_delay_of_zero() {
+    // the last variable of the file, cut by one byte: the points are whole, their start is not
+    for name in ["actual_delay_time", "actual_sampling_interval"] {
+        let other = match name {
+            "actual_delay_time" => "actual_sampling_interval",
+            _ => "actual_delay_time",
+        };
+        let vars = vec![
+            var("ordinate_values", &[0], 6, vec![11.0, 22.0]),
+            var(other, &[], 6, vec![60.0]),
+            var(name, &[], 6, vec![60.0]),
+        ];
+        let mut file = cdf(false, &[("point_number", 2)], &[], &vars, 0);
+        file.pop();
+        let e = mzlab_lettori::open(common::file_set("a.cdf", file), &Limits::sito());
+        assert_eq!(e.err().unwrap().key, "err.file.cdfDamaged", "{name}");
+    }
+}

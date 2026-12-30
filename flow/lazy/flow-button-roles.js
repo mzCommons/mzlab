@@ -114,6 +114,7 @@
       if (Number.isNaN(v)) return time.focus();
       write(some, { role: role.value || "sample", ...(v === null ? {} : { time: v }) });
       role.value = time.value = "";
+      time.setAttribute("aria-invalid", "false");
       press(some, false);
       names.get(some[0])?.focus();
     });

@@ -135,9 +135,13 @@ try:
             expect(bar).to_have_count(0); expect(name("C2_Lamp")).to_be_focused(); assert row(pg, "C0_Lamp") == ["sample", 0], row(pg, "C0_Lamp")
             name("C2_Lamp").press("Control+z")          # one step for both
             expect(time(pg, "C2_Lamp")).to_have_value("2"); expect(time(pg, "C5_Lamp")).to_have_value("5")
-            name("C0_Lamp").press("Enter"); name("C2_Lamp").press(" "); many.select_option("blank"); expect(minutes).to_be_disabled(); go.click()
+            name("C0_Lamp").press("Enter"); name("C2_Lamp").press(" ")
+            minutes.fill("bad"); minutes.press("Enter"); expect(minutes).to_have_attribute("aria-invalid", "true")
+            many.select_option("blank"); expect(minutes).to_be_disabled(); go.click()
             for n in ("C0_Lamp", "C2_Lamp"): expect(role(pg, n)).to_have_value("blank")
-            name("C5_Lamp").click(); name("C5_Lamp").press("Escape"); expect(bar).to_have_count(0)
+            name("C5_Lamp").click()
+            expect(minutes).to_be_enabled(); expect(minutes).to_have_value(""); expect(minutes).to_have_attribute("aria-invalid", "false")
+            name("C5_Lamp").press("Escape"); expect(bar).to_have_count(0)
             pg.context.close()
         step("the names of the files select them for one role or time, written as one step", several)
 
