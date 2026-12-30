@@ -74,6 +74,24 @@
     ],
     "seen": 1798663519
   },
+  "TP-GEN-CAP": {
+    "branch": "claude/project-thread-e1g9yr",
+    "created": 1798663981,
+    "expires": 1798678381,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_auto.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-core/src/flow/auto_tp.rs",
+      "crates/mzlab-feat/src/hypo/sources.rs",
+      "crates/mzlab-feat/tests/hypo_cap.rs",
+      "docs/agenti/cli-flow.md",
+      "docs/agenti/mzfeat-tp.md"
+    ],
+    "seen": 1798663981
+  },
   "UI-SIDEBAR-LABEL": {
     "branch": "codex/sidebar-label-9940",
     "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
