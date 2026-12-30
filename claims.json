@@ -10,22 +10,5 @@
       "crates/mzlab-lib/src/build_parts/index.rs"
     ],
     "seen": 1798582686
-  },
-  "FLOW-AREA-WINDOW": {
-    "branch": "claude/project-thread-dvwkx9",
-    "checkout": "6af3f83c3df54527aa6df9c2223f2805",
-    "created": 1798608369,
-    "expires": 1798615569,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-card.js",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-figures.js",
-      "mzlab/web/lang/contesto/flow-compound.json",
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_compound.py"
-    ],
-    "seen": 1798608369
   }
 }
