@@ -21,7 +21,7 @@ Engine: `crates/mzlab-core/src/proteins.rs` and `proteins/`. From one or more da
 - Tolerances that are not given are chosen for each run, as in the peptide search. The error rates of spectra, peptides and groups are counted over all the runs together: the wrong ones of each run add up, the right ones are found again.
 - Groups: proteins with the same peptides are one group, with all their accessions. The fewest groups that explain every peptide are kept. A protein whose peptides are all in kept groups is not proved. It is listed as `explained`: `whole` when one group has them all, else it takes more than one.
 - Targets and decoys go through the same rules, apart. A group is judged by the best peptide of its own, never by a shared one.
-- Error rate: each group first competes with its own decoy, and at the same score the decoy wins (picked groups: 10.1074/mcp.M114.046995, 10.1016/j.mcpro.2022.100437). Then (decoys + 1) / targets. `protq` is the highest rate listed (0.01). A short list cannot reach 1 %: with fewer than 100 groups give a higher `protq`.
+- Error rate: each group first competes with its own decoy, and at the same score the decoy wins (picked groups: 10.1074/mcp.M114.046995, 10.1016/j.mcpro.2022.100437). Then (decoys + 1) / targets, apart for the groups with one peptide of their own and for the others: nearly all wrong groups are of the first kind, and in one list their errors hide among the sure ones. `protq` is the highest rate listed (0.01). A short list cannot reach 1 %: a kind with fewer than 100 groups lists none at 1 %, give a higher `protq`.
 - `own` peptides are in no other group; `only` counts those that are in no other protein at all, the explained ones included.
 - Areas: the sum of the first three isotopes, within the precursor tolerance around the computed m/z moved by the median error of the run. The trace goes from 2 min before the first spectrum of the ion to 2 min after the last. The peak must hold one of its spectra, or be within 0.1 min of it. Forms that differ only in the site of a modification are one ion.
 - Factors: the runs are brought to the same level by the median ratio of the ions each two runs share. This assumes that most proteins do not change: `normalize=none` turns it off.
@@ -73,8 +73,24 @@ Rules and defaults were chosen on six runs of PXD001819 (yeast with 48 known hum
 | same: known proteins, median distance from the true log2 ratio (3.32) | 0.5 | 0.24 | passed |
 | PXD001468, one HEK293 run with the proteins of *Arabidopsis* added: wrong groups at 1 % asked | 1.5 % | 1.64 % (44 of 4,705 foreign) | **missed** |
 
+The last line is why the groups with one peptide of their own got their own rate (`protein-quant/2`, #9473). The other lines were measured with `protein-quant/1`.
+
 - The first miss is an offset of the samples: proteins at the same nominal amount in UPS1 and UPS2 differ by about 1 in log2 for mzLab and for MaxQuant alike. Two of the 30 known proteins are far off for mzLab alone. Their nominal amount in UPS2 is a hundredth or less: probably another ion was measured in their place.
-- The second is an upper estimate, N(1 + 1/r)/total with r foreign proteins for each true one (10.1038/s41592-025-02719-x); the share of foreign groups alone is 0.94 %. With the same foreign proteins PXD000279 gave 1.62 % (31 of 2,220, 1.40 % alone) and the yeast runs 1.27 % (8 of 768). So with 1 % asked expect up to about 1.6 % of wrong groups, and ask for a lower `protq` where a wrong protein costs much.
+- The second is an upper estimate, N(1 + 1/r)/total with r foreign proteins for each true one (10.1038/s41592-025-02719-x). With the rule of then, PXD000279 gave 1.62 % and the yeast runs 1.27 %.
+
+### Error rate of the groups
+The rule was chosen on one run of PXD001468, two of PXD000279 and two of PXD001819. The limit (1.5 % at 1 % asked, *Arabidopsis* added) was written in #9473 before three runs of PXD028735 (Orbitrap, data-dependent), not used for proteins before, were opened.
+
+| Run | wrong groups, one list for all | apart (now) | groups listed |
+|---|---|---|---|
+| human | 1.68 % | 0.58 % | 3,768 to 3,661 |
+| *E. coli* | 2.11 % | 0.13 % | 1,101 to 886 |
+| yeast | 1.34 % | 0.44 % | 2,650 to 2,484 |
+
+On the eight runs of PXD000279 (*E. coli* with UPS, FASTA of *E. coli* and the UPS proteins) the groups are 2,244 against 2,246 of the MaxQuant table (2,284 with one list for all). The limit was 90 %.
+
+The price is in the last column, and it is all groups with one peptide. In the *E. coli* run none of them is left: too many of them are wrong for any to be given at 1 %.
+
 - No protein had a zero: what has no area is `null`.
 - mzIdentML and mzTab of six runs: valid for the official XSD and for jmzTab 3 (no message at level Info). pyteomics, OpenMS and jmzTab read the same groups, ions and spectra as the JSON.
 - mzLab does not carry identifications from one run to another: 83 % of the background values of PXD000279 are there, against 95 % in the MaxQuant table.
