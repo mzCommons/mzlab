@@ -156,6 +156,31 @@
     ],
     "seen": 1798646740
   },
+  "UI-MENU-COMPACT": {
+    "branch": "claude/project-thread-tsp8rf",
+    "created": 1798647217,
+    "expires": 1798658017,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-files-panel.css",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/app-panels.css",
+      "mzlab/web/arrange.js",
+      "mzlab/web/azioni-icone.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/en/ctx.js",
+      "mzlab/web/libreria-finestra-css.js",
+      "mzlab/web/panel-kind.js",
+      "tests_e2e/e2e_barra_fit.py",
+      "tests_e2e/e2e_file_menu_reopen.py",
+      "tests_e2e/e2e_functions.py",
+      "tests_e2e/e2e_groups_for.py",
+      "tests_e2e/e2e_hr_identificazione.py",
+      "tests_e2e/e2e_menu_coerenti.py"
+    ],
+    "seen": 1798647217
+  },
   "WATERS-REBUILD": {
     "branch": "claude/project-thread-a7kvgs",
     "created": 1798645919,
