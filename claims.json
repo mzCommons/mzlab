@@ -1,4 +1,16 @@
 {
+  "C-UI-10076": {
+    "branch": "codex/link-progress-10076",
+    "created": 1798668482,
+    "expires": 1798682882,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/public-link.js",
+      "tests_e2e/e2e_link_progress.py"
+    ],
+    "seen": 1798668482
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "created": 1798668236,
