@@ -13,6 +13,18 @@
     ],
     "seen": 1798666541
   },
+  "C-UI-10072": {
+    "branch": "codex/figure-anchor-10072",
+    "created": 1798667202,
+    "expires": 1798681602,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_figure_anchor.py"
+    ],
+    "seen": 1798667202
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
