@@ -63,6 +63,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
     #libdlg [hidden]{display:none!important}
+    #libdlg #lib-list td:first-child,#libdlg #lib-st{white-space:normal;overflow-wrap:anywhere}
     #libdlg #lib-avail-run{position:sticky;z-index:1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--panel);margin-bottom:-14px;padding-bottom:14px;bottom:-14px}      /* the download in progress: always in view, whatever row it was started from */
     #libdlg #lib-avail-st{flex:1 1 260px;min-width:0}
     #libdlg .lib-tabs{display:flex;gap:clamp(8px,2vw,24px);overflow:auto;border-bottom:1px solid var(--line);margin:8px 0 14px}
