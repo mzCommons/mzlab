@@ -99,19 +99,6 @@
     ],
     "seen": 1798631890
   },
-  "PEAK-CSV-ORDER": {
-    "branch": "codex/peak-csv-order",
-    "checkout": "93c01dbc9bd94c0695b3923099640155",
-    "created": 1798631483,
-    "expires": 1798645883,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/peak-table.js",
-      "tests_e2e/spectrum_list_csv.py"
-    ],
-    "seen": 1798631483
-  },
   "REPORT-INFUSION-ROLE": {
     "branch": "codex/report-infusion-role",
     "checkout": "9d1cb4bf11d145f4839257fd86cfd815",
