@@ -1,6 +1,7 @@
 {
   "C-TABLE-JSON-9300": {
     "branch": "codex/table-cli-9300",
+    "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
     "created": 1798653911,
     "expires": 1798668311,
     "lease": 14400,
