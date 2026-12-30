@@ -16,6 +16,7 @@
   },
   "CDF-OPEN-ALL": {
     "branch": "claude/project-thread-gw0ckf",
+    "checkout": "40522269f6434d15854959e5b3112c98",
     "created": 1798652133,
     "expires": 1798666533,
     "lease": 14400,
