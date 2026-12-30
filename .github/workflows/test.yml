@@ -181,7 +181,8 @@ jobs:
         run: |
           python tools/ci_toolchain.py
           rustup target add wasm32-unknown-unknown wasm32-wasip1
-      # Only the 3.11 shards save a cache, one per shard (`solo311` runs the release builds of the slow tests, which 3.14 skips). The unprefixed key is the one saved before the shards existed.
+      # `rest-a` saves none: its `target` was 7.5 GB of the 10 GB of the repository to save about 3 min; it starts from the one of `rest-b` (1.3 GB).
+      # Only the other 3.11 shards save a cache, one per shard (`solo311` runs the release builds of the slow tests, which 3.14 skips). The unprefixed key is the one saved before the shards existed.
       # Every run restores the newest cache; only main saves one, keyed by the Rust sources (crates/, vendor/), so a pull request finds the crates of main
       # already compiled and rebuilds only what it changed. A cache saved on a pull request is seen by no other pull request.
       - id: rcache
@@ -196,6 +197,7 @@ jobs:
           key: pytest-wasm-v3-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-${{ hashFiles('tools/ci_cargo_mtime.py', 'tools/ci_cargo/cargo') }}-rel
           restore-keys: |
             pytest-wasm-v3-${{ matrix.parte }}-${{ runner.os }}-
+            pytest-wasm-v3-rest-b-${{ runner.os }}-
       # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones
       - id: mtime
         name: Reuse the compiled crates of the cache
@@ -299,10 +301,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/ci_cache_fresca.py "pytest-wasm-v3-${{ matrix.parte }}-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
       - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
+        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && matrix.parte != 'rest-a' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
         run: python3 tools/ci_cargo_mtime.py record
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
+        if: ${{ !cancelled() && steps.solo.outputs.solo != 'true' && matrix.python == '3.11' && matrix.parte != 'rest-a' && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
         with:
           path: |
             ~/.cargo/registry
