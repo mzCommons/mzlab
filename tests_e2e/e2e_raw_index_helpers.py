@@ -6,6 +6,7 @@ import http.server, shutil, socketserver, subprocess, sys, tempfile, threading
 from functools import partial
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from cli_cmd import raw_command
 from lib import ROOT, Steps
 
 BROWSER = sys.argv[sys.argv.index("--browser") + 1] if "--browser" in sys.argv else "chromium"
@@ -52,7 +53,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 
 tmp = Path(tempfile.mkdtemp())
 try:
-    subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(tmp / "whole.raw"), "--scans", "600", "--peaks", "800", "--ms2", "4", "--dda"],
+    subprocess.run([*raw_command(), str(tmp / "whole.raw"), "--scans", "600", "--peaks", "800", "--ms2", "4", "--dda"],
                    cwd=ROOT, check=True)
     b = bytearray((tmp / "whole.raw").read_bytes())
     # bytes over some packets in the middle of the data: scans that do not decode, beside others that do

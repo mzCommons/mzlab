@@ -5,11 +5,12 @@
 # covers: mzlab/web/shell.js, mzlab/web/lr.js, mzlab/web/idx-worker.js, mzlab/web/nativo, mzlab/web/archivio.js, mzlab/web/quota-lotto
 import os, sys, tempfile, shutil, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
+from cli_cmd import raw_command
 from lib import *
 step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="rawrec_"))
 def synth(name, seed):
-    subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(D / name), "--scans", "4000", "--peaks", "600",
+    subprocess.run([*raw_command(), str(D / name), "--scans", "4000", "--peaks", "600",
                     "--seed", str(seed)], cwd=str(ROOT), check=True, capture_output=True)
     return str(D / name)
 # three copies and their indexes stay well under the 1 GB a private window keeps (the browser of the tests is one)
