@@ -204,7 +204,7 @@ mzlab-cli sample select FILE (--default | --sample LIST)
 | Flag | Type | Meaning |
 |---|---|---|
 | `--default` | bool | chooser ticks |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--ranges` | bool | with --sample: also the byte ranges of every member that those samples need (`bytes`, `total`, `tag`, `members[].ranges`, `[start, end)`): what the site copies into OPFS, the head of the .wiff.scan, the chosen sections and what follows the indexed part; any other member whole (the same bytes as the site's `sample_ranges`) |
 | `--budget-mb` | string | the memory budget for --default in MB (default 1024; 0 = the default) |
 

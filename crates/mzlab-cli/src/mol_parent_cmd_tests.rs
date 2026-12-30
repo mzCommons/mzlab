@@ -274,3 +274,14 @@ fn sample_needs_a_vendor_ms2_and_a_whole_number() {
     }
     std::fs::remove_file(&ms2).ok();
 }
+
+#[test]
+fn a_repeat_unit_with_open_ends_says_where_a_polymer_is_searched() {
+    let o = run(&["mol", "parent", "*CC(Cl)*"]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(
+        o.stderr.contains("err.mol.parent.polymer") && o.stderr.contains("--tp-n"),
+        "{}",
+        o.stderr
+    );
+}
