@@ -30,6 +30,7 @@
   },
   "FEAT-PREVIEW-SORT": {
     "branch": "codex/feature-preview-sort-9747",
+    "checkout": "5ad7f033dde64d83a1e31915a0bd0c32",
     "created": 1798629337,
     "expires": 1798643737,
     "lease": 14400,
