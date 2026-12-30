@@ -41,7 +41,8 @@ def cancel_pairs(browser):
         stopped, resumed = page.evaluate("""async completed => {
           const jobs = ["first", "second"].map(id => ({pos: id+"+", neg: id+"-", csv: id+".csv", doc: id+".pair.json"}));
           let started, failures, stop = true;
-          const pool = {limit: 1, fs: {read: async () => new Uint8Array(), write: async () => {}},
+          const files = new Map(), saved = async () => new TextDecoder().decode(await FLOW.batch.read("batch.json"));
+          const pool = {limit: 1, fs: {read: async path => files.get(path) || new Uint8Array(), write: async (path, data) => files.set(path, data)},
             ident: async (_, op, args) => {
               started.push(args.posName);
               if (stop && started.length === completed) FLOW.batch.cancel();
@@ -62,8 +63,11 @@ def cancel_pairs(browser):
             };
           }};
           const stopped = await FLOW.batch.start({files: []});
+          if (await saved() !== stopped.json) throw Error("Saved report does not describe the stopped pairs");
           stop = false;
-          return [stopped.doc, (await FLOW.batch.retry()).doc];
+          const resumed = await FLOW.batch.retry();
+          if (await saved() !== resumed.json) throw Error("Retry left a stale cancellation report");
+          return [stopped.doc, resumed.doc];
         }""", completed)
         names = ["first", "second"]
         paths = [n + ext for n in names for ext in (".csv", ".pair.json")]
