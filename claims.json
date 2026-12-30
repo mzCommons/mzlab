@@ -53,20 +53,6 @@
     ],
     "seen": 1798643065
   },
-  "HELP-VIEWPORT": {
-    "branch": "codex/help-viewport-9867",
-    "checkout": "748956a4f9124f5885829165031f8e3b",
-    "created": 1798643303,
-    "expires": 1798657703,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/app-cards.css",
-      "mzlab/web/help.js",
-      "tests_e2e/e2e_help_viewport.py"
-    ],
-    "seen": 1798643303
-  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
