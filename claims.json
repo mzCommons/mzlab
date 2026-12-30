@@ -37,6 +37,7 @@
   },
   "FLOW-BATCH-SIGINT": {
     "branch": "codex/interrupt-9752",
+    "checkout": "c57984ab4b6f40b19103c1e19a8123f8",
     "created": 1798634042,
     "expires": 1798648442,
     "lease": 14400,
