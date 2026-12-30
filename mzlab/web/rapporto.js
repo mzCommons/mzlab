@@ -14,7 +14,7 @@
     const b = lv.why === "analogo" ? lv.analog : lv.why === "suspect_fragments" ? lv.suspect : rejected ? lv.nearest || lv.best : lv.best;
     const as = lv.why === "analogo" ? "lib.an.name" : lv.why === "suspect_fragments" ? "lv.cand.suspect" : rejected ? "lv.cand.rejected" : "";
     const key = (q && q.title || "") + "|" + (q && q.prec != null ? q.prec : "");
-    cands.set(key, { spectrum: q && q.title || "", precursor: q && q.prec != null ? q.prec : null, candidate: b && b.name ? (as ? `${t(as)}: ` : "") + b.name : "", library: b ? (b.lib || "") : "",
+    cands.set(key, { spectrum: q && q.title || "", precursor: q && q.prec != null ? q.prec : null, candidate: b && b.name ? (as ? `${I18N.t(as)}: ` : "") + b.name : "", library: b ? (b.lib || "") : "",
       proposed: lv.proposed, decided: lv.decided || null, level: lv.decided || lv.proposed, profile: lv.profile || "", evidence: (lv.lines || []).slice(), reason: lv.decisive || "" });
   }
   const candidates = () => [...cands.values()];
