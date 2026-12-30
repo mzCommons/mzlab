@@ -1,6 +1,7 @@
 {
   "B9068Choice": {
     "branch": "codex/b-9068-parent-choice",
+    "checkout": "25f2cce617c948ce9a49637fca293384",
     "created": 1798666711,
     "expires": 1798681111,
     "lease": 14400,
