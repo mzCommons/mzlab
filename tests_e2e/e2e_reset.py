@@ -41,12 +41,21 @@ try:
         b = p.chromium.launch(); r.b = b
         ctx = b.new_context(locale="en-US", viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
+        def left_whole(go):      # Firefox and WebKit: leaving while the start-up scripts load cuts some and the next ones then fail in the page that is left
+            def nav(*args, **kw):
+                if pg.url.startswith("http"):
+                    try: pg.evaluate("async () => { if (document.readyState !== 'complete') await new Promise(k => addEventListener('load', k, { once: true })); await Promise.race([window.scriptsListed, new Promise(k => setTimeout(k, 30000))]); }")
+                    except Exception as e:
+                        if "Execution context was destroyed" not in str(e): raise      # the reload of a reset got there first: nothing to wait for
+                return go(*args, **kw)
+            return nav
+        pg.goto, pg.reload = left_whole(pg.goto), left_whole(pg.reload)
         base = f"http://127.0.0.1:{r.port}/"
         def load_files():
             for _try in range(3):          # the page left by a reset may still be doing its one isolating reload: that navigation aborts ours, the next one lands
                 try: pg.goto(base); break
                 except Exception as e:
-                    if not ("ERR_ABORTED" in str(e) or "interrupted by another navigation" in str(e) or "Load request cancelled" in str(e)) or _try == 2: raise
+                    if not ("ERR_ABORTED" in str(e) or "interrupted by another navigation" in str(e) or "Load request cancelled" in str(e) or "maybe frame was detached" in str(e) or "NS_BINDING_ABORTED" in str(e)) or _try == 2: raise
                     wait_for_js(pg, "document.readyState === 'complete'", 10000)
             pg.wait_for_function("typeof S !== 'undefined' && window.qqReady", timeout=60000)
             if pg.evaluate("!!S.sess"): wait_for_js(pg, "E.files.length >= 2", 60000)          # a session left by the previous step resumes its files
