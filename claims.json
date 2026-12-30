@@ -95,35 +95,5 @@
       "tests_e2e/e2e_reset.py"
     ],
     "seen": 1798593171
-  },
-  "UI-ONE-TOUR": {
-    "branch": "claude/project-thread-l551au",
-    "checkout": "2e8aea654b8e40f1988ea0c0ed9e64f4",
-    "created": 1798592889,
-    "expires": 1798600089,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "docs/agenti/index/tour.md",
-      "docs/agenti/tour.md",
-      "docs/manual/start/open.md",
-      "docs/release/microsoft-store-listing.md",
-      "mzlab/web/app-examples.css",
-      "mzlab/web/help-about.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/lang/en/tour.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/tour-dopo.js",
-      "mzlab/web/tour-story.js",
-      "mzlab/web/tour.js",
-      "tests/test_tour.py",
-      "tests_e2e/e2e_avviso_browser.py",
-      "tests_e2e/e2e_tour_story.py",
-      "tools/store_shots.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1798592889
   }
 }
