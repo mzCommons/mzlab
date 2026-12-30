@@ -20,7 +20,7 @@
     "err.llm.limit.spend": q => `A spending limit is reached${q.limit ? ` (${q.limit})` : ""}, or you chose not to go on: the assistant stops.`,
     "err.llm.proxy.closed": () => "The public demo of the assistant is closed for now: only its owner can use it, with the owner passphrase.",
     "err.llm.proxy.off": () => "The public demo of the assistant is switched off.",
-    "err.llm.proxy.budget": () => "The free assistant has used up its budget for now. The daily budget renews at midnight UTC, the monthly one on the 1st. Your files and results are untouched, and everything else in mzLab still works.",
+    "err.llm.proxy.budget": () => "The free assistant has used up its budget. The daily budget renews at midnight UTC, the monthly one on the 1st.",
     "err.llm.proxy.body": q => `The relay of the demo refused the request${q.field ? ` (${q.field})` : ""}.`,
     "err.llm.proxy.origin": () => "The relay of the demo does not accept requests from this address.",
     "err.llm.proxy.region": () => "The free assistant cannot answer in your country or region: its provider does not offer the service there.",

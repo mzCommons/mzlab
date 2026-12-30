@@ -233,7 +233,11 @@ pub fn split(
             }
         }
     }
-    let old: BTreeMap<u32, Row> = first.rows.iter().map(|r| (r.1, r.2)).collect();
+    // Insert directly to avoid a temporary sorted copy in the table WASM.
+    let mut old = BTreeMap::new();
+    for row in &first.rows {
+        old.insert(row.1, row.2);
+    }
     let mut found = BTreeMap::new();
     for (i, &(r, b)) in from.iter().enumerate() {
         // a new row is read where it is largest, as every row is

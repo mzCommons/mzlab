@@ -1,6 +1,5 @@
 I18N.add("en", {
   "draw.sub.heading": "Substructure search",
-  "draw.sub.intro": "Looks for the drawn moiety in a list of structures.",
   "draw.sub.source": "Where to search",
   "draw.sub.source.cat": "Catalog of the program",
   "draw.sub.source.file": "My list",
@@ -24,7 +23,7 @@ I18N.add("en", {
   "draw.sub.show": "Show",
   "draw.sub.show.aria": "Show {name} on the canvas with the matched atoms selected",
   "draw.sub.show.title": "Draw this candidate and select the atoms that match the query",
-  "draw.sub.shown": "{name} is on the canvas, matched atoms selected: {n}. It is a candidate to check.",
+  "draw.sub.shown": "{name} is on the canvas, matched atoms selected: {n}.",
   "draw.sub.restored": "Your drawing is back on the canvas.",
   "draw.sub.table.caption": "Substructure candidates in «{list}»",
   "draw.sub.col.n": "Entry",
@@ -32,7 +31,6 @@ I18N.add("en", {
   "draw.sub.col.id": "Id",
   "draw.sub.col.matches": "Matches",
   "draw.sub.col.atoms": "Matched atoms (for each match) or reason not read",
-  "draw.sub.note": "Structures of the list that contain the drawn moiety.",
   "draw.sub.empty": "Nothing to search: the canvas is empty.",
   "draw.sub.query.sel": "Query: the selection ({n} atoms).",
   "draw.sub.query.whole": "Query: the whole drawing ({n} atoms).",

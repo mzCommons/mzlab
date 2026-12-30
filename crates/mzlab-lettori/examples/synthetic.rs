@@ -315,6 +315,7 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     traces(w);
     // spectra as labelled text: a profile of JEOL, a library, the scans of a run
     w("jcamp/profile.jpf", common_jcamp::jpf());
+    w("jcamp/profile.jsp", common_jcamp::jpf());
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
     // the other small formats: the same spectra, traces and diode array in each

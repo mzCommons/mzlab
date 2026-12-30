@@ -6,26 +6,13 @@
   const { node, button, save } = U;
   /** The notes of the engine that the page already tells in its own words: the box of the molecule, the tick of the regulatory lists, the conditions of the files. */
   const SAID = /^(TP search|proposed from the file names|the conditions name files|unit resolution: tp|no kinetics|the regulatory lists are not used|(tp\.link|the search for products) needs a (treated file|file to compare))/;
-  /** @param {File} file */
-  async function library(file) {
-    const bytes = await file.arrayBuffer();
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
-    return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
-  }
   /** @param {any} q */
   function controls(q) {
     const preset = document.createElement("select");
     for (const id of ["auto", "q1", "mrm", "hrms", "dia"]) preset.add(new Option(U.words.preset(id), id));
     const pick = node("label", I18N.t("flow.start.preset"));
     pick.append(preset);
-    const libs = document.createElement("input");
-    libs.type = "file";
-    libs.multiple = true;
-    libs.accept = ".msp,.mgf";
-    const label = node("label", I18N.t("flow.start.local.spectral.libraries"));
-    label.append(libs);
-    return { preset, pick, label, libs };
+    return { preset, pick };
   }
   /** The question for the files that declare no polarity: hidden until the engine leaves one out for it. An answer runs them (`flow batch --polarity`). */
   function polarity() {
@@ -94,7 +81,13 @@
       }
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }
-    for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
+    const out = preview.doc.left_out.map((/** @type {any} */ f) => node("p", U.words.left(f, preview.doc.preset)));
+    status.append(.../** @type {any} */ (globalThis).FLOW?.refusedNotes?.() || []);      // the files Data did not read are in no group and in no list of the engine
+    if (out.length > 3) {      // the list says which ones; the reasons open on request
+      const more = node("details");
+      more.append(node("summary", I18N.t("flow.setup.left", { n: out.length })), ...out);
+      status.append(more);
+    } else status.append(...out);
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
   /** The choices of the last settings. New settings that share a file start from them, so one change (or one more file) does not cost all the others.
@@ -104,23 +97,20 @@
   /** @param {any} q */
   const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign, picks }) {
+  function keep(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks }) {
     U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, settings: settings.value, sets: [...sets],
-      libs: [...libs.files], suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(), picks: picks.keep(),
+      suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(), picks: picks.keep(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, sign, picks }) {
+  function recall(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, sign, picks }) {
     if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
     settings.value = last.settings;
     for (const [k, v] of last.sets) sets.set(k, v);
-    const files = new DataTransfer();
-    for (const f of last.libs) files.items.add(f);
-    libs.files = files.files;
     suspects.restore(last.suspects);
     regulatory.restore(last.regulatory);
     installed.restore(last.installed);
@@ -221,9 +211,9 @@
     };
   }
   /** The libraries and the lists of the run; none without Identify. @param {any} form @param {any[]} files @param {boolean} on */
-  async function given({ libs, suspects, installed, regulatory, preset, sets }, files, on) {
+  async function given({ suspects, installed, regulatory, preset, sets }, files, on) {
     if (!on) return { named: [], libraries: [], official: { lines: [], lists: [] } };
-    const masses = await suspects.ask(), own = await Promise.all(Array.from(libs.files || [], library)), named = [...own, ...await installed.ask(files, own.length)];
+    const masses = await suspects.ask(), named = await installed.ask(files);
     const official = await regulatory.ask(files, preset.value, named.length, sets);
     return { named, official, libraries: [...named, ...masses, ...official.lists] };
   }
@@ -231,7 +221,7 @@
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, F, lists, q) {
     return new Promise(resolve => {
-      const { preset, pick, label, libs } = controls(q), sign = polarity(), sets = /** @type {Map<string, string>} */ (new Map()), conditions = U.conditionFields(sets, () => update()), list = U.files(q.files, () => update(), conditions);
+      const { preset, pick } = controls(q), sign = polarity(), sets = /** @type {Map<string, string>} */ (new Map()), conditions = U.conditionFields(sets, () => update()), list = U.files(q.files, () => update(), conditions);
       const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div"), notice = node("div");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
@@ -245,7 +235,7 @@
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
         for (const part of [link, sets]) part.clear();
-        settings.value = libs.value = sign.choice.value = "";
+        settings.value = sign.choice.value = "";
         for (const part of [suspects, regulatory, installed, molecule, picks, list]) part.reset();
         preset.value = "auto";
         update();
@@ -257,7 +247,7 @@
       });
       const regulatory = U.lists.picker(() => update()), installed = U.libraries(() => { regulatory.forget(); update(); });
       const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets), tolerance = U.tolerance(F, F.registry(lists).steps, sets, () => update());
-      const chart = trace(view); view.panel("find").classList.add("flow-two"); view.panel("find").append(tolerance.box, chart.side); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
+      const chart = trace(view); view.panel("find").classList.add("flow-two"); view.panel("find").append(tolerance.box, chart.side); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, regulatory.box, formulas.box, suspects.box);
       view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
       body.replaceChildren(view.box);
       view.box.className = "flow-setup";
@@ -269,7 +259,7 @@
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
-      const form = { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign, picks };
+      const form = { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks };
       recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);

@@ -4,28 +4,41 @@
   "title": "lipid-amounts/1: amounts of lipids by class against internal standards",
   "description": "The answer of `mzlab-cli quant lipids --json`, of `lipids` of the `import` .wasm and of the app route `flow/import`. Every class says if its result is absolute or relative and why. The CLI adds the member `citation`. Code: crates/mzlab-feat/src/import/lipid_amounts.rs, docs/users/lipid-amounts.md.",
   "type": "object",
-  "required": ["schema", "validation", "not_checked", "samples", "standards", "classes", "excluded", "warnings"],
+  "required": ["schema", "validation", "not_checked", "samples", "repeats", "standards", "classes", "excluded", "warnings"],
   "additionalProperties": false,
   "properties": {
     "schema": {"const": "lipid-amounts/1"},
     "validation": {"type": "string", "description": "how the calculation was tried: an invented mixture only"},
     "not_checked": {"type": "array", "items": {"type": "string"}},
     "samples": {"type": "array", "items": {"type": "string"}, "description": "the order of `standards`, `totals` and `values` below"},
+    "repeats": {
+      "type": "array",
+      "description": "the samples injected more than once, when the table says it",
+      "items": {
+        "type": "object",
+        "required": ["sample", "injections"],
+        "additionalProperties": false,
+        "properties": {"sample": {"type": "string"}, "injections": {"type": "array", "items": {"type": "string"}}}
+      }
+    },
     "standards": {
       "type": "array",
       "description": "the lines of the standards file",
       "items": {
         "type": "object",
-        "required": ["id", "class", "used_for", "conc", "unit", "response_factor", "dilution", "sample", "in_table"],
+        "required": ["id", "composition", "m0_share", "class", "used_for", "conc", "unit", "response_factor", "dilution", "rsd_percent", "sample", "in_table"],
         "additionalProperties": false,
         "properties": {
-          "id": {"type": "string"},
+          "id": {"type": "string", "description": "as written: a row of the table, or several with `|` between"},
+          "composition": {"type": "string", "description": "sum composition used for the isotope share, empty when unknown"},
+          "m0_share": {"type": ["number", "null"], "description": "share of the molecules with no heavy isotope"},
           "class": {"type": "string"},
           "used_for": {"type": "array", "items": {"type": "string"}},
           "conc": {"type": "number", "exclusiveMinimum": 0},
           "unit": {"type": "string"},
           "response_factor": {"type": "number", "exclusiveMinimum": 0},
           "dilution": {"type": "number", "exclusiveMinimum": 0},
+          "rsd_percent": {"type": ["number", "null"], "description": "relative standard uncertainty of concentration and response factor, as stated in the file"},
           "sample": {"type": "string", "description": "empty: every sample"},
           "in_table": {"type": "boolean", "description": "false: no row of the table has this id"}
         }
@@ -35,7 +48,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["class", "result", "why", "unit", "adduct", "standards", "totals", "lipids"],
+        "required": ["class", "result", "why", "unit", "adduct", "standards", "standard_rsd_percent", "repeat_rsd_percent", "uncertainty_rsd_percent", "isotope_corrected", "chains", "chains_unresolved", "totals", "lipids"],
         "additionalProperties": false,
         "properties": {
           "class": {"type": "string"},
@@ -44,18 +57,38 @@
           "unit": {"type": "string", "description": "a unit of concentration, or `ratio to the standard`, or `area`"},
           "adduct": {"type": "string", "description": "the only adduct summed; empty when the table gives none"},
           "standards": {"type": "array", "items": {"type": ["string", "null"]}, "description": "the id of the standard used in each sample"},
+          "standard_rsd_percent": {"$ref": "#/$defs/numbers"},
+          "repeat_rsd_percent": {"$ref": "#/$defs/numbers", "description": "spread of the values over the injections of the sample, percent"},
+          "uncertainty_rsd_percent": {"$ref": "#/$defs/numbers", "description": "the spread and the stated rsd of the standard in quadrature; null with no repeated injection"},
+          "isotope_corrected": {"$ref": "#/$defs/numbers", "description": "the total with the monoisotopic shares of lipids and standard; null unless every lipid summed has one"},
+          "chains": {
+            "type": "array",
+            "description": "amount of each declared acyl chain; a lipid with the chain twice counts twice. Empty for a mass unit or when no name declares chains",
+            "items": {
+              "type": "object",
+              "required": ["chain", "values"],
+              "additionalProperties": false,
+              "properties": {"chain": {"type": "string"}, "values": {"$ref": "#/$defs/numbers"}}
+            }
+          },
+          "chains_unresolved": {"$ref": "#/$defs/numbers", "description": "amount of the lipids whose chains are not declared; empty with no `chains`"},
           "totals": {"$ref": "#/$defs/values"},
           "lipids": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["shorthand", "alternatives", "rows", "values"],
+              "required": ["shorthand", "alternatives", "rows", "values", "m2_overlap_percent", "m0_share", "isotope_corrected", "repeat_rsd_percent", "uncertainty_rsd_percent"],
               "additionalProperties": false,
               "properties": {
                 "shorthand": {"type": "string"},
                 "alternatives": {"type": "array", "items": {"type": "string"}, "description": "the names of one signal that share the composition in `shorthand`"},
                 "rows": {"type": "array", "items": {"type": "string"}, "description": "the ids of the signals summed"},
-                "values": {"$ref": "#/$defs/values"}
+                "values": {"$ref": "#/$defs/values"},
+                "m0_share": {"type": ["number", "null"]},
+                "isotope_corrected": {"$ref": "#/$defs/numbers"},
+                "repeat_rsd_percent": {"$ref": "#/$defs/numbers"},
+                "uncertainty_rsd_percent": {"$ref": "#/$defs/numbers"},
+                "m2_overlap_percent": {"$ref": "#/$defs/numbers", "description": "largest share of the area that can be the M+2 of the lipid with one more double bond at the same time; null with no such signal"}
               }
             }
           }
@@ -80,6 +113,7 @@
     "citation": {"type": "string"}
   },
   "$defs": {
+    "numbers": {"type": "array", "items": {"type": ["number", "null"]}, "description": "one for each sample"},
     "values": {
       "type": "array",
       "items": {
@@ -89,7 +123,7 @@
         "properties": {
           "area": {"type": ["number", "null"]},
           "value": {"type": ["number", "null"]},
-          "reason": {"enum": ["no_peak", "no_standard_for_the_sample", "standard_not_found_in_the_sample", "unit_not_convertible", null]}
+          "reason": {"enum": ["no_peak", "no_standard_for_the_sample", "standard_not_found_in_the_sample", "standard_row_missing", "unit_not_convertible", null]}
         }
       }
     }

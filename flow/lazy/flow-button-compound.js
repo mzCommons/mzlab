@@ -76,7 +76,7 @@
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (net || shift != null) && fact(t("change"), [net && change(net), shift != null && (net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && !p.tentative && p.change && fact(t("reaction"), [p.change]),
-      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t("lossTip")),
+      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t(/NO/.test(p.loss) ? "lossNitrogenTip" : "lossTip")),
       course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
       course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
@@ -180,10 +180,14 @@
     place.replaceWith(whole);
     return true;
   }
-  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own. @param {any} r @param {any} d @returns {number[]} */
+  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own, and only where the engine declared a position (`site`: its supported class, `region`: its zone).
+   * `uncertain` and `cannot_say` point nowhere, whatever the classes say: the alternatives stay in the inspector and in `tp-evidence/1`, none is drawn as the answer (#8984).
+   * @param {any} r @param {any} d @returns {number[]} */
   function pointed(r, d) {
     const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site;
-    return [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+    if (site?.confidence === "region") return [...new Set(site.region?.atoms || [])];
+    if (site?.confidence !== "site") return [];
+    return [...new Set((site.classes || []).filter((/** @type {any} */ c) => c.status === "supported" && !c.n_against).flatMap((/** @type {any} */ c) => c.atoms))];
   }
   /** Where the molecule changed. @param {any} r @param {any} d @param {{ atoms: number[], probability: number } | null} [said] what the engine of the structures says, at unit resolution */
   function zone(r, d, said) {
@@ -238,10 +242,11 @@
         foreign.length > 0 && fact(t("foreign"), [foreign.join(", ")]),
         p.change && fact(t("reaction"), [p.change]))]);
     }
-    const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
-      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
+    const all = d.formulas(r), fits = all.filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
+      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t(c.n_explained == null ? "flow.formulas.one" : "flow.formulas.ms2", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100), peaks: c.n_explained }), { formulas: [c.neutral] })]);
     const list = fits.length ? fits : others;      // the same question: what the user asked for says more
-    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
+    const sure = all.pFirst == null ? [] : [Object.assign(U.chem(node("p"), I18N.t("flow.formulas.sure", { formula: all[0].neutral, share: Math.round(all.pFirst * 100) }), { formulas: [all[0].neutral] }), { title: I18N.t("flow.formulas.sure.tip") })];
+    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length || sure.length, [...sure, ...(list.length ? [items(list)] : [])]);
     const suspects = d.suspects(r);
     more(host, I18N.t("flow.suspects.title"), suspects.length, suspects.length ? [items(suspects.map((/** @type {any} */ h) => [U.suspects.one(h)]))] : []);
     const lists = d.lists(r), twins = d.others(r);
@@ -303,7 +308,7 @@
       if (!at.signal.isConnected) return;
       if (got.away) { at.zone(); at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
-      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
+      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [], lo: x?.rt_lo, hi: x?.rt_hi, da: got.doc.window.unit === "Da" ? got.doc.window.value : 0 }; });
       const scan = U.scan.create(traces.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, file: m.files[i].file, area: m.cells[m.files[i].i]?.area ?? 0 })), r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);
@@ -370,17 +375,23 @@
     await G.TPLAZY.load(...PARTS);
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
+    // the table draws its rows a page at a time: the button after it is its "Show more"
+    const more = /** @type {HTMLButtonElement | null} */ (from.closest("table")?.nextElementSibling ?? null);
+    let uid = "";
+    const rowButton = () => /** @type {HTMLElement | null} */ (host.querySelector(`tr[data-uid="${CSS.escape(uid)}"] button`));
     const back = () => {
       shown?.remove();
       host.classList.remove("flow-single");
       scroller.scrollTop = kept;
-      (from.isConnected ? from : host.querySelector("button"))?.focus();
+      while (!rowButton() && more && !more.hidden) more.click();      // the row reached with the arrows may not be drawn yet
+      (rowButton() || (from.isConnected ? from : host.querySelector("button")))?.focus();
     };
     const show = (/** @type {number} */ k, /** @type {number} */ by) => {
       const next = page(rows[k], known(rows[k]), { back, step: d => show(k + d, d), n: k, of: rows.length });
       if (shown) shown.replaceWith(next); else host.append(next);
       shown = next;
-      from = /** @type {HTMLElement} */ (host.querySelector(`tr[data-uid="${CSS.escape(rows[k].row_uid)}"] button`)) || from;
+      uid = rows[k].row_uid;
+      from = rowButton() || from;
       const go = /** @type {HTMLButtonElement | null} */ (by ? next.querySelector(`[data-go="${by}"]`) : null);
       (go && !go.disabled ? go : /** @type {HTMLElement} */ (next.querySelector("h2"))).focus({ preventScroll: true });
       next.onkeydown = e => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); back(); } };

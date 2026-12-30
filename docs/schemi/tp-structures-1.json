@@ -517,6 +517,196 @@
           "description": "Zones with a structure kept that are not listed"
         }
       }
+    },
+    "ion_evidence": {
+      "type": "object",
+      "description": "Only with `ion_evidence` in the request (true, or {parent, product} with method, instrument, energy, energy_unit ev|nce, purity, mz_low, mz_high, min_rel, scan). Each strong ion of the parent MS2 read against the product MS2. Nothing here changes a probability. `status`: comparable, incomparable or unassessable (`reasons` says what is missing or differs), or no_parent_ms2, no_product_ms2, unit_resolution when there is nothing to compare. `delta` is the change of the neutral mass in Da.",
+      "required": [
+        "delta",
+        "status",
+        "reasons",
+        "ions"
+      ],
+      "properties": {
+        "delta": {
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "comparable",
+            "incomparable",
+            "unassessable",
+            "no_parent_ms2",
+            "no_product_ms2",
+            "unit_resolution"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "parent_mz",
+              "outcome"
+            ],
+            "properties": {
+              "parent_mz": {
+                "type": "number"
+              },
+              "outcome": {
+                "enum": [
+                  "retained",
+                  "shifted",
+                  "unobserved"
+                ]
+              },
+              "product_mz": {
+                "type": "number",
+                "description": "Retained or shifted ions"
+              },
+              "ppm": {
+                "type": "number"
+              },
+              "shift": {
+                "type": "number",
+                "description": "Shifted ions: the m/z moved by the change, charge one"
+              },
+              "competing": {
+                "type": "integer",
+                "description": "Other ions of the product that fit too: the match is ambiguous"
+              },
+              "cause": {
+                "type": "string",
+                "description": "Unobserved ions: why it may be missing (unassessable_acquisition, low_mass_cutoff, out_of_window, competing_explanation, diagnostic_absent, ...)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "detail": {
+      "type": "object",
+      "description": "Only with `detail` in the request (#8984). What the evidence supports for this product and nothing more: `delta` (change of neutral mass, Da), `composition` (`from`: the change named or the formula given), `level` (`answer`: the spectra decide, with `zone`, and `structure` when they decide one; `hypothesis`: `zone` lists the zones that tie for first place, never a result; `none`: `reason` says why), and every structure considered in `alternatives` with its `status` and `reasons`. No structure is `leading` unless the answer is one. No probability is written. Same level and reason as `hypothesis.tier` and `hypothesis.reason`.",
+      "required": [
+        "delta",
+        "composition",
+        "level",
+        "zone",
+        "structure",
+        "alternatives",
+        "more"
+      ],
+      "properties": {
+        "delta": {
+          "type": "number"
+        },
+        "composition": {
+          "type": "object",
+          "required": [
+            "formula",
+            "from"
+          ],
+          "properties": {
+            "formula": {
+              "type": "string"
+            },
+            "from": {
+              "enum": [
+                "change",
+                "formula"
+              ]
+            }
+          }
+        },
+        "level": {
+          "enum": [
+            "answer",
+            "hypothesis",
+            "none"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "With level none: no_ms2, nothing_separates, change_not_ordered, change (no rule for this change) or site (no place for it in this parent)"
+        },
+        "zone": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Atoms (answer: one list) or lists of atoms (hypothesis); null for none"
+        },
+        "structure": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SMILES, only when the answer is one structure"
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "smiles",
+              "atoms",
+              "status",
+              "reasons"
+            ],
+            "properties": {
+              "smiles": {
+                "type": "string"
+              },
+              "atoms": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "status": {
+                "enum": [
+                  "leading",
+                  "kept",
+                  "excluded"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "not_separable",
+                    "contradicted_by_ion",
+                    "no_separating_ion",
+                    "unstable_by_rule"
+                  ]
+                }
+              },
+              "ion": {
+                "type": "object",
+                "description": "With contradicted_by_ion: an ion of the product that a structure kept explains and this one does not",
+                "properties": {
+                  "of": {
+                    "const": "product"
+                  },
+                  "mz": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "more": {
+          "type": "integer",
+          "description": "Structures left out that are not listed"
+        }
+      }
     }
   }
 }

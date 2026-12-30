@@ -116,10 +116,34 @@ def test_the_hydrochloric_acid_lost_shows_in_the_name_and_the_formula(with_chain
     assert any(h["label"].startswith("Polyx n=4 (H, OH) \u2212HCl > ") for h in reg["hypotheses"])
 
 
+def table(out):
+    return json.loads((out / "tpm.json").read_text(encoding="utf-8"))
+
+
+def test_the_table_names_each_chain_with_its_length_ends_reaction_and_area_per_file(with_chains):
+    doc = table(with_chains)
+    assert doc["files"] == ["P_t0.mzML", "P_t30.mzML"] and doc["counts"]["signals"] == 11
+    chain = {(r["n"], r["ends"]): r for r in doc["rows"] if not r["reaction"] and not r["loss"]}
+    assert {k for k, r in chain.items() if r["state"] == "hit"} == {(n, e.replace("/", ", ")) for n in range(3, 9) for e in ENDS} - {(5, "H, OH")}
+    r = chain[(4, "H, acid")]
+    assert r["files"][0]["state"] == "absent" and r["files"][1]["area"] > 1e6
+    rows = list(csv.DictReader((with_chains / "tpm.csv").open(encoding="utf-8")))
+    assert len(rows) == len(doc["rows"]) == doc["counts"]["rows"] and "datafile:P_t30.mzML:area" in rows[0]
+
+
+def test_only_the_two_series_of_the_file_have_signals_of_their_own(with_chains):
+    series = table(with_chains)["series"]
+    own = [(s["ends"], s["loss"], s["reaction"], s["present"], s["expected"]) for s in series if s["own"]]
+    assert own == [("H, acid", "", "", 6, 6), ("H, OH", "", "", 5, 6)]
+    assert next(s for s in series if s["ends"] == "H, OH" and s["own"])["missing"] == [5]
+    # the others read the same signals under another name (a chain less one unit is a product of the chain), and say so
+    assert all(s["own"] == 0 and s["reaction"] for s in series[2:])
+
+
 def test_no_parent_row_is_asked_for_and_no_decay_is_drawn(with_chains):
     plan = json.loads((with_chains / "plan.json").read_text(encoding="utf-8"))
     steps = {s["id"] for s in plan["steps"]}
-    assert {"tpg", "tps", "tpu", "tpq"} <= steps and not steps & {"tpl", "tpf", "tpn", "tpd", "tpp", "tpk"}
+    assert {"tpg", "tps", "tpu", "tpq", "tpm"} <= steps and not steps & {"tpl", "tpf", "tpn", "tpd", "tpp", "tpk"}
 
 
 def test_the_same_files_without_any_chain_end_with_the_full_table_and_no_chain(tmp_path):
@@ -127,6 +151,8 @@ def test_the_same_files_without_any_chain_end_with_the_full_table_and_no_chain(t
     assert (out / "gap.mzfeat").stat().st_size > 0 and (out / "tpq.csv").exists()
     _, found = measured(out)
     assert found and not any(found.values())
+    doc = table(out)
+    assert doc["counts"]["hits"] == 0 and doc["series"] == [] and doc["counts"]["rows"] > 100
 
 
 def test_a_length_that_cannot_be_read_stops_with_its_text(tmp_path):

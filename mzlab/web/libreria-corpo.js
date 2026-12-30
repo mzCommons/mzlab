@@ -58,7 +58,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } } };
   const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c] || c));
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
-  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont input[data-cont]{min-width:24px;min-height:24px}
+  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont{min-width:0}#libdlg #lib-cont .liste-panel{padding:0;height:auto;overflow:visible}#libdlg #lst-table-wrap{max-height:max(14rem,calc(80vh - 24rem))}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
     #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
@@ -153,6 +153,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const stLabel = (/** @type {string} */ st) => ({ pronta: I18N.t("lib.st.pronta"), da_indicizzare: I18N.t("lib.st.da_indicizzare"), aggiornamento: I18N.t("lib.st.aggiornamento"), danneggiata: I18N.t("lib.st.danneggiata") })[st] || st;
   const sections = () => [["spectra", I18N.t("lib.tab.spectra"), I18N.t("lib.avail.intro")], ["cont", I18N.t("lib.tab.cont"), I18N.t("lib.cont.sub")], ["reg", I18N.t("lib.tab.reg"), I18N.t("lib.reg.sub")]];
   const tabs = () => sections().map(([id, label, tip], i) => `<button role="tab" title="${EHt(tip)}" id="lib-tab-${id}" aria-controls="lib-${id}-more" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${label}</button>`).join("");
+  // the Contaminants tab holds the list itself (liste.js), drawn when it is shown and emptied with the window: the side panel has the same controls
+  const contTab = (/** @type {any} */ d) => { const box = d.querySelector("#lib-cont"); if (d.querySelector("#lib-cont-more").hidden) return; import("./libreria-contaminanti.js").then(m => m.mount(box)).catch(e => { box.textContent = I18N.why(e); }); };
   function bindTabs(/** @type {HTMLElement} */ box) {
     const buttons = Array.from(box.querySelectorAll("button")).filter(b => b.getAttribute("role") === "tab");
     const panels = Array.from(box.querySelectorAll("[role=tabpanel]"));
@@ -163,6 +165,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         buttons[i].tabIndex = on ? 0 : -1;
         p.toggleAttribute("hidden", !on);
       });
+      contTab(box);
     }
     buttons.forEach((b, i) => {
       b.addEventListener("click", () => select(i));
@@ -201,7 +204,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.innerHTML = dlgHtml();
       bindTabs(d);
       d.querySelector("#lib-x").onclick = () => d.close();
-      d.addEventListener("close", () => { if (!busy) { queuedDone = false; /** @type {Bag} */ (window).LIB.pending = null; } });      // closed without a download: the waiting search is dropped
+      d.addEventListener("close", () => { d.querySelector("#lib-cont").textContent = ""; if (!busy) { queuedDone = false; /** @type {Bag} */ (window).LIB.pending = null; } });      // closed without a download: the waiting search is dropped
       const input = d.querySelector("#lib-file"), dirin = d.querySelector("#lib-dirin"), drop = d.querySelector("#lib-drop");
       d.querySelector("#lib-pick").onclick = () => input.click();
       d.querySelector("#lib-pickdir").onclick = () => dirin.click();
@@ -222,7 +225,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = I18N.why(e); });
     }
     if (!d.open) d.showModal();
-    import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = I18N.why(e); });      // on every open: the switches may have changed in the Known contaminants panel
+    contTab(d);      // on every open: the switches may have changed in the side panel
     delete d.dataset.auto; refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog().then(autoUpdate); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
   /** @type {string[]} */ let toIndex = [];

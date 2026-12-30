@@ -76,7 +76,7 @@ table{border-collapse:collapse;width:100%;font-size:calc(12px*var(--tz,1));margi
     h += `<h2>3. ${eh(t("rep.s3"))}</h2><p>${eh(t("rep.s3.prog", { name: P.name || "", ver: P.version || "", commit: P.commit || "" }))}</p><h3>${eh(t("rep.params"))}</h3>${tab([t("rep.param"), t("rep.value")], kv(X.parameters).filter(r => r[0] !== "qaqc"))}`;
     h += `<h3>${eh(t("rep.ops"))}</h3>` + (X.operations && X.operations.length ? tab([t("rep.when"), t("rep.op"), t("rep.detail")], X.operations.map(o => { const { op, t: when, ...rest } = o; return [when || "", op || "", Object.keys(rest).length ? JSON.stringify(rest) : ""]; })) : `<p class="m">–</p>`);
     if (qaOn) {
-      h += `<h2>4. ${eh(t("rep.s4"))}</h2><p class="m">${eh(t("rep.s4.note"))}</p>`;
+      h += `<h2>4. ${eh(t("rep.s4"))}</h2>`;
       if (!Q.ions.length) h += `<p class="m">${eh(t("rep.s4.none"))}</p>`;
       Q.ions.forEach(i => {
         h += `<h3>${eh(i.label)} — m/z ${num(i.mz, 4)}, RT ${num(i.rt, 2)} (${eh(i.function)})</h3>`;

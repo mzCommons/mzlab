@@ -43,6 +43,19 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - Measure on development pairs, thresholds written first and results kept in the private repo (`validazione/tp/attribuzione/`, Aggiunte 8 and 9). The first place of the order beat chance on both sets; second and third place barely do, since lists have 2-3 zones. Not checked: data never seen by the program.
 - The TP table and the compound page read this key (Codex); the table shows the best zone and the tier from it.
 
+## Ions of the parent in the product (`"ion_evidence"`, #8987)
+- `"ion_evidence": true`, or `{"parent": SCAN, "product": SCAN}` with `method`, `instrument`, `energy`, `energy_unit` (`ev` or `nce`), `purity`, `mz_low`, `mz_high`, `min_rel`, `scan`, adds `ion_evidence`. It changes no probability and no structure; without the key the output is the same bytes.
+- Code: `chem/tp_ion_evidence.rs` calls `compare_pair` of `comparability.rs` (#8985, now compiled with `record` too). The 30 strongest parent peaks (2% of the base peak or more) are each `retained`, `shifted` by the change of neutral mass (charge one) or `unobserved` with a `cause`.
+- `status` is `comparable`, `incomparable` or `unassessable`, with `reasons`. The Flow page sends no acquisition data (the row has none), so it always says unassessable and names what is missing: a missing ion then proves nothing. `no_parent_ms2`, `no_product_ms2` and `unit_resolution` say there is nothing to compare.
+- The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. Functional groups of the loss report (#8986) are not shown here: they need ion formulas solved on their own, which a pooled product spectrum cannot give. They stay in the MSn graph.
+
+## What the evidence supports (`"detail"`, #8984)
+- `"detail": true` adds `detail`: one record per product, in this order, delta (change of neutral mass), composition (`from` the change named or the formula given), level, zone, a structure only when the answer is one, then every alternative. Without the key the output is the same bytes. `posiz/1` stays beside it as the earlier method and is not mapped onto these levels.
+- The level is the tier of `hypothesis` (`answer`, `hypothesis`, `none` with the same reasons), taken from the same code (`tp_hypothesis::no_order`). Under `hypothesis` the zones that tie for first place are all listed: nothing is put above another.
+- Reasons are written only when the engine computes them: `contradicted_by_ion` (a peak of the product that says against the structure, that a piece of the structure kept first explains and no piece of this one does; the ion is named), `no_separating_ion` (below the answer), `not_separable` (kept), `unstable_by_rule` (a fixed prior, not a measure).
+- Never a reason: the absence of an ion (#8985), a word of probability, the loss of water, ammonia or carbon dioxide (#8986). No structure is `leading` unless the answer is one.
+- The page shows it closed under the spectra (`flow-button-ions.js`; copy carries the same lines). CLI, MCP, site and app read the same request key, so the bytes are the same.
+
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.
 - One change at a time, [M+H]+ or [M-H]- only, parents up to 128 heavy atoms, no stereochemistry.

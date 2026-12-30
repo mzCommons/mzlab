@@ -156,7 +156,7 @@ menuAdd({ id: "scheme", order: 40, when: "whole", label: "draw.scheme.open",
   run: (/** @type {any} */ c) => import("./disegno-schema.js").then(m => m.openScheme(c.K, c.sel))
     .catch(() => toast(I18N.t("draw.scheme.failed"))) });
 // The Reactivity tab of the side panel (disegno-fukui.js), also when the panel is hidden.
-menuAdd({ id: "fukui", when: "whole", order: 75, label: "draw.ctx.fukui", title: "draw.ctx.fukui.title",
+menuAdd({ id: "fukui", when: "whole", order: 75, label: "draw.ctx.fukui",
   run: () => { if (document.getElementById("v-draw")?.classList.contains("noside")) document.getElementById("side-toggle")?.click();
     document.getElementById("draw-reactivity")?.click(); } });
 

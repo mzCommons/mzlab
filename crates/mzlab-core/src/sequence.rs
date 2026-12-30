@@ -1,6 +1,6 @@
 //! A Thermo Xcalibur sequence file (`.sld`) as the document `sequence/1`. The file is the same binary family as a `.raw`: a 1356-byte header, then the table: a count,
 //! 96 bytes of column description (not decoded), the names of five header fields, sixteen table strings, the count again and one record per row. The record is the
-//! `SeqRow` every `.raw` embeds (`vendor/opentfraw/src/seq_row.rs`). Layout, open points and keys: `docs/agenti/sequence.md`; schema `docs/schemi/sequence-1.json`; command `mzlab-cli file sequence`.
+//! `SeqRow` every `.raw` embeds (`crates/vendor/opentfraw/src/seq_row.rs`). Layout, open points and keys: `docs/agenti/sequence.md`; schema `docs/schemi/sequence-1.json`; command `mzlab-cli file sequence`.
 //! A part that is not decoded is a `meta.notDecoded` warning with its place, and its bytes' count and SHA-1 in `fields`; an unknown value is absent, never guessed.
 
 use crate::error::{Error, Result};

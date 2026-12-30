@@ -23,7 +23,13 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.pepdia.column",
     "err.pepsearch.fasta",
+    "err.pepsearch.glycan",
+    "err.proteins.design",
+    "err.proteins.designFile",
+    "err.proteins.designRun",
+    "err.proteins.impurities",
     "err.iso.fit.input",
     "err.deconv.input",
     "err.cli.input.missing",
@@ -161,7 +167,10 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
+    "err.pepdia.empty",
+    "err.pepdia.noDia",
     "err.pepsearch.noMs2",
+    "err.proteins.reporters",
     "err.pepsearch.empty",
     "error.tpNoBlock",
     "err.tree.noPath",

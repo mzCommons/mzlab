@@ -73,6 +73,7 @@
           "table.plausible",
           "table.stats",
           "table.trend",
+          "tp.chains",
           "tp.dig_lr",
           "tp.filter",
           "tp.generate",
@@ -159,6 +160,7 @@
               "table.plausible@1",
               "table.stats@1",
               "table.trend@1",
+              "tp.chains@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -279,6 +281,7 @@
               "table.plausible@1",
               "table.stats@1",
               "table.trend@1",
+              "tp.chains@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -770,6 +773,7 @@
                   "max_ppm_span",
                   "drop_artefacts",
                   "cell_snr",
+                  "cell_window",
                   "split_gap",
                   "rt_warp",
                   "rt_coarse_gap",
@@ -822,6 +826,11 @@
                     "type":"boolean",
                     "default":false,
                     "description":"Keep the S/N of the peak behind every detected cell: a .mzfeat column (format 3) and one datafile:F:snr column per file in the full CSV; empty where no peak was detected. Off: every byte stays"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Keep the start of the window every detected cell was integrated over (with its width, the window): row/2 and row_traces/2 then give rt_lo and rt_hi per file. Off: every byte stays"
                   },
                   {
                     "type":"number",
@@ -1827,7 +1836,7 @@
                   {
                     "type":"boolean",
                     "default":false,
-                    "description":"Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order"
+                    "description":"Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order. With 5 peaks or more, formulas the MS1 list lacks (F, Cl, Br, I too) are added from the fragments"
                   }
                 ]
               }
@@ -4069,6 +4078,31 @@
           },
           {
             "properties":{
+              "step":{"const":"tp.chains@1"},
+              "name":{"enum":["min_sn","min_points"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1000000,
+                    "default":10,
+                    "description":"A detected peak under this signal to noise is listed as weak, not as a hit"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":1000,
+                    "default":7,
+                    "description":"A detected peak with fewer points than this is listed as weak, not as a hit"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"tp.dig_lr@1"},
               "name":{
                 "enum":[
@@ -4649,6 +4683,7 @@
                 "table.plausible@1",
                 "table.stats@1",
                 "table.trend@1",
+                "tp.chains@1",
                 "tp.dig_lr@1",
                 "tp.filter@2",
                 "tp.generate@1",

@@ -11,7 +11,7 @@ Engine `mzlab_feat::background` (`crates/mzlab-feat/src/background/`); Flow step
 
 ## Plastic additives and published fragments (#9299)
 - The list `additives` («Plastic additives», `mzlab/chem/contaminants_more.json`): each entry has `use`, `source` (ChEBI, Reg. (EU) 10/2011 or a CC BY article) and `cas` when a source confirms it. A `family` entry generates the ethoxylated alkylamines C8 to C18 with 2 to 4 units (`contaminants.py`), the same 33 formulas as `search/antistatic.rs`.
-- Optional port `spectra` (MGF of `spectra.ms2`): ions with `frags` in the list are looked up in the spectra of the row (m/z and 0.2 min). `bg_fragments` and `bg_fragments_listed`; never a higher level, and no fragment at all takes back a series or constant-area level (`background/fragments.rs`). In the automatic plans (`flow-presets-1.json`) the step gets the spectra: from `ms2` in DIA, and in HRMS/DDA from a `spectra.ms2` step (`bms`) planned only when `bkg` is asked (`when: ms2+bkg`). The tag of the table view (`bgTag`) does not pass spectra.
+- Optional port `spectra` (MGF of `spectra.ms2`): ions with `frags` in the list are looked up in the spectra of the row (m/z and 0.2 min). `bg_fragments` and `bg_fragments_listed`; never a higher level, and no fragment at all takes back a series or constant-area level (`background/fragments.rs`). In the automatic plans (`flow-presets-1.json`) the step gets the spectra: from `ms2` in DIA, and in HRMS/DDA from a `spectra.ms2` step (`bms`) planned only when `bkg` is asked (`when: ms2+bkg`). The tag of the table view passes them too (see below).
 
 ## No blank, and rows with a name (#6139)
 - Constant across the files (`background/constant.rs`): a second reason for `mass+blank`. Judged only with no blank file, high resolution, at least 4 sample files and a series that varies (median CV of the complete rows 40 % or more over at least 10 rows). A row is constant when every file has an area and the CV is 20 % or less. Replicates of one sample say nothing. The choices say when it is not judged.
@@ -22,6 +22,7 @@ Engine `mzlab_feat::background` (`crates/mzlab-feat/src/background/`); Flow step
 
 ## In the feature table (#6140)
 - `FLOW.bgTag(session)` (`flow/lazy/flow-bg-tag.js`) asks the verdict once when the table view opens: `flow_background` of the `flowtab` `.wasm` in the page, `feat/table` `background` (`feat_background.rs`) in the app. No worker: a search per row.
+- With MS2 the tag asks twice: the verdict from the table first, then, when a row matched, again with `spectra` = the MGF of the best MS2 of each row (`ms2File`, the bytes of `mzlab-cli table spectra --format mgf`; CLI and MCP: that file into the `spectra` port of `table.background`). No MS2 or no index: the first verdict stays. Test `tests/test_flow_bg_tag.py`.
 - `PIPEBG` (`TP_Mine/js/37_feature_bg.js`) draws it: column «Background» (possible, likely, spectrum matches; class, list, error and reason in the tooltip, lines of 60 characters) and a tab «Background» in the open row.
 - Chip «Known background ions»: hides likely and spectrum, keeps possible; the count stays under the table. Grey with its reason while the call runs or after an error. The switch is `featF.kbg` of the map options, shared.
 - Test `e2e_tabui_background` (stub verdict, 5,000 rows, four sizes).

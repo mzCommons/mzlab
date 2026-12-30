@@ -150,6 +150,10 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
         let (text, key) = (super::outcome::NO_TIMES_TEXT, super::NO_TIMES);
         parts.push(part("retention time", READ, text, key));
     }
+    if losses.is_reduced() {
+        let (text, key) = (super::reduced::PROFILE_REDUCED_TEXT, super::PROFILE_REDUCED);
+        parts.push(part("profile scans", READ, text, key));
+    }
     if let Some(v) = version.filter(|v| !v.verified) {
         parts.push(part(
             "version",

@@ -78,7 +78,7 @@ def test_a_file_a_crate_reads_reaches_the_crate_that_misc_a_depends_on():
 
 
 @pytest.mark.parametrize("f", [
-    "tools/moduli/chem.toml", "tools/moduli.py", "tools/cargo_wasm.sh", "tools/prepara_sito.py", "rust-toolchain.toml", "vendor/x/lib.rs", ".cargo/config.toml",
+    "tools/moduli/chem.toml", "tools/moduli.py", "tools/cargo_wasm.sh", "tools/prepara_sito.py", "rust-toolchain.toml", "crates/vendor/x/lib.rs", ".cargo/config.toml",
     "docs/schemi/steps-1.json", "tools/ci_inputs.py", ".github/workflows/sito-rust.yml",
 ])
 def test_the_site_inputs_of_the_audit_run_the_site_checks(f):
@@ -154,7 +154,7 @@ def path_deps() -> dict[str, set[str]]:
         tables = [man.get(k, {}) for k in ("dependencies", "dev-dependencies", "build-dependencies")]
         tables += [t.get(k, {}) for t in man.get("target", {}).values() for k in ("dependencies", "dev-dependencies", "build-dependencies")]
         out[m.parent.name] = {Path(v["path"]).name for t in tables for v in t.values() if isinstance(v, dict) and "path" in v}
-    return {c: d & set(out) for c, d in out.items()}   # vendor/ packages are build inputs of every job
+    return {c: d & set(out) for c, d in out.items()}   # crates/vendor/ packages are build inputs of every job
 
 
 def workspace_crates() -> set[str]:
@@ -194,7 +194,7 @@ def test_feat_follows_the_crates_of_its_job():
         return ci.job_flags([f], True)
     for f in ("crates/mzlab-desktop/src/main.rs", "crates/mzlab-wasm/src/lib.rs", "crates/mzlab-cli/src/main.rs", "tools/controlla_rust.py"):
         assert flags(f) == {"feat": "false"}, f
-    for f in ("crates/mzlab-feat/src/lib.rs", "crates/mzlab-core/src/lib.rs", "tests/golden/feat/cinetica_v1.json", "Cargo.lock", "rust-toolchain.toml", "vendor/x/lib.rs",
+    for f in ("crates/mzlab-feat/src/lib.rs", "crates/mzlab-core/src/lib.rs", "tests/golden/feat/cinetica_v1.json", "Cargo.lock", "rust-toolchain.toml", "crates/vendor/x/lib.rs",
               ".github/workflows/rust.yml", "tools/ci_inputs.py", "tools/ci_binari_test.py"):
         assert flags(f) == {"feat": "true"}, f
     assert ci.job_flags(["crates/mzlab-desktop/src/main.rs"], False) == {"feat": "true"}  # main always runs it
@@ -213,6 +213,7 @@ SITE_NAMES_APP = {
     "tests_e2e/e2e_dad_centroid_twin.py", "tests_e2e/formati_aperti.py", "tests_e2e/e2e_library_transport.py",   # docstrings only
     "tests_e2e/e2e_draw_app_csp.py", "tools/versione.py", "tools/gate_release.py", "tools/release_bump.py",   # tauri.conf.json
     "tests_e2e/e2e_sidebar_button_fixed.py", "tests_e2e/e2e_app_narrow.py",   # shim/desktop-titlebar.css
+    "tests_e2e/e2e_app_menu_update.py",   # shim/desktop-menu.js
     "tools/build_site.py",   # DESKTOP_MIN
     "tools/controlla_i18n.py", "tools/indice.py",   # crate names in a list
     "tools/ci_inputs.py", "tools/ci_pytest_aree.py",   # this filter

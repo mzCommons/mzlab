@@ -27,6 +27,8 @@ mod flow_preview_cmd;
 mod flow_report_libraries;
 #[path = "../flow_report_text.rs"]
 mod flow_report_text;
+#[path = "../flow_results_cmd.rs"]
+mod flow_results_cmd;
 #[path = "../flow_signals_cmd.rs"]
 mod flow_signals_cmd;
 #[path = "../flow_tp_args.rs"]
@@ -93,6 +95,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow record", "mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record", crate::flow_mzrun::record).schema("mzrun/2"),
     Entry::new("flow bp4nta", "mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA", crate::flow_mzrun::bp4nta::run).schema("bp4nta/1"),
     Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
+    flow_results_cmd::ENTRY,
     flow_package_cmd::SAVE,
     flow_package_cmd::OPEN,
     flow_package_cmd::IMPORT,

@@ -1,6 +1,6 @@
 # The compact `commands --json` listing: what is left out and how to put it back
 
-Moved from `cli-agenti.md`. The whole listing (no PATH) stays under the 32,000-byte cap of `the_whole_listing_is_compact_and_the_path_listing_is_full` by saying once what is shared and leaving out what the usage line or a rule already gives; `commands --json PATH...` gives each command in full. The schema is `docs/schemi/commands-2.json`, the code `crates/mzlab-cli/src/catalog/doc.rs`. Every rule below has a test that puts the data back and compares it with the full listing.
+Moved from `cli-agenti.md`. The whole listing (no PATH) stays under the 32,000-byte target of `the_whole_listing_is_compact_and_the_path_listing_is_full` by saying once what is shared and leaving out what the usage line or a rule already gives; `commands --json PATH...` gives each command in full. The schema is `docs/schemi/commands-2.json`, the code `crates/mzlab-cli/src/catalog/doc.rs`. Every rule below has a test that puts the data back and compares it with the full listing.
 
 ## Rules
 - The whole listing (no PATH) is compact, under the 32,000-byte cap: a flag used by two or more commands has its `help` once in the top-level `flag_help`; `exit_codes` is left out when derived from the usage line (`derived_exits` in `catalog/doc.rs`), `examples` when it is only the usage line without its `[optional]` parts, `stdin` when an argument is `NAME|-`; `--json` and an optional `--out` are only in the synopsis (`implied`).

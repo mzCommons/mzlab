@@ -156,6 +156,7 @@
     ["ppan", I18N.t("ppan.title"), () => PEPTIDE_PANEL.html(), (/** @type {HTMLElement} */ root) => PEPTIDE_PANEL.bind(root)],
     ["psea", I18N.t("psea.title"), () => PSEA.html(), (/** @type {HTMLElement} */ root) => PSEA.bind(root)],
     ["prot", I18N.t("prot.title"), () => PROT.html(), (/** @type {HTMLElement} */ root) => PROT.bind(root)],
+    ["pdia", I18N.t("pdia.title"), () => PDIA.html(), (/** @type {HTMLElement} */ root) => PDIA.bind(root)],
     // the reference lists (liste.js) mount into the same large dialog; `opt` is what LISTE.open was given
     ["lists", I18N.t("lst.title"), () => "", (/** @type {HTMLElement} */ root) => LISTE.mount(root, listsOpt)]];
   let /** @type {Bag} */ listsOpt = {};
@@ -169,8 +170,9 @@
     if (which === "pt") await ptLoad();
     if (which === "pep") await loadScript("peptide.js");
     if (which === "ppan") await loadScript("peptide-panel.js");
-    if (which === "psea" || which === "prot") await loadScript("peptide-search.js");
-    if (which === "prot") await loadScript("protein-quant.js");
+    if (["psea", "prot", "pdia"].includes(which)) await loadScript("peptide-search.js");
+    if (which === "prot") { await loadScript("protein-label.js"); await loadScript("protein-quant.js"); }
+    if (which === "pdia") await loadScript("peptide-dia.js");
     if (which === "lists") listsOpt = opt;
     const d = Qs("#refdlg"), body = Qs("#refbody");
     if (which === "ls" && opt.q != null) NL.q = String(opt.q);

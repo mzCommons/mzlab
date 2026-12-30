@@ -9,16 +9,16 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Button | What it opens |
 |---|---|
 | Files | the list of loaded files |
-| Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
+| Libraries | one window with the [spectral libraries](../hr/libraries.md), the lists of [known contaminants](../tools/contaminants.md) and the regulatory lists |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
 | Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
 | MS² search | a search for spectra in the libraries |
 | Search | commands and tools by name (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Delete everything** also clears stored data. |
+| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Forget everything** also clears stored data, your saved molecules included. |
 
-Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Proteins, label-free**.
+Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Protein amounts**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
 
 In a narrow window, look for individual tools under **Chemistry** or **More**, or type their names in [Search](../tools/search.md). The button at the far left (Ctrl/⌘+B) shows or hides the side panel.
 
@@ -48,7 +48,7 @@ Flow finds the signals in several files, matches them between the files and, wit
 2. Open Flow. The page shows five steps: "Files", "Find peaks", "Align", "Identify" and "Export". Click a step to see its settings.
 3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
 4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
-5. In "Identify" you can add your own library, an `.msp` or `.mgf` file, under "Local spectral libraries". To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
+5. In "Identify", "Libraries" opens the Libraries window, where you download a library or add a file of your own. To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
 6. Press "Start". The steps show how far the run is. You can go back to Data meanwhile: a message tells you when Flow has finished.
 7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
 8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.

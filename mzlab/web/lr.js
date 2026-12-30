@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.4.1";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.4.3";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
@@ -111,6 +111,7 @@ const NOTE_KEYS = {
   "warn.file.noCalibration": "conv.row.noCalibration",
   "warn.shimadzu.profile": "conv.row.profileUnread",
   "warn.profile.noRoom": "conv.row.profileNoRoom",
+  "warn.profile.reduced": "conv.row.profileReduced",
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */

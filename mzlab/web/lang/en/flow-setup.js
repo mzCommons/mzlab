@@ -11,6 +11,7 @@ I18N.add("en", {
   "flow.setup.identify.pick": "What to look for",
   "flow.setup.hand": "By hand…",
   "flow.setup.within": "Within {n} min",
+  "flow.setup.left": "{n} files left out",
   "flow.setup.use": "Use Identify in this run",
   "flow.setup.off": "Off",
   "flow.setup.role": "Role",

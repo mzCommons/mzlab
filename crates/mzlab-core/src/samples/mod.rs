@@ -31,6 +31,9 @@ mod order;
 #[cfg(test)]
 mod order_tests;
 mod output_variables;
+mod phase_fields;
+#[cfg(test)]
+mod phase_fields_tests;
 pub mod photocatalysis;
 mod positions;
 mod regex;
@@ -112,6 +115,13 @@ pub struct Sample {
     pub experiment_id: String,
     pub injection_id: String,
     pub phase_id: String,
+    /// Explicit experimental phase, independent of the study key and legacy time.
+    pub phase: String,
+    pub phase_confirmed: bool,
+    pub adsorption_time: Option<f64>,
+    pub adsorption_time_unit: String,
+    pub irradiation_time: Option<f64>,
+    pub irradiation_time_unit: String,
     pub reactor_id: String,
 
     /// The sample inside a file that holds several (index or inner name); empty for one sample per file.
@@ -371,6 +381,7 @@ pub fn route_all(op: &str, input: &str) -> Result<String> {
         "mzml_names" => file_names::route(input),
         "variables" => variables::route_variables(input),
         "group_name" => variables::route_group_name(input),
+        "photocatalysis" => photocatalysis::report_json(input),
         "carryover" => carryover::route(input),
         // the experimental design (`design/1`) rides the same route: `design_propose`, `design_validate`, `design_canonical`, `design_digest`
         _ if op.starts_with("design_") => crate::design::route(&op["design_".len()..], input),

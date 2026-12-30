@@ -123,7 +123,7 @@ function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.fi
    RUOLI.roleCell(f,i)+(showTime?RUOLI.timeCell(f,i,tu):"")+
    (hasCal?(isCal(f)?`<td class="num"><input type="text" inputmode="decimal" autocomplete="off" style="width:90px" data-i="${i}" data-k="conc" aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" value="${f.conc??""}" ${f.conc==null&&f.alt?`class="guess" placeholder="${esc(f.alt.join(" "))}" title="${esc(I18N.t("load.unit.other",{conc:f.alt.join(" "),unit:CU[ST.unit][0]}))}"`:f.conc==null&&f.cunit==="?"?`class="guess" placeholder="${I18N.t("load.unit.ask")}" title="${I18N.t("load.unit.title")}"`:f.gC&&f.conc!=null?`class="guess"${GUESS}`:`title="${I18N.t("load.table.concStd.title")}"`}></td>`:f.type==="blank"?`<td class="num"><input type="text" disabled aria-label="${I18N.t("load.table.conc")} ${esc(f.name)}" style="width:90px" data-i="${i}" data-k="conc" value=""></td>`:"<td></td>"):"")+
    `<td class="num muted">${sz(f.size)}</td><td style="white-space:nowrap">${CONV.has(f.name)?`<button type="button" class="sec sm dlic" data-dl="${esc(f.name)}" aria-haspopup="menu" aria-label="${I18N.t("conv.dl")}" title="${I18N.t("conv.dl.title")}">${CONV.ICON}</button> `:""}<button data-rm="${i}" title="${esc(I18N.t("files.row.remove",{name:f.name}))}" aria-label="${esc(I18N.t("files.row.remove",{name:f.name}))}">&times;</button></td></tr>`)})});
-  if(showTime&&window.COLS)COLS.orderTimes(ents);
+  if(window.COLS)COLS.orderTimes(ents,showTime);
   const R=window.GROUPSTAB?GROUPSTAB.rows(ents,ncol):ents.map(x=>x.h);
   // above 500 rows the body comes in chunks of 200 per frame (1000 rows in one go cost 150 ms); the handlers are wired once the last chunk is in
   const tok=FILECHUNK.t={},big=R.length>500;rows=(big?R.slice(0,200):R).join("");
@@ -173,7 +173,7 @@ const usable=(/** @type {FileRiga} */ f)=>f.use&&f.kind in GORD;
 // names of the files that could not be read: mzFinder warns that they are missing from its series
 // the progress of each file being loaded: one listener for all of them (one each cost 100 calls per message with 100 files)
 const IDXTELL=/** @type {Map<string, (e: Event) => void>} */(new Map());addEventListener("mzlab-index",e=>IDXTELL.get(/** @type {CustomEvent} */(e).detail.name)?.(e));
-let UPBUSY=0;const LOADFAIL=window.MZLAB_LOADFAIL=new Set();
+let UPBUSY=0;const LOADFAIL=window.MZLAB_LOADFAIL=new Set(),LOADWHY=window.MZLAB_LOADWHY=new Map();      // LOADWHY: name -> what Data said of it, for Flow (flow-fix.js)
 // hook for a progress bar on the loading screen: loadingStato("phase", 40) shows the phase and 40 % in place of the phrase, loadingStato(null) gives the phrases back
 /** @param {number | null} [pct] */ function loadingStato(/** @type {string | null} */ text,pct){ldMsg=text?{text,pct:pct==null?null:pct}:null;ldRefresh()}
 const IDLE=/** @type {((v?: unknown) => void)[]} */ ([]);
@@ -187,7 +187,6 @@ const DEMO_SETS=/** @type {Record<string, string[]>} */ ({full:[0,5,10,15,30].ma
  // the button only opens the choice; a set (Full Scan ~28 MB, MS2 ~10 MB, MRM ~5 MB, HRMS ~3 MB, GC ~3 MB) is downloaded only when it is chosen: its rows are in the list at once (upload with `demo`)
  const setOpen=(/** @type {boolean} */ on)=>{ch.hidden=!on;ch.style.display=on?"flex":"none";b.setAttribute("aria-expanded",on?"true":"false")};
  b.onclick=()=>setOpen(ch.hidden);
- $("#demostory").onclick=()=>{setOpen(false);window.TOUR?.story()};
  ch.querySelectorAll("[data-demo]").forEach((/** @type {ElementoDati} */ o)=>o.onclick=async()=>{setOpen(false);b.disabled=true;try{await upload([],"data",DEMO_SETS[o.dataset.demo])}finally{b.disabled=false}})})();
 // files of the instruments are not read by the program (no reader of proprietary formats): a message with the recipe instead of a generic error
 // full screen of the whole app (Fullscreen API; the button stays hidden where the browser has none, e.g. iPhone)
@@ -220,7 +219,7 @@ async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep
 async function numpressToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD;if(!rb||rb.disabled||!rb.nativo||window.MZLAB_DESKTOP||!M)return files;return NATIVO.numpress(files,async(/** @type {FileCarica} */ f)=>(await M.variante(f))==="aperti")}
 // the desktop app reads the formats of the readers modules natively (NATIVO.desktop): its Files are stubs, a module of the page would get no bytes; an mzML of the disk asks the native side, one of the page its first bytes
 // the site does the same for the one-file formats the engine reads through a module without an mzML in between (SITE_NAT); a file the module refuses (an `.lcd` with only UV data) goes on to rule R, which tells why
-const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".mbi",".peg",".smp",".uep",".jpf",".jdx",".jcamp",".itm",".ita",".itmx",".itax",".epos",".pos",".rhit",".mcd",".im",".sac",".datx",".op",".bin",".h5",".spc",".gaml",".animl",".mea",".qmp",".ffc",".mzdb",".penx",".mgf",".ms1",".ms2",".dta",".pkl",".xy",".txt",".run",".imzml",".gcd",".ch",".uv",".dx",".unt",".u2",".arw",".cmbx",".prm",".dat",".asc",".res",".result"];
+const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".mbi",".peg",".smp",".uep",".jpf",".jsp",".jdx",".jcamp",".itm",".ita",".itmx",".itax",".epos",".pos",".rhit",".mcd",".im",".sac",".datx",".op",".bin",".h5",".spc",".gaml",".animl",".mea",".qmp",".ffc",".mzdb",".penx",".mgf",".ms1",".ms2",".dta",".pkl",".xy",".txt",".run",".imzml",".gcd",".ch",".uv",".dx",".unt",".u2",".arw",".cmbx",".prm",".dat",".asc",".res",".result"];
 async function moduliToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD,desk=!!window.MZLAB_DESKTOP;if(!rb||rb.disabled||!rb.nativo||!M||(!desk&&(LETT_FORCE||!rb.nativeSamples)))return files;
   const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)],stub=(/** @type {FileCarica} */ f)=>/id=\d+/.test(f.type||"");
   return NATIVO.desktop(files,desk?M.extensions():SITE_NAT,async(/** @type {FileCarica} */ f)=>desk&&stub(f)||["misc",desk?"aperti":"misc"].includes(await M.variante(f)),async(/** @type {{ name: string, blob: Blob }[]} */ m)=>!desk&&await NATIVO.optical(m[0])?{samples:[]}:rb.nativeSamples(m),(/** @type {string} */ n)=>{const nm=M.mzmlName(n.replace(/\.gz$/i,""),taken);taken.push(nm);return nm},async(/** @type {{ name: string, blob: Blob }[]} */ m)=>NATIVO.cachedOne(rb,m,ST.files||[],()=>rb.nativeSamples(m)))}
@@ -414,11 +413,11 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   if(window.MZLAB_BROWSER&&!window.MZLAB_DESKTOP&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     const cut=removedWhileLoading(f);if(cut||signal.aborted){if(!cut)CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // `cut`: the × of its row (upload-rows.js)
-    // a converted file: its index is the last phase of the bar of the conversion
+    const loadFailed=(/** @type {string} */ why)=>{LOADFAIL.add(f.name);LOADWHY.set(f.name,why);window.dispatchEvent(new CustomEvent("mzlab-load-failed",{detail:{name:f.name}}))};
     const pn=panel&&CONV.has(f.name)?panel:null,mono=()=>Math.floor(100*PROGRESSO.file(f.name));
     // the bar of the row (rowPc, progresso.js): a maker's file load 0-40, read 40-85, index 85-100; an mzML its stages weighed by their cost (mzmlFrac); the same fraction of the model always gives the same percent
     let lin=false;/* an example file has its download behind it (row floor, 40 %): the loading fills the rest of the bar, so it never waits at the floor and then jumps */const rp=()=>{const pc=rowPc(!!f.mzlabNat&&!lin,PROGRESSO.file(f.name)),fl=CONVROWS.find(f.name)?.floor||0;return Math.min(99,Math.floor(fl+(100-fl)*pc/100))},rowSt=(/** @type {string} */ phase)=>phase==="load"?"load":f.mzlabNat?NATIVO.rowState(phase):({read:"nscan",index:"idx"})[phase]||"index";
-    CONVROWS.set(f.name,f.mzlabNat?"index":"load",0);if(pn)pn.index(f.name,0);
+    LOADFAIL.delete(f.name);LOADWHY.delete(f.name);CONVROWS.set(f.name,f.mzlabNat?"index":"load",0);if(pn)pn.index(f.name,0);
     /** @param {{ done: number, total: number }} [det] */ const put=(/** @type {number} */ frac,/** @type {string} */ phase,/** @type {{ done: number, total: number } | null | undefined} */ sub,det)=>{PROGRESSO.set(f.name,frac,phase);const pc=rp();CONVROWS.set(f.name,rowSt(phase),pc,sub,det);if(pn)pn.index(f.name,Math.min(99,mono()))};
     // the worker tells the phase, the fraction, the scans of the sample done (done/total) or that the file waits for a free builder (wait); the last message goes to the diagnosis
     const onIdx=(/** @type {Event} */ e)=>{const d=/** @type {CustomEvent} */ (e).detail;if(d.name!==f.name)return;CONVROWS.note(f.name,`${d.phase||"?"} ${(+d.frac||0).toFixed(3)}${d.total?` scans ${d.done}/${d.total}`:""}${d.wait?" queued":""}${d.wait&&d.copies?` (copies at once ${d.copies})`:""}`);
@@ -428,11 +427,11 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
       put(d.frac,d.phase,d.total?{done:d.done,total:d.total}:null)};
     IDXTELL.set(f.name,onIdx);
     try{const j=await sendFile("api/upload?name="+encodeURIComponent(f.name),f,(/** @type {number} */ a,/** @type {number} */ b)=>{const pc=Math.min(99,mono());CONVROWS.set(f.name,"index",pc);if(pn)pn.index(f.name,pc)});
-      if(j.error)throw I18N.err(j);if(removedWhileLoading(f))return await unload(f.name);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(withLoaded(j.files),true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);
-      // nothing in it can be drawn, so it does not open: said like a file that failed, never left out in silence (an empty sample of a .wiff has its own words, WHY)
-      if(x?.kind==="empty"&&!WHY.has(f.name)){const m=I18N.t("files.drop.nothing");(rep.errs[m]=rep.errs[m]||[]).push(f.name)}
-      LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
-    catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;LOADFAIL.add(f.name);if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}
+      if(j.error)throw I18N.err(j);if(removedWhileLoading(f))return await unload(f.name);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);const rejectedEmpty=x?.kind==="empty"&&!WHY.has(f.name);    // A usable chromatogram may also have zero scans. Empty WIFF samples have their own explanation.
+      if(rejectedEmpty){const m=I18N.t("files.drop.nothing");loadFailed(m);(rep.errs[m]=rep.errs[m]||[]).push(f.name);CONVROWS.drop(f.name)}
+      else if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);
+      if(pn)pn.index(f.name,100);mergeFiles(withLoaded(j.files),true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);CONV.settle(f.name);if(!rejectedEmpty)rep.ok=(rep.ok||0)+1}
+    catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}loadFailed(e.message);
       // no room in the browser: no error of its own, it counts in the one message of the batch
       if(e.key==="error.quota"||e.key==="error.quotaWrite"){CONVROWS.drop(f.name);await loadScript("m:quota-lotto.js");QUOTALOTTO.refused(rep,f,into,e.key,e.message);return}
       if(e.key==="err.file.rawVersion")window.NEWFILE?.refused(e.params,NATIVO.size(f));      // a version nobody read: new-file-watch.js asks for it
@@ -495,7 +494,7 @@ const dropReady=()=>!!(S.sess&&!$("#v-data").hidden);
   $("#addf").addEventListener("click",()=>directNote(""))})();
 // with a world open the button switches to the other one (OPENNOW.toWorld); before, it picks the world to open
 $("#hrmix-lr").onclick=()=>OPENNOW.toWorld(false);$("#hrmix-hr").onclick=()=>OPENNOW.toWorld(true);
-// «Back to work!» (and Esc) leave the landing reopened by «+» or left by closing every panel: the panels come back as they were, the scroll too; with no panel left the first file is shown
+// «Back» (and Esc) leave the landing reopened by «+» or left by closing every panel: the panels come back as they were, the scroll too; with no panel left the first file is shown
 function backToWork(){if(!WORKBACK.on())return;const y=_addY;STATO.aggiunta(false,"back-to-work");
   workClosedAll(false);if(!E.panels.some((/** @type {Pannello} */ p)=>p.el)){const f=E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.k===E.cur)||E.files.find((/** @type {FileAperto} */ g)=>!g.gone);if(f)soloFile(f)}
   applyView();if(y!=null)window.scrollTo(0,y)}

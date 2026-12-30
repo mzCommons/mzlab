@@ -20,47 +20,25 @@ pub(super) fn index_reader(
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let snapshot = flow_set::Snapshot::open(path)?;
-    let join = crate::idx_cache::joins(); // `open` also runs on the threads of the decoders
-    let off = crate::lock_mass_opt::current();
-    let open = || {
-        if up(stop) {
-            return Err(cancelled());
-        }
-        let mut fs = if stop.is_some() {
-            Halting {
-                stop: stop.clone(),
-                halt: Arc::new(AtomicBool::new(false)),
-            }
-            .file_set(&snapshot)?
-        } else {
-            snapshot.files()
-        };
-        without_sha1(&mut fs);
-        let reader =
-            mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1);
-        // Format probes may translate a cancelled read into a format mismatch.
-        if up(stop) {
-            return Err(cancelled());
-        }
-        let mut reader = reader?;
-        if join || off.is_some() {
-            let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
-            let c = flow_set::sample_index(label, &ids)?;
-            if join {
-                reader.join_moving_windows(c)?;
-            }
-            crate::lock_mass_opt::apply(&mut *reader, c, off.as_ref())?;
-        }
-        Ok(reader)
-    };
-    let l = open()?;
+    let (join, off) = (crate::idx_cache::joins(), crate::lock_mass_opt::current()); // `open` also runs on the threads of the decoders
+    let shared = Arc::default();
+    let open = || opened(&snapshot, label, (join, off.as_ref()), stop, &shared);
+    let mut l = open()?;
+    let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
+    let sample = flow_set::sample_index(label, &ids)?;
     // the scans decoded on the threads of this machine where the format allows it (`mzidx_par`): the same bytes
     let mut par = mzidx_par::parallel_reader(l.format(), false).then(|| mzidx_par::Par {
         open: &open,
         decoders: mzidx_par::decoders(),
     });
-    let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
-    let sample = flow_set::sample_index(label, &ids)?;
+    // a WASI build cannot ask the free space
+    #[cfg(not(target_arch = "wasm32"))]
+    mzlab_lettori::open::index_room(
+        &mut *l,
+        sample,
+        budget,
+        idx.parent().unwrap_or(Path::new(".")),
+    )?;
     let mut l = Scans::new(l, sample, pace).stopping(stop);
     // as the site and the desktop: an index that would not fit the budget of this machine is refused in order before a scan is decoded
     let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb());
@@ -83,7 +61,54 @@ pub(super) fn index_reader(
             )
         })
     });
-    built.and_then(|_| l.losses(sample)) // once the scans are decoded, as for `source.lost`
+    built?;
+    let losses = l.losses(sample)?; // once the scans are decoded, as for `source.lost`
+    if let Some(message) = losses.reduced_notice(Path::new(&name)) {
+        crate::said::say(&message);
+    }
+    Ok(losses)
+}
+
+/// The reader of `label` for the index, on the thread that calls it: the windows joined (`join`) and the lock mass left as asked (`off`), a run
+/// whose profile would fill the disk as centroids, as on the site and in the app. `shared`: what the readers of all the threads know together.
+fn opened(
+    snapshot: &flow_set::Snapshot,
+    label: &str,
+    (join, off): (bool, Option<&crate::lock_mass_opt::Off>),
+    stop: &Stop,
+    shared: &Arc<mzlab_core::readers_centroids::Shared>,
+) -> Result<Box<dyn Reader>> {
+    if up(stop) {
+        return Err(cancelled());
+    }
+    let mut fs = if stop.is_some() {
+        Halting {
+            stop: stop.clone(),
+            halt: Arc::new(AtomicBool::new(false)),
+        }
+        .file_set(snapshot)?
+    } else {
+        snapshot.files()
+    };
+    without_sha1(&mut fs);
+    let reader =
+        mzlab_lettori::open_sample(fs, &Limits::desktop(), flow_set::split_sample(label).1);
+    // Format probes may translate a cancelled read into a format mismatch.
+    if up(stop) {
+        return Err(cancelled());
+    }
+    let mut reader = reader?;
+    if join || off.is_some() {
+        let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
+        let c = flow_set::sample_index(label, &ids)?;
+        if join {
+            reader.join_moving_windows(c)?;
+        }
+        crate::lock_mass_opt::apply(&mut *reader, c, off)?;
+    }
+    let mut reader = mzlab_core::readers_heavy::fitted(reader);
+    reader.share(shared);
+    Ok(reader)
 }
 
 /// `job` with a scratch file next to `idx` (the peaks that do not fit in the budget), removed after.

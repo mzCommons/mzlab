@@ -28,13 +28,15 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
                                [--ions [--scan-type ems|epi|q1|sim|other]]
                                [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N] [--cache DIR]
 
-  --targets FILE   (- reads the standard input) CSV (id,mz,rt_min,rt_max[,polarity][,role][,compound]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan; in files
+  --targets FILE   (- reads the standard input) CSV (id,mz,rt_min,rt_max[,polarity][,role][,compound][,precursor]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan; in files
                    that switch polarity, the one with the larger peaks in the standards, else in the samples: one per target for all
                    the files, in the log),
                    role target, standard or parent (where --offset auto measures the offset), or quantifier and qualifier: the ions of one compound
                    (same name in the compound column; a compound needs one quantifier), for SIM ions or ions of a full scan. The table then ends with
                    ion_ratio (qualifier area over quantifier area, both detected, apexes within 0.25 min), ion_ratio_ref, ion_ratio_tol, ion_ratio_eu and
                    ion_ratio_40, as peak table --columns ionratio writes them
+                   precursor (also precursor_mz or q1): the row is a product ion (PRM, targeted MS2); mz is then read only in the MS2 scans that
+                   selected that precursor (+-0.5 Da), whatever ms_level says, so two compounds with one product stay apart
   INPUT            mzML files, maker's files or folders (.d, .raw, .wiff), folders holding them, or .mzidx indexes; every file
                    name must be new (two files of one name are refused), and a .mzidx beside its source file is skipped
   --da D           half-window of every XIC, Da, 0.001 to 5 (default 0.5)

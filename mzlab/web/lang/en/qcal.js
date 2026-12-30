@@ -34,7 +34,7 @@ I18N.add("en", {
   "qcal.chk.std": "Standards {n} within limits",
   "qcal.chk.std.tip": "Calculated amount within 15% of the nominal one, 20% for the lowest (ICH M10)",
   "qcal.chk.high": "Highest standard reads {v}%",
-  "qcal.chk.high.tip": "Its amount on the line of the other standards. Low: is the detector saturated?",
+  "qcal.chk.high.tip": "Read on the line of the other standards. A low value can mean detector saturation.",
   "qcal.chk.ratio": "Ion ratio {n} pass",
   "qcal.chk.ratio.tip": "Within ±40% of the ratio in the standards. Amounts without a ratio: {n}.",
   "qcal.chk.qc": "QC {x} {unit}: {n} within limits",

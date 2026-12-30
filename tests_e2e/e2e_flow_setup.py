@@ -88,10 +88,43 @@ try:
         expect(identify).to_be_focused()
         review.locator("#flow-step-identify").click()
         expect(molecule).to_be_visible()      # the one box of the molecule is in the panel that is open
+        # The unit of a row of Identify stays beside its number, in a narrow column too
+        UNITS = """() => [...document.querySelectorAll('#flow-panel-identify .flow-rows > div')].filter(d => d.querySelector('input[type=number]') && d.lastElementChild.matches('span') && d.offsetParent)
+          .map(d => d.lastElementChild.getBoundingClientRect().left - d.querySelector('input[type=number]').getBoundingClientRect().right)"""
+        for size in ((820, 1180), (1440, 900)):
+            pg.set_viewport_size({"width": size[0], "height": size[1]})
+            gaps = pg.evaluate(UNITS)
+            assert gaps and min(gaps) >= 0, (size, gaps)
 
         # Arrows move along the cards, and the choice of a card is a control of its own
         review.locator("#flow-step-identify").press("ArrowRight")
         expect(review.locator("#flow-step-export")).to_be_focused()
+
+        tabs = review.get_by_role("tablist")
+        def selected(step):
+            tab = review.locator("#flow-step-" + step)
+            expect(tab).to_be_focused()
+            expect(tab).to_have_attribute("aria-selected", "true")
+            expect(review.locator("#flow-panel-" + step)).to_be_visible()
+
+        pg.set_viewport_size({"width": 720, "height": 450})
+        expect(tabs).to_have_attribute("aria-orientation", "vertical")
+        selected("export")
+        pg.keyboard.press("ArrowDown")
+        selected("files")
+        pg.keyboard.press("ArrowUp")
+        selected("export")
+        pg.keyboard.press("Home")
+        selected("files")
+        pg.keyboard.press("ArrowRight")
+        selected("files")
+        pg.set_viewport_size({"width": 820, "height": 1180})
+        expect(tabs).to_have_attribute("aria-orientation", "horizontal")
+        selected("files")
+        pg.keyboard.press("ArrowRight")
+        selected("find")
+        pg.keyboard.press("ArrowLeft")
+        selected("files")
 
         for width, height_ in ((1920, 1080), (1280, 800), (1180, 820), (820, 1180), (390, 800)):
             pg.set_viewport_size({"width": width, "height": height_})

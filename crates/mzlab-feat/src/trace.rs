@@ -89,7 +89,7 @@ fn one_grid(
         segs = centwave::refine(segs, &slab.mz, &slab.it, &slab.pos, dt, p, cw)?;
     }
     for s in segs {
-        if s.n >= p.min_points && s.mx >= p.min_height {
+        if s.n >= p.points_needed(s.mx, dt) && s.mx >= p.min_height {
             if rows.len() == rows.capacity() {
                 let extra = rows.capacity().max(64);
                 reserve(rows, extra)?;

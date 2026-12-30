@@ -58,8 +58,7 @@ pub(crate) fn load_with_meta<R: ReadAt>(
     samples_json: &str,
 ) -> Result<(Aligned, Vec<Sample>, Value)> {
     let (t, meta) = read_table_from(r, size)?;
-    let text =
-        mzlab_core::samples::order_like(samples_json, &mzlab_feat::store::input_names(&meta))?;
+    let text = super::pol::ordered(samples_json, &meta)?;
     let s = samples::from_json(text.as_bytes())?;
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));

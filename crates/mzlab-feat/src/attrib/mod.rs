@@ -7,7 +7,7 @@
 mod against;
 pub mod decide;
 mod from_annot;
-pub(crate) use from_annot::MAX_ALTERNATIVES;
+pub(crate) use from_annot::{identities_from, MAX_ALTERNATIVES};
 mod history;
 pub(crate) mod hit_name;
 pub mod keys;

@@ -1,16 +1,16 @@
 # Browser reset: what is left and how to measure
-Entry points: "Delete everything" (`QQRESET.run("all")`), "Files" (`QQRESET.run("files")`) and the error-banner reset (`window.qqHardReset()`, the same full wipe as `run("all")`). How it works: `data-3200.md` ("Reset vero"); here only the residue and the measuring tools.
+Entry points: "Forget everything" (`QQRESET.run("all")`), "Files" (`QQRESET.run("files")`) and the error-banner reset (`window.qqHardReset()`, the same full wipe as `run("all")`). How it works: `data-3200.md` ("Reset vero"); here only the residue and the measuring tools.
 
 ## Start guard (browser only)
 - `reset.js` (loaded first) sets a timer at load. After 20 s (`?guardia=<ms>` in tests) with `AVVIO` neither `ready` nor `failed`, `QQRESET.guard()` shows the bar `#avvio-guardia` (`role=alert`). It leaves by itself when the start ends.
-- Two buttons: «Refresh the app copy» (`run("engine")`: app caches and worker go, files and preferences stay) and «Reset local data» (`run("all")`).
+- Two buttons: «Refresh the app copy» (`run("engine")`: app caches and worker go, files and preferences stay) and «Forget everything» (`run("all")`).
 - It reads `navigator.locks.query()`. When this page waits for an `mzlab-*` lock that another client holds, the text says to close the other mzLab tabs: the buttons would not help against a live tab.
 - The milder recovery has an address too: `?reset=engine`.
 - The app has no service worker and starts `ready`: no guard there.
 - Test: `e2e_guardia_avvio` (an engine .wasm that never arrives, old cache and worker in the profile, a lock held by a second tab).
 
 ## What is left
-- **Delete everything** and **qqHardReset**: OPFS only `mzlab/` with empty `conv/ feat/ files/ idx/ tiles/ warm/` (recreated by the new page); `mzlab_lab` recreated empty (`kv:1` if a second tab was indexing); caches only `mzlab-app-<version>` (sometimes `mzlab-big-*` from idle prefetch); localStorage only keys written by the new page (`mzlab.launches`, `mzlab.migrated`, `mzlab.bar.*`, `mzlab.memBudget.log`).
+- **Forget everything** and **qqHardReset**: OPFS only `mzlab/` with empty `conv/ feat/ files/ idx/ tiles/ warm/` (recreated by the new page); `mzlab_lab` recreated empty (`kv:1` if a second tab was indexing); caches only `mzlab-app-<version>` (sometimes `mzlab-big-*` from idle prefetch); localStorage only keys written by the new page (`mzlab.launches`, `mzlab.migrated`, `mzlab.bar.*`, `mzlab.memBudget.log`).
 - **Files**: kept are `librerie`, `mzlab-libs`, `mzlab-libdir`, the preferences, the user lists (`user_lists:1`) and molecules (`molecules:1`) and the caches that do not start with `mzlab-big-` (also `mzlab-app-*` and foreign caches); the invented folder and database are removed; `kv` is rebuilt (2-3 rows); `conv/ files/ idx/ warm/` stay in `mzlab/`.
 - The session marker `mzlab.session` is absent at the start of the new page with all three entry points. After "all" the new page reloads once for isolation (`isolateOnce`) unless it is already `crossOriginIsolated`; "files" reloads once.
 - Run-to-run spread is large only where the service worker unregister or a second indexing tab is involved (a second tab indexing makes the OPFS wipe retry for about 2 s).
@@ -22,6 +22,9 @@ Entry points: "Delete everything" (`QQRESET.run("all")`), "Files" (`QQRESET.run(
 - Variants (50 files): a = idle engine, filler files only; a2 = two example files open; b = the same tab indexes a large synthetic mzML (~33 MB, `tests_e2e/mzml_grande.py`); c = a second tab open and idle; d = a second tab indexing; e = user lists read once (`LISTE.ready()`).
 - "Total" = click to `qqReady` of the new page. A new page in a second-tab variant (c, d) is not `crossOriginIsolated`, so its total has no isolation reload.
 - WebKit and Firefox are not available in the container (Chromium only).
+
+## Delete everything in the app
+`run("all")` keeps the run mark (`mzlab.run`), so the reloaded page is not a cold start and `?riparti=1` reaches the engine: no last session, kept index or recent file stays. «Forget everything» forgets what the site forgets: the saved molecules, the keys of the assistant and the last Flow results (`lr_clear` without scope, `Store::forget_user`), and the chosen folders and settings of `config.json` (`forget_settings`; `opened_by` stays, it gives file types back). Files the user saved, the library folder and the data folder included, are never touched.
 
 ## Last session (desktop app)
 At a cold start the page sends `lr_clear` with `keep: true`. Before the store is cleared the engine writes the run that ends to `last-session.json` of the data folder: its files

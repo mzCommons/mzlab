@@ -179,8 +179,7 @@ const QAQC_CORPO = (() => {
   function paint(box) {
     const hr = isHr();
     const hasTable = hr && window.UNTUI && UNTUI.state && UNTUI.state.table;
-    box.innerHTML = `<p class="sm qq-intro">${t(hr ? "qaqc.intro.hr" : "qaqc.intro.lr")}</p>
-<details open><summary>${t("qaqc.types")}</summary><table class="qq-tab"><tbody id="qq-roles">${roleRows()}</tbody></table></details>
+    box.innerHTML = `<details open><summary>${t("qaqc.types")}</summary><table class="qq-tab"><tbody id="qq-roles">${roleRows()}</tbody></table></details>
 <details open><summary>${t("qaqc.ions")}</summary>
 <form id="qq-add" class="qq-form"><label><span>${t("qaqc.in.mz")}</span> <input id="qq-in" autocomplete="off" required></label><label>${t("qaqc.in.rt")} <input id="qq-rt" data-num="0:" inputmode="decimal" size="5" required></label>
 ${hr ? `<label>${t("qaqc.in.kind")} <select id="qq-kind"><option value="is">${t("qaqc.kind.is")}</option><option value="known">${t("qaqc.kind.known")}</option></select></label>` : ""}

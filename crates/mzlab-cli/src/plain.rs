@@ -12,6 +12,8 @@ pub(crate) mod ccs_cmd;
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
 pub(crate) mod elements_cmd;
+#[path = "glycopeptide_search_cmd.rs"]
+pub(crate) mod glycopeptide_search_cmd;
 #[path = "image_cmd.rs"]
 pub(crate) mod image_cmd;
 #[path = "ion_composition_cmd.rs"]
@@ -88,6 +90,8 @@ pub(crate) mod peptide_cmd;
 pub(crate) mod peptide_search_cmd;
 #[path = "protein_cmd.rs"]
 pub(crate) mod protein_cmd;
+#[path = "quant_dia_cmd.rs"]
+pub(crate) mod quant_dia_cmd;
 #[path = "ref_list_builtin.rs"]
 pub(crate) mod ref_list_builtin;
 #[path = "ref_list_cmd.rs"]

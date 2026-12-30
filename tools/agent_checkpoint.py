@@ -14,6 +14,23 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT).decode("utf-8", "surrogateescape").rstrip("\n")
 
 
+def base_ref(root=ROOT):
+    """What the files of the branch are compared with: origin/main. A release/* branch holds every fix brought there since
+    the cut, so only the new push counts: the merge base with its copy on GitHub, else with the last release tag."""
+    def ask(*args):
+        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else ""
+
+    branch = ask("branch", "--show-current")
+    if branch.startswith("release/"):
+        ref = ask("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch)
+        ref = ref or ask("describe", "--tags", "--match", "v[0-9]*", "--abbrev=0", "HEAD")
+        base = ref and ask("merge-base", ref, "HEAD")
+        if base:
+            return base
+    return "origin/main"  # also a release branch with no copy on GitHub and no tag: the wider comparison
+
+
 def directory():
     return ROOT / git("rev-parse", "--git-common-dir")
 
@@ -60,7 +77,7 @@ def snapshot():
                 dirty=bool(git("status", "--porcelain")), worktree=str(ROOT))
     cloud = os.getenv("CLAUDE_CODE_REMOTE") == "true" or os.getenv("MZLAB_CLOUD") == "1"
     if cloud or task or db.exists():
-        base = git("merge-base", "origin/main", head)
+        base = git("merge-base", base_ref(ROOT), head)
         diff = ("diff", "--name-only", "--no-renames", "-z")
         # A local reversal must not hide a path in the commit being pushed or the index.
         changed = git(*diff, base, head) + git(*diff, "--cached", base) + git(*diff, base)

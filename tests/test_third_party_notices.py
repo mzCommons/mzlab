@@ -66,4 +66,4 @@ def test_code_that_is_no_registry_crate_has_its_text():
     text = (ROOT / "docs/licenses/THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     assert "\n".join(t.render_others()) in text, "run python3 tools/third_party_notices.py"
     paths = {p for _, p in t.OTHERS}
-    assert {f"vendor/{d.name}/LICENSE" for d in (ROOT / "vendor").iterdir() if d.is_dir()} <= paths
+    assert {f"crates/vendor/{d.name}/LICENSE" for d in (ROOT / "crates/vendor").iterdir() if d.is_dir()} <= paths

@@ -171,3 +171,27 @@ fn fine_structure_steps_of_the_isotopes_are_recognised_by_charge() {
     assert!(fine_structure(0.010914 / 2.0, 300.0));
     assert!(!fine_structure(0.0125, 300.0));
 }
+
+#[test]
+fn a_tail_with_more_points_does_not_replace_the_top() {
+    // one grid has the top with fewer points, the other starts after it and is longer (invented)
+    let top = Row {
+        height: 8e4,
+        ..row(0, 100, 108, 103)
+    };
+    let tail = Row {
+        height: 6e3,
+        ..row(1, 105, 116, 105)
+    };
+    let kept = |tail: Row| merge_grids(&[top, tail], MassAxis::Ppm, 0.0, 1.0).unwrap();
+    assert_eq!(kept(tail), [true, false]);
+    // a longer row with a top of its own is the one that stays, as before
+    assert_eq!(
+        kept(Row {
+            apex: 110,
+            rt: top.rt,
+            ..tail
+        }),
+        [false, true]
+    );
+}

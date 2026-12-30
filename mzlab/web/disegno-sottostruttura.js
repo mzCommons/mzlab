@@ -34,8 +34,7 @@ function card() {
   if (have) return /** @type {HTMLElement} */ (have);
   const c = document.createElement("div");
   c.className = "card"; c.id = "sub-card"; c.dataset.rqOpen = "1";   // made by a menu row: it opens
-  c.innerHTML = '<h2 data-i18n="draw.sub.heading"></h2><p class="rq-d" data-i18n="draw.sub.intro"></p>'
-    + '<div id="sub-query" class="sm"></div>'
+  c.innerHTML = '<h2 data-i18n="draw.sub.heading"></h2><div id="sub-query" class="sm"></div>'
     + '<fieldset class="sub-src"><legend class="sm" data-i18n="draw.sub.source"></legend>'
     + '<label><input type="radio" name="sub-src" value="cat" checked> <span data-i18n="draw.sub.source.cat"></span></label> '
     + '<label><input type="radio" name="sub-src" value="file"> <span data-i18n="draw.sub.source.file"></span></label> '
@@ -156,7 +155,7 @@ function dataTable() {
   /** @type {any} */ (window).TDATI.table({
     title: t("draw.sub.table.caption", { list: last.label }),
     head: [t("draw.sub.col.n"), t("draw.sub.col.name"), t("draw.sub.col.id"), t("draw.sub.col.matches"), t("draw.sub.col.atoms")],
-    rows, note: t("draw.sub.note"),
+    rows,
   });
 }
 

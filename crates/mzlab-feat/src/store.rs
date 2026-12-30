@@ -387,6 +387,13 @@ pub fn write_table_like(t: &Aligned, recipe: &str, o: &Origin) -> Vec<u8> {
     v
 }
 
+/// Adds the optional column `name`, when the table holds it.
+fn push_f32<'a>(cols: &mut Vec<(&'static str, Col<'a>)>, name: &'static str, col: &'a [f32]) {
+    if !col.is_empty() {
+        cols.push((name, Col::F32(col)));
+    }
+}
+
 fn write_table_recipe<W: WriteAt>(
     sink: &mut W,
     t: &Aligned,
@@ -425,9 +432,8 @@ fn write_table_recipe<W: WriteAt>(
     if !t.q3.is_empty() {
         cols.push(("q3", Col::F64(&t.q3)));
     }
-    if !t.snr.is_empty() {
-        cols.push(("snr", Col::F32(&t.snr)));
-    }
+    push_f32(&mut cols, "left", &t.left);
+    push_f32(&mut cols, "snr", &t.snr);
     if !t.band.is_empty() {
         cols.push(("mob_lo", Col::F64(&t.band.lo)));
         cols.push(("mob_hi", Col::F64(&t.band.hi)));

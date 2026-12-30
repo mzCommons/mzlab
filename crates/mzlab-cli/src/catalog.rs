@@ -33,6 +33,7 @@ const GLOBAL: &[(&str, &str)] = &[
 /// What a flag means, by name; the usage line says only its value.
 const FLAG_HELP: &[(&str, &str)] = &[
     ("--out", "output"),
+    ("--tp-only", "TPs only"),
     ("--data", "file"),
     ("--pda", "DAD run"),
     ("--delay", "minutes"),
@@ -111,6 +112,11 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--probe", "scans read"),
     ("--tic", "tic"),
     ("--fasta", "proteins"),
+    ("--label", "a name, or tmt6, itraq8, silac:K8+R10"),
+    ("--design", "channels and samples, CSV"),
+    ("--impurities", "reagent lot, CSV"),
+    ("--glycans", "human, mammal or FILE"),
+    ("--library", "transitions"),
     ("--mzid", "mzIdentML"),
     ("--mztab", "mzTab"),
     ("--limit", "rows (50)"),

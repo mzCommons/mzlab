@@ -1,6 +1,5 @@
 {
   "draw.sub.heading": "Drawing, substructure search (tab and right-click menu)",
-  "draw.sub.intro": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.source": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.source.cat": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.source.file": "Drawing, substructure search (tab and right-click menu)",
@@ -32,7 +31,6 @@
   "draw.sub.col.id": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.col.matches": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.col.atoms": "Drawing, substructure search (tab and right-click menu)",
-  "draw.sub.note": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.empty": "Drawing, substructure search (tab and right-click menu)",
   "draw.sub.query.sel": "Drawing, substructure search (tab and right-click menu), with inserted values: {n}",
   "draw.sub.query.whole": "Drawing, substructure search (tab and right-click menu), with inserted values: {n}",

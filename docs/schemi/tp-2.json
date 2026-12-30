@@ -305,7 +305,10 @@
     "2": "cleavage",
     "4": "imported hypothesis",
     "8": "MS2 related to the parent's",
-    "16": "arc of the network of mass differences (reserved)"
+    "16": "arc of the network of mass differences",
+    "32": "formula",
+    "64": "family member",
+    "128": "review only: no local prominence in any treated trace"
    }
   },
   "tp_kinship": {

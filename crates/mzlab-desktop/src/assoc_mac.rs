@@ -3,7 +3,7 @@
 //! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so). A type that nobody declares (`dyn.…`) cannot be
 //! given to a program: `Info.plist` declares the ones of mzLab, and those that no other program opens are then of mzLab without any change.
 
-use crate::assoc::{Kind, Seen, KINDS};
+use crate::assoc::{offered, Kind, Seen, KINDS};
 use std::collections::BTreeMap;
 use std::ffi::{c_char, c_void, CStr, CString};
 
@@ -145,7 +145,7 @@ pub fn seen(app_id: &str) -> Vec<Seen> {
 /// Turns `kinds` on or off. Off gives a type to the program in `before`, else to another one that opens it; without any, mzLab keeps it (the page says so).
 pub fn set(app_id: &str, kinds: &[&Kind], on: bool, before: &mut BTreeMap<String, String>) {
     let mut asked = Vec::new();
-    for k in kinds {
+    for k in kinds.iter().filter(|k| offered("mac", k)) {
         let ext = k.ext();
         let Some(uti) = uti_of(&ext) else {
             continue;

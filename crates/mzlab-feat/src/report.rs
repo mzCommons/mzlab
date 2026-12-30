@@ -25,7 +25,7 @@ pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>, table_sha25
         Some(v) => j.raw("{\"params\":").raw(&v.spec_json()).raw(",\"counts\":").raw(&v.counts_json()).raw("}"),
         None => j.raw("null"),
     };
-    j.raw(",\"qc\":").raw(&qc::to_json(t, samples, view)).raw("}");
+    j.raw(",\"qc\":").raw(&qc::to_json_with(t, samples, view, &all)).raw("}");
     j.0
 }
 

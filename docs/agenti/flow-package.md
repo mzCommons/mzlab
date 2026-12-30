@@ -4,8 +4,8 @@ A Flow result saved as one file and opened again with nothing lost (FLOW-EXCHANG
 `flow archive` (`archive.md`) is another thing: a ZIP for people without mzLab, with the raw data inside. A package is small, has no raw data and opens in mzLab.
 
 ## The package
-- A stored ZIP: `manifest.json`, then the members by path. Same members, same bytes, in any order given.
-- The reader also opens members packed with deflate (`zip::unzip`, #9376): an entry gives no more bytes than it declares, and all of them together no more than 2 GB. The writer still stores them, because mzLab up to 1.4 refuses a deflated package (`err.pack.flowRead`). Switch the writer only after a release with this reader.
+- A ZIP: `manifest.json`, then the members by path. Same members, same bytes, in any order given.
+- Members are deflated (level 6, `zip::zip_deflated`, `miniz_oxide`: same bytes on every build) unless that makes them no smaller. The reader also opens the stored packages of mzLab up to 1.4. An entry gives no more bytes than it declares, and all of them together no more than 2 GB (#9376). mzLab up to 1.4.2 cannot open a deflated package (`err.pack.flowRead`).
 
 | Role | Path | Checked |
 |---|---|---|
@@ -21,7 +21,7 @@ A Flow result saved as one file and opened again with nothing lost (FLOW-EXCHANG
 - The manifest lists path, role, size and SHA-256 of each member, and the `inputs` of the run (the `file:` entities of `prov/1`: name, size, SHA-256, `scan`).
 - Raw files are never inside. `info` takes the SHA-256 of the files at hand and answers `flowpkg-info/1`: `linked` for each input and `traces` `all`, `some` or `none`. Without the raw files everything else opens; only the traces need them. A renamed raw file is still linked, a changed one is not.
 - The checks are the same when writing and reading. A member that is missing, changed or not listed refuses the package. A later format is `error.newerFormat`.
-- Limit: the whole package is in memory, 2 GB at most (`zip::zip_stored`).
+- Limit: the whole package is in memory, 2 GB of members at most.
 
 ## The CSV or TSV
 UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An empty cell is a file with no peak; `0` is a measured zero. Every text passes `csv_safe` (a leading `'` before `=`, `+`, `-`, `@`), so a spreadsheet runs no name as a formula.
@@ -51,6 +51,7 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 - Raw files have no SHA-256 in these tables: the traces do not open.
 - Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`), `lipids` or `lipids.csv` (the body also holds the member `lipids/standards.csv`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Page: `flow-button-import.js`, below. mzLab does not write the SME yet.
 - **Lipid amounts by class** (`import/lipid_amounts.rs`, `lipid_standards.rs`; #8895, first part): `lipid-amounts/1` from the table and a CSV of internal standards. CLI `quant lipids`, op `lipids`, page `flow-button-lipids.js` (shown when the report has the loss `lipid_evidence`). For people: `docs/users/lipid-amounts.md`.
+  - `lipid_amounts/extra.rs` (#8895, second part): M+2 overlap (flag only) and amounts by acyl chain; `rsd` of the standards is repeated on the results.
   The key is `shorthand` (`lipid_structure.rs`); a feature is counted once whatever its number of names. `result` is `absolute` only with a standard of the class in a convertible unit.
   Tests: `tests/lipid_amounts.rs` (invented mixture), `tests/test_flow_import_wasm.py` (site = CLI). Missing: isotope overlap (#8894), uncertainty and calibration per batch (#8890), a real sample.
 

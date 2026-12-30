@@ -34,7 +34,7 @@
   /** the steps that may feed a port by themselves, the first is preferred; [] = only a file of the user. The type alone does not say it: a report can hold anything. A port not listed takes any output that fits */
   F.SOURCES = /** @type {Record<string, string[]>} */ ({
     "annot.level.candidates": [...HITS, "screen.suspects"], "rt.predict.candidates": [...HITS, "screen.suspects"], "rt.predict.standards": [], "spectra.insilico.suspects": ["screen.suspects"], "structure.moiety.candidates": [],
-    "annot.regulatory.annot": ["annot.level"], "features.pair.pos": ["features.gapfill"], "features.pair.neg": ["features.gapfill"], "features.union.table": ["features.gapfill", "tp.suspects"],
+    "annot.regulatory.annot": ["annot.level"], "features.pair.pos": ["features.gapfill"], "features.pair.neg": ["features.gapfill"], "features.union.table": ["features.gapfill", "tp.suspects"], "tp.chains.union": ["features.union"], "tp.chains.areas": ["quant.targets"],
     "msn.library_export.graph": ["spectra.msn_graph"], "msn.table_export.graph": ["spectra.msn_graph"], "msn.figure.graph": ["spectra.msn_graph"], "report.methods.run": [],
     "quant.calibrate.curves": [], "quant.curve.responses": [], "quant.curve.standards": [], "quant.semi_estimate.standards": [], "quant.kinetics.areas": ["quant.targets"], "quant.targets.targets": ["features.union"],
   });

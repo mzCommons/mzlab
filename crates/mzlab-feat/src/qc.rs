@@ -33,22 +33,32 @@ pub struct GroupQc {
 }
 
 pub fn per_file(t: &Aligned) -> Vec<FileQc> {
-    (0..t.n_files)
-        .map(|k| {
-            let mut q = FileQc { detected: 0, targeted: 0, filled: 0, absent: 0, total: 0.0 };
-            for r in 0..t.len() {
-                match t.state[r * t.n_files + k] {
-                    CELL_DETECTED => q.detected += 1,
-                    CELL_TARGETED => q.targeted += 1,
-                    CELL_FILLED => q.filled += 1,
-                    CELL_ABSENT => q.absent += 1,
-                    _ => {}
-                }
-                q.total += measured(t, r, k).unwrap_or(0.0);
+    let nf = t.n_files;
+    let mut out = vec![
+        FileQc {
+            detected: 0,
+            targeted: 0,
+            filled: 0,
+            absent: 0,
+            total: 0.0,
+        };
+        nf
+    ];
+    for r in 0..t.len() {
+        let base = r * nf;
+        let states = &t.state[base..base + nf];
+        for (k, q) in out.iter_mut().enumerate() {
+            match states[k] {
+                CELL_DETECTED => q.detected += 1,
+                CELL_TARGETED => q.targeted += 1,
+                CELL_FILLED => q.filled += 1,
+                CELL_ABSENT => q.absent += 1,
+                _ => {}
             }
-            q
-        })
-        .collect()
+            q.total += measured(t, r, k).unwrap_or(0.0);
+        }
+    }
+    out
 }
 
 /// CV with the divisor n - `ddof` (1 = sample SD, 0 = population SD).
@@ -104,9 +114,14 @@ pub fn standard_cv(t: &Aligned, samples: &[Sample], method: &Method, ddof: usize
 /// Rows that have a peak in at least one blank: (blank files, rows considered, rows with a peak in a blank). The rows are those of the view, or all of the table.
 pub fn blank_share(t: &Aligned, samples: &[Sample], view: Option<&View>) -> (usize, usize, usize) {
     let blanks: Vec<usize> = (0..t.n_files).filter(|&k| samples[k].kind == "blank").collect();
-    let rows = view.map_or_else(|| (0..t.len() as u32).collect::<Vec<_>>(), |v| v.rows.clone());
-    let hit = rows.iter().filter(|&&r| blanks.iter().any(|&k| measured(t, r as usize, k).is_some_and(|a| a > 0.0))).count();
-    (blanks.len(), rows.len(), hit)
+    let count = view.map_or(t.len(), |v| v.rows.len());
+    let hit = (0..count)
+        .filter(|&i| {
+            let r = view.map_or(i, |v| v.rows[i] as usize);
+            blanks.iter().any(|&k| measured(t, r, k).is_some_and(|a| a > 0.0))
+        })
+        .count();
+    (blanks.len(), count, hit)
 }
 
 /// M+1/M of the rows (of the view, or all) that have one: (rows with it, minimum, median, maximum). None when the table has no summaries of the rows.
@@ -114,8 +129,11 @@ pub fn isotope_ratio(t: &Aligned, view: Option<&View>) -> Option<(usize, f64, f6
     if t.meta.is_empty() {
         return None;
     }
-    let rows = view.map_or_else(|| (0..t.len() as u32).collect::<Vec<_>>(), |v| v.rows.clone());
-    let v: Vec<f64> = rows.iter().map(|&r| f64::from(t.meta.iso_m1[r as usize])).filter(|x| x.is_finite()).collect();
+    let count = view.map_or(t.len(), |v| v.rows.len());
+    let v: Vec<f64> = (0..count)
+        .map(|i| f64::from(t.meta.iso_m1[view.map_or(i, |w| w.rows[i] as usize)]))
+        .filter(|x| x.is_finite())
+        .collect();
     if v.is_empty() {
         return None;
     }
@@ -186,9 +204,20 @@ fn blank_peaks(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>
 
 /// The `qc/2` document: per file the counts and the total, per condition the agreement of the replicates, and the stability of the standard.
 pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
+    let files = per_file(t);
+    to_json_with(t, samples, view, &files)
+}
+
+/// `to_json` reusing an already-computed `per_file` slice.
+pub fn to_json_with(
+    t: &Aligned,
+    samples: &[Sample],
+    view: Option<&View>,
+    files: &[FileQc],
+) -> String {
     let mut j = Out::default();
     j.raw("{\"schema\":\"qc/2\",\"file\":[");
-    for (k, q) in per_file(t).iter().enumerate() {
+    for (k, q) in files.iter().enumerate() {
         j.raw(if k > 0 { ",{\"file\":" } else { "{\"file\":" }).str(&samples[k].file);
         j.raw(",\"kind\":").str(&samples[k].kind).raw(",\"injection_order\":").int(i64::from(samples[k].order));
         j.raw(",\"detected\":").int(q.detected as i64).raw(",\"targeted\":").int(q.targeted as i64);

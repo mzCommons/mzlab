@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from cargo_util import cli, run, wasm_leg, wasm_module
+from test_tp_polymer import worked
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "TP_Mine" / "data" / "regole_tp_3.json"
@@ -33,6 +34,27 @@ def test_the_registry_of_a_polymer_through_wasm_is_the_one_of_flow_run(pkg, tmp_
     assert site == native
     reg = json.loads(site)
     assert reg["generations"]["chains"] >= 24 and any(h["label"].startswith("Polyx n=4 ") for h in reg["hypotheses"])
+
+
+CHAINS_JS = """const w = require(process.argv[2] + '/mzlab_feat_wasm.js'), fs = require('fs');
+const [params, hyp, union, areas] = process.argv.slice(3);
+process.stdout.write(w.flow_tp_chains(params, fs.readFileSync(hyp), fs.readFileSync(union), fs.readFileSync(areas)));"""
+
+
+@pytest.fixture(scope="module")
+def flow_tab(tmp_path_factory):
+    d = tmp_path_factory.mktemp("tab")
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab", runner=run)
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm))
+    (d / "chains.js").write_text(CHAINS_JS, encoding="utf-8")
+    return d
+
+
+def test_the_table_of_the_products_through_wasm_is_the_one_of_flow_run(flow_tab, tmp_path):
+    out = worked(tmp_path, True, 40)
+    made = json.loads(run("node", str(flow_tab / "chains.js"), str(flow_tab / "pkg"), "{}", str(out / "tpg.json"), str(out / "tpu.union.json"), str(out / "tpq.csv")).stdout)
+    assert made["csv"] == (out / "tpm.csv").read_text(encoding="utf-8")
+    assert made["json"] == (out / "tpm.json").read_text(encoding="utf-8")
 
 
 def test_a_polymer_cell_that_cannot_be_read_is_a_keyed_error(pkg):

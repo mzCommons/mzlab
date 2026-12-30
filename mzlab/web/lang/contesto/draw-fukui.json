@@ -1,6 +1,5 @@
 {
   "draw.ctx.fukui": "Row of the Draw right-click menu that opens the Reactivity tab of the side panel.",
-  "draw.ctx.fukui.title": "Tooltip of that row.",
   "draw.fukui.tab": "Name of the tab of the Draw side panel with the Fukui indices; one short word.",
   "draw.fukui.failed": "Toast when the module of the Reactivity tab could not be loaded.",
   "draw.fukui.index": "Hidden label of the choice between f−, f+ and f0.",

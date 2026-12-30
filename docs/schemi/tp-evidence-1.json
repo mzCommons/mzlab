@@ -1,0 +1,184 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "tp-evidence/1",
+ "title": "tp-evidence/1: the structural evidence of the products of one group, as the engine wrote it",
+ "description": "The `evidence` output of the Flow step `tp.scheme@1` (JSON; native flow run and the browser flowscheme .wasm write the same bytes). One row per visible product of the group, including rows with no incoming arc. It carries what the engine found and nothing chosen: `site` is the `site` of `interp/1` as stored (every class with its status, counts for and against, the excluded ones too, the confidence and its reasons); `hypothesis` is the `change` with the alternatives it considered; `parent_mapping` is the one place that may be drawn on the parent, and only when the engine declared a `site` or a `region` with whole counts of fragments. An `uncertain` or `cannot_say` position, or a class with a fragment against it, has `parent_mapping: null`: the alternatives stay in `site`, none is picked. Row ids are local to the group and the step.",
+ "type": "object",
+ "required": [
+  "schema",
+  "parent_row",
+  "rows"
+ ],
+ "properties": {
+  "schema": {
+   "const": "tp-evidence/1"
+  },
+  "parent_row": {
+   "type": "integer",
+   "description": "id of the parent row of the group"
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "observed_delta_mz",
+     "parent",
+     "hypothesis",
+     "why",
+     "site",
+     "parent_mapping"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer",
+      "description": "row id in the group"
+     },
+     "observed_delta_mz": {
+      "type": "number",
+      "description": "m/z of the product minus the m/z of the parent ion, 5 decimals, before any hypothesis"
+     },
+     "parent": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "the parent block of `interp/1` (SMILES, atom count, ion formula, m/z); null without an interpretation"
+     },
+     "hypothesis": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "the `change` of `interp/1` with its `alternatives`; null when the row has no change"
+     },
+     "why": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "why the row has no change (`by`: network, ms2 or hypothesis)"
+     },
+     "site": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "the `site` of `interp/1` as stored: transform, confidence (site, region, uncertain, cannot_say), reasons, classes (status supported, excluded or undistinguished; atoms; n_support; n_against; support), region, retained"
+     },
+     "parent_mapping": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "required": [
+       "basis",
+       "kind",
+       "atoms"
+      ],
+      "properties": {
+       "basis": {
+        "const": "parent.smiles"
+       },
+       "kind": {
+        "enum": [
+         "site",
+         "region"
+        ]
+       },
+       "atoms": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "description": "indices of the heavy atoms of the parent SMILES, symmetry equivalents kept together"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "examples": [
+  {
+   "schema": "tp-evidence/1",
+   "parent_row": 1,
+   "rows": [
+    {
+     "id": 2,
+     "observed_delta_mz": 15.9949,
+     "parent": {
+      "smiles": "CCc1ccc(O)cc1",
+      "atom_count": 9
+     },
+     "hypothesis": {
+      "delta": "+O",
+      "neutral_formula": "C8H10O2",
+      "ion_formula": "C8H11O2",
+      "ppm": 0.1,
+      "source": "rule",
+      "alternatives": []
+     },
+     "why": null,
+     "site": {
+      "transform": "+O",
+      "confidence": "uncertain",
+      "reasons": [],
+      "source": "cuts",
+      "informative": 4,
+      "margin": 0.5,
+      "classes": [
+       {
+        "id": 0,
+        "kind": "aliphatic_oh",
+        "status": "supported",
+        "atoms": [
+         1
+        ],
+        "group": "chain A",
+        "n_support": 2,
+        "n_against": 0,
+        "support": 0.6
+       },
+       {
+        "id": 1,
+        "kind": "aromatic_oh",
+        "status": "supported",
+        "atoms": [
+         3,
+         4,
+         7,
+         8
+        ],
+        "group": "ring A",
+        "n_support": 2,
+        "n_against": 0,
+        "support": 0.4
+       },
+       {
+        "id": 2,
+        "kind": "aliphatic_oh",
+        "status": "excluded",
+        "atoms": [
+         0
+        ],
+        "group": "chain A",
+        "n_support": 0,
+        "n_against": 2,
+        "support": 0
+       }
+      ],
+      "region": null,
+      "retained": null,
+      "proposal": {
+       "sublevel": "3b",
+       "why": "many_classes_left"
+      }
+     },
+     "parent_mapping": null
+    }
+   ]
+  }
+ ]
+}
