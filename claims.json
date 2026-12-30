@@ -1,16 +1,4 @@
 {
-  "AGILENT-UVD-DOC": {
-    "branch": "claude/project-thread-b1mbhr",
-    "checkout": "80dc0b0fa2e94f40b74818e3989e0e6d",
-    "created": 1798668776,
-    "expires": 1798683176,
-    "lease": 14400,
-    "owner": "claude-agilent",
-    "paths": [
-      "docs/agenti/agilent-detectors.md"
-    ],
-    "seen": 1798668776
-  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "created": 1798668236,
