@@ -343,11 +343,42 @@
   const GIVEN = /** @type {Record<string, string>} */ ({ follow_up: "candidates", occurrence: "targets", mixtures: "targets", campaigns: "targets", agreement: "targets" });
   const ask = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.ask.${key}`, params);
 
+  /** @param {HTMLElement} grid @param {HTMLElement} one @param {HTMLElement | undefined} row */
+  function placeActions(grid, one, row) {
+    const inline = row && grid.clientWidth <= 640;
+    if (inline ? row?.nextElementSibling === one : one.parentElement === grid) return;
+    const active = document.activeElement;
+    if (inline) row.after(one); else grid.append(one);
+    if (active instanceof HTMLElement && one.contains(active)) active.focus();
+  }
+
+  // In two columns the actions follow the entire list in the DOM. Visit them before the
+  // next checkbox replaces them. Inline actions already have the right native Tab order.
+  /** @param {KeyboardEvent} event @param {HTMLElement} grid @param {HTMLElement} one @param {HTMLInputElement | undefined} tick */
+  function actionKey(event, grid, one, tick) {
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || !tick || one.parentElement !== grid) return;
+    const buttons = one.querySelectorAll("button");
+    if (!buttons.length || tick.closest("details:not([open])")) return;
+    let target;
+    if (event.shiftKey) {
+      if (event.target === buttons[0]) target = tick;
+    } else if (event.target === tick) target = buttons[0];
+    else if (event.target === buttons[buttons.length - 1]) {
+      const stops = [...grid.querySelectorAll("input,summary")].filter(el => el.getClientRects().length);
+      target = stops[stops.indexOf(tick) + 1];
+    }
+    if (target instanceof HTMLElement) {
+      event.preventDefault();
+      target.focus();
+    }
+  }
+
   /** @param {string[]} names @param {Set<string>} selected the reports to run @param {{ searched: boolean, add: (() => void) | null }} o `searched`: the run searched a library, which another one can replace; `add` opens the file of the report inputs, null before the run */
-  U.reportChoice = (names, selected, { searched, add }) => {
+  function reportChoice(names, selected, { searched, add }) {
     style();
     const box = node("div"), grid = node("div"), lists = node("div"), title = node("h4", ask("all")), first = node("div"), more = node("details"), count = node("summary"), rest = node("div"), one = node("aside");
-    const wait = node("p", I18N.t("flow.report.loading")), side = () => { const row = rows.get(shown)?.label; if (row && box.clientWidth <= 640) row.after(one); else grid.append(one); };
+    const wait = node("p", I18N.t("flow.report.loading")), side = () => placeActions(grid, one, rows.get(shown)?.label);
+    grid.onkeydown = (/** @type {KeyboardEvent} */ event) => actionKey(event, grid, one, rows.get(shown)?.tick);
     const rows = /** @type {Map<string, { label: HTMLElement, note: HTMLElement, tick: HTMLInputElement }>} */ (new Map());
     /** what each report still needs, null before the engine answers @type {Map<string, string[]> | null} */ let needs = null;
     let shown = "";
@@ -419,7 +450,8 @@
       },
       ready,
     };
-  };
+  }
+  U.reportChoice = reportChoice;
 
   /** What each report still needs: the word of the engine, and what it does not know. @param {string[]} names @param {any[]} nodes @param {boolean} searched @param {boolean} given @returns {Map<string, string[]>} */
   function wanted(names, nodes, searched, given) {

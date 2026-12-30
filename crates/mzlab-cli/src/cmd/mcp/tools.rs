@@ -222,8 +222,13 @@ fn positional(root: &Path, e: &Entry, u: &Usage, args: &Value) -> Result<Vec<Str
             return Err(bad("an option is not a positional argument; use `flags`"));
         }
         let declared = u.args.get(i).or(u.args.last());
-        // `SPEC|OUT.csv`: a text or a file, a file only when it is there
-        let either = declared.is_some_and(|a| a.name.contains('|')) && !root.join(&s).is_file();
+        // The server runs in root. Keep SPEC as typed after confinement so the CLI can
+        // distinguish a molfile from a SMILES with an unrelated file of the same name.
+        let either = if e.name == "mol biot" {
+            !s.ends_with(".csv")
+        } else {
+            declared.is_some_and(|a| a.name.contains('|')) && !root.join(&s).is_file()
+        };
         // these take a name (a command, a schema, a recipe), never a file
         let name = matches!(e.name, "commands" | "schema" | "flow recipe");
         v.push(

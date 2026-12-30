@@ -52,6 +52,8 @@ pub struct Scan {
     pub profile: bool,
     pub parent: Option<i64>,
     pub iso: Option<(f64, f64)>,
+    /// An isolation window was present in the index but its bounds were unusable.
+    pub invalid_isolation: bool,
     pub act: Option<String>,
     pub res: Option<f64>,
     pub an: Option<String>,

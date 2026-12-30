@@ -197,34 +197,37 @@ pub fn tic_background<R: ReadAt>(
     let Some(si) = section(r, q) else {
         return Ok(Some("{\"rt\":[],\"y\":[],\"raw\":[],\"ions\":[]}".into()));
     };
-    let (rt, raw) = {
-        let a = r.idx.arrays(si)?;
-        (
-            a.rt.clone(),
-            if kind == "tic" {
-                a.sumint.clone()
-            } else {
-                a.bp_inten.clone()
-            },
-        )
-    };
+    let rt = r.idx.arrays(si)?.rt.clone();
     let n = rt.len();
     let mut err = None;
-    let pres = presence(n, &p, &mut |f| stream(r, si, &mut err, f));
-    let flags = flagged(n, &p, &pres, blank);
-    drop(pres);
+    let flags = if let Some(b) = blank {
+        flagged(n, &p, &[], Some(b))
+    } else {
+        let pres = presence(n, &p, &mut |f| stream(r, si, &mut err, f));
+        if let Some(e) = err {
+            return Err(e);
+        }
+        flagged(n, &p, &pres, None)
+    };
     let c = clean(&rt, &p, &flags, blank, &mut |f| stream(r, si, &mut err, f));
     if let Some(e) = err {
         return Err(e);
     }
     let y = if kind == "tic" { &c.tic } else { &c.bpc };
-    let mut o = Out::default();
+    let mut o = Out(String::with_capacity(n * 28 + c.ions.len() * 160 + 256));
     o.raw("{\"rt\":")
         .rounded(&rt, 4)
         .raw(",\"y\":")
         .levels(y)
-        .raw(",\"raw\":")
-        .levels(&raw);
+        .raw(",\"raw\":");
+    {
+        let a = r.idx.arrays(si)?;
+        o.levels(if kind == "tic" {
+            &a.sumint
+        } else {
+            &a.bp_inten
+        });
+    }
     o.raw(",\"kind\":").str(kind).raw(",\"ions\":[");
     for (i, ion) in c.ions.iter().enumerate() {
         o.raw(if i > 0 { ",{" } else { "{" });

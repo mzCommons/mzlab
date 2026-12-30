@@ -221,3 +221,31 @@ def test_unknown_time_unit_preserves_time_and_confirmation_during_import():
     ]);
     assert.deepEqual([...result.warnings], ["a: weeks", "b: constructor"]);
     """)
+
+
+def test_waiting_role_returns_under_a_reused_name_across_saves():
+    """A missing file replaces a different one. Only the displaced file should still be waiting."""
+    run(r"""
+    load(read("samples")); load(read("file-index")); load(read("layout")); load(read("session-away").replaceAll("export function", "function"));
+    const a = "a".repeat(64), b = "b".repeat(64), c = "c".repeat(64);
+    const row = (file, sha256, kind) => ({file, sha256, kind});
+    const names = rows => rows.map(({file}) => ({file}));
+    const saved = [row("keep.mzML", c, "sample"), row("x.mzML", a, "blank"), row("y.mzML", b, "qc")];
+    global.NB = {session:saved, ui:{fileIds:1, files:names(saved), panels:[]}};
+    function reload(hash, extra = []) {
+      E.files = [row("keep.mzML", c), row("x.mzML", hash), ...extra].map(f => ({...f, type:"sample"}));
+      SAVEDNAMES.load(E.files); SAMPLES.restore(NB.session); part();
+      NB = JSON.parse(JSON.stringify({session:SAMPLES_DOC.session(E.files),
+        ui:{fileIds:1, files:names(E.files), panels:[], away:save()}}));
+    }
+    reload(a);
+    assert.deepEqual(NB.ui.away.session.map(e => e.kind), ["qc"]);
+    for (let i = 0; i < 2; i++) {
+      reload(b);
+      assert.equal(E.files[1].role, "qc");
+      assert.deepEqual(NB.ui.away.session.map(e => [e.file, e.kind, e.sha256]), [["x.mzML?" + a.slice(0, 16), "blank", a]]);
+    }
+    reload(b, [row("returned.mzML", a)]);
+    assert.deepEqual(E.files.map(f => f.role), ["sample", "qc", "blank"]);
+    assert.equal(NB.ui.away, undefined);
+    """)

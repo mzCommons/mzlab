@@ -42,3 +42,28 @@ fn the_end_time_is_column_24_and_a_row_without_it_has_no_range() {
         assert_eq!(with(bad).rt_end(), None, "{bad}");
     }
 }
+
+#[test]
+fn an_incomplete_window_never_supplies_a_precursor() {
+    let ion = f64::from(u8::MAX);
+    for native in [true, false] {
+        let read = |selected: Value, window: Value| {
+            let Value::Arr(mut cells) = row(if native { "null" } else { "5" }, "9") else {
+                unreachable!()
+            };
+            cells[2] = Value::Num(2.);
+            cells[6] = selected;
+            cells[11] = window;
+            scan_of_row(&Value::Arr(cells), native).unwrap()
+        };
+        assert!(!read(Value::Null, Value::Null).invalid_isolation);
+        for missing in 0..2 {
+            let mut bounds = vec![Value::Num(ion - 1.), Value::Num(ion + 1.)];
+            bounds[missing] = Value::Null;
+            let window = Value::Arr(bounds);
+            let s = read(Value::Null, window.clone());
+            assert!(s.invalid_isolation && s.iso.is_none() && s.prec(f64::NAN).is_nan());
+            assert_eq!(read(Value::Num(ion), window).prec(f64::NAN), ion);
+        }
+    }
+}

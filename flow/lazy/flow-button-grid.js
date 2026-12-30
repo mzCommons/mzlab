@@ -85,6 +85,7 @@
     for (const c of columns.filter(x => !x.fixed)) {
       const label = node("label"), tick = document.createElement("input");
       tick.type = "checkbox";
+      tick.dataset.column = c.key;
       tick.checked = shown(c);
       tick.onchange = () => { chosen[c.key] = tick.checked; keep(); again(); };
       label.append(tick, typeof c.head === "string" ? c.head : c.head.textContent || c.key);
@@ -98,8 +99,13 @@
   function place(view, at, columns, again) {
     const box = menu(columns, again), last = at ? at.firstElementChild : view.previousElementSibling;
     const was = last?.matches(".flow-columns") ? /** @type {HTMLDetailsElement} */ (last) : null;
+    const key = was?.querySelector("input:focus")?.getAttribute("data-column");
     box.open = !!was?.open;
     if (was) was.replaceWith(box); else if (at) at.append(box); else view.before(box);
+    if (box.open && key != null) {
+      const tick = box.querySelector(`input[data-column="${CSS.escape(key)}"]`);
+      if (tick instanceof HTMLInputElement) tick.focus();
+    }
   }
   /** A cell of a number: the short text, and the full value as its title. @param {any} text @param {any} [full] */
   function number(text, full) {

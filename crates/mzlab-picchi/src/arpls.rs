@@ -10,13 +10,9 @@ pub const DEFAULT_RATIO: f64 = 1e-6;
 const MAX_ROUNDS: usize = 50;
 
 /// Mean and population standard deviation of the residuals under the baseline; `None` when there are none or all are equal.
-fn negative_stats(y: &[f64], z: &[f64]) -> Option<(f64, f64)> {
-    let neg: Vec<f64> = y
-        .iter()
-        .zip(z)
-        .map(|(a, b)| a - b)
-        .filter(|d| *d < 0.0)
-        .collect();
+fn negative_stats(y: &[f64], z: &[f64], neg: &mut Vec<f64>) -> Option<(f64, f64)> {
+    neg.clear();
+    neg.extend(y.iter().zip(z).map(|(a, b)| a - b).filter(|d| *d < 0.0));
     if neg.is_empty() {
         return None;
     }
@@ -61,27 +57,30 @@ pub fn arpls_curve(y: &[f64], lam: f64, ratio: f64, max_n: usize) -> Vec<f64> {
     let pb = penalty_band(n, lam);
     let mut ab = vec![0.0; n * BAND];
     let mut w = vec![1.0; n];
+    let mut w_new = vec![0.0; n];
+    let mut b = vec![0.0; n];
+    let mut neg = Vec::with_capacity(n);
     let mut z = y.to_vec();
     for _ in 0..MAX_ROUNDS {
         ab.copy_from_slice(&pb);
         for i in 0..n {
             ab[at(i, i)] += w[i];
+            b[i] = w[i] * y[i];
         }
-        let mut b: Vec<f64> = (0..n).map(|i| w[i] * y[i]).collect();
         match solve_band(&mut ab, &mut b, n).filter(|x| x.iter().all(|v| v.is_finite())) {
             Some(s) => z = s,
             None => break,
         }
-        let Some((m, s)) = negative_stats(y, &z) else {
+        let Some((m, s)) = negative_stats(y, &z, &mut neg) else {
             break;
         };
         let cut = 2.0 * s - m;
-        let w_new: Vec<f64> = (0..n)
-            .map(|i| 1.0 / (1.0 + libm::exp(2.0 * (y[i] - z[i] - cut) / s)))
-            .collect();
+        for i in 0..n {
+            w_new[i] = 1.0 / (1.0 + libm::exp(2.0 * (y[i] - z[i] - cut) / s));
+        }
         let num: f64 = w_new.iter().zip(&w).map(|(a, b)| (a - b) * (a - b)).sum();
         let den: f64 = w.iter().map(|a| a * a).sum();
-        w = w_new;
+        std::mem::swap(&mut w, &mut w_new);
         if den > 0.0 && (num / den).sqrt() < ratio {
             break;
         }

@@ -23,10 +23,9 @@ fn text(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option
 fn scalar(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option<f64> {
     cdf.number(name).or_else(|| {
         let v = cdf.find(name)?;
-        cdf.read(data, limits, v, 0, cdf.elements(v).min(1))
-            .ok()?
-            .first()
-            .copied()
+        let mut x = cdf.read(data, limits, v, 0, cdf.elements(v).min(1)).ok()?;
+        scale(&mut x, v);
+        x.first().copied()
     })
 }
 
