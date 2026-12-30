@@ -95,20 +95,6 @@
     ],
     "seen": 1798637286
   },
-  "PACK-REPLACE-ROLLBACK": {
-    "branch": "codex/pack-rollback-9811",
-    "checkout": "5357d3961b0345818282971adc5aa579",
-    "created": 1798637767,
-    "expires": 1798652167,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/pack_cmd.rs",
-      "crates/mzlab-cli/src/pack_publish.rs",
-      "crates/mzlab-cli/src/pack_publish_tests.rs"
-    ],
-    "seen": 1798637767
-  },
   "SPECTRUM-REL-NAME": {
     "branch": "codex/spectrum-rel-name",
     "checkout": "3be9e0df4003442b819483b2f415165e",
