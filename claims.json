@@ -11,24 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "FEAT-RELATION-HIDES-COMPOUND": {
-    "branch": "claude/project-thread-d8nzki",
-    "checkout": "7973c14fe014488e803c1792091dc5b2",
-    "created": 1798605174,
-    "expires": 1798619574,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/family.rs",
-      "crates/mzlab-feat/src/family/evidence.rs",
-      "crates/mzlab-feat/src/family/spectra.rs",
-      "crates/mzlab-feat/tests/families_dia_window.rs",
-      "crates/mzlab-feat/tests/family_aggregates.rs",
-      "crates/mzlab-feat/tests/untargeted_common/synth.rs",
-      "docs/agenti/mzfeat-tests.md"
-    ],
-    "seen": 1798605174
-  },
   "LIP-QUANT-PANEL": {
     "branch": "claude/lip-quant-isotopes",
     "checkout": "b36d817249024b1690f6e77f50b72f90",
