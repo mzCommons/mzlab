@@ -259,6 +259,9 @@ try:
             side = pg.locator("#side .flow-card"); expect(side.get_by_role("heading", level=2)).to_have_text("TP 333"); expect(side.get_by_text("3200×", exact=True)).to_have_count(1)
             expect(side.locator(".flow-pick svg")).to_be_visible(); expect(side.locator(".flow-scan canvas")).to_be_visible(); expect(side.locator(".flow-scan h3")).to_have_text(re.compile("^Mass spectrum at "))
             expect(side.get_by_role("heading", name="Area over time")).to_be_visible(); expect(side.locator(".flow-card-structure svg")).to_be_visible(timeout=60000)
+            # not decided: the parent with no mark, the change and its mass; the reason is only in the tooltip
+            where = side.locator(".flow-card-structure"); expect(where).to_have_attribute("title", "Not decided"); expect(where.locator(".tp-change, .tp-atom, .tp-piece")).to_have_count(0)
+            expect(where).to_contain_text("+O"); expect(where).to_contain_text("+15.99"); expect(where.locator("svg")).to_have_accessible_name("Original parent"); assert "Not decided" not in side.inner_text()
             areas = side.locator("details"); expect(areas.locator(".flow-areas")).to_be_hidden(); areas.locator("summary").press("Enter"); expect(areas.locator(".flow-areas")).to_be_visible()
             assert side.evaluate("e => e.scrollWidth <= e.clientWidth")
             if os.environ.get("MZLAB_SHOT_CARD"): side.screenshot(path=os.environ["MZLAB_SHOT_CARD"])
