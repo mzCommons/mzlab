@@ -49,9 +49,11 @@ The enzyme, the modifications and the tolerances are those of [Peptide search](p
 
 "Peptide ions" has the area of each ion in every run. "Runs" shows how many spectra were used, and the factor that brought each run to the same level. A factor far from the others deserves a look at that run.
 
-The share of wrong groups is calculated as (decoys + 1) / groups, so a list with fewer than 100 groups cannot reach 1%. For a simple sample, raise the limit.
+Groups proved by one peptide are wrong far more often than the others, so their share of wrong groups is counted apart. In a small study they may all be left out.
 
-On public runs checked with proteins of another species, 1% asked gave between 1.3% and 1.6% of wrong groups. Where a wrong protein costs much, ask for 0.5%.
+The share is calculated as (decoys + 1) / groups, so a list with fewer than 100 groups cannot reach 1%. For a simple sample, raise the limit.
+
+On public runs checked with proteins of another species, 1% asked gave at most 0.6% of wrong groups.
 
 ## Files for other programs
 
