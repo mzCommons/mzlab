@@ -2,13 +2,13 @@
 //! collision energy, channels Q1/Q3/dwell/CE), the LC of `_INLET.INF`, the lock mass (declared, never applied). The user and the paths of the acquisition computer are marked `identity`.
 //! Every line of the text files goes to `fields` with the section it comes from; what the reader does not decode is named in `warnings`.
 
-use super::lockmass::State;
-use mzlab_core::lock_mass;
 use super::folder::{base, read_error};
 use super::inf::{Entry, Mode};
 use super::load::Fun;
+use super::lockmass::State;
 use super::reader::WatersReader;
 use mzlab_core::error::Result;
+use mzlab_core::lock_mass;
 use mzlab_core::method::{self, num, obj, sha1_hex, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
@@ -477,7 +477,8 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
     }
     if let State::Applies(_) = l.lock {
         let word = [lock_mass::APPLIED, lock_mass::OFF][usize::from(l.uncorrected)];
-        h.run_params.push((lock_mass::PARAM.to_string(), word.to_string()));
+        h.run_params
+            .push((lock_mass::PARAM.to_string(), word.to_string()));
     }
     h.run_params.push((method::USERPARAM.to_string(), doc));
     Ok(h)

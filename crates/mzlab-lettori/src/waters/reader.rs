@@ -6,8 +6,8 @@ use super::dat::decode;
 use super::folder::{read_error, text, Folder};
 use super::idx;
 use super::inf::{self, Extern, Inlet, Mode, WatersHeader};
-use super::lockmass;
 use super::load::{Fun, Loading};
+use super::lockmass;
 use super::rebuild::{self, Listed};
 use crate::lockratio::ppm;
 use mzlab_core::error::{Error, Result};
@@ -189,7 +189,11 @@ impl Reader for WatersReader {
         let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
         if let Some(x) = ratio.filter(|_| f.righe[r].measured_profile()) {
-            out.push(field("lock mass correction (ppm)", ppm(x).to_string(), None));
+            out.push(field(
+                "lock mass correction (ppm)",
+                ppm(x).to_string(),
+                None,
+            ));
         }
         if let Some(t) = &f.sts {
             let note =
