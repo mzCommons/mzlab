@@ -17,7 +17,7 @@ I18N.add("en", {
   "flow.import.id": "ID in {program}: {id}",
   "flow.lipids.title": "Lipid amounts by class",
   "flow.lipids.standards": "Internal standards (CSV)",
-  "flow.lipids.columns": "Columns: id, class, conc, unit. Optional: used_for, response_factor, dilution, sample.",
+  "flow.lipids.columns": "Columns: id, class, conc, unit. Optional: used_for, response_factor, dilution, sample, rsd.",
   "flow.lipids.going": "Calculating…",
   "flow.lipids.tried": "Tried on an invented mixture only. Isotope overlap, evidence for the names and uncertainty are not checked.",
   "flow.lipids.totals": "Total of each class in each sample",
