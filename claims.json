@@ -1,17 +1,4 @@
 {
-  "AG-REPORT-SPEED": {
-    "branch": "ag/report-speed",
-    "created": 1798626759,
-    "expires": 1798641159,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/qc.rs",
-      "crates/mzlab-feat/src/report.rs",
-      "crates/mzlab-feat/src/view.rs"
-    ],
-    "seen": 1798626759
-  },
   "B9068-STALE": {
     "branch": "codex/b-9068-evidence",
     "checkout": "62636f65e2aa47ecbd40908c51fd5697",
