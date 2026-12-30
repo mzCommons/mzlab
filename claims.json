@@ -89,20 +89,6 @@
     ],
     "seen": 1798670593
   },
-  "UI-FLOW-TABLE-IPAD": {
-    "branch": "codex/flow-table-ipad-10091",
-    "checkout": "0075650c74824ea1b6d2314cb7ca5d7f",
-    "created": 1798670110,
-    "expires": 1798684510,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-flow-grid.css",
-      "mzlab/web/app-side-panels.css",
-      "tests_e2e/e2e_flow_find.py"
-    ],
-    "seen": 1798670110
-  },
   "WIFF2-MSCONVERT": {
     "branch": "claude/project-thread-nyswtk",
     "checkout": "91e0dad832f84c80b77bc88459524cdd",
