@@ -192,9 +192,14 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    /// The limit for the next run: what is left of `--max-runtime`, or the Cancel of the page.
+    /// The limit for the next run: what is left of `--max-runtime`, or a stop requested by Ctrl-C or the page.
     fn limit(&self) -> Option<Limit> {
-        let stop = self.a.host.as_ref().map(|h| h.stop.clone());
+        let stop = self
+            .a
+            .host
+            .as_ref()
+            .map(|h| h.stop.clone())
+            .or_else(crate::entry::batch_interrupt::flag);
         if self.a.max_runtime.is_none() && stop.is_none() {
             return None;
         }
@@ -203,10 +208,11 @@ impl Ctx<'_> {
         Some(Limit::new(left.max(0.000_001), self.a.clock.clone()).or_when(stop))
     }
 
-    /// The time is up, or the page asked to stop: no other group starts.
+    /// The time is up, or the user asked to stop: no other group starts.
     fn over(&self) -> bool {
         let a = self.a;
         a.host.as_ref().is_some_and(page::Host::stopped)
+            || crate::entry::batch_interrupt::stopped()
             || a.max_runtime.is_some_and(|t| (a.clock)() - a.start >= t)
     }
 
@@ -268,6 +274,10 @@ fn pass_of(batch: &Batch, k: usize, g: &Group, run: &Run) -> Pass {
         let Some(e) = a.error.as_ref().filter(|e| e.error_key != limit::KEY) else {
             continue;
         };
+        if e.error_key == "err.flow.cancelled" {
+            p.stopped = true;
+            continue;
+        }
         // a step that reads the files of the group in one job (`features.mrm`) names the file it stopped at in its error
         let named = e
             .params
@@ -459,7 +469,13 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
         return Outcome::fail_error(&crate::emit::output_error(&ctx.out, e));
     }
     let text = if a.json { doc } else { batch.text() };
-    let mut res = Outcome::ok(text.into_bytes());
+    let mut res =
+        if batch.code() == crate::exit::TIMEOUT && crate::entry::batch_interrupt::stopped() {
+            Outcome::fail_error(&Error::new("err.flow.cancelled"))
+        } else {
+            Outcome::ok(Vec::new())
+        };
+    res.stdout = text.into_bytes();
     res.code = batch.code();
     if batch.auto.groups.is_empty() {
         res.stderr = super::flow_auto::none_planned(&batch.auto);

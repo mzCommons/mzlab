@@ -27,14 +27,19 @@ const ISO_STEPS: [(f64, &str, u8); 5] = [
 /// Errors closer than this (Da) are one measurement read two ways: the readings are equally good.
 const TIE: f64 = 1e-9;
 
-/// Median of the height ratio b/a over the files that measure both (NaN when none).
-fn ratio(t: &Aligned, a: usize, b: usize) -> f64 {
+/// Median of the height ratio b/a over the files that measure both (NaN when none), reusing `buf`.
+fn ratio(t: &Aligned, a: usize, b: usize, buf: &mut Vec<f64>) -> f64 {
     let nf = t.n_files;
-    let mut v: Vec<f64> = (0..nf)
-        .filter(|&f| t.height[a * nf + f] > 0.0 && t.height[b * nf + f] > 0.0)
-        .map(|f| f64::from(t.height[b * nf + f]) / f64::from(t.height[a * nf + f]))
-        .collect();
-    crate::sortc::select_median(&mut v).unwrap_or(f64::NAN)
+    let (base_a, base_b) = (a * nf, b * nf);
+    buf.clear();
+    for f in 0..nf {
+        let ha = t.height[base_a + f];
+        let hb = t.height[base_b + f];
+        if ha > 0.0 && hb > 0.0 {
+            buf.push(f64::from(hb) / f64::from(ha));
+        }
+    }
+    crate::sortc::select_median(buf).unwrap_or(f64::NAN)
 }
 
 /// One reading of a pair: step index, charge, error in Da.
@@ -62,8 +67,19 @@ impl Cand {
     }
 }
 
+// averagine: M+1/M is about 0.000475 per Da of neutral mass; allow 2.5 times that. +2 steps: the M+2 of the most halogens the mass
+// holds (Br2 1.95, Br3 2.92), as the per-file grouping (`isotopes::plus2_cap`); a flat 1.2 dropped the M+2 of every Br2 compound
+fn step_max(mz_a: f64, z: i8, c13: u8) -> f64 {
+    let mass = mz_a * f64::from(z);
+    if c13 == 1 {
+        (2.5 * 0.000_475 * mass).max(0.1)
+    } else {
+        mzlab_core::isogroup::plus2_cap(mass, 0.0)
+    }
+}
+
 /// The readings of the step from light row `a` to heavy row `b`: the best step at each charge.
-fn readings(t: &Aligned, p: &Params, a: usize, b: usize) -> Vec<Read> {
+fn readings(t: &Aligned, p: &Params, a: usize, b: usize, buf: &mut Vec<f64>) -> Vec<Read> {
     let (d, tol) = (t.mz[b] - t.mz[a], tol(p, t.mz[b]));
     let (mut out, mut ratio_ab) = (Vec::new(), None);
     for z in 1..=p.max_charge {
@@ -73,15 +89,7 @@ fn readings(t: &Aligned, p: &Params, a: usize, b: usize) -> Vec<Read> {
             if err > tol || best.is_some_and(|x| x.err <= err) {
                 continue;
             }
-            // averagine: M+1/M is about 0.000475 per Da of neutral mass; allow 2.5 times that. +2 steps: the M+2 of the most halogens the mass
-            // holds (Br2 1.95, Br3 2.92), as the per-file grouping (`isotopes::plus2_cap`); a flat 1.2 dropped the M+2 of every Br2 compound
-            let mass = t.mz[a] * f64::from(z);
-            let max = if c13 == 1 {
-                (2.5 * 0.000_475 * mass).max(0.1)
-            } else {
-                mzlab_core::isogroup::plus2_cap(mass, 0.0)
-            };
-            if *ratio_ab.get_or_insert_with(|| ratio(t, a, b)) <= max {
+            if *ratio_ab.get_or_insert_with(|| ratio(t, a, b, buf)) <= step_max(t.mz[a], z, c13) {
                 best = Some(Read { k, z, err });
             }
         }
@@ -99,10 +107,23 @@ fn by_mz(t: &Aligned, c: &Corr) -> (usize, usize) {
     }
 }
 
-/// True when the pair fits an isotope step at some charge: the others play no part in `isotopes`.
-pub(super) fn fits(t: &Aligned, p: &Params, c: &Corr) -> bool {
+/// True when the pair fits an isotope step at some charge, reusing `buf` and allocating nothing.
+pub(super) fn fits_with(t: &Aligned, p: &Params, c: &Corr, buf: &mut Vec<f64>) -> bool {
     let (a, b) = by_mz(t, c);
-    !readings(t, p, a, b).is_empty()
+    let (d, tol) = (t.mz[b] - t.mz[a], tol(p, t.mz[b]));
+    let mut ratio_ab = None;
+    for z in 1..=p.max_charge {
+        for &(step, _, c13) in &ISO_STEPS {
+            let err = (d - step / f64::from(z)).abs();
+            if err > tol {
+                continue;
+            }
+            if *ratio_ab.get_or_insert_with(|| ratio(t, a, b, buf)) <= step_max(t.mz[a], z, c13) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// The charge of each envelope (indexed by the component id of its rows): the highest charge a pair fits alone, else the lowest charge any pair fits.
@@ -153,11 +174,12 @@ pub fn isotopes(
     charge: &mut [i8],
 ) -> (Vec<Edge>, Vec<Edge>) {
     let n = t.len();
+    let mut buf = Vec::new();
     let cands: Vec<Cand> = corr
         .iter()
         .filter_map(|c| {
             let (a, b) = by_mz(t, c);
-            let reads = readings(t, p, a, b);
+            let reads = readings(t, p, a, b, &mut buf);
             (!reads.is_empty()).then_some(Cand {
                 a,
                 b,

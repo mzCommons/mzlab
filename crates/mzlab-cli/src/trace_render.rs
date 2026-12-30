@@ -21,12 +21,51 @@ pub(crate) fn render_thin(
     ions: Option<&[&str]>,
     cap: Cap,
 ) -> Result<(String, Option<Thinning>, usize)> {
-    render_named(a, s, win, csv, id, ions.map(|i| ("ions", i)), cap)
+    render_named(&a, s, win, csv, id, ions.map(|i| ("ions", i)), cap)
+}
+
+/// Filter `(x, y)` (and optional `ions`) inside `win` in one pass, parsing each `x` token at most once.
+fn filter_window<'a>(
+    x: &[&'a str],
+    y: &[&'a str],
+    ions: Option<&[&'a str]>,
+    win: Option<(f64, f64)>,
+) -> (Vec<(&'a str, &'a str)>, Vec<&'a str>) {
+    let mut pts = Vec::with_capacity(x.len());
+    let mut cut = Vec::with_capacity(if ions.is_some() { x.len() } else { 0 });
+    for (idx, (&a, &b)) in x.iter().zip(y).enumerate() {
+        let keep = win.is_none_or(|(lo, hi)| a.parse::<f64>().is_ok_and(|v| v >= lo && v <= hi));
+        if keep {
+            pts.push((a, b));
+            if let Some(i) = ions {
+                cut.push(i[idx]);
+            }
+        }
+    }
+    (pts, cut)
+}
+
+/// Format `"<lane>":[...],<ev>` directly without allocating an intermediate `cut.join(",")` String.
+fn lane_tail(lane: &str, cut: &[&str], ev: &str) -> String {
+    let items: usize = cut.iter().map(|s| s.len() + 1).sum();
+    let mut t = String::with_capacity(lane.len() + 6 + items + ev.len());
+    t.push('"');
+    t.push_str(lane);
+    t.push_str("\":[");
+    for (i, s) in cut.iter().enumerate() {
+        if i > 0 {
+            t.push(',');
+        }
+        t.push_str(s);
+    }
+    t.push_str("],");
+    t.push_str(ev);
+    t
 }
 
 /// `render_thin` with the name of the opt-in array: `ions` (`trace xic --ions`) or `mz` (`trace chrom --with-mz`); the name is also the JSON member and the CSV column.
 pub(crate) fn render_named(
-    a: Answer,
+    a: &Answer,
     s: &Sample,
     win: Option<(f64, f64)>,
     csv: bool,
@@ -56,13 +95,11 @@ pub(crate) fn render_named(
         .ok_or_else(bad)?;
     let y = extract::tokens(&a.text, "y").ok_or_else(bad)?;
     let x = stated_times(x, s, id, csv);
-    let mut pts = extract::pairs(&x, &y, win);
-    let mut cut: Vec<&str> = match ions {
+    if ions.is_some_and(|i| i.len() != x.len()) {
         // a trace and its ions are one question: a length that differs is a broken answer, not a trace to print
-        Some(i) if i.len() != x.len() => return Err(bad()),
-        Some(i) => extract::pairs(&x, i, win).iter().map(|p| p.1).collect(),
-        None => Vec::new(),
-    };
+        return Err(bad());
+    }
+    let (mut pts, mut cut) = filter_window(&x, &y, ions, win);
     let before = pts.len();
     let mut thinning = cap.n().map(|n| thin_points(&mut pts, &mut cut, n));
     // the default cap says nothing about a trace it left whole
@@ -94,7 +131,7 @@ pub(crate) fn render_named(
     );
     // the ions array follows the points; it goes in the tail, so a trace without the opt-in keeps its bytes
     let tail = if ions.is_some() {
-        format!("\"{lane}\":[{}],{ev}", cut.join(","))
+        lane_tail(lane, &cut, &ev)
     } else {
         ev
     };
@@ -124,10 +161,17 @@ fn thin_points(pts: &mut Vec<(&str, &str)>, cut: &mut Vec<&str>, n: usize) -> Th
         .map(|p| p.1.parse().unwrap_or(f64::NAN))
         .collect();
     let keep = mzlab_core::analog::reduce_minmax_indices(before, &yv, n);
-    if !cut.is_empty() {
-        *cut = keep.iter().map(|&k| cut[k]).collect();
+    // `reduce_minmax_indices` returns strictly ascending indices, so compacting in place is safe.
+    for (dst, &src) in keep.iter().enumerate() {
+        pts[dst] = pts[src];
+        if !cut.is_empty() {
+            cut[dst] = cut[src];
+        }
     }
-    *pts = keep.iter().map(|&k| pts[k]).collect();
+    pts.truncate(keep.len());
+    if !cut.is_empty() {
+        cut.truncate(keep.len());
+    }
     (n, before, pts.len())
 }
 
@@ -136,9 +180,22 @@ fn csv_text(pts: &[(&str, &str)], ions: Option<&[&str]>, lane: &str) -> String {
     let Some(cut) = ions else {
         return extract::points_csv("rt_min", "intensity", pts);
     };
-    let mut t = format!("rt_min,intensity,{lane}\n");
+    let data_bytes: usize = pts
+        .iter()
+        .zip(cut)
+        .map(|(p, i)| p.0.len() + p.1.len() + i.len() + 3)
+        .sum();
+    let mut t = String::with_capacity(18 + lane.len() + data_bytes);
+    t.push_str("rt_min,intensity,");
+    t.push_str(lane);
+    t.push('\n');
     for (p, i) in pts.iter().zip(cut) {
-        t += &format!("{},{},{i}\n", p.0, p.1);
+        t.push_str(p.0);
+        t.push(',');
+        t.push_str(p.1);
+        t.push(',');
+        t.push_str(i);
+        t.push('\n');
     }
     t
 }

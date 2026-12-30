@@ -56,6 +56,18 @@ try:
             open_kind(pg, kind); ready(pg); wait_for_js(pg, P + "&&" + P + "._a")
             pg.evaluate("(()=>{if(window.__menuAt!==undefined)return;window.__menuAt=null;const m=window.menu;window.menu=(ev,items)=>{window.__menuAt=[ev.clientX,ev.clientY];return m(ev,items)}})()")     # where the menu was asked for
             keyboard(P); kb = pg.evaluate(LABELS); at = pg.evaluate("window.__menuAt")
+            menu = pg.locator("#ctx")
+            title = menu.locator(":scope > .dim:first-child")
+            assert title.is_visible()
+            name = title.inner_text().strip()
+            assert name and pg.get_by_role("menu", name=name, exact=True).count() == 1
+            assert not menu.get_by_role("menuitem", name=name, exact=True).count()
+            commands = menu.locator("[role^=menuitem][tabindex]:visible")
+            assert commands.first.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowDown")
+            assert commands.nth(1).evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowUp")
+            assert commands.first.evaluate("el=>el===document.activeElement")
             expected = pg.evaluate(IDS)
             scroll = pg.evaluate("[scrollX,scrollY]")
             close(); assert pg.evaluate(f"document.activeElement==={P}.cv"), "Esc gives the focus back to the graph"
@@ -78,7 +90,7 @@ try:
             keyboard(SP)      # the graph menu wears the same surface and rows as the file menu
             got = pg.evaluate("(()=>{const m=document.querySelector('#ctx'),row=m.querySelector('[data-azione]'),c=getComputedStyle(m),r=getComputedStyle(row);return [c.borderTopLeftRadius,c.paddingTop,r.borderTopLeftRadius,r.minHeight]})()")
             close()
-            assert got == ["16px", "7px", "9px", "44px"] or got == ["16px", "7px", "9px", "39px"], got
+            assert got == ["6px", "3px", "4px", "44px"] or got == ["6px", "3px", "4px", "28px"], got
         step("spectrum menu: the shared menu surface and rows", surface)
         step("spectrum: Shift+F10 = right click at the same peak", lambda: same(SP, "full"))
         def spec_ids():

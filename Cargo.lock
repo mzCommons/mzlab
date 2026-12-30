@@ -2288,6 +2288,7 @@ name = "mzlab-cli"
 version = "1.4.3"
 dependencies = [
  "flate2",
+ "libc",
  "mzlab-chem",
  "mzlab-core",
  "mzlab-feat",

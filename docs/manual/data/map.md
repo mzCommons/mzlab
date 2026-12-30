@@ -27,7 +27,7 @@ A right click opens the menu: extract the XIC or the spectrum into a new panel, 
 
 ## 2D and 3D
 
-The 3D view draws the same data as a surface you rotate by dragging; it opens on the whole file. To pick an area or extract an XIC, use the 2D view. "Automatic background" removes the lines present all along the run.
+The 3D view draws the same data as a surface you rotate by dragging; it opens on the whole file. Right-click in the 3D view for **From above** (key 1), **Side RT** (key 2) and **Side m/z** (key 3). To pick an area or extract an XIC, use the 2D view. "Automatic background" removes the lines present all along the run.
 
 ## Feature table
 

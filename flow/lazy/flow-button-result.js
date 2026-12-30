@@ -272,7 +272,7 @@
     name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
   }
   /** the column of the drawings of the structures */
-  const DRAWN = { key: "structure", get head() { return I18N.t("draw.props.structure"); }, value: (/** @type {any} */ r) => product(r) && r.proposal?.formula ? 1 : null, cell: () => node("td") };
+  const DRAWN = { key: "structure", get head() { return U.productPreviews.heading(); }, value: (/** @type {any} */ r) => product(r) && r.proposal?.formula ? 1 : null, cell: () => node("td") };
   /** The cells after the name, each with the key of its column. @param {HTMLTableRowElement} tr @param {any[]} cols @param {any} r @param {(cell: HTMLTableCellElement) => void} draw */
   function cellsOf(tr, cols, r, draw) {
     for (const c of cols.slice(1)) {

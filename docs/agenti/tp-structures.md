@@ -63,6 +63,11 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - Never a reason: the absence of an ion (#8985), a word of probability, the loss of water, ammonia or carbon dioxide (#8986). No structure is `leading` unless the answer is one.
 - The page shows it closed under the spectra (`flow-button-ions.js`; copy carries the same lines). CLI, MCP, site and app read the same request key, so the bytes are the same.
 
+## Where the change can be (`"where"`, #8984)
+- `"where": true` adds `where`: the atoms of the parent held by the pieces of the ions the product keeps (`stays`) and by the pieces of the ions the product holds moved by the change (`changes`), plus the formula a loss took away (`lost`). Code: `chem/tp_where.rs`; the pieces are `FragmentTree::candidates` of `chem/fragment_tree.rs` (every piece that explains an ion, best first) and the ions are the `outcomes` of `chem/tp_ion_evidence.rs`. It changes no probability and no other key.
+- Rule, written before it was measured (`validazione/tp/zona-resta-cambia/` in the private data repository): an atom stays when at least 3 kept ions without a competing ion have it in every piece that explains them, and no moved ion has it; `changes` is the union of the pieces of the moved ions. A piece that is the whole molecule places nothing. `stays` is empty over 60% of the atoms and `changes` over 80%.
+- Final pairs (MSnLib, one run, rule not tuned on them): 35 of 282 pairs had a `stays` zone and 1 held the true site (2.9%, interval 0.5 to 14.5%); 33 had a `changes` zone and 32 held it (97%). Missing: a check on data never seen and on products with a position found independently. The page shows `stays` as a light area and `changes` as a thin outline («possible site»); one side alone when the other is empty; a `stays` zone never says that the rest changes.
+
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.
 - One change at a time, [M+H]+ or [M-H]- only, parents up to 128 heavy atoms, no stereochemistry.

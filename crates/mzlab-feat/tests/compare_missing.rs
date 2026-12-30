@@ -118,3 +118,26 @@ fn invalid_detected_csv_area_is_not_absence() {
         );
     }
 }
+
+#[test]
+fn sparse_import_rejects_invalid_detections_before_comparison() {
+    use mzlab_feat::import::{build, InFile};
+    let import = |area: &str, state: &str| {
+        let file = InFile {
+            name: "synthetic.csv".into(),
+            sha256: String::new(),
+            text: format!(
+                "id,mz,rt,datafile:s_t0:area,datafile:s_t0:feature_state,datafile:s_t30:area,datafile:s_t30:feature_state\n1,{},4,{area},{state},500,DETECTED\n",
+                std::f64::consts::PI
+            ),
+        };
+        build(&[file], 0, 0)
+    };
+    for area in ["Infinity", "NaN", "-inf", "1e999", ""] {
+        let error = import(area, "DETECTED").expect_err("invalid detection");
+        assert_eq!(error.key, "area");
+        assert_eq!(error.msg, "invalid detected area at row 1, column 4");
+    }
+    assert!(import("500", "DETECTED").is_ok());
+    assert!(import("", "ABSENT").is_ok());
+}

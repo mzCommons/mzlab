@@ -11,7 +11,7 @@ use mzlab_core::readers::Limits;
 const AIA_MISSING: f64 = -9999.0;
 
 /// `x`, as stored (before `scale_factor`), says "no value".
-pub(super) fn is_fill(v: &Var, x: f64) -> bool {
+pub(in crate::andi) fn is_fill(v: &Var, x: f64) -> bool {
     let default = match v.tipo {
         Kind::Byte => -127.0,
         Kind::Short => -32_767.0,
@@ -24,7 +24,7 @@ pub(super) fn is_fill(v: &Var, x: f64) -> bool {
 }
 
 /// A whole variable of the scans as numbers, `scale_factor`/`add_offset` applied and fills as NaN (`None`: the file has no such variable).
-pub(super) fn column(
+pub(in crate::andi) fn column(
     cdf: &Cdf,
     data: &mut dyn ReadAt,
     limits: &Limits,
@@ -58,10 +58,10 @@ impl AndiReader {
             .ok_or_else(|| broken("no scan_index"))?;
         let n = cdf.count(sx, &limits)?;
         let all = cdf.find("mass_values").map_or(0, |v| cdf.elements(v));
-        let starts = cdf
-            .read(&mut self.data, &limits, sx, 0, n as u64)?
-            .iter()
-            .map(|&x| points(if is_fill(sx, x) { f64::NAN } else { x }, "scan_index"))
+        let starts = column(cdf, &mut self.data, &limits, "scan_index")?
+            .unwrap_or_default()
+            .into_iter()
+            .map(|x| points(x, "scan_index"))
             .collect::<Result<Vec<u64>>>()?;
         self.counts = match column(cdf, &mut self.data, &limits, "point_count")? {
             Some(c) if c.len() == n => c

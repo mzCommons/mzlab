@@ -223,6 +223,11 @@
 .flow-table .tp-preview button{display:grid;justify-items:center;gap:.1rem;padding:.1rem .2rem;white-space:nowrap}
 .flow-table .tp-preview svg{display:block;background:white;width:6rem;height:4rem}
 .flow-table .tp-enlarged{position:fixed;z-index:10;background:var(--panel);color:var(--ink);padding:.5rem;border:1px solid var(--line);border-radius:.4rem;inset:auto;margin:0;width:min(20rem,85vw);pointer-events:none;white-space:normal}
+.flow-table .tp-preview .tp-piece{opacity:.55}
+.flow-table .tp-key{display:flex;gap:.2rem .5rem;flex-wrap:wrap;font-weight:400;color:var(--muted)}
+.flow-table .tp-key i{display:inline-block;width:.7rem;height:.7rem;margin-inline-end:.2rem;vertical-align:-.1rem;border-radius:50%}
+.flow-table .tp-key-kept{background:#8ecfc0;opacity:.55}
+.flow-table .tp-key-site{border:1px solid #8a3a55}
 .flow-table .tp-enlarged svg{width:100%;height:min(13rem,50vh)}
 /* filters and download above the table of the results: one row that wraps, the download at its end */
 #flow-review .flow-find{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin-block:.5rem}

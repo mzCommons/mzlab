@@ -297,9 +297,9 @@ impl Losses {
             String::new()
         };
         let partial = self.partial().then(|| {
-            if self.cause == super::INVALID_PEAK {
+            if let Some((what, kept)) = super::spectra_kept(self.cause) {
                 return format!(
-                    "{}: {}: discarded invalid peak rows in {} of {} spectra. Valid peaks were retained{traces}{heads}{detectors}{members}.",
+                    "{}: {}: {what} in {} of {} spectra. {kept}{traces}{heads}{detectors}{members}.",
                     self.cause, file.display(), self.lost(), self.declared
                 );
             }
@@ -441,6 +441,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
         super::INVALID_PEAK,
+        super::UNREAD_LINES,
         DAMAGED,
         WIFF_DIRECTORY,
         WIFF_NO_MASSES,
