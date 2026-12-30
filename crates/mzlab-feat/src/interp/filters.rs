@@ -3,7 +3,9 @@
 //! hid it. Used by `interp::build`.
 
 use crate::finder_base::series::Hyp;
-use crate::tp::{ST_CONTROL, ST_ISF, ST_PARENT};
+use crate::rowmeta::f1_audit::{compare, Comparison, Observation};
+use crate::tp::{ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const SCHEMA: &str = "filtri/1";
 /// Floor and ceiling of the tolerance of a formula, ppm.
@@ -245,7 +247,6 @@ pub struct QualityTrace {
 /// Replay the same candidate search for product rows hidden by F1. Keep rows
 /// without a formula in the denominator and keep network evidence separate.
 pub fn quality_traces(input: &super::Inputs<'_>) -> Vec<QualityTrace> {
-    use crate::tp::{ST_TP, ST_UNEXPLAINED};
     let table = input.table;
     let hypotheses: Vec<_> = input.hyps.iter().collect();
     let changes = super::change::Changes::of(input, &hypotheses);
@@ -256,19 +257,79 @@ pub fn quality_traces(input: &super::Inputs<'_>) -> Vec<QualityTrace> {
             continue;
         }
         let change = changes.row(input, &hypotheses, row);
-        traces.push(QualityTrace {
-            id: table.id(row),
-            reasons: table.meta.get(row).qreason,
-            member: change.on,
-            formulas: change
-                .list
-                .into_iter()
-                .map(|candidate| candidate.neutral_formula)
-                .collect(),
-            network_source: change.from,
-            unresolved: change.why,
-        });
+        traces.push(trace(table, row, change));
     }
     crate::sortc::slice_by(&mut traces, |a, b| a.id.cmp(&b.id));
     traces
 }
+
+fn trace(table: &crate::table::Aligned, row: usize, change: super::change::Change) -> QualityTrace {
+    QualityTrace {
+        id: table.id(row),
+        reasons: table.meta.qreason.get(row).copied().unwrap_or_default(),
+        member: change.on,
+        formulas: change
+            .list
+            .into_iter()
+            .map(|candidate| candidate.neutral_formula)
+            .collect(),
+        network_source: change.from,
+        unresolved: change.why,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct QualityReview {
+    pub trace: QualityTrace,
+    /// Product or unexplained non-isotope before applying F1.
+    pub eligible: bool,
+    /// Independent annotation, even when the row is also eligible.
+    pub negative: bool,
+    /// None when the aligned table did not record quality flags.
+    pub stored_flags: Option<u8>,
+    /// None when no matched detections were supplied for this row.
+    pub support: Option<Comparison>,
+}
+
+/// Replay the same candidate search for every eligible row and every annotated
+/// negative, in table ID order. Both inputs use Aligned::id for this exact table,
+/// not zero-based callback indices. Supply matched detections in the common
+/// retention frame. Comparison flags describe those detections alone and never
+/// replace the stored decision. Candidate hits on negatives remain review data.
+pub fn quality_report(
+    input: &super::Inputs<'_>,
+    observations: &BTreeMap<u32, Vec<Observation>>,
+    negatives: &BTreeSet<u32>,
+    tolerance: f64,
+) -> Vec<QualityReview> {
+    let table = input.table;
+    let hypotheses: Vec<_> = input.hyps.iter().collect();
+    let changes = super::change::Changes::of(input, &hypotheses);
+    let mut report = Vec::new();
+    for (row, facts) in row_facts(table).iter().enumerate() {
+        let id = table.id(row);
+        let eligible = table.tp.status.get(row).is_some()
+            && !facts.isotope
+            && matches!(facts.tp_status, ST_TP | ST_UNEXPLAINED);
+        let negative = negatives.contains(&id);
+        if !eligible && !negative {
+            continue;
+        }
+        let support = observations
+            .get(&id)
+            .filter(|cells| !cells.is_empty())
+            .map(|cells| compare(cells, tolerance));
+        report.push(QualityReview {
+            trace: trace(table, row, changes.row(input, &hypotheses, row)),
+            eligible,
+            negative,
+            stored_flags: table.meta.qreason.get(row).copied(),
+            support,
+        });
+    }
+    report
+}
+
+#[cfg(test)]
+#[path = "quality_audit.rs"]
+mod quality_audit;

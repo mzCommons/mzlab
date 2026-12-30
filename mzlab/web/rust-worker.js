@@ -14,7 +14,7 @@ import { createBufPool } from "./bufpool.js";
 import { createLabOps } from "./rust-worker-lab.js";
 import { createNativo, sourceOf } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
-import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, newSession, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
+import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, newSession, openStored, restoreCopy, storedCut } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
@@ -327,7 +327,7 @@ async function lrOp(m) {
         lrFile.set(e.name, f);
         const ok = /\.mzml$/i.test(e.name) ? await safe(() => lrOpen(e.name)) : false;
         const st = /\.mzml$/i.test(e.name) ? await nativo.stubOf(e.name) : null;
-        out.push({ name: e.name, size: st ? shownSize(st) : f.size, indexed: !!ok, nat: !!st, file: f });
+        out.push({ name: e.name, size: st ? shownSize(st) : f.size, indexed: !!ok, nat: !!st, cut: (ok && await safe(() => storedCut({ engine, sul }, slotOf(e.name), e.name, f, st))) || undefined, file: f });      // cut: the index stays, it holds what was read while the copy was whole
       }
       return { info: JSON.stringify(out.map(({ file, ...r }) => r)), files: out.map(o => [o.name, o.file]) };
     }
@@ -351,7 +351,7 @@ async function lrOp(m) {
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);
       return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true, source: sourceOf(st), first: st.c === 0 }) : info };
     }
-    case "lr_same": { const f = await fileOf(m.name), ends = b => [b.slice(0, 65536), b.slice(-65536)].map(x => new Uint8Array(frSync.readAsArrayBuffer(x))), a = ends(f), b = ends(m.blob); if (f.size !== m.blob.size) jerr("err.session.fileNotFound"); return { info: JSON.stringify({ same: a.every((x, i) => x.every((v, k) => v === b[i][k])) }) }; }      // a file given again: is it the row `name`? (the ends that the `probe` of an index covers, compared without opening an index)
+    case "lr_restore": return restoreCopy({ ARCH, engine, lrFile, lrOpen }, slotOf(m.name), m.name, m.blob); case "lr_same": { const f = await fileOf(m.name), ends = b => [b.slice(0, 65536), b.slice(-65536)].map(x => new Uint8Array(frSync.readAsArrayBuffer(x))), a = ends(f), b = ends(m.blob); if (f.size !== m.blob.size) jerr("err.session.fileNotFound"); return { info: JSON.stringify({ same: a.every((x, i) => x.every((v, k) => v === b[i][k])) }) }; }      // a file given again: is it the row `name`? (the ends that the `probe` of an index covers, compared without opening an index)
     case "lr_items": { const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name }); return { info: engine.lr_items(slotOf(m.name), m.name, f.size, readerFor(f), JSON.stringify(m.sample || {})) }; }
     case "lr_isotope_fine": return { info: isotope_fine(m.query || "") };                  // an engine error is thrown as JSON with a key
     case "lr_composition": return { info: composition(m.query || "") };                  // "" = Python's (it words the error)

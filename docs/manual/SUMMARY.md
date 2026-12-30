@@ -93,6 +93,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [serve](cli/ref-serve.md)
 - [sirius](cli/ref-sirius.md)
 - [spectrum](cli/ref-spectrum.md)
+- [study](cli/ref-study.md)
 - [table](cli/ref-table.md)
 - [trace](cli/ref-trace.md)
 

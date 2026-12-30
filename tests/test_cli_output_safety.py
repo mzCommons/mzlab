@@ -310,3 +310,22 @@ def test_mcp_plan_short_write(binary, tmp_path):
     assert Path(error["params"]["path"]) == target
     assert target.read_bytes() == OLD
     assert not list(plans.glob("*.part"))
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file limits")
+@pytest.mark.parametrize("existing", [True, False])
+def test_flow_sheet_short_write_preserves_destination(binary, flow_run, tmp_path, existing):
+    target = tmp_path / "methods.xlsx"
+    command = [binary, "flow", "report", str(flow_run), "--sheet", str(target)]
+    if existing:
+        target.write_bytes(OLD)
+    result = subprocess.run([sys.executable, "-c", LIMIT, "64", *command], capture_output=True, text=True)
+    assert result.returncode == 6, result.stderr
+    assert str(target) in result.stderr
+    if existing:
+        assert target.read_bytes() == OLD
+    else:
+        assert not target.exists()
+    assert not list(tmp_path.glob("*.part"))
+    subprocess.run(command, check=True)
+    assert zipfile.is_zipfile(target)

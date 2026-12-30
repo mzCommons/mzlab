@@ -61,8 +61,8 @@ On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the sam
 
 ## Settings
 
-The gear opens Settings: light or dark theme and its color tint, font, text size and chart colors. With high-resolution files it also has the HR tolerance (the ppm window of the XICs), the number of decimals and the spectral libraries. "Reset to defaults" puts everything back.
+The gear opens Settings: light or dark theme and its color tint, font, text size and chart colors. With high-resolution files it also has the HR tolerance (the ppm window of the XICs) and the number of decimals. Spectral libraries are in **Libraries**. "Reset to defaults" puts everything back.
 
 ## The information button
 
-The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages, beside your data), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.
+The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages: beside your data on the website, in your web browser from the desktop app), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the legal notes and, on the website, the download of the desktop app.

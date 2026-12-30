@@ -816,6 +816,79 @@
           }
         }
       }
+    },
+    "where": {
+      "type": "object",
+      "description": "Only with `where` in the request (true). Where in the parent the change can be, from the strong ions of its MS2 and the pieces of the parent that explain them: an assignment of each ion, never a proof, and never how the change happens. `stays` holds the atoms (0-based positions in the SMILES of the parent) that at least three ions kept in the product have in their pieces, without an ion at the same m/z in the product that would fit as well, and that no ion moved by the change has in its piece; `changes` holds the atoms of the pieces of the ions the product holds moved by the change and never an atom of `stays`. `stays` is empty when it would be more than 60% of the atoms and `changes` when it would be more than 80%: there is no place to show. `ions` lists each ion placed: `parent_mz`, its `outcome` (`retained` or `shifted`), `competing` (other ions of the product that fit as well) and the `atoms` of its pieces (all the pieces that explain it, joined for a shifted ion, their common atoms for a retained one). `lost` is the formula the product lost when the change is a plain loss, else null. `skipped`: `unit_resolution`, `no_parent_ms2`, `no_product_ms2`, `no_pieces` (the parent has no pieces) or `no_ion` (no ion of the parent is seen in the product); the lists are then empty. No probability and no weight come from here.",
+      "required": [
+        "skipped",
+        "stays",
+        "changes",
+        "ions",
+        "lost"
+      ],
+      "properties": {
+        "skipped": {
+          "enum": [
+            "unit_resolution",
+            "no_parent_ms2",
+            "no_product_ms2",
+            "no_pieces",
+            "no_ion",
+            null
+          ]
+        },
+        "stays": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "ions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "parent_mz",
+              "outcome",
+              "competing",
+              "atoms"
+            ],
+            "properties": {
+              "parent_mz": {
+                "type": "number"
+              },
+              "outcome": {
+                "enum": [
+                  "retained",
+                  "shifted"
+                ]
+              },
+              "competing": {
+                "type": "integer"
+              },
+              "atoms": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "lost": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     }
   }
 }

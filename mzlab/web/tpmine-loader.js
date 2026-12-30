@@ -181,6 +181,25 @@
   const BUILTIN = new Set(["data", "draw"]);
   // Flow is one page: the guided settings first, and the canvas (every step) over it when the user asks for it. The section is made at the start, so a click never waits.
   // `?flow=0` takes away the canvas only.
+  /** The button of the Flow page for several analyses of one study, and the line that tells a failure. */
+  function studyButton() {
+    const study = document.createElement("button"), said = document.createElement("span");
+    said.setAttribute("role", "status");
+    study.type = "button";
+    study.id = "flow-study-open";
+    study.textContent = I18N.t("flow.study.open");
+    study.title = I18N.t("flow.study.open.tip");
+    study.onclick = async () => {
+      try {
+        await ensureLoaded();
+        await lazyLoad("flow-button.js", "flow-button-package.js", "flow-button-study.js");
+        const boot = /** @type {any} */ (reg);
+        await boot.flowBoot(boot.ctx);
+        boot.guided.study();
+      } catch (error) { console.error("Study dialog:", error); said.textContent = I18N.t("flow.page.broken"); }
+    };
+    return [study, said];
+  }
   function flowPage() {
     const tab = document.getElementById("flow-start");
     if (!tab) return;
@@ -207,7 +226,7 @@
     pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.(flowpkg|json|mzflow)$/i.test(f.name)) || all); };
     head.className = "fp-hd"; none.className = "fp-none";
     bar.className = "fp-bar";
-    bar.append(last, open, pick, advanced);
+    bar.append(last, open, pick, ...studyButton(), advanced);
     head.append(title, bar);
     const examples = mk("button", "", "load.demo.button", () => {
       const menu = document.getElementById("demobtn");

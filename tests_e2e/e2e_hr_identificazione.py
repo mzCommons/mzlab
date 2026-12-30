@@ -78,7 +78,7 @@ try:
             assert pg.locator("#lw-dl .lw-menu").evaluate("""m=>{
                 const r=m.getBoundingClientRect(), css=e=>getComputedStyle(e).borderRadius;
                 return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight && r.top>=0 &&
-                  css(m)==="16px" && [...m.children].every(b=>css(b)==="9px" && b.offsetHeight>=39);
+                  css(m)==="6px" && [...m.children].every(b=>css(b)==="4px" && b.offsetHeight>=28);
             }""")
             with pg.expect_download() as dl: pg.click("#li-xlsx")
             assert dl.value.suggested_filename.startswith("identification") and os.path.getsize(dl.value.path()) > 1500

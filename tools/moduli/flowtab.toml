@@ -5,6 +5,6 @@ senza_default = true
 chiavi = { flowtab = 8 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 1880064
-misura = 1857394
-nota = "the steps of the Flow on tables, their statistics, features.mrm, quant.targets, the Flow package and the reports; lazy, loaded at the first of them; WASM-JOIN-FLOW (23 Dec 2026): thirteen modules of 3,394,495 B in all joined, 1,578,542 B (local build), cap 585,728 -> 1,658,880 (x 1.05, 4 KiB; the thirteen caps summed to 3,452,928); the conditions of a study without times (`table.conditions`, #9285, 29 Dec 2026): 1,687,310 B (local build), cap 1,658,880 -> 1,708,032; the table of the products of a polymer (`tp.chains`, #9538, 29 Dec 2026): 1,762,728 -> 1,804,321 B (local build), cap 1,708,032 -> 1,826,816; `flow results` (the filtered results table as CSV and XLSX, #9459, 30 Dec 2026): 1,804,321 -> 1,857,394 B (local build), cap 1,826,816 -> 1,880,064"
+tetto = 1941504
+misura = 1938455
+nota = "the steps of the Flow on tables, their statistics, features.mrm, quant.targets, the Flow package and the reports; lazy, loaded at the first of them; WASM-JOIN-FLOW (23 Dec 2026): thirteen modules of 3,394,495 B in all joined, 1,578,542 B (local build), cap 585,728 -> 1,658,880 (x 1.05, 4 KiB; the thirteen caps summed to 3,452,928); the conditions of a study without times (`table.conditions`, #9285, 29 Dec 2026): 1,687,310 B (local build), cap 1,658,880 -> 1,708,032; the table of the products of a polymer (`tp.chains`, #9538, 29 Dec 2026): 1,762,728 -> 1,804,321 B (local build), cap 1,708,032 -> 1,826,816; `flow results` (the filtered results table as CSV and XLSX, #9459, 30 Dec 2026): 1,804,321 -> 1,857,394 B (local build), cap 1,826,816 -> 1,880,064; `study sheet|join|links` in the browser (`flow_study`, several analyses of one study, #8907, 30 Dec 2026): 1,861,121 -> 1,938,455 B (+4.2 %, local build), cap 1,880,064 -> 1,941,504 (+3.3 %, the next 4 KiB step above the measurement)"

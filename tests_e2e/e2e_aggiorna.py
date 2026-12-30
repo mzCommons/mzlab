@@ -53,6 +53,19 @@ try:
             pg.keyboard.press("Enter")
             assert pg.query_selector("#updbox") is None and pg.query_selector("#np-set:focus")
         step("the Settings check focuses Close and Enter returns to the gear", settings_focus)
+        def fallback_focus():
+            pg.evaluate("""window.__reply={update_check:{status:'uptodate'},selfupdate_check:{status:'error'},
+                release_check:{status:'newer',version:'9.0.7'}}""")
+            pg.locator("#np-set").press("Enter")
+            pg.locator("#uip-upd").press("Enter")
+            pg.wait_for_selector("#relbox:focus", timeout=3000)
+            pg.keyboard.press("Tab")
+            assert pg.query_selector("#relbox a:focus")
+            pg.keyboard.press("Tab")
+            assert pg.query_selector("#relbox button:focus")
+            pg.keyboard.press("Enter")
+            assert not pg.query_selector("#relbox") and pg.query_selector("#np-set:focus")
+        step("manual fallback release link takes focus and Close returns to Settings", fallback_focus)
         def offline_escape():
             pg.evaluate("window.__reply={update_check:{status:'error',error_key:'update.error.offline'},selfupdate_check:{status:'none'}}")
             pg.locator("#np-set").press("Enter")
@@ -274,7 +287,9 @@ try:
                 su({"status": "newer", "version": "8.2.0"}, force=False, extra={"selfupdate_prefetch": prefetch or {"status": "ready", "version": "8.2.0", "at_close": at_close}}); pg.wait_for_function("__calls.includes('selfupdate_prefetch')")
                 pg.evaluate("new Promise(r => setTimeout(r, 300))")
             pg.evaluate("['seen','at'].forEach(k => localStorage.removeItem('mzlab.rel.box.' + k))")
+            pg.focus("#np-set")
             found(True); assert pg.query_selector("#updchip") and pg.query_selector("#relbox") is None, "closing installs it: only the chip"
+            assert pg.query_selector("#np-set:focus"), "a background check must not move focus"
             pg.click("#updchip"); pg.wait_for_function("document.getElementById('relbox')?.innerText.includes('update is ready')")
             assert buttons("#relbox") == ["Install and relaunch", "Keep working"] and "8.2.0" in pg.inner_text("#relbox a")
             found(True, {"status": "error", "detail": "x"}); assert not pg.query_selector("#updchip, #relbox"), "a failed download is silent: the next start asks again"
@@ -431,6 +446,12 @@ try:
             pg.wait_for_selector("#relbox >> text=Keep working")
             assert "when you close mzLab" in pg.inner_text("#relbox")
             assert one() and buttons("#relbox") == ["Install and relaunch", "Keep working"]
+            assert pg.query_selector("#relbox:focus"), "focus follows the removed Details control"
+            pg.locator("#relbox button:last-child").press("Enter")
+            assert pg.query_selector("#updchip:focus")
+            pg.keyboard.press("Enter")
+            pg.wait_for_selector("#relbox >> text=Keep working")
+            assert pg.query_selector("#relbox:focus") and not pg.query_selector("#updchip")
             # the click waits for the pages still on their way: one restart brings both
             pg.evaluate("window.__calls = []; __reply.selfupdate_install = {status: 'restarting'}"); pg.click("#relbox >> text=Install and relaunch")
             pg.wait_for_function("__calls.includes('selfupdate_busy')"); pg.evaluate("new Promise(r => setTimeout(r, 500))")
