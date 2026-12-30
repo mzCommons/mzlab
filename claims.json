@@ -1,4 +1,20 @@
 {
+  "AG-LIB-SEARCH-MEMORY": {
+    "branch": "ag/lib-search-memory",
+    "created": 1798660781,
+    "expires": 1798675181,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-lib/src/build.rs",
+      "crates/mzlab-lib/src/clean.rs",
+      "crates/mzlab-lib/src/parse.rs",
+      "crates/mzlab-lib/src/parse/lines.rs",
+      "crates/mzlab-lib/src/parse/rec.rs",
+      "crates/mzlab-lib/src/search.rs"
+    ],
+    "seen": 1798660781
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
