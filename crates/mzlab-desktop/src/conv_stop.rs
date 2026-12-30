@@ -84,9 +84,17 @@ impl crate::State {
             return Ok(());
         }
         // only the app's own folder: the fallback in the system temp dir is not this state's alone
-        if let Some(d) = self.flow_dir.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        if let Some(d) = self
+            .flow_dir
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
             let _ = std::fs::remove_dir_all(d);
         }
-        self.store.lock().unwrap_or_else(|e| e.into_inner()).forget_user()
+        self.store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .forget_user()
     }
 }
