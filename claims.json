@@ -50,21 +50,6 @@
     ],
     "seen": 1798621197
   },
-  "FLOW-BATCH-CANCEL-9711": {
-    "branch": "codex/b-9711-flow",
-    "checkout": "e28e8d72776247189919b4b20db76cb4",
-    "created": 1798623359,
-    "expires": 1798637759,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/flow_batch.rs",
-      "crates/mzlab-cli/src/flow_batch_polarity_tests.rs",
-      "crates/mzlab-core/src/flow/batch.rs",
-      "crates/mzlab-core/src/flow/batch_pairs.rs"
-    ],
-    "seen": 1798623359
-  },
   "FLOW-RESULT-HEADINGS": {
     "branch": "codex/compact-headings-9703",
     "checkout": "0119a39104a04da9887899a3dba8ebeb",
