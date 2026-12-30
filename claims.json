@@ -76,19 +76,5 @@
       "docs/agenti/mzfeat-tp.md"
     ],
     "seen": 1798663981
-  },
-  "UI-SIDEBAR-LABEL": {
-    "branch": "codex/sidebar-label-9940",
-    "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
-    "created": 1798663555,
-    "expires": 1798677955,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_sidebar_label.py"
-    ],
-    "seen": 1798663555
   }
 }
