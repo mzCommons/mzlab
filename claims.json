@@ -76,6 +76,7 @@
   },
   "TP-GEN-CAP": {
     "branch": "claude/project-thread-e1g9yr",
+    "checkout": "20a34e64741d49f4a00217e2ea92e518",
     "created": 1798663981,
     "expires": 1798678381,
     "lease": 14400,
