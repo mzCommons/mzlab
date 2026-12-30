@@ -34,15 +34,21 @@ pub fn params_of(q: &Query, hr_file: bool) -> Result<Params> {
     numbers(q, &mut p)?;
     if p.mode == Mode::Quiet {
         match (q.num("rt0")?, q.num("rt1")?) {
-            (Some(a), Some(b)) if a < b => p.quiet = Some((a, b)),
+            (Some(a), Some(b)) if a.is_finite() && b.is_finite() && a < b => p.quiet = Some((a, b)),
             _ => return Err(bad("rt0")),
         }
     }
+    // an infinity or NaN (also an overflow such as 1e999) would drop or keep every ion and be recorded as null
+    let finite = |x: &str, k: &str| {
+        x.trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .ok_or_else(|| bad(k))
+    };
     let list = |k: &str| -> Result<Vec<f64>> {
         q.some(k).map_or(Ok(Vec::new()), |s| {
-            s.split(',')
-                .map(|x| x.trim().parse::<f64>().map_err(|_| bad(k)))
-                .collect()
+            s.split(',').map(|x| finite(x, k)).collect()
         })
     };
     // `ex=MZ:TOL,MZ:TOL`: manual windows, TOL in Da (default 0.5)
@@ -52,10 +58,7 @@ pub fn params_of(q: &Query, hr_file: bool) -> Result<Params> {
         .unwrap_or_default()
     {
         let (m, t) = w.split_once(':').unwrap_or((w, "0.5"));
-        let (m, t) = (
-            m.trim().parse::<f64>().map_err(|_| bad("ex"))?,
-            t.trim().parse::<f64>().map_err(|_| bad("ex"))?,
-        );
+        let (m, t) = (finite(m, "ex")?, finite(t, "ex")?);
         if !(m > 0.0 && t >= 0.0) {
             return Err(bad("ex"));
         }
@@ -158,12 +161,19 @@ fn stream<R: ReadAt>(
     }
 }
 
-/// The blank profile of `mode=blank`, from the blank file's index (its own resolution unless `res` says).
+/// The blank profile of `mode=blank`, from the blank file's index (its own resolution unless `res` says). A blank with another mode is
+/// refused (it would choose the ions while the answer names the other mode), and so is one with no scan of the level: an empty
+/// profile there is no measurement, unlike a blank with scans and no persistent ion.
 #[inline(never)]
 pub fn blank_of<R: ReadAt>(r: &mut Routes<R>, q: &Query) -> Result<BlankProfile> {
+    match q.some("mode") {
+        Some("blank") => {}
+        None | Some("auto" | "quiet") => return Err(Error::new("err.ticbg.blankUnused")),
+        Some(_) => return Err(Error::new("err.request.badValue").with("name", "mode")),
+    }
     let p = params_of(&strip_mode(q), r.idx.hr1())?;
-    let Some(si) = section(r, q) else {
-        return Ok(Vec::new());
+    let Some(si) = section(r, q).filter(|&si| r.idx.sections[si].n_scans > 0) else {
+        return Err(Error::new("err.ticbg.blankLevel").with("level", q.level()));
     };
     let n = r.idx.sections[si].n_scans;
     let mut err = None;
@@ -199,6 +209,14 @@ pub fn tic_background<R: ReadAt>(
     };
     let rt = r.idx.arrays(si)?.rt.clone();
     let n = rt.len();
+    // a median needs a scan: an empty quiet window must not read as a zero background
+    if let (Mode::Quiet, Action::Subtract, Some((a, b))) = (p.mode, p.action, p.quiet) {
+        if !rt.iter().any(|&t| t >= a && t <= b) {
+            return Err(Error::new("err.ticbg.quietEmpty")
+                .with("rt0", a)
+                .with("rt1", b));
+        }
+    }
     let mut err = None;
     let flags = if let Some(b) = blank {
         flagged(n, &p, &[], Some(b))
