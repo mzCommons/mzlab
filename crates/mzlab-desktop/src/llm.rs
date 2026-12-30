@@ -21,7 +21,7 @@ use serde_json::{json, Value};
 use crate::engine::State;
 use crate::rpc::{text, Answer};
 
-const KEYS_FILE: &str = "llm-chiavi.json";
+pub(crate) const KEYS_FILE: &str = "llm-chiavi.json";
 /// The one constant of the proxy host, the same file the site reads (`PROXY_HOST` of `llm/proxy-host.js`): the page does not choose where the demo's owner passphrase goes.
 const PROXY_HOST_JS: &str = include_str!("../../../mzlab/web/llm/proxy-host.js");
 
