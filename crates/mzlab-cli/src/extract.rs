@@ -141,6 +141,8 @@ fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
 
 /// A file the reader opens is read once for its SHA-256 and SHA-1 together: the reader keeps the SHA-1 for the mzML header, the cache names its entry by the SHA-256.
 fn taken_sha(file: &Path, plain_mzml: bool) -> Result<Option<String>> {
+    // a file that is not there is named, whatever step would have met it first
+    crate::flow_set::present(file)?;
     if plain_mzml {
         return Ok(None);
     }
@@ -165,8 +167,6 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let name = file
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    // a file that is not there is named, whatever step would have met it first
-    crate::flow_set::present(file)?;
     let mzml = is_mzml(file);
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
