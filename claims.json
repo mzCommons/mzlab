@@ -11,20 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "CELL-ARROW-KEYS": {
-    "branch": "claude/project-thread-03529q",
-    "checkout": "6313b1da8bc64131a947fb8ca83601fe",
-    "created": 1798592250,
-    "expires": 1798606650,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_cell_keys.py"
-    ],
-    "seen": 1798592250
-  },
   "CI-E2E-PR-GAP": {
     "branch": "claude/project-thread-i6ka2f",
     "checkout": "2b795f10f018468e8c93abb6e7e9920a",
