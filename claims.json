@@ -13,6 +13,18 @@
     ],
     "seen": 1798666541
   },
+  "C-ROTATE-10041": {
+    "branch": "codex/library-rotate-10041",
+    "created": 1798666827,
+    "expires": 1798681227,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_library_rotate.py"
+    ],
+    "seen": 1798666827
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
