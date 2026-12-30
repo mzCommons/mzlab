@@ -52,9 +52,11 @@ try:
             bar.get_by_role("button", name="Reset").click()
             expect(rows).to_have_count(before); expect(count).to_have_text("")
             first = rows.first.locator("td.num").first.inner_text()
+            bar.locator("summary", has_text="More filters").click()
             bar.get_by_label("m/z from").fill(str(float(first) - 0.01)); bar.get_by_label("m/z to").fill(str(float(first) + 0.01))
             expect(count).to_contain_text(f" of {before}")
             assert 1 <= rows.count() < before, rows.count()
+            bar.locator("summary", has_text="More filters").click()
         step("a filter narrows the rows and says how many, one click clears", filters)
 
         def take(label, scope=None):

@@ -72,8 +72,8 @@ try:
         def open_row(pg, k=0, name=None):
             """Opens the page of row `k`, or of the one called `name`, with the keyboard and waits for its evidence: the numbers of the row in the table and the page."""
             place = leave(pg)
-            tr = pg.locator("#flow-review tbody tr[data-uid]"); tr = tr.filter(has=pg.get_by_role("button", name=name, exact=True)) if name else tr.nth(k); cells = tr.locator("td:first-child, td.num").all_inner_texts()   # name, m/z, retention time, area, detected
-            tr.locator("button").focus(); pg.keyboard.press("Enter")
+            tr = pg.locator("#flow-review tbody tr[data-uid]"); tr = tr.filter(has=pg.get_by_role("button", name=name, exact=True)) if name else tr.nth(k); cells = tr.locator("td:first-child, td[data-col=mz], td[data-col=rt]").all_inner_texts()   # name, m/z, retention time
+            tr.locator("button").focus(); pg.keyboard.press("Enter"); pg.locator("#flow-review .flow-inspector").get_by_role("button", name="All details").click()
             expect(place.get_by_role("heading", level=2)).to_be_focused(timeout=60000); expect(place.get_by_text("Reading the signal")).to_have_count(0, timeout=60000)
             return cells, place
         def edges(place):
@@ -89,8 +89,9 @@ try:
             facts = ran.locator("#flow-review .flow-files .flow-kind").first; expect(facts).to_contain_text("with MS2", timeout=120000)
             start(ran); more = ran.locator("#flow-review").get_by_role("button", name="Show more", exact=True)
             while more.is_visible(): more.click()   # the first rows of the table can stand below: the best ones come first
+            ran.locator("#flow-review .flow-sort[data-key=mz]").click(); ran.locator("#flow-review .flow-sort[data-key=mz]").click()   # smallest m/z first
             for k in range(6):
-                cells, place = open_row(ran, name=f"Signal {k + 1}"); apex, lo, hi = edges(place)
+                cells, place = open_row(ran, k); apex, lo, hi = edges(place)
                 assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
                 assert place.locator("svg rect.window").count() >= 1 and place.locator("svg .band").count() == 0 and place.locator(".flow-mirror").count() == 0
             leave(ran); ran.get_by_role("tab", name="Identify").click()
@@ -176,7 +177,7 @@ try:
 
         def others():
             for names, text in ((("FullScan-0min.mzML", "FullScan-10min.mzML"), re.compile("^Chromatogram of each sample: top at .*peak from")), (("MRM-Sample-0min.mzML", "MRM-Sample-10min.mzML"), "This row is a transition")):
-                pg = page([DEMO / n for n in names]); start(pg); pg.locator("#flow-review tbody tr button").first.click()
+                pg = page([DEMO / n for n in names]); start(pg); pg.locator("#flow-review tbody tr button").first.click(); pg.locator("#flow-review .flow-inspector").get_by_role("button", name="All details").click()
                 one = pg.locator("#flow-review .flow-one")
                 if isinstance(text, str): expect(one).to_contain_text(text, timeout=60000)
                 else: expect(one.locator(".flow-figure svg").first).to_have_attribute("aria-label", text, timeout=60000)

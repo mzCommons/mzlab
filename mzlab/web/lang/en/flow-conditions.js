@@ -3,6 +3,7 @@ I18N.add("en", {
   "flow.conditions.tab": "Only in treated",
   "flow.conditions.one": "1 condition",
   "flow.conditions.count": "{n} conditions",
+  "flow.conditions.onlyIn": "only treated in {k}",
   "flow.conditions.some": "{k} of {n}",
   "flow.conditions.proposed": "proposed from the file names",
   "flow.conditions.confirm": "Confirm",

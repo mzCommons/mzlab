@@ -27,7 +27,8 @@
     press.addEventListener("click", () => { state.score = !state.score; again(); });
     const mark = () => {
       press.title = I18N.t(state.score ? "flow.order.tip" : "flow.order.restore");
-      head.setAttribute("aria-sort", state.score ? "ascending" : "none");
+      // the table may move the button into a head of its own
+      (press.closest("th") || head).setAttribute("aria-sort", state.score ? "ascending" : "none");
       press.textContent = I18N.t("flow.order.score") + (state.score ? " \u2191" : "");
     };
     head.append(press);

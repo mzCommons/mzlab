@@ -8,5 +8,6 @@
   "flow.conditions.some": "{k} = conditions that show the signal, {n} = all the conditions.",
   "flow.conditions.area": "{v} = the mean area, {k} = files where the peak is found, {n} = files of the condition.",
   "flow.conditions.only": "{v} = the smallest ratio to the control that counts as treated only, 3 by default.",
+  "flow.conditions.onlyIn": "Second line of the Conditions cell; {k} = conditions where only the treated files show the signal.",
   "flow.conditions.only.blank": "{v} = the smallest ratio to the blank that counts as treated only, 3 by default."
 }
