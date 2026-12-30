@@ -73,10 +73,12 @@ try:
         def mac_tips():
             c, q = page_mac(CHROME)
             try:
+                key_tip(q, '#nav [data-v="data"]', "⌥1")
+                key_tip(q, '#nav [data-v="flow"]', "⌥2")
                 key_tip(q, '#nav [data-v="draw"]', "⌥3")
             finally:
                 c.close()
-        step("Mac shortcut on Drawing", mac_tips)
+        step("Mac shortcuts on all three navigation tabs", mac_tips)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         pnl = lambda t: f"E.panels.filter(q => q.type === '{t}')"
@@ -215,6 +217,7 @@ try:
         def palette_key():
             pg.keyboard.press("Control+k"); wait_for_js(pg, "PALETTE.isOpen")
             pg.fill("#pal-in", "report")
+            pg.wait_for_selector("#pal-l li .pal-k", timeout=15000)
             dbg = pg.evaluate("(async () => [(await PALETTE.search('report')).map(c => c.id), [BARRA.commands.find(c => c.id === 'report').azione, !!AZIONI.get('app.esporta'), document.querySelector('#pal-l li .pal-t').parentElement.innerHTML.replace(/<svg.*<\\/svg>/s, '')]])()")
             assert pg.locator("#pal-l .pal-k").count() >= 1, ("the palette shows the key of the report", dbg)
             pg.keyboard.press("Escape")
