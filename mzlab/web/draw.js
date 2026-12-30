@@ -794,7 +794,6 @@ function labelHit(/** @type {MouseEvent} */ ev) {
     return b ? b.d : null;
   } catch (_) { return null; }
 }
-// ------------------------------------------------------------------ side cards: hide / show (more room to draw), remembered in this browser
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
 function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
   const returnFocus = auto && hidden && document.activeElement?.closest("#v-draw aside");
