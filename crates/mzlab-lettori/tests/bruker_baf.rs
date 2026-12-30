@@ -278,3 +278,23 @@ fn a_calibration_of_an_unknown_kind_is_said() {
     .unwrap();
     assert_eq!(e.key, "err.file.brukerDamaged");
 }
+
+#[test]
+fn a_data_file_with_another_name_opens_beside_its_index() {
+    let b = every_kind().bytes();
+    let renamed = vec![
+        ("x.d/Sample_A.baf".to_string(), b.clone()),
+        ("x.d/analysis.baf_idx".to_string(), index_of(&b)),
+        ("x.d/extension.baf".to_string(), vec![0u8; 16]),
+    ];
+    let mut l = open(&renamed);
+    let whole = open(&folder(b.clone())).index(0).unwrap().len();
+    assert_eq!(l.index(0).unwrap().len(), whole);
+    assert!(!l.losses(0).unwrap().partial());
+    // two candidates, or no index: nothing says which file holds the spectra
+    let mut two = renamed.clone();
+    two.push(("x.d/Sample_B.baf".to_string(), b));
+    assert!(mzlab_lettori::open(fileset(&two), &Limits::desktop()).is_err());
+    let alone = vec![renamed[0].clone(), renamed[2].clone()];
+    assert!(mzlab_lettori::open(fileset(&alone), &Limits::desktop()).is_err());
+}

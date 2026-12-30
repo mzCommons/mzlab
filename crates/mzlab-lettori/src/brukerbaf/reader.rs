@@ -45,7 +45,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
         "analysis.tdf_bin",
         "analysis.tsf_bin",
     ];
-    match fs.find("analysis.baf") {
+    match data_file(fs) {
         Some(i) if tims.iter().all(|n| fs.find(n).is_none()) => {
             let first = fs
                 .testa(i, 8)
@@ -63,6 +63,13 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
 
 fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     BafReader::open(fs, limits).map(|r| Box::new(r) as Box<dyn Reader>)
+}
+
+/// The member with the spectra: `analysis.baf`, or the one `.baf` of a run that has another name (`runfolder::renamed_baf`).
+fn data_file(fs: &FileSet) -> Option<usize> {
+    let names: Vec<&str> = fs.members.iter().map(|m| m.name.as_str()).collect();
+    fs.find("analysis.baf")
+        .or_else(|| mzlab_core::runfolder::renamed_baf(&names))
 }
 
 fn take(fs: &mut FileSet, name: &str) -> Option<Member> {
@@ -162,7 +169,8 @@ struct BafReader {
 
 impl BafReader {
     fn open(mut fs: FileSet, limits: &Limits) -> Result<BafReader> {
-        let baf = take(&mut fs, "analysis.baf").ok_or_else(|| fs.not_accepted())?;
+        let at = data_file(&fs).ok_or_else(|| fs.not_accepted())?;
+        let baf = fs.members.remove(at);
         let (given, ami) = recalibration(&mut fs, limits)?;
         let (mut recal, state) = Recal::open(&mut fs, limits);
         let listed = listed(&mut fs, limits);
