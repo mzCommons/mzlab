@@ -195,13 +195,10 @@ fn a_missing_input_names_its_path_in_english() {
     ]);
     assert_eq!(o.code, 4, "{}", o.stderr);
     assert!(
-        o.stderr
-            .starts_with("error: A file or folder could not be read or written ("),
-        "{}",
-        o.stderr
-    );
-    assert!(
-        o.stderr.contains(&format!("{}: ", p.display())) && o.stderr.contains("(err.flow.io)"),
+        o.stderr.starts_with(&format!(
+            "error: The file {} cannot be read. (err.cli.file)",
+            p.display()
+        )),
         "{}",
         o.stderr
     );

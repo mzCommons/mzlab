@@ -69,16 +69,6 @@ pub fn trace_candidates(rt: &[f64], y: &[f64], params: &[f64]) -> String {
     k::trace_candidates(rt, y, params)
 }
 
-/// `api/manauto`: every peak of every channel of every sample, found by the engine and grouped by time (`manint::auto_text`): `{"windows","log","groups",
-/// "unmatched"}`; `params` is `{}` or the engine's numbers; "E" + JSON = the user's error. Here, not in `rotte`: `lr_auto_integrate` is already in this module.
-#[wasm_bindgen]
-pub fn manual_auto(files: &str, params: &str) -> String {
-    match mzlab_core::manint::auto_text(files, params) {
-        Ok(json) => json,
-        Err(e) => format!("E{}", e.to_json()),
-    }
-}
-
 /// The internal RT reference of the integrations table (`mzlab_core::manint_rtref`, `peak table --rt-ref`), here because `rtref::measure` already is:
 /// the evidence of each sample for `spec` = `MZ@RT[:SPAN]`, the windows moved by it, and the table of `rotte` / `raw` with the column `rt_shift_min`.
 /// "E" + JSON = the user's error.

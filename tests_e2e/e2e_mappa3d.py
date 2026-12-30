@@ -128,6 +128,18 @@ def helpers(pg):
     assert ok == {"blur": True, "points": 6 * 8, "twice": True}, ok
 
 
+def close_controls(pg):
+    side = pg.locator("dialog.m3d [data-m=close]")
+    corner = pg.locator("dialog.m3d > .cl-x")
+    toggle = pg.locator("dialog.m3d [data-m=tog]")
+    assert side.is_visible() and not corner.is_visible()
+    toggle.click()
+    assert corner.is_visible() and not side.is_visible()
+    corner.click(trial=True)  # the panel toggle cannot cover the close button
+    toggle.click()
+    assert side.is_visible() and not corner.is_visible()
+
+
 def viewer(pg, tag, hr):
     def opens():
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
@@ -141,6 +153,7 @@ def viewer(pg, tag, hr):
         assert c[0] == c[1], c
         pg.screenshot(path=SH + f"m3d_{tag}_surf.png")
     step(f"{tag}: «Open in 3D» opens the modal viewer and the surface draws", opens)
+    step(f"{tag}: one reachable close control with and without the sidebar", lambda: close_controls(pg))
     def region():
         a = pg.evaluate("[window.__m3d.V.rt, window.__m3d.V.mz]"); z = pg.evaluate(f"[{M}._a.x0,{M}._a.x1,{M}._a.y0,{M}._a.y1]")
         assert abs(a[0][0] - z[0]) < 1e-6 and abs(a[0][1] - z[1]) < 1e-6 and abs(a[1][0] - z[2]) < 1e-6 and abs(a[1][1] - z[3]) < 1e-6, (a, z)

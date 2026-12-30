@@ -181,8 +181,19 @@ try:
 
         def broken():
             # the calculation breaks once: the MS2 stays with the reason, and Try again brings the structures in their place
-            pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = () => { s.answer = real; return Promise.reject(Error('worker')); }; }")
-            one.get_by_role("button", name="Previous compound").click(); one.get_by_role("button", name="Next compound").click()
+            # Reading the signal can finish before the parent trace. Only fail the returning product.
+            expect(one.locator(".flow-tps")).to_be_visible(timeout=60000)
+            target = one.get_by_role("heading", level=2).inner_text()
+            one.get_by_role("button", name="Previous compound").click(); read()
+            pg.evaluate("""target => {
+                const s = QTOOLS.guided.structures, real = s.answer;
+                s.answer = (row, data, ...rest) => {
+                    if (data.name(row).name !== target) return real(row, data, ...rest);
+                    s.answer = real;
+                    return Promise.reject(Error('worker'));
+                };
+            }""", target)
+            one.get_by_role("button", name="Next compound").click()
             again = one.get_by_role("button", name="Try again"); expect(one.locator(".flow-tps")).to_contain_text("The calculation did not finish"); expect(one.locator(".flow-ms2")).to_be_visible(); expect(one.locator(".flow-areas")).to_be_visible()
             again.press("Enter"); expect(one.locator(".flow-tps .tp-grid")).to_be_visible(timeout=60000)
             expect(again).to_have_count(0); expect(one.locator(".flow-ms2")).to_have_count(0); assert one.locator(".flow-tps").count() == 1 and pg.evaluate("!!document.activeElement.closest('.flow-tps')")

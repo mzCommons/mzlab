@@ -18,7 +18,7 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--probe` | string | scans read |
 | `--offset-ion` | string | ion |
 | `--tic` | bool | tic |
@@ -46,7 +46,7 @@ mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--check` | bool | exit 1 if changed |
 | `--out` | path | output |
 
@@ -71,7 +71,7 @@ mzlab-cli raw masscal FILE [--set N=V,...] [--sample ID] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `massacc/1`.
@@ -94,7 +94,7 @@ mzlab-cli raw log FILE --series ID [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--series` | string | status:\|device:\|trailer:... |
+| `--series` | string | status:\|device:\|trailer: |
 | `--out` | path | output |
 
 Output: JSON, schema `raw-log/1`.
@@ -117,7 +117,7 @@ mzlab-cli raw events FILE [--sample ID] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `raw-events/1`.
@@ -147,7 +147,7 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 | `--polarity` | string | polarity |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -181,12 +181,12 @@ mzlab-cli raw scan FILE... --rt A,B ...
 | `--bin` | string | bin |
 | `--mz-range` | string | mz-range |
 | `--top` | string | by net, 0 all |
-| `--channel` | string | id |
+| `--channel` | string | channel |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--limit` | string | rows (50) |
 | `--full` | path | parts, SHA-256 |
 | `--dry-run` | bool | check only |
@@ -213,7 +213,7 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--precursor` | string | m/z |
+| `--precursor` | string | precursor |
 | `--product` | list | m/z list |
 | `--loss` | list | Da or formula |
 | `--formula` | list | formula |
@@ -226,12 +226,12 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 | `--da` | string | Da |
 | `--set` | set | NAME=VALUE |
 | `--polarity` | string | polarity |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
 | `--ion` | string | xic: the ion whose MS1 trace the products are compared with (default: the precursor)   --points  xic: the points of every trace too |
-| `--points` | bool | every trace point |
+| `--points` | bool | all points |
 | `--at` | number | RT |
 
 Output: JSON, schema `raw-ms2/1`.
@@ -258,7 +258,7 @@ mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--samp
 | `--ppm` | string | ppm |
 | `--tol` | string | 10ppm or 0.2da |
 | `--polarity` | string | polarity |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
 
@@ -286,7 +286,7 @@ mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-
 | `--mz` | string | m/z |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
 
@@ -313,14 +313,14 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
 | `--formula` | string | formula |
-| `--adduct` | string | adduct or shift |
+| `--adduct` | string | adduct/shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--bin` | string | bin |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
 
@@ -352,7 +352,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -388,7 +388,7 @@ mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|he
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `raw-profile/1`.
