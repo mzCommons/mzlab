@@ -37,6 +37,7 @@
   },
   "UI-TEXT-TRIM": {
     "branch": "claude/project-thread-d94c5x",
+    "checkout": "039cbe4ce7ea437b87b6988846f3d2c4",
     "created": 1798617460,
     "expires": 1798631860,
     "lease": 14400,
