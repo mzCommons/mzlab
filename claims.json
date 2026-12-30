@@ -25,19 +25,6 @@
     ],
     "seen": 1798660950
   },
-  "C-LIB-PROGRESS-10013": {
-    "branch": "codex/library-progress-10013",
-    "checkout": "746a18d04c7340a88c733f5bd0bc6a5d",
-    "created": 1798661355,
-    "expires": 1798675755,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_batch.py"
-    ],
-    "seen": 1798661355
-  },
   "FILE-COLOR-WIDTH": {
     "branch": "codex/file-color-width-10027",
     "checkout": "b86d82a85887435e88a6e2be57031d29",
