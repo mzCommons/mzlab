@@ -213,6 +213,7 @@ SITE_NAMES_APP = {
     "tests_e2e/e2e_dad_centroid_twin.py", "tests_e2e/formati_aperti.py", "tests_e2e/e2e_library_transport.py",   # docstrings only
     "tests_e2e/e2e_draw_app_csp.py", "tools/versione.py", "tools/gate_release.py", "tools/release_bump.py",   # tauri.conf.json
     "tests_e2e/e2e_sidebar_button_fixed.py", "tests_e2e/e2e_app_narrow.py",   # shim/desktop-titlebar.css
+    "tests_e2e/e2e_app_menu_update.py",   # shim/desktop-menu.js
     "tools/build_site.py",   # DESKTOP_MIN
     "tools/controlla_i18n.py", "tools/indice.py",   # crate names in a list
     "tools/ci_inputs.py", "tools/ci_pytest_aree.py",   # this filter
