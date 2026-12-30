@@ -24,7 +24,7 @@ const CALCQUIHTML = (() => {
 
   const rowsOf = (/** @type {string} */ gid, /** @type {string[]} */ lis, /** @type {boolean} */ all) => {
     const lim = CALCQUI.LIMIT, shown = all ? lis : lis.slice(0, lim);
-    return `<ul class="cq-l">${shown.join("")}</ul>${lis.length > lim ? `<button type="button" class="cadd-more cq-all" data-g="${gid}" title="${EH(T("cq.all.tip"))}" aria-expanded="${all}">${T(all ? "cq.less" : "cq.all", { n: lis.length })}</button>` : ""}`;
+    return `<ul class="cq-l">${shown.join("")}</ul>${lis.length > lim ? `<button type="button" class="cadd-more cq-all" data-g="${gid}" aria-expanded="${all}">${T(all ? "cq.less" : "cq.all", { n: lis.length })}</button>` : ""}`;
   };
   /** @param {CqGroup} g @param {Bag} o */
   function listsRows(g, o) {

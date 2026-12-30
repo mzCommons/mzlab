@@ -36,7 +36,7 @@ export function redrawHidden(k, doc) {
  * @param {(key: string) => string} t translator */
 export function mountFont(box, getK, t) {
   const cur = fontSize(), names = [t("draw.font.small"), t("draw.font.medium"), t("draw.font.large")];
-  box.innerHTML = `<div role="radiogroup" aria-label="${t("draw.font.label")}" title="${t("draw.font.title")}"><span>${t("draw.font.label")}</span> ` +
+  box.innerHTML = `<div role="radiogroup" aria-label="${t("draw.font.label")}"><span>${t("draw.font.label")}</span> ` +
     SIZES.map((n, i) => `<label style="margin-left:8px;white-space:nowrap"><input type="radio" name="dfont" value="${n}" ${n === cur ? "checked" : ""}> ${names[i]}</label>`).join("") + "</div>";
   box.querySelectorAll("input[name=dfont]").forEach(i => i.addEventListener("change", () => {
     const n = Number(/** @type {HTMLInputElement} */ (i).value);

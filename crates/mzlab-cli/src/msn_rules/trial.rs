@@ -6,11 +6,13 @@ use std::collections::BTreeMap;
 
 use mzlab_core::json::Out;
 use mzlab_core::msngraph::{
-    graph_from_peaks, tabella_regole, valuta_regole, Evaluation, Expectation, Graph, Options,
+    graph_from_peaks, tabella_regole, valuta_regole, Evaluation, Expectation, Graph, Options, Rule,
     RuleParams,
 };
+use mzlab_core::msngraph::{named_adduct, Activation};
 use mzlab_feat::chem::graph::Mol;
-use mzlab_feat::chem::rules::expected_mol;
+use mzlab_feat::chem::loss_report::{basis, resolved, weak, Setting};
+use mzlab_feat::chem::rules::{check_loss, expected_mol, LossSupport};
 
 /// Shift of the losses of the third decoy, Da (no loss of the table is near it).
 pub const SHIFT_LOSSES: f64 = 0.0137;
@@ -208,4 +210,105 @@ pub fn decoy(
         spectrum: other.map(|p| measure(r, p, expected, true)),
         losses: measure(r, &shifted_peaks(r), expected, true),
     }
+}
+
+/// `{"rules":[{"id","weak","s"}...` of one arc: the cited rules for its loss and how the structure stands against each (`s`: c, i, n or u).
+fn write_rules(o: &mut Out, hints: &[(&Rule, LossSupport)]) {
+    o.raw("{\"rules\":[");
+    for (i, (rule, support)) in hints.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"id\":")
+            .str(&rule.id);
+        o.raw(",\"weak\":")
+            .raw(if weak(rule) { "true" } else { "false" });
+        o.raw(",\"s\":").str(match support {
+            LossSupport::Compatible => "c",
+            LossSupport::Incompatible => "i",
+            LossSupport::NoPredicate => "n",
+            LossSupport::Unchecked => "u",
+        });
+        o.raw("}");
+    }
+}
+
+/// The groups behind each loss of the precursor of a record whose fragment formulas the strict window alone chose (the rule of `loss_groups`): per arc the
+/// rules that name the loss with what the true structure says of each, and per group whether the structure has it and how many other ions point to it.
+/// `sat` lists the rules whose predicate the structure satisfies. Numbers for the validation of the groups, never a verdict; a record whose ion or structure
+/// cannot be read gives empty lists.
+pub fn groups(r: &Registry) -> String {
+    let mut o = Out::default();
+    let g = graph(r, &r.peaks, &options(r, false, &[]));
+    let (Some(mol), Some(adduct), Some(prec)) = (
+        Mol::parse(&r.smiles).ok(),
+        named_adduct(&r.ione),
+        g.spettri.first().and_then(|s| s.precursore),
+    ) else {
+        return "{\"sat\":[],\"arcs\":[]}".into();
+    };
+    let Some(root) = resolved(&g, prec) else {
+        return "{\"sat\":[],\"arcs\":[]}".into();
+    };
+    // the rules whose predicate the structure satisfies, loss or no loss: the base rate of each rule
+    let mut sat: Vec<String> = expected_mol(&mol, tabella_regole())
+        .into_iter()
+        .map(|x| x.rule)
+        .collect();
+    sat.sort();
+    sat.dedup();
+    o.raw("{\"sat\":").strs(&sat).raw(",\"arcs\":[");
+    let mode = if r.att == "CID" {
+        Activation::CidTrap
+    } else {
+        Activation::Beam
+    };
+    let arcs: Vec<(usize, &str)> = g
+        .edges
+        .iter()
+        .filter(|e| e.from == prec)
+        .filter_map(|e| Some((e.to, resolved(&g, e.to)?)))
+        .collect();
+    let set = Setting {
+        adduct,
+        charge: g.polarita,
+        mode,
+        mol: Some(&mol),
+    };
+    let mut first = true;
+    for &(node, product) in &arcs {
+        let ion = mzlab_core::msngraph::DirectFragment {
+            precursor: root,
+            product,
+            adduct,
+            product_charge: g.polarita,
+            activation: mode,
+        };
+        let hints = check_loss(tabella_regole(), &ion, Some(&mol));
+        if hints.is_empty() {
+            continue;
+        }
+        o.raw(if first { "" } else { "," });
+        first = false;
+        write_rules(&mut o, &hints);
+        o.raw("],\"groups\":[");
+        let others: Vec<(usize, &str)> = arcs.iter().copied().filter(|a| a.0 != node).collect();
+        for (i, b) in basis(root, (node, product), &others, &set)
+            .iter()
+            .enumerate()
+        {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"g\":")
+                .str(b.group);
+            o.raw(",\"in\":").raw(if b.in_structure == Some(true) {
+                "true"
+            } else {
+                "false"
+            });
+            o.raw(",\"weak\":")
+                .raw(if b.weak_only() { "true" } else { "false" });
+            o.raw(",\"k\":").int(b.ions.len() as i64).raw("}");
+        }
+        o.raw("]}");
+    }
+    o.raw("]}");
+    o.0
 }

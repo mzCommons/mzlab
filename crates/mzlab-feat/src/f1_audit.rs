@@ -98,6 +98,61 @@ pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
     }
 }
 
+/// Evidence for one stored reason. A note or an unknown bit need not have
+/// a numerical threshold. Missing measurements are distinct from zero.
+#[derive(Debug, PartialEq)]
+pub struct ReasonDetail {
+    pub row: usize,
+    pub file: usize,
+    pub feature: usize,
+    pub reason: u8,
+    pub value: Option<f64>,
+    pub minimum: Option<f64>,
+}
+
+/// Use inside the matched callback with the original detection recipe.
+/// Stored flags are authoritative: rounded scores may equal the limit.
+/// An absent mask is not equivalent to a detection with no warnings.
+pub fn explain(
+    row: usize,
+    file: usize,
+    features: &FileFeatures,
+    feature: usize,
+    recipe: &crate::quality::QParams,
+) -> Option<Vec<ReasonDetail>> {
+    use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
+    let mut mask = *features.qreason.get(feature)?;
+    let mut details = Vec::new();
+    while mask != 0 {
+        let reason = 1u8 << mask.trailing_zeros();
+        mask &= !reason;
+        let (value, minimum) = match reason {
+            Q_SHAPE => (
+                features.shape.get(feature).copied().map(f64::from),
+                Some(recipe.min_shape),
+            ),
+            Q_SNR => (
+                features.snr.get(feature).copied().map(f64::from),
+                Some(recipe.min_snr),
+            ),
+            Q_POINTS => (
+                features.npts.get(feature).copied().map(f64::from),
+                Some(f64::from(recipe.min_points)),
+            ),
+            _ => (None, None),
+        };
+        details.push(ReasonDetail {
+            row,
+            file,
+            feature,
+            reason,
+            value: value.filter(|v| v.is_finite()),
+            minimum: minimum.filter(|v| v.is_finite()),
+        });
+    }
+    Some(details)
+}
+
 #[cfg(test)]
 #[path = "f1_audit_tests.rs"]
 mod tests;

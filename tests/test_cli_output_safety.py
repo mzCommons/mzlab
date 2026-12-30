@@ -31,6 +31,7 @@ def binary():
 # Exercise the real dispatcher, including commands with their own writers.
 # Keep arguments local and deterministic, with no vendor data or network.
 CASES = {
+    "ion simulate": "simulation.json",
     "lib edit": "small.msp --fix",
     "quant union": "targets.csv",
     "quant targets": "--targets targets.csv msn.mzML",
@@ -123,6 +124,7 @@ ELSEWHERE = {
     "file fetch": "downloads from an archive (fetch_cmd_tests.rs writes the files, with invented answers)",
 }
 SMALL = {
+    "simulation.json": '{"formula":"C6H12O6","adducts":[{"name":"[M+H]+","percent":100}],"scale":420}',
     "small.msp": "Name: Alpha\nPrecursorMZ: 177.1022\nNum Peaks: 2\n60.5 10\n50.5 100\n",
     "standards.csv": "id,conc\n1,10\n2,20\n",
     "lipid_standards.csv": "id,class,conc,unit\n1,PC,10,nM\n",

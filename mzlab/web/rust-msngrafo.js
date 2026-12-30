@@ -78,6 +78,14 @@ export async function fragAtoms(request) {
 }
 
 /**
+ * The `loss_groups` object of `tp-structures/1` for a request `{product, ms2, positive, resolution}` (a JSON string); the site only: the app asks its native `tp_structures`.
+ * @param {string} request
+ */
+export async function lossGroups(request) {
+  return (await load("msngrafo")).tp_loss_groups(request);
+}
+
+/**
  * The library text with the entry of `molecule` and the graph of the query added: the JSON string `{library, duplicate}` of the module.
  * @param {string} name @param {Blob} blob the mzML @param {string} query the parameters of the graph as a query string
  * @param {string} library the library file of the user ("" = none) @param {string} molecule

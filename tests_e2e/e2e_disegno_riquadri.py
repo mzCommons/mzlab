@@ -70,12 +70,12 @@ try:
                 pg.set_viewport_size(size)
         step("short window: repeat Editor in place and open Export deliberately", repeat_editor)
         def no_prose():
-            for cid, key in (("cut-card", "draw.cut.help"), ("mech-card", "draw.mech.help"), ("chk-card", "draw.check.intro"), ("cip-card", "draw.cip.intro")):
+            for cid, key in (("cut-card", "draw.cut.help"), ("mech-card", "draw.mech.help"), ("cip-card", "draw.cip.intro")):
                 txt = pg.evaluate(f"I18N.t('{key}')")
                 assert pg.get_attribute(f"#{cid} .rq-h", "title").startswith(txt), cid
                 d = pg.get_attribute(f"#{cid} .rq-tg", "aria-describedby").split()[0]
                 assert pg.evaluate(f"document.getElementById('{d}').textContent") == txt and pg.evaluate(f"getComputedStyle(document.getElementById('{d}')).clip") != "auto", cid
-            assert "appear under each piece" in pg.get_attribute("#cut-card .rq-h", "title") and "looks at the form" in pg.get_attribute("#mech-card .rq-h", "title")
+            assert "right-click" in pg.get_attribute("#cut-card .rq-h", "title") and "of form only" in pg.get_attribute("#mech-card .rq-h", "title")
             for cid in ("cut-card", "mech-card"):
                 pg.evaluate("id => document.dispatchEvent(new CustomEvent('mzlab-card-open', {detail: document.getElementById(id)}))", cid)
                 assert pg.is_visible(f"#{cid}-b") and exp(pg, cid) == "true"
@@ -163,7 +163,7 @@ try:
         def english():
             pg.goto(f"http://127.0.0.1:{r.port}/#/draw"); wait_for_js(pg, "!!document.querySelector('#v-draw aside[data-rq]')", timeout=60000)
             assert pg.get_attribute("#cut-card .rq-tg", "aria-label") == "Expand the «Bond cuts» panel"
-            assert "appear under each piece" in pg.get_attribute("#cut-card .rq-h", "title")
+            assert "right-click" in pg.get_attribute("#cut-card .rq-h", "title")
         step("English labels and tooltips", english)
         def substructure():
             wait_for_js(pg, "window.TPDraw?.ready()", timeout=60000)

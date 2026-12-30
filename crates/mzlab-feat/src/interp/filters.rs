@@ -13,9 +13,9 @@ pub const TOL_MAX: f64 = 5.0;
 /// Static description of a filter: id, name (English, shown in Tabui) and why.
 pub const STAGES: [(&str, &str, &str); 5] = [
     ("F1", "Peak quality", "Shape, signal-to-noise or number of points of the peak are below the thresholds of the recipe."),
-    ("F2", "Same molecule", "The ion is an isotopologue of another row, not a molecule of its own."),
-    ("F3", "Formed by the treatment", "The ion is as strong in the controls (dark, t0, blank) as in the treated samples."),
-    ("F4", "Not an in-source fragment", "The ion follows the parent at a constant ratio, so it is a fragment or adduct made in the source."),
+    ("F2", "Isotopologue", "The ion is an isotopologue of another row, not a molecule of its own."),
+    ("F3", "Control level", "The ion is as strong in the controls (dark, t0, blank) as in the treated samples."),
+    ("F4", "In-source fragment or adduct", "The ion follows the parent at a constant ratio, so it is a fragment or adduct made in the source."),
     ("F5", "Mass error", "The error of the formula against the calibration of the file is larger than the tolerance of that file."),
 ];
 

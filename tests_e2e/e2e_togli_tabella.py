@@ -39,7 +39,7 @@ try:
             assert pg.locator("#flst .fl:not(.pr)").count() == 2, "the side panel lists the two files left"
         step("the table × takes the file out of the side panel", table_x)
         def undo():
-            # the view changes after the removal («Back to work!», the side panel) are steps of the same stack: Undo walks back to the removal
+            # the view changes after the removal («Back», the side panel) are steps of the same stack: Undo walks back to the removal
             for _ in range(6):
                 if pg.evaluate(f"{live}.length") == 3: break
                 pg.click("#np-undo")

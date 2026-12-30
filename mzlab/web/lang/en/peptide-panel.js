@@ -28,7 +28,7 @@ I18N.add("en", {
   "ppan.curve": "Calibration: {n} runs from {from} to {to}, R² {r2}",
   "ppan.noCurve": "No calibration: too few usable runs",
   "ppan.lost": "Not among the open runs: {files}",
-  "ppan.hint": "Choose a value to see its ions. ! marks a doubt.",
+  "ppan.hint": "! = doubt",
   "ppan.time": "Peak at {rt} min, from {from} to {to}.",
   "ppan.ions": "Ions",
   "ppan.ion": "Ion",
