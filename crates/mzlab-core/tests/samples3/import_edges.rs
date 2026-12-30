@@ -188,3 +188,50 @@ fn preview_tracks_identity_aliases_typed_and_ignored_columns_in_header_order() {
         assert!(sample(&d, FILES[0])["extra"]["Dose α"].is_null());
     }
 }
+
+#[test]
+fn keyed_export_preserves_quoted_text_and_blank_subtypes() {
+    let mut t = super::table(&FILES);
+    for (s, subtype) in t.samples.iter_mut().zip(["wash", "procedure"]) {
+        s.kind = "blank".into();
+        s.blank_kind = Some(subtype.into());
+        s.sha256 = subtype.into();
+        s.sub = format!(" {subtype} ");
+        s.sample_id = format!("+{subtype} α ");
+        s.group = " β,γ ".into();
+    }
+    let doc: super::Value = serde_json::from_str(&super::table_to_json(&t)).unwrap();
+    let mut reversed = doc.clone();
+    reversed["samples"].as_array_mut().unwrap().reverse();
+    for sep in [",", ";", "\t"] {
+        let input = serde_json::json!({"samples": reversed, "separator": sep});
+        let out = super::samples::csv_write(&input.to_string()).unwrap();
+        let csv: super::Value = serde_json::from_str(&out).unwrap();
+        let d = keyed(csv["text"].as_str().unwrap(), &t);
+        assert_eq!(d["report"]["status"], "complete");
+        assert_eq!(d["samples"], doc);
+    }
+}
+
+#[test]
+fn blank_subtypes_are_checked_and_unspecified_values_survive() {
+    let mut t = super::table(&["run.raw"]);
+    let s = &mut t.samples[0];
+    s.kind = "blank".into();
+    s.blank_kind = Some("wash".into());
+    let d = keyed("file,kind,blank_kind\nrun.raw,blank,\n", &t);
+    assert_eq!(sample(&d, "run.raw")["blank_kind"], "wash");
+    let d = keyed("file,role,blank_kind\nrun.raw,blank,solvent\n", &t);
+    assert_eq!(sample(&d, "run.raw")["blank_kind"], "solvent");
+    assert_eq!(d["report"]["columns"][2]["usage"], "field");
+    let d = keyed("file,role\nrun.raw,sample\n", &t);
+    assert!(sample(&d, "run.raw")["blank_kind"].is_null());
+    for row in ["sample,wash", "wash,procedure", "blank,unknown"] {
+        let input = serde_json::json!({
+            "files": [{"name": "run.raw"}],
+            "text": format!("file,kind,blank_kind\nrun.raw,{row}\n")
+        });
+        let err = super::samples::route_all("import", &input.to_string()).unwrap_err();
+        assert_eq!(err.key, "error.badCsv");
+    }
+}
