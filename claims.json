@@ -11,5 +11,17 @@
       "tests_e2e/e2e_flow_align_card.py"
     ],
     "seen": 1798663775
+  },
+  "Bsync9991": {
+    "branch": "codex/b-9975-card-focus",
+    "created": 1798664140,
+    "expires": 1798678540,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-split.js",
+      "tests_e2e/e2e_flow_card_focus.py"
+    ],
+    "seen": 1798664140
   }
 }
