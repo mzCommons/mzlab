@@ -19,6 +19,7 @@
   },
   "C-UI-10123": {
     "branch": "codex/feature-retry-10123",
+    "checkout": "62a2c790954f458682b88e19ce7015c0",
     "created": 1798672793,
     "expires": 1798687193,
     "lease": 14400,
