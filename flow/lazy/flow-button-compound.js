@@ -76,16 +76,21 @@
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (net || shift != null) && fact(t("change"), [net && change(net), shift != null && (net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && !p.tentative && p.change && fact(t("reaction"), [p.change]),
-      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t("lossTip")),
+      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t(/NO/.test(p.loss) ? "lossNitrogenTip" : "lossTip")),
       course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
       course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
-      r.sample_to_blank != null && fact(t("blank"), [fold(r.sample_to_blank)]),
+      ...blankFacts(r),
       over && fact(t("level"), [[over, d.info.decision?.reason, d.info.decision?.date].filter(Boolean).join(", ")]),
       d.imported && fact(t("id", { program: d.imported.program }), [String(d.imported.ids.get(r.id) ?? "—")]));
   }
+  /** The signal against the blank, in the page and in the card. `blank_mean` null: the run has no blank; 0: the signal is not in the blank, and there is no ratio. @param {any} r */
+  const blankFacts = r => [
+    r.blank_mean != null && r.sample_max != null && fact(t("sampleMax"), [r.sample_max ? I18N.sciE(r.sample_max) : "0"]),
+    r.blank_mean != null && fact(t("blankMean"), [r.blank_mean ? I18N.sciE(r.blank_mean) : t("notInBlank")]),
+    r.sample_to_blank != null && fact(t("ratio"), [fold(r.sample_to_blank)], t("ratioTip"))];
   /** @param {string} title @param {(Node | null | false)[]} beside @param {...Node} body */
   const part = (title, beside, ...body) => el("section", "", el("div", "flow-part", node("h3", title), ...beside), ...body);
   /** The names of the colours of a figure. @param {[string, string | Node][]} items colour or class, name @param {string} [tip] */
@@ -117,11 +122,15 @@
   function againstControl(d, r) {
     const of = new Map(), x = d?.conditions?.of(r);
     for (const [k, c] of x ? d.conditions.doc.conditions.entries() : []) if (x.cells[k]?.ratio != null) for (const file of c.treated) of.set(file, x.cells[k].ratio);
-    return of;
+    // a condition whose controls are all blank files says so: the column then reads "blank", not "control"
+    const used = x ? x.cells.filter((/** @type {any} */ c) => c.ratio != null) : [];
+    return Object.assign(of, { blank: used.length > 0 && used.every((/** @type {any} */ c) => c.blank) });
   }
   /** The area of the row in each sample, the blanks last. @param {any} m @param {boolean} shares @param {Map<string, number>} [ratios] against the control */
   function areas(m, shares, ratios = new Map()) {
-    const table = el("table", "flow-areas"), several = m.files.length > 2, most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), several && el("td", "flow-bar"), el("th", "num", t("area")), shares && el("th", "num", t("share")), ratios.size > 0 && el("th", "num", t("control"))));
+    const against = t(/** @type {any} */ (ratios).blank ? "controlBlank" : "control");
+    const timed = m.files.some((/** @type {any} */ s) => m.cells[s.i]?.to_blank != null), xBlank = (/** @type {any} */ c) => c?.to_blank != null ? fold(c.to_blank) : "";
+    const table = el("table", "flow-areas"), several = m.files.length > 2, most = Math.max(...m.files.map((/** @type {any} */ s) => m.cells[s.i]?.area ?? 0)), rows = /** @type {string[][]} */ ([]), head = table.appendChild(el("tr", "", node("th", t("sample")), several && el("td", "flow-bar"), el("th", "num", t("area")), shares && el("th", "num", t("share")), timed && el("th", "num", t("toBlank")), ratios.size > 0 && el("th", "num", against)));
     for (const th of head.querySelectorAll("th")) th.scope = "col";
     table.classList.toggle("bars", several);
     if (shares) /** @type {HTMLElement} */ (head.children[several ? 3 : 2]).title = t("shareTip");
@@ -129,15 +138,15 @@
     for (const s of [...m.files].sort((a, b) => Number(a.blank) - Number(b.blank))) {
       const times = ratios.has(s.file) ? Number(ratios.get(s.file)).toPrecision(3) + "×" : "", c = m.cells[s.i], area = c?.area ?? 0, key = el("i", ""), said = c?.state && !["detected", "absent"].includes(c.state) ? c.state.replace(/_/g, " ") : "", share = shares && !(said && !area) ? (area ? (area / m.parentTop * 100).toFixed(1) + "%" : "0") : "";
       key.style.background = s.colour;
-      const tr = el("tr", "", el("td", "", key, s.name), several && bar(area / most, s.colour), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), ratios.size > 0 && el("td", "num", times));
+      const tr = el("tr", "", el("td", "", key, s.name), several && bar(area / most, s.colour), el("td", "num", said && el("small", "", said), said && !area ? "" : area ? I18N.sciE(area) : "0"), shares && el("td", "num", share), timed && el("td", "num", xBlank(c)), ratios.size > 0 && el("td", "num", times));
       tr.title = s.file;
       if (area && area === most) tr.className = "most";
       if (grouped && s.blank) { tr.hidden = true; own.push(tr); }
       table.append(tr);
-      rows.push([s.name, String(area), ...(shares ? [share] : []), ...(ratios.size ? [times] : [])]);
+      rows.push([s.name, String(area), ...(shares ? [share] : []), ...(timed ? [xBlank(c)] : []), ...(ratios.size ? [times] : [])]);
     }
-    if (grouped) table.insertBefore(together(own, blanks, m, most, Number(shares) + Number(ratios.size > 0)), own[0]);
-    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : []), ...(ratios.size ? [t("control")] : [])], ...rows].map(r => r.join("\t")).join("\n");
+    if (grouped) table.insertBefore(together(own, blanks, m, most, Number(shares) + Number(timed) + Number(ratios.size > 0)), own[0]);
+    const text = () => [[t("sample"), t("area"), ...(shares ? [t("share")] : []), ...(timed ? [t("toBlank")] : []), ...(ratios.size ? [against] : [])], ...rows].map(r => r.join("\t")).join("\n");
     return part(t("areas"), [copy(t("copy", { what: t("table") }), () => ({ "text/plain": text() }))], table);
   }
   /** A closed part, when there is something in it. @param {HTMLElement} host @param {string} title @param {number} n @param {Node[]} body */
@@ -171,10 +180,14 @@
     place.replaceWith(whole);
     return true;
   }
-  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own. @param {any} r @param {any} d @returns {number[]} */
+  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own, and only where the engine declared a position (`site`: its supported class, `region`: its zone).
+   * `uncertain` and `cannot_say` point nowhere, whatever the classes say: the alternatives stay in the inspector and in `tp-evidence/1`, none is drawn as the answer (#8984).
+   * @param {any} r @param {any} d @returns {number[]} */
   function pointed(r, d) {
     const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site;
-    return [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+    if (site?.confidence === "region") return [...new Set(site.region?.atoms || [])];
+    if (site?.confidence !== "site") return [];
+    return [...new Set((site.classes || []).filter((/** @type {any} */ c) => c.status === "supported" && !c.n_against).flatMap((/** @type {any} */ c) => c.atoms))];
   }
   /** Where the molecule changed. @param {any} r @param {any} d @param {{ atoms: number[], probability: number } | null} [said] what the engine of the structures says, at unit resolution */
   function zone(r, d, said) {
@@ -229,10 +242,11 @@
         foreign.length > 0 && fact(t("foreign"), [foreign.join(", ")]),
         p.change && fact(t("reaction"), [p.change]))]);
     }
-    const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
-      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
+    const all = d.formulas(r), fits = all.filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
+      .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t(c.n_explained == null ? "flow.formulas.one" : "flow.formulas.ms2", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100), peaks: c.n_explained }), { formulas: [c.neutral] })]);
     const list = fits.length ? fits : others;      // the same question: what the user asked for says more
-    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length, list.length ? [items(list)] : []);
+    const sure = all.pFirst == null ? [] : [Object.assign(U.chem(node("p"), I18N.t("flow.formulas.sure", { formula: all[0].neutral, share: Math.round(all.pFirst * 100) }), { formulas: [all[0].neutral] }), { title: I18N.t("flow.formulas.sure.tip") })];
+    more(host, p.formula ? t("formulas") : I18N.t("flow.formulas.legend"), list.length || sure.length, [...sure, ...(list.length ? [items(list)] : [])]);
     const suspects = d.suspects(r);
     more(host, I18N.t("flow.suspects.title"), suspects.length, suspects.length ? [items(suspects.map((/** @type {any} */ h) => [U.suspects.one(h)]))] : []);
     const lists = d.lists(r), twins = d.others(r);
@@ -294,7 +308,7 @@
       if (!at.signal.isConnected) return;
       if (got.away) { at.zone(); at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
-      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
+      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [], lo: x?.rt_lo, hi: x?.rt_hi }; });
       const scan = U.scan.create(traces.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, file: m.files[i].file, area: m.cells[m.files[i].i]?.area ?? 0 })), r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);
@@ -388,5 +402,5 @@
     G.TPLAZY.load(...PARTS, "flow-button-card.js").then(() => U.card.fill(box, r, d, nav), (/** @type {any} */ error) => box.append(node("p", I18N.t("flow.traces.failed") + U.reason(error))));
     return box;
   }
-  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, pointed, toData } };
+  U.compound = { open, page: card, kit: { el, part, legend, samples, keys, areas, againstControl, blankFacts, pointed, toData } };
 })();

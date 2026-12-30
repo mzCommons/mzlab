@@ -282,7 +282,7 @@ const DDA = (() => {
   // the markers (dda-marcatori.js, loaded on the first drawing of a DDA trio; the panel is drawn again once it is there)
   function decorate(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {(v: number) => number} */ X, /** @type {(v: number) => number} */ Y, /** @type {number} */ W, /** @type {Bag} */ c) {
     try {
-      if (p.dda == null && p.duo == null) return;
+      if (p.dda == null && p.duo == null) { if (p._row) window.DDAMARK?.noRow(p); return; }
       const K = window.DDAMARK; if (!K) { loadScript("m:dda-marcatori.js").then(() => drawSoon(p), (/** @type {unknown} */ e) => console.info("DDA markers", e)); return; }
       if (p.dda != null) K.ms2(_in, p, g, X, Y, W); else K.full(_in, p, g, X, Y, W, c);
     } catch (e) { console.info("DDA decorate", e); }
@@ -295,7 +295,7 @@ const DDA = (() => {
       const l = window.DDAMARK && DDAMARK.flagAt(p, px, py);
       const s2 = target(p), D = ready(E.files[p.k].k); if (!s2 || !D) return false;
       if (!l) return peak(p, s2, D, px, py);
-      if (l.fl != null) { selectMs2(s2, D.sid[l.fl], l.keep ? { parent: false, zoom: false } : {}).then(() => reveal(s2)); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
+      if (l.fl != null) { selectMs2(s2, D.sid[l.fl], { zoom: false, ...(l.keep ? { parent: false } : {}) }).then(() => reveal(s2)); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
       s2.ion = D.name[l.nb[0]]; s2._mixed = null;                                // a peak fragmented in another scan: the closest MS2 in time, the Full Scan stays where it is
       selectMs2(s2, D.sid[l.nb[0]], { parent: false }).then(() => reveal(s2)); return true;
     } catch (e) { return fail("click", e); }

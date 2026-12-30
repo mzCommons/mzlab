@@ -1,4 +1,11 @@
 {
+  "dda.row.label": "Name of the row of MS2 buttons above a Full Scan, for screen readers.",
+  "dda.row.all": "Tooltip of the count button at the start of that row.",
+  "dda.row.chip": "Tooltip of one button of the row; {mz} = precursor m/z, already formatted.",
+  "dda.row.prev": "Arrow that scrolls the row towards lower m/z.",
+  "dda.row.next": "Arrow that scrolls the row towards higher m/z.",
+  "dda.row.near": "First entry of a drop-down; {n} = ions fragmented in other scans close in time.",
+  "dda.row.nearAria": "Accessible name of that drop-down.",
   "ctl.selectScans": "Hint when the selected files only contain transition chromatograms and the user tries to add a spectrum.",
   "campo.gt": "Note below a rejected numeric field; {a} = lower limit, excluded.",
   "campo.max": "Note below a rejected numeric field; {b} = maximum value allowed.",

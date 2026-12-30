@@ -82,6 +82,11 @@ pub const KINDS: [Kind; 38] = [
     kind("other", ".datx", "datx", "application/x-advion-datx"),
 ];
 
+/// Not offered on a Mac: macOS declares `.jpf` as JPEG 2000 (`public.jpeg-2000`), so turning it on would also take the `.jp2` pictures.
+pub fn offered(system: &str, k: &Kind) -> bool {
+    !(system == "mac" && k.label == ".jpf")
+}
+
 /// The kinds that decide whether the app asks at a start: the ones nearly every user has. A rare type of another program is no reason to ask.
 pub const ASKED: [&str; 4] = [".mzML", ".raw", ".wiff", ".wiff.scan"];
 
@@ -123,7 +128,7 @@ pub fn kinds_of(ids: &[String]) -> Vec<&'static Kind> {
 pub fn table(system: &'static str, seen: &[Seen], asked: Option<(&[String], bool)>) -> Table {
     let mut groups: Vec<Group> = Vec::new();
     let mut left = Vec::new();
-    for (k, s) in KINDS.iter().zip(seen) {
+    for (k, s) in KINDS.iter().zip(seen).filter(|(k, _)| offered(system, k)) {
         if groups.last().is_none_or(|g| g.id != k.group) {
             groups.push(Group {
                 id: k.group,

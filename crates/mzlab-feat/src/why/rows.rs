@@ -135,6 +135,7 @@ fn not_a_product(
     match *t.tp.status.get(r)? {
         ST_CONTROL => Some(say::control(id, t.tp.params.ratio, against(t, samples, r))),
         ST_ISF => Some(say::fragment(id)),
+        ST_UNEXPLAINED if t.tp.no_prominence(r) => Some(say::background(id)),
         ST_UNEXPLAINED => {
             let best =
                 t.tp.fit_candidates

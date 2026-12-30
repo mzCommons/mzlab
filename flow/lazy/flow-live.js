@@ -94,7 +94,7 @@
   /** @param {any} x @param {any} e one event flowlive/1 */
   const onEvent = (x, e) => {
     if (e.kind === "job" && e.key) x.keys.set(jk(e), e.key);
-    if (e.kind === "job" && (e.state === "done" || e.state === "reused" || e.state === "error")) x.allowed.delete(jk(e));
+    if (e.kind === "job" && (e.state === "done" || e.state === "reused" || e.state === "error")) { x.allowed.delete(jk(e)); if (e.state !== "error" && F.webProv && F.webProv.warm) F.webProv.warm(x, e); }
     // the warnings of a step that ended (`x.notes`, set by its executor) go with its card: the scheduler keeps only the state
     if (e.kind === "node" && (e.state === "done" || e.state === "reused") && x.notes.has(e.instance)) e.note = x.notes.get(e.instance);
     if (e.kind === "node") { x.nodes.set(e.instance, e); fromNode(x, e); }

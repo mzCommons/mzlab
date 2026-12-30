@@ -5,7 +5,6 @@ use std::fmt::Write as _;
 use base64::Engine;
 
 use super::encoding::{Data, Encoding};
-use super::text::esc;
 use super::{spectrum_head_into, SpectrumExtra};
 #[cfg(feature = "mobility")]
 use super::{Column, Frame};
@@ -171,22 +170,7 @@ impl Encoding {
             self.deflate()?;
         }
         let len = self.packed.len().div_ceil(3) * 4;
-        let (cv, label, value) = (term.0, esc(term.1), esc(term.2));
-        let _ = write!(s, "<binaryDataArray encodedLength=\"{len}\">");
-        if is_np {
-            // the values are 64-bit floats once decoded; the codec (and zlib with it) replaces the compression term
-            let (acc, name) = np_term(acc, zlib);
-            let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"{name}\" value=\"\"/>");
-        } else {
-            let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{acc}\" name=\"{name}\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000574\" name=\"zlib compression\" value=\"\"/>");
-        }
-        if let Some(unit) = unit {
-            let (unit_acc, unit_name) = unit_term(unit);
-            let unit_cv = &unit_acc[..2];
-            let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\" unitCvRef=\"{unit_cv}\" unitAccession=\"{unit_acc}\" unitName=\"{unit_name}\"/><binary>");
-        } else {
-            let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\"/><binary>");
-        }
+        write_array_head(s, len, is_np, (acc, name), zlib, term, unit);
         // The Base64 encoder appends in chunks. Grow once for a large payload,
         // leaving room for the closing tags and the next array header.
         const MARKUP: usize = 1024;
@@ -196,6 +180,51 @@ impl Encoding {
         base64::engine::general_purpose::STANDARD.encode_string(&self.packed, s);
         s.push_str("</binary></binaryDataArray>\n");
         Ok(())
+    }
+}
+
+fn write_array_head(
+    s: &mut String,
+    len: usize,
+    is_np: bool,
+    (acc, name): (&str, &str),
+    zlib: bool,
+    term: (&str, &str, &str),
+    unit: Option<&str>,
+) {
+    let _ = write!(s, "<binaryDataArray encodedLength=\"{len}\">");
+    if is_np {
+        // the values are 64-bit floats once decoded; the codec (and zlib with it) replaces the compression term
+        let (acc, name) = np_term(acc, zlib);
+        s.push_str("<cvParam cvRef=\"MS\" accession=\"MS:1000523\" name=\"64-bit float\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"");
+        s.push_str(acc);
+        s.push_str("\" name=\"");
+        s.push_str(name);
+        s.push_str("\" value=\"\"/>");
+    } else {
+        s.push_str("<cvParam cvRef=\"MS\" accession=\"");
+        s.push_str(acc);
+        s.push_str("\" name=\"");
+        s.push_str(name);
+        s.push_str("\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"MS:1000574\" name=\"zlib compression\" value=\"\"/>");
+    }
+    s.push_str("<cvParam cvRef=\"MS\" accession=\"");
+    s.push_str(term.0);
+    s.push_str("\" name=\"");
+    super::text::esc_into(s, term.1);
+    s.push_str("\" value=\"");
+    super::text::esc_into(s, term.2);
+    if let Some(unit) = unit {
+        let (unit_acc, unit_name) = unit_term(unit);
+        s.push_str("\" unitCvRef=\"");
+        s.push_str(&unit_acc[..2]);
+        s.push_str("\" unitAccession=\"");
+        s.push_str(unit_acc);
+        s.push_str("\" unitName=\"");
+        s.push_str(unit_name);
+        s.push_str("\"/><binary>");
+    } else {
+        s.push_str("\"/><binary>");
     }
 }
 

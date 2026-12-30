@@ -53,7 +53,7 @@ Three signs point to a signal you cannot trust. mzLab shows a message for each a
 
 - **The highest standard reads low.** mzLab fits a straight line to the other standards and reads the highest one on it. Below 85%, the detector may be saturated, or the analyte may add to the signal of the internal standard. Leave that standard out, or choose a quadratic line. This check needs a linear fit and at least three levels below the highest.
 - **The blank is high.** Its signal is more than 20% of the lowest standard.
-- **The ion ratio is off.** With "Ion ratio" on in the "Integrations" table, mzLab counts the amounts whose [ion ratio](mrm.md) is within ±40% of the one in the standards. A result outside it may have another compound under the peak, or a quantifier that is saturated while the qualifier is not. Amounts below the lowest standard are not counted.
+- **The ion ratio is off.** With "Ion ratio" on in the "Integrations" table, mzLab counts the amounts whose [ion ratio](mrm.md) is within ±40% of the one in the standards. A result outside it may have another compound under the peak, or a quantifier that is saturated while the qualifier is not. Amounts below the lowest standard are not counted. The message goes with the quantifier: for MRM transitions, for SIM ions whose quantifier has "quant" in its name or shares its name with the qualifier, and for a table of `quant targets`.
 
 A sample that saturates the detector can still read inside the range of the standards. Without a qualifier, mzLab cannot tell: dilute the sample and measure it again.
 

@@ -1,0 +1,452 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peptide-dia/1",
+  "title": "peptide-dia/1: peptides in data-independent runs",
+  "description": "The answer of `mzlab-cli quant dia` (crates/mzlab-core/src/pepdia/route.rs, same bytes in the site, the app and the CLI). Rules, limits and how it was checked: docs/agenti/peptide-dia.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "mzlab",
+    "source",
+    "settings",
+    "runs",
+    "precursors",
+    "proteins"
+  ],
+  "properties": {
+    "schema": {
+      "const": "peptide-dia/1"
+    },
+    "model": {
+      "type": "string",
+      "description": "the rules of the extraction: it changes when a rule, a default or the score changes"
+    },
+    "mzlab": {
+      "type": "string",
+      "description": "version of mzLab"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name",
+        "sha256",
+        "entries",
+        "left"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "library",
+            "fasta"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "precursors of the library, or peptides of the FASTA file"
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "what could not be used, by reason"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fragment_ppm",
+        "precursor_ppm",
+        "q",
+        "protein_q",
+        "normalized",
+        "common"
+      ],
+      "properties": {
+        "fragment_ppm": {
+          "type": "number"
+        },
+        "precursor_ppm": {
+          "type": "number"
+        },
+        "q": {
+          "type": "number"
+        },
+        "protein_q": {
+          "type": "number"
+        },
+        "normalized": {
+          "type": "boolean"
+        },
+        "common": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enzyme": {
+          "type": "string"
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "length": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "variable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_variable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "description": "the widest tolerances; the digestion only with a FASTA file"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256",
+          "factor",
+          "windows",
+          "outside",
+          "shared",
+          "accepted",
+          "accepted_decoys",
+          "run_like"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null when the index does not have it"
+          },
+          "factor": {
+            "type": "number",
+            "description": "what the quantities of the run are multiplied by for the proteins"
+          },
+          "windows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outside": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "precursors in no window"
+          },
+          "shared": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "precursors whose fragments are those of a better one at the same time"
+          },
+          "accepted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accepted_decoys": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "run_like": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "what the first look found: tolerances and shifts in ppm, peak width in scans, half width and spread of the times in minutes; without the names it could not tell"
+          }
+        }
+      }
+    },
+    "precursors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "peptide",
+          "sequence",
+          "charge",
+          "mz",
+          "proteins",
+          "score",
+          "q",
+          "peptide_q",
+          "ions",
+          "runs"
+        ],
+        "properties": {
+          "peptide": {
+            "type": "string",
+            "description": "ProForma"
+          },
+          "sequence": {
+            "type": "string"
+          },
+          "charge": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mz": {
+            "type": "number"
+          },
+          "proteins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "type": "number",
+            "description": "the best in the runs"
+          },
+          "q": {
+            "type": "number",
+            "description": "error rate among the precursors of the whole study"
+          },
+          "peptide_q": {
+            "type": "number",
+            "description": "error rate among its sequences"
+          },
+          "ions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "mz",
+                "share",
+                "summed"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "y7, b4^2"
+                },
+                "mz": {
+                  "type": "number"
+                },
+                "share": {
+                  "type": "number",
+                  "description": "intensity over the tallest, in the library"
+                },
+                "summed": {
+                  "type": "boolean",
+                  "description": "it is in the quantity of every run"
+                }
+              }
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "rt",
+                    "scan",
+                    "expected",
+                    "score",
+                    "q",
+                    "quantity"
+                  ],
+                  "properties": {
+                    "rt": {
+                      "type": "number",
+                      "description": "minutes, at the apex"
+                    },
+                    "scan": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "number of the MS2 scan at the apex, as the instrument software shows it"
+                    },
+                    "expected": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "minutes; null when nothing says when it should elute"
+                    },
+                    "score": {
+                      "type": "number"
+                    },
+                    "q": {
+                      "type": "number",
+                      "description": "error rate in this run"
+                    },
+                    "quantity": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "sum of the areas of the fragments with `summed`"
+                    },
+                    "from": {
+                      "type": "number"
+                    },
+                    "to": {
+                      "type": "number",
+                      "description": "minutes: the limits of the peak"
+                    },
+                    "width": {
+                      "type": "number",
+                      "description": "minutes, at half height"
+                    },
+                    "survey": {
+                      "type": "number",
+                      "description": "area of the precursor in the survey scans; 0 without them"
+                    },
+                    "areas": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "by fragment, in the order of `ions`: intensity x s, above the background and without what another peptide adds"
+                    },
+                    "cut": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "what was taken away as another peptide, as a share of the area before"
+                    },
+                    "follows": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "correlation of each fragment with the reference one"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "in the order of `runs`; null where it is not accepted"
+          }
+        }
+      }
+    },
+    "proteins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accessions",
+          "score",
+          "q",
+          "peptides",
+          "own",
+          "precursors",
+          "abundance",
+          "sum"
+        ],
+        "properties": {
+          "accessions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "proteins its peptides do not tell apart"
+          },
+          "score": {
+            "type": "number"
+          },
+          "q": {
+            "type": "number",
+            "description": "error rate among the groups"
+          },
+          "peptides": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "sequences"
+          },
+          "own": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "sequences no other group has"
+          },
+          "precursors": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "by run: those summed"
+          },
+          "abundance": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "description": "by run, at the same level: compare it along the runs; null without a precursor in common with the other runs"
+          },
+          "sum": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "description": "by run: sum of the quantities as measured"
+          }
+        }
+      }
+    }
+  }
+}

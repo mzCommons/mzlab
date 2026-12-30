@@ -1,5 +1,5 @@
 // @ts-strict
-// Markers of the DDA trio (dda.js): the flags ▼ and open triangles ▽ on the Full Scan, the isolation band and the precursor line on the MS2, and the
+// Markers of the DDA trio (dda.js): the row of precursor buttons above the Full Scan, the dots ● (this scan) and ○ (another scan) on its peaks, the isolation band and the precursor line on the MS2, and the
 // reason an MS2 panel is empty (averaged Full Scan, no MS2 from this scan, outside the m/z zoom, no MS2 in the file). Loaded on the first drawing
 // of a DDA Full Scan (loadScript in DDA.decorate); `I` is the inside of DDA (DDA._in). Nothing here names a compound: an MS2 is shown as acquired.
 const MARK = 6, NEAR_SHOWN = 0.5;          // minutes: the ▽ of the second state of the markers button
@@ -19,6 +19,14 @@ function holding(I, D, js, m) {
   return k;
 }
 
+/** The mark of an MS2 on its peak, centred where `flagAt` measures (MARK/2 above `py`): a filled dot for an MS2 of this scan, a hollow one for another scan, a ring around
+ * the one shown or under the pointer (read without colour). @param {CanvasRenderingContext2D} g @param {number} x @param {number} py @param {string} col @param {boolean} fill @param {boolean} ring */
+function dot(g, x, py, col, fill, ring) {
+  const y = py - MARK / 2;
+  g.save(); g.fillStyle = g.strokeStyle = col; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, fill ? 4 : 3.2, 0, 7); fill ? g.fill() : g.stroke();
+  if (ring) { g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.stroke(); }
+  g.restore();
+}
 /** A flag must not sit over the m/z label of its peak: it goes up above that label (up to four times, while it stays inside the plot), else to the side of it,
  * level with the label. The label boxes are in `p._a.lbls` (picchi.js draws them before the markers). @param {Bag} p @param {number} px @param {number} py @returns {[number, number]} */
 function clear(p, px, py) {
@@ -58,8 +66,9 @@ function wire(p) {
     if (p._a && p._a.markN != null && markLvl(p) <= 1) hover(p, x, y);
     const l = !e.buttons && flagAt(p, x, y);
     if (l && l.tip) tipShow(p, l.tip, e); else tipHide();
+    hot(p, l ? (l.fl != null ? l.fl : l.nb[0]) : null);
   });
-  p.cv.addEventListener("mouseleave", tipHide);
+  p.cv.addEventListener("mouseleave", () => { tipHide(); hot(p, null); });
 }
 /** The flag under the pointer: when boxes overlap (two flags in rows, a flag beside the m/z label of the next peak) the one whose triangle is closest wins, a numbered ▼
  * before a ▽ on a tie, so the pointer never lands on the peak or label beside it. @param {Bag} p @param {number} x @param {number} y @returns {Bag | undefined} */
@@ -127,7 +136,7 @@ export function full(I, p, g, X, Y, W, c) {
     if (window.DDAELENCO) { window.DDAELENCO.sync(I, p, p._dw, p._a.ddaWhy); window.DDAELENCO.tri(I.byId(p.link)); } else loadScript("m:dda-elenco.js").then(() => drawSoon(p), () => {});
   }
   if (!s2 || !D) return;
-  if (dia(f)) { p._a.markN = 0; diaBand(p, g, X, D, s2); return; }          // windows, not ions: no flag claims a peak, the band of the chosen window stays
+  if (dia(f)) { noRow(p); p._a.markN = 0; diaBand(p, g, X, D, s2); return; }          // windows, not ions: no flag claims a peak, the band of the chosen window stays
   if (d0.scans !== 1 || d0.sid == null) { if (p._dw) averaged(I, p, g, X, Y, D, d0, f, s2); return; }
   const kids = D.byParent.get(d0.sid) || [], q2 = HR.prof(E.files[s2.k], 2);
   const ac = css("--accent"), tol = (/** @type {number} */ mz) => I.tolOf(f, mz), here = s2.sid != null ? D.idx.get(s2.sid) : null;
@@ -138,7 +147,7 @@ export function full(I, p, g, X, Y, W, c) {
   autoPick(I, p, s2, d0, kids, near);
   p._a.markN = kids.length + near.size;
   const lvl = markLvl(p), seen = (/** @type {number | string} */ k, /** @type {number} */ need = 1) => lvl >= need || p._mk === k;           // the triangles of the peak under the pointer only, unless the switch is on (▼ from state 1, ▽ from state 2)
-  g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
+  g.save();
   const muted = css("--muted"), rt0 = D.ms1.rt[D.ms1pos.get(d0.sid)];
   // every flag is an ion that was fragmented (isotopes included): none is dropped. Peaks closer than a flag is wide get their flags in rows, the numbered ones keep the
   // lowest row; a hairline joins a raised flag to its peak
@@ -156,7 +165,6 @@ export function full(I, p, g, X, Y, W, c) {
     if (y0 - py < ROW / 2) return;
     g.save(); g.strokeStyle = muted; g.lineWidth = 0.8; g.beginPath(); g.moveTo(px, py + 1); g.lineTo(peakX, y0 + 3); g.stroke(); g.restore();
   };
-  const box = (/** @type {number} */ x, /** @type {number} */ y) => { g.save(); g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(x - MARK - 2, y - MARK - 5, 2 * MARK + 4, MARK + 7); g.restore(); };
   const own = kids.map((/** @type {number} */ j) => {                       // numbered flags first: they take the lowest row
     const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return null;
     const tm = tol(m); let y0 = 0;
@@ -172,9 +180,8 @@ export function full(I, p, g, X, Y, W, c) {
     const peakX = X(d0.mz[jj]), base = anchor(d0.y[jj]), [px, py] = spot(peakX, base);
     if (chosen || seen("n" + idxs[0], 2)) {
       p._a.nearN++;
-      g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore();
+      dot(g, px, py, muted, false, chosen || p._mk === "n" + idxs[0]);
       stem(peakX, px, py, base);
-      if (chosen) box(px, py);
     }
     const tip = T("dda.near.line", { n: idxs.length, min: win });
     p._a.lbls.push({ peakX, nb: idxs, ion: D.name[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
@@ -183,13 +190,81 @@ export function full(I, p, g, X, Y, W, c) {
     const o = own[n]; if (!o) return;
     const m = D.tgt[j] ?? D.prec[j], { px0, base } = o, [px, py] = o.at;
     const chosen = j === here;
-    if (seen(j) || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); stem(px0, px, py, base); }
-    if (chosen) box(px, py);
+    if (seen(j) || chosen) { dot(g, px, py, ac, true, chosen || p._mk === j); stem(px0, px, py, base); }
     const tip = `<b>${T("dda.kid.title", { i: n + 1, n: kids.length })}</b><span class="sm"> · ${T("dda.kid.prec", { prec: (D.name[j] ?? m).toFixed(q2.dec) })}${D.named && D.prec[j] != null && D.named[j] !== D.prec[j] ? " · " + T("dda.ionOutside", { mz: D.prec[j].toFixed(q2.dec) }) : ""}${D.act[j] ? " · " + D.act[j] : ""}${D.ce[j] != null ? " · " + (D.nce ? "NCE " + I.fmt1(D.ce[j]) : "CE " + I.fmt1(D.ce[j]) + " eV") : ""}</span>`;
     p._a.flags.push({ j, px, py });
     p._a.lbls.push({ peakX: px0, fl: j, ion: D.name[j], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
   });
   g.restore();
+  riga(I, p, D, s2, kids.map((/** @type {number} */ j) => ({ j, mz: D.name[j] ?? D.tgt[j] })), [...near.values()].map(l => l.reduce((a, b) => (Math.abs(D.rt[b] - rt0) < Math.abs(D.rt[a] - rt0) ? b : a))), rt0, q2.dec, false);
+}
+/** The button of MS2 `j` is lit while the pointer is on its dot, and the row moves to it. @param {Bag} p @param {number | null} j */
+function hot(p, j) {
+  const row = p._row; if (!row || row._hot === j) return;
+  row._hot = j;
+  for (const c of row.querySelectorAll(".chip")) c.classList.toggle("hot", c.dataset.j === String(j));
+  reveal(row.querySelector(".run"), j, "smooth");
+}
+/** Scrolls the row, never the page, until the button of `j` is inside it. @param {HTMLElement} run @param {number | null | undefined} j @param {ScrollBehavior} behavior */
+function reveal(run, j, behavior) {
+  const c = j == null ? null : /** @type {HTMLElement | null} */ (run.querySelector(`[data-j="${j}"]`)); if (!c) return;
+  if (c.offsetLeft < run.scrollLeft + 24 || c.offsetLeft + c.offsetWidth > run.scrollLeft + run.clientWidth - 24) run.scrollTo({ left: c.offsetLeft - (run.clientWidth - c.offsetWidth) / 2, behavior });
+}
+/** @param {Bag} p */
+export function noRow(p) { if (p._row) { p._row.remove(); p._row = null; drawSoon(p); } }
+/** The arrows of a row that holds more buttons than it shows. @param {HTMLElement} row */
+function ends(row) {
+  const run = /** @type {HTMLElement} */ (row.querySelector(".run")), over = run.scrollWidth > run.clientWidth + 1, l = over && run.scrollLeft > 1, r = over && run.scrollLeft < run.scrollWidth - run.clientWidth - 1;
+  const [prev, next] = /** @type {NodeListOf<HTMLButtonElement>} */ (row.querySelectorAll(".arr"));
+  prev.hidden = next.hidden = !over; prev.disabled = !l; next.disabled = !r;
+}
+/** The empty row of a Full Scan: the count (opens the list of dda-elenco.js), the scrolling run between two arrows, the ions fragmented in other scans. @param {Bag} p */
+function newRow(p) {
+  const row = document.createElement("div");
+  row.className = "ms2row"; row.setAttribute("role", "toolbar"); row.setAttribute("aria-label", T("dda.row.label"));
+  row.innerHTML = h`<button type="button" class="bt tag" title="${T("dda.row.all")}"></button><button type="button" class="bt arr" aria-label="${T("dda.row.prev")}" title="${T("dda.row.prev")}">‹</button><div class="run"></div><button type="button" class="bt arr" aria-label="${T("dda.row.next")}" title="${T("dda.row.next")}">›</button><select class="near"></select>`;
+  const run = /** @type {HTMLElement} */ (row.querySelector(".run")), [prev, next] = /** @type {NodeListOf<HTMLButtonElement>} */ (row.querySelectorAll(".arr"));
+  prev.onclick = () => run.scrollBy({ left: -run.clientWidth * 0.8, behavior: "smooth" }); next.onclick = () => run.scrollBy({ left: run.clientWidth * 0.8, behavior: "smooth" });
+  run.addEventListener("scroll", () => ends(row), { passive: true });
+  run.addEventListener("wheel", e => { if (run.scrollWidth <= run.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || (e.deltaY < 0 ? prev.disabled : next.disabled)) return; e.preventDefault(); run.scrollLeft += e.deltaY; }, { passive: false });
+  /** @type {HTMLElement} */ (row.querySelector(".tag")).onclick = e => { if (window.DDAELENCO) window.DDAELENCO.open(p, e.currentTarget); };
+  /** @type {HTMLElement} */ (p.el.querySelector(".hd")).after(row);
+  drawSoon(p);                                              // the plot lost the height of the row
+  return (p._row = row);
+}
+/** One line of buttons over the Full Scan, one for each MS2 started from the scan(s) shown, in m/z order: the m/z is the button. A click opens it, as a click on its dot.
+ * @param {Bag} I @param {Bag} p @param {Bag} D @param {Bag} s2 @param {{ j: number, mz: number, has?: number[] }[]} list @param {number[]} near closest scan of each ion fragmented elsewhere
+ * @param {number | null} rt0 @param {number} dec @param {boolean} keep an averaged Full Scan stays as it is */
+function riga(I, p, D, s2, list, near, rt0, dec, keep) {
+  const row = p._row || newRow(p), run = /** @type {HTMLElement} */ (row.querySelector(".run")), here = s2.sid != null ? D.idx.get(s2.sid) : null;
+  const items = [...list].sort((a, b) => a.mz - b.mz), sel = /** @type {HTMLSelectElement} */ (row.querySelector(".near"));
+  const key = `${p.k}|${dec}|${items.map(e => e.j)}|${near}`;
+  const open = (/** @type {number} */ j, /** @type {Bag} */ o) => I.selectMs2(I.byId(p.duo), D.sid[j], o).then(() => drawSoon(p));
+  if (row._key !== key) {
+    row._key = key; row._hot = null; run.textContent = "";
+    for (const e of items) {
+      const c = document.createElement("button"), mz = e.mz.toFixed(dec);
+      c.type = "button"; c.className = "bt chip"; c.dataset.j = String(e.j); c.textContent = mz; c.title = T("dda.row.chip", { mz });
+      c.onclick = () => open(e.j, { zoom: false, ...(keep ? { parent: false } : {}) });
+      c.onpointerenter = c.onfocus = () => { if (p._mk !== e.j) { p._mk = e.j; drawSoon(p); } };
+      c.onpointerleave = c.onblur = () => { if (p._mk === e.j) { p._mk = null; drawSoon(p); } };
+      run.append(c);
+    }
+    /** @type {HTMLElement} */ (row.querySelector(".tag")).textContent = T("dda.win.btn", { n: items.length });
+    sel.textContent = ""; sel.hidden = !near.length; sel.setAttribute("aria-label", T("dda.row.nearAria"));
+    sel.add(new Option(T("dda.row.near", { n: near.length }), ""));
+    for (const j of [...near].sort((a, b) => D.name[a] - D.name[b])) sel.add(new Option(`${D.name[j].toFixed(dec)}  (${(D.rt[j] - /** @type {number} */ (rt0)).toFixed(2)} min)`, String(j)));
+    sel.onchange = () => { if (!sel.value) return; const j = +sel.value, s = I.byId(p.duo); s.ion = D.name[j]; s._mixed = null; open(j, { parent: false }); };
+    run.scrollLeft = 0; row._here = null;
+  }
+  let on = null;
+  for (const c of /** @type {NodeListOf<HTMLElement>} */ (run.querySelectorAll(".chip"))) {
+    const e = /** @type {{ j: number, has?: number[] }} */ (items.find(x => String(x.j) === c.dataset.j)), is = e.j === here || !!(here != null && e.has && e.has.includes(D.sid[here]));
+    c.setAttribute("aria-pressed", String(is)); if (is) on = e.j;
+  }
+  sel.value = here != null && near.includes(here) ? String(here) : "";
+  if (row._here !== on) { row._here = on; reveal(run, on, "instant"); }
+  ends(row);
 }
 /** The MS2 panel follows the Full Scan like the other linked panels: when the scan shown changes it opens the MS2 of the first precursor of that scan (flag 1),
  * as long as the user has not picked something else (a flag, an arrow, an average, a followed ion: `s2.auto` is then false). A scan with no MS2 empties
@@ -224,7 +299,7 @@ function diaBand(p, g, X, D, s2) {
 function averaged(I, p, g, X, Y, D, d0, f, s2) {
   const gr = p._dw.groups, ac = css("--accent"), all = markOn(p), dec = HR.prof(E.files[s2.k], 2).dec, here = s2.sid != null ? D.idx.get(s2.sid) : null;
   p._a.markN = gr.length;
-  g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
+  g.save();
   gr.forEach((/** @type {Bag} */ q, /** @type {number} */ n) => {
     const m = q.prec; if (m < p._a.x0 || m > p._a.x1) return;
     const best = q.sid[q.pint.reduce((/** @type {number} */ b, /** @type {number | null} */ v, /** @type {number} */ i) => ((v ?? -1) > (q.pint[b] ?? -1) ? i : b), 0)], j = D.idx.get(best);
@@ -232,13 +307,14 @@ function averaged(I, p, g, X, Y, D, d0, f, s2) {
     const tm = I.tolOf(f, m); let y0 = 0;
     for (let i = lowerIdx(d0.mz, m - tm); i < d0.mz.length && d0.mz[i] <= m + tm; i++) if (d0.y[i] > y0) y0 = d0.y[i];
     const peakX = X(m), [px, py] = clear(p, peakX, Math.max(M.t + MARK + 10, Math.min(Y(Math.min(y0, p._a.ymax)), p._a.H - M.b)) - 4), chosen = q.sid.some((/** @type {number} */ x) => D.idx.get(x) === here);
-    if (all || p._mk === j || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); }
-    if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
+    if (all || p._mk === j || chosen) dot(g, px, py, ac, true, chosen || p._mk === j);
     const tip = `<b>${T("dda.grp.title", { i: n + 1, n: gr.length })}</b><span class="sm"> · ${T("dda.grp.line", { prec: m.toFixed(dec), n: q.sid.length })}</span>`;
     p._a.flags.push({ j, px, py });
     p._a.lbls.push({ peakX, fl: j, keep: true, ion: m, x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip });
   });
   g.restore();
+  const best = (/** @type {Bag} */ q) => D.idx.get(q.sid[q.pint.reduce((/** @type {number} */ b, /** @type {number | null} */ v, /** @type {number} */ i) => ((v ?? -1) > (q.pint[b] ?? -1) ? i : b), 0)]);
+  riga(I, p, D, s2, gr.map((/** @type {Bag} */ q) => ({ j: best(q), mz: q.prec, has: q.sid })).filter((/** @type {Bag} */ e) => e.j != null), [], null, dec, true);
 }
 /** Nearby Precursors (Thermo FreeStyle): peaks of this scan fragmented in ANOTHER scan within +-NEAR_MIN min, peak index -> MS2 indices.
  * @param {Bag} I @param {Bag} p @param {Bag} D @param {Bag} d0 @param {Bag} f @param {number[]} kids @returns {Map<number, number[]>} */

@@ -21,7 +21,7 @@ VERSION_FILES = [
 ALLOWED = {
     "Cargo.lock": "lists the workspace crates",
     "tools/banco_wasm/Cargo.lock": "release_bump updates local crates for the locked benchmark check",
-    "fuzz/Cargo.lock": "lists the workspace crates the fuzz targets use; cargo rewrites their versions at the next build",
+    "tests/fuzz/Cargo.lock": "lists the workspace crates the fuzz targets use; cargo rewrites their versions at the next build",
     "CHANGELOG.md": "one section per version",
     "codemeta.json": "generated from CITATION.cff by tools/metadati_software.py, whose check fails until a bump is regenerated",
     "docs/licenses/THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",

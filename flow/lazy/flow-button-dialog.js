@@ -94,7 +94,12 @@
       }
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }
-    for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
+    const out = preview.doc.left_out.map((/** @type {any} */ f) => node("p", U.words.left(f, preview.doc.preset)));
+    if (out.length > 3) {      // the list says which ones; the reasons open on request
+      const more = node("details");
+      more.append(node("summary", I18N.t("flow.setup.left", { n: out.length })), ...out);
+      status.append(more);
+    } else status.append(...out);
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
   /** The choices of the last settings. New settings that share a file start from them, so one change (or one more file) does not cost all the others.

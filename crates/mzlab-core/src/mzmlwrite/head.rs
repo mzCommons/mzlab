@@ -20,7 +20,13 @@ pub(super) fn totals(sp: &Spectrum, extra: &SpectrumExtra) -> (f64, Option<(f64,
         }
     };
     match &sp.wide {
+        Some(w) if w.len() == sp.mz.len() => w.iter().enumerate().for_each(|(i, &v)| at(i, v)),
         Some(w) => (0..sp.mz.len()).for_each(|i| at(i, w.get(i).copied().unwrap_or(0.0))),
+        None if sp.intensity.len() == sp.mz.len() => sp
+            .intensity
+            .iter()
+            .enumerate()
+            .for_each(|(i, &x)| at(i, f64::from(x))),
         None => {
             (0..sp.mz.len()).for_each(|i| at(i, sp.intensity.get(i).map_or(0.0, |&x| f64::from(x))))
         }

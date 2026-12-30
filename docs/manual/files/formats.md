@@ -5,7 +5,7 @@
 | mzML | `.mzML`, `.mzML.gz` (also with MS-Numpress compression) | directly |
 | Mass spectrometry images | `.imzML` with its `.ibd` | choose or drop the two files together: one spectrum for each pixel |
 | Other open formats | `.mzXML`, `.mzData` (also named `.mzdata.xml`), netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
-| Spectra as labelled text | `.jpf` of JEOL MassCenter, JCAMP-DX `.jdx` and `.dx` with mass spectra, libraries included | directly |
+| Spectra as labelled text | `.jpf` and `.jsp` of JEOL MassCenter, JCAMP-DX `.jdx` and `.dx` with mass spectra, libraries included | directly |
 | GRAMS | `.spc` with mass spectra, a chromatogram or a diode array | directly |
 | GAML and AnIML | `.gaml`, `.animl` with mass spectra, chromatograms or a diode array | directly |
 | mzDB | `.mzdb` | directly |

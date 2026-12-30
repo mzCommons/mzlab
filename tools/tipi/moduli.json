@@ -303,6 +303,7 @@
     "../../mzlab/web/carryover.js",
     "../../mzlab/web/xic-bianco.js",
     "../../mzlab/web/columns-order.js",
+    "../../mzlab/web/samples-phase.js",
     "../../mzlab/web/view-layout.js",
     "../../mzlab/web/rust-nativo.js",
     "../../mzlab/web/rust-ahead-slots.js",

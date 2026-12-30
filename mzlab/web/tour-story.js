@@ -64,18 +64,22 @@ const TOURSTORY = (() => {
   /** a step about the group `set`: ready when its files are the ones on screen and its control is there (the panels are built a moment after the files are shown) @param {string} set @param {any} step */
   const on = (set, step) => ({
     ...step,
-    ready: () => isOpen(set) && shown(chosen(set, step.first)) && there(step),
+    ready: () => isOpen(set) && shown(chosen(set, step.first)) && there(step) && !empty(),
     load: async () => {
       await open(set);
       if (!isOpen(set)) return false;
       show(set, step.first);
       await step.make?.();
+      // the first scan can be read after the panels are made, and a quick «Next» used to leave them empty for good
+      for (let i = 0; i < 50 && empty(); i++) { await apexSpectrum(now("chrom"), empty()); if (empty()) await new Promise(ok => setTimeout(ok, 100)); }
       for (let i = 0; i < 50 && !there(step); i++) await new Promise(ok => setTimeout(ok, 100));
       return true;
     }
   });
   const now = (/** @type {string} */ type) => E.panels.find(q => q.type === type);
   const panelOf = async (/** @type {string} */ type) => { for (let i = 0; i < 50 && !now(type); i++) await new Promise(ok => setTimeout(ok, 100)); return now(type); };
+  /** the spectrum under the chromatogram while it still shows no time */
+  const empty = () => { const c = now("chrom"); return c && E.panels.find(p => p.type === "spec" && p.link === c.id && !p.dda && p.r0 == null); };
   const integrated = () => now("mrm")?.ints?.length || 0;
   // the Calibration windows closed so far (the event does not bubble: caught on its way down)
   let closed = 0;

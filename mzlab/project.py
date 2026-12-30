@@ -14,7 +14,7 @@ _FOREIGN = r"[_\-\s]*(?:ppq|%|[munpf]g|[munpf]?mol|[munpf]m(?![a-z]))"
 _STD = r"(^|[_\-\s])(std|stds|standard|stand|cal|calib|calibr|calibrazione|taratura|curva)(?=[_\-\s\d]|$)"
 
 
-_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".mbi", ".h5", ".t2d", ".xms", ".sms", ".peg", ".smp", ".uep", ".jpf", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".mcd", ".im", ".sac", ".datx", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".ffc", ".mzdb", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx", ".gz",
+_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".mbi", ".h5", ".t2d", ".xms", ".sms", ".peg", ".smp", ".uep", ".jpf", ".jsp", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".mcd", ".im", ".sac", ".datx", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".ffc", ".mzdb", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx", ".gz",
          ".scan", ".xml", ".txt", ".csv"}
 
 

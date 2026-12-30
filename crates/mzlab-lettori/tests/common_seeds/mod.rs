@@ -1,5 +1,5 @@
 //! The seeds of the fuzz targets of the readers modules: the synthetic runs of the reader tests (invented numbers) in the form each target takes
-//! (`fuzz/ingressi_lettori.rs`). `examples/fuzz_seeds.rs` writes them for `fuzz/semi.sh`; `fuzz_readers.rs` checks that every one opens.
+//! (`tests/fuzz/ingressi_lettori.rs`). `examples/fuzz_seeds.rs` writes them for `semi.sh` of tests/fuzz/; `fuzz_readers.rs` checks that every one opens.
 //! The crate that includes this module declares the `common*` modules, `agilent_synth` and `ingressi_lettori` at its root.
 use crate::agilent_synth::{self, datams::encode_data_ms, lc};
 use crate::common::andi::{andi_chromatogram, andi_ms, Run, FLAT_RUN};

@@ -97,6 +97,8 @@ fn row_err(file: &str, n: usize, what: &str) -> Error {
 pub(super) struct Resp {
     pub(super) ratio: super::curve::ratio::Ratio,
     pub(super) precursor: Option<f64>,
+    /// the `quantifier` cell of a qualifier (`quant.targets`)
+    pub(super) quantifier: Option<String>,
     pub(super) analyte: String,
     pub(super) sample: String,
     pub(super) signal: Option<f64>,
@@ -138,6 +140,36 @@ fn grouped<'a>(
         .collect()
 }
 
+/// The (name, channel) of the qualifiers that bear the name of their quantifier: a table of integrations where one name has a channel
+/// with ion ratios and another without (SIM windows of one compound). Only the latter is its response.
+fn qualifiers<'a>(
+    csv: &'a Csv,
+    names: &[Option<usize>; 5],
+    integrations: bool,
+) -> Vec<(&'a str, &'a str)> {
+    let ratio = csv.col("ion_ratio");
+    if !integrations || ratio.is_none() {
+        return Vec::new();
+    }
+    let key = |f: &'a [String]| {
+        let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
+        name.map(|n| (n, cell(f, names[3])))
+    };
+    let rows = csv.rows.iter().map(|(_, f)| f.as_slice());
+    let judged: Vec<_> = (rows.clone().filter(|f| !cell(f, ratio).is_empty()))
+        .filter_map(&key)
+        .collect();
+    let plain: Vec<_> = rows
+        .filter_map(key)
+        .filter(|k| !judged.contains(k))
+        .collect();
+    judged
+        .iter()
+        .filter(|k| plain.iter().any(|p| p.0 == k.0))
+        .copied()
+        .collect()
+}
+
 /// The flag of a row: its `peak` cell, or `no_peak` in a table of integrations (no such column) for a window the engine carried to a sample that has no
 /// peak there (`origin`): the area of the noise in it is not a response. A table with neither (`quant.targets`) says it in `state`.
 fn flag_of(f: &[String], [peak, origin, state]: [Option<usize>; 3]) -> Option<&str> {
@@ -162,6 +194,42 @@ pub(super) fn state_of(flag: &str) -> &str {
     }
 }
 
+/// The response of one row: `signal` and `own` are the columns of `parse_responses`, the second read for a row the engine made itself.
+fn response(
+    csv: &Csv,
+    (n, f): (usize, &[String]),
+    (analyte, sample): (String, String),
+    [signal, own]: [usize; 2],
+    accepted: u8,
+    auto_area: bool,
+) -> Result<Resp> {
+    let flags = [csv.col("peak"), csv.col("origin"), csv.col("state")];
+    let status = flag_of(f, flags);
+    let is_peak = status.is_none_or(|s| states::has(accepted, state_of(s)));
+    let engine_row = auto_area && matches!(cell(f, flags[1]), "auto" | "unmatched");
+    let value = csv
+        .num(cell(f, Some(if engine_row { own } else { signal })))
+        .map_err(|_| row_err("responses", n, "signal"))?;
+    let sn = csv
+        .num(cell(f, either(csv, "snr", "sn")))
+        .map_err(|_| row_err("responses", n, "snr"))?;
+    Ok(Resp {
+        ratio: super::curve::ratio::Ratio::read(csv, f),
+        precursor: super::curve::ratio::precursor(cell(f, csv.col("channel"))),
+        quantifier: Some(cell(f, csv.col("quantifier")))
+            .filter(|q| !q.is_empty())
+            .map(str::to_string),
+        analyte,
+        sample,
+        signal: value.filter(|_| is_peak),
+        snr: sn.filter(|v| *v > 0.0 && is_peak),
+        peak: status.filter(|s| *s != "ok").map(str::to_string),
+        bad_snr: sn.filter(|v| *v <= 0.0 && is_peak),
+        several: 0,
+        seen_snr: sn,
+    })
+}
+
 /// The analyte of a row is `analyte`, else the user's `label`, else `name`, else `channel` (the manual integrations), else `id` (`quant.targets`, where
 /// the sample is `file` and the S/N `sn`); rows without a sample and the
 /// manual totals (sample `sum` with empty bounds) are logged and skipped. A real sum.mzML has bounds.
@@ -184,7 +252,6 @@ pub(super) fn parse_responses(
         return Err(bad("no column analyte, name, channel or id".into()));
     }
     let bounds = [csv.col("start_min"), csv.col("end_min")];
-    let flags = [csv.col("peak"), origin, csv.col("state")];
     let mut out: Vec<Resp> = Vec::new();
     let mut skipped: Vec<Skipped> = Vec::new();
     let unused = |f: &[String]| {
@@ -193,6 +260,8 @@ pub(super) fn parse_responses(
         (s.is_empty().then_some("no_sample")).or(total.then_some("sum_row"))
     };
     let matched = grouped(&csv, origin, &names, unused);
+    let qualified = qualifiers(&csv, &names, bounds[0].is_some());
+    let mut evidence = Vec::new();
     for (n, f) in &csv.rows {
         let s = cell(f, Some(sample)).to_string();
         let name = names.iter().map(|c| cell(f, *c)).find(|v| !v.is_empty());
@@ -208,6 +277,10 @@ pub(super) fn parse_responses(
             skipped.push((analyte, s, *n, "unmatched_peak"));
             continue;
         }
+        if qualified.contains(&(analyte.as_str(), cell(f, names[3]))) {
+            evidence.push((analyte, s, super::curve::ratio::Ratio::read(&csv, f)));
+            continue;
+        }
         let twin = out
             .iter_mut()
             .find(|r| r.analyte == analyte && r.sample == s);
@@ -221,32 +294,21 @@ pub(super) fn parse_responses(
                 .with("analyte", analyte)
                 .with("sample", s));
         }
-        let status = flag_of(f, flags);
-        let is_peak = status.is_none_or(|s| states::has(accepted, state_of(s)));
-        let engine_row = auto_area && matches!(cell(f, origin), "auto" | "unmatched");
-        let value = csv
-            .num(cell(f, Some(if engine_row { own } else { signal })))
-            .map_err(|_| row_err("responses", *n, "signal"))?;
-        let sn = csv
-            .num(cell(f, either(&csv, "snr", "sn")))
-            .map_err(|_| row_err("responses", *n, "snr"))?;
-        out.push(Resp {
-            ratio: super::curve::ratio::Ratio::read(&csv, f),
-            precursor: super::curve::ratio::precursor(cell(f, names[3])),
-            analyte,
-            sample: s,
-            signal: value.filter(|_| is_peak),
-            snr: sn.filter(|v| *v > 0.0 && is_peak),
-            peak: status.filter(|s| *s != "ok").map(str::to_string),
-            bad_snr: sn.filter(|v| *v <= 0.0 && is_peak),
-            several: 0,
-            seen_snr: sn,
-        });
+        let cols = [signal, own];
+        out.push(response(
+            &csv,
+            (*n, f),
+            (analyte, s),
+            cols,
+            accepted,
+            auto_area,
+        )?);
     }
     if out.is_empty() {
         return Err(bad("no row".into()));
     }
     super::curve::ratio::pair(&mut out);
+    super::curve::ratio::attach(&mut out, &evidence);
     Ok((out, skipped))
 }
 

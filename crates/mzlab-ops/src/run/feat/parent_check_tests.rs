@@ -103,3 +103,27 @@ fn rows_absent_from_time_zero_are_never_dominant() {
     let e = check(&t, 100.0, 0.001, None, &r, false).unwrap_err();
     assert_eq!(e.key, "err.flow.link.parentAmbiguous");
 }
+
+#[test]
+fn a_more_distant_unit_ion_cannot_mask_the_selected_rows_controls() {
+    let (mut t, mut roles) = rivals(100., 100.);
+    t.rt[1] = t.rt[0];
+    t.mz[1] += OFFSET_MAX / 2.;
+    let ion = t.mz[0] + OFFSET_MAX / 8.;
+    let resolve =
+        |table: &Aligned, roles: &TpRoles| check(table, ion, OFFSET_MAX, None, roles, true);
+    assert_eq!(resolve(&t, &roles).unwrap(), t.rt[0]);
+    t.area[1] = t.area[0];
+    assert_eq!(
+        resolve(&t, &roles).unwrap_err().key,
+        "err.flow.link.parentFlat"
+    );
+    roles.blank = vec![1];
+    roles.treated.clear();
+    assert_eq!(
+        resolve(&t, &roles).unwrap_err().key,
+        "err.flow.link.parentBlank"
+    );
+    t.state[1] = CELL_FILLED;
+    assert_eq!(resolve(&t, &roles).unwrap(), t.rt[0]);
+}

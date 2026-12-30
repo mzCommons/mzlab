@@ -1,6 +1,6 @@
 # Peptide search (`peptide-search/1`)
 
-Engine: `crates/mzlab-core/src/pepsearch.rs` and `pepsearch/`. It finds the peptides of a FASTA file in the MS2 spectra of a data-dependent run, and says how often it is wrong. The command is `search peptides`, the window «Peptide search». The masses come from `peptide` ([peptide.md](peptide.md)); nothing is written twice.
+Engine: `crates/mzlab-core/src/pepsearch.rs` and `pepsearch/`. It finds the peptides of a FASTA file in the MS2 spectra of a data-dependent run, and says how often it is wrong. The command is `search peptides`, the window «Peptide search». The masses come from `peptide` ([peptide.md](peptide.md)); nothing is written twice. Peptides with an N-glycan: [glycopeptide-search.md](glycopeptide-search.md).
 
 | File | What |
 |---|---|

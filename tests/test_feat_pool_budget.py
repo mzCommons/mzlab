@@ -52,6 +52,12 @@ delete globalThis.MZLAB_RUST;
 console.log(JSON.stringify([a, b, c, budgetOf({})]));""") == [1024, 512, 192, 0]
 
 
+def test_the_pool_is_the_cores_but_one_up_to_a_cap_of_four_that_a_hidden_knob_can_move():
+    """The Flow page reads `?workers=N` for a test of more workers; the pool never passes the cores but one, nor 16."""
+    got = run("import { poolSize } from " + json.dumps(JS.as_uri()) + ";\nconsole.log(JSON.stringify([poolSize(false, 12), poolSize(false, 12, 8), poolSize(false, 6, 8), poolSize(false, 40, 99), poolSize(false, 12, 0), poolSize(true, 12, 8), poolSize(false, 1, 8)]))")
+    assert got == [4, 8, 5, 16, 4, 2, 1]
+
+
 def test_the_weak_candidates_the_page_kept_go_to_the_alignment_and_free_closes_the_idle_workers():
     """A Flow run stores the .mzfeatf and its weak candidates and reads both again: the alignment gets them beside the bytes read, and does not detect the file again."""
     assert run("""

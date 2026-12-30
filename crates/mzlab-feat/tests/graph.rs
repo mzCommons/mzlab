@@ -78,6 +78,30 @@ fn groups_of_the_parent() {
     assert_eq!(g, sorted);
 }
 
+/// Nitro is an N on a C (or N) with two terminal O. Nitrite and nitrate esters and nitrate salts are not nitro compounds (#9548).
+#[test]
+fn nitro_is_not_an_ester() {
+    for s in [
+        "c1ccccc1[N+](=O)[O-]",
+        "c1ccccc1N(=O)=O",
+        "C[N+](=O)[O-]",
+        "CN(C)[N+](=O)[O-]",
+        "O=[N+]([O-])c1ccc(OCC)cc1",
+    ] {
+        assert!(has(s, "nitro"), "{s} is a nitro compound");
+    }
+    for s in [
+        "CCON=O",
+        "CCO[N+](=O)[O-]",
+        "c1ccccc1ON=O",
+        "c1ccccc1O[N+](=O)[O-]",
+        "O[N+](=O)[O-]",
+        "c1ccccc1N=O",
+    ] {
+        assert!(!has(s, "nitro"), "{s} is not a nitro compound");
+    }
+}
+
 #[test]
 fn groups_one_by_one() {
     for (s, g) in [

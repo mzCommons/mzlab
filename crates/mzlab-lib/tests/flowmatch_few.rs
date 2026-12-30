@@ -60,7 +60,10 @@ fn a_short_record_found_whole_is_kept_and_a_long_one_with_two_ions_is_not() {
 }
 
 #[test]
-fn positive_mode_keeps_the_gates_of_the_step() {
+fn positive_mode_keeps_the_same_short_record_and_never_a_one_ion_match() {
     let short = record(POSITIVE, "Short", "300.1234", &["79.9 100", "97.0 90"]);
-    assert!(names(POSITIVE, &short, 3.0).is_empty());
+    assert_eq!(names(POSITIVE, &short, 3.0), ["Short"]);
+    assert!(names(POSITIVE, &short, 4.0).is_empty());
+    let one = record(POSITIVE, "One", "300.1234", &["79.9 100"]);
+    assert!(names(POSITIVE, &one, 3.0).is_empty());
 }

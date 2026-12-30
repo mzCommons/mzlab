@@ -248,6 +248,16 @@ fn row_text(
         .num(rt);
     out.raw(",\"file\":").str(stem(name));
     out.raw(",\"ion\":").str(&o.ion);
+    // the limits the user wrote, so that a later wider search (`formula.ms2`) stays inside them
+    if let Some(e) = &o.elements {
+        out.raw(",\"elements\":").str(e);
+    }
+    if o.nitrogen != "none" {
+        out.raw(",\"nitrogen\":").str(&o.nitrogen);
+    }
+    if o.rdb_min != 0.0 {
+        out.raw(",\"rdb_min\":").num(o.rdb_min);
+    }
     if warn {
         out.raw(",\"warning\":").str(WARN_ION);
     }

@@ -189,7 +189,17 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         smooth: Option<usize>,
     ) -> Result<Vec<String>> {
+        let turns = self.turns(level)?;
         let m = self.sweep_by_type(centres, tols, level, smooth)?;
+        if turns.is_none() && !centres.is_empty() {
+            let mut rt_o = crate::json::Out::default();
+            let (rt0, _) = m.column(0);
+            rt_o.rounded(&rt0, 4);
+            let rt_json = &rt_o.0;
+            return Ok((0..centres.len())
+                .map(|i| crate::routes::trace_with_rt(rt_json, &m.column(i).1))
+                .collect());
+        }
         let one = |i: usize| {
             let (rt, y) = m.column(i);
             trace(&rt, &y)

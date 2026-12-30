@@ -22,3 +22,6 @@ mzlab-pepsearch-wasm/lib.rs::peptide_csv
 mzlab-proteins-wasm/lib.rs::protein_csv
 # the answer of a study of proteins: groups and peptide ions, a few MB; the mzIdentML and the mzTab go out in pieces
 mzlab-proteins-wasm/lib.rs::json
+# the answer of an extraction from DIA runs and its tables, as `quant dia` gives them
+mzlab-pepdia-wasm/lib.rs::quant_dia
+mzlab-pepdia-wasm/lib.rs::dia_csv

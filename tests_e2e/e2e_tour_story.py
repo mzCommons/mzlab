@@ -10,17 +10,17 @@ steps = []
 FULL = ["FullScan-%dmin" % t for t in (0, 5, 10, 15, 30)]
 # title of the step, files shown (None = the step does not choose them)
 STORY = [
-    ("One irradiation, four measurements", FULL),
-    ("The parent falls", FULL),
-    ("Products rise, then fall", FULL),
-    ("What are they? Ask the fragments", ["MS2-15min"]),
-    ("How much is left? Follow one transition", 9),
-    ("Measure the peaks", 9),
-    ("From areas to concentrations", 9),
-    ("High resolution: a second compound", ["HRMS-0min"]),
-    ("Its fragments, in the same run", ["HRMS-0min"]),
-    ("Before and after", ["HRMS-0min", "HRMS-10min"]),
-    ("Now with your files", None),
+    ("The example experiment", FULL),
+    ("The starting compound", FULL),
+    ("Its transformation products", FULL),
+    ("Fragments of a product", ["MS2-15min"]),
+    ("How much is left", 9),
+    ("Integrate the peaks", 9),
+    ("Calibration", 9),
+    ("High resolution", ["HRMS-0min"]),
+    ("Its fragments", ["HRMS-0min"]),
+    ("Before and after irradiation", ["HRMS-0min", "HRMS-10min"]),
+    ("Your turn", None),
 ]
 SHOWN = "[...new Set(E.files.filter(f => f.vis && !f.gone).map(f => f.file.split('#')[0].replace('.mzML', '')))]"
 
@@ -160,7 +160,7 @@ try:
         was = pg.evaluate(SHOWN)
         assert was and not pg.query_selector("#tour-dialog")
         pg.evaluate("TOUR.story()")
-        pg.wait_for_selector("text=The story needs a session without other files", timeout=5000)
+        pg.wait_for_selector("text=The example story needs an empty session", timeout=5000)
         assert not pg.evaluate("TOUR.active") and pg.evaluate(SHOWN) == was and len(asked) == 18
         steps.append(("a file of the student's own is left as it is", "ok"))
     r.close()

@@ -102,6 +102,7 @@ mod rpc_msn;
 mod rpc_mzpeak;
 mod rpc_nat;
 mod rpc_peaks;
+mod rpc_pepdia;
 mod rpc_pepsearch;
 mod rpc_pfas;
 mod rpc_proteins;

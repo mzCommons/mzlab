@@ -103,6 +103,10 @@ pub mod hypo;
 pub mod iimn;
 pub mod import;
 pub mod inclusion_row;
+// Parent/product MS2 comparability: the product structures (`record`) and the row interpretation (`interp`) both read it.
+#[cfg(any(feature = "interp", feature = "record"))]
+#[path = "interp/comparability.rs"]
+pub mod comparability;
 #[cfg(feature = "interp")]
 pub mod interp;
 pub mod interp_read;

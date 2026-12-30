@@ -7,17 +7,20 @@ use crate::peptide::{FragmentOpts, Peptide, Series};
 
 /// What the ions of a series have beyond the residues on their side.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Ends {
+pub(crate) struct Ends {
     /// The side of the first residue.
     pub first: bool,
     /// Neutral mass beyond the residues.
     pub mass: f64,
     /// No ion when proline follows the bond.
     pub not_before_proline: bool,
+    /// The ion keeps the glycan of its asparagine (c, z): the bonds of b and y break after the ones of the glycan.
+    #[cfg_attr(not(feature = "ms2annot"), allow(dead_code))]
+    pub keeps: bool,
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct Masses {
+pub(crate) struct Masses {
     /// By letter; none for B, X, Z and what is not a residue.
     residue: [Option<f64>; 256],
     pub water: f64,
@@ -73,6 +76,7 @@ impl Masses {
                 first,
                 mass: mz - proton - g,
                 not_before_proline: ion(b"GP", *series)?.is_none(),
+                keeps: !matches!(series, Series::A | Series::B | Series::X | Series::Y),
             });
         }
         Ok(Masses {

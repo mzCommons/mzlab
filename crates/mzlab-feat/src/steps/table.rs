@@ -81,6 +81,11 @@ pub(super) fn align() -> Step {
             .doc("Keep the S/N of the peak behind every detected cell: a .mzfeat column (format 3) and one datafile:F:snr column per file in the full CSV; empty where no peak was detected. Off: every byte stays")
             .tip("Keeps the S/N of each detected peak beside its area, in the table and the CSV.")
             .advanced(),
+        Param::boolean("cell_window", "Integration window per cell")
+            .default_bool(false)
+            .doc("Keep the start of the window every detected cell was integrated over (with its width, the window): row/2 and row_traces/2 then give rt_lo and rt_hi per file. Off: every byte stays")
+            .tip("Keeps the RT window each area was integrated over, to draw it on the chromatogram.")
+            .advanced(),
         Param::number("split_gap", "Split gap")
             .min(0.0)
             .default_num(0.03)

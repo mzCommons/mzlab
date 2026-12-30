@@ -11,4 +11,5 @@ mod wurcs;
 
 pub use answer::{route, run};
 pub use request::{read_adducts, read_residues, Request};
+pub(crate) use residues::{mass, name, Chem, Counts, DHEX, ENDS, HEX, HEXNAC, NEUAC, NEUGC};
 pub use residues::{Deriv, End, Residue, RESIDUES};

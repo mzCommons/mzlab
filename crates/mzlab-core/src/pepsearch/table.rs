@@ -8,21 +8,21 @@ use crate::json::{parse, Value};
 const SPECTRA: &str = "scan,rt,mz,charge,isotope,peptide,sequence,proteins,decoy,score,next,q,peptide_q,ions,ions_of,ppm,sites,ties\n";
 const PEPTIDES: &str = "sequence,proteins,decoy,score,q,spectra,best_scan\n";
 
-fn text<'a>(v: &'a Value, key: &str) -> &'a str {
+pub(super) fn text<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::str).unwrap_or("")
 }
 
 /// A number with `d` decimals; empty where the answer has none.
-fn number(v: Option<&Value>, d: usize) -> String {
+pub(super) fn number(v: Option<&Value>, d: usize) -> String {
     v.and_then(Value::f64)
         .map_or(String::new(), |n| format!("{n:.d$}"))
 }
 
-fn flag(v: &Value, key: &str) -> String {
+pub(super) fn flag(v: &Value, key: &str) -> String {
     u8::from(v.get(key).and_then(Value::bool) == Some(true)).to_string()
 }
 
-fn joined<'a>(v: &'a Value, key: &str, one: impl Fn(&'a Value) -> String) -> String {
+pub(super) fn joined<'a>(v: &'a Value, key: &str, one: impl Fn(&'a Value) -> String) -> String {
     let all: Vec<String> = v
         .get(key)
         .map_or(&[][..], Value::arr)
@@ -32,7 +32,7 @@ fn joined<'a>(v: &'a Value, key: &str, one: impl Fn(&'a Value) -> String) -> Str
     csv_text(&all.join(";"), ',')
 }
 
-fn word(v: &Value) -> String {
+pub(super) fn word(v: &Value) -> String {
     v.str().unwrap_or("").to_string()
 }
 
@@ -82,22 +82,27 @@ fn peptide(p: &Value) -> Vec<String> {
     ]
 }
 
-/// The rows of `answer` (`peptide-search/1`): `table` is `spectra` or `peptides`.
+pub(super) fn bad(name: &str, value: &str) -> Error {
+    Error::new("err.request.badValue")
+        .with("name", name)
+        .with("value", value)
+}
+
+/// The head of a table, the member of the answer it lists and how one of them is written.
+pub(super) type Table = (&'static str, &'static str, fn(&Value) -> Vec<String>);
+
+/// The rows of `answer` (`peptide-search/1` or `glycopeptide-search/1`): `table` is `spectra`, or `peptides` and `glycopeptides`.
 pub fn csv(answer: &str, table: &str) -> Result<String> {
-    let bad = |name: &str, value: &str| {
-        Error::new("err.request.badValue")
-            .with("name", name)
-            .with("value", value)
-    };
-    let (head, key, row): (_, _, fn(&Value) -> Vec<String>) = match table {
-        "spectra" => (SPECTRA, "matches", spectrum),
-        "peptides" => (PEPTIDES, "peptides", peptide),
-        odd => return Err(bad("table", odd)),
-    };
     let doc = parse(answer.as_bytes())?;
-    if text(&doc, "schema") != "peptide-search/1" {
-        return Err(bad("schema", text(&doc, "schema")));
-    }
+    let one: Option<Table> = match (text(&doc, "schema"), table) {
+        ("peptide-search/1", "spectra") => Some((SPECTRA, "matches", spectrum)),
+        ("peptide-search/1", "peptides") => Some((PEPTIDES, "peptides", peptide)),
+        ("peptide-search/1", _) => None,
+        #[cfg(feature = "ms2annot")]
+        ("glycopeptide-search/1", name) => super::glyco::table::named(name),
+        (odd, _) => return Err(bad("schema", odd)),
+    };
+    let (head, key, row) = one.ok_or_else(|| bad("table", table))?;
     let mut out = String::from(head);
     for v in doc.get(key).map_or(&[][..], Value::arr) {
         out.push_str(&row(v).join(","));

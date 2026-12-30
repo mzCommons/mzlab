@@ -23,7 +23,7 @@ const BARRA = (() => {
   const MAIN = new Set(["file", "libraries", "idn"]);
   const LEVELS = ["all", "main", "none"];
   const HYST = 8;                   // px of slack before labels return
-  const LIBRARIES = ["libs", "lists"];
+  const LIBRARIES = ["libs", "lists"];      // the sections of the one Libraries window: their commands have no button of their own
   const OLD_IDS = /** @type {Record<string, string>} */ ({ labcont: "lists" });      // the laboratory list is a section of the one Contaminants window: the old command id still opens it
 
   let _tab = "file", _dataTab = "";
@@ -117,7 +117,7 @@ const BARRA = (() => {
     { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => openRef("pt") },
     // HR only (after a separator): two menus and one direct button
     { id: "scan", hr: true, lr: () => scanFiles(), items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
-    { id: "form", hr: true, items: ["cmp", "iso", "pep", "psea", "prot"], ic: () => ICONS[_last.form] },
+    { id: "form", hr: true, items: ["cmp", "iso", "pep", "psea", "prot", "pdia"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, lr: eiFiles, whyHr: "why.hrEi", ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", lr: () => scanFiles(), ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
@@ -128,7 +128,7 @@ const BARRA = (() => {
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
     { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },
-    { id: "pep", ...refTab("pep", false, '<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>') },   { id: "ppan", ...refTab("ppan", false, '<path d="M2 13.5h12M3 11.5c1.6 0 1.6-7 3.2-7s1.6 7 3.2 7"/><path d="M7.6 11.5c1.6 0 1.6-4.5 3.2-4.5s1.6 4.5 3.2 4.5" stroke-dasharray="1.6 1.4"/>') }, { id: "psea", ...refTab("psea", true, '<circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.1 3.1M5 8l2-2 2 2"/>') }, { id: "prot", ...refTab("prot", true, '<path d="M2 13.5h12M4 11.5v-4M8 11.5v-8M12 11.5v-5"/><circle cx="8" cy="2.6" r="1"/>') },
+    { id: "pep", ...refTab("pep", false, '<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>') },   { id: "ppan", ...refTab("ppan", false, '<path d="M2 13.5h12M3 11.5c1.6 0 1.6-7 3.2-7s1.6 7 3.2 7"/><path d="M7.6 11.5c1.6 0 1.6-4.5 3.2-4.5s1.6 4.5 3.2 4.5" stroke-dasharray="1.6 1.4"/>') }, { id: "psea", ...refTab("psea", true, '<circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.1 3.1M5 8l2-2 2 2"/>') }, { id: "prot", ...refTab("prot", true, '<path d="M2 13.5h12M4 11.5v-4M8 11.5v-8M12 11.5v-5"/><circle cx="8" cy="2.6" r="1"/>') }, { id: "pdia", ...refTab("pdia", true, '<path d="M2 13.5h12M2.5 3v7.5M6.2 3v7.5M9.8 3v7.5M13.5 3v7.5"/><path d="M6.2 10.5c1 0 1-5 1.8-5s.8 5 1.8 5"/>') },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
     { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: inData, ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
@@ -455,7 +455,7 @@ const BARRA = (() => {
     const own = c.item ? byId(c.item) : c;
     const el = root.querySelector(`[data-cmd="${own.id}"]`);
     if (el && el.offsetParent !== null) return el.classList.contains("tb-split") ? el.querySelector(".tb-main") : el;
-    if (LIBRARIES.includes(own.id)) return root.querySelector('[data-cmd="libraries"]');      // no button of its own: closing returns to the Libraries menu button
+    if (LIBRARIES.includes(own.id)) return root.querySelector('[data-cmd="libraries"]');      // no button of its own: closing returns to the Libraries button
     return root.querySelector(`[data-cmd="${_dropped.get(own.id)}"]`);
   }
 
@@ -559,7 +559,7 @@ const BARRA = (() => {
   // ---------------------------------------------------------------- toolbar
   function btnHtml(/** @type {Bag} */ c, /** @type {string} */ extra = "") {
     const dom = c.menu ? ' aria-haspopup="menu" aria-expanded="false"' : c.dom ? ` id="${c.dom}"` : "";
-    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu ? lab(c) : spoken(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
+    return `<button type="button" class="tb ${extra}"${dom}${MAIN.has(c.id) ? " data-main" : ""} data-cmd="${c.id}" title="${EHs(tip(c))}" aria-label="${EHs(c.menu || c.win ? lab(c) : spoken(c))}"><span class="ti">${c.ic()}</span><span class="tl">${EHs(lab(c))}</span></button>`;
   }
   const EHs = (/** @type {unknown} */ s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -578,7 +578,7 @@ const BARRA = (() => {
     const common = CMD.filter(c => !c.hr && !c.item && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
     const hr = CMD.filter(c => c.hr);
     const menu = (/** @type {string} */ id) => btnHtml({ id, menu: true, ic: () => ICONS[id] });
-    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") : "")).join("");
+    let h = common.map(c => btnHtml(c) + (c.id === "file" ? btnHtml({ id: "libraries", win: true, ic: () => ICONS.libraries }) : "")).join("");
     h += `<span class="tb-sep" role="separator" aria-orientation="vertical" data-hrgrp="1"></span>`;
     h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb")) + (c.id === "scan" ? menu("chemistry") : "")).join("");
     h += menu("more") + `<span class="tb-sep" role="separator" aria-orientation="vertical" data-sep2="1"></span>`;
@@ -586,7 +586,7 @@ const BARRA = (() => {
     bar.innerHTML = h;
     bar.querySelectorAll("button[data-cmd]").forEach((/** @type {HTMLElement} */ b) => {
       const c = byId(b.dataset.cmd);
-      b.onclick = () => { if (c) c.run(null, b); else openGroupMenu(b); };
+      b.onclick = () => { if (c) c.run(null, b); else if (b.dataset.cmd === "libraries") byId("libs").run(); else openGroupMenu(b); };      // Libraries opens its window at once: the lists are tabs of it
     });
     bar.querySelectorAll("[data-cmd-main]").forEach((/** @type {HTMLElement} */ b) => {
       b.onclick = () => { _opener = null; toggleItem(lastOk(byId(b.dataset.cmdMain))); };
@@ -815,7 +815,7 @@ const BARRA = (() => {
   function openGroupMenu(/** @type {HTMLElement} */ anchor) {
     if (anchor.getAttribute("aria-expanded") === "true") return closeMenu(true);
     const group = anchor.dataset.cmd;
-    const ids = group === "libraries" ? LIBRARIES : CMD.filter(c => _dropped.get(c.id) === group).map(c => c.id);
+    const ids = CMD.filter(c => _dropped.get(c.id) === group).map(c => c.id);
     const rows = anchor.dataset.cmdCar ? groupRows(byId(anchor.dataset.cmdCar)) : ids.flatMap(/** @returns {Bag[]} */ id => {
       const c = byId(id);
       if (!onBar(c)) return [];

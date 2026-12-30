@@ -87,6 +87,7 @@ impl State {
         let word = |key: &str| p[key].as_str().unwrap_or("");
         match op {
             _ if op.starts_with("lr_proteins") => return self.proteins(op, p),
+            _ if op.starts_with("lr_dia") => return self.dia(op, p),
             "lr_pepsearch_at" => return text(self.peptides.json()),
             "lr_pepsearch_csv" => return text(table::csv(word("body"), word("table"))?),
             "lr_pepsearch_stop" => {

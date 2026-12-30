@@ -227,6 +227,17 @@ pub(super) fn planned(docs: &Docs, mz: f64, q: &Query) -> Option<bool> {
     )
 }
 
+pub(super) fn background(id: u32) -> Verdict {
+    Verdict {
+        case: "not_candidate",
+        message: format!(
+            "Row {id} remains in All signals. No treated trace rose above its local background."
+        ),
+        row: Some(id),
+        ..Verdict::default()
+    }
+}
+
 pub(super) fn unexplained(
     id: u32,
     best: Option<f64>,
