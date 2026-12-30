@@ -14,6 +14,31 @@
     ],
     "seen": 1798651996
   },
+  "CDF-OPEN-ALL": {
+    "branch": "claude/project-thread-gw0ckf",
+    "created": 1798652133,
+    "expires": 1798666533,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/Cargo.toml",
+      "crates/mzlab-lettori/src/andi/chromato.rs",
+      "crates/mzlab-lettori/src/andi/header.rs",
+      "crates/mzlab-lettori/src/andi/header_tests.rs",
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/src/andi/ms/counts.rs",
+      "crates/mzlab-lettori/src/andi/ms/open.rs",
+      "crates/mzlab-lettori/src/andi/netcdf.rs",
+      "crates/mzlab-lettori/src/andi/netcdf/cur.rs",
+      "crates/mzlab-lettori/src/andi/netcdf/hdf.rs",
+      "crates/mzlab-lettori/tests/andi_forms.rs",
+      "crates/mzlab-lettori/tests/data/andi/chrom_nc4.cdf",
+      "crates/mzlab-lettori/tests/data/andi/ms_cdf5.cdf",
+      "crates/mzlab-lettori/tests/data/andi/ms_nc4.cdf",
+      "docs/agenti/readers-andi.md"
+    ],
+    "seen": 1798652133
+  },
   "RAW-CUT-TRAILER-SILENT": {
     "branch": "claude/project-thread-16yoro",
     "checkout": "33a3830993cb4a0cae3619050a73c2e3",
