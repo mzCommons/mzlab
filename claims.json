@@ -69,6 +69,20 @@
     ],
     "seen": 1798640219
   },
+  "OUT-LONG-NAME": {
+    "branch": "claude/project-thread-n3b4lb",
+    "created": 1798640309,
+    "expires": 1798654709,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/emit.rs",
+      "crates/mzlab-cli/src/flow_lock.rs",
+      "crates/mzlab-cli/src/samples_import.rs",
+      "crates/mzlab-cli/src/samples_import_tests.rs"
+    ],
+    "seen": 1798640309
+  },
   "PEAKTEXT-CHARGE-WARNING": {
     "branch": "claude/project-thread-rj5q7k",
     "checkout": "935113c236884fbabf45de03151c4846",
