@@ -134,7 +134,7 @@ fn sparse_import_rejects_invalid_detections_before_comparison() {
         build(&[file], 0, 0)
     };
     for area in ["Infinity", "NaN", "-inf", "1e999", ""] {
-        let error = import(area, "DETECTED").err().expect("invalid detection");
+        let error = import(area, "DETECTED").expect_err("invalid detection");
         assert_eq!(error.key, "area");
         assert_eq!(error.msg, "invalid detected area at row 1, column 4");
     }
