@@ -293,6 +293,10 @@ pub fn meta_json(out: &Output, parent: &Parent) -> String {
     if !parent.profile.is_empty() {
         o.raw(",\"profile\":").str(&parent.profile);
     }
+    if !out.parent_ms2.mz.is_empty() {
+        o.raw(",\"ms2\":");
+        spectrum(&mut o, &out.parent_ms2);
+    }
     o.raw("},\"params\":{\"select_ppm\":")
         .num(out.link.select_ppm);
     o.raw(",\"purity_min\":")
