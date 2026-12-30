@@ -60,7 +60,8 @@ fn workbook_matches_the_manual_table_through_cli_and_mcp() {
     assert!(xml.contains(">007</t>") && xml.contains(">=α, β</t>") && !xml.contains("<f>"));
     assert!(xml.contains(">state</t>") && xml.contains(">forced</t>"));
     assert!(xml.contains("<c r=\"F2\"><v>360</v>") && xml.contains("<c r=\"F3\"><v>360</v>"));
-    let args = r#"{"flags":{"traces":["trace.json"],"windows":"windows.json","columns":"state","sums":true,"out":"mcp.xlsx"}}"#;
+    // The stdio server changes to its root. The in-process handler needs an explicit relative path.
+    let args = r#"{"flags":{"traces":["trace.json"],"windows":"windows.json","columns":"state","sums":true,"out":"./mcp.xlsx"}}"#;
     let reply = call(&mut s, "peak_table", args);
     assert_eq!(exit_of(&reply), 0.0, "{}", text_of(&reply));
     assert!(text_of(&reply).contains("xlsx"));
