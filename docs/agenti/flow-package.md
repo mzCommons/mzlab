@@ -51,6 +51,7 @@ UTF-8, decimal point, unit in the column name (`rt_min`, `area_counts_s`). An em
 - Raw files have no SHA-256 in these tables: the traces do not open.
 - Route `flow::route(op, polarity, body)`, `op` `report` or `folder` (the body of `save`), `lipids` or `lipids.csv` (the body also holds the member `lipids/standards.csv`). Site: `.wasm` `import`, `flow_import`. App: `flow/import`. Page: `flow-button-import.js`, below. mzLab does not write the SME yet.
 - **Lipid amounts by class** (`import/lipid_amounts.rs`, `lipid_standards.rs`; #8895, first part): `lipid-amounts/1` from the table and a CSV of internal standards. CLI `quant lipids`, op `lipids`, page `flow-button-lipids.js` (shown when the report has the loss `lipid_evidence`). For people: `docs/users/lipid-amounts.md`.
+  - `lipid_amounts/extra.rs` (#8895, second part): M+2 overlap (flag only) and amounts by acyl chain; `rsd` of the standards is repeated on the results.
   The key is `shorthand` (`lipid_structure.rs`); a feature is counted once whatever its number of names. `result` is `absolute` only with a standard of the class in a convertible unit.
   Tests: `tests/lipid_amounts.rs` (invented mixture), `tests/test_flow_import_wasm.py` (site = CLI). Missing: isotope overlap (#8894), uncertainty and calibration per batch (#8890), a real sample.
 

@@ -323,10 +323,49 @@ fn the_route_gives_the_same_text_and_the_csv_says_what_each_line_is() {
     );
     for line in csv.lines().skip(1) {
         let cells: Vec<_> = line.split(',').collect();
-        assert_eq!(cells.len(), 11, "{line}");
+        assert_eq!(cells.len(), 13, "{line}");
         assert!(["absolute", "relative"].contains(&cells[4]), "{line}");
     }
     assert!(csv.contains("class,TG,,B1,absolute,7,nM,84,2,standard_of_the_class"));
     let without = mzlab_core::zip::pack(&parts[..2]);
     assert!(route("lipids", "positive", &without).is_err());
+}
+
+#[test]
+fn isotope_overlap_chains_and_the_stated_uncertainty_are_reported_beside_the_values() {
+    let mut rows = mixture();
+    // PC 34:2 at the time of PC 34:1 (row 3) and 2.01565 below it, and one lipid with its two chains.
+    rows.push(row("11", 758.48435, 100.0, [6.0; 4], &[("PC 34:2", H)]));
+    rows.push(row("12", 734.5, 100.0, [1.0; 4], &[("PC 16:0_16:0", H)]));
+    let f = files(&rows);
+    let mut table = String::from_utf8(f[0].1.clone()).unwrap();
+    // The new row is put at the time of row 3.
+    table = table.replace("\n11,758.48435,6,", "\n11,758.48435,5.2,");
+    let f = [("table.csv", table.as_bytes()), ("names.csv", &f[1].1[..])];
+    let standards = STANDARDS
+        .replace("sample\n", "sample,rsd\n")
+        .replace("A1.mzML\n", "A1.mzML,3\n");
+    let (doc, csv) = lipids(&f, "positive", standards.as_bytes()).unwrap();
+    let v: Value = serde_json::from_str(&doc).unwrap();
+    let pc = class(&v, "PC");
+    let lipid = |name: &str| {
+        let all = pc["lipids"].as_array().unwrap();
+        all.iter().find(|l| l["shorthand"] == name).unwrap()
+    };
+    // 42 carbons and 8 oxygens: M+2 is 11.7 % of M0; 600 units of PC 34:2 against 350 of PC 34:1 in sample A1.
+    let p = lipid("PC 34:1")["m2_overlap_percent"][0].as_f64().unwrap();
+    assert!((p - 100.0 * 600.0 / 350.0 * 0.1171).abs() < 0.2, "{p}");
+    assert!(lipid("PC 34:2")["m2_overlap_percent"][0].is_null());
+    assert!(warned(&v, "warn.lipid.isotopeOverlap"));
+    let chains = pc["chains"].as_array().unwrap();
+    assert_eq!(chains.len(), 1);
+    assert_eq!(chains[0]["chain"], "16:0");
+    let near = |v: &Value, t: f64| assert!((v.as_f64().unwrap() / t - 1.0).abs() < 1e-9);
+    // Two chains in one molecule.
+    near(&chains[0]["values"][0], 2.0);
+    let total = pc["totals"][0]["value"].as_f64().unwrap();
+    near(&pc["chains_unresolved"][0], total - 1.0);
+    assert_eq!(pc["standard_rsd_percent"][0], 3.0);
+    assert!(pc["standard_rsd_percent"][1].is_null());
+    assert!(csv.contains("\nchain,PC,16:0,A1,"), "{csv}");
 }
