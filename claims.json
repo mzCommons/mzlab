@@ -214,6 +214,18 @@
     ],
     "seen": 1798649741
   },
+  "UI-SIDEBAR-LABEL": {
+    "branch": "codex/sidebar-label-9940",
+    "created": 1798650323,
+    "expires": 1798664723,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/barra.js",
+      "tests_e2e/e2e_sidebar_label.py"
+    ],
+    "seen": 1798650323
+  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-glxh47",
     "checkout": "65dbd1e24d24479196938d205d7d343d",
