@@ -109,6 +109,7 @@
   },
   "PACK-REPLACE-ROLLBACK": {
     "branch": "codex/pack-rollback-9811",
+    "checkout": "5357d3961b0345818282971adc5aa579",
     "created": 1798637767,
     "expires": 1798652167,
     "lease": 14400,
