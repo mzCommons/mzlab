@@ -23,6 +23,61 @@ def check_drawing(pg, page):
     pg.evaluate("window.both = false")
 
 
+def tab(modal, name):
+    return modal.get_by_role("tab", name=re.compile("^" + name))
+
+
+def check_step_keys(pg, modal, width):
+    expect(modal.get_by_role("tab")).to_have_count(5)
+    expect(tab(modal, "Files")).to_contain_text("1 file")
+    tab(modal, "Files").focus()
+    vertical = width <= 700
+    expect(modal.get_by_role("tablist")).to_have_attribute("aria-orientation", "vertical" if vertical else "horizontal")
+    if vertical:
+        pg.keyboard.press("ArrowRight")
+        expect(tab(modal, "Files")).to_be_focused()
+    pg.keyboard.press("ArrowDown" if vertical else "ArrowRight")
+    expect(tab(modal, "Find peaks")).to_be_focused()
+    expect(modal.get_by_role("tabpanel")).to_have_count(1)
+    expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find peaks"))
+    pg.keyboard.press("End")
+    expect(tab(modal, "Export")).to_have_attribute("aria-selected", "true")
+    pg.keyboard.press("Home")
+    expect(tab(modal, "Files")).to_be_focused()
+    boxes = modal.get_by_role("tab").evaluate_all("all => all.map(b => b.getBoundingClientRect().top)")
+    assert len(set(boxes)) == (1 if width > 700 else 5), boxes
+
+
+def check_stages(pg, page, running):
+    """The guided batch draws intermediate tables without advancing the meter."""
+    pg.evaluate("""async () => {
+      const {F} = await QTOOLS.flowBoot();
+      const [data] = await F.batch.signals("one", ["a.mzML"]);
+      const parent = new TextEncoder().encode(JSON.stringify({parent:{mz:data.mz[0]}}));
+      const interp = new Uint8Array([...parent, ...new TextEncoder().encode("{}")]);
+      const original = window.PIPEV;
+      window.restoreReader = () => { window.PIPEV = original; };
+      window.PIPEV = {readFeat: () => ({...data, rows:2, files:1, meta:{inputs:[{name:data.file}]},
+        id:[1,2], interp_id:[1,2], interp_off:[0,parent.length,interp.length], interp})};
+      window.sendStage = stage => window.stage({group:"one", stage, read:async () => interp});
+      sendStage("groups");
+    }""")
+    drawing = page.locator(".flow-signals canvas")
+    expect(drawing).to_have_accessible_name("2 rows matched across files")
+    pg.evaluate("sendStage('products')")
+    expect(drawing).to_have_accessible_name("1 of 1 possible products")
+    pg.evaluate("restoreReader()")
+    expect(running.locator("output")).to_have_text("20 %")
+
+
+def check_closed_stage(pg):
+    assert not pg.evaluate("""() => {
+      let read = false;
+      window.stage({group:"one", stage:"products", read:async () => { read = true; return null; }});
+      return read;
+    }"""), "A finished run must ignore late product stages"
+
+
 def check_progress_text(running):
     assert running.evaluate("""bar => {
         const text = bar.querySelector("p"), step = text.querySelector("strong");
