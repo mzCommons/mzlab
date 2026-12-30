@@ -63,6 +63,7 @@
   },
   "RELEASE-PICK-CHECK": {
     "branch": "claude/project-thread-w4rk7c",
+    "checkout": "7bc8b78239d149f58018eda61c07cf4e",
     "created": 1798670685,
     "expires": 1798685085,
     "lease": 14400,
