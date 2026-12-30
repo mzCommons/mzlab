@@ -501,5 +501,8 @@ mod sum_tests;
 #[path = "spectrum_tests.rs"]
 mod tests;
 #[cfg(test)]
+#[path = "spectrum_tic_tests.rs"]
+mod tic_tests;
+#[cfg(test)]
 #[path = "spectrum_unread_tests.rs"]
 mod unread_tests;

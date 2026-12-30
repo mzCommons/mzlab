@@ -171,7 +171,8 @@ fn an_unreadable_cal_modification_leaves_its_function_out() {
     for (lines, left) in [
         ("$$ Cal Modification 1: -0.02,1.0,T9\r\n", 3),
         ("$$ Cal Modification 1: -0.02,1.", 3),
-        ("$$ Cal Modific", 0),
+        // function 2 is stored calibrated (0x4C): no modification reaches it, so it stays
+        ("$$ Cal Modific", 3),
     ] {
         let opened = mzlab_lettori::open_bare(file_set(with_lines(lines)), &Limits::sito());
         let Ok(mut l) = opened else {

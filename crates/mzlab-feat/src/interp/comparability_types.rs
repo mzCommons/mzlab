@@ -157,6 +157,14 @@ impl FragmentOutcome {
         }
     }
 
+    pub fn corr_group(&self) -> Option<u32> {
+        match self {
+            Self::Retained { corr_group, .. }
+            | Self::Shifted { corr_group, .. }
+            | Self::Unobserved { corr_group, .. } => *corr_group,
+        }
+    }
+
     pub fn parent_charge(&self) -> Option<u8> {
         match self {
             Self::Retained { parent_charge, .. }

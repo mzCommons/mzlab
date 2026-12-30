@@ -228,3 +228,7 @@ required-features = ["interp"]
 [[test]]
 name = "tp_structure_surfaces"
 required-features = ["interp"]
+
+[[test]]
+name = "tp_evidence_structure"
+required-features = ["interp", "record"]

@@ -1,6 +1,6 @@
 """The card «Align» of a plan with the MRM table: that step aligns its own peaks, so the card says where its result comes from. Invented plan."""
 # covers: flow/lazy/flow-button-steps.js, flow/lazy/flow-button-wait.js
-from e2e_flow_button import BATCH, expect, sync_playwright, tab
+from e2e_flow_button import BATCH, WEB, expect, sync_playwright, tab
 from e2e_flow_button_reports import serve_reports
 
 # the plan of the engine of that test, with the step of the MRM table when `window.mrm` is set
@@ -33,6 +33,23 @@ def check(browser):
     dialog.get_by_role("button", name="Start", exact=True).click()
     page.wait_for_function("typeof window.finish === 'function'")
     expect(page.locator("ol.flow-steps > li", has_text="Align")).to_contain_text("Part of Find peaks")
+    # An unresolved series is not a successful search with zero products.
+    page.add_script_tag(content=(WEB / "lang/en/flow-dig.js").read_text(encoding="utf-8"))
+    missing, empty, mixed = page.evaluate("""() => {
+        const unresolved = {proposed:true, parentMissing:true, rows:[{tp:"tp"}]};
+        const summary = tables => {
+            let detail;
+            QTOOLS.guided.steps.found({say(id, title, text) {
+                if (id === "identify") detail = text;
+            }}, {groups:[]}, tables, 0);
+            return detail;
+        };
+        return [summary([unresolved]), summary([{proposed:true, rows:[]}]),
+                summary([unresolved, {proposed:true, rows:[{tp:"tp"}]}])];
+    }""")
+    assert "did not find the parent" in missing and "Proposed products" not in missing
+    assert empty == "Proposed products: 0"
+    assert "did not find the parent" in mixed and "Proposed products: 1" in mixed
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
 

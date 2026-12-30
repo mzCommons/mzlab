@@ -128,6 +128,7 @@ fn same_scans(
             std::slice::from_ref(&rb.idx.scans[sid]),
             true,
             0,
+            None,
             &mut mzlab_core::source::ReaderSource { l: &mut *mb.r.l, c },
         )
         .unwrap();

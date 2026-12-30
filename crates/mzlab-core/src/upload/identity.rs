@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 
 use super::{hex, Fingerprint};
 use crate::json::Value;
-use crate::runfolder::{container, nu, CONTAINERS, NU};
+use crate::runfolder::{container, nu, renamed_baf, CONTAINERS, NU};
 
 /// The members of each kind of Bruker run, as the page takes them (`BrukerD.MEMBERS` of agilent-d.js).
 const TIMS: [&str; 6] = [
@@ -84,9 +84,10 @@ fn members_of(names: &[&str]) -> Vec<usize> {
     let hidden = |p: &str| p.rsplit('/').next().is_some_and(|f| f.starts_with('.'));
     let settings = |p: &&String| p.ends_with(APEX) && p.matches('/').count() == 1;
     let apex = paths.iter().filter(settings).min();
+    let other_baf = renamed_baf(&paths).map(|i| paths[i].as_str());
     let bruker: Option<&[&str]> = if has(TIMS[0]) || has(TIMS[3]) {
         Some(&TIMS)
-    } else if has(BAF[0]) {
+    } else if has(BAF[0]) || other_baf.is_some() {
         Some(&BAF)
     } else if has(YEP[0]) {
         Some(&YEP)
@@ -105,7 +106,9 @@ fn members_of(names: &[&str]) -> Vec<usize> {
         } else if !top.ends_with(".d") {
             true
         } else if let Some(run) = bruker {
-            run.contains(&p) || (*run == FTMS && apex.is_some_and(|a| a == p))
+            run.contains(&p)
+                || (*run == BAF && other_baf == Some(p))
+                || (*run == FTMS && apex.is_some_and(|a| a == p))
         } else if containers {
             !p.contains('/') && container(p)
         } else if of_nu {

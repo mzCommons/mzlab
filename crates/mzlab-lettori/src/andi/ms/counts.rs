@@ -18,6 +18,11 @@ pub(in crate::andi) fn is_fill(v: &Var, x: f64) -> bool {
         Kind::Int => -2_147_483_647.0,
         Kind::Float => f64::from(9.969_21e36_f32),
         Kind::Double => 9.969_209_968_386_869e36,
+        Kind::UByte => 255.0,
+        Kind::UShort => 65_535.0,
+        Kind::UInt => 4_294_967_295.0,
+        Kind::Int64 => -9_223_372_036_854_775_806.0,
+        Kind::UInt64 => 18_446_744_073_709_551_614.0,
         Kind::Char => f64::NAN,
     };
     x == default || x == AIA_MISSING || v.number("_FillValue").is_some_and(|f| x == f)
@@ -58,18 +63,23 @@ impl AndiReader {
             .ok_or_else(|| broken("no scan_index"))?;
         let n = cdf.count(sx, &limits)?;
         let all = cdf.find("mass_values").map_or(0, |v| cdf.elements(v));
-        let starts = column(cdf, &mut self.data, &limits, "scan_index")?
-            .unwrap_or_default()
+        let mut first = column(cdf, &mut self.data, &limits, "scan_index")?.unwrap_or_default();
+        // an export stopped half way wrote the last scans as fills: they are not there
+        if cdf.unfinished {
+            first.truncate(first.iter().position(|x| x.is_nan()).unwrap_or(n));
+        }
+        let listed = first.len();
+        let starts = first
             .into_iter()
             .map(|x| points(x, "scan_index"))
             .collect::<Result<Vec<u64>>>()?;
         self.counts = match column(cdf, &mut self.data, &limits, "point_count")? {
-            Some(c) if c.len() == n => c
+            Some(c) if c.len() == n => c[..listed]
                 .iter()
                 .map(|&x| points(x, "point_count"))
                 .collect::<Result<_>>()?,
             Some(_) => return Err(broken("point_count and scan_index differ in length")),
-            None => (0..n)
+            None => (0..listed)
                 .map(|k| {
                     let next = starts.get(k + 1).copied().unwrap_or(all);
                     next.saturating_sub(starts[k])
@@ -88,7 +98,7 @@ impl AndiReader {
         if n > 0 && all > n as u64 && end == 0 {
             return Err(broken("the file has points and no scan has any"));
         }
-        if end > all && !self.cdf.streaming {
+        if end > all && !(self.cdf.streaming || self.cdf.unfinished) {
             return Err(broken("a scan runs past the points of the file"));
         }
         self.inizi = starts;

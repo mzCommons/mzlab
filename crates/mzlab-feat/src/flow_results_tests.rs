@@ -24,7 +24,13 @@ fn table() -> Vec<u8> {
                 .push(if v > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
-    write_table(&t, &Recipe::default(), &Origin::default())
+    let origin = Origin {
+        inputs: ["zero.mzML", "ten.mzML"]
+            .map(|n| (n.to_string(), String::new()))
+            .to_vec(),
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
 }
 
 const DIG: &str = r#"{"parent_ok":true,"rows":[
@@ -88,6 +94,10 @@ fn filters_keep_the_rows_that_pass_them_all() {
     assert_eq!(ids(r#"{"filter":{"text":"216"}}"#), ["2"]);
     assert_eq!(ids(r#"{"filter":{"ms2":true}}"#), Vec::<String>::new());
     assert_eq!(ids(r#"{"ids":[3,1],"filter":{"area_min":100}}"#), ["1"]);
+    // an empty selection is no row, never the whole table
+    assert_eq!(ids(r#"{"ids":[]}"#), Vec::<String>::new());
+    assert_eq!(csv(r#"{"ids":[]}"#).len(), 1);
+    assert_eq!(ids(r#"{}"#), ["1", "2", "3"]);
     let answer = String::from_utf8(made(r#"{"filter":{"tp":true}}"#, "ids")).unwrap();
     assert_eq!(
         answer,
@@ -101,4 +111,20 @@ fn the_workbook_holds_the_same_table() {
     assert!(book.starts_with(b"PK"));
     let text = String::from_utf8_lossy(&book).into_owned();
     assert!(text.contains("datafile:ten:area") && text.contains("Compounds"));
+}
+
+#[test]
+fn a_run_without_a_sample_sheet_still_heads_every_column() {
+    let table = table();
+    let files = [("dig.json", DIG)];
+    let input = Inputs {
+        table: &table,
+        samples: &[],
+        parent: "",
+        files: &files,
+    };
+    let text = String::from_utf8(build(&input, "", "csv").expect("table")).unwrap();
+    let widths: Vec<usize> = text.lines().map(|l| l.split(',').count()).collect();
+    assert!(widths.iter().all(|&w| w == widths[0]), "{widths:?}");
+    assert!(text.contains("datafile:zero:area") && text.contains("datafile:ten:feature_state"));
 }

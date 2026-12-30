@@ -50,6 +50,7 @@ mod standards_tests;
 mod time_token;
 mod validate;
 mod validate3;
+mod validate_design;
 mod variable_classes;
 mod variables;
 

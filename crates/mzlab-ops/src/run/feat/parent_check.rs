@@ -9,22 +9,42 @@ use mzlab_feat::table::Aligned;
 use mzlab_feat::tp::parent_evidence::{assess, Decision};
 use mzlab_feat::tp::{TpRoles, OFFSET_MAX};
 
-/// Retention times named in the message of an ambiguous parent, the strongest first.
+/// The other candidates named in the record of a chosen parent, the strongest first.
 const NAMED: usize = 5;
 
-/// The refusal of comparable candidates, with their retention times: the one of the parent goes in its card.
-fn ambiguous(t: &Aligned, mut found: Vec<Place>, t0: &[usize]) -> Error {
+/// The parent the run goes on with, and the other comparable candidates it did not take (retention times, minutes, in the order of the choice).
+#[derive(Debug)]
+pub(super) struct Chosen {
+    pub rt: f64,
+    pub others: Vec<f64>,
+    /// The time came from the user (the card), not from the areas.
+    pub given: bool,
+}
+
+/// The comparable candidates in the order of the choice: the one nearest the time the user gave, else the one with the largest area at time zero,
+/// then the earlier. The same order whatever the order of the rows, so a run chooses the same candidate every time.
+fn ranked(t: &Aligned, mut found: Vec<Place>, t0: &[usize], at: Option<f64>) -> Vec<Place> {
     mzlab_core::sortc::slice_by(&mut found, |a, b| {
-        start(t, b.row, t0)
-            .total_cmp(&start(t, a.row, t0))
+        let near = |p: &Place| at.map_or(0.0, |rt| (p.rt - rt).abs());
+        near(a)
+            .total_cmp(&near(b))
+            .then(start(t, b.row, t0).total_cmp(&start(t, a.row, t0)))
             .then(a.rt.total_cmp(&b.rt))
     });
-    let mut rts: Vec<String> = found.iter().map(|p| format!("{:.2}", p.rt)).collect();
-    if rts.len() > NAMED {
-        rts.truncate(NAMED);
-        rts.push("...".into());
+    found
+}
+
+/// The times of the candidates after the first, each once, at most `NAMED`.
+fn others(found: &[Place]) -> Vec<f64> {
+    let mut out: Vec<f64> = Vec::new();
+    for p in found.iter().skip(1) {
+        let first = found[0].rt;
+        if (p.rt - first).abs() > 0.005 && out.iter().all(|&o| (o - p.rt).abs() > 0.005) {
+            out.push(p.rt);
+        }
     }
-    Error::new("err.flow.link.parentAmbiguous").with("rts", rts.join(", "))
+    out.truncate(NAMED);
+    out
 }
 
 /// The retention time of the parent when the file does not say it: the strongest row of the table with its ion within 5 ppm (on a unit-resolution
@@ -39,7 +59,7 @@ fn strongest(t: &Aligned, mz: f64, tol: f64, t0: &[usize]) -> Result<f64> {
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
-pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) -> Result<f64> {
+pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) -> Result<Chosen> {
     let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
     let unit = meta
         .get("recipe")
@@ -52,9 +72,11 @@ pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) 
         None if roles.treated.is_empty() => Some(strongest(&t, ion, tol, &roles.t0)?),
         other => other,
     };
-    check(&t, ion, tol, rt, roles, unit)
+    pick(&t, ion, tol, rt, roles, unit)
 }
 
+/// The time of the parent alone (the tests that only look at it).
+#[cfg(test)]
 fn check(
     t: &Aligned,
     ion: f64,
@@ -63,10 +85,21 @@ fn check(
     roles: &TpRoles,
     unit: bool,
 ) -> Result<f64> {
+    pick(t, ion, tol, rt, roles, unit).map(|c| c.rt)
+}
+
+fn pick(
+    t: &Aligned,
+    ion: f64,
+    tol: f64,
+    rt: Option<f64>,
+    roles: &TpRoles,
+    unit: bool,
+) -> Result<Chosen> {
     let mut evidence_tol = tol;
     let mut found = places(t, ion, tol, rt, &roles.t0);
     // Match the unit-resolution product gate: the broad offset window can
-    // include distinct ions. Equal offsets still require a user choice.
+    // include distinct ions. Equal offsets stay comparable candidates.
     if unit && found.len() > 1 {
         let offset = |p: &mzlab_feat::evid::parent_at::Place| {
             (p.member_mz.unwrap_or(t.mz[p.row]) - ion).abs()
@@ -77,13 +110,15 @@ fn check(
         // cannot turn a resolved parent back into an ambiguous one.
         evidence_tol = nearest;
     }
-    let candidate = match found.as_slice() {
-        [] if rt.is_some() && !places(t, ion, tol, None, &roles.t0).is_empty() => {
+    // Comparable candidates: the run goes on with the first of them and says so; the user picks another by giving its time.
+    let found = ranked(t, found, &roles.t0, rt);
+    let others = others(&found);
+    let candidate = match found.first() {
+        None if rt.is_some() && !places(t, ion, tol, None, &roles.t0).is_empty() => {
             return Err(Error::new("err.flow.link.parentRetention"))
         }
-        [] => return Err(Error::new("err.flow.link.parent").with("mz", ion)),
-        [p] => p,
-        _ => return Err(ambiguous(t, found, &roles.t0)),
+        None => return Err(Error::new("err.flow.link.parent").with("mz", ion)),
+        Some(p) => p,
     };
     let at = rt.unwrap_or(candidate.rt);
     // A family member has no independent area trace. Do not use the
@@ -96,7 +131,11 @@ fn check(
             _ => {}
         }
     }
-    Ok(at)
+    Ok(Chosen {
+        rt: at,
+        others,
+        given: rt.is_some(),
+    })
 }
 
 #[cfg(test)]

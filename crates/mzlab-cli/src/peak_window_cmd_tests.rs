@@ -75,3 +75,43 @@ fn it_needs_one_of_at_or_step() {
     assert!(out(run(args(&["--help"]))).contains("peak window"));
     let _ = std::fs::remove_file(&p);
 }
+
+#[test]
+fn discovered_examples_move_the_end_by_one_point_or_to_a_time() {
+    let catalog = out(crate::execute(&args(&["commands", "peak", "--json"])));
+    let doc: serde_json::Value = serde_json::from_str(&catalog).unwrap();
+    let window = doc["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|cmd| cmd["path"] == "peak window")
+        .unwrap();
+    assert!(window["synopsis"]
+        .as_str()
+        .unwrap()
+        .contains("(--at MIN | --step N)"));
+    let examples = window["examples"].as_array().unwrap();
+    assert_eq!(examples.len(), 2);
+    let (rt, path) = trace_file("mzlab_peak_window_examples.csv");
+    for (example, (at, step)) in examples.iter().zip([(None, 1), (Some(2.0), 0)]) {
+        let words = example
+            .as_str()
+            .unwrap()
+            .strip_prefix("mzlab-cli ")
+            .unwrap();
+        let argv = words
+            .split_ascii_whitespace()
+            .map(|w| {
+                if w == "trace.csv" {
+                    path.clone()
+                } else {
+                    w.to_string()
+                }
+            })
+            .collect::<Vec<_>>();
+        let got = out(crate::execute(&argv));
+        let want = move_end_json(&rt, 1.0, 0.0, at, step, None, None).unwrap();
+        assert_eq!(got.trim_end(), want, "{words}");
+    }
+    let _ = std::fs::remove_file(path);
+}

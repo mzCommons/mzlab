@@ -14,6 +14,7 @@ text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain err
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table
+       mzlab-cli table check FILE|- [--ppm P] [--out PATH]   check handwritten assignments
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XIC, MS1, MS2
@@ -101,9 +102,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -151,7 +152,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
@@ -249,6 +250,7 @@ text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain err
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table
+       mzlab-cli table check FILE|- [--ppm P] [--out PATH]   check handwritten assignments
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XIC, MS1, MS2
@@ -336,9 +338,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -386,7 +388,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
@@ -484,6 +486,7 @@ text on stderr); progress goes to stderr. Exit codes: 0 ok; 1 data or domain err
 integrity; 4 input missing or unreadable; 5 selector not found (sample, channel, node, step instance); 6 output write or external source failure; 7 internal error (a bug); 8 input still being written (retry when it ends).
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table
+       mzlab-cli table check FILE|- [--ppm P] [--out PATH]   check handwritten assignments
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference
        mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XIC, MS1, MS2
@@ -571,9 +574,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -621,7 +624,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
@@ -1269,9 +1272,9 @@ usage: mzlab-cli sample vars NAME...   names as variables
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -1633,7 +1636,8 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
                            FOLDER is reused (`... reused`, `cached` in prov.json)
   --max-runtime TIME       stop starting jobs after TIME (90s, 20m, 2h); exit 9; run again to resume
   --json                   one JSON document on stdout, flowrun/1 (flowdry/1 with --dry-run; error/1 when the command stops); stderr and files are the same
-  --progress jsonl         one JSON line per job on stderr instead of `[3/9] ...`: {"job", "of", "instance", "step", "item", "item_name", "status", "ms"} (default: text)
+  --progress jsonl         one JSON line per job on stderr instead of `[3/9] ...`: {"job", "of", "instance", "step", "item", "item_name", "status", "ms"} (default: text);
+                           a finished step whose rows can be read at once has `partial`: {"stage": groups, products or dig, "file": path}, not the final result
   --events                 the flowlive/1 events of the run on stdout, one JSON line each, as they happen (not with --json); the files and prov.json are the same
   --help                   this text
 

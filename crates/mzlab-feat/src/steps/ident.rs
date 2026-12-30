@@ -5,7 +5,7 @@
 use mzlab_core::step::{Algorithm, Applicability, Facets, RunsIn, Status, Step};
 
 pub(super) use super::ident_annot::{level, regulatory};
-pub(super) use super::ident_formula::{ms1, ms2, rt_predict};
+pub(super) use super::ident_formula::{classes, ms1, ms2, rt_predict};
 pub(super) use super::ident_screen::suspects;
 pub(super) use super::ident_spectra::{chimeric, insilico, match_spectra};
 
@@ -20,6 +20,7 @@ pub fn registry() -> Vec<Step> {
         chimeric(),
         ms1(),
         ms2(),
+        classes(),
         match_spectra(),
         insilico(),
         rt_predict(),

@@ -137,6 +137,28 @@ try:
                     if os.environ.get("SHOTS"): pg.screenshot(path=f"{os.environ['SHOTS']}/find-{w}-dl.png")
                     menu.locator("summary").press("Enter")
         step("the bar and its menus fit the four sizes", sizes)
+        def nothing_shown():
+            menu, search = bar.locator(".flow-download"), bar.get_by_role("textbox", name="Search")
+            every = take("CSV", "all")[1]
+            first = rows.first.locator("td.num").first.inner_text()
+            menu.locator("summary").click()
+            if menu.locator("fieldset").is_hidden():   # every row is on screen: a filter first, so there is a choice
+                search.fill(first[:5]); expect(menu.locator("fieldset")).to_be_visible()
+            menu.get_by_label("shown").check(); menu.evaluate("e => e.open = false")
+            search.fill("no such compound"); expect(rows).to_have_count(0); expect(count).to_have_text(f"0 of {before} compounds")
+            menu.locator("summary").click()
+            expect(menu.get_by_label("shown (0)")).to_be_disabled()
+            for label in ("CSV", "Excel"):
+                expect(menu.get_by_role("button", name=label, exact=True)).to_be_disabled()
+            menu.get_by_label("all").check()
+            assert take("CSV")[1] == every   # every row only because «all» was picked
+            menu.evaluate("e => e.open = false")
+            search.fill(first[:5]); expect(count).to_contain_text(f" of {before}"); expect(rows).not_to_have_count(0)
+            kept = rows.count()
+            assert len(take("CSV", "shown")[1].decode().splitlines()) == kept + 1
+            bar.get_by_role("button", name="Reset").click(); expect(rows).to_have_count(before)
+            assert take("CSV", "all")[1] == every
+        step("with no row shown, the shown rows cannot be saved", nothing_shown)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)
         b.close()
 finally:
