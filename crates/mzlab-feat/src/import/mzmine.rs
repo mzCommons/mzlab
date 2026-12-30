@@ -225,14 +225,53 @@ pub fn read_full(
     pol: i32,
     max_features: usize,
 ) -> Result<Table, ImportError> {
+    read_rows(text, name, pol, max_features, false)
+}
+
+/// A comparison treats omitted areas as zero. Validate detected cells before
+/// the sparse importer discards the distinction between invalid and absent.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn read_for_compare(text: &str, name: &str) -> Result<Table, ImportError> {
+    read_rows(text, name, 0, 0, true)
+}
+
+fn read_rows(
+    text: &str,
+    name: &str,
+    pol: i32,
+    max_features: usize,
+    check_detected: bool,
+) -> Result<Table, ImportError> {
     let mut t = Table::new("mzmine", name, pol);
-    let state = each_row(text, b',', None, full_columns, |x, r, row| {
+    let header = |fields: &[String]| {
+        let x = full_columns(fields)?;
+        let mut pairs = Vec::new();
+        if check_detected {
+            for (sample, area) in &x.samples {
+                if let Some((_, state)) = x.states.iter().find(|(s, _)| s == sample) {
+                    pairs.push((*area, *state));
+                }
+            }
+        }
+        Ok((x, pairs))
+    };
+    let state = each_row(text, b',', None, header, |(x, pairs), r, row| {
+        for &(area, state) in pairs.iter() {
+            if txt(cell(r, Some(state))).eq_ignore_ascii_case("detected")
+                && num(cell(r, Some(area))).is_none()
+            {
+                return Err(ImportError::new(
+                    "area",
+                    &format!("invalid detected area at row {row}, column {}", area + 1),
+                ));
+            }
+        }
         if max_features == 0 || t.features.len() < max_features {
             full_row(&mut t, x, r, row);
         }
         Ok(())
     })?;
-    let Some(x) = state else {
+    let Some((x, _)) = state else {
         return Err(ImportError::new("empty", "empty table"));
     };
     t.samples = x.samples.iter().map(|s| s.0.clone()).collect();
