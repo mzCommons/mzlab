@@ -1,4 +1,18 @@
 {
+  "B9068Choice": {
+    "branch": "codex/b-9068-parent-choice",
+    "created": 1798666615,
+    "expires": 1798681015,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-canvas.js",
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests_e2e/e2e_flow_parent_choice.py"
+    ],
+    "seen": 1798666615
+  },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
     "checkout": "9429016bb23c4280829caba55f6afd79",
