@@ -46,7 +46,7 @@
       return { info: dec.decode(await call("flow/package?op=info&params=" + params, job.body)), bytes: await call("flow/package?op=read", job.body) };
     }
     if (job.op === "import") {
-      const read = (/** @type {string} */ op) => call("flow/import?op=" + op + "&polarity=" + job.polarity, job.body);
+      const read = (/** @type {string} */ op) => call("flow/import?op=" + op + "&polarity=" + encodeURIComponent(job.polarity), job.body);
       return job.what === "result" ? { bytes: await call("flow/package?op=save", await read("folder")) } : { info: dec.decode(await read(job.what)) };
     }
     return { bytes: await call("flow/package?op=" + job.op, job.body) };

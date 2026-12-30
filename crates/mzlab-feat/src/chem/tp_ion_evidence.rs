@@ -78,6 +78,17 @@ fn scan(v: Option<&Value>) -> Result<Scan> {
     })
 }
 
+impl Request {
+    /// Nothing known of either scan (what `"ion_evidence": true` reads).
+    pub fn blank() -> Request {
+        Request {
+            parent: Scan::default(),
+            product: Scan::default(),
+            replicates: vec![],
+        }
+    }
+}
+
 /// `[[m/z, intensity], ...]` of a replicate.
 fn peak_list(v: Option<&Value>) -> Result<Vec<(f64, f64)>> {
     let Some(Value::Arr(list)) = v else {
@@ -432,6 +443,35 @@ fn write_counts(o: &mut Out, c: &EvidenceCounts) {
         .raw(",\"unobserved_other\":")
         .int(c.non_diagnostic_unobserved as i64)
         .raw("}");
+}
+
+/// The two spectra as `write` reads them.
+fn spectra(
+    r: &Request,
+    parent: &[(f64, f64)],
+    product: &[(f64, f64)],
+    positive: bool,
+) -> (AcquiredSpectrum, AcquiredSpectrum) {
+    (
+        spectrum(&r.parent, positive, "parent", parent, Some(MAX_IONS)),
+        spectrum(&r.product, positive, "product", product, None),
+    )
+}
+
+/// What became of each strong ion of the parent in the product (the `ions` of `write`); empty when there is nothing to compare.
+pub fn outcomes(
+    r: &Request,
+    parent: &[(f64, f64)],
+    product: &[(f64, f64)],
+    delta: f64,
+    positive: bool,
+    resolution: Resolution,
+) -> Vec<FragmentOutcome> {
+    if resolution == Resolution::Unit || parent.is_empty() || product.is_empty() {
+        return vec![];
+    }
+    let (p, t) = spectra(r, parent, product, positive);
+    compare_pair(&p, &t, delta, &CompareParams::default()).outcomes
 }
 
 #[cfg(test)]
