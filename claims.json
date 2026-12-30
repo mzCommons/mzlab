@@ -1,17 +1,4 @@
 {
-  "AG-OPEN-MANY": {
-    "branch": "ag/open-many",
-    "created": 1798627040,
-    "expires": 1798641440,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/extract.rs",
-      "crates/mzlab-cli/src/flow_pace.rs",
-      "crates/mzlab-cli/src/raw_cmd.rs"
-    ],
-    "seen": 1798627040
-  },
   "DRAW-TURN-FOCUS": {
     "branch": "codex/draw-turn-focus",
     "checkout": "8ea0e8079a194bef966979614f320c80",
