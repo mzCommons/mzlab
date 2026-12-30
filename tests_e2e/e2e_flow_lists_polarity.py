@@ -9,6 +9,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import add_library  # noqa: E402
 from cli_cmd import cli_command
 
 from lib import Steps  # noqa: E402
@@ -80,7 +81,7 @@ try:
         read = lambda name: pg.evaluate("n => FLOW.batch.read(n).then(t => new TextDecoder().decode(t))", name)
         def ready():
             expect(tick).to_be_disabled(); assert "library" in why(tick), why(tick); expect(card).not_to_contain_text("regulatory lists")
-            review.locator("input[accept='.msp,.mgf']").set_input_files(str(mgf)); expect(tick).to_be_enabled(); expect(tick).to_be_checked(); expect(card).to_contain_text("regulatory lists"); expect(card).to_contain_text("1 library")
+            add_library(pg, mgf.read_text(encoding="utf-8"), "own.mgf"); expect(tick).to_be_enabled(); expect(tick).to_be_checked(); expect(card).to_contain_text("regulatory lists"); expect(card).to_contain_text("1 library")
             tick.uncheck(); expect(card).not_to_contain_text("regulatory lists"); tick.check(); expect(card).to_contain_text("regulatory lists"); expect(start).to_be_enabled()
         step("the lists wait for a library, then they are on until the user clears them", ready)
         def run():

@@ -79,6 +79,9 @@ const RESET = (function () {
   async function wipe(mode = "all") {
     if (mode === "files") clearSpectrumChoices();
     const rep = { mode, opfs: [], idb: [], blocked: [], caches: [], sw: 0, keys: 0, errors: /** @type {string[]} */ ([]) };
+    // the desktop app: the recent files (full paths) and the chosen folders are files of the app, out of the store that ?riparti=1 clears
+    const tau = /** @type {any} */ (window).__TAURI__;
+    if (mode === "all" && tau) await Promise.all([wait(tau.core.invoke("recent_clear"), 3000), wait(tau.core.invoke("forget_settings"), 3000)]);
     // the engine worker holds sync handles on the files: it must go first
     try { if (window.qqEngineStop) window.qqEngineStop(); } catch (e) { /* no engine */ }
     // OPFS, IndexedDB, caches and the worker registration are independent: they go at the same time, each with its own timeout
@@ -120,12 +123,15 @@ const RESET = (function () {
     if (mode === "files" && typeof nbSave === "function") await wait(Promise.resolve(nbSave(true)), 3000);
     window.QQ_RESETTING = true;
     const msg = document.getElementById("ldmsg"); if (msg && window.I18N) msg.textContent = I18N.t("reset.busy");
-    // «Files» in the desktop app is the same run: the wipe empties sessionStorage, and without the mark the reloaded page would be a new run (cold: notebook and lists gone)
+    // «Files» and «all» in the desktop app are the same run: the wipe empties sessionStorage, and without the mark the reloaded page would be a new run, whose cold
+    // start replaces ?riparti: «Delete everything» then kept the files, the drawing and the indexes as the last session
     let inRun = false; try { inRun = !!sessionStorage.getItem(RUN_KEY); } catch (e) { /* none */ }
     let rep;
     try { rep = await wipe(mode); } catch (e) { window.QQ_RESETTING = false; throw e; }
-    if (opt.mark || (mode === "files" && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
+    if (opt.mark || ((mode === "files" || mode === "all") && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
     if (opt.reload === false) return rep;
+    // ?reset= acts while the scripts of the page still load: leaving now cuts some, and Safari then runs the next ones without them
+    if (window.scriptsListed) await wait(window.scriptsListed, 5000);
     const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") { u.searchParams.delete("reset"); u.searchParams.set("ripn", Date.now().toString(36)); } else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep); if (back) u.searchParams.set("riparti", back); }
     // the same address (a "#/data" hash and no parameter to drop) would only be a same-page jump: reload for real
     if (u.href === location.href) location.reload(); else location.replace(u.href);
@@ -188,7 +194,7 @@ const RESET = (function () {
     bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9500;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:var(--panel,#fff);color:var(--ink,#25282c);border-bottom:2px solid var(--bad,#b3261e);font:14px system-ui,sans-serif";
     const msg = document.createElement("span"); msg.style.cssText = "flex:1 1 320px";
     msg.textContent = names.length ? tr("reset.guard.lock", "Another mzLab tab or window is holding the saved data. Close the other mzLab tabs: this one carries on by itself.") : tr("reset.guard.slow", "mzLab is taking longer than usual to start. Something stored in this browser may be old or broken.");
-    msg.append(" ", tr("reset.guard.note", "«Forget everything» also deletes the files saved in this browser."));
+    msg.append(" ", tr("reset.guard.note", "«Forget everything» also deletes the files and molecules saved in this browser."));
     const btn = (/** @type {string} */ mode, /** @type {string} */ lab) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.dataset.guard = mode; b.style.cssText = "min-height:28px;min-width:24px;cursor:pointer";
       b.onclick = () => { bar.querySelectorAll("button").forEach(x => { /** @type {HTMLButtonElement} */ (x).disabled = true; }); run(mode); }; return b; };
     bar.append(msg, btn("engine", tr("reset.guard.engine", "Refresh the app copy")), btn("all", tr("reset.guard.all", "Forget everything")));

@@ -24,6 +24,8 @@ pub(super) struct Standard {
     /// (area per concentration of a lipid) / (area per concentration of the standard).
     pub response: f64,
     pub dilution: f64,
+    /// Relative standard uncertainty of `conc` and `response` together, percent, as the user states it.
+    pub rsd: Option<f64>,
     /// The one sample the line is about, empty for all.
     pub sample: String,
 }
@@ -40,7 +42,7 @@ pub(super) fn known(unit: &str) -> bool {
 }
 
 const NEEDED: [&str; 4] = ["id", "class", "conc", "unit"];
-const COLUMNS: [&str; 8] = [
+const COLUMNS: [&str; 9] = [
     "id",
     "class",
     "conc",
@@ -49,9 +51,10 @@ const COLUMNS: [&str; 8] = [
     "response_factor",
     "dilution",
     "sample",
+    "rsd",
 ];
 
-/// `id,class,conc,unit[,used_for][,response_factor][,dilution][,sample]`, in any order; other columns are ignored.
+/// `id,class,conc,unit[,used_for][,response_factor][,dilution][,sample][,rsd]`, in any order; other columns are ignored.
 pub(super) fn read(bytes: &[u8]) -> Result<Vec<Standard>> {
     let text = mzlab_core::csv_safe::decoded(bytes);
     let text = mzlab_core::csv_safe::table_rows(&text);
@@ -110,6 +113,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<Vec<Standard>> {
             response: or_one(5)?,
             dilution: or_one(6)?,
             sample: super::strip_mzml(cell(7)),
+            rsd: (!cell(8).is_empty()).then(|| number(8)).transpose()?,
         };
         // Two standards for one class of one sample would leave the choice to the order of the lines.
         if let Some(c) = s.used_for.iter().find(|c| {

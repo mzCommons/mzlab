@@ -1,7 +1,8 @@
-//! The entries of a small archive held in memory, stored or deflated (a `.flowpkg`). An entry never gives more bytes than it declares, and what it declares is
-//! refused before anything is unpacked when deflate cannot give it or the archive would pass `MOST`.
+//! A small archive held in memory with deflated entries (a `.flowpkg`). An entry never gives more bytes than it declares, and what it declares is refused before
+//! anything is unpacked when deflate cannot give it or the archive would pass `MOST`. The same files give the same bytes on every build.
 
 use flate2::{Decompress, FlushDecompress, Status};
+use miniz_oxide::deflate::compress_to_vec;
 
 /// What the entries of one archive may unpack to together: the size a package may have (docs/agenti/flow-package.md).
 pub(super) const MOST: usize = 2 << 30;
@@ -23,6 +24,16 @@ fn inflate(data: &[u8], size: usize, left: usize) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// Level 6 of 1 to 9, the one of most zip tools. `miniz_oxide`, not flate2's backend: the same bytes on every processor, so site, app and CLI agree.
+fn deflate(data: &[u8]) -> Vec<u8> {
+    compress_to_vec(data, 6)
+}
+
+/// `zip_stored` with every entry deflated that gets smaller for it.
+pub fn zip_deflated(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
+    super::zip_with(files, Some(deflate))
+}
+
 /// `unzip_stored` that also reads deflated entries.
 pub fn unzip(z: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
     super::unzip_with(z, Some(inflate))
@@ -32,7 +43,6 @@ pub fn unzip(z: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
 mod tests {
     use super::*;
     use crate::zip::{crc32, unzip_stored, zip_stored};
-    use miniz_oxide::deflate::compress_to_vec;
 
     /// The archive of one deflated entry `a` that declares `size` bytes.
     fn archive(data: &[u8], size: u32) -> Vec<u8> {
@@ -61,6 +71,24 @@ mod tests {
         assert_eq!(unzip(&archive(b"", 0)).unwrap()[0].1, b"");
         let stored = zip_stored(&[("a", b"xyz"), ("b", b"")]).unwrap();
         assert_eq!(unzip(&stored), unzip_stored(&stored));
+    }
+
+    #[test]
+    fn an_entry_is_deflated_only_when_it_gets_smaller() {
+        let text = b"one two one two one two one two ".repeat(500);
+        let files: [(&str, &[u8]); 3] = [("a", &text), ("b", b"xyz"), ("c", b"")];
+        let z = zip_deflated(&files).unwrap();
+        assert!(z.len() < 1000);
+        assert_eq!(z, zip_deflated(&files).unwrap());
+        let back = unzip(&z).unwrap();
+        assert!(back
+            .iter()
+            .zip(files)
+            .all(|(a, b)| a.0 == b.0 && a.1 == b.1));
+        assert_eq!(back.len(), 3);
+        // entries that do not shrink stay stored, so an archive of only those opens with the stored reader
+        let tiny = zip_deflated(&files[1..]).unwrap();
+        assert_eq!(tiny, zip_stored(&files[1..]).unwrap());
     }
 
     #[test]

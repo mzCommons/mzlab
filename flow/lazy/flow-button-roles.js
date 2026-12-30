@@ -30,6 +30,7 @@
     const role = document.createElement("select"), time = minutes(I18N.t("flow.roles.time", { file })), unit = node("span", I18N.t("flow.roles.min")), out = node("small");
     for (const r of ROLES) role.add(new Option(I18N.t("load.role." + r), r));
     role.setAttribute("aria-label", I18N.t("flow.roles.role", { file }));
+    time.dataset.col = "flow-time";      // ↑ ↓ and Enter walk the times of the list (campi.js)
     role.selectedIndex = -1;      // no role until the plan says it: the first one of the list would read as an answer
     // the table gives back the time a file had before a role without one; only a time zero that becomes a sample loses it
     role.onchange = () => write([file], { role: role.value, ...(role.value === "sample" && time.dataset.min === "0" ? { time: null } : {}) });

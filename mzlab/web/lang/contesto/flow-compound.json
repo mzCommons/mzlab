@@ -50,6 +50,7 @@
   "flow.one.chart.apex": "Part of the name of the figure.",
   "flow.one.chart.edges": "Part of the name of the figure.",
   "flow.one.chart.window": "Tooltip of the small bar under the chromatogram: the time window the area of that sample was integrated over.",
+  "flow.one.chart.windowDa": "Same tooltip for a unit-resolution table: da is the half width in Da of the m/z window the curve is drawn from.",
   "flow.one.chart.over": "Part of the name of the figure and tooltip of the mark over the plot. rt: time in minutes, height: signal, such as 6.0E+08.",
   "flow.one.chart.time": "Name of the figure for a screen reader; the points follow.",
   "flow.one.chart.isotope": "Part of the name of the figure; {name} = M, M+1…",

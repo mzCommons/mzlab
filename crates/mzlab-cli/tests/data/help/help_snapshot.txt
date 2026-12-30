@@ -57,6 +57,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
+       mzlab-cli flow results RUNDIR [--out FILE] [--tp-only]   results table
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
@@ -286,6 +287,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
+       mzlab-cli flow results RUNDIR [--out FILE] [--tp-only]   results table
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
@@ -515,6 +517,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
+       mzlab-cli flow results RUNDIR [--out FILE] [--tp-only]   results table
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
@@ -729,6 +732,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
+       mzlab-cli flow results RUNDIR [--out FILE] [--tp-only]   results table
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
@@ -756,6 +760,7 @@ usage: mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run
        mzlab-cli flow record RUNDIR --roles F [--decisions F] [--out FILE]   record
        mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA
        mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   ZIP
+       mzlab-cli flow results RUNDIR [--out FILE] [--tp-only]   results table
        mzlab-cli flow save RUNDIR --out FILE [--samples F] [--dry-run] [--force]   run to one file
        mzlab-cli flow open FILE [--out DIR] [--in PATH...] [--force]   saved run
        mzlab-cli flow import FILE... --out FILE [--polarity P] [--dry-run]   mzMine, MS-DIAL
@@ -771,7 +776,7 @@ exit 2
 --- stdout
 --- stderr
 error: unknown subcommand nosuch of flow (err.cli.usage)
-hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow missing, flow signals, flow preview, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow save, flow open, flow import, flow verify, flow recipe, flow command
+hint: one of: flow run, flow auto, flow batch, flow check, flow steps, flow tables, flow missing, flow signals, flow preview, flow defaults, flow report, flow record, flow bp4nta, flow archive, flow results, flow save, flow open, flow import, flow verify, flow recipe, flow command
 (mzlab-cli flow --help)
 
 === mzlab-cli features --help

@@ -46,9 +46,18 @@ SIGNS = "".join(
 
 
 def show(pg, group: str, first: bool = False) -> None:
-    """One group of the example files on screen, as the story of the app shows it."""
-    pg.evaluate("() => loadScript('tour-story.js')")
-    pg.evaluate("async ([g, f]) => { await STORYFILES.open(g); STORYFILES.show(g, f); }", [group, first])
+    """One group of the example files on screen, or only its first file."""
+    pg.evaluate("""async ([group, first]) => {
+      const names = DEMO_SETS[group], nameOf = f => (f.file || "").split("#")[0];
+      await upload([], "data", names);
+      await OPENNOW.idle();
+      const hr = group === "hrms";      // low and high resolution are never open together
+      if (!names.every(n => OPENNOW.isOpen(n)) && OPENNOW.world() === !hr) { await OPENNOW.toWorld(hr); await OPENNOW.idle(); }
+      const fs = E.files.filter(f => !f.gone && names.includes(nameOf(f)) && (!first || nameOf(f) === names[0]));
+      E._grpOpen = { ...E._grpOpen, [fs[0].kind]: true };
+      soloNow(fs[0]);
+      if (!first) { fileViewNow(() => fs.forEach(f => { f.vis = true; })); renderFileList.now(); renderNav(); redrawAll(); }
+    }""", [group, first])
     wait_for_js(pg, "E.panels.some(p => p._a)", 90000)
     ready(pg)
     pg.wait_for_timeout(800)

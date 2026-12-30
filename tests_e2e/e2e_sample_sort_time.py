@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 
-from lib import Run, free_port, show_table, stage
+from lib import Run, free_port, show_table, stage, wait_for_js
 from synth import write_full
 
 
@@ -89,6 +89,8 @@ try:
         assert sorted(after[0]) == sorted(before[0])
         assert after[1:] == before[1:]
         # Interleaved experiments within a user group keep their first-seen order.
+        pg.locator("#wtable .samphead b").click()      # out of the table: rows held while the focus was in them are sorted now
+        wait_for_js(pg, "[...document.querySelectorAll('#flist tbody .ldname')].map(e => e.title[0]).join('') === 'EBDACGF'")
         pg.evaluate("""() => {
           for (const f of E.files) {
             f.cx = {...f.cx, series: "ACE".includes(f.file[0]) ? "one" : "two"};

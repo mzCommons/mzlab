@@ -52,13 +52,20 @@
 /* the molecule: its name and ion on one line, what the engine read beside the drawing, the reactions under them */
 #flow-review .flow-setup .flow-molecule:not([hidden]){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.4rem 1rem;align-items:start}
 .flow-setup .flow-molecule>div:not([hidden],.flow-tp-said){display:contents}
-.flow-setup .flow-molecule>div:first-child>:not(.flow-parent-preview){grid-area:1/1}
+.flow-setup .flow-molecule>div:first-of-type>:not(.flow-parent-preview){grid-area:1/1}
 .flow-setup .flow-molecule>div+div>label:first-child{grid-area:1/2}
 .flow-setup .flow-molecule .flow-parent-preview{grid-area:2/1}
 #flow-review .flow-setup .flow-molecule>.flow-tp-said{grid-area:2/2;align-self:center}
 #flow-review .flow-setup .flow-tp-said p{margin:.2rem 0}
 #flow-review .flow-setup .flow-molecule :is(.flow-profile,.flow-profile~label){grid-column:1/-1;margin:0}
 #flow-review .flow-setup .flow-molecule select{width:100%}
+#flow-review .flow-setup .flow-molecule>.flow-polymer:not([hidden]){grid-area:1/1/span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;align-content:start;padding:0}
+.flow-setup .flow-polymer>div:nth-of-type(3){grid-column:1/-1}
+.flow-setup .flow-polymer label{display:grid;gap:.15rem;align-content:start;min-width:0}
+.flow-setup .flow-polymer input{width:100%;min-width:0;min-height:34px}
+.flow-setup .flow-polymer input[aria-invalid=true]{border-color:var(--bad)}
+.flow-setup .flow-field-error{display:block;color:var(--bad);font-size:.85rem}
+.flow-setup .flow-field-error[hidden]{display:none}
 #flow-review .flow-setup .flow-rows{max-width:34rem}
 /* a unit stays beside its number, however narrow the column */
 #flow-review .flow-setup .flow-rows>div:not([role]){flex-wrap:nowrap}
