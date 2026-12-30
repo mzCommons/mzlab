@@ -71,6 +71,25 @@
     ],
     "seen": 1798674150
   },
+  "TP-REACTION-ATOMS": {
+    "branch": "claude/project-thread-1p7sdb",
+    "created": 1798674770,
+    "expires": 1798681970,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_results_cmd.rs",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/rule_sites.rs",
+      "crates/mzlab-feat/src/chem/tp_group.rs",
+      "crates/mzlab-feat/src/chem/tp_structures_tests.rs",
+      "crates/mzlab-feat/src/flow_results.rs",
+      "crates/mzlab-feat/src/flow_results_docs.rs",
+      "crates/mzlab-feat/src/flow_results_write.rs",
+      "docs/agenti/tp-structures.md"
+    ],
+    "seen": 1798674770
+  },
   "TP-REPLICATES-9990": {
     "branch": "claude/project-thread-euqd4l",
     "checkout": "0eafbd4747a9481d8165370402bdcc00",
