@@ -91,7 +91,10 @@ fn mzml(f: &Path, w: Option<Which>, request_child: bool) -> Result<Answer> {
     // the prints given as known: they are not taken, and nothing here shows them
     let known = Some((String::new(), String::new()));
     let table = mzlab_core::upload::prepare_with(&mut file, size, &name_of(f), known)?.table;
-    let rows = (table.rt.iter().zip(&table.tic).zip(&table.level)).map(|((r, t), l)| (*r, *t, *l));
+    let rows = (table.rt.iter().zip(&table.tic).zip(&table.level)).map(|((r, t), l)| {
+        // a total the file does not state is `null` here (no peak is read), a stated zero is 0
+        (*r, if t.to_bits() == 0 { f64::NAN } else { t + 0.0 }, *l)
+    });
     let (rt, tic) = mzlab_core::readers::tic_ms1_rows(rows);
     let mut out = Answer {
         source: "scan_table",

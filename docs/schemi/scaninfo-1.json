@@ -73,7 +73,12 @@
       "type": ["string", "null"]
     },
     "tic": {
-      "type": "number"
+      "type": ["number", "null"],
+      "description": "The total ion current the file states for the scan (an explicit zero stays 0); when it states none, the sum of its points (see `tic_summed`), null when that is not known either."
+    },
+    "tic_summed": {
+      "const": true,
+      "description": "Only when the file states no total ion current: `tic` is the sum of the points, the value `spectrum list` gives."
     },
     "key": {
       "type": "string"

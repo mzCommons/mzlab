@@ -64,7 +64,7 @@ impl Rows {
             level,
             rt: if extra.untimed { f64::NAN } else { sp.rt },
             polarity,
-            tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
+            tic: crate::idxread::tic_cell(Some(tic_read(tic))),
             an: self.head.analyzer(filt, ic.as_deref()),
             kind: kind_at(level, |_| false, filt)
                 .or_else(|| crate::wiff::modes::scan_type_param(&extra.params)),
