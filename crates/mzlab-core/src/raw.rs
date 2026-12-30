@@ -82,7 +82,7 @@ pub(crate) fn trailer_refused(raw: &RawFileReader) -> bool {
 
 /// Whether the run counts a trailer record per scan and none could be read: the scans then lack their selected ion, charge and parameters.
 pub(crate) fn trailer_lost(raw: &RawFileReader) -> bool {
-    raw.num_scans > 0 && raw.run_header.nparams > 0 && raw.scan_parameters.is_empty()
+    raw.trailer_cut
 }
 
 /// Scans the index lists that the file is too short to hold (a cut copy).
