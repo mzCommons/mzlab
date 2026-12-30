@@ -143,6 +143,7 @@ def check(browser, last_area, peak_time, sparse=False):
 
     inspect(mini)
     row.get_by_role("button").first.click()
+    dialog.locator(".flow-inspector").get_by_role("button", name="All details").click()
     expanded = dialog.locator(".flow-one .flow-inspect")
     expect(dialog.locator(".flow-one").get_by_role("heading", name="Area over time", exact=True)).to_be_visible()
     inspect(expanded)

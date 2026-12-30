@@ -58,6 +58,10 @@ try:
             pg.locator("#flow-start").click()
             if files: pg.get_by_label("All signals").check()   # the example files propose their molecule
             return pg
+        def full(pg, link):
+            """A row opens its card; the whole page of the compound is one button further."""
+            link.click(); pg.locator("#flow-review .flow-inspector").get_by_role("button", name="All details").click()
+
         def rows(pg):
             """Every row of the table: its key and what the user reads."""
             expect(pg.locator("#flow-review .flow-table tbody tr").first).to_be_visible(timeout=120000)
@@ -137,17 +141,18 @@ try:
             assert len(after) == len(before)
             assert after[0] == before[0]  # The stored parent drawing is unchanged.
             # Without traces a drawing that needs them becomes a dash; the difference column keeps the changes.
-            assert [row[4].rsplit(" ", 1)[-1].split("|")[0] for row in before[1:]] == ["0.0000|", "−H2 +O2", "+O", "+O2", "−H2"]
+            endings = [next(c for c in row[1:] if c.startswith(("+", "−"))).split(" ", 1)[-1].split("|")[0] for row in before[1:]]
+            assert endings == ["−0.0001", "−H2 +O2", "+O", "+O2", "−H2"], (endings, before)
             for original, reopened in zip(before[1:], after[1:], strict=True):
-                assert reopened[2] in (original[2], "—|Open raw files"), (original, reopened)
-                assert reopened[:2] + reopened[3:] == original[:2] + original[3:], (original, reopened)
+                assert reopened[3] in (original[3], "—|Open raw files"), (original, reopened)
+                assert reopened[:3] + reopened[4:] == original[:3] + original[4:], (original, reopened)
             assert save(other)[1] == data
             pg.context.close(); other.context.close()
         step("a search for products opens again with the name of its molecule", molecule)
 
         def opened_later():
             """The raw files are opened after the saved result, one at a time, as the page asks: the page of a compound and the table follow without a new visit."""
-            pg = page(); pick(pg, "kept.flowpkg", made["pkg"]); rows(pg); pg.locator("#flow-review tbody button").first.click()
+            pg = page(); pick(pg, "kept.flowpkg", made["pkg"]); rows(pg); full(pg, pg.locator("#flow-review tbody button").first)
             one, data = pg.locator("#flow-review .flow-one"), pg.get_by_role("button", name="Open in Data")
             expect(one).to_contain_text("HRMS-0min.mzML, HRMS-10min.mzML"); expect(data).to_be_disabled()
             pg.set_input_files("#pick", str(RAW[0])); pg.locator("#flow-start").click()
@@ -179,9 +184,9 @@ try:
             o = cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--decide", one, "--level", "L3", "--reason", "checked", "--date", "2026-12-22"); assert o.returncode == 0, o.stderr[-900:]
             o = cli("flow", "save", run, "--out", tmp / "decided.flowpkg", "--json"); assert o.returncode == 0 and json.loads(o.stdout)["decisions"] == 1, (o.stdout[-600:], o.stderr[-600:])
             pg = page(); pick(pg, "decided.flowpkg", (tmp / "decided.flowpkg").read_bytes())
-            got = {r[0]: r for r in rows(pg)}; assert got[key][2].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
+            got = {r[0]: r for r in rows(pg)}; assert got[key][3].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
             pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review .flow-table tbody tr")).to_have_count(1)
-            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
+            full(pg, pg.locator("#flow-review tbody button").first); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
             # dropped on Data, and a file with a changed byte
             pg.evaluate("setView('data')"); pg.evaluate(DROP, base64.b64encode(made["pkg"]).decode())
             expect(pg.locator("#flow-review-title")).to_have_text("Flow results: again.flowpkg"); assert rows(pg) == made["rows"]
@@ -216,7 +221,7 @@ try:
             def back(pg):
                 pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review .flow-table tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
-                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
+                full(pg, shown.filter(has_text="Invented S").get_by_role("button")); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
             ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
             assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"

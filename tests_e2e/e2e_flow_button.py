@@ -267,7 +267,9 @@ def check_steps(pg, modal, width):
     expect(modal.get_by_role("tab")).to_have_count(5)
     expect(tab(modal, "Files")).to_contain_text("1 file")
     tab(modal, "Files").focus()
-    pg.keyboard.press("ArrowRight")
+    stacked = width <= 700   # the steps stand one above the other, and the arrows that move follow
+    expect(modal.get_by_role("tablist")).to_have_attribute("aria-orientation", "vertical" if stacked else "horizontal")
+    pg.keyboard.press("ArrowDown" if stacked else "ArrowRight")
     expect(tab(modal, "Find peaks")).to_be_focused()
     expect(modal.get_by_role("tabpanel")).to_have_count(1)
     expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find peaks"))
