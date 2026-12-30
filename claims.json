@@ -13,6 +13,7 @@
   },
   "C-MIRROR-SIZE-10036": {
     "branch": "codex/library-mirror-10036",
+    "checkout": "e756df21e9794b6c8adc391c1ccfe74b",
     "created": 1798664722,
     "expires": 1798679122,
     "lease": 14400,
