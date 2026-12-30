@@ -1,6 +1,7 @@
 {
   "B9975": {
     "branch": "codex/b-9975-card-focus",
+    "checkout": "f3ce575d72a148f4bbee74899c8f6710",
     "created": 1798653962,
     "expires": 1798668362,
     "lease": 14400,
