@@ -232,22 +232,5 @@
       "tests_e2e/e2e_sidebar_label.py"
     ],
     "seen": 1798650323
-  },
-  "WIFF-DAMAGED-ROWS": {
-    "branch": "claude/project-thread-nyswtk",
-    "checkout": "91e0dad832f84c80b77bc88459524cdd",
-    "created": 1798650508,
-    "expires": 1798679308,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/idx.rs",
-      "crates/mzlab-core/src/wiff/idx_tests.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "docs/agenti/wiff.md",
-      "tools/wiff_embedded.py"
-    ],
-    "seen": 1798650508
   }
 }
