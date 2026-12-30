@@ -12,6 +12,29 @@
     ],
     "seen": 1798646741
   },
+  "FLOW-TP-PEAK-EVIDENCE": {
+    "branch": "claude/project-thread-1z1vvh",
+    "created": 1798647614,
+    "expires": 1798676414,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peakq/local_evidence.rs",
+      "crates/mzlab-feat/src/export.rs",
+      "crates/mzlab-feat/src/export_sheet.rs",
+      "crates/mzlab-feat/src/tp/meta.rs",
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_panel_tests.rs",
+      "crates/mzlab-feat/src/tp/score_traces.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "crates/mzlab-feat/src/why/rows.rs",
+      "crates/mzlab-feat/src/why/say.rs",
+      "crates/mzlab-ops/src/run/feat/run_local.rs",
+      "docs/agenti/mzfeat-tp.md"
+    ],
+    "seen": 1798647614
+  },
   "SESSION-SHORT-MEMBER": {
     "branch": "claude/project-thread-bmqlhw",
     "checkout": "cd63b310f6674d439d639a3a38c359d8",
