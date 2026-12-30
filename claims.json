@@ -73,6 +73,18 @@
     ],
     "seen": 1798619964
   },
+  "CLI-PAIR-9699": {
+    "branch": "codex/pair-example-9699",
+    "created": 1798620705,
+    "expires": 1798635105,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/samples_pair_tests.rs"
+    ],
+    "seen": 1798620705
+  },
   "FLOW-CADS": {
     "branch": "codex/b-9067-cads",
     "checkout": "e283d2b8fdff406ca10eacd6adb62563",
