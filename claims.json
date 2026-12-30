@@ -1,17 +1,4 @@
 {
-  "B10005": {
-    "branch": "codex/b-10005-report-fields",
-    "checkout": "a7c9c5a3535446368cf66c26112b4ea9",
-    "created": 1798657539,
-    "expires": 1798671939,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-reports.js",
-      "tests_e2e/e2e_flow_saved_report.py"
-    ],
-    "seen": 1798657539
-  },
   "B10006": {
     "branch": "codex/b-10006-failure-focus",
     "checkout": "b430f2d9d1884e8d91a974d3e3286ada",
