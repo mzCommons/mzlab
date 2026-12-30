@@ -155,6 +155,18 @@
     ],
     "seen": 1798654955
   },
+  "MENU-KEYS-FOCUS": {
+    "branch": "codex/menu-focus-10000",
+    "created": 1798656809,
+    "expires": 1798671209,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/explore.js",
+      "tests_e2e/e2e_menu_coerenti.py"
+    ],
+    "seen": 1798656809
+  },
   "TP-PARENT-CHOICE-9950": {
     "branch": "claude/project-thread-euqd4l",
     "checkout": "0eafbd4747a9481d8165370402bdcc00",
