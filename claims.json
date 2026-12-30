@@ -13,6 +13,7 @@
   },
   "CI-E2E-PR-GAP": {
     "branch": "claude/e2e-prebuilt-raw-generator",
+    "checkout": "3f4155c9af0f475ebcd3ece466dbb689",
     "created": 1798603819,
     "expires": 1798611019,
     "lease": 7200,
