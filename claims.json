@@ -17,22 +17,6 @@
     ],
     "seen": 1798672109
   },
-  "C-UI-10138": {
-    "branch": "codex/lab-quota-10138",
-    "checkout": "d852ba01b9e7490388668a871804f936",
-    "created": 1798672624,
-    "expires": 1798687024,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/liste-lab.js",
-      "mzlab/web/liste.js",
-      "tests_e2e/e2e_lab_quota.py"
-    ],
-    "seen": 1798672624
-  },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
