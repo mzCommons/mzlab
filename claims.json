@@ -1,19 +1,4 @@
 {
-  "AG-EXPORT-INTERRUPT": {
-    "branch": "ag/export-interrupt",
-    "created": 1798659678,
-    "expires": 1798674078,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/archive_cmd.rs",
-      "crates/mzlab-cli/src/cmd/mcp/apps/mod.rs",
-      "crates/mzlab-cli/src/emit_tests.rs",
-      "crates/mzlab-cli/src/features_note.rs",
-      "crates/mzlab-desktop/src/libraries.rs"
-    ],
-    "seen": 1798659678
-  },
   "B10016": {
     "branch": "codex/b-10016-partial-report",
     "checkout": "32d2fbd1c1af42d788fa2f3571f34c1f",
