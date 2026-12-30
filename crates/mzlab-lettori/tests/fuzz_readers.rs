@@ -12,6 +12,7 @@ mod common_exchange;
 mod common_fastflight;
 mod common_flex;
 mod common_ftms;
+mod common_iarc;
 mod common_ims;
 mod common_imzml;
 mod common_iontof;

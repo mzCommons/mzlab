@@ -29,5 +29,15 @@ with sync_playwright() as pw:
             expect(status.locator(".err")).to_contain_text("another.msp: No usable spectrum")
             expect(status).not_to_contain_text("broken.msp")
             expect(status).not_to_contain_text("demo.msp")
+
+            accepted = "accepted-" + "a" * 150 + ".msp"
+            rejected = "rejected-" + "b" * 150 + ".msp"
+            page.set_input_files("#lib-file", [dict(bad, name=rejected), dict(good, name=accepted)])
+            expect(status.locator(".err")).to_contain_text(rejected)
+            expect(status).to_contain_text(accepted + ": 1 spectra")
+            row = page.locator("#lib-list tr").filter(has_text=accepted[:-4])
+            expect(row.locator("[data-rm]")).to_be_visible()
+            for selector in ("#lib-list", "#lib-st"):
+                assert page.locator(selector).evaluate("el => el.scrollWidth <= el.clientWidth + 1"), selector
         finally:
             run.close()

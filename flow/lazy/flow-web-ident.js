@@ -8,7 +8,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["spectra.ms2", "spectra.lookup", "spectra.match", "table.match", "formula.ms1", "formula.ms2", "annot.level"];
+  const STEPS = ["spectra.ms2", "spectra.lookup", "spectra.match", "table.match", "formula.ms1", "formula.ms2", "formula.classes", "annot.level"];
   /** the largest mzML the page reads into memory for the step (bytes); a bigger file stays with the computer */
   const MAX_MZML = 256 * 1024 * 1024;
   const J = () => F.liveJobs, kit = () => F.runners.web.kit;
@@ -219,10 +219,10 @@
 
   /** the table a step reads, as bytes: the .mzfeat an alignment or a gap filling of this plan keeps in OPFS, else the text of a table export or of a file of the plan @param {any} x @param {any} p @param {any} inst
    * @returns {Promise<{ bytes: Uint8Array, sha: string } | null>} */
-  const tableOf = async (x, p, inst) => {
-    const key = x.tableKey(x.inst(String(F.refs(inst, "features")[0] || "").split(".")[0])), path = key && J().DIR + key + ".mzfeat";
+  const tableOf = async (x, p, inst, port = "features") => {
+    const key = x.tableKey(x.inst(String(F.refs(inst, port)[0] || "").split(".")[0])), path = key && J().DIR + key + ".mzfeat";
     if (path) { if (!await J().has(p, path)) return null; const bytes = await p.fs.read(path); return { bytes, sha: await hexOf(bytes) }; }
-    const t = await textOf(x, p, inst, "features");
+    const t = await textOf(x, p, inst, port);
     return t ? { bytes: enc(t.text), sha: await J().sha(t.text) } : null;
   };
   /** the files the port `index` reads, named by the file they come from: the indexes the page holds when the plan wires its index step (as `flow run` reads them), or the mzML open in Data. Null when the page does not hold them
@@ -272,9 +272,28 @@
     });
   };
 
+  /** formula.classes: the element classes of the formulas of formula.ms1 (`flow_formula_classes` of the `formula` .wasm, the function `flow run` calls): the two CSV tables and the Excel workbook. The CSV of the files is
+   * the result of the job; the CSV of the features and the workbook are kept as `<id>.features` and `<id>.workbook` @param {any} x @param {any} spec @param {any} inst */
+  const classes = async (x, spec, inst) => {
+    const j = J().job(spec), p = await kit().getPool(), feat = await tableOf(x, p, inst, "table"), formulas = await textOf(x, p, inst, "formulas");
+    if (!feat || !formulas) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
+    await x.call("started", { job: j });
+    const t0 = performance.now(), params = paramsOf(x, inst), table = feat.bytes, found = enc(formulas.text);
+    return J().detached(x, spec, inst, async () => {
+      let csv, book;
+      try {
+        csv = JSON.parse(await p.ident("formula", "flow_formula_classes", { params, table, formulas: found }));
+        book = (await p.ident("formula", "flow_formula_classes_xlsx", { params, table, formulas: found }, true)).bytes;
+      } catch (e) { throw asError(e); }
+      const files = [[inst.id, ".classes.samples.csv", csv.samples], [inst.id + ".features", ".classes.features.csv", csv.features], [inst.id + ".workbook", ".classes.xlsx", book]];
+      for (const [id, end, text] of files) { x.files.set(id, { id: inst.id, name: inst.id + end, text }); await F.webMsn.keep(inst.id + end, text); }
+      await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
+    });
+  };
+
   // flow-live-jobs.js is loaded after this file: its table of executors takes formula.ms1 when it is set
   /** @type {any} */ let jobs;
-  Object.defineProperty(F, "liveJobs", { configurable: true, get: () => jobs, set: v => { jobs = v && Object.assign(v, { "formula.ms1": (/** @type {any[]} */ ...a) => F.webIdent.ms1Formula(...a) }); } });
+  Object.defineProperty(F, "liveJobs", { configurable: true, get: () => jobs, set: v => { jobs = v && Object.assign(v, { "formula.ms1": (/** @type {any[]} */ ...a) => F.webIdent.ms1Formula(...a), "formula.classes": (/** @type {any[]} */ ...a) => F.webIdent.classes(...a) }); } });
 
   /** annot.level: the level of each query from the hits of a spectra.match of this plan (and the screen/1 of a screen.suspects, the same port), the candidate formulas, and the optional standards file and MS2 spectra (the RT of each query)
    * @param {any} x @param {any} spec @param {any} inst */
@@ -350,5 +369,5 @@
     return el("div", { class: "fl-results" }, pick, refs.length ? F.btn("import", "Choose library file", () => pick.click(), "Library file…") : "", installed("pos", "ESI+"), installed("neg", "ESI−"), say);
   });
 
-  F.webIdent = { algorithmOf, ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, passes, STEPS };
+  F.webIdent = { algorithmOf, ms2, lookup, match, tableMatch, ms1Formula, classes, ms2Formula, level, textOf, passes, STEPS };
 })();

@@ -151,6 +151,7 @@ struct YepReader {
     cause: &'static str,
     sha1: Option<Option<String>>,
     lc: Lc,
+    start_damaged: bool,
 }
 
 /// The blocks of the run by what they hold.
@@ -207,9 +208,8 @@ impl Parts {
 impl YepReader {
     fn open(mut fs: FileSet, limits: &Limits) -> Result<YepReader> {
         let i = fs.find("analysis.yep").ok_or_else(|| fs.not_accepted())?;
-        if fs.testa(i, MAGIC.len()) != MAGIC {
-            return Err(broken("the file does not start as a YEP"));
-        }
+        // an overwritten start is no reason to give up: the blocks after it are found by their marker
+        let start_damaged = fs.testa(i, MAGIC.len()) != MAGIC;
         let lc = Lc::take(&mut fs, limits);
         let i = fs.find("analysis.yep").ok_or_else(|| fs.not_accepted())?;
         let m = fs.members.remove(i);
@@ -260,6 +260,7 @@ impl YepReader {
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
             sha1: None,
             lc,
+            start_damaged,
         })
     }
 
@@ -318,7 +319,8 @@ impl Reader for YepReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.rows.len();
-        Ok((self.lc).told(Losses::of(n + self.missing, n, self.cause)))
+        let l = Losses::of(n + self.missing, n, self.cause);
+        Ok(self.lc.told(l.with_start_damaged(self.start_damaged)))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
