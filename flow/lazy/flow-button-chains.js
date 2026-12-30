@@ -37,5 +37,5 @@
     }];
   }
 
-  U.chains = { found, columns, TABS: [["flow.chain.tab", (/** @type {any} */ x) => !!x]] };
+  U.chains = { found, columns, get TABS() { return [[I18N.t("flow.chain.tab"), (/** @type {any} */ x) => !!x]]; } };
 })();

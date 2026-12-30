@@ -296,7 +296,7 @@
     const trend = trends(doc.files, samples);
     /** @param {any} r */
     const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
-    const course = [...U.chains.columns(doc.rows, about.chains), ...U.course.columns(doc.rows, about.course), ...U.conditions.columns(about.conditions)];
+    const course = [...U.course.columns(doc.rows, about.course), ...U.conditions.columns(about.conditions)];
     const levels = doc.rows.some(levelOf), delta = (/** @type {any} */ r) => !isTp(r) || !about.parent ? null : r.mz - about.parent.mz, statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
     /** @param {any} r */
     const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x), digits), mass: (/** @type {any} */ x) => massOf(x, digits),
@@ -308,7 +308,7 @@
       let rows = about.finder ? about.finder.keep(every, doc.rows.length, () => draw(every, extra, tp)) : every;
       const named = { key: "name", head: I18N.t("flow.start.signal"), fixed: true, value: (/** @type {any} */ r) => nameOf(r, statusOf(r), digits).name, cell: () => node("td") };
       const drawn = tp && about.sites?.parent && about.previews ? [DRAWN] : [];
-      const all = [named, data[0], ...drawn, ...data.slice(1), ...course.map((c, i) => ({ key: "course" + i, ...c })), ...extra.map((c, i) => ({ key: "extra" + i, ...c }))];
+      const all = [named, data[0], ...drawn, ...U.chains.columns(doc.rows, about.chains), ...data.slice(1), ...course.map((c, i) => ({ key: "course" + i, ...c })), ...extra.map((c, i) => ({ key: "extra" + i, ...c }))];
       const cols = all.filter(U.grid.shown), grid = document.createElement("table"), head = grid.createTHead().insertRow();
       U.grid.place(view, about.finder?.columns, all, () => draw(every, extra, tp));
       order.head(head, cols, () => draw(every, extra, tp));
