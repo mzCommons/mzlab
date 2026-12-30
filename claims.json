@@ -39,6 +39,7 @@
   },
   "REPORT-INFUSION-ROLE": {
     "branch": "codex/report-infusion-role",
+    "checkout": "9d1cb4bf11d145f4839257fd86cfd815",
     "created": 1798631447,
     "expires": 1798645847,
     "lease": 14400,
