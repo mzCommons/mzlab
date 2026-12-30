@@ -62,6 +62,7 @@ I18N.add("en", {
   "conv.row.arrayWidth": "array widths corrected: some arrays hold the other bit width than their label says (old 0.99 draft); read at the width the bytes prove, nothing is lost",
   "conv.row.headerRebuilt": "the header of the run is damaged: the scan numbers and times come from the scan index, all the scans are read",
   "conv.row.memberMissing": "partial read: a part of the file or folder is missing, {read} of {declared} scans read",
+  "conv.row.storedCopy": "the copy of this file kept in the browser is cut short or changed. Add the original file again: its role stays",
   "conv.row.checksum": "damaged file: a part does not match its checksum, some values may be wrong ({read} of {declared} scans read)",
   "conv.row.detectorLost": "{n, plural, one {1 detector} other {# detectors}} of the file (UV, diode array, pressure) could not be read whole; all the scans are read",
   "conv.row.damagedTrace": "{n} chromatograms or parts outside the scans damaged: left out, the scans are read",

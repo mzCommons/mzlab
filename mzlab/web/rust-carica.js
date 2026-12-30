@@ -154,3 +154,19 @@ export const noMemory = (/** @type {unknown} */ e) => typeof e === "string" && e
 export async function openStored(/** @type {() => Promise<any>} */ open, /** @type {(e: unknown) => any} */ failed) {
   try { return await open(); } catch (e) { if (noMemory(e)) throw e; return failed(e); }
 }
+
+/** whether `blob` is the file the index open in `slot` was built from (its size and its first and last 64 KB, `Index::built_from`) @param {any} engine @param {number} slot @param {Blob} blob */
+function sameSource(engine, slot, blob) {
+  const fr = new FileReaderSync();
+  return engine.index_built_from(slot, blob.size, (/** @type {number} */ o, /** @type {number} */ n) => new Uint8Array(fr.readAsArrayBuffer(blob.slice(o, o + n))));
+}
+/** at boot: whether the copy `f` kept for `name` is shorter than, or other than, what its index was built from: its row says so (lr.js). Not a sample of a maker's file (`st`), whose copy is a stub,
+ * nor a file read in place @param {{ engine: any, sul: { has: (n: string) => boolean } }} h @param {number} slot @param {string} name @param {Blob} f @param {any} st */
+export function storedCut({ engine, sul }, slot, name, f, st) { return !st && !sul.has(name) && !sameSource(engine, slot, f); }
+/** `blob` given for a cut copy: when it is the file the index was built from, only the copy is written again (index, role and work stay)
+ * @param {{ ARCH: any, engine: any, lrFile: Map<string, File>, lrOpen: (n: string) => Promise<boolean> }} h @param {number} slot @param {string} name @param {Blob} blob */
+export async function restoreCopy({ ARCH, engine, lrFile, lrOpen }, slot, name, blob) {
+  if (!await lrOpen(name) || !sameSource(engine, slot, blob)) return { info: JSON.stringify({ same: false }) };
+  const f = await ARCH.put("files", name, blob); lrFile.set(name, f);
+  return { info: JSON.stringify({ same: true }), files: [[name, f]] };
+}
