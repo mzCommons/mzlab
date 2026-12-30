@@ -67,6 +67,19 @@
     ],
     "seen": 1798643303
   },
+  "LIB-REMOVE-FOCUS": {
+    "branch": "codex/library-remove-9833",
+    "created": 1798643406,
+    "expires": 1798657806,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-tip.js",
+      "tests_e2e/e2e_library_remove.py"
+    ],
+    "seen": 1798643406
+  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
