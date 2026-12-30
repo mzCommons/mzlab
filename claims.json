@@ -206,6 +206,7 @@
   },
   "WASM-WEEKLY-SORTS": {
     "branch": "claude/project-thread-bmrkll",
+    "checkout": "f2d498a33a34423a998f9998c6f1b55e",
     "created": 1798622129,
     "expires": 1798650929,
     "lease": 28800,
