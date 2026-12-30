@@ -254,6 +254,7 @@
   },
   "SHIMADZU-QQQ-SCANS": {
     "branch": "claude/project-thread-i3hdpv",
+    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
     "created": 1798652114,
     "expires": 1798662914,
     "lease": 10800,
