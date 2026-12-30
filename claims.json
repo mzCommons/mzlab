@@ -1,6 +1,7 @@
 {
   "CLI-CATALOG-SIZE": {
     "branch": "claude/catalog-size",
+    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
     "created": 1798656549,
     "expires": 1798678149,
     "lease": 21600,
