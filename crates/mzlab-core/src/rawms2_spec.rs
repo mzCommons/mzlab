@@ -152,6 +152,9 @@ fn spectrum_summary(ask: &Ask, n_scans: usize, cells: &[(i64, f64)], losses: &[&
     s.0
 }
 
+/// Times of the scans and one trace per window.
+pub type ProductTraces = (Vec<f64>, Vec<Vec<f64>>);
+
 impl<R: ReadAt> Routes<R> {
     /// The ion quantum of the product-ion level (`raw info`'s rule) with its JSON.
     pub(crate) fn ms2_counting(&mut self) -> Result<Counting> {
@@ -304,7 +307,7 @@ impl<R: ReadAt> Routes<R> {
         precursor: f64,
         tol: f64,
         mzs: &[(f64, f64)],
-    ) -> Result<Option<(Vec<f64>, Vec<Vec<f64>>)>> {
+    ) -> Result<Option<ProductTraces>> {
         let Some(si) = self.idx.section_of(LEVEL, self.pol) else {
             return Ok(None);
         };
