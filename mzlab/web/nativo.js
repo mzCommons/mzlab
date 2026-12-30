@@ -80,7 +80,7 @@ const NATIVO = {
     const L = /** @type {any} */ (window).MZLAB_LR;
     for (const x of hit) {
       CONVROWS.add(x.name, "open");
-      CONVROWS.finish(x.name, "done", { scans: x.n_spectra || x.scans || 0, kind: (x.mixed || []).length > 1 ? "mixed" : x.kind, missing: L?.missing?.get(x.name) || 0, note: L?.noteKey?.(x.name) || "", cached: true });
+      CONVROWS.finish(x.name, "done", { scans: x.n_spectra || x.scans || 0, kind: (x.mixed || []).length > 1 ? "mixed" : x.kind, missing: L?.missing?.get(x.name) || 0, short: L?.short?.get(x.name) || 0, note: L?.noteKey?.(x.name) || "", cached: true });
       if (x.kind in GORD && !OPENNOW.isOpen(x.name) && !OPENNOW.coming(x.name)) OPENNOW.tick(x, true);
     }
     return hit.length > 0;

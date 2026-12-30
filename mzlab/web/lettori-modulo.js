@@ -63,6 +63,7 @@ const LETTORI_MOD = {
   /** name of a converted mzML -> spectra its truncated source lacked (`toMzml`); read by `lr.js` for the row of the loading */
   missing: /** @type {Map<string, number>} */ (new Map()),
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
+  short: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans written that are not whole, also counted by `missing`
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
   longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole, also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
@@ -164,10 +165,11 @@ function reportedLoss(/** @type {string} */ report) {
 function carryLoss(/** @type {Blob} */ out, /** @type {any} */ r) {
   const l = reportedLoss(r.report), cause = l && (l.members || l.cause === "warn.file.textCopy") ? String(l.cause || "") : "";
   if (!r.missing && !cause && l?.cause !== "warn.file.truncated" && !/"version":\s*\{/.test(r.report || "")) return;      // a version no real file verified (new-file-watch.js) is told as well
-  for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabRead: r.done || 0, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
+  const short = l && !l.unit && l.read < l.declared ? Math.max(0, (r.done || 0) - l.read) : 0;      // `done` counts every scan written, the report the whole ones
+  for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabShort: short, mzlabRead: (r.done || 0) - short, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
 }
 
 /** keeps what the conversion of `blob` lost under its name in the list; a whole copy opened under the same name clears what the damaged one left */
 function noteLoss(/** @type {string} */ name, /** @type {any} */ blob) {
-  for (const [map, v] of /** @type {[Map<string, any>, any][]} */ ([[LETTORI_MOD.missing, blob.mzlabMissing], [LETTORI_MOD.read, blob.mzlabRead], [LETTORI_MOD.report, blob.mzlabReport], [LETTORI_MOD.causes, blob.mzlabCause]])) if (v) map.set(name, v); else map.delete(name);
+  for (const [map, v] of /** @type {[Map<string, any>, any][]} */ ([[LETTORI_MOD.missing, blob.mzlabMissing], [LETTORI_MOD.short, blob.mzlabShort], [LETTORI_MOD.read, blob.mzlabRead], [LETTORI_MOD.report, blob.mzlabReport], [LETTORI_MOD.causes, blob.mzlabCause]])) if (v) map.set(name, v); else map.delete(name);
 }

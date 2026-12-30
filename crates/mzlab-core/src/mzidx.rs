@@ -85,6 +85,8 @@ pub struct Stats {
     pub bytes: u64,
     /// Spectra the file declares beyond the ones it holds (a truncated mzML; 0 when the count is not known).
     pub missing: usize,
+    /// Spectra it holds that are not whole (`Losses::short`); set by the builders that ask a reader for its losses.
+    pub short: usize,
     /// Spectra and chromatograms of an mzML whose own data did not decode (`Losses::damaged`): kept as rows with no points or with the finite points.
     pub damaged: usize,
     /// Chromatograms of an mzML whose own data did not decode.
