@@ -125,5 +125,21 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798658540
+  },
+  "PEAK-TABLE-XLSX-DOCS": {
+    "branch": "claude/peak-table-xlsx-docs",
+    "created": 1798659143,
+    "expires": 1798680743,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/transitions.md",
+      "docs/manual/cli/ref-peak.md"
+    ],
+    "seen": 1798659143
   }
 }
