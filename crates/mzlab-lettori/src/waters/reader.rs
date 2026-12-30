@@ -6,8 +6,10 @@ use super::dat::decode;
 use super::folder::{read_error, text, Folder};
 use super::idx;
 use super::inf::{self, Extern, Inlet, Mode, WatersHeader};
+use super::lockmass;
 use super::load::{Fun, Loading};
 use super::rebuild::{self, Listed};
+use crate::lockratio::ppm;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Frame, Header, SpectrumExtra};
@@ -53,7 +55,6 @@ impl Reader for WatersReader {
         &[
             ("CCS calibration (mob_cal.csv)", OUT_OF_MODEL),
             ("quadrupole positions of SONAR", NOT_DECODED),
-            ("lock mass correction of the m/z", OUT_OF_MODEL),
             ("FUNC rows beyond Set Mass and Collision Energy, _HISTORY.INF, ramp parameters beyond _extern.inf, MALDI functions", NOT_DECODED),
             ("User Name, Submitter, Laboratory Name and computer paths", IDENTITY),
         ]
@@ -81,6 +82,15 @@ impl Reader for WatersReader {
         &self.samples
     }
 
+    fn leave_lock_mass(&mut self, c: usize) -> Result<bool> {
+        if c != 0 {
+            return Err(Error::new("error.badIndex").with("c", c));
+        }
+        self.uncorrected = true;
+        self.ready()?;
+        Ok(matches!(self.lock, lockmass::State::Applies(_)))
+    }
+
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         if c != 0 {
             return Err(Error::new("error.badIndex").with("c", c));
@@ -96,13 +106,17 @@ impl Reader for WatersReader {
             f.dat.ok_or_else(|| read_error("no DAT"))?,
         );
         let (off, len) = idx::extension(&f.righe, r, cod.width() as u64, f.dat_len)?;
-        let row = &f.righe[r];
-        let (tar, profile) = (f.tar.for_row(row), cod.profilo(row));
+        let row = f.righe[r];
+        let (tar, profile) = (f.tar.for_row(&row), cod.profilo(&row));
         let (livello, polarity, rt, precursor) = (v.livello, v.polarita, v.rt, v.precursore);
         let id = v.id.clone();
         let filter = v.filtro.clone();
+        let ratio = self.ratio(rt).filter(|_| row.measured_profile());
         let b = self.c.read_from(dat, off, len)?;
-        let (mz, mut intensity) = decode(cod, &b, &tar)?;
+        let (mut mz, mut intensity) = decode(cod, &b, &tar)?;
+        if let Some(x) = ratio {
+            mz.iter_mut().for_each(|m| *m *= x);
+        }
         let drift = self.funs[self.map[k].0].drift.as_ref();
         let frame = drift.and_then(|d| d.frame(&mut self.c, r, &mz, &mut intensity));
         self.last = Some((k, frame));
@@ -122,6 +136,8 @@ impl Reader for WatersReader {
     }
 
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
+        self.ready()?;
+        let ratio = self.indice.get(k).and_then(|v| self.ratio(v.rt));
         let (f, r, v) = self.entry(c, k)?;
         let field = |name: &str, value: String, units: Option<&str>| Field {
             name: name.into(),
@@ -172,6 +188,9 @@ impl Reader for WatersReader {
         }
         let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
+        if let Some(x) = ratio.filter(|_| f.righe[r].measured_profile()) {
+            out.push(field("lock mass correction (ppm)", ppm(x).to_string(), None));
+        }
         if let Some(t) = &f.sts {
             let note =
                 ["(not applied)", "(applied by the acquisition, if at all)"][usize::from(stored)];
@@ -260,6 +279,14 @@ fn energy(f: &Fun, r: usize) -> Option<f64> {
 }
 
 impl WatersReader {
+    /// What the m/z of the scans stored as measured is multiplied by at `rt`, when the folder is corrected.
+    fn ratio(&self, rt: f64) -> Option<f64> {
+        match &self.lock {
+            lockmass::State::Applies(l) if !self.uncorrected => Some(l.ratios.at(rt)),
+            _ => None,
+        }
+    }
+
     /// The chromatograms of the folder, built once.
     fn all_chromatograms(&mut self, c: usize) -> Result<&[Chromatogram]> {
         if c != 0 {
@@ -304,6 +331,9 @@ pub struct WatersReader {
     pub(super) map: Vec<(usize, usize)>,
     /// Whether the scans of `indice` were checked (`ready`).
     pub(super) checked: bool,
+    /// The lock mass correction, found by `ready`, and whether the user leaves it out.
+    pub(super) lock: lockmass::State,
+    pub(super) uncorrected: bool,
     /// Scans `ready` left out as damaged.
     pub(super) bad: usize,
     /// Index rows of the functions past the end of a `_FUNCTNS.INF` cut short at a whole record.
@@ -456,6 +486,8 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         indice: Vec::new(),
         map: Vec::new(),
         checked: false,
+        lock: lockmass::State::None,
+        uncorrected: false,
         bad: 0,
         unlisted,
         warnings,

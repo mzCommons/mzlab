@@ -2,6 +2,8 @@
 //! collision energy, channels Q1/Q3/dwell/CE), the LC of `_INLET.INF`, the lock mass (declared, never applied). The user and the paths of the acquisition computer are marked `identity`.
 //! Every line of the text files goes to `fields` with the section it comes from; what the reader does not decode is named in `warnings`.
 
+use super::lockmass::State;
+use mzlab_core::lock_mass;
 use super::folder::{base, read_error};
 use super::inf::{Entry, Mode};
 use super::load::Fun;
@@ -165,14 +167,23 @@ fn ms(l: &WatersReader) -> Option<V> {
     let experiments: Vec<V> = l.funs.iter().filter_map(experiment).collect();
     let reference = l.funs.iter().find(|f| f.f.riferimento());
     let lock = reference.and_then(|f| {
+        let applied = match &l.lock {
+            State::Applies(x) if !l.uncorrected => Some(format!(
+                "applied to the scans stored as measured, median {:+.1} ppm, from {:.4} m/z in function {}; scans marked 0x4C or 0x5C are already corrected by the acquisition",
+                x.median_ppm(),
+                x.reference,
+                x.function
+            )),
+            State::Applies(_) => Some("left out on request: the m/z as measured".to_string()),
+            State::Left(why) => Some(why.clone()),
+            State::None => None,
+        };
         obj(vec![
             (
                 "mode",
-                Some(V::s(if l.funs.iter().any(|f| f.righe.iter().any(|r| r.calibrated())) {
-                    "reference function; scans marked 0x4C or 0x5C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own"
-                } else {
-                    "reference function; the correction is not applied to the m/z"
-                })),
+                Some(V::s(applied.as_deref().unwrap_or(
+                    "reference function; scans marked 0x4C or 0x5C in the index are as the acquisition stored them (already calibrated, with any lock mass correction of the acquisition); mzLab applies no correction of its own",
+                ))),
             ),
             ("number_in_trailer", Some(V::Num(f64::from(f.f.indice)))),
         ])
@@ -463,6 +474,10 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
             h.sources.push(n.to_string());
             h.source_sha1.push(s.unwrap_or_default());
         }
+    }
+    if let State::Applies(_) = l.lock {
+        let word = [lock_mass::APPLIED, lock_mass::OFF][usize::from(l.uncorrected)];
+        h.run_params.push((lock_mass::PARAM.to_string(), word.to_string()));
     }
     h.run_params.push((method::USERPARAM.to_string(), doc));
     Ok(h)

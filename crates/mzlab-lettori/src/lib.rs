@@ -60,6 +60,8 @@ pub mod isodat;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod jcamp;
 pub mod json;
+#[cfg(any(feature = "uep", feature = "waters", feature = "tutte"))]
+mod lockratio;
 #[cfg(any(feature = "leco", feature = "tutte"))]
 pub mod leco;
 #[cfg(any(feature = "markup", feature = "tutte"))]

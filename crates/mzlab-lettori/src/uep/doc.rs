@@ -152,7 +152,7 @@ impl About<'_> {
     fn lock(&self) -> Option<V> {
         let functions = &self.run.channels.functions;
         let reference = functions.iter().find(|f| f.is_lock());
-        let mode = match self.run.lock.as_ref().map(|l| (l.origin, l.measures())) {
+        let mode = match self.run.lock.as_ref().map(|l| (l.origin, l.ratios.measures())) {
             Some(_) if self.run.uncorrected => "turned off by the user".to_string(),
             Some((Origin::Table, n)) => format!(
                 "applied to every spectrum except those of the reference, with the {n} measures UNIFI stored"

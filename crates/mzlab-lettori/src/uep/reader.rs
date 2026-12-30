@@ -3,7 +3,8 @@
 use super::broken;
 use super::channels::{self, Channels, DERIVED, RESULTS};
 use super::doc::{About, Facts};
-use super::lock::{ppm, Origin};
+use super::lock::Origin;
+use crate::lockratio::ppm;
 use super::package::{read_until, read_xml, Injection, Package, MAGIC};
 use super::run::{self, Run};
 use crate::tof_frames;
