@@ -123,6 +123,8 @@ pub mod tp_products;
 #[cfg(feature = "record")]
 pub mod tp_rank;
 #[cfg(feature = "record")]
+pub mod tp_row;
+#[cfg(feature = "record")]
 pub mod tp_structures;
 #[cfg(feature = "record")]
 mod tp_where;

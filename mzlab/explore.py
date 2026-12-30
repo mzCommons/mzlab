@@ -261,11 +261,12 @@ class Item:
             a = {k: unescape(v, _XML_ENT) for k, v in re.findall(r'(\w+)="([^"]*)"', m.group(2))}      # the entities of the XML text, as the Rust reader reads them
             if a.get("name"):
                 pairs.append({"name": a["name"], "value": a.get("value", ""), "unit": a.get("unitName", "")})
+        total = {"tic": sc.tic} if any(p["name"] == "total ion current" for p in pairs) else {"tic": float((t := self._tbl(sc.level)).sum_by_scan()[t.scan_ids == sid].sum()), "tic_summed": True}
         return {"sid": sid, "no": self._no(sc), "filter": sc.filter, "rt": round(float(sc.rt), 4), "level": sc.level,
                 "polarity": {1: "positive", -1: "negative"}.get(sc.polarity, "?"), "profile": bool(sc.profile),
                 "prec": round(float(sc.precursor), 5) if sc.precursor else round(float(sum(sc.iso) / 2), 5) if sc.iso else None,
                 "iso": [round(float(sc.iso[0]), 4), round(float(sc.iso[1]), 4)] if sc.iso else None, "act": sc.act, "ce": sc.collision_energy,
-                "res": sc.res, "analyzer": sc.an, "tic": sc.tic, "key": scan_key(sc), "pairs": pairs}
+                "res": sc.res, "analyzer": sc.an, **total, "key": scan_key(sc), "pairs": pairs}
 
     def scan_table(self, level: int, filt: str | None = None) -> dict:
         """The scans of one level (and scan type), in columns: file index, scan number, RT, TIC, precursor, base peak m/z and intensity."""

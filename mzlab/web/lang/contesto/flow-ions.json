@@ -40,5 +40,7 @@
   "flow.ions.cause.low_signal": "Reason in the status line, or cause of a missing ion, in the ions of a product.",
   "flow.ions.cause.unknown_detectability": "Reason in the status line, or cause of a missing ion, in the ions of a product.",
   "flow.ions.cause.competing_explanation": "Reason in the status line, or cause of a missing ion, in the ions of a product.",
-  "flow.ions.cause.diagnostic_absent": "Reason in the status line, or cause of a missing ion, in the ions of a product."
+  "flow.ions.cause.matched_absent": "Reason in the status line, or cause of a missing ion, in the ions of a product.",
+  "flow.ions.consensus.reproducibly_missing": "Note on an ion of a product, read over several scans of it.",
+  "flow.ions.consensus.disagreement": "Note on an ion of a product, read over several scans of it."
 }

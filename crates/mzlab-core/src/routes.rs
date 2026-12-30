@@ -167,8 +167,9 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `/api/scaninfo` for scan `sid`, reading the header of that scan from the mzML.
-    pub fn scaninfo<M: ReadAt>(&self, sid: usize, mzml: &mut M) -> Result<String> {
-        crate::scaninfo::scaninfo(&self.idx.scans, !self.idx.no_times(), sid, mzml)
+    pub fn scaninfo<M: ReadAt>(&mut self, sid: usize, mzml: &mut M) -> Result<String> {
+        let tic = self.idx.scan_tic(sid)?;
+        crate::scaninfo::scaninfo(&self.idx.scans, !self.idx.no_times(), sid, tic, mzml)
     }
 
     /// The trace of one file: `{"rt":[...],"y":[...]}` (the multi-file wrapper of `api/xic` is the page's job).

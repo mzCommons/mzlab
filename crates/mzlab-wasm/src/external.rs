@@ -17,7 +17,7 @@ use mzlab_core::readers::{
 };
 use mzlab_core::readers::{
     AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, SETTINGS_CUT, START_DAMAGED, TEXT_COPY, TRACES_ONLY,
-    WIFF_NO_MASSES,
+    TRAILER_LOST, WIFF_NO_MASSES,
 };
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
@@ -461,6 +461,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             AGILENT_MASS_CAL => Losses::complete(n).with_other_mz(AGILENT_MASS_CAL),
             SETTINGS_CUT => Losses::complete(n).with_settings_cut(true),
             START_DAMAGED => Losses::complete(n).with_start_damaged(true),
+            TRAILER_LOST => Losses::complete(n).with_other_mz(TRAILER_LOST),
             SPECTRUM_DAMAGED => of(n, SPECTRUM_DAMAGED),
             // A trace-only file can end early without losing any indexed spectra.
             TRUNCATED if lacking == 0 => Losses::complete(n).with_cut_end(true),

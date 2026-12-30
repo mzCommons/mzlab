@@ -249,8 +249,8 @@ fn a_refused_wiff_is_told_with_the_text_of_the_site() {
     }
     for (name, text) in [
         (
-            "emc",
-            "Not supported yet: EMC scan (scan type code 16, experiment 1 of this .wiff)",
+            "tdf",
+            "Not supported yet: TDF scan (scan type code 14, experiment 1 of this .wiff)",
         ),
         (
             "periods",

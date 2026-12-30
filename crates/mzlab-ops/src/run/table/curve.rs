@@ -6,6 +6,9 @@
 
 #[path = "curve_checks.rs"]
 mod checks;
+#[path = "curve_matrix.rs"]
+mod matrix;
+use matrix::standard_note;
 #[path = "curve_ratio.rs"]
 pub(super) mod ratio;
 #[path = "curve_recovery.rs"]
@@ -44,6 +47,7 @@ static UNLISTED: Std = Std {
     dilution: 1.0,
     batch: String::new(),
     unspiked: String::new(),
+    matrix: String::new(),
 };
 
 /// The nominal concentration of a sample in the unit of its line; a unit left empty is that of the line.
@@ -256,57 +260,13 @@ impl<'a> Run<'a> {
         Ok(unit.to_string())
     }
 
-    /// The standards of an analyte, each in the fit or left out with a line of the log.
-    fn points(&mut self, a: &str, istd: Option<&str>, unit: &str) -> Vec<Point<'a>> {
-        let mut points = Vec::new();
-        for s in self.here() {
-            let t = self.info(a, s);
-            if t.role != "standard" {
-                continue;
-            }
-            let own = t.conc.unwrap_or(0.0);
-            let x = conc_in(own, &t.unit, unit).unwrap_or(own); // `unit` refused the units that have no factor
-            if t.unit != unit {
-                let note = format!("{own} {} -> {x} {unit}", t.unit);
-                self.note(a, s, "applied", "unit_converted", &note);
-            }
-            let y = self.response(a, istd, s).2;
-            let (state, sn) = self.value(a, s);
-            let mut p = Point {
-                std: t,
-                x,
-                y: y.ok(),
-                w: None,
-                out: y.err(),
-                state,
-                sn,
-            };
-            if let Some(why) = self.set.user_excluded(a, s) {
-                p.out = Some("excluded_by_user");
-                self.note(a, s, "excluded", "excluded_by_user", &why);
-            } else if let Some(reason) = p.out {
-                self.note(a, s, "excluded", reason, "");
-            }
-            if let Some(yv) = p.y {
-                p.w = self.set.weight.of(x, yv);
-                if p.out.is_none() && p.w.is_none() {
-                    p.out = Some("weight_undefined");
-                    self.note(a, s, "excluded", "weight_undefined", "");
-                } else if p.out.is_none() && yv <= 0.0 {
-                    // a blank-subtracted area or a ratio can be ≤ 0: it stays in the fit, but never unseen
-                    self.note(a, s, "kept", "response_not_positive", &format!("{yv}"));
-                }
-            }
-            points.push(p);
-        }
-        points
-    }
-
     /// One element of `curves` and the rows of the analyte in the CSV.
     fn curve(&mut self, o: &mut Out, csv: &mut String, a: &'a str) -> Result<()> {
         let istd = self.istd_of(a);
         let unit = self.unit(a)?;
-        let points = self.points(a, istd, &unit);
+        let matrices = self.matrices(a);
+        let series = (!matrices.is_empty()).then_some("");
+        let points = self.points(a, istd, &unit, series);
         let used: Vec<&Point> = points.iter().filter(|p| p.out.is_none()).collect();
         let xs: Vec<f64> = used.iter().map(|p| p.x).collect();
         let ys: Vec<f64> = used.iter().filter_map(|p| p.y).collect();
@@ -350,6 +310,7 @@ impl<'a> Run<'a> {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
         }
         self.write_checks(o, (a, istd, &unit), (f, range, &points), first);
+        self.write_matrix_effect(o, (a, istd, &unit), (f, range, &points), &matrices);
         o.raw("}");
         Ok(())
     }
@@ -398,7 +359,7 @@ impl<'a> Run<'a> {
             Err(r) => r,
             Ok(_) if why.is_some() => "excluded_by_user",
             Ok(_) if both.is_some() => "ambiguous_root",
-            Ok(_) if t.role == "standard" => left_out.unwrap_or("ok"),
+            Ok(_) if t.role == "standard" => standard_note(points, s, left_out),
             Ok(b) if b < range.0 => "below_range",
             Ok(b) if b > range.1 => "above_range",
             Ok(_) => "ok",

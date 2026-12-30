@@ -91,6 +91,22 @@ impl Nativi {
         }
     }
 
+    /// Keeps the `guscio` of a sample; the oldest leave so that all of them stay within `SHELLS`. A kept one is not replaced.
+    fn keep_shell(&mut self, key: (String, usize), g: Arc<Vec<u8>>) {
+        if self.shells.contains_key(&key) {
+            return;
+        }
+        let mut held: usize = self.shells.values().map(|g| g.len()).sum();
+        while held + g.len() > SHELLS {
+            let Some(old) = self.order.pop_front() else {
+                break;
+            };
+            held -= self.shells.remove(&old).map_or(0, |g| g.len());
+        }
+        self.shells.insert(key.clone(), g);
+        self.order.push_back(key);
+    }
+
     /// The `guscio` and the reader its index build made ready for a sample of `ds` (`natives_warm.rs`).
     fn adopt_warm(&mut self, ds: &str) {
         let Some(d) = self.sets.get(ds) else {
@@ -99,11 +115,7 @@ impl Nativi {
         let Some((c, g, l)) = crate::natives::warm::WARM.take(&d.members, d.shape) else {
             return;
         };
-        let key = (ds.to_string(), c);
-        if !self.shells.contains_key(&key) {
-            self.shells.insert(key.clone(), g);
-            self.order.push_back(key);
-        }
+        self.keep_shell((ds.to_string(), c), g);
         if l.is_some() {
             self.make_room(ds);
             if let Some(d) = self.sets.get_mut(ds).filter(|d| d.l.is_none()) {
@@ -123,15 +135,7 @@ impl Nativi {
             Some(g) => g.clone(),
             None => {
                 let g = Arc::new(readers_mzml::guscio(self.reader(&ds)?, c)?);
-                let mut held: usize = self.shells.values().map(|g| g.len()).sum();
-                while held + g.len() > SHELLS {
-                    let Some(old) = self.order.pop_front() else {
-                        break;
-                    };
-                    held -= self.shells.remove(&old).map_or(0, |g| g.len());
-                }
-                self.shells.insert(key.clone(), g.clone());
-                self.order.push_back(key);
+                self.keep_shell(key, g.clone());
                 g
             }
         };
