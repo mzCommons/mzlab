@@ -58,6 +58,10 @@ try:
             pg.locator("#flow-start").click()
             if files: pg.get_by_label("All signals").check()   # the example files propose their molecule
             return pg
+        def full(pg, link):
+            """A row opens its card; the whole page of the compound is one button further."""
+            link.click(); pg.locator("#flow-review .flow-inspector").get_by_role("button", name="All details").click()
+
         def rows(pg):
             """Every row of the table: its key and what the user reads."""
             expect(pg.locator("#flow-review .flow-table tbody tr").first).to_be_visible(timeout=120000)
@@ -134,29 +138,21 @@ try:
             assert data == (tmp / "tp.flowpkg").read_bytes(), "Save result does not give the file of flow save"
             other = page(); pick(other, "kept.flowpkg", data)
             after = product_rows(other)
-            assert any("?" in row[2] for row in before[1:])
             assert len(after) == len(before)
             assert after[0] == before[0]  # The stored parent drawing is unchanged.
-            # Without traces, even the two drawings fall back to their confirmed changes.
-            changes = ["0", "−H2 +O2", "+O", "+O2", "−H2"]
-            previews = other.locator("#flow-review .flow-table tbody td.tp-preview")
-            expect(previews).to_have_count(len(changes) + 1)
-            for i, (original, reopened, change) in enumerate(zip(before[1:], after[1:], changes, strict=True), 1):
-                button = previews.nth(i).get_by_role("button")
-                expect(button).to_have_attribute("title", "Open raw files")
-                expect(button).to_have_accessible_name(re.compile(r".+, Change, " + re.escape(change) + r", Open raw files$"))
-                expected = original.copy()
-                expected[2] = change + "|"
-                if original[3] != "No MS2|":  # the location tier is read from the raw files too
-                    expected[3] = "Open raw files|"
-                assert reopened == expected, (original, reopened)
+            # Without traces a drawing that needs them becomes a dash; the difference column keeps the changes.
+            endings = [next(c for c in row[1:] if c.startswith(("+", "−"))).split(" ", 1)[-1].split("|")[0] for row in before[1:]]
+            assert endings == ["−0.0001", "−H2 +O2", "+O", "+O2", "−H2"], (endings, before)
+            for original, reopened in zip(before[1:], after[1:], strict=True):
+                assert reopened[3] in (original[3], "—|Open raw files"), (original, reopened)
+                assert reopened[:3] + reopened[4:] == original[:3] + original[4:], (original, reopened)
             assert save(other)[1] == data
             pg.context.close(); other.context.close()
         step("a search for products opens again with the name of its molecule", molecule)
 
         def opened_later():
             """The raw files are opened after the saved result, one at a time, as the page asks: the page of a compound and the table follow without a new visit."""
-            pg = page(); pick(pg, "kept.flowpkg", made["pkg"]); rows(pg); pg.locator("#flow-review tbody button").first.click()
+            pg = page(); pick(pg, "kept.flowpkg", made["pkg"]); rows(pg); full(pg, pg.locator("#flow-review tbody button").first)
             one, data = pg.locator("#flow-review .flow-one"), pg.get_by_role("button", name="Open in Data")
             expect(one).to_contain_text("HRMS-0min.mzML, HRMS-10min.mzML"); expect(data).to_be_disabled()
             pg.set_input_files("#pick", str(RAW[0])); pg.locator("#flow-start").click()
@@ -188,9 +184,9 @@ try:
             o = cli("table", "attrib", run / "gap.mzfeat", "--samples", tmp / "g1" / "samples.json", "--decide", one, "--level", "L3", "--reason", "checked", "--date", "2026-12-22"); assert o.returncode == 0, o.stderr[-900:]
             o = cli("flow", "save", run, "--out", tmp / "decided.flowpkg", "--json"); assert o.returncode == 0 and json.loads(o.stdout)["decisions"] == 1, (o.stdout[-600:], o.stderr[-600:])
             pg = page(); pick(pg, "decided.flowpkg", (tmp / "decided.flowpkg").read_bytes())
-            got = {r[0]: r for r in rows(pg)}; assert got[key][2].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
+            got = {r[0]: r for r in rows(pg)}; assert got[key][3].startswith("L3") and list(got) == [r[0] for r in made["rows"]], got[key]
             pg.get_by_role("button", name="Decided (1)").click(); expect(pg.locator("#flow-review .flow-table tbody tr")).to_have_count(1)
-            pg.locator("#flow-review tbody button").first.click(); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
+            full(pg, pg.locator("#flow-review tbody button").first); expect(pg.locator("#flow-review .flow-facts")).to_contain_text("L3, checked, 2026-12-22")
             # dropped on Data, and a file with a changed byte
             pg.evaluate("setView('data')"); pg.evaluate(DROP, base64.b64encode(made["pkg"]).decode())
             expect(pg.locator("#flow-review-title")).to_have_text("Flow results: again.flowpkg"); assert rows(pg) == made["rows"]
@@ -225,7 +221,7 @@ try:
             def back(pg):
                 pg.get_by_role("button", name="SIRIUS and GNPS2 (2)").click(); shown = pg.locator("#flow-review .flow-table tbody tr"); expect(shown).to_have_count(2)
                 assert {t.split(": ")[1] for t in shown.locator("small").all_inner_texts()} == {"Invented S", "Invented G"}
-                shown.filter(has_text="Invented S").get_by_role("button").click(); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
+                full(pg, shown.filter(has_text="Invented S").get_by_role("button")); expect(pg.locator("#flow-review .flow-one")).to_contain_text("Invented S: SIRIUS, predicted structure, Score 0.71"); pg.keyboard.press("Escape")
             back(ran); expect(ran.get_by_role("tab", name="Identify")).to_contain_text("2 from SIRIUS or GNPS2")
             ran.get_by_role("button", name=re.compile(r"^All \(")).click(); after = rows(ran)
             assert [[r[0], *r[2:]] for r in after] == [[r[0], *r[2:]] for r in before], "another program changed a level or a measure"

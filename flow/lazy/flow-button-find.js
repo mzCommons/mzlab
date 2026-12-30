@@ -30,8 +30,19 @@
     return el;
   }
 
-  /** The fields of the filters; `filter()` is what the engine reads, a field left empty is not in it. @param {() => void} changed */
-  function form(changed) {
+  /** A button that opens its fields over the table. @param {string} label @param {...HTMLElement} fields */
+  function fold(label, ...fields) {
+    const box = node("details"), inside = node("div"), sum = node("summary", label);
+    box.className = "flow-fold";
+    box.name = "flow-fold";
+    inside.append(...fields);
+    box.append(sum, inside);
+    box.addEventListener("keydown", e => { if (e.key === "Escape" && box.open) { e.preventDefault(); box.open = false; sum.focus(); } });
+    return box;
+  }
+
+  /** The fields of the filters; `filter()` is what the engine reads, a field left empty is not in it. @param {() => void} changed @param {() => void} more resets the choices outside the form */
+  function form(changed, more) {
     const fields = node("form");
     fields.setAttribute("aria-label", t("title"));
     fields.onsubmit = e => e.preventDefault();
@@ -40,16 +51,18 @@
     text.enterKeyHint = "search";
     const ms2 = choice(t("ms2"), [["", t("any")], ["true", t("ms2With")], ["false", t("ms2Without")]]);
     const course = choice(t("course"), [["", t("any")], ["rises", t("courseRises")], ["rises then falls", t("courseBoth")], ["falls", t("courseFalls")], ["steady", t("courseSteady")]]);
-    fields.append(text, set("m/z", mz[0], node("span", "–"), mz[1]), set(t("rt"), rt[0], node("span", "–"), rt[1]), set(t("area"), area), set(t("ms2"), ms2), set(t("course"), course));
+    const level = choice(t("level"), [["", t("level")], ...["1", "2", "3", "4", "5"].map(n => /** @type {[string, string]} */ ([n, t("levelOf", { n })]))]);
+    fields.append(text, level, fold(t("more"), set(t("rt"), rt[0], node("span", "–"), rt[1]), set("m/z", mz[0], node("span", "–"), mz[1]), set(t("area"), area), set(t("ms2"), ms2), set(t("course"), course)));
     function filter() {
       const out = /** @type {Record<string, any>} */ ({});
       for (const [key, el] of /** @type {[string, HTMLInputElement][]} */ ([["mz_min", mz[0]], ["mz_max", mz[1]], ["rt_min", rt[0]], ["rt_max", rt[1]], ["area_min", area]])) if (Number.isFinite(el.valueAsNumber)) out[key] = el.valueAsNumber;
       if (text.value.trim()) out.text = text.value.trim();
       if (ms2.value) out.ms2 = ms2.value === "true";
       if (course.value) out.course = course.value;
+      if (level.value) out.level = level.value;
       return out;
     }
-    const clear = button(t("clear"), () => { fields.reset(); changed(); text.focus(); });
+    const clear = button(t("clear"), () => { fields.reset(); more(); changed(); text.focus(); });
     return { fields, filter, clear };
   }
 
@@ -113,16 +126,23 @@
     /** the rows of the tab and, of them, those on screen */
     let tab = /** @type {any[]} */ ([]), shown = /** @type {any[]} */ ([]), total = 0, generation = 0, timer = 0;
     let redraw = () => {};
-    const { fields, filter, clear } = form(changed);
+    const { fields, filter, clear } = form(changed, () => { blank.value = ""; });
+    // against the blank: the engine's ratio of each row; only shown when the run has a blank
+    const blank = choice(t("blank"), [["", t("blank")], ["1", t("blankOver", { n: 1 })], ["3", t("blankOver", { n: 3 })], ["10", t("blankOver", { n: 10 })], ["none", t("blankNone")]]);
+    const passes = (/** @type {any} */ r) => !blank.value || (blank.value === "none" ? r.blank_mean === 0 : r.blank_mean === 0 || r.sample_to_blank > Number(blank.value));
+    blank.hidden = true;
+    blank.onchange = () => redraw();
     const download = menu(group?.group, async (format, shownOnly) => {
       const rows = shownOnly ? { ids: shown.map(r => r.id) } : {};
       save(source.prefix() + "-results." + format, await ask(group, source, { format, left_out: source.leftOut(), ...rows }));
     }, said);
-    box.append(fields, count, clear, download.box, said);
+    const columns = node("span");
+    columns.className = "flow-columns-at";
+    box.append(fields, blank, clear, columns, download.box, count, said);
 
     function say() {
-      count.textContent = kept ? t("count", { n: shown.length, all: tab.length }) : "";
-      clear.hidden = !Object.keys(filter()).length;
+      count.textContent = shown.length !== tab.length || kept ? t("count", { n: shown.length, all: tab.length }) : "";
+      clear.hidden = !Object.keys(filter()).length && !blank.value;
       download.say(shown.length, total);
     }
     async function changed() {
@@ -141,13 +161,16 @@
 
     return {
       box,
+      /** where the menu of the columns goes */
+      columns,
       /** The rows of a tab that pass the filters. @param {any[]} rows of the tab @param {number} every rows of the table
        * @param {() => void} again draws the tab after a filter changed @returns {any[]} */
       keep(rows, every, again) {
         redraw = again;
         tab = rows;
         total = every;
-        shown = kept ? rows.filter(r => kept?.has(r.id)) : rows;
+        blank.hidden = !rows.some(r => r.blank_mean != null) && !blank.value;
+        shown = rows.filter(r => (!kept || kept.has(r.id)) && passes(r));
         say();
         return shown;
       },

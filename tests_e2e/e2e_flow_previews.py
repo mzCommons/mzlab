@@ -1,5 +1,5 @@
 """Flow product structure column with synthetic evidence and a counted drawing service."""
-# covers: flow/lazy/flow-button-previews.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-structures.js, mzlab/web/app-flow-results.css
+# covers: flow/lazy/flow-button-previews.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-structures.js, mzlab/web/app-flow-results.css, mzlab/web/app-flow-grid.css
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -45,8 +45,7 @@ with sync_playwright() as pw:
       };
       const head = document.querySelector('tr');
       window.fill = ids => {
-        head.querySelector(".tp-preview")?.remove();
-        const cell = previews.begin(head);
+        const cell = previews.begin(true);
         const body = document.querySelector('tbody');
         body.replaceChildren();
         for(const id of ids){
@@ -70,24 +69,20 @@ with sync_playwright() as pw:
         return svg.childElementCount;
       });
     }""") == [0, 0, 0, 1]
-    expect(cells.nth(2).locator("button")).to_contain_text("×2")
+    expect(cells.nth(2).locator("button")).to_contain_text("flow.grid.possible")
     # unit resolution: the zone on the parent with no count of structures, or nothing
     expect(cells.nth(6).locator("button svg")).to_have_attribute("data-spec", "P")
     expect(cells.nth(6).locator("button path")).to_have_count(1)
-    expect(cells.nth(6).locator("button span")).to_have_text("?")
+    expect(cells.nth(6).locator("button small")).to_have_count(0)
     expect(cells.nth(8).locator("button")).to_be_visible()
+    # no drawing: a dash, and the reason in the tooltip
     for i in (3, 4, 5, 7):
-        expect(cells.nth(i)).to_be_empty()
-    zones = page.locator("td.tp-preview + td")
-    expect(zones.nth(1)).to_have_text("flow.tps.answer, flow.tps.atoms2")
-    expect(zones.nth(3)).to_have_text("flow.tps.noSpectrum")
-    expect(zones.nth(5)).to_have_text("flow.tps.hypothesis, flow.tps.atoms1 / flow.tps.atoms3")
+        expect(cells.nth(i)).to_have_text("—")
+    expect(cells.nth(3)).to_have_attribute("title", "flow.preview.noScan")
     signals = page.locator("tbody tr td:first-child button")
     expect(signals.nth(7)).to_have_attribute("aria-description", "flow.tps.why.unit")
     expect(signals.nth(5)).to_have_attribute("aria-description", "flow.preview.unsupported")
     expect(signals.nth(1)).not_to_have_attribute("aria-description", "flow.preview.unsupported")
-    zones.nth(5).locator("button").press("Enter")
-    assert page.evaluate("opened") == 5
     assert page.evaluate("""() => {
       const u = QTOOLS.guided.structures;
       const none = {tier:"none", ordered:false, reason:"nothing_separates", zones:[{atoms:[4]}]};
@@ -102,7 +97,7 @@ with sync_playwright() as pw:
       const parent = {tp:'parent', proposal:{formula:'C3H6'}};
       const body = document.querySelector('tbody');
       body.replaceChildren();
-      const cell = previews.begin(document.querySelector('tr'));
+      const cell = previews.begin(true);
       window.originalRead = u.traces.read; window.reads = 0;
       u.traces.read = async (F,o,r) => {
         if (r.proposal.net) reads++;
@@ -125,23 +120,16 @@ with sync_playwright() as pw:
       };
       redraw();
     }""")
-    for i, net in enumerate(("−H2", "−H2 +O", "−CH2 +O", "0")):
-        expect(cells.nth(i).locator("button")).to_have_text(net)
-    for i in (4, 5):
-        expect(cells.nth(i)).to_be_empty()
-    expect(cells.nth(6).locator("button")).to_have_text("−H2")
+    for i in range(7):
+        expect(cells.nth(i)).to_have_text("—")
     assert page.evaluate("reads") == 5
+    signals = page.locator("tbody tr td:first-child button")
     for i, reason in enumerate(("noScan", "unassigned", "unassigned", "failed", "tentative", "possible", "missingFiles")):
         expect(signals.nth(i)).to_have_attribute("aria-description", "flow.preview." + reason)
         expect(signals.nth(i)).to_have_attribute("title", "flow.preview." + reason)
-    expect(cells.nth(3).locator("button")).to_have_attribute("title", "flow.preview.failed")
+        expect(cells.nth(i)).to_have_attribute("title", "flow.preview." + reason)
     page.evaluate("redraw()")
-    cached = cells.first.locator("button")
-    expect(cached).to_have_text("−H2")
-    expect(cached).to_have_attribute("title", "flow.preview.missingFiles")
-    assert "flow.preview.missingFiles" in (cached.get_attribute("aria-label") or "")
-    cached.press("Enter")
-    assert page.evaluate("opened") == 6
+    expect(cells.first).to_have_attribute("title", "flow.preview.missingFiles")
     assert page.evaluate("reads") == 5
     expect(cells.locator("svg")).to_have_count(0)
     page.evaluate("QTOOLS.guided.traces.read = originalRead")
@@ -161,28 +149,12 @@ with sync_playwright() as pw:
         expect(cells.first.locator(".tp-enlarged")).to_be_hidden()
         page.keyboard.press("Enter")
         assert page.evaluate("opened") == 2
+    # a narrower window keeps the drawings: the table scrolls sideways
     page.set_viewport_size({"width": 820, "height": 1180})
-    expect(cells.first).to_be_hidden()
-    page.locator("tbody button").first.click()
-    assert page.evaluate("opened") == 2
-    page.evaluate("fill([5,1,3])")
-    expect(zones.first).to_be_visible()
-    expect(zones.first).to_contain_text("flow.tps.hypothesis")
-    expect(zones.nth(1)).to_contain_text("flow.tps.answer")
-    expect(zones.nth(2)).to_have_text("flow.tps.noSpectrum")
-    expect(page.locator("th.tp-location")).to_have_count(1)
-    expect(signals.nth(2)).to_have_attribute("aria-description", "flow.preview.noScan")
+    expect(cells.first).to_be_visible()
+    signals = page.locator("tbody tr td:first-child button")
     page.evaluate("window.TIP_DELAY = 10")
     page.add_script_tag(path=ROOT / "mzlab/web/tooltip.js")
-    zones.nth(1).locator("button").focus()
-    page.keyboard.press("Tab")
-    expect(signals.nth(2)).to_be_focused()
-    expect(page.locator("#qtip")).to_have_text("flow.preview.noScan")
-    expect(page.locator("#qtip")).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(page.locator("#qtip")).to_be_hidden()
-    page.keyboard.press("Enter")
-    assert page.evaluate("opened") == 3
     # Different refusals for separate signals with the same neutral change.
     page.evaluate("""() => {
       const u = QTOOLS.guided, previews = u.productPreviews();
@@ -211,16 +183,16 @@ with sync_playwright() as pw:
     reasons.append("flow.preview.unsupported")
     for i, reason in enumerate(reasons):
         expect(signals.nth(i)).to_have_attribute("aria-description", reason, timeout=2500)
-    signals.nth(3).focus()
+    signals.nth(2).focus()
+    page.keyboard.press("Tab")
+    expect(signals.nth(3)).to_be_focused()
     expect(page.locator("#qtip")).to_have_text(reasons[3])
     page.keyboard.press("Escape")
     page.set_viewport_size({"width": 1440, "height": 900})
     page.evaluate("refusals()")
     for i, reason in enumerate(reversed(reasons)):
-        link = cells.nth(i).locator("button")
-        expect(link).to_have_text("−H2")
-        expect(link).to_have_attribute("title", reason)
-        assert reason in (link.get_attribute("aria-label") or "")
+        expect(cells.nth(i)).to_have_text("—")
+        expect(cells.nth(i)).to_have_attribute("title", reason)
     expect(cells.locator("svg")).to_have_count(0)
     assert page.evaluate("answered") == len(reasons)
     browser.close()
