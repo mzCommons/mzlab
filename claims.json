@@ -136,21 +136,6 @@
     ],
     "seen": 1798644465
   },
-  "TP-CARD-HYPOTHESIS": {
-    "branch": "codex/b-9429-card",
-    "checkout": "5e3ebf48644e416994464a94b6129920",
-    "created": 1798643212,
-    "expires": 1798657612,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-button-card.js",
-      "mzlab/web/lang/contesto/flow-detail.json",
-      "mzlab/web/lang/en/flow-detail.js",
-      "tests_e2e/e2e_flow_card_hypothesis.py"
-    ],
-    "seen": 1798643212
-  },
   "WIN-PATHS-NIGHT": {
     "branch": "claude/project-thread-n3b4lb",
     "checkout": "3be0a103a8704a35a6555e9340437192",
