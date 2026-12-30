@@ -149,6 +149,19 @@
     ],
     "seen": 1798643174
   },
+  "SHIMADZU-NAMES-UTF16": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798646201,
+    "expires": 1798660601,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/lss.rs",
+      "crates/mzlab-lettori/tests/shimadzu_signals.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798646201
+  },
   "WATERS-REBUILD": {
     "branch": "claude/project-thread-a7kvgs",
     "created": 1798645919,
