@@ -12,6 +12,18 @@
     ],
     "seen": 1798656870
   },
+  "B10007": {
+    "branch": "codex/b-10007-bulk-time",
+    "created": 1798657581,
+    "expires": 1798671981,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-roles.js",
+      "tests_e2e/e2e_flow_roles.py"
+    ],
+    "seen": 1798657581
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
