@@ -459,6 +459,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PROFILE,
         AGILENT_MASS_CAL,
         super::shown::SETTINGS_CUT,
+        super::shown::START_DAMAGED,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,
