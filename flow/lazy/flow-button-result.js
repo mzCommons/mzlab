@@ -302,7 +302,7 @@
     const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x), digits), mass: (/** @type {any} */ x) => massOf(x, digits),
       info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
     const split = U.split.wrap(view, known), order = U.grid.order(), top = (/** @type {any} */ r) => largest(doc.files, measures.get(r.id));
-    const data = U.grid.base({ levels, level: levelOf, mass: (/** @type {any} */ r) => massOf(r, digits), area: short, top, rows: doc.rows, trend, cells: (/** @type {any} */ r) => measures.get(r.id), delta, pair: (/** @type {any} */ r) => about.others(r)[0] && about.partner(about.others(r)[0]), side: (/** @type {any} */ r) => about.others(r)[0].side });
+    const data = U.grid.base({ digits, levels, level: levelOf, mass: (/** @type {any} */ r) => massOf(r, digits), area: short, top, rows: doc.rows, trend, cells: (/** @type {any} */ r) => measures.get(r.id), delta, pair: (/** @type {any} */ r) => about.others(r)[0] && about.partner(about.others(r)[0]), side: (/** @type {any} */ r) => about.others(r)[0].side });
     host.append(U.conditions.about(about.conditions), U.grid.toolbar(filters, about.finder?.box), split.box);
     function draw(/** @type {any[]} */ every, extra = /** @type {any[]} */ ([]), tp = false) {
       let rows = about.finder ? about.finder.keep(every, doc.rows.length, () => draw(every, extra, tp)) : every;

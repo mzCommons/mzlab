@@ -7,10 +7,15 @@ use crate::samples::propose;
 use crate::store::{write_table, Origin};
 
 fn table() -> Vec<u8> {
+    table_at(216.1)
+}
+
+/// The same table with the m/z of the product (the second row) where the test wants it.
+fn table_at(product: f64) -> Vec<u8> {
     let mut t = Aligned::with_capacity(2, 3);
     for (mz, rt, a, b) in [
         (200.1, 5.0, 1000.0, 500.0),
-        (216.1, 3.0, 0.0, 300.0),
+        (product, 3.0, 0.0, 300.0),
         (150.0, 8.0, 40.0, 40.0),
     ] {
         t.mz.push(mz);
@@ -39,9 +44,12 @@ const DIG: &str = r#"{"parent_ok":true,"rows":[
 const BKG: &str = r#"{"schema":"background/1","rows":[{"mz":150.0,"rt":8.0,"bg_ion":"PEG n=3 [M+H]+","bg_level":"2+"}]}"#;
 
 fn made(request: &str, format: &str) -> Vec<u8> {
-    let table = table();
+    made_from(table(), DIG, request, format)
+}
+
+fn made_from(table: Vec<u8>, dig: &str, request: &str, format: &str) -> Vec<u8> {
     let samples = propose(&["zero.mzML", "ten.mzML"].map(|n| (n.to_string(), String::new())));
-    let files = [("dig.json", DIG), ("bkg.json", BKG)];
+    let files = [("dig.json", dig), ("bkg.json", BKG)];
     let input = Inputs {
         table: &table,
         samples: &samples,
@@ -127,4 +135,19 @@ fn a_run_without_a_sample_sheet_still_heads_every_column() {
     let widths: Vec<usize> = text.lines().map(|l| l.split(',').count()).collect();
     assert!(widths.iter().all(|&w| w == widths[0]), "{widths:?}");
     assert!(text.contains("datafile:zero:area") && text.contains("datafile:ten:feature_state"));
+}
+
+#[test]
+fn a_difference_has_the_decimals_of_its_resolution() {
+    let delta = |dig: &str| {
+        let text = String::from_utf8(made_from(table_at(216.0449), dig, "", "csv")).unwrap();
+        let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split(',').collect()).collect();
+        let at = rows[0]
+            .iter()
+            .position(|h| *h == "delta_mz_parent")
+            .unwrap();
+        rows[2][at].to_string()
+    };
+    // the Dig of a unit-resolution series is there: one decimal, as the m/z of the table
+    assert_eq!(delta(DIG), "15.9");
 }

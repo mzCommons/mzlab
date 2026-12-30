@@ -114,28 +114,38 @@
     if (text != null && full != null && full !== "" && String(full) !== text) td.title = String(full);
     return td;
   }
-  /** The measured difference from the molecule, then the formula of the change. @param {number | null} dm @param {any} p the proposal */
-  function change(dm, p) {
-    const td = node("td", dm == null ? "—" : (dm < 0 ? "\u2212" : "+") + Math.abs(dm).toFixed(4));
+  /** The measured difference from the molecule with the decimals of the m/z, then the formula of the change; without a formula, the changes of the molecule that fit the nominal difference (unit resolution): one formula, or how many.
+   * @param {number | null} dm @param {any} p the proposal @param {number} digits decimals of the m/z */
+  function change(dm, p, digits) {
+    const td = node("td", dm == null ? "—" : (dm < 0 ? "\u2212" : "+") + Math.abs(dm).toFixed(digits));
     td.className = "num";
     // The engine returns an empty string for unavailable formulas and a dash for equal compositions.
     const net = p?.formula && !p.tentative ? p.net : "";
-    if (net === "—") {
-      td.append(" Δ" + I18N.t("flow.grid.formula") + " = 0");
+    if (net === "\u2014") {
+      td.append(" \u0394" + I18N.t("flow.grid.formula") + " = 0");
       return td;
     }
-    if (net) td.append(" ", U.chem(node("span"), net, { formulas: net.split(/(?=[+−])/).map((/** @type {string} */ x) => x.slice(1).trim()) }));
+    if (net) td.append(" ", U.chem(node("span"), net, { formulas: net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }));
+    else if (p?.changes?.total) {
+      // a nominal difference fits several formulas: they are proposals, and the list is in the title of the cell
+      const sign = p.changes.kind === "loss" ? "\u2212" : "+", all = p.changes.formulas;
+      if (p.changes.total === 1) td.append(" ", U.chem(node("span"), sign + all[0], { formulas: [all[0]] }));
+      else {
+        td.append(" ", node("small", I18N.t("flow.grid.possible", { n: p.changes.total })));
+        td.title = all.map((/** @type {string} */ f) => sign + f).join(", ") + (p.changes.total > all.length ? ", \u2026" : "");
+      }
+    }
     return td;
   }
   /** The columns every table of results has, after the name. `d`: what the table knows of a row.
-   * @param {{ levels: boolean, level: (r: any) => any, mass: (r: any) => string, area: (v: any) => string, top: (r: any) => {area: number, file: string} | null, rows: any[], trend: any, cells: (r: any) => any, delta: (r: any) => number | null, pair: (r: any) => any, side: (r: any) => string }} d
+   * @param {{ digits: number, levels: boolean, level: (r: any) => any, mass: (r: any) => string, area: (v: any) => string, top: (r: any) => {area: number, file: string} | null, rows: any[], trend: any, cells: (r: any) => any, delta: (r: any) => number | null, pair: (r: any) => any, side: (r: any) => string }} d
    * @returns {Column[]} */
   function base(d) {
     const t = (/** @type {string} */ key) => I18N.t(key), formula = (/** @type {any} */ r) => (!r.proposal?.tentative && r.proposal?.formula) || "";
     const pair = d.rows.map(d.pair).find(x => x), side = pair && d.side(d.rows.find(d.pair));
     return [
       { key: "mz", head: "m/z", num: true, fixed: true, value: r => r.mz, cell: r => Object.assign(number(d.mass(r), [r.mz, r.q3].filter(x => x).join(" → ")), { className: "num flow-still" }) },
-      ...(d.rows.some(r => d.delta(r) != null || (formula(r) && r.proposal.net)) ? [{ key: "change", head: t("flow.grid.change"), num: true, value: d.delta, cell: (/** @type {any} */ r) => change(d.delta(r), r.proposal) }] : []),
+      ...(d.rows.some(r => d.delta(r) != null || (formula(r) && r.proposal.net)) ? [{ key: "change", head: t("flow.grid.change"), num: true, value: d.delta, cell: (/** @type {any} */ r) => change(d.delta(r), r.proposal, d.digits ?? 4) }] : []),
       { key: "formula", head: t("flow.grid.formula"), off: !d.rows.some(formula), value: formula, cell: r => { const td = node("td"); if (formula(r)) td.append(U.chem(node("span"), formula(r), { formulas: [formula(r)] })); return td; } },
       ...(d.levels ? [{ key: "level", head: t("flow.start.level"), value: d.level, cell: (/** @type {any} */ r) => node("td", d.level(r) ?? "—") }] : []),
       { key: "rt", head: t("flow.start.retention.time"), num: true, value: r => r.rt, cell: r => number(r.rt?.toFixed(2), r.rt) },
