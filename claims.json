@@ -1,17 +1,4 @@
 {
-  "C-LIB-ROWS-10039": {
-    "branch": "codex/library-rows-10039",
-    "checkout": "b3049550a22649ca81e8115f3914e3ed",
-    "created": 1798664885,
-    "expires": 1798679285,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_rows.py"
-    ],
-    "seen": 1798664885
-  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
