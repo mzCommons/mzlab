@@ -110,6 +110,7 @@
   },
   "UI-MAP-FILE-KEYS": {
     "branch": "codex/map-file-keys-10126",
+    "checkout": "5387c764249a4a74a085752598d43d10",
     "created": 1798671890,
     "expires": 1798686290,
     "lease": 14400,
