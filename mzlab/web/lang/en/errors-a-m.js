@@ -144,6 +144,7 @@ I18N.add("en", {
   "err.mol.draw.element": "The atom “{symbol}” is not an element, so it cannot be written to KET or CDXML.",
   "err.mol.draw.set": "The setting “{name}” cannot be “{value}”: format is molfile, scene, ket, cdxml, svg or png; file is ket or cdxml (scene only); layout is keep or new; scale is 8 to 80 pixels per angstrom; cip is on or off; highlight is atoms and bonds with a color name.",
   "err.mol.draw.smiles": "The SMILES cannot be read: {message}.",
+  "err.mol.parent.polymer": "A SMILES with * is a polymer, not one molecule. In Flow choose One polymer; on the command line: flow auto --tp '*CC*' --tp-n 3-8.",
   "err.mol.draw.molfile": "The molfile cannot be read: {message}.",
   "err.mol.draw.needDb": "A {kind} is looked up only in a molecules database: give it with --set db=PATH.",
   "err.mol.draw.inchi": "This InChI cannot be read: {message}. Give a standard InChI=1S/ text (main layer) or the InChIKey (inchikey:KEY).",
