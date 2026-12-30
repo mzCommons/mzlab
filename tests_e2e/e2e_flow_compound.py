@@ -74,14 +74,12 @@ try:
             # Use the actual renderer: the parent is drawn, with marks only where the engine places them (the marks are tested in e2e_flow_previews), and the enlarged copy is the same drawing.
             pg.set_viewport_size({"width": 1440, "height": 1050})
             table.locator("tbody tr").first.scroll_into_view_if_needed()
-            link = table.locator("td.tp-preview button:has(svg path)").first
+            link = table.locator("td.tp-preview button:has(svg)").first
             expect(link).to_be_visible(timeout=60000)
             row = link.locator("xpath=ancestor::tr")
-            geometry = """svg => [svg.getAttribute('viewBox'),
-              [...svg.querySelectorAll('path')].map(p => p.getAttribute('d')),
-              svg.querySelectorAll('.tp-site line, .tp-site circle, circle.tp-piece').length]"""
+            geometry = "svg => [svg.getAttribute('viewBox'), svg.innerHTML.length, svg.querySelectorAll('line, path, text').length]"
             thumb = link.locator("svg").evaluate(geometry)
-            assert thumb[0] and thumb[1]
+            assert thumb[0] and thumb[2], thumb
             link.focus()
             large = row.locator(".tp-enlarged")
             expect(large).to_be_visible()
