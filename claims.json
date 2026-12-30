@@ -29,6 +29,7 @@
   },
   "C-RETRY-TYPE-10026": {
     "branch": "codex/retry-notice-10026",
+    "checkout": "d5a7ae522c2a46deaeb7de5c140ba227",
     "created": 1798663190,
     "expires": 1798677590,
     "lease": 14400,
