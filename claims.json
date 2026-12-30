@@ -1,20 +1,4 @@
 {
-  "CI-MISC-B-TIME": {
-    "branch": "claude/project-thread-i6ka2f",
-    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
-    "created": 1798663242,
-    "expires": 1798677642,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/rust.yml",
-      "docs/agenti/ci-fast.md",
-      "docs/agenti/ci-selection.md",
-      "docs/agenti/rust.md",
-      "tests/test_ci_cache_saves.py"
-    ],
-    "seen": 1798663242
-  },
   "LIB-LONG-NAMES": {
     "branch": "codex/library-long-9985",
     "checkout": "8a86a46fed7144ad905ad2521e15aa32",
