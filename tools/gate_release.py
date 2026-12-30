@@ -123,7 +123,7 @@ def check_guides(root: Path) -> Result:
 def check_readme(root: Path) -> Result:
     bad = []
     for c in sorted((root / "crates").glob("*/")):
-        if not c.is_dir():
+        if not c.is_dir() or c.name == "vendor":
             continue
         names = [p for p in c.iterdir() if p.name.lower() in ("readme.md", "leggimi.md")]
         if not any(p.read_text(encoding="utf-8").strip() for p in names):

@@ -97,3 +97,77 @@ fn only_unanimous_measured_background_blocks_promotion() {
         assert_eq!(combine(Coherent, other), Coherent);
     }
 }
+
+#[test]
+fn indexed_treated_files_keep_a_transient_peak_at_its_own_apex() {
+    use mzlab_core::elements::{ion_mz, mass, parse_formula};
+    use mzlab_core::mzml::Spectrum;
+    use mzlab_core::mzmlwrite::{Header, MzmlWriter};
+    use mzlab_feat::table::RowQ;
+    use Support::*;
+
+    let mz = ion_mz(mass(&parse_formula("C8H8O2").unwrap()), "[M+H]+").unwrap();
+    // Equal area over the sampled window, with the same endpoints. The
+    // transient and the isolated spike redistribute the same baseline counts.
+    let mut open = |file: usize| {
+        let mut writer = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+        writer.open_spectra(17).unwrap();
+        for i in 0..17 {
+            let delta = match (file, i) {
+                (0, _) | (_, 0 | 16) => 0.,
+                (1, 7 | 9) => 2.,
+                (1, 8) => 8.,
+                (2, 8) => 14.,
+                _ => -1.,
+            };
+            writer
+                .spectrum(&Spectrum {
+                    index: i,
+                    id: format!("scan={}", i + 1),
+                    level: 1,
+                    rt: 1.5 + i as f64 / 16.,
+                    polarity: 1,
+                    mz: vec![mz],
+                    intensity: vec![(16. + delta) / 1024.],
+                    ..Default::default()
+                })
+                .unwrap();
+        }
+        writer.close_spectra().unwrap();
+        let mut bytes = writer.finish().unwrap();
+        let size = bytes.len() as u64;
+        let prepared = mzlab_core::upload::prepare(&mut bytes, size, "treated.mzML").unwrap();
+        let (data, _) =
+            mzlab_core::mzidx::build_mzml_to_vec(&prepared.table, &bytes, 64 << 20).unwrap();
+        let len = data.len() as u64;
+        Ok(Index::open(data, len).unwrap())
+    };
+    let mut table = Aligned {
+        n_files: 4,
+        mz: vec![mz],
+        rt: vec![3.],
+        apex_rt: vec![2., 2., 2., f32::NAN],
+        ..Default::default()
+    };
+    table.meta.push(&RowQ {
+        rt_lo: 2.75,
+        rt_hi: 3.25,
+        ..RowQ::NONE
+    });
+    let tp = TpBlock {
+        status: vec![ST_UNEXPLAINED],
+        ..Default::default()
+    };
+    let mut src = RowSources {
+        ranking: None,
+        stored: &mut Vec::<Vec<u8>>::new(),
+        open: &mut open,
+        ions: None,
+    };
+    let mut support = |files: &[usize]| measure(&tp, &table, 1, (&mut src, files)).unwrap();
+    assert_eq!(support(&[0]), [NoProminence]);
+    assert_eq!(support(&[0, 3]), [Uncertain]);
+    assert_eq!(support(&[0, 2]), [Uncertain]);
+    assert_eq!(support(&[0, 3, 1]), [Coherent]);
+    assert_eq!(support(&[1, 3, 0]), [Coherent]);
+}

@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # what a Rust build reads besides the files the crates embed: the crates, lockfile, toolchain, vendored sources and cargo config
-RUST_INPUTS = [re.compile(p) for p in (r"crates/", r"Cargo\.(toml|lock)$", r"rust-toolchain\.toml$", r"vendor/", r"\.cargo/")]
+RUST_INPUTS = [re.compile(p) for p in (r"crates/", r"Cargo\.(toml|lock)$", r"rust-toolchain\.toml$", r"\.cargo/")]
 # path-like word in a test source -> the changed files that can alter that test (a test that never names an area is independent of it)
 AREAS = {
     r"mzlab/web|[\"']web[\"']|\bWEB\b|build_site|prepara_sito|\bsite/|esempi": re.compile(r"mzlab/web/"),
@@ -121,7 +121,7 @@ def closure(packages: set[str]) -> set[str] | None:
         if ws[p][0] in dirs:
             continue
         dirs.add(ws[p][0])
-        todo += [q for q in ws[p][1] if q in ws]          # a path dependency outside crates/ (vendor/) is a Rust input of every test anyway
+        todo += [q for q in ws[p][1] if q in ws]          # a path dependency outside crates/ (crates/vendor/) is a Rust input of every test anyway
     return dirs
 
 

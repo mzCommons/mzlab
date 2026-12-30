@@ -153,7 +153,7 @@ try:
         def phone_note():
             pg.evaluate("window.MZLAB_PHONE = true")
             pg.click("#flx-run"); pg.wait_for_selector("#flx-web-why")
-            assert "made for computers" in pg.inner_text("#flx-web-why"), pg.inner_text("#flx-web-why")
+            assert "may stop for lack of memory" in pg.inner_text("#flx-web-why"), pg.inner_text("#flx-web-why")
             btn = pg.locator('.fl-meta button', has_text="Run in this browser"); assert btn.count() == 1
             box = btn.bounding_box(); assert box["height"] >= 24 and box["width"] >= 24, box
             pg.evaluate("window.MZLAB_PHONE = false")

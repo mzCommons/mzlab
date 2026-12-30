@@ -288,7 +288,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             skipped += 1;
             continue;
         };
-        // Count each parsed fragment once per suspect, preserving the first listed order.
+        // Count each valid fragment once per suspect, preserving the first listed order.
         let mut seen = std::collections::HashSet::new();
         rows.push(Entry {
             skeleton: key.get(..14).unwrap_or_default().to_string(),
@@ -301,7 +301,7 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             fragments: get(cfrag)
                 .split(';')
                 .filter_map(|v| v.trim().parse::<f64>().ok())
-                .filter(|mz| seen.insert(if *mz == 0.0 { 0 } else { mz.to_bits() }))
+                .filter(|mz| mz.is_finite() && *mz > 0.0 && seen.insert(mz.to_bits()))
                 .collect(),
             memberships: Vec::new(),
             oligomer: None,
@@ -351,4 +351,26 @@ fn needed(file: &str, who: bool, weight: bool) -> Result<()> {
     Err(Error::new("err.flow.screen.csv")
         .with("file", file)
         .with("missing", missing.join(" and ")))
+}
+
+#[test]
+fn invalid_fragments_cannot_supply_a_second_match() {
+    let a = std::f64::consts::PI;
+    let b = std::f64::consts::E;
+    let parse = |values: &str| {
+        let csv = format!(
+            "inchikey,mass,rt,fragments\nAAAAAAAAAAAAAA-BBBBBBBBBB-C,{},NaN,{values}\n",
+            a + b
+        );
+        let (rows, skipped) = read_csv("synthetic.csv", csv.as_bytes()).unwrap();
+        assert_eq!(skipped, 0);
+        assert_eq!(rows[0].rt, None);
+        rows[0].fragments.clone()
+    };
+    let mixed = parse(&format!("inf;{a};NaN;-inf;0;-0;-{b};1e999;{a}"));
+    let peaks = [a, b];
+    assert_eq!(super::evidence::matched(&mixed, &peaks, 5.0), [a]);
+    assert_eq!(mixed, [a]);
+    let valid = parse(&format!("{b};{a}"));
+    assert_eq!(super::evidence::matched(&valid, &peaks, 5.0), [b, a]);
 }

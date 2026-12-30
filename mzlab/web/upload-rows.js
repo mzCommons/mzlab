@@ -82,7 +82,17 @@ const UPROWS = /** @type {any} */ ((() => {
     const b = /** @type {any} */ (box), hd = head(), rs = rows(), k = shape(hd, rs), batch = onceBatch();
     if (b._k === undefined && fresh != null) b._k = fresh;
     fresh = null;
-    if (b._k !== k) { box.innerHTML = hd + rs.map(r => one(r, batch)).join(""); b._k = k; wire(box); }
+    if (b._k !== k) {
+      // Keep the same file on redraw. When it leaves, follow its neighbour, never the batch cancel button.
+      const active = document.activeElement;
+      const index = active?.hasAttribute("data-up-x") ? Array.from(box.querySelectorAll("[data-up-x]")).indexOf(active) : -1;
+      box.innerHTML = hd + rs.map(r => one(r, batch)).join(""); b._k = k; wire(box);
+      if (index >= 0 && document.activeElement === document.body) {
+        const buttons = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll("button[data-up-x]"));
+        const same = rs.findIndex(r => r.name === active?.getAttribute("data-up-x"));
+        (buttons[same < 0 ? Math.min(index, buttons.length - 1) : same] || document.getElementById("addf"))?.focus();
+      }
+    }
     else {
       const at = new Map([...box.children].map(e => [/** @type {HTMLElement} */ (e).dataset.up, e]));
       rs.forEach(r => { const el = at.get(r.name); if (el) fillRow(el, r, batch); });

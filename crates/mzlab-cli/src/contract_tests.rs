@@ -175,6 +175,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "--at",
         "1",
     ],
+    &["ion", "simulate", "/nonexistent/simulation.json"],
     &["ion", "match", "1", "--tables", "/nonexistent/t.json"],
     &["search", "18", "--table", "/nonexistent/t.json"],
     &["ion", "formula", "1", "--spectrum", "/nonexistent/s.txt"],

@@ -74,6 +74,12 @@ pub fn frag_atoms(request: &str) -> Result<String, JsValue> {
     mzlab_feat::chem::peak_atoms::frag_atoms_json(request).map_err(js_err)
 }
 
+/// `tp_loss_groups`: the `loss_groups` object of `tp-structures/1` for a request `{"product", "ms2", "positive", "resolution"}` (the bytes of the key in `mzlab-cli mol product --loss-groups`).
+#[wasm_bindgen]
+pub fn tp_loss_groups(request: &str) -> Result<String, JsValue> {
+    mzlab_feat::chem::tp_loss::loss_groups_json(request).map_err(js_err)
+}
+
 /// `complete`: the text of an `msn-graph/1` with the key `view` (the bytes `mzlab-cli msn complete` writes); a keyed error for what is not one.
 #[wasm_bindgen]
 pub fn complete(json: &str) -> Result<String, JsValue> {

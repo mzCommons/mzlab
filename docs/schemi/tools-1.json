@@ -2954,6 +2954,7 @@
                   "struct_ppm",
                   "interpret",
                   "loss_ppm",
+                  "loss_groups",
                   "rules",
                   "cutoff_q",
                   "loss_tol_mda",
@@ -3040,6 +3041,11 @@
                     "minimum":0,
                     "default":10,
                     "description":"Window of the loss match by mass, ppm of the precursor m/z"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Adds the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose, and the other ions of the scan that point to each group; needs an adduct in `formula` or `adduct`"
                   },
                   {
                     "type":"boolean",

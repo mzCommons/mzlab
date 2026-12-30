@@ -376,10 +376,10 @@ const fragHelpers = { pieces: () => pieces(), pieceMolfile: (/** @type {number[]
 // rows for a finger: select the molecule, copy, cut, paste, delete (disegno-appunti.js; they come first, the chemistry rows follow)
 menuAdd({ id: "select-molecule", order: 1, label: "draw.ctx.selectMolecule", title: "draw.ctx.selectMolecule.title", show: (/** @type {any} */ c) => { const m = AP.moleculeAt(c.ev); return !!m && !AP.covers(m); }, run: (/** @type {any} */ c) => AP.selectMolecule(AP.moleculeAt(c.ev)) });
 menuAdd({ id: "copy", when: "selection", order: 2, label: "draw.ctx.copy", title: "draw.ctx.copy.title", run: (/** @type {any} */ c) => { AP.copy().then((/** @type {boolean} */ ok) => { if (ok && c.touch) AP.arm(); else if (!ok) toast(I18N.t("draw.copy.fail")); }); } });
-menuAdd({ id: "cut", when: "selection", order: 3, label: "draw.ctx.cut", title: "draw.ctx.cut.title", run: (/** @type {any} */ c) => { AP.cut().then((/** @type {boolean} */ ok) => { if (ok && c.touch) AP.arm(); else if (!ok) toast(I18N.t("draw.copy.fail")); }); } });
-menuAdd({ id: "paste", order: 4, blank: true, label: (/** @type {any} */ c) => I18N.t(c.whole ? "draw.ctx.pasteHere" : "draw.ctx.paste"), title: (/** @type {any} */ c) => I18N.t(c.whole ? "draw.ctx.pasteHere.title" : "draw.ctx.paste.title"), show: () => AP.has(),
+menuAdd({ id: "cut", when: "selection", order: 3, label: "draw.ctx.cut", run: (/** @type {any} */ c) => { AP.cut().then((/** @type {boolean} */ ok) => { if (ok && c.touch) AP.arm(); else if (!ok) toast(I18N.t("draw.copy.fail")); }); } });
+menuAdd({ id: "paste", order: 4, blank: true, label: (/** @type {any} */ c) => I18N.t(c.whole ? "draw.ctx.pasteHere" : "draw.ctx.paste"), show: () => AP.has(),
   run: (/** @type {any} */ c) => { if (c.whole) AP.pasteHere(c.ev.clientX, c.ev.clientY); else if (c.touch) AP.arm(); else AP.pasteAttached(c.ev.clientX, c.ev.clientY); } });
-menuAdd({ id: "delete", when: "selection", order: 5, label: "draw.ctx.delete", title: "draw.ctx.delete.title", run: () => AP.del() });
+menuAdd({ id: "delete", when: "selection", order: 5, label: "draw.ctx.delete", run: () => AP.del() });
 // built-in rows of the canvas menu (disegno-menu.js registry; other modules add theirs with TPDraw.menu.add, between these orders)
 // SMILES, InChI and the database links name ONE isomer: with a variable bond in what the menu acts on they stay, grey, with the reason
 const varWhy = (/** @type {any} */ c) => variablesOf(K, c.whole ? null : c.atoms).length ? I18N.t("draw.var.why") : "";

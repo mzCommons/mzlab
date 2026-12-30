@@ -63,7 +63,7 @@ Effect on the search. Held out: Athens Univ., LCSB, RIKEN and BGC Munich (9,188 
 
 - More compounds are found, but in ESI+ the wrong best candidates almost double. These libraries do not belong in the default packages.
 - The owner chose optional packages (#7390): `mzlab-gnps-pos` (55,522 spectra, 11.9 MB) and `mzlab-gnps-neg` (16,655 spectra, 3.2 MB), built by `tools/librerie_gnps.py` from its pinned list of 47 libraries, 30 peaks per spectrum. Mixtures, pseudo-MS2, names without structure and NIST stay out.
-- They are `optional`, so no default pick, no «Choose experimental MS² packages» and no «Install from file…» takes them. `caution: "wrong_names"` in the catalogue puts the badge «More wrong names» on the row, before the download and as long as the package is installed. `LICENSE.txt` names every library with the SHA-256 of its file.
+- They are `optional`, so no default pick, no «Choose experimental MS² packages» and no «Install from file…» takes them. `caution: "wrong_names"` in the catalogue puts the badge «Higher error rate» on the row, before the download and as long as the package is installed. `LICENSE.txt` names every library with the SHA-256 of its file.
 - A library that does not download leaves both packages out of that build; the next build tries again. The default packages do not depend on them.
 
 ## NIST DIMSpec, EMBL-MCF and NIST glycans, measured on 24 December 2026 (#7415)

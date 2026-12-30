@@ -17,9 +17,9 @@ html.in-draw,html.in-draw body{overscroll-behavior-x:none}#v-draw{overscroll-beh
 dialog.exdlg{width:min(360px,92vw)}.exdlg h3{margin:0 0 10px;font-size:calc(15px*var(--tz,1))}.exdlg .exf{display:flex;flex-direction:column;gap:3px;margin:0 0 10px}.exdlg .exf:has(#ex-nobg){flex-direction:row;align-items:center}.exdlg .exf input:not([type=checkbox]),.exdlg .exf select{width:100%;margin:0;box-sizing:border-box}.exdlg [hidden]{display:none!important}.exdlg #ex-hint{margin:-4px 0 10px}
 /* skip link to Quick draw: out of the grid flow, visible only while focused */
 .tp-skip{position:absolute;left:-9999px;top:0;z-index:10001;padding:8px 14px;min-height:40px;background:var(--panel);color:var(--accent);border:2px solid var(--accent);border-radius:6px;font:inherit;font-weight:600;cursor:pointer}.tp-skip:focus{left:8px;top:8px;position:fixed}
-/* touch: labels, summaries and links of the Draw cards 40 px high, checkboxes and radios 20 px, context-menu rows 44 px (24 px at least, WCAG 2.5.8) */
+/* touch: labels, summaries and links of the Draw cards 40 px high, checkboxes and radios 20 px */
 @media (pointer:coarse){#v-draw aside label{display:inline-flex;align-items:center;gap:6px;min-height:40px;box-sizing:border-box}#v-draw aside summary{min-height:40px;box-sizing:border-box;padding-block:11px}#v-draw aside input[type=radio]{width:20px;height:20px;min-width:20px;min-height:20px;margin:0 4px 0 0}
-#ctx [role=menuitem],#ctx [role=menuitemcheckbox],#ctx .mrow>div{min-height:44px;box-sizing:border-box;display:flex;align-items:center}#ctx .ck{margin-left:auto;float:none}#ctx [data-key]::after{margin-left:auto;float:none}#ctx div:has(.ck)[data-key]::after{margin-left:14px}}
+}
 .sm{font-size:calc(12px*var(--tz,1))}
 #refdlg{max-width:min(1100px,96vw);width:96vw;max-height:92vh}#refbody{max-height:80vh;overflow:auto;margin:-3px;padding:3px}#refdlg h4{margin:12px 0 4px}
 #reftitle{margin:0;font-size:calc(16px*var(--tz,1))}

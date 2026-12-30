@@ -1,6 +1,6 @@
 I18N.add("en", {
   "method.m.title": "Agilent method «{name}» (.m)",
-  "method.m.about": "Data-analysis method of a .m folder (not the run of a sample): it says what the method looks for, compound by compound, as the file writes it.",
+  "method.m.about": "Data-analysis method (.m folder), not a sample run.",
   "method.m.windows": "Method windows: reference RT {ref} {unit}, others {non} {unit}; correlation {corr}.",
   "method.load.dir": "Load a .m folder",
   "method.m.nofolder": "No method folder (.m) in «{name}». Pick the .m folder itself, or the folder that holds it.",

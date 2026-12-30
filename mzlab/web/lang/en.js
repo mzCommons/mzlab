@@ -49,6 +49,7 @@
     "flow-ions",
     "flow-kin",
     "flow-lists",
+    "flow-losses",
     "flow-map",
     "flow-methods",
     "flow-ms2links",

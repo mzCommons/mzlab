@@ -37,7 +37,7 @@ try:
             pg.click("#np-undo"); wait_for_js(pg, f"{WORK} === 'panels'")
             assert npan() == n and pg.evaluate("E.files.filter(f => f.vis).map(f => f.k)") == vis0, "undo of close all: every panel and tick back"
             pg.click("#np-redo"); wait_for_js(pg, f"{WORK} === 'landing'"); assert npan() == 0 and ticked() == 0
-            pg.click("#backwork"); wait_for_js(pg, f"{WORK} === 'panels'"); assert npan() >= 1, "«Back to work!» still brings a file back"
+            pg.click("#backwork"); wait_for_js(pg, f"{WORK} === 'panels'"); assert npan() >= 1, "«Back» still brings a file back"
         step("close all: same landing; the ← and → buttons bring panels and ticks back and forth", close_all)
 finally:
     r.close(); r.report()

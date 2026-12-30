@@ -62,8 +62,8 @@ try:
         row = lambda pg, n: pg.evaluate("n => { const f = ST.files.find(x => x.name === n + '.mzML'); return [f.role, f.time ?? null]; }", n)
         def molecule(pg):
             pg.get_by_label("One molecule").check()
-            box = pg.locator(".flow-molecule input").first; box.fill("timolol")
-            pg.wait_for_function("document.querySelector('.flow-molecule input').getAttribute('aria-expanded') === 'true'")
+            box = pg.locator(".flow-molecule input:visible").first; box.fill("timolol")
+            expect(box).to_have_attribute("aria-expanded", "true")
             box.press("ArrowDown"); box.press("Enter")
             expect(pg.locator(".flow-tp-said")).to_contain_text("[M+H]+")
 
@@ -91,7 +91,7 @@ try:
             pg = page(PLAIN); need = pg.locator(".flow-need")
             expect(role(pg, "Lamp_a")).to_have_value("sample"); expect(need).to_be_hidden()
             molecule(pg)
-            expect(need).to_contain_text("No file to compare with"); expect(pg.locator("#flow-review")).not_to_contain_text("the search for products needs a file")
+            expect(need).to_contain_text("No untreated file to compare with"); expect(pg.locator("#flow-review")).not_to_contain_text("the search for products needs a file")
             if os.environ.get("MZLAB_SHOT"): pg.screenshot(path=os.environ["MZLAB_SHOT"], full_page=True)
             pg.get_by_role("button", name="Start", exact=True).click()          # it goes to what is missing, nothing runs
             expect(pg.get_by_label("Untreated file")).to_be_focused(); expect(pg.locator("#flow-running")).to_have_count(0)

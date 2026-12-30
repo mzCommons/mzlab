@@ -14,7 +14,6 @@ I18N.add("en", {
   "help.header.fullTab": "Open in a new tab",
   "help.header.docs": "Documentation",
   "help.header.download": "Download desktop app",
-  "help.header.motto": "Open tools for open science",
   "help.header.body": "A free, open-source tool for mass spectrometry data. Files are processed locally on your device.",
   "help.header.contact": "Help & contact",
   "help.header.public": "GitHub Discussions · Public",

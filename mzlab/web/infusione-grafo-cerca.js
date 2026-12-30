@@ -16,7 +16,7 @@ function table(/** @type {any} */ j) {
       (a ? " · " + I18N.t("msngrafo.find.shift", { s: a.shifted, u: a.unshifted, c: num(a.coverage) }) : "");
     return h`<tr><th scope="row">${c.id}</th><td>${c.ion}</td><td>${kind}</td><td class="num">${num(c.delta_ppm)}</td><td class="num">${num(c.scores.ms2)}</td><td class="num">${num(c.scores.tree)}</td><td class="num">${num(c.scores.losses)}</td><td>${pr}</td></tr>`;
   }).join("");
-  return h`<table class="ig-cands ig-find-t"><caption>${I18N.t("msngrafo.find.cap")}</caption><thead><tr><th scope="col">${I18N.t("msngrafo.find.col.entry")}</th><th scope="col">${I18N.t("msngrafo.find.col.ion")}</th><th scope="col">${I18N.t("msngrafo.find.col.kind")}</th><th scope="col">Δ ppm</th><th scope="col">${I18N.t("msngrafo.find.col.ms2")}</th><th scope="col">${I18N.t("msngrafo.find.col.tree")}</th><th scope="col">${I18N.t("msngrafo.find.col.loss")}</th><th scope="col">${I18N.t("msngrafo.find.col.proofs")}</th></tr></thead><tbody>${raw(rows)}</tbody></table><p class="muted sm">${I18N.t("msngrafo.find.hyp")}</p>`;
+  return h`<table class="ig-cands ig-find-t"><caption>${I18N.t("msngrafo.find.cap")}</caption><thead><tr><th scope="col">${I18N.t("msngrafo.find.col.entry")}</th><th scope="col">${I18N.t("msngrafo.find.col.ion")}</th><th scope="col">${I18N.t("msngrafo.find.col.kind")}</th><th scope="col">Δ ppm</th><th scope="col">${I18N.t("msngrafo.find.col.ms2")}</th><th scope="col">${I18N.t("msngrafo.find.col.tree")}</th><th scope="col">${I18N.t("msngrafo.find.col.loss")}</th><th scope="col">${I18N.t("msngrafo.find.col.proofs")}</th></tr></thead><tbody>${raw(rows)}</tbody></table>`;
 }
 
 /** Compares the graph with the library of the user and draws the candidates in `out`. */
