@@ -10,7 +10,7 @@ use mzlab_core::csv_safe::text_cell;
 use mzlab_core::json::{round, Out};
 use mzlab_core::xlsx::{workbook, Cell, Sheet};
 
-const HEAD: [&str; 25] = [
+const HEAD: [&str; 26] = [
     "id",
     "mz",
     "q3",
@@ -36,6 +36,7 @@ const HEAD: [&str; 25] = [
     "location_tier",
     "location_atoms",
     "reaction_rules",
+    "reaction_atoms",
 ];
 
 fn number(v: Option<f64>, d: usize) -> Cell {

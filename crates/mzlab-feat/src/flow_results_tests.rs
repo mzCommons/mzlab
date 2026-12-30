@@ -96,11 +96,12 @@ fn every_row_has_what_the_run_says_and_every_file() {
 #[test]
 fn the_location_of_each_product_goes_out_with_its_tier_and_its_rules() {
     const HYP: &str = r#"{"schema":"tp-hypotheses/1","rows":{"1":{"tier":"answer","zone":[2,3]},
-"2":{"tier":"hypothesis","ordered":true,"zones":[{"rank":1,"atoms":[0]},{"rank":1,"atoms":[4,5]},{"rank":3,"atoms":[7]}],"more":0,"rules":["hydroxylation"]}}}"#;
+"2":{"tier":"hypothesis","ordered":true,"zones":[{"rank":1,"atoms":[0]},{"rank":1,"atoms":[4,5]},{"rank":3,"atoms":[7]}],"more":0,"rules":["n_demethylation"],"rule_atoms":[[0],[2,3]]}}}"#;
     let t = csv_with("", &[("tp-hypotheses.json", HYP)]);
     assert_eq!(column(&t, "location_tier"), ["answer", "hypothesis", ""]);
     assert_eq!(column(&t, "location_atoms"), ["3 4", "1 / 5 6", ""]);
-    assert_eq!(column(&t, "reaction_rules"), ["", "hydroxylation", ""]);
+    assert_eq!(column(&t, "reaction_rules"), ["", "n_demethylation", ""]);
+    assert_eq!(column(&t, "reaction_atoms"), ["", "1 / 3 4", ""]);
 }
 
 #[test]
