@@ -32,6 +32,7 @@
   },
   "FLOW-TABLE-WIDTH": {
     "branch": "claude/flow-table-width",
+    "checkout": "6313b1da8bc64131a947fb8ca83601fe",
     "created": 1798603842,
     "expires": 1798618242,
     "lease": 14400,
