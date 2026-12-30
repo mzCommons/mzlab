@@ -17,10 +17,20 @@ const el = (/** @type {string} */ tag, /** @type {Record<string, any>} */ a = {}
 const BY = () => ({ auto: t("lib.find.by.auto"), name: t("lib.find.by.name"), formula: t("lib.find.by.formula"), inchikey: t("lib.find.by.inchikey"), mz: t("lib.find.by.mz") });
 const COL = () => ({ name: t("lib.find.col.name"), formula: t("lib.find.col.formula"), charge: t("lib.find.col.charge"), adduct: t("lib.find.col.adduct"), mz: t("lib.find.col.mz"), inchikey: t("lib.find.col.inchikey"), library: t("lib.find.col.library"), accession: t("lib.find.col.accession") });
 
-/** The error text of the engine: `{error_key, params}`, or the message of anything else. */
+/** Workers attach a key and parameters directly. Engine replies may encode them as JSON. */
 function failure(/** @type {any} */ e) {
-  try { const j = JSON.parse(String(e && (e.message || e))); if (j.error_key) return t(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
-  return t(e && e.key ? e.key : "lib.err.io", {});
+  let key = e?.key, params = e?.params;
+  if (!key) {
+    try {
+      const reply = JSON.parse(String(e?.message || e));
+      key = reply.error_key;
+      params = reply.params;
+    } catch (_) { /* plain error */ }
+  }
+  if ((key === "lib.err.engineStopped" || key === "lib.err.needWasm") && !String(params?.detail ?? "").trim()) {
+    return t("lib.err.engineUnavailable");
+  }
+  return t(key || "lib.err.io", params || {});
 }
 
 /** @param {HTMLElement} box @param {(cmd: string, payload?: Record<string, any>) => Promise<any>} call the call of the library window to its worker */
@@ -81,6 +91,7 @@ function listTools(/** @type {(cmd: string, payload?: Record<string, any>) => Pr
       const a = /** @type {HTMLAnchorElement} */ (el("a", { download: "mzlab-libraries.json" }));
       a.href = URL.createObjectURL(new Blob([JSON.stringify(await make(""), null, 2)], { type: "application/json" }));
       a.click();
+      out.textContent = "";
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e) { out.textContent = failure(e); }
   };
