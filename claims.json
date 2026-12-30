@@ -1,4 +1,16 @@
 {
+  "AG-SPECTRUM-LIST-SPEED": {
+    "branch": "ag/spectrum-list-speed",
+    "created": 1798636116,
+    "expires": 1798650516,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_list.rs",
+      "crates/mzlab-core/src/routes.rs"
+    ],
+    "seen": 1798636116
+  },
   "CLI-REQUIRED-CHOICES": {
     "branch": "codex/peak-window-9797",
     "checkout": "bb3fda28d6a64f0184470f834f142e4f",
