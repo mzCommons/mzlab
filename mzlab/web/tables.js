@@ -171,7 +171,7 @@
     if (which === "pep") await loadScript("peptide.js");
     if (which === "ppan") await loadScript("peptide-panel.js");
     if (["psea", "prot", "pdia"].includes(which)) await loadScript("peptide-search.js");
-    if (which === "prot") await loadScript("protein-quant.js");
+    if (which === "prot") { await loadScript("protein-label.js"); await loadScript("protein-quant.js"); }
     if (which === "pdia") await loadScript("peptide-dia.js");
     if (which === "lists") listsOpt = opt;
     const d = Qs("#refdlg"), body = Qs("#refbody");

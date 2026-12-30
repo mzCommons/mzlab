@@ -49,6 +49,13 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - `status` is `comparable`, `incomparable` or `unassessable`, with `reasons`. The Flow page sends no acquisition data (the row has none), so it always says unassessable and names what is missing: a missing ion then proves nothing. `no_parent_ms2`, `no_product_ms2` and `unit_resolution` say there is nothing to compare.
 - The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. Functional groups of the loss report (#8986) are not shown here: they need ion formulas solved on their own, which a pooled product spectrum cannot give. They stay in the MSn graph.
 
+## What the evidence supports (`"detail"`, #8984)
+- `"detail": true` adds `detail`: one record per product, in this order, delta (change of neutral mass), composition (`from` the change named or the formula given), level, zone, a structure only when the answer is one, then every alternative. Without the key the output is the same bytes. `posiz/1` stays beside it as the earlier method and is not mapped onto these levels.
+- The level is the tier of `hypothesis` (`answer`, `hypothesis`, `none` with the same reasons), taken from the same code (`tp_hypothesis::no_order`). Under `hypothesis` the zones that tie for first place are all listed: nothing is put above another.
+- Reasons are written only when the engine computes them: `contradicted_by_ion` (a peak of the product that says against the structure, that a piece of the structure kept first explains and no piece of this one does; the ion is named), `no_separating_ion` (below the answer), `not_separable` (kept), `unstable_by_rule` (a fixed prior, not a measure).
+- Never a reason: the absence of an ion (#8985), a word of probability, the loss of water, ammonia or carbon dioxide (#8986). No structure is `leading` unless the answer is one.
+- The page shows it closed under the spectra (`flow-button-ions.js`; copy carries the same lines). CLI, MCP, site and app read the same request key, so the bytes are the same.
+
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.
 - One change at a time, [M+H]+ or [M-H]- only, parents up to 128 heavy atoms, no stereochemistry.

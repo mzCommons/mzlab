@@ -222,3 +222,7 @@ required-features = ["interp"]
 [[test]]
 name = "scheme"
 required-features = ["interp"]
+
+[[test]]
+name = "tp_structure_surfaces"
+required-features = ["interp"]

@@ -5,6 +5,8 @@
 // This script is injected into index.html by tools/build_site.py (site) and by crates/mzlab-desktop/src/update.rs (app).
 (() => {
   window.MZLAB_BROWSER = true;
+  // older desktop apps save a downloaded index.html without desktop-menu.js, so the menu bar is dead after an update (#9630): load the one inside the program
+  if (window.__TAURI__ && !document.querySelector('script[src$="desktop-menu.js"]')) document.head.append(Object.assign(document.createElement("script"), { src: "static/desktop-menu.js" }));
   const SRC = /** @type {HTMLScriptElement} */ (document.currentScript).src;
   // an old browser cannot run the engine: say it clearly instead of staying blank
   // OPFS keeps the files and their indexes
