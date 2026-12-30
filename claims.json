@@ -27,6 +27,7 @@
   },
   "C-MSP-FOCUS-10010": {
     "branch": "codex/msp-focus-10010",
+    "checkout": "01eea74c300343c9b39642f5feabd27e",
     "created": 1798657757,
     "expires": 1798672157,
     "lease": 14400,
