@@ -225,9 +225,7 @@ impl Reader for MzxmlReader {
     }
 
     fn missing(&mut self, c: usize) -> usize {
-        // a whole file whose index lists exactly the scans found: `scanCount` counts those of the run before an export left some out
-        let whole = !self.cut && self.discarded == 0 && self.indexed == self.indice.len();
-        if c != 0 || whole {
+        if c != 0 {
             return 0;
         }
         self.declared
@@ -382,8 +380,6 @@ pub struct MzxmlReader {
     /// The scans the file says it has (`scanCount`, the `<offset>`s of its index) and those the pass left out as damaged, to count those a damaged copy lacks.
     declared: usize,
     discarded: usize,
-    /// The `<offset>`s of the `<index>` after the run (0: no index).
-    indexed: usize,
     /// Some scan has a `retentionTime` (it is optional): without one the times of the index are a 0 that stands for "not stated".
     timed: bool,
     /// The file ends before its root element closes.
@@ -474,7 +470,6 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         bpi: Vec::new(),
         declared: indicizzate,
         discarded,
-        indexed: indicizzate,
         timed: false,
         cut,
         cabin: Cabin::default(),

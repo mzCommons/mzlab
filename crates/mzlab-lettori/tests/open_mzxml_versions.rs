@@ -1,5 +1,5 @@
 //! mzXML across its schema generations (1.x to 3.x and newer), with invented values: the root of 1.x, what says a profile, the stated TIC, the FAIMS
-//! voltage, a filtered export and the version warning.
+//! voltage and the version warning.
 
 mod common;
 
@@ -101,25 +101,6 @@ fn the_stated_tic_and_faims_voltage_reach_the_mzml() {
     assert_eq!(e.tic, Some(1000.0));
     assert_eq!(e.scan_params[0].accession, "MS:1001581");
     assert_eq!(e.scan_params[0].value, "-45");
-}
-
-#[test]
-fn a_whole_filtered_export_is_not_a_cut_copy() {
-    let head = "<mzXML><msRun scanCount=\"500\">";
-    let one = scan(1, "", &PEAKS);
-    let index = format!(
-        "<index name=\"scan\"><offset id=\"1\">{}</offset></index>",
-        head.len()
-    );
-    let mut r = open(format!("{head}{one}</msRun>{index}</mzXML>\n").into_bytes());
-    assert_eq!(r.missing(0), 0);
-    assert_eq!(r.losses(0).unwrap().cause, "");
-    // nor does a run that never closes, when the index matches its scans
-    let mut r = open(format!("{head}{one}{index}</mzXML>\n").into_bytes());
-    assert_eq!(r.missing(0), 0);
-    // without the index nothing says the other scans were left out on purpose
-    let mut r = open(format!("{head}{one}</msRun></mzXML>\n").into_bytes());
-    assert_eq!(r.missing(0), 499);
 }
 
 #[test]

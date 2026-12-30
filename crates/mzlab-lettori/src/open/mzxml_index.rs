@@ -181,8 +181,7 @@ fn pass(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<Pass> {
     let fine = fine_run.unwrap_or(dim);
     let cut_from = if fine_run.is_some() { dim } else { closed };
     let righe = intact_rows(&starts, &nul, fine, dim, cut_from);
-    // a file edited by hand may never close `</msRun>`: its index still follows the last scan
-    let indicizzate = match fine_run.or(starts.last().copied()) {
+    let indicizzate = match fine_run {
         Some(f) => offset_after(data, f, dim, limits)?,
         None => 0,
     };
