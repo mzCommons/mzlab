@@ -24,7 +24,7 @@ try:
         step("the exact search finds the parent", search)
         def tip():
             t = pg.get_attribute("#idn-mir", "title") or ""
-            assert "Specific peaks" in t and "The score does not change" in t, t
+            assert "Specific peaks" in t and "does not change the score" in t, t
         step("the mirror explains the specific-peak count and the line thickness", tip)
     r.close()
 except Exception as e:
