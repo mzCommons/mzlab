@@ -1,6 +1,7 @@
 {
   "B10090": {
     "branch": "codex/b-10090-dotted-exports",
+    "checkout": "3bb94cdeaf3d45deb1bd5d21afef2cbf",
     "created": 1798668776,
     "expires": 1798683176,
     "lease": 14400,
