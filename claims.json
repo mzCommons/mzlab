@@ -116,18 +116,6 @@
     ],
     "seen": 1798664785
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-students-order",
-    "checkout": "19e7b6e600644d45ae51ba0ee3cc190f",
-    "created": 1798666970,
-    "expires": 1798670570,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_studenti.py"
-    ],
-    "seen": 1798666970
-  },
   "TP-GEN-CAP": {
     "branch": "claude/project-thread-e1g9yr",
     "checkout": "20a34e64741d49f4a00217e2ea92e518",
