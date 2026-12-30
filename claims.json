@@ -28,6 +28,7 @@
   },
   "COMPARE-TIME-OVERRIDE": {
     "branch": "codex/b-9736-flow",
+    "checkout": "04eab1a2838b4665800dbc1b424fc963",
     "created": 1798628944,
     "expires": 1798643344,
     "lease": 14400,
