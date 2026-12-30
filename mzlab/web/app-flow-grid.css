@@ -19,9 +19,16 @@
 #flow-review .flow-grid :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--panel);max-width:22rem;white-space:normal}
 #flow-review .flow-grid thead th:first-child{z-index:3}
 #flow-review .flow-grid button.flow-sort{display:inline;margin:0;padding:0;border:0;background:none;font:inherit;min-height:0;line-height:normal;color:inherit;white-space:nowrap;box-shadow:none}
-#flow-review .flow-grid .flow-sort::after{content:" \2195";color:var(--muted);font-weight:400}
-#flow-review .flow-grid [aria-sort=ascending] .flow-sort::after{content:" \2191"}
-#flow-review .flow-grid [aria-sort=descending] .flow-sort::after{content:" \2193"}
+/* Shared by Flow results and the feature preview. SVG masks follow the header colour on iPad too. */
+:is(#flow-review .flow-sort,#feat-tab .colsort span)::after{
+  content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-inline-start:.25em;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' d='M4 6l4-4 4 4M4 10l4 4 4-4'/%3E%3C/svg%3E") center/contain no-repeat
+}
+:is(#flow-review,#feat-tab) :is([aria-sort=ascending],[aria-sort=descending]) :is(.flow-sort,.colsort span)::after{
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' d='M3 8l5-5 5 5M8 3v11'/%3E%3C/svg%3E")
+}
+:is(#flow-review,#feat-tab) [aria-sort=descending] :is(.flow-sort,.colsort span)::after{transform:rotate(180deg)}
 .flow-columns{width:fit-content}
 .flow-columns summary{line-height:32px;min-height:32px;padding-inline:.75rem;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-weight:600}
 .flow-columns>div{position:absolute;inset-inline-end:0;z-index:5;display:grid;gap:.2rem;max-height:60vh;overflow:auto;padding:.6rem .8rem;border:1px solid var(--line);border-radius:6px;background:var(--panel);white-space:nowrap}
@@ -46,7 +53,11 @@
 #flow-review .flow-tools .flow-find .flow-download{margin:0}
 #flow-review .flow-tools .flow-find [role=status]:empty,#flow-review .flow-tools .flow-find [role=alert]:empty{display:none}
 #flow-review .flow-tools .flow-find input[type=text]{width:6rem}
-.flow-tools summary{list-style:none}
+#flow-review .flow-tools .flow-find :is(form>input[type=text],form>select,summary){box-sizing:border-box;min-height:34px}
+@media (pointer:coarse){
+  #flow-review .flow-tools .flow-find :is(form>input[type=text],form>select,summary){min-height:44px}
+}
+#flow-review .flow-tools .flow-find summary{display:inline-flex;align-items:center;gap:.25em;line-height:normal;list-style:none}
 .flow-tools summary::-webkit-details-marker{display:none}
 .flow-tools summary::after{content:" \25BE"}
 .flow-fold,.flow-columns{position:relative;margin:0}
