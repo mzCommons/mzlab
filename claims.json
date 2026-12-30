@@ -12,6 +12,7 @@
   },
   "CLI-LAYOUT-RENDER-JSON": {
     "branch": "codex/layout-json-9729",
+    "checkout": "cc892e6f1a1d43eeae7e853da0491520",
     "created": 1798632224,
     "expires": 1798646624,
     "lease": 14400,
