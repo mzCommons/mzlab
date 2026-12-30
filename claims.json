@@ -110,6 +110,19 @@
     ],
     "seen": 1798628509
   },
+  "SPECTRUM-VIEW-REASON": {
+    "branch": "codex/spectrum-disabled-hints",
+    "created": 1798629008,
+    "expires": 1798643408,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/lang/en/spectrum-list.js",
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1798629008
+  },
   "WASM-WEEKLY-SORTS": {
     "branch": "claude/project-thread-bmrkll",
     "checkout": "f2d498a33a34423a998f9998c6f1b55e",
