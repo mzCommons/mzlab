@@ -1,4 +1,18 @@
 {
+  "B9872-SYNC": {
+    "branch": "codex/b-9429-card",
+    "created": 1798651996,
+    "expires": 1798666396,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-card.js",
+      "mzlab/web/lang/contesto/flow-detail.json",
+      "mzlab/web/lang/en/flow-detail.js",
+      "tests_e2e/e2e_flow_card_hypothesis.py"
+    ],
+    "seen": 1798651996
+  },
   "PUBLICATION-LEGAL": {
     "branch": "claude/project-thread-nvb45e",
     "checkout": "7f798113db374e2cad71ce5825158811",
