@@ -11,19 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "B9716-MGF": {
-    "branch": "codex/b-9716-mgf",
-    "checkout": "85f9b45a8a9142b791a452139c1053ed",
-    "created": 1798624503,
-    "expires": 1798638903,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-cli/src/flow_chimeric.rs",
-      "crates/mzlab-cli/src/flow_chimeric_tests.rs"
-    ],
-    "seen": 1798624503
-  },
   "DATA-CANCEL-FOCUS": {
     "branch": "codex/data-cancel-focus",
     "checkout": "a4987630be8044e99fe0c13e377e82c8",
