@@ -12,6 +12,18 @@
     ],
     "seen": 1798632436
   },
+  "DATA-TURN-FOCUS": {
+    "branch": "codex/data-turn-focus",
+    "created": 1798632967,
+    "expires": 1798647367,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/barra.js",
+      "tests_e2e/e2e_tablet_turn.py"
+    ],
+    "seen": 1798632967
+  },
   "FLOW-REPORT-ACTION-FOCUS": {
     "branch": "codex/flow-report-actions-9766",
     "checkout": "68243edc26274357a1e9474ac5fd5492",
