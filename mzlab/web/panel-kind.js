@@ -47,7 +47,7 @@ const PANELKIND = (() => {
   /** the rows of the submenu, a tick on the kind of now @param {Record<string, any>} c */
   const rows = c => (/** @type {[string, string][]} */ ([["chrom", "ctx.kind.chrom"], ["spec", "ctx.kind.spec"], ["map", "ctx.kind.map"]])).map(([k, key]) => ({
     name: I18N.t(key), aria: I18N.t(key), check: KINDS[c.p.type] === k, run: () => { switchTo(c.p, k); } }));
-  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "panel.kind", group: "view", scope: "panel", views: ["chrom", "xic", "spec", "map"], iconKey: "overlay", order: 4,
+  if (typeof AZIONI !== "undefined") AZIONI.register({ id: "panel.kind", group: "view", scope: "panel", views: ["chrom", "xic", "spec", "map"], iconKey: "kind", order: 4,
     name: () => I18N.t("ctx.kind.menu"), needs: "scans", visible: (/** @type {Record<string, any>} */ c) => !!c.p && !c.p.uv && !c.p._exp, submenu: rows });
   return { switchTo, rows };
 })();
