@@ -62,8 +62,8 @@ try:
         row = lambda pg, n: pg.evaluate("n => { const f = ST.files.find(x => x.name === n + '.mzML'); return [f.role, f.time ?? null]; }", n)
         def molecule(pg):
             pg.get_by_label("One molecule").check()
-            box = pg.locator(".flow-molecule input").first; box.fill("timolol")
-            pg.wait_for_function("document.querySelector('.flow-molecule input').getAttribute('aria-expanded') === 'true'")
+            box = pg.locator(".flow-molecule input:visible").first; box.fill("timolol")
+            expect(box).to_have_attribute("aria-expanded", "true")
             box.press("ArrowDown"); box.press("Enter")
             expect(pg.locator(".flow-tp-said")).to_contain_text("[M+H]+")
 
