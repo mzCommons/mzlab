@@ -232,7 +232,7 @@
   };
   /** the files Data did not read (shell.js), with what it said; not the ones open now, nor an empty one whose row is gone @returns {{ name: string, why: string }[]} */
   F.refused = () => {
-    const said = /** @type {Map<string, string> | undefined} */ (/** @type {any} */ (window).MZLAB_LOADFAIL), open = listing().filter(f => !f.gone && !f._pre).map(listed);
+    const said = /** @type {Map<string, string> | undefined} */ (/** @type {any} */ (window).MZLAB_LOADWHY), open = listing().filter(f => !f.gone && !f._pre).map(listed);
     const rows = typeof ST !== "undefined" && Array.isArray(ST.files) ? /** @type {any[]} */ (ST.files) : [];
     return [...said || []].filter(([name, why]) => !open.includes(F.inData(name)) && (why !== I18N.t("files.drop.nothing") || rows.some(r => r.name === name))).map(([name, why]) => ({ name, why }));
   };

@@ -52,7 +52,7 @@ try:
         def alone():
             pg = page()
             pg.set_input_files("#pick", [str(damaged)])
-            pg.wait_for_function("window.MZLAB_LOADFAIL && MZLAB_LOADFAIL.size === 1 && UPBUSY === 0", timeout=120000)
+            pg.wait_for_function("window.MZLAB_LOADWHY && MZLAB_LOADWHY.size === 1 && UPBUSY === 0", timeout=120000)
             open_advanced(pg)
             items = pg.evaluate(ITEMS)
             assert not [i for i in items if "damaged" in i], items
@@ -68,7 +68,7 @@ try:
         def mixed():
             pg = page()
             pg.set_input_files("#pick", [str(damaged), str(good)])
-            pg.wait_for_function("window.MZLAB_LOADFAIL && MZLAB_LOADFAIL.size === 1 && UPBUSY === 0 && E.files.some(f => !f.gone && !f._pre)", timeout=180000)
+            pg.wait_for_function("window.MZLAB_LOADWHY && MZLAB_LOADWHY.size === 1 && UPBUSY === 0 && E.files.some(f => !f.gone && !f._pre)", timeout=180000)
             open_advanced(pg)
             pg.wait_for_function("window.FLOW.live.state() && document.querySelector('.fl-insp')", timeout=60000)
             items = pg.evaluate(ITEMS)
@@ -81,7 +81,7 @@ try:
         def page_of_flow():
             pg = page()
             pg.set_input_files("#pick", [str(damaged), str(good)])
-            pg.wait_for_function("window.MZLAB_LOADFAIL && MZLAB_LOADFAIL.size === 1 && UPBUSY === 0 && E.files.some(f => !f.gone && !f._pre)", timeout=180000)
+            pg.wait_for_function("window.MZLAB_LOADWHY && MZLAB_LOADWHY.size === 1 && UPBUSY === 0 && E.files.some(f => !f.gone && !f._pre)", timeout=180000)
             pg.locator("#flow-start").click(timeout=120000)
             note = pg.locator("#flow-review .flow-omitted")
             note.first.wait_for(state="attached", timeout=120000)

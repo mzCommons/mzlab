@@ -502,6 +502,8 @@
     }, 300);
   };
   document.addEventListener("flow:changed", change);
+  // a file Data did not read: its index leaves the run (F.isRefused)
+  window.addEventListener("mzlab-load-failed", change);
   // the index Data builds: the watching job shows its progress, and the file is found when it is in OPFS
   window.addEventListener("mzlab-index", (/** @type {any} */ e) => {
     const d = e.detail || {}, stem = String(d.name || "").replace(/\.[^.]+$/, "");
