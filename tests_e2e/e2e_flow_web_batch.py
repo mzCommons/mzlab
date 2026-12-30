@@ -27,6 +27,53 @@ for n in NAMES: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / ("FullScan-%dmi
 HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
 for n in HR: shutil.copy2(ROOT / "mzlab" / "web" / "esempi" / n, data / n)
 
+def cancel_pairs(browser):
+    """Isolate the browser scheduler between the finished groups and the report."""
+    page = browser.new_page()
+    page.route("http://localhost/", lambda route: route.fulfill(content_type="text/html", body="<title>Pairing</title>"))
+    page.goto("http://localhost/")
+    page.evaluate("""() => {
+      window.QTOOLS = {flowBoot: async () => ({lists: []})};
+      window.FLOW = {registry: () => ({steps: []}), live: {change() {}}, liveJobs: {guard: run => run()}};
+    }""")
+    page.add_script_tag(path=str(ROOT / "flow/lazy/flow-web-batch.js"))
+    for completed in (0, 1):
+        stopped, resumed = page.evaluate("""async completed => {
+          const jobs = ["first", "second"].map(id => ({pos: id+"+", neg: id+"-", csv: id+".csv", doc: id+".pair.json"}));
+          let started, failures, stop = true;
+          const pool = {limit: 1, fs: {read: async () => new Uint8Array(), write: async () => {}},
+            ident: async (_, op, args) => {
+              started.push(args.posName);
+              if (stop && started.length === completed) FLOW.batch.cancel();
+              return JSON.stringify({csv: "paired"});
+            }};
+          FLOW.runners = {web: {kit: {getPool: async () => pool}}};
+          FLOW.planWasm = {batch: async () => {
+            started = []; failures = [];
+            return {
+              groups: () => 0,
+              twins() {
+                if (stop && !completed) FLOW.batch.cancel();
+                return JSON.stringify(jobs);
+              },
+              twins_failed: (path, key) => failures.push([path, key]),
+              document: (_, workers, paths) => JSON.stringify({started, failures, paths}),
+              free() {}
+            };
+          }};
+          const stopped = await FLOW.batch.start({files: []});
+          stop = false;
+          return [stopped.doc, (await FLOW.batch.retry()).doc];
+        }""", completed)
+        names = ["first", "second"]
+        paths = [n + ext for n in names for ext in (".csv", ".pair.json")]
+        assert stopped["started"] == [n + "+" for n in names[:completed]]
+        assert stopped["paths"] == "\n".join(paths[:2 * completed])
+        assert stopped["failures"] == [[n + ".csv", "err.flow.cancelled"] for n in names[completed:]], stopped
+        assert resumed == {"started": ["first+", "second+"], "failures": [], "paths": "\n".join(paths)}
+    page.close()
+
+
 def native(out, room, names, *extra, low=False):
     a = [*cli_command(), "flow", "batch", "--json", "--budget-mb", repr(room["mb"]), "--workers", str(room["workers"]), *extra, *(["--out", str(tmp / out)] if out else []), *[str(data / n) for n in names]]
     r = subprocess.run(a, cwd=ROOT, capture_output=True, encoding="utf-8")
@@ -71,6 +118,7 @@ for _ in range(100):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
+        step("Cancel before or between polarity pairs records each skipped pair and retry restores both", lambda: cancel_pairs(b))
         def opened(names):
             """A page with a storage of its own and `names` open in Data, indexed."""
             pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page(); pg.set_default_timeout(120000)
