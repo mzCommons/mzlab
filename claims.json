@@ -97,5 +97,19 @@
       "crates/mzlab-feat/src/evid/parent_at_tests.rs"
     ],
     "seen": 1798619548
+  },
+  "UI-ROLLOUT-PLAN": {
+    "branch": "claude/project-thread-tsp8rf",
+    "created": 1798620991,
+    "expires": 1798635391,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-draw.css",
+      "mzlab/web/app-files-panel.css",
+      "mzlab/web/app-panels.css",
+      "tests_e2e/e2e_menu_coerenti.py"
+    ],
+    "seen": 1798620991
   }
 }
