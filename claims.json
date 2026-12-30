@@ -13,19 +13,6 @@
     ],
     "seen": 1798637952
   },
-  "CHART-MENU-TITLE": {
-    "branch": "codex/chart-menu-title-9795",
-    "checkout": "d0aa897a461e43558511d68f595ad9c2",
-    "created": 1798636840,
-    "expires": 1798651240,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/explore.js",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1798636840
-  },
   "FLOW-CSV-RETURN": {
     "branch": "codex/flow-csv-focus-9794",
     "checkout": "3e24c26e078b409e8c6517d8dcc8afd0",
