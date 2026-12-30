@@ -74,6 +74,7 @@
   },
   "MZXML-VERSIONS": {
     "branch": "claude/project-thread-xfax7q",
+    "checkout": "aa2250553f714a57b81cc2c1a0a55965",
     "created": 1798647063,
     "expires": 1798661463,
     "lease": 14400,
