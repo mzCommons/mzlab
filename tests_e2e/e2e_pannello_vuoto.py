@@ -26,9 +26,8 @@ def stable(pg, act, visible, ms=500):
     rest = smp[lead:]
     assert rest and all(v == visible for v in rest), (visible, smp)      # then it never changes again: hide-then-show (a flicker) fails here
 def click(pg, cmd, visible):
-    if cmd == "lists":      # Lists has no button: it is a row of the Libraries menu; the sampler starts on the row click
-        pg.click("#stbar [data-cmd=libraries]"); pg.wait_for_selector("#stmenu [data-cmd=lists]")
-        stable(pg, lambda: pg.click("#stmenu [data-cmd=lists]"), visible)
+    if cmd == "lists":      # Lists has no button (Search and the spectrum menu open the panel): the sampler starts on the toggle
+        stable(pg, lambda: pg.evaluate("document.body.dispatchEvent(new Event('click', {bubbles: true})); BARRA.toggle('lists')"), visible)      # the sampler starts on a click event
     else: stable(pg, lambda: pg.click(f'#stbar [data-cmd="{cmd}"]'), visible)
 def consistent(pg, s, tab=None):
     """The pressed buttons say what is on screen: the open panel's button, or none when it is hidden."""

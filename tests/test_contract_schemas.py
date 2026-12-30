@@ -12,7 +12,7 @@ from cargo_util import ROOT, cli
 sys.path.insert(0, str(ROOT / "tools"))
 from synthetic_data_jagged import CASES, trace, write_csv  # noqa: E402
 
-NAMES = {"peak-auto-lr": 1, "hypotheses": 3, "peak-table-auto": 1, "peak-windows": 1, "dad-delay": 1}
+NAMES = {"peak-auto-lr": 1, "hypotheses": 3, "peak-table-auto": 1, "peak-windows": 1, "dad-delay": 1, "tp-evidence": 1}
 
 
 def schema(name):

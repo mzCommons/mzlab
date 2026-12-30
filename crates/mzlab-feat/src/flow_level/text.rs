@@ -107,7 +107,7 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             id,
             &a,
             st,
-            &rivals::rivals_of(e, profile_name, &over)?,
+            &rivals::rank(e, profile_name, &over)?,
         );
     }
     out.raw("]}");
@@ -121,7 +121,7 @@ fn write_row(
     id: &str,
     a: &Assessment,
     st: Option<State>,
-    rv: &[rivals::Rival],
+    rv: &rivals::Ranking,
 ) {
     out.raw(if k > 0 { "," } else { "" })
         .raw("{\"id\":")
@@ -183,7 +183,14 @@ fn write_row(
         }
         out.raw("}");
     }
-    rivals::write(out, rv);
+    if let Some(label) = rv
+        .common_label
+        .as_ref()
+        .filter(|_| named.is_none() && a.best.is_some())
+    {
+        out.raw(",\"common_label\":").str(label);
+    }
+    rivals::write(out, &rv.listed);
     out.raw(",\"gates\":[");
     write_gates(out, &a.gates);
     out.raw("]}");

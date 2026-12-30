@@ -38,10 +38,46 @@ pub const ISOTOPES: usize = 3;
 const NEAR: f64 = 0.1;
 
 /// An m/z window and the points of the trace it is read at.
-struct Window {
+pub(super) struct Window {
     mz: (f64, f64),
-    from: usize,
-    y: Vec<f64>,
+    pub from: usize,
+    pub y: Vec<f64>,
+}
+
+/// The traces of `wanted` in the survey scans, each an m/z, a start and an end in min, and the times all of them are read at; none without survey scans.
+pub(super) fn traces<R: ReadAt>(
+    r: &mut Routes<R>,
+    wanted: &[(f64, f64, f64)],
+    within: Tolerance,
+) -> Result<Option<(Vec<f64>, Vec<Window>)>> {
+    let positive = r.idx.trace_section(1, Some(1)).map(|si| (si, Some(1)));
+    let any = positive.or_else(|| r.idx.trace_section(1, None).map(|si| (si, None)));
+    let Some((si, pol)) = any else {
+        return Ok(None);
+    };
+    let joins = r.idx.trace_joins(1, pol);
+    let own = r.idx.arrays(si)?.rt.clone();
+    let rt = joins
+        .as_ref()
+        .map_or_else(|| own.clone(), |c| join_points(c, &own, true));
+    // a high-resolution survey keeps its m/z in f32
+    let f4 = r.idx.sections[si].f4;
+    let cut = |v: f64| if f4 { f64::from(v as f32) } else { v };
+    let mut windows: Vec<Window> = wanted
+        .iter()
+        .map(|(mz, first, last)| {
+            let from = rt.partition_point(|t| t < first);
+            let to = rt.partition_point(|t| t <= last).max(from);
+            let t = within.at(*mz);
+            Window {
+                mz: (cut(mz - t), cut(mz + t)),
+                from,
+                y: vec![0.0; to - from],
+            }
+        })
+        .collect();
+    r.fill(si, joins.as_ref().map(|c| c.0.as_slice()), &mut windows)?;
+    Ok(Some((rt, windows)))
 }
 
 impl<R: ReadAt> Routes<R> {
@@ -51,39 +87,16 @@ impl<R: ReadAt> Routes<R> {
         wanted: &[Wanted],
         within: Tolerance,
     ) -> Result<Vec<Option<Area>>> {
-        let positive = self.idx.trace_section(1, Some(1)).map(|si| (si, Some(1)));
-        let any = positive.or_else(|| self.idx.trace_section(1, None).map(|si| (si, None)));
-        let Some((si, pol)) = any else {
+        let each = wanted.iter().flat_map(|w| {
+            let first = w.rt.iter().copied().fold(f64::INFINITY, f64::min) - AROUND;
+            let last = w.rt.iter().copied().fold(f64::NEG_INFINITY, f64::max) + AROUND;
+            let step = crate::elements::C13_STEP / f64::from(w.charge.max(1));
+            (0..ISOTOPES).map(move |k| (w.mz + k as f64 * step, first, last))
+        });
+        let each: Vec<(f64, f64, f64)> = each.collect();
+        let Some((rt, windows)) = traces(self, &each, within)? else {
             return Ok(vec![None; wanted.len()]);
         };
-        let joins = self.idx.trace_joins(1, pol);
-        let own = self.idx.arrays(si)?.rt.clone();
-        let rt = joins
-            .as_ref()
-            .map_or_else(|| own.clone(), |c| join_points(c, &own, true));
-        // a high-resolution survey keeps its m/z in f32
-        let f4 = self.idx.sections[si].f4;
-        let cut = |v: f64| if f4 { f64::from(v as f32) } else { v };
-        let mut windows: Vec<Window> = wanted
-            .iter()
-            .flat_map(|w| {
-                let first = w.rt.iter().copied().fold(f64::INFINITY, f64::min) - AROUND;
-                let last = w.rt.iter().copied().fold(f64::NEG_INFINITY, f64::max) + AROUND;
-                let from = rt.partition_point(|t| *t < first);
-                let to = rt.partition_point(|t| *t <= last).max(from);
-                (0..ISOTOPES).map(move |k| {
-                    let step = crate::elements::C13_STEP / f64::from(w.charge.max(1));
-                    let mz = w.mz + k as f64 * step;
-                    let t = within.at(mz);
-                    Window {
-                        mz: (cut(mz - t), cut(mz + t)),
-                        from,
-                        y: vec![0.0; to - from],
-                    }
-                })
-            })
-            .collect();
-        self.fill(si, joins.as_ref().map(|c| c.0.as_slice()), &mut windows)?;
         Ok(wanted
             .iter()
             .zip(windows.chunks(ISOTOPES))
@@ -124,7 +137,7 @@ impl<R: ReadAt> Routes<R> {
 }
 
 /// The peak one of the spectra `at` was taken on; between several, the tallest.
-fn peak(rt: &[f64], y: &[f64], at: &[f64]) -> Option<Area> {
+pub(super) fn peak(rt: &[f64], y: &[f64], at: &[f64]) -> Option<Area> {
     let found = lr_auto_integrate(
         rt,
         y,

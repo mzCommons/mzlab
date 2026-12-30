@@ -45,7 +45,7 @@
     ["xwc", ["spec"], "xb", "panel.wl.title", "", "XWC", "bt xbb", { visible: uv, at: B, gone: c => c.p._xwHas === false, run: xw }],
     ["xwcs", ["spec"], "xb", "xwc.pop.open", "=", "▾", "bt xbl", { bid: "xwcl", visible: uv, pop: 1, at: B + P, gone: c => !c.p._xwHas, run: pop }],
     ["izoom", LENS, "v", "panel.izoom.title", "ctl.izoom.aria", () => IC_ZOOM, "bt", { checked: c => c.p.imode === "zoom", run: mode("zoom") }],
-    ["fit", ALL, "v", "panel.fit.title", "ctl.zreset", () => IC_FIT, "bt", { dis: c => !zoomed(c), run: c => { const p = c.p; pushZh(p); p.zoom = null; p.zoomY = null; if (p.type === "spec") p.lock = null; draw(p); uiSave(); } }],
+    ["fit", ALL, "v", "panel.fit.title", "ctl.zreset", () => IC_FIT, "bt", { dis: c => !zoomed(c), tip: c => T(zoomed(c) ? "panel.fit.title" : "ctl.zreset.off"), run: c => { const p = c.p; pushZh(p); p.zoom = null; p.zoomY = null; if (p.type === "spec") p.lock = null; draw(p); uiSave(); } }],
     ...["mapzin", "mapzout", "maphelp"].map(id => /** @type {any} */ ([id, ["map"], "v", `cmd.${id}.tip`, `cmd.${id}.name`, navIc(id), "bt", nav(id)])),
     ["tlink", LENS, "l", "panel.tlink.title", "panel.tlink.aria", () => IC_SYNC, "bt", { toggle: 1, checked: c => !!c.p.tl, run: c => toggleTl(c.p) }],
     ["rul", ["spec"], "s", "panel.rul.title", "=", () => IC_RULER, "bt", { checked: c => !!c.p.rul, run: c => { const p = c.p; COMMANDS.run("spec.ruler", p, () => { p.rul = !p.rul; if (!p.rul && p.meas && p.meas.ref != null && !p.meas.list.length) { p.meas = null; draw(p); } }); AZIONI.refresh(c); } }],
@@ -110,7 +110,10 @@
     if (b._sig === sig) return false; b._sig = sig;
     b.hidden = s.gone; if ("disabled" in b) b.disabled = s.dis;
     b.classList.toggle("on", s.on); if (a.toggle) b.setAttribute("aria-pressed", String(s.on));
-    if (b.title !== s.tip) b.title = s.tip;
+    if (a.bid === "fit" && b.dataset.tip != null) {
+      b.dataset.tip = s.tip;
+      b.setAttribute("aria-description", s.tip);
+    } else if (b.title !== s.tip) b.title = s.tip;
     if (s.al) { if (b.getAttribute("aria-label") !== s.al) b.setAttribute("aria-label", s.al); } else b.removeAttribute("aria-label");
     if (s.ex != null) b.setAttribute("aria-expanded", String(s.ex));
     if (s.ad != null) b.setAttribute("aria-disabled", String(s.ad)); else b.removeAttribute("aria-disabled");      // a `needs` met again (files loaded) leaves no stale grey

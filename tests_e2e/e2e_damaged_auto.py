@@ -46,6 +46,10 @@ r = Run(port=free_port(), wd=str(D / "wd"))
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        pg.evaluate("""() => {
+            window.failures = [];
+            window.addEventListener("mzlab-load-failed", ({detail: {name}}) => failures.push([name, MZLAB_LOADFAIL.has(name)]));
+        }""")
         stage(pg, [D / f"{n}.mzML" for n in FILES]); loaded(pg)
         names = lambda: pg.evaluate("E.files.map(f => f.file.replace(/\\.mzML$/, ''))")
         def site(ns):
@@ -57,6 +61,13 @@ try:
             text = pg.inner_text("body")
             assert "cut.mzML" in text and "none.mzML" in text, text[:900]
         step("a file with nothing that can be read is named in the notice of the loading, not left out in silence", silent)
+        def summary():
+            assert sorted(pg.evaluate("window.failures")) == [["cut.mzML", True], ["none.mzML", True]]
+            rows = pg.locator("#flist .cvsum")
+            assert rows.locator("li[data-cvrow]").evaluate_all("els => els.map(e => e.dataset.cvrow)") == ["part.mzML"], rows.all_text_contents()
+            assert rows.locator("li[data-cvend=done][data-cvmiss]").count() == 1
+            assert pg.evaluate("CONVROWS.rows.map(r => r.name).sort()") == ["flat.mzML", "good.mzML", "part.mzML"]
+        step("the loading summary excludes rejected files and keeps the recoverable file as a partial read", summary)
         def parity():
             for ns, code in ((["good", "flat"], 0), (["flat"], 0), (["good", "part", "flat"], 3)):
                 got, (rc, want) = site(ns), cli(ns)
@@ -79,7 +90,21 @@ try:
             pg.click("#addf"); pg.set_input_files("#pick", [str(D / "bad.mzML")])
             wait_for_js(pg, "/bad\\.mzML/.test(document.body.innerText) && /does not look like an mzML/.test(document.body.innerText)", timeout=60000)
             assert "bad" not in names(), names()
+            assert pg.evaluate("window.failures.at(-1)") == ["bad.mzML", True]
         step("a text renamed is refused with its name", refused)
+        def retry():
+            pg.evaluate("""() => {
+                const send = window.fetch;
+                window.fetch = function(url, options) {
+                    if (url === "api/upload?name=bad.mzML") window.beforeRetry = [...MZLAB_LOADFAIL].sort();
+                    return send.call(this, url, options);
+                };
+            }""")
+            pg.set_input_files("#pick", {"name": "bad.mzML", "mimeType": "application/xml", "buffer": good})
+            wait_for_js(pg, "E.files.some(f => f.file === 'bad.mzML')")
+            assert pg.evaluate("window.beforeRetry") == ["cut.mzML", "none.mzML"]
+            assert pg.evaluate("!MZLAB_LOADFAIL.has('bad.mzML') && window.failures.length === 3")
+        step("a retry clears only its own failure before the upload begins", retry)
 finally:
     r.close(); shutil.rmtree(D, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]

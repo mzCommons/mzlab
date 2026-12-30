@@ -73,3 +73,48 @@ fn the_role_of_the_user_wins() {
     assert_eq!(got[1].sample.time_min, Some(2.0));
     assert_eq!(got[2].sample.role(), "blank");
 }
+
+#[test]
+fn what_is_written_after_the_number_does_not_matter() {
+    for mark in [" (2)", " 2", "_2", " copy", " - Copia (2)", "_bis", " new"] {
+        let names = [
+            "C0_Lamp".to_string(),
+            format!("C2_Lamp{mark}"),
+            "C5_Lamp".to_string(),
+            "C7_Lamp".to_string(),
+            format!("C10_Lamp{mark}"),
+        ];
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let times: Vec<_> = read(&names).into_iter().map(|x| x.1).collect();
+        assert_eq!(times, [0.0, 2.0, 5.0, 7.0, 10.0].map(Some), "{mark}");
+    }
+}
+
+#[test]
+fn a_repeat_at_one_time_is_a_replicate_of_it() {
+    let names = ["C0_Lamp", "C5_Lamp", "C9_Lamp", "C5_Lamp (2)"];
+    let files = names.map(|n| (n.to_string(), String::new(), String::new()));
+    let got = propose(&files);
+    assert_eq!((got[3].time_min, got[3].replicate), (Some(5.0), 2));
+    assert_eq!(got[3].series, got[1].series);
+}
+
+#[test]
+fn the_number_may_stand_anywhere() {
+    for names in [
+        ["Lamp_0", "Lamp_5", "Lamp_30"],
+        ["0_Lamp", "5_Lamp", "30_Lamp"],
+        ["01_C0_Lamp", "02_C5_Lamp", "03_C30_Lamp"],
+        ["Lamp-S0-pos", "Lamp-S5-pos", "Lamp-S30-pos"],
+    ] {
+        let times: Vec<_> = read(&names).into_iter().map(|x| x.1).collect();
+        assert_eq!(times, [0.0, 5.0, 30.0].map(Some), "{names:?}");
+    }
+}
+
+#[test]
+fn counts_and_amounts_are_not_times() {
+    untouched(&["Lamp_run0", "Lamp_run5", "Lamp_run30"]);
+    untouched(&["Lamp_0 mg", "Lamp_5 mg", "Lamp_30 mg"]);
+    untouched(&["Lamp_0.5", "Lamp_1.5", "Lamp_2.5"]);
+}

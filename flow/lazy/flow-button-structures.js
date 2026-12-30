@@ -50,7 +50,7 @@
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, ion_evidence: true })));
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, detail: true, ion_evidence: true })));
     if (said.answer === "none") return { why: said.reason };
     if (!said.spectra.product.length) return { why: "peaks" };
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
@@ -340,6 +340,7 @@
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
       box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)),
+      U.ions.detail(said.detail, o.tools.copy),
       U.ions.block(said.ion_evidence, o.tools.copy));
     initialChoice(said, selector, holder, list, choose);
     return whole;

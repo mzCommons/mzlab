@@ -54,7 +54,9 @@ fn the_profile_comes_from_own_sequences_at_the_same_level() {
     let choices = Choices {
         protein_q: 0.01,
         normalize: true,
+        reference: None,
         common: 1,
+        purity: 0.5,
     };
     let (level, found) = proteins(&assays, &sequences, &rows, 2, &choices);
     assert!((level[0] / level[1] - 1.5).abs() < 1e-9, "{level:?}");
@@ -88,7 +90,9 @@ fn a_decoy_counts_against_its_protein() {
     let choices = Choices {
         protein_q: 0.01,
         normalize: true,
+        reference: None,
         common: 1,
+        purity: 0.5,
     };
     let (_, found) = proteins(&[], &sequences, &[], 1, &choices);
     assert_eq!(found.len(), 300);

@@ -78,6 +78,8 @@ pub struct Settings {
     pub length: (usize, usize),
     pub fixed: Vec<ModRule>,
     pub variable: Vec<ModRule>,
+    /// The heavy residues of each labelled form a peptide is looked for in, beside the plain one (SILAC): a peptide has all of one form, never a mixture.
+    pub labels: Vec<Vec<ModRule>>,
     /// Variable modifications on one peptide.
     pub max_variable: usize,
     pub precursor: Tolerance,
@@ -147,6 +149,7 @@ impl Settings {
                 ModRule::parse("Oxidation@M")?,
                 ModRule::parse("Acetyl@protein:N-term")?,
             ],
+            labels: vec![],
             max_variable: 2,
             precursor: Tolerance::Ppm(10.0),
             fragment: Tolerance::Ppm(20.0),
@@ -167,13 +170,15 @@ impl Settings {
             known.is_some_and(|k| k.name.starts_with("Label:"))
         };
         let plain = |s: &Series| matches!(s, Series::B | Series::Y);
-        let labelled = self.fixed.iter().chain(&self.variable).any(label);
+        let labelled =
+            !self.labels.is_empty() || self.fixed.iter().chain(&self.variable).any(label);
         let wrong = [
             ("length", self.length.0 < 5 || self.length.1 < self.length.0),
             ("length", self.length.1 > MAX_LENGTH),
             ("missed", self.missed > 10),
             ("max_variable", self.max_variable > MAX_VARIABLE),
             ("variable", self.variable.len() > 20),
+            ("labels", self.labels.len() > 4),
             ("precursor", !good(self.precursor)),
             ("fragment", !good(self.fragment)),
             ("isotopes", self.isotopes > 5),
