@@ -85,19 +85,6 @@
     ],
     "seen": 1798619644
   },
-  "FLOW-STUDY-IMPORT": {
-    "branch": "codex/study-roundtrip-9064",
-    "checkout": "0b60c6c24e3c4e5eb0331868e640f6ee",
-    "created": 1798619728,
-    "expires": 1798634128,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/tests/samples3/import_edges.rs"
-    ],
-    "seen": 1798619728
-  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/b-9068-flow",
     "checkout": "1a5b7db6443849ea9c46140b80437387",
