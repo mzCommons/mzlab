@@ -130,6 +130,8 @@ const RESET = (function () {
     try { rep = await wipe(mode); } catch (e) { window.QQ_RESETTING = false; throw e; }
     if (opt.mark || ((mode === "files" || mode === "all") && inRun)) { try { sessionStorage.setItem(RUN_KEY, "1"); } catch (e) { /* none */ } }
     if (opt.reload === false) return rep;
+    // ?reset= acts while the scripts of the page still load: leaving now cuts some, and Safari then runs the next ones without them
+    if (window.scriptsListed) await wait(window.scriptsListed, 5000);
     const u = new URL(location.href); if (mode === "all") { u.search = "?riparti=1&ripn=" + Date.now().toString(36); u.hash = ""; } else if (mode === "engine") { u.searchParams.delete("reset"); u.searchParams.set("ripn", Date.now().toString(36)); } else { u.searchParams.delete("reset"); u.searchParams.delete("riparti"); const back = backstop(mode, rep); if (back) u.searchParams.set("riparti", back); }
     // the same address (a "#/data" hash and no parameter to drop) would only be a same-page jump: reload for real
     if (u.href === location.href) location.reload(); else location.replace(u.href);
