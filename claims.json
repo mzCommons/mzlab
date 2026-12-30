@@ -50,18 +50,6 @@
     ],
     "seen": 1798627122
   },
-  "PEAK-TABLE-XLSX": {
-    "branch": "codex/peak-xlsx-9719",
-    "checkout": "6c069fa5f9d54bf49cec1b138d889344",
-    "created": 1798627078,
-    "expires": 1798641478,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/manual_table_xlsx_tests.rs"
-    ],
-    "seen": 1798627078
-  },
   "SAMPLES-DOWNLOAD-TAB": {
     "branch": "codex/samples-download-tab",
     "checkout": "e1a068a66dc64de8b19d79cfb8065476",
