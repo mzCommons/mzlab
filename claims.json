@@ -1,16 +1,4 @@
 {
-  "AG-XIC-BATCH-SPEED": {
-    "branch": "ag/xic-batch-speed",
-    "created": 1798629830,
-    "expires": 1798644230,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/idxsearch.rs",
-      "crates/mzlab-core/src/routes_sweep.rs"
-    ],
-    "seen": 1798629830
-  },
   "B9738-CANCEL": {
     "branch": "codex/b-9738-cancel",
     "checkout": "34ae6d75820b45d591319801198ef977",
