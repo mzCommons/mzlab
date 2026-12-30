@@ -178,7 +178,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 2, 3, 4, 6]),
     Entry::new(
         "study links",
-        "mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated pairs",
+        "mzlab-cli study links TABLE... --samples CSV [--json]   unvalidated",
         |args| run("links", LINKS_HELP, args),
     )
     .schema("study/1")

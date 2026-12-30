@@ -47,7 +47,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 ## `study links`
 
-Unvalidated pairs.
+Unvalidated.
 
 ```
 mzlab-cli study links TABLE... --samples CSV [--json]
