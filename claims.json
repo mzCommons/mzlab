@@ -74,21 +74,6 @@
     ],
     "seen": 1798649770
   },
-  "MZXML-CUT-REVERT": {
-    "branch": "claude/project-thread-xfax7q",
-    "checkout": "aa2250553f714a57b81cc2c1a0a55965",
-    "created": 1798649669,
-    "expires": 1798664069,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/open/mzxml.rs",
-      "crates/mzlab-lettori/src/open/mzxml_index.rs",
-      "crates/mzlab-lettori/tests/open_mzxml_versions.rs",
-      "docs/agenti/readers-open.md"
-    ],
-    "seen": 1798649669
-  },
   "PUBLICATION-LEGAL": {
     "branch": "claude/project-thread-nvb45e",
     "checkout": "7f798113db374e2cad71ce5825158811",
