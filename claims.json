@@ -46,24 +46,6 @@
     ],
     "seen": 1798644719
   },
-  "CDF-TIMES-WRONG": {
-    "branch": "claude/project-thread-gw0ckf",
-    "checkout": "40522269f6434d15854959e5b3112c98",
-    "created": 1798646347,
-    "expires": 1798660747,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/andi/chromato.rs",
-      "crates/mzlab-lettori/src/andi/ms.rs",
-      "crates/mzlab-lettori/src/andi/ms/counts.rs",
-      "crates/mzlab-lettori/tests/andi_ms.rs",
-      "docs/agenti/readers-andi.md",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lang/en/errors-file.js"
-    ],
-    "seen": 1798646347
-  },
   "FLOW-8985-PURITY": {
     "branch": "codex/b-8985-purity",
     "checkout": "8609cb3b75b64713855cb604efcc5f3f",
