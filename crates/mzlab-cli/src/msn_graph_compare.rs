@@ -322,6 +322,7 @@ pub fn run_compare(args: impl Iterator<Item = String>) -> Result<(String, Option
         ));
     };
     let read = |p: &PathBuf| {
+        crate::flow_set::present(p)?;
         std::fs::read_to_string(p)
             .map_err(|e| Error::new("err.flow.io").with("detail", e.to_string()))
     };

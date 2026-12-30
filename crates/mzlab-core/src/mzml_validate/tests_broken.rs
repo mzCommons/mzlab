@@ -250,3 +250,12 @@ fn an_error_after_a_thousand_warnings_is_found() {
     let bad = report(many(1500, "").as_bytes());
     assert!(!bad.is_valid(), "the fault after the warnings");
 }
+
+/// A repeated id is one fault: each of its index entries is compared with its own place.
+#[test]
+fn a_repeated_id_gives_no_false_offset_error() {
+    let b = swap(indexed(), "id=\"scan=3\"", "id=\"scan=1\"");
+    let b = swap(b, "idRef=\"scan=3\"", "idRef=\"scan=1\"");
+    let r = report(&rehash(b));
+    assert_eq!(errors(&r), ["duplicateId"], "{}", show_all(&r));
+}

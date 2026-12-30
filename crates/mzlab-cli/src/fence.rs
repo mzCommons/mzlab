@@ -30,6 +30,20 @@ pub(crate) fn allowed(path: &Path) -> bool {
     })
 }
 
+/// Import expands directories and plans new files. Apply MCP's reserved-path
+/// checks to every child and require absolute arguments after MCP resolution.
+pub(crate) fn import_allowed(path: &Path) -> bool {
+    ROOT.with(|r| match &*r.borrow() {
+        None => true,
+        Some(root) => {
+            path.is_absolute()
+                && path
+                    .to_str()
+                    .is_some_and(|s| crate::cmd::mcp::user_path(root, s).is_ok())
+        }
+    })
+}
+
 /// Whether `name` stays under the folder it is joined to: relative, with no `..` and no drive.
 pub(crate) fn is_below(name: &str) -> bool {
     let mut parts = Path::new(name).components().peekable();

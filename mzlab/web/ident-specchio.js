@@ -83,11 +83,12 @@ export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => 
 /** The precursor difference as text; one that rounds to zero has no minus sign. */
 export const deltaText = (/** @type {number} */ d, /** @type {string} */ unit) => (unit === "ppm" ? d.toFixed(1).replace(/^-0\.0$/, "0.0") : ((d >= 0 ? "+" : "") + d.toFixed(4)).replace(/^-0\.0000$/, "+0.0000"));
 export const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} */ unit, /** @type {string} */ bare) => {
+  const an = r.scope?.supported_resolution === "analog";        // a related structure, never "the compound"
   const d = r.dprec != null ? deltaText(r.dprec, unit) + " " + unit : "–";
   const prec = m.q.prec > 0 ? [t("bn.idn.mx.prec", { mz: Number(m.q.prec).toFixed(4) })] : [], ei = r.score != null ? [`${t("bn.idn.ei.score")} ${r.score.toFixed(2)}`, `${t("bn.idn.ei.rev")} ${r.rev.toFixed(2)}`] : [];
   return [
-    [bare, r.formula, r.type, r.lib].filter(Boolean).join(", "),
-    [...prec, ...ei, `${t("lib.col.entropy")} ${r.ent.toFixed(2)}`, `${t("lib.col.cosine")} ${r.cos.toFixed(2)}`, `${r.shared}/${m.q.mz.length}`, ...(ei.length ? [] : [`Δ ${d}`])].join(" · "),
+    [an ? `${t("lib.an.name")}: ${bare}` : bare, r.formula, r.type, r.lib].filter(Boolean).join(", "),
+    [...prec, ...ei, `${t("lib.col.entropy")} ${r.ent.toFixed(2)}`, `${t(an ? "lib.an.mcos" : "lib.col.cosine")} ${r.cos.toFixed(2)}`, `${r.shared}/${m.q.mz.length}`, ...(ei.length ? [] : [`Δ ${d}`])].join(" · "),
   ];
 };
 
@@ -142,8 +143,9 @@ async function saveFigure(/** @type {HTMLCanvasElement} */ cv, /** @type {"png" 
 
 /** The chosen candidate as a header line and one row, tab separated (the shape every table of the program copies). Shared and searched peaks are two numbers: a spreadsheet reads «4/5» as a date. */
 function rowOf(/** @type {any} */ r, /** @type {number} */ nq, /** @type {string} */ unit, /** @type {string} */ bare) {
-  const head = [t("lib.col.name"), t("bn.idn.mx.formula"), t("lib.col.adduct"), t("lib.col.library"), t("lib.col.instrument"), "CE", t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.shared"), t("bn.idn.mx.queryPeaks"), `${t("lib.col.dprec")} (${unit})`, t("bn.idn.mx.libPrec"), "InChIKey", ...(r.score != null ? [t("bn.idn.ei.score"), t("bn.idn.ei.rev")] : [])];
-  const row = [bare, r.formula, r.type, r.lib, r.inst, r.ce, r.ent != null ? +r.ent.toFixed(3) : "", r.cos != null ? +r.cos.toFixed(3) : "", r.shared, nq, r.dprec != null ? +r.dprec.toFixed(unit === "ppm" ? 2 : 4) : "", r.prec ? +Number(r.prec).toFixed(4) : "", r.ik, ...(r.score != null ? [+r.score.toFixed(3), +r.rev.toFixed(3)] : [])];
+  const an = r.scope?.supported_resolution === "analog";
+  const head = [t(an ? "lib.an.name" : "lib.col.name"), t("bn.idn.mx.formula"), t("lib.col.adduct"), t("lib.col.library"), t("lib.col.instrument"), "CE", t("lib.col.entropy"), t(an ? "lib.an.mcos" : "lib.col.cosine"), t("lib.col.shared"), t("bn.idn.mx.queryPeaks"), `${t("lib.col.dprec")} (${unit})`, t("bn.idn.mx.libPrec"), "InChIKey", t("lib.col.supports"), t("lib.col.stereo"), ...(r.score != null ? [t("bn.idn.ei.score"), t("bn.idn.ei.rev")] : [])];
+  const row = [bare, r.formula, r.type, r.lib, r.inst, r.ce, r.ent != null ? +r.ent.toFixed(3) : "", r.cos != null ? +r.cos.toFixed(3) : "", r.shared, nq, r.dprec != null ? +r.dprec.toFixed(unit === "ppm" ? 2 : 4) : "", r.prec ? +Number(r.prec).toFixed(4) : "", r.ik, r.scope?.supported_resolution ?? "", r.scope?.stereochemistry ?? "", ...(r.score != null ? [+r.score.toFixed(3), +r.rev.toFixed(3)] : [])];
   return `${head.join("\t")}\n${row.map(v => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")}`;
 }
 

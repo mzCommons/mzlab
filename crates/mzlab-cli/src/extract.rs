@@ -141,6 +141,8 @@ fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
 
 /// A file the reader opens is read once for its SHA-256 and SHA-1 together: the reader keeps the SHA-1 for the mzML header, the cache names its entry by the SHA-256.
 fn taken_sha(file: &Path, plain_mzml: bool) -> Result<Option<String>> {
+    // a file that is not there is named, whatever step would have met it first
+    crate::flow_set::present(file)?;
     if plain_mzml {
         return Ok(None);
     }

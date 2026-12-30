@@ -1,5 +1,9 @@
 # Browser reset: what is left and how to measure
-Entry points: "Forget everything" (`QQRESET.run("all")`), "Files" (`QQRESET.run("files")`) and the error-banner reset (`window.qqHardReset()`, the same full wipe as `run("all")`). How it works: `data-3200.md` ("Reset vero"); here only the residue and the measuring tools.
+Entry points: the question of "New session" offers "Close the files" (`removeAllFiles`; address `?reset=files`) and "Restart app" (`run("restart")`: the files mode, then the app caches and the worker when `static/build.json` answers, so offline keeps its copy);
+"Forget everything" is in the settings (`QQRESET.forgetAll()`, asks, then `run("all")`).
+In the app both entries of the question also call `session_forget` (last session and kept indexes).
+In the app "Close the files" is `run("files")`: no Undo, and nothing left for a later start.
+Also the error-banner reset (`window.qqHardReset()`, the same full wipe as `run("all")`). How it works: `data-3200.md` ("Reset vero"); here only the residue and the measuring tools.
 
 ## Start guard (browser only)
 - `reset.js` (loaded first) sets a timer at load. After 20 s (`?guardia=<ms>` in tests) with `AVVIO` neither `ready` nor `failed`, `QQRESET.guard()` shows the bar `#avvio-guardia` (`role=alert`). It leaves by itself when the start ends.
