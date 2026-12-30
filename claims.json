@@ -1,6 +1,7 @@
 {
   "A9063-IDENTITY-UI": {
     "branch": "codex/a-9063-identity-ui",
+    "checkout": "0c7fa1f740ca490ca0bd6c6d2a388153",
     "created": 1798619687,
     "expires": 1798634087,
     "lease": 14400,
