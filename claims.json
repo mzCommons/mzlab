@@ -1,4 +1,16 @@
 {
+  "C-UI-10086": {
+    "branch": "codex/notebook-focus-10086",
+    "created": 1798668931,
+    "expires": 1798683331,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/nb-non-salvato.js",
+      "tests_e2e/e2e_notebook_focus.py"
+    ],
+    "seen": 1798668931
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
