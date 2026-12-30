@@ -1,6 +1,7 @@
 {
   "FLOWPKG-DEFLATE": {
     "branch": "claude/project-thread-erdl73",
+    "checkout": "dc9b8cf1a08c41c18c19bfb352fcfc39",
     "created": 1798595038,
     "expires": 1798598638,
     "lease": 3600,
