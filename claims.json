@@ -12,6 +12,18 @@
     ],
     "seen": 1798659517
   },
+  "C-DRAW-PANEL-10014": {
+    "branch": "codex/draw-panel-10014",
+    "created": 1798659587,
+    "expires": 1798673987,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/disegno-pannelli.js",
+      "tests_e2e/e2e_draw_cards_auto.py"
+    ],
+    "seen": 1798659587
+  },
   "FLOW-LAST-SNAPSHOT": {
     "branch": "codex/b-10015-last-snapshot",
     "checkout": "9b296a7a802845a6bfb5776976980688",
