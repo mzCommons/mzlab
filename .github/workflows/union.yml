@@ -121,7 +121,7 @@ jobs:
         env:
           CARGO_INCREMENTAL: "0"
           CARGO_PROFILE_DEV_DEBUG: "0"
-        run: cargo test --locked -p mzlab-cli --lib -- catalog llm_tools cmd::mcp::tests_schema
+        run: cargo test --locked -p mzlab-cli --lib -- catalog llm_tools_tests::the_ cmd::mcp::tests_schema
       # the cache of the job rust-lint of main, read only
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: matrix.parte == 'rust' && steps.rust.outputs.rust == 'true'
