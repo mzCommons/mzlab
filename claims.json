@@ -75,6 +75,7 @@
   },
   "DRAW-TURN-FOCUS": {
     "branch": "codex/draw-turn-focus",
+    "checkout": "306d3cb3a7f647838a1d13ebb0ee059b",
     "created": 1798621197,
     "expires": 1798635597,
     "lease": 14400,
