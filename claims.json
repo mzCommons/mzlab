@@ -187,6 +187,7 @@
   },
   "LIB-LONG-NAMES": {
     "branch": "codex/library-long-9985",
+    "checkout": "8a86a46fed7144ad905ad2521e15aa32",
     "created": 1798654916,
     "expires": 1798669316,
     "lease": 14400,
