@@ -297,15 +297,9 @@ impl Losses {
             String::new()
         };
         let partial = self.partial().then(|| {
-            if self.cause == super::INVALID_PEAK {
+            if let Some((what, kept)) = super::spectra_kept(self.cause) {
                 return format!(
-                    "{}: {}: discarded invalid peak rows in {} of {} spectra. Valid peaks were retained{traces}{heads}{detectors}{members}.",
-                    self.cause, file.display(), self.lost(), self.declared
-                );
-            }
-            if self.cause == super::UNREAD_LINES {
-                return format!(
-                    "{}: {}: unreadable lines or header values in {} of {} spectra. What could be read was kept{traces}{heads}{detectors}{members}.",
+                    "{}: {}: {what} in {} of {} spectra. {kept}{traces}{heads}{detectors}{members}.",
                     self.cause, file.display(), self.lost(), self.declared
                 );
             }
