@@ -66,6 +66,9 @@ fn the_spectrum_of_a_feature_orders_its_formulas_and_a_feature_without_one_keeps
     assert_eq!(of(0).get("chosen").and_then(Value::f64), Some(1.0));
     assert_eq!(of(0).get("alternatives").unwrap().arr()[0].f64(), Some(0.0));
     assert_eq!(features[0].get("ms2"), Some(&Value::Bool(true)));
+    let p = of(0).get("p_first").and_then(Value::f64).unwrap();
+    assert!((0.1..=0.9).contains(&p), "{p}");
+    assert_eq!(of(1).get("p_first"), None);
     assert_eq!(
         first(1).get("neutral").and_then(Value::str),
         Some("C6H6N6O2")
