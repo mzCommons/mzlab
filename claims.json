@@ -217,6 +217,7 @@
   },
   "UNION-SHARED-TOTALS": {
     "branch": "claude/union-shared-limits",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798656097,
     "expires": 1798659697,
     "lease": 3600,
