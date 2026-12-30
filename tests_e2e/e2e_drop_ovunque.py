@@ -115,6 +115,17 @@ try:
             pg.evaluate("OPENNOW.idle()")
             assert pg.evaluate("ST.files.map(f => f.name).sort()") == ["Cold-A.mzML", "Cold-B.mzML", "Local.mzML"]
         step("internal drags stay local, a data target imports once and a repeated drop keeps the existing rows", local)
+        def empty_drop():
+            before = pg.evaluate("ST.files.length")
+            pg.locator("#drop").evaluate("""el => {
+                const drop = new Event("drop", { bubbles: true, cancelable: true });
+                Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files: [], items: [] } });
+                el.dispatchEvent(drop);
+            }""")
+            pg.locator("#drop-all.bad[role=status]").wait_for(state="visible", timeout=3000)
+            assert pg.inner_text("#drop-all") == pg.evaluate("I18N.t('drop.all.none')")
+            assert pg.evaluate("ST.files.length") == before
+        step("a Data drop without readable entries reports the problem and keeps the file list", empty_drop)
         def folder():
             pg.evaluate(FAKE + """b64 => {
                 const f = mk('Nested.mzML', b64).files[0];

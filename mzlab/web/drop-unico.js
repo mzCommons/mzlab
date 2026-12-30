@@ -76,6 +76,7 @@ const DROP = (() => {
     });
     const open = () => {
       if (CartCarica.fromDrop({ dataTransfer: { files, items } })) { if (anywhere) setView("data"); return; }
+      if (!files.length) { show("none"); return; }
       // a drop on a data target with no file that could be a library keeps the direct upload (no script to load first)
       if (!anywhere && !files.some(f => /\.(msp|msl|mgf|jsonl|ndjson|json|txt|mzlib)$/i.test(f.name))) { upload(files, "data"); return; }
       loadScript("drop-biblioteca.js").then(() => window.DROPLIB.split(files, anywhere)).catch(() => ({ libs: [], rest: files })).then(({ libs, rest }) => {
