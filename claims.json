@@ -19,6 +19,7 @@
   },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
+    "checkout": "8e613ede608745419449be4005f527b0",
     "created": 1798672505,
     "expires": 1798683305,
     "lease": 10800,
