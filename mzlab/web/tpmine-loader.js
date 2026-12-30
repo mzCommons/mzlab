@@ -193,8 +193,9 @@
       try {
         await ensureLoaded();
         await lazyLoad("flow-button.js", "flow-button-package.js", "flow-button-study.js");
-        await reg.flowBoot(reg.ctx);
-        reg.guided.study();
+        const boot = /** @type {any} */ (reg);
+        await boot.flowBoot(boot.ctx);
+        boot.guided.study();
       } catch (error) { console.error("Study dialog:", error); said.textContent = I18N.t("flow.page.broken"); }
     };
     return [study, said];
