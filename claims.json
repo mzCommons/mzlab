@@ -80,5 +80,24 @@
       "mzlab/web/lang/en/errors-file.js"
     ],
     "seen": 1798634430
+  },
+  "TP-WHERE-COLUMN": {
+    "branch": "claude/project-thread-2wsx4o",
+    "created": 1798634517,
+    "expires": 1798663317,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "flow/lazy/flow-button-previews.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/lang/contesto/flow-files.json",
+      "mzlab/web/lang/en/flow-files.js",
+      "tests_e2e/e2e_flow_compound.py",
+      "tests_e2e/e2e_flow_previews.py"
+    ],
+    "seen": 1798634517
   }
 }
