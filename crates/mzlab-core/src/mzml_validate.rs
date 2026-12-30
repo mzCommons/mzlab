@@ -8,6 +8,7 @@ mod array;
 mod cv;
 mod elements;
 mod index;
+mod names;
 mod structure;
 #[cfg(test)]
 mod tests;

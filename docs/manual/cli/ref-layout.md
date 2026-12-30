@@ -18,7 +18,7 @@ mzlab-cli layout check FILE [--data FILE...] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--data` | path | file |
+| `--data` | path | data |
 | `--out` | path | output |
 
 Output: JSON.
