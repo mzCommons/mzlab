@@ -13,6 +13,17 @@
     ],
     "seen": 1798666541
   },
+  "C-KEYS-SIZE-10040": {
+    "branch": "codex/library-keys-10040",
+    "created": 1798666921,
+    "expires": 1798681321,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js"
+    ],
+    "seen": 1798666921
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
