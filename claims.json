@@ -104,6 +104,29 @@
     ],
     "seen": 1798619449
   },
+  "MIXED-IMPORT-9422": {
+    "branch": "codex/mixed-import-9422",
+    "created": 1798619619,
+    "expires": 1798634019,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/cmd/json_lists.rs",
+      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
+      "crates/mzlab-cli/src/cmd/mcp/paths.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_guard.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/fence.rs",
+      "crates/mzlab-cli/src/lib_find_cmd.rs",
+      "crates/mzlab-cli/src/lib_import_cmd.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "docs/manual/cli/ref-lib.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/lib-import-1.json"
+    ],
+    "seen": 1798619619
+  },
   "TABLE-CLI-9300": {
     "branch": "codex/table-cli-9300",
     "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
