@@ -100,7 +100,7 @@ There is no account and no tracking. Your files are read on your computer and ar
 OPTIONAL AI ASSISTANT
 An assistant for the Flow page uses live generative AI. It is off by default. To use it, turn it on in Settings and give your consent. It works with a model on your computer, or with a provider for which you have a key. You can read what will be sent before it leaves, and you can withdraw the consent at any time. Its answers can be wrong. Report a wrong or unsuitable answer with "Report bug" under the "i" button. Everything else in mzLab works without it.
 
-Example files are included, with a guided story that goes from the first chromatogram to a concentration.
+Example files are included, and a guided tour shows the controls.
 
 The interface is in English. mzLab is an independent project. It is not made or approved by the instrument makers named here, and their names belong to them.
 ```
@@ -211,7 +211,7 @@ mzLab is a desktop program (Win32, built with Tauri). It needs full trust to rea
 ```text
 No account, key or instrument is needed to test the app.
 
-1. Start the app: in the Start menu its name is mzLab. In the empty window choose "Try example files", then "Follow the story". The example files are inside the package, so this works without internet. The story opens chromatograms, spectra, an MRM quantitation and a high-resolution run.
+1. Start the app: in the Start menu its name is mzLab. In the empty window choose "Try example files", then "Full Scan", "MS2", "MRM" or "HRMS". The example files are inside the package, so this works without internet.
 2. Click a peak in a chromatogram: its spectrum appears below. Right click a peak for the other commands.
 3. Click "Drawing" at the top for the chemical editor and "Flow" for the analysis plans.
 4. Optional: in a terminal, "mzlab cli --help" runs the command line of the same program.
