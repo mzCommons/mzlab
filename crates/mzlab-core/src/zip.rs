@@ -79,6 +79,112 @@ pub fn zip_stored(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
 /// The deflate stream of an entry.
 type Deflate = fn(&[u8]) -> Vec<u8>;
 
+fn push_local_header(
+    out: &mut Vec<u8>,
+    name: &str,
+    nl: u16,
+    method: u16,
+    crc: u32,
+    packed: u32,
+    size: u32,
+) {
+    u32le(out, 0x0403_4B50);
+    u16le(out, 20);
+    u16le(out, FLAG_UTF8);
+    u16le(out, method);
+    u16le(out, 0);
+    u16le(out, DOS_DATE);
+    u32le(out, crc);
+    u32le(out, packed);
+    u32le(out, size);
+    u16le(out, nl);
+    u16le(out, 0);
+    out.extend_from_slice(name.as_bytes());
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_central(
+    central: &mut Vec<u8>,
+    name: &str,
+    nl: u16,
+    method: u16,
+    crc: u32,
+    packed: u32,
+    size: u32,
+    offset: u32,
+) {
+    u32le(central, 0x0201_4B50);
+    u16le(central, 20);
+    u16le(central, 20);
+    u16le(central, FLAG_UTF8);
+    u16le(central, method);
+    u16le(central, 0);
+    u16le(central, DOS_DATE);
+    u32le(central, crc);
+    u32le(central, packed);
+    u32le(central, size);
+    u16le(central, nl);
+    u16le(central, 0);
+    u16le(central, 0);
+    u16le(central, 0);
+    u16le(central, 0);
+    u32le(central, 0);
+    u32le(central, offset);
+    central.extend_from_slice(name.as_bytes());
+}
+
+fn finish_zip(out: &mut Vec<u8>, central: &[u8], count: usize) {
+    let cd_offset = out.len() as u32;
+    out.extend_from_slice(central);
+    u32le(out, 0x0605_4B50);
+    u16le(out, 0);
+    u16le(out, 0);
+    u16le(out, count as u16);
+    u16le(out, count as u16);
+    u32le(out, central.len() as u32);
+    u32le(out, cd_offset);
+    u16le(out, 0);
+}
+
+/// Writes a stored ZIP directly into one buffer, patching each local header after its writer runs so large entries need no second copy.
+pub(crate) fn zip_stored_write(
+    count: usize,
+    reserve: usize,
+    mut name_of: impl FnMut(usize) -> String,
+    mut write_body: impl FnMut(usize, &mut Vec<u8>),
+) -> Result<Vec<u8>, String> {
+    if count > MAX_ENTRIES {
+        return Err("zip: too many entries".into());
+    }
+    let mut out = Vec::with_capacity(reserve);
+    let mut central = Vec::with_capacity(count.saturating_mul(64));
+    for i in 0..count {
+        let name = name_of(i);
+        let nl = u16::try_from(name.len()).map_err(|_| "zip: name too long".to_string())?;
+        let offset = out.len();
+        if offset as u64 > MAX_BYTES {
+            return Err("zip: archive over 4 GiB".into());
+        }
+        push_local_header(&mut out, &name, nl, 0, 0, 0, 0);
+        let data_start = out.len();
+        write_body(i, &mut out);
+        if out.len() as u64 > MAX_BYTES {
+            return Err("zip: archive over 4 GiB".into());
+        }
+        let size = (out.len() - data_start) as u32;
+        let crc = crc32(&out[data_start..]);
+        out[offset + 14..offset + 18].copy_from_slice(&crc.to_le_bytes());
+        out[offset + 18..offset + 22].copy_from_slice(&size.to_le_bytes());
+        out[offset + 22..offset + 26].copy_from_slice(&size.to_le_bytes());
+        push_central(&mut central, &name, nl, 0, crc, size, size, offset as u32);
+    }
+    if out.len() as u64 + central.len() as u64 + 22 > MAX_BYTES {
+        return Err("zip: archive over 4 GiB".into());
+    }
+    finish_zip(&mut out, &central, count);
+    Ok(out)
+}
+
 /// `zip_stored`, with `deflate` for the entries it makes smaller. A function, not a flag: a module that writes only stored archives does not carry the deflate.
 fn zip_with(files: &[(&str, &[u8])], deflate: Option<Deflate>) -> Result<Vec<u8>, String> {
     if files.len() > MAX_ENTRIES {
@@ -107,50 +213,11 @@ fn zip_with(files: &[(&str, &[u8])], deflate: Option<Deflate>) -> Result<Vec<u8>
         let method = if small.is_some() { 8 } else { 0 };
         let held = small.as_deref().unwrap_or(data);
         let packed = held.len() as u32;
-        // local header
-        u32le(&mut out, 0x0403_4B50);
-        u16le(&mut out, 20);
-        u16le(&mut out, FLAG_UTF8);
-        u16le(&mut out, method);
-        u16le(&mut out, 0);
-        u16le(&mut out, DOS_DATE);
-        u32le(&mut out, crc);
-        u32le(&mut out, packed);
-        u32le(&mut out, size);
-        u16le(&mut out, nl);
-        u16le(&mut out, 0);
-        out.extend_from_slice(name.as_bytes());
+        push_local_header(&mut out, name, nl, method, crc, packed, size);
         out.extend_from_slice(held);
-        // central directory entry
-        u32le(&mut central, 0x0201_4B50);
-        u16le(&mut central, 20);
-        u16le(&mut central, 20);
-        u16le(&mut central, FLAG_UTF8);
-        u16le(&mut central, method);
-        u16le(&mut central, 0);
-        u16le(&mut central, DOS_DATE);
-        u32le(&mut central, crc);
-        u32le(&mut central, packed);
-        u32le(&mut central, size);
-        u16le(&mut central, nl);
-        u16le(&mut central, 0);
-        u16le(&mut central, 0);
-        u16le(&mut central, 0);
-        u16le(&mut central, 0);
-        u32le(&mut central, 0);
-        u32le(&mut central, offset);
-        central.extend_from_slice(name.as_bytes());
+        push_central(&mut central, name, nl, method, crc, packed, size, offset);
     }
-    let cd_offset = out.len() as u32;
-    out.extend_from_slice(&central);
-    u32le(&mut out, 0x0605_4B50);
-    u16le(&mut out, 0);
-    u16le(&mut out, 0);
-    u16le(&mut out, files.len() as u16);
-    u16le(&mut out, files.len() as u16);
-    u32le(&mut out, central.len() as u32);
-    u32le(&mut out, cd_offset);
-    u16le(&mut out, 0);
+    finish_zip(&mut out, &central, files.len());
     Ok(out)
 }
 
