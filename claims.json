@@ -259,6 +259,29 @@
     ],
     "seen": 1798652114
   },
+  "STUDY-DESIGN-ENGINE-9068": {
+    "branch": "claude/project-thread-3eeyxh",
+    "created": 1798653216,
+    "expires": 1798682016,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/34_pipeline_run.js",
+      "crates/mzlab-core/src/design/mod.rs",
+      "crates/mzlab-core/src/samples/columns.rs",
+      "crates/mzlab-core/src/samples/from_file.rs",
+      "crates/mzlab-core/src/samples/json3.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/validate.rs",
+      "crates/mzlab-core/src/samples/validate3.rs",
+      "crates/mzlab-core/src/samples/validate_design.rs",
+      "crates/mzlab-core/tests/samples.rs",
+      "docs/agenti/samples.md",
+      "docs/schemi/samples-1.json",
+      "flow/lazy/flow-meta-grid.js"
+    ],
+    "seen": 1798653216
+  },
   "STUDY-REPLICATE-MEAN": {
     "branch": "claude/study-replicate-mean-1798651942",
     "checkout": "9429016bb23c4280829caba55f6afd79",
