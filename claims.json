@@ -85,17 +85,6 @@
     ],
     "seen": 1798654756
   },
-  "FORMULA-CLASSES-WORKER": {
-    "branch": "claude/formula-classes-9288-w",
-    "created": 1798655784,
-    "expires": 1798670184,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js"
-    ],
-    "seen": 1798655784
-  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
