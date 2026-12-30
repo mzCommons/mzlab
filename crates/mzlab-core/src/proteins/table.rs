@@ -1,5 +1,5 @@
 //! The CSV of a `protein-quant/1` answer, made from the JSON as the tables of the peptide search are: one row for each protein group, or for each peptide ion,
-//! with a column for each number of each run. A missing amount is an empty cell.
+//! with a column for each number of each run, or of each sample of a label. A missing amount is an empty cell.
 
 use crate::csv_out::csv_text;
 use crate::error::{Error, Result};
@@ -78,20 +78,34 @@ pub fn csv(answer: &str, table: &str) -> Result<String> {
         return Err(bad("schema", text(&doc, "schema")));
     }
     let list = |key: &str| doc.get(key).map_or(&[][..], Value::arr);
+    // with a label the amounts are of its samples, the spectra still of the runs
+    let samples = match list("samples") {
+        [] => "runs",
+        _ => "samples",
+    };
+    let columns = |what: &str| {
+        list(match what {
+            "spectra" | "purity" => "runs",
+            _ => samples,
+        })
+    };
+    let runs_of = match (samples, table) {
+        ("samples", "ions") => &["area", "spectra", "purity"],
+        _ => runs_of,
+    };
     let mut out = String::from(head);
     for what in runs_of {
-        for run in list("runs") {
+        for run in columns(what) {
             out.push(',');
             out += &csv_text(&format!("{what} {}", text(run, "name")), ',');
         }
     }
     out.push('\n');
-    let runs = list("runs").len();
     for v in list(table) {
         let mut cells = row(v);
         for what in runs_of {
             let of = v.get(what);
-            cells.extend((0..runs).map(|r| number(of.and_then(|o| o.at(r)))));
+            cells.extend((0..columns(what).len()).map(|r| number(of.and_then(|o| o.at(r)))));
         }
         out += &cells.join(",");
         out.push('\n');

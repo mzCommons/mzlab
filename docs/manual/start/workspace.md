@@ -18,7 +18,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Search | commands and tools by name (Ctrl/⌘+K) |
 | New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Delete everything** also clears stored data. |
 
-Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Proteins, label-free**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
+Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Protein amounts**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
 
 In a narrow window, look for individual tools under **Chemistry** or **More**, or type their names in [Search](../tools/search.md). The button at the far left (Ctrl/⌘+B) shows or hides the side panel.
 

@@ -114,7 +114,10 @@ def open_first(pg, timeout=120000):
 def show_table(pg):
     """The sample table in place of the panels («Sample table», #samptab), after the first file is shown (open_first)."""
     open_first(pg)
-    if pg.is_hidden("#wtable"): _real_click(pg, "#samptab")
+    if pg.is_hidden("#wtable"):
+        if pg.is_hidden("#samptab"):
+            _real_click(pg, "#sb-toggle")
+        _real_click(pg, "#samptab")
     pg.wait_for_selector("#wtable", state="visible", timeout=10000)
 from lib_mzfinder import one_load, open_mzfinder      # noqa: E402,F401
 _real_click = _Page.click

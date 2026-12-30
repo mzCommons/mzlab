@@ -1,6 +1,6 @@
 # The Preview box of the Flow settings
 
-Before Start the page shows how the parent goes along the time, the total signal of each file and the signals that are new or gone between two times. It reads the indexes of the files and
+Before Start the page shows how the parent goes along the time (the total signal of each file when there is no parent curve) and the signals that are new or gone between two times. It reads the indexes of the files and
 the sample table only: nothing is run, nothing is written, Start never waits for it. Issue FLOW-PREVIEW-CHANGES (#9454). The page that owns the box calls `QTOOLS.guided.preview(body, { files, request, doc, plans })`
 after each check of the plan (`flow-button-degradation.js`, with the three drawings at its top); a newer call cancels the older one, and each piece is drawn when its answer arrives.
 
@@ -21,5 +21,7 @@ One module, `mzlab_core::flowpreview`, for the site (`api/flowpreview`, `Engine.
 The thresholds come from the study in the private repository (thresholds written before the numbers). Not validated: unit resolution (the ratio 10 is too strict there on profile baselines, a lower one was only tried on one series), a series whose first file lacks the parent for another reason than the drug being added later.
 
 ## The page
-Three panels in one grid that follows the width of the box (container query): parent peak height (left, only with a molecule), total signal per file (rows for up to 10 files, bars side by side above that, a replicate of a time next to the others), and the map of new (circle) and gone (diamond) signals with the choice of the pair of times (the time with most new signals first, until the user chooses). One colour for each time. The tooltip of the map says minutes and m/z; the arrow keys read the points. There is no text of caution: the box has only its title.
+Two panels in one grid that follows the width of the box (container query). On the left the parent peak height (with a molecule that some file holds); without it, the total signal per file (rows for up to 10 files, bars side by side above that, a replicate of a time next to the others). The two are never shown together: the bars would say again what the curve says. A replicate that differs is named under the left panel.
+
+On the right the map of new (circle) and gone (diamond) signals with the choice of the pair of times (the time with most new signals first, until the user chooses). One colour for each time. The tooltip of the map says minutes and m/z; the arrow keys read the points. There is no text of caution: the box has only its title.
 Tests: `tests/test_flow_preview.py` (the engine through the CLI), `tests_e2e/e2e_flow_preview.py` (the box on a page).

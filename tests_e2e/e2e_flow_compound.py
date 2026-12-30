@@ -213,9 +213,9 @@ try:
         def spectrum():
             chart, part = one.locator(".flow-pick"), one.locator(".flow-scan")
             expect(part).to_be_hidden()
-            chart.scroll_into_view_if_needed(); band = chart.locator("rect.band").bounding_box(); at = (band["x"] + band["width"] / 2, band["y"] + band["height"] / 2)
+            chart.scroll_into_view_if_needed(); window, plot = chart.locator("rect.window").first.bounding_box(), chart.locator("svg").first.bounding_box(); at = (window["x"] + window["width"] / 2, plot["y"] + plot["height"] * .45)      # inside the peak
             # passing over it says only the minutes
-            pg.mouse.move(*at); expect(chart.locator(".flow-over text")).to_have_text(re.compile("^\\d+\\.\\d\\d\u00a0min$")); assert chart.locator("title").count() == 0
+            pg.mouse.move(*at); expect(chart.locator(".flow-over text")).to_have_text(re.compile("^\\d+\\.\\d\\d\u00a0min$")); assert chart.locator(":not(rect.window) > title").count() == 0      # only the window bars under the plot have a tooltip of their own
             pg.mouse.click(*at); title, canvas = part.get_by_role("heading", level=3), part.locator("canvas")
             expect(title).to_have_text(re.compile("^Mass spectrum at \\d+\\.\\d\\d min$")); expect(canvas).to_be_visible()
             ink = "c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }"
@@ -233,6 +233,8 @@ try:
             chart.focus(); now = lambda: float(chart.get_attribute("aria-valuenow")); first = now(); pg.keyboard.press("ArrowRight"); assert now() > first; lib.hold(pg, 500)
             second = chart.get_attribute("aria-valuenow"); pg.keyboard.press("ArrowRight"); lib.hold(pg, 500); pg.keyboard.press("ArrowLeft"); expect(chart).to_have_attribute("aria-valuenow", second); expect(chart).to_be_focused()
             # a mark says where an MS2 was taken, and gives it
+            bars = chart.locator("rect.window"); expect(bars.first).to_be_attached(); assert 1 <= bars.count() <= 2      # one window per sample with an area, in place of the grey band
+            expect(bars.first.locator("title")).to_have_text(re.compile("area above the base from [0-9.]+ to [0-9.]+ min$")); expect(chart.locator("rect.band")).to_have_count(0)
             mark = chart.locator(".flow-ms2mark").first; expect(mark).to_be_attached(); mark.scroll_into_view_if_needed(); m = mark.bounding_box(); pg.mouse.click(m["x"] + m["width"] / 2, m["y"] + m["height"] / 2)
             expect(title).to_have_text(re.compile("^MS² at ")); assert canvas.evaluate(ink) > 200
             part.get_by_role("button", name="MS", exact=True).click(); expect(title).to_have_text(re.compile("^Mass spectrum at "))

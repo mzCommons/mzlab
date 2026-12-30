@@ -1,4 +1,4 @@
-//! Label-free proteins (`lr_proteins`, `protein-quant/1`) in the app: the bytes of the core functions the CLI uses, on the two invented runs of
+//! Protein amounts, without a label and with one (`lr_proteins`, `protein-quant/1`) in the app: the bytes of the core functions the CLI uses, on the invented runs of
 //! `tests/data/proteins`. The `.wasm` of the site is held to the CLI by `tests/test_proteins_wasm.py`.
 use std::path::Path;
 
@@ -11,6 +11,7 @@ use mzlab_desktop::State;
 use serde_json::{json, Value};
 
 const NAMES: [&str; 2] = ["a.mzML", "b.mzML"];
+const TMT: &str = "label=tmt6&design=channel%2Csample%2Crole%0A126%2Cbase%2Cbridge%0A127%2Ctwo%2C%0A&impurities=channel%2C-1%0A126%2C0%0A127%2C2%0A128%2C2%0A129%2C2%0A130%2C2%0A131%2C2%0A";
 
 #[test]
 fn the_app_gives_the_answer_of_the_core() {
@@ -25,7 +26,7 @@ fn the_app_gives_the_answer_of_the_core() {
         Ok(Answer::Bytes(_)) => panic!("bytes"),
         Err(e) => Err(e.key),
     };
-    for name in NAMES {
+    for name in ["a.mzML", "b.mzML", "tmt.mzML", "silac.mzML"] {
         let fid = st.pick(data.join("proteins").join(name)).unwrap().0;
         ask("lr_put", json!({"name": name, "fid": fid})).unwrap();
         ask("lr_index", json!({"name": name})).unwrap();
@@ -37,12 +38,15 @@ fn the_app_gives_the_answer_of_the_core() {
         name: "proteins.fasta",
         bytes: &bytes,
     };
-    for q in [
-        "q=0.05&protq=0.1",
-        "q=0.05&protq=0.1&normalize=none&common=2",
+    for (names, more) in [
+        (&NAMES[..], ""),
+        (&NAMES[..], "normalize=none&common=2"),
+        (&["tmt.mzML"][..], TMT),
+        (&["silac.mzML"][..], "label=silac%3AK8%2BR10&reference=INV0"),
     ] {
+        let q = &format!("q=0.05&protq=0.1&{more}");
         let mut study = Study::new(&Query::parse(q), &proteins).unwrap();
-        for name in NAMES {
+        for name in names {
             let index = std::fs::read(dir.join("idx").join(format!("{name}.mzidx"))).unwrap();
             let size = index.len() as u64;
             let mut run = Routes::new(Index::open(index, size).unwrap());
@@ -51,7 +55,7 @@ fn the_app_gives_the_answer_of_the_core() {
         let want = study.finish().unwrap();
         let got = ask(
             "lr_proteins",
-            json!({"names": NAMES, "fid": fasta, "query": q}),
+            json!({"names": names, "fid": fasta, "query": q}),
         )
         .unwrap();
         assert_eq!(got, want.json(), "{q}");

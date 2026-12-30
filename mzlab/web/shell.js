@@ -414,11 +414,11 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   if(window.MZLAB_BROWSER&&!window.MZLAB_DESKTOP&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}
   const one=async (/** @type {FileCarica} */ f)=>{const isDam=isMethodFile(f.name);
     const cut=removedWhileLoading(f);if(cut||signal.aborted){if(!cut)CONVROWS.finish(f.name,"cancel");PROGRESSO.end(f.name);return}      // `cut`: the × of its row (upload-rows.js)
-    // a converted file: its index is the last phase of the bar of the conversion
+    const loadFailed=()=>{LOADFAIL.add(f.name);window.dispatchEvent(new CustomEvent("mzlab-load-failed",{detail:{name:f.name}}))};
     const pn=panel&&CONV.has(f.name)?panel:null,mono=()=>Math.floor(100*PROGRESSO.file(f.name));
     // the bar of the row (rowPc, progresso.js): a maker's file load 0-40, read 40-85, index 85-100; an mzML its stages weighed by their cost (mzmlFrac); the same fraction of the model always gives the same percent
     let lin=false;/* an example file has its download behind it (row floor, 40 %): the loading fills the rest of the bar, so it never waits at the floor and then jumps */const rp=()=>{const pc=rowPc(!!f.mzlabNat&&!lin,PROGRESSO.file(f.name)),fl=CONVROWS.find(f.name)?.floor||0;return Math.min(99,Math.floor(fl+(100-fl)*pc/100))},rowSt=(/** @type {string} */ phase)=>phase==="load"?"load":f.mzlabNat?NATIVO.rowState(phase):({read:"nscan",index:"idx"})[phase]||"index";
-    CONVROWS.set(f.name,f.mzlabNat?"index":"load",0);if(pn)pn.index(f.name,0);
+    LOADFAIL.delete(f.name);CONVROWS.set(f.name,f.mzlabNat?"index":"load",0);if(pn)pn.index(f.name,0);
     /** @param {{ done: number, total: number }} [det] */ const put=(/** @type {number} */ frac,/** @type {string} */ phase,/** @type {{ done: number, total: number } | null | undefined} */ sub,det)=>{PROGRESSO.set(f.name,frac,phase);const pc=rp();CONVROWS.set(f.name,rowSt(phase),pc,sub,det);if(pn)pn.index(f.name,Math.min(99,mono()))};
     // the worker tells the phase, the fraction, the scans of the sample done (done/total) or that the file waits for a free builder (wait); the last message goes to the diagnosis
     const onIdx=(/** @type {Event} */ e)=>{const d=/** @type {CustomEvent} */ (e).detail;if(d.name!==f.name)return;CONVROWS.note(f.name,`${d.phase||"?"} ${(+d.frac||0).toFixed(3)}${d.total?` scans ${d.done}/${d.total}`:""}${d.wait?" queued":""}${d.wait&&d.copies?` (copies at once ${d.copies})`:""}`);
@@ -428,11 +428,11 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
       put(d.frac,d.phase,d.total?{done:d.done,total:d.total}:null)};
     IDXTELL.set(f.name,onIdx);
     try{const j=await sendFile("api/upload?name="+encodeURIComponent(f.name),f,(/** @type {number} */ a,/** @type {number} */ b)=>{const pc=Math.min(99,mono());CONVROWS.set(f.name,"index",pc);if(pn)pn.index(f.name,pc)});
-      if(j.error)throw I18N.err(j);if(removedWhileLoading(f))return await unload(f.name);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);if(pn)pn.index(f.name,100);mergeFiles(withLoaded(j.files),true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);
-      // nothing in it can be drawn, so it does not open: said like a file that failed, never left out in silence (an empty sample of a .wiff has its own words, WHY)
-      if(x?.kind==="empty"&&!WHY.has(f.name)){const m=I18N.t("files.drop.nothing");(rep.errs[m]=rep.errs[m]||[]).push(f.name)}
-      LOADFAIL.delete(f.name);CONV.settle(f.name);rep.ok=(rep.ok||0)+1}
-    catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;LOADFAIL.add(f.name);if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}
+      if(j.error)throw I18N.err(j);if(removedWhileLoading(f))return await unload(f.name);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);const rejectedEmpty=x?.kind==="empty"&&!WHY.has(f.name);    // A usable chromatogram may also have zero scans. Empty WIFF samples have their own explanation.
+      if(rejectedEmpty){loadFailed();const m=I18N.t("files.drop.nothing");(rep.errs[m]=rep.errs[m]||[]).push(f.name);CONVROWS.drop(f.name)}
+      else if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);
+      if(pn)pn.index(f.name,100);mergeFiles(withLoaded(j.files),true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);CONV.settle(f.name);if(!rejectedEmpty)rep.ok=(rep.ok||0)+1}
+    catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}loadFailed();
       // no room in the browser: no error of its own, it counts in the one message of the batch
       if(e.key==="error.quota"||e.key==="error.quotaWrite"){CONVROWS.drop(f.name);await loadScript("m:quota-lotto.js");QUOTALOTTO.refused(rep,f,into,e.key,e.message);return}
       if(e.key==="err.file.rawVersion")window.NEWFILE?.refused(e.params,NATIVO.size(f));      // a version nobody read: new-file-watch.js asks for it
