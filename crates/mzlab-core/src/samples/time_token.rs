@@ -35,10 +35,9 @@ const MAKER_EXTENSIONS: [&str; 67] = [
     "wiff", "wiff2", "raw", "d", "dam", "cdf", "lcd", "qgd", "uimf", "mbi", "h5", "t2d", "jpf",
     "jsp", "jdx", "jcamp", "spc", "gaml", "animl", "mea", "qmp", "ffc", "mzdb", "mgf", "ms1",
     "ms2", "dta", "pkl", "xy", "run", "peg", "smp", "uep", "xms", "sms", "itm", "ita", "itmx",
-    "itax", "epos", "pos", "rhit", "mcd", "im", "sac", "datx", "icp", "op", "gcd", "unt", "u2", "arw",
-    "cmbx", "ch", "uv", "dx",
-    "prm", "dat", "asc", "res", "result", "dxf", "cf", "did", "caf",
-    "scn", "iarc",
+    "itax", "epos", "pos", "rhit", "mcd", "im", "sac", "datx", "icp", "op", "gcd", "unt", "u2",
+    "arw", "cmbx", "ch", "uv", "dx", "prm", "dat", "asc", "res", "result", "dxf", "cf", "did",
+    "caf", "scn", "iarc",
 ];
 /// Words that say the name holds a plate position, so `d1` is a well and not a day.
 const WELL_CONTEXT: [&str; 3] = ["plate", "well", "wells"];

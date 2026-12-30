@@ -117,7 +117,12 @@ fn beside(path: &std::path::Path, stem: &str, end: &str) -> Option<std::path::Pa
 /// Every other file of the run that `path` leads, or the other half of the pair it is in: what a program must take along with it.
 pub fn others_in_dir(path: &std::path::Path) -> Vec<std::path::PathBuf> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let leads: [(&str, &[&str]); 4] = [(RUN, &RUN_PARTS), (FFC, &FFC_PARTS), (DAT, &DAT_PARTS), (DX, &DX_PARTS)];
+    let leads: [(&str, &[&str]); 4] = [
+        (RUN, &RUN_PARTS),
+        (FFC, &FFC_PARTS),
+        (DAT, &DAT_PARTS),
+        (DX, &DX_PARTS),
+    ];
     for (lead, parts) in leads {
         if ending(&name, &[lead]).is_some() && path.is_file() {
             let stem = &name[..name.len() - lead.len()];
