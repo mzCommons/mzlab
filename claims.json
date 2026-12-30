@@ -39,6 +39,7 @@
   },
   "CURVE-MATRIX-EFFECT": {
     "branch": "claude/project-thread-0kgjw9",
+    "checkout": "1392c22604e244439bd818ae83eaa3ef",
     "created": 1798654238,
     "expires": 1798683038,
     "lease": 28800,
