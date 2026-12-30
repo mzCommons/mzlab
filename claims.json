@@ -1,16 +1,4 @@
 {
-  "AG-ALIGN-SPEED": {
-    "branch": "ag/align-speed",
-    "created": 1798638743,
-    "expires": 1798653143,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/align.rs",
-      "crates/mzlab-feat/src/rtmap.rs"
-    ],
-    "seen": 1798638743
-  },
   "B9813-LINT": {
     "branch": "codex/b-9732-flow-import",
     "checkout": "a8358dc870c9484986e13caa674d1bba",
