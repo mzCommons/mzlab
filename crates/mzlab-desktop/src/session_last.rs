@@ -225,6 +225,25 @@ impl crate::engine::State {
         Ok(true)
     }
 
+    /// «Close the files» and «Restart app»: what a later start would offer to reopen, the last session and the kept indexes, is forgotten too.
+    pub fn forget_last(&self) -> mzlab_core::Result<()> {
+        let dir = self
+            .store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .data_dir()?;
+        match std::fs::remove_file(dir.join(FILE)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(mzlab_core::Error::new("err.store.write")
+                    .with("name", FILE)
+                    .with("detail", e.to_string()));
+            }
+            _ => {}
+        }
+        self.lr_kept(&serde_json::json!({ "clear": true }))
+            .map(|_| ())
+    }
+
     /// At a cold start (before the store is cleared): the files of the run that ends become the last session; the drawing of a run that held no file waits beside the
     /// earlier session. False = there was work and it could not be written.
     pub(crate) fn keep_last_session(&self, st: &mut crate::store::Store) -> bool {

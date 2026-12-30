@@ -12,7 +12,7 @@ pub type Named<'a> = (&'a str, &'a [u8]);
 
 const LEVELS: &str = include_str!("../data/livelli-1.json");
 const FORMULA: [&str; 2] = ["formula_ms1", "formula_ms2"]; // of a candidate alone, and ordered by its MS2
-const HEADER: [&str; 18] = [
+const HEADER: [&str; 21] = [
     "feature_id",
     "mz",
     "rt_min",
@@ -31,6 +31,9 @@ const HEADER: [&str; 18] = [
     "matched_fragments",
     "listed_in",
     "source_file",
+    "supported_resolution",
+    "stereochemistry",
+    "common_label",
 ];
 /// The methods in the order the rows are written.
 const METHODS: [&str; 5] = ["standard", "library", "in silico", "suspect", "formula"];
@@ -100,6 +103,9 @@ struct Row {
     fragments: Option<f64>,
     listed_in: String,
     source: String,
+    /// `evidence_scope` as the upstream file states it, empty when it states none.
+    resolution: String,
+    stereo: String,
 }
 
 /// What `annot/1` decided for a feature.
@@ -109,6 +115,14 @@ struct Decision {
     /// The InChIKey of the name and the regulatory lists that have it (`annot.regulatory`), empty without them.
     entry: String,
     listed: String,
+    /// The shorthand common to tied lipid candidates: no row of the feature supports more than this.
+    common: String,
+}
+
+fn scope_of(v: &Value) -> (String, String) {
+    v.get("evidence_scope").map_or_else(Default::default, |s| {
+        (text(s, "supported_resolution"), text(s, "stereochemistry"))
+    })
 }
 
 /// The lists of the `regulatory` field of a row, each once.
@@ -200,6 +214,7 @@ fn read_annot(file: Option<Named>, n: usize, rows: &mut Vec<Row>) -> Result<Vec<
             why: text(r, "why"),
             entry: text(r, "entry"),
             listed: lists_of(r),
+            common: text(r, "common_label"),
         });
         if let Some(s) = r.get("standard") {
             let gate = |g: &str| {
@@ -223,7 +238,10 @@ fn read_annot(file: Option<Named>, n: usize, rows: &mut Vec<Row>) -> Result<Vec<
             } else {
                 String::new()
             };
+            let (resolution, stereo) = scope_of(s);
             rows.push(Row {
+                resolution,
+                stereo,
                 feature: k,
                 method: 0,
                 isomers: standard_isomers(r, s),
@@ -268,7 +286,10 @@ fn read_candidates(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()>
                     .get("reference")
                     .map_or(String::new(), |r| text(r, "inchikey")),
             };
+            let (resolution, stereo) = scope_of(h);
             rows.push(Row {
+                resolution,
+                stereo,
                 feature: joined.unwrap_or(0),
                 method: if silico { 2 } else { 1 },
                 name: text(h, "name"),
@@ -296,111 +317,14 @@ fn read_candidates(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()>
     Ok(())
 }
 
-/// The candidates of the `screen/1` files: one row per structure of an isomer group, with the fragments found and the lists that name it.
-fn read_screen(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()> {
-    for (name, bytes) in files {
-        let doc = json::parse(bytes)?;
-        for h in doc.get("hits").map(Value::arr).unwrap_or(&[]) {
-            let id = h
-                .get("feature")
-                .and_then(Value::f64)
-                .map_or(String::new(), |f| format!("{}", f as i64));
-            let joined = feature_of(&id, n);
-            for c in h.get("candidates").map(Value::arr).unwrap_or(&[]) {
-                let listed: Vec<String> = c
-                    .get("memberships")
-                    .map(Value::arr)
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(|m| text(m, "list"))
-                    .collect();
-                rows.push(Row {
-                    feature: joined.unwrap_or(0),
-                    method: 3,
-                    isomers: String::new(),
-                    name: text(c, "name"),
-                    inchikey: text(c, "inchikey"),
-                    formula: text(h, "formula"),
-                    adduct: text(h, "adduct"),
-                    score: num(c, "fragments_matched"),
-                    score_name: "fragments".into(),
-                    delta_ppm: num(h, "delta_ppm"),
-                    delta_rt: num(c, "rt_diff_min"),
-                    fragments: num(c, "fragments_matched"),
-                    listed_in: listed.join("|"),
-                    source: if joined.is_some() {
-                        name.to_string()
-                    } else {
-                        format!("{name}:{id}")
-                    },
-                });
-            }
-        }
-    }
-    Ok(())
-}
-
-/// The candidate formulas of `formulas/1` files: `formula.ms1` (one object per feature) and `formula.ms2` (one per spectrum, each candidate naming its feature).
-fn read_formulas(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()> {
-    for (name, bytes) in files {
-        let doc = json::parse(bytes)?;
-        for f in doc.get("features").map(Value::arr).unwrap_or(&[]) {
-            let id = text(f, "id");
-            let joined = feature_of(&id, n);
-            let list = f.get("result").and_then(|r| r.get("candidates"));
-            for c in list.map(Value::arr).unwrap_or(&[]) {
-                rows.push(Row {
-                    feature: joined.unwrap_or(0),
-                    method: 4,
-                    formula: text(c, "neutral"),
-                    adduct: text(f, "ion"),
-                    score: num(c, "score"),
-                    score_name: FORMULA[usize::from(c.get("ms1_score").is_some())].into(),
-                    delta_ppm: num(c, "error_ppm"),
-                    fragments: num(c, "n_explained"),
-                    source: if joined.is_some() {
-                        name.to_string()
-                    } else {
-                        format!("{name}:{id}")
-                    },
-                    ..Row::default()
-                });
-            }
-        }
-        for s in doc.get("spectra").map(Value::arr).unwrap_or(&[]) {
-            for c in s.get("candidates").map(Value::arr).unwrap_or(&[]) {
-                let id = text(c, "feature");
-                let joined = feature_of(&id, n);
-                rows.push(Row {
-                    feature: joined.unwrap_or(0),
-                    method: 4,
-                    formula: text(c, "formula"),
-                    adduct: text(c, "adduct"),
-                    score: num(c, "score"),
-                    score_name: "formula_ms2".into(),
-                    delta_ppm: num(c, "ppm_ion"),
-                    fragments: num(c, "n_explained"),
-                    source: if joined.is_some() {
-                        name.to_string()
-                    } else {
-                        format!("{name}:{}", text(s, "query"))
-                    },
-                    ..Row::default()
-                });
-            }
-        }
-    }
-    Ok(())
-}
-
 /// The best first by the own score of the method; the order of the file breaks a tie.
 fn best_first(a: &Row, b: &Row) -> std::cmp::Ordering {
     let s = |r: &Row| r.score.unwrap_or(f64::NEG_INFINITY);
     s(b).total_cmp(&s(a))
 }
 
-/// The 18 cells of one row, in the order of `HEADER`.
-fn cells_of(r: &Row, d: Option<&Decision>, rank: usize, table: &Aligned) -> [String; 18] {
+/// The 21 cells of one row, in the order of `HEADER`.
+fn cells_of(r: &Row, d: Option<&Decision>, rank: usize, table: &Aligned) -> [String; 21] {
     let at = r.feature.checked_sub(1);
     let (mz, rt) = (at.map(|i| table.mz[i]), at.map(|i| table.rt[i]));
     [
@@ -426,6 +350,9 @@ fn cells_of(r: &Row, d: Option<&Decision>, rank: usize, table: &Aligned) -> [Str
         fmt(r.fragments, 0),
         r.listed_in.clone(),
         r.source.clone(),
+        r.resolution.clone(),
+        r.stereo.clone(),
+        d.map_or(String::new(), |d| d.common.clone()),
     ]
 }
 
@@ -514,6 +441,10 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     }
     Ok(Made { csv, unjoined })
 }
+
+#[path = "flow_export_annot_more.rs"]
+mod more;
+use more::{read_formulas, read_screen};
 
 #[path = "flow_export_annot_pack.rs"]
 mod pack;

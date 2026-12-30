@@ -1903,8 +1903,9 @@ error: file info needs a file
 === mzlab-cli file info nosuch
 exit 4
 --- stdout
-{"schema":"error/1","code":4,"error_key":"err.flow.io","params":{"detail":"No such file or directory (os error 2)"},"message":"A file or folder could not be read or written (No such file or directory (os error 2)). (err.flow.io)","hint":"","command":"file info"}
+{"schema":"error/1","code":4,"error_key":"err.cli.file","params":{"path":"nosuch"},"message":"The file nosuch cannot be read. (err.cli.file)","hint":"check that the path exists and can be read; a relative path starts at the current folder","command":"file info"}
 --- stderr
-error: A file or folder could not be read or written (No such file or directory (os error 2)). (err.flow.io)
+error: The file nosuch cannot be read. (err.cli.file)
+hint: check that the path exists and can be read; a relative path starts at the current folder
 (mzlab-cli file info --help)
 

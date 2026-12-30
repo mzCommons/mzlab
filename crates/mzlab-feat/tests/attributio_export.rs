@@ -198,7 +198,23 @@ fn schymanski_matches_the_reference() {
     let g = golden("esportazione", "schymanski.json");
     let mut got = sheets_json(&sheets);
     in_reference_words(&mut got);
+    without_the_identifier_note(&mut got);
     same(&got, &g["sheets"], "schymanski");
+}
+
+/// The port adds one note the reference tool has not: what the identifiers of a match do not establish.
+fn without_the_identifier_note(sheets: &mut Value) {
+    let rows = sheets.as_array_mut().expect("sheets").iter_mut();
+    let notes = rows
+        .filter(|s| s["name"] == "notes")
+        .map(|s| s["rows"].as_array_mut().expect("rows"));
+    let mut taken = 0;
+    for rows in notes {
+        let n = rows.len();
+        rows.retain(|r| r[0] != "match_inchikey / match_smiles");
+        taken += n - rows.len();
+    }
+    assert_eq!(taken, 1, "the identifier note");
 }
 
 /// The labels of the levels that the port writes with the sub-level (`L3a`) are the reference tool's `Lvl 3`: the one deliberate difference of the words.
