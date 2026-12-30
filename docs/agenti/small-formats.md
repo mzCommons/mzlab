@@ -76,7 +76,7 @@ The layout was worked out from public files: there is no published description. 
 
 A scan parked on one mass or one gauge is a trace with its own clock. A sweep over the masses is a spectrum for each cycle. A sweep over another quantity is a trace of its sums.
 
-**Files needed.** The `.dat`, with the `.scn` or the `.exp`. Without the `.scn` the channels have a number and no mass. The `.dat` leads: `pair.rs` finds the others for the CLI and the app, `imzml-pair.js` for the page. A `.dat` alone goes to the module `thermo` and a `.scn` alone to `traces`. There `hiden_alone.rs` recognises the mark and names the missing file (`err.file.massoftSet`).
+**Files needed.** The `.dat`, with the `.scn` or the `.exp`. Without the `.scn` the channels have a number and no mass. The `.dat` leads: `pair.rs` finds the others for the CLI and the app, `imzml-pair.js` for the page. A `.dat` alone goes to the module `thermo` and a `.scn` alone to `traces`. There `refusal/hiden_alone.rs` recognises the mark and names the missing file (`err.file.massoftSet`).
 
 **Cycles written over.** MASsoft can go back in the `.dat` while it records and write over earlier cycles. The `.exp` shows it: an offset comes twice. Those cycles are in the CSV that MASsoft exports live and in no other file. The reader counts them under "missing cycles", as a lower bound.
 

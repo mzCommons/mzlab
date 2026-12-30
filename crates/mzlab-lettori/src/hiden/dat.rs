@@ -4,7 +4,7 @@ use super::bytes::Cursor;
 use std::collections::BTreeSet;
 
 /// Written at the start of the file and each time the run is resumed.
-pub(super) const MARK: &[u8] = crate::hiden_alone::MARK;
+pub(super) const MARK: &[u8] = crate::refusal::hiden_alone::MARK;
 pub(super) const BLOCK: &[u8] = b"V1";
 const EXP_FIELD: usize = 15;
 const EXP_ROW: usize = 7 * EXP_FIELD;

@@ -7,7 +7,7 @@ mod scn;
 
 use crate::exchange::run::{About, Layout, One, Points, Run, Scan as Shown};
 use crate::exchange::{broken, by_mz, named};
-use crate::hiden_alone::incomplete;
+use crate::refusal::hiden_alone::incomplete;
 use dat::{Block, Walk};
 use env::Env;
 use mzlab_core::error::{Error, Result};

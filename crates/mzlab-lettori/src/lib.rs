@@ -41,13 +41,6 @@ pub mod folder;
 pub mod hdf5;
 #[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod hiden;
-#[cfg(any(
-    feature = "misc",
-    feature = "thermo",
-    feature = "traces",
-    feature = "tutte"
-))]
-mod hiden_alone;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod mbi;
 #[cfg(any(feature = "mea", feature = "tutte"))]

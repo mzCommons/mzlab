@@ -1,4 +1,12 @@
 //! Why no reader of this crate takes a file: empty, cut or damaged, named like another format, or of a kind nobody reads here.
+#[cfg(any(
+    feature = "misc",
+    feature = "thermo",
+    feature = "traces",
+    feature = "tutte"
+))]
+pub(crate) mod hiden_alone;
+
 use crate::estensioni;
 use mzlab_core::error::Error;
 use mzlab_core::readers::FileSet;
@@ -87,7 +95,7 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
             return e;
         }
         #[cfg(any(feature = "thermo", feature = "traces", feature = "tutte"))]
-        if let Some(e) = crate::hiden_alone::refusal(fs, i) {
+        if let Some(e) = hiden_alone::refusal(fs, i) {
             return e;
         }
         // the page and the app open what the archive holds; here the command says to unzip it
