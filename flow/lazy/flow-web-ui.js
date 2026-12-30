@@ -56,7 +56,7 @@
       const bad = S.problems.length, high = R.highMb(), over = est && high && est.mb > high;
       go.disabled = go.dataset.busy === "1" || bad > 0 || !!over;
       if (over) why.textContent = `This series needs about ${Math.ceil(est.mb)} MB; this browser gives at most ${high} MB. Run it in the desktop app or with the command line.`;
-      else why.textContent = R.small() ? "Flow is made for computers: on a phone or tablet the memory is small and the run may stop." : "";
+      else why.textContent = R.small() ? "Phone or tablet: the run may stop for lack of memory." : "";
       if (bad) note.textContent = `Cannot run yet: the plan has ${bad} problem${bad === 1 ? "" : "s"}. Open the checklist to see what to fix.`;
       else if (note.textContent.startsWith("Cannot run yet")) note.textContent = "";
     }

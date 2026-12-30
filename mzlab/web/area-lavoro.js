@@ -1,7 +1,7 @@
 // @ts-check
 // Work area of the Dati view, decided from the state: the panels (a file shown or a panel open) or ONE page, the drop area with the sample table under it
 // (files being read keep their progress in the side list). That page is the landing (first visit, all files removed, every panel closed) or «+» / «Sample table»
-// (S.adding); «Sample table» only scrolls to the table, «Back to work!» (shell.js) leaves the page and gives back the scroll (and Flow, if it was opened from there).
+// (S.adding); «Sample table» only scrolls to the table, «Back» (shell.js) leaves the page and gives back the scroll (and Flow, if it was opened from there).
 // Called by applyView, renderFiles and upload (shell.js) and by every refit of the panels (syncWorkEmpty, lista-file.js).
 "use strict";
 

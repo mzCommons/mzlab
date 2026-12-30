@@ -6,7 +6,6 @@ I18N.add("en", {
 "flow.dig.checks": "Peak checks: S/N at least {min_snr}, FWHM at most {max_fwhm_s} s, at least {min_points} scans.",
 "flow.dig.gates": "Shape gates: scans over half height at least {min_half}, FWHM at most {max_fwhm}, asymmetry at most {max_asym}. A peak that misses one is forced, its area kept.",
 "flow.dig.gatesOff": "Shape gates: off.",
-"flow.dig.files": "The JSON file of the run holds every key; this view shows the rows and their points.",
 "flow.dig.noRows": "The Dig found no row.",
 "flow.dig.rows": "Rows: {shown} of {total}",
 "flow.dig.rowsLabel": "Rows of {label}",

@@ -37,7 +37,7 @@ Sources and their release or version:
 
 ## The two GNPS extra libraries
 
-These two libraries add compounds, and they also add wrong names. In a test with 13,016 spectra of known compounds, more best candidates were right (5,114 instead of 4,989 in ESI+, 1,865 instead of 1,832 in ESI−), but the wrong ones went from 237 to 436 in ESI+ and from 124 to 157 in ESI−. The window therefore shows **More wrong names** next to them, and mzLab never picks them for you. Use them when the default libraries give no answer, and check each name: mirror plot, retention time, a standard.
+These two libraries add compounds, and they also add wrong names. In a test with 13,016 spectra of known compounds, more best candidates were right (5,114 instead of 4,989 in ESI+, 1,865 instead of 1,832 in ESI−), but the wrong ones went from 237 to 436 in ESI+ and from 124 to 157 in ESI−. The window therefore shows **Higher error rate** next to them, and mzLab never picks them for you. Use them when the default libraries give no answer, and check each name: mirror plot, retention time, a standard.
 
 Each spectrum keeps the names of the people who deposited it. `LICENSE.txt` in the package lists the 47 libraries.
 

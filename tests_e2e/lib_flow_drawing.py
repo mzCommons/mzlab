@@ -86,7 +86,7 @@ def check_activity(pg):
     expect(bar).to_have_attribute("data-activity", "live")
     pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 200000")
     expect(bar).to_have_attribute("data-activity", "stale")
-    expect(bar).to_contain_text("This step is slow: no progress for 3:")
+    expect(bar).to_contain_text("No progress for 3:")
     expect(bar.locator("output")).to_have_text("25 %")
     assert bar.evaluate("e=>e.scrollWidth <= e.clientWidth")
     pg.evaluate("link.event({group:'one',passo:'link',stato:'running',frac:.3})")

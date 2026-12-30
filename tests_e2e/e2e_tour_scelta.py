@@ -65,10 +65,10 @@ def asked(pg):
     dlg = pg.locator("#tour-scelta-dlg")
     assert dlg.get_attribute("role") == "dialog" and dlg.get_attribute("aria-modal") == "true"
     assert pg.inner_text("#tour-scelta-ttl") == "End of the tour"
-    assert pg.get_attribute("#tour-scelta-dlg", "aria-labelledby") == "tour-scelta-ttl" and pg.get_attribute("#tour-scelta-dlg", "aria-describedby") == "tour-scelta-txt"
+    assert pg.get_attribute("#tour-scelta-dlg", "aria-labelledby") == "tour-scelta-ttl" and pg.get_attribute("#tour-scelta-dlg", "aria-describedby") is None
     assert pg.inner_text("#tour-sc-resta") == "Keep exploring with this file" and pg.inner_text("#tour-sc-via") == "Remove it and start fresh"
     for b in ("#tour-sc-resta", "#tour-sc-via"):
-        assert len(pg.get_attribute(b, "title")) <= 60, (b, pg.get_attribute(b, "title"))
+        assert pg.get_attribute(b, "title") is None, (b, "the label says it")
     assert pg.evaluate("document.activeElement.id") == "tour-sc-resta", "focus starts on the choice that destroys nothing"
     # Both buttons are centred in the dialog and have the same width.
     d, r1, r2 = (pg.locator(x).bounding_box() for x in ("#tour-scelta-dlg", "#tour-sc-resta", "#tour-sc-via"))
