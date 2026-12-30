@@ -1,16 +1,4 @@
 {
-  "AG-LIB-BUILD-SPEED": {
-    "branch": "ag/lib-build-speed",
-    "created": 1798582686,
-    "expires": 1798597086,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-lib/src/build_parts/finish.rs",
-      "crates/mzlab-lib/src/build_parts/index.rs"
-    ],
-    "seen": 1798582686
-  },
   "DATA-CANCEL-FOCUS": {
     "branch": "codex/data-cancel-focus",
     "checkout": "a4987630be8044e99fe0c13e377e82c8",
