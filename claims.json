@@ -11,20 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "CI-E2E-PR-GAP": {
-    "branch": "claude/project-thread-i6ka2f",
-    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
-    "created": 1798610734,
-    "expires": 1798625134,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_feat_site.py",
-      "tests_e2e/e2e_feat_worker.py",
-      "tests_e2e/feat_site.py"
-    ],
-    "seen": 1798610734
-  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
