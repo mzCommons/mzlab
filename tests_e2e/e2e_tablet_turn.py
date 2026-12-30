@@ -29,11 +29,19 @@ try:
             shown = "document.querySelector('#v-data').classList.contains('sb-open')"
             assert pg.evaluate(shown), "the side panel is open in landscape"
             for i in range(2):
+                pg.focus("#addf" if i else "#nav [data-v=data]")
                 pg.set_viewport_size({"width": 820, "height": 1180}); hold(pg, 600)
                 assert not pg.evaluate(shown), "portrait: the side panel hides"
+                target = "#sb-toggle" if i else "#nav [data-v=data]"
+                assert pg.locator(target).evaluate("e => e === document.activeElement"), target
                 for s in ("#fprev", "#fnext", "#sb-toggle"): assert pg.evaluate(FREE, s), f"portrait: {s} is covered"
                 pg.set_viewport_size({"width": 1180, "height": 820}); hold(pg, 600)
                 assert pg.evaluate(shown), "back in landscape: the side panel returns"
+            pg.focus("#addf")
+            pg.set_viewport_size({"width": 820, "height": 1180}); hold(pg, 600)
+            pg.keyboard.press("Enter")
+            wait_for_js(pg, shown)
+            assert pg.is_visible("#addf"), "Enter reopens Files"
             pg.context.close()
         step("turning the tablet hides the docked side panel and leaves the file arrows free", turn)
         def heights():

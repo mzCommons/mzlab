@@ -1,5 +1,6 @@
 //! The file-level metadata of the archive (`metadata` of `mzpeak_index.json`) from the head of the mzML and its run.
 use mzlab_core::json::Out;
+use mzlab_core::sortc::SortC as _;
 
 use mzlab_core::mzml_validate::{is_term, term_name, Class};
 
@@ -312,7 +313,7 @@ impl Head {
                 // mzPeak counts the steps from 1; many mzML count them from 0
                 let mut steps: Vec<&El> = d.kids.iter().collect();
                 steps.retain(|m| m.name == "processingMethod");
-                steps.sort_by_key(|m| m.num("order").unwrap_or(0usize));
+                steps.sortc_by_key(|m| m.num("order").unwrap_or(0usize));
                 for (k, m) in steps.iter().enumerate() {
                     o.raw("{\"order\":").int(k as i64 + 1);
                     o.raw(",\"software_id\":").str(&used(m.attr("softwareRef")));

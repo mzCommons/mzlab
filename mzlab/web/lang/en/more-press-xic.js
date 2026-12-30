@@ -456,7 +456,7 @@ I18N.add("en", {
   "rep.note": "Generated in the browser from the workflow file and the QA/QC measures; no data left the computer. Sections in the order of the NORMAN guide (Hollender et al., Environ. Sci. Eur. 35:75, 2023).",
   "rep.note.plain": "Generated in the browser from the workflow file; no data left the computer. Sections follow the order of the NORMAN guide (Hollender et al., Environ. Sci. Eur. 35:75, 2023).",
   "rep.s1": "Study design",
-  "rep.s1.sum": "{n} files: {s} samples, {b} blanks, {q} QC, {st} standards, {d} dark.",
+  "rep.s1.sum": "{n, plural, one {# file} other {# files}}: {s, plural, one {# sample} other {# samples}}, {b, plural, one {# blank} other {# blanks}}, {q} QC, {st, plural, one {# standard} other {# standards}}, {d} dark{i, plural, =0 {} one {, # infusion} other {, # infusions}}.",
   "rep.size": "Size (bytes)",
   "rep.time": "Time (min)",
   "rep.s2": "Acquisition",

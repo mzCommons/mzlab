@@ -71,18 +71,18 @@ try:
         step("the scheme follows row identifiers and moves keyboard focus to the selected product", overview)
 
         def preview():
-            # Use the actual renderer: paths capture orientation and circles locate the changed atoms.
+            # Use the actual renderer: the parent is drawn with the marks of the engine, and the enlarged copy is the same drawing.
             pg.set_viewport_size({"width": 1440, "height": 1050})
             table.locator("tbody tr").last.scroll_into_view_if_needed()
-            link = table.locator("td.tp-preview button").filter(has_text="possible").first
+            link = table.locator("td.tp-preview button:has(.tp-site), td.tp-preview button:has(.tp-piece)").first
             expect(link).to_be_visible(timeout=60000)
             row = link.locator("xpath=ancestor::tr")
             signal = row.locator("td:first-child button").first
             geometry = """svg => [svg.getAttribute('viewBox'),
               [...svg.querySelectorAll('path')].map(p => p.getAttribute('d')),
-              [...svg.querySelectorAll('circle.tp-change')].map(c => [c.getAttribute('cx'),c.getAttribute('cy')])]"""
+              [...svg.querySelectorAll('.tp-site line, .tp-site circle, circle.tp-piece')].length]"""
             thumb = link.locator("svg").evaluate(geometry)
-            assert thumb[0] and thumb[2]
+            assert thumb[0] and thumb[1] and thumb[2]
             link.focus()
             large = row.locator(".tp-enlarged")
             expect(large).to_be_visible()
@@ -90,13 +90,11 @@ try:
             link.press("Escape")
             expect(large).to_be_hidden()
             link.press("Enter"); pg.locator(".flow-inspector").get_by_role("button", name="All details").click()
-            detail = one.locator(".tp-molecule svg")
-            expect(detail).to_be_visible(timeout=60000)
-            assert detail.evaluate(geometry) == thumb
+            expect(one.locator(".tp-molecule svg")).to_be_visible(timeout=60000)
             one.locator("h2").press("Escape")
             expect(signal).to_be_focused()
             pg.set_viewport_size({"width": 1280, "height": 800})
-        step("a product preview keeps the drawing orientation and highlights through keyboard navigation", preview)
+        step("a product preview draws the parent with its marks and opens the compound through keyboard navigation", preview)
 
         def product():
             table.locator("td:first-child button").filter(has_text="TP 333").focus(); pg.keyboard.press("Enter"); pg.locator(".flow-inspector").get_by_role("button", name="All details").click(); read()

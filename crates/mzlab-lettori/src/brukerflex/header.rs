@@ -7,6 +7,7 @@ use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
 use mzlab_core::scantable::raster;
+use mzlab_core::sortc::SortC as _;
 
 const ORIGIN: &str = "bruker:flex:first spectrum";
 
@@ -48,14 +49,14 @@ impl FlexHeader {
         };
         let mut fields: Vec<Field> = p.scalars().map(field).collect();
         let mut rules: Vec<&str> = rows.iter().map(|r| r.calibration.name()).collect();
-        rules.sort_unstable();
+        rules.sortc();
         rules.dedup();
         let calibration = Field::new("bruker:flex", "m/z calibration", rules.join(", "));
         fields.insert(0, calibration);
         let mut warnings = Vec::new();
         let mut warn = |name: &str, values: Vec<&String>, then: &str| {
             let mut v: Vec<&str> = values.into_iter().map(String::as_str).collect();
-            v.sort_unstable();
+            v.sortc();
             v.dedup();
             if !v.is_empty() {
                 warnings.push(format!("{name} {} is not known: {then}", v.join(", ")));

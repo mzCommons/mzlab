@@ -72,9 +72,10 @@ fn mass_of_key(k: i64) -> f64 {
 
 type Dist = BTreeMap<i64, f64>;
 
-fn prune(d: Dist) -> Dist {
+fn prune(mut d: Dist) -> Dist {
     let top = d.values().cloned().fold(f64::NEG_INFINITY, f64::max);
-    d.into_iter().filter(|(_, p)| *p >= PRUNE * top).collect()
+    d.retain(|_, p| *p >= PRUNE * top);
+    d
 }
 
 /// {mass: probability} of `n` atoms of one element (repeated convolution, pruned).

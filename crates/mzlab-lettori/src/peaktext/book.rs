@@ -76,6 +76,23 @@ fn keep(all: &mut Vec<(String, String)>, name: &str, value: &str) {
     }
 }
 
+/// NaN and infinity start with letters but still belong to the peak list.
+/// Let Open::line account for them like any other invalid numeric field.
+fn point_line(line: &[u8]) -> bool {
+    if !line.first().is_some_and(u8::is_ascii_alphabetic) {
+        return true;
+    }
+    let Ok(text) = std::str::from_utf8(line) else {
+        return false;
+    };
+    let Some((first, rest)) =
+        text.split_once(|c: char| c.is_whitespace() || matches!(c, ',' | ';'))
+    else {
+        return false;
+    };
+    !rest.trim_start().starts_with('=') && first.parse::<f64>().is_ok_and(|v| !v.is_finite())
+}
+
 impl Book {
     pub(super) fn read(
         kind: Kind,
@@ -149,7 +166,7 @@ impl Book {
         } else if line.eq_ignore_ascii_case(b"END IONS") {
             self.close(open, at);
         } else if matches!(line.first(), None | Some(b'#' | b';' | b'!' | b'/')) {
-        } else if !line[0].is_ascii_alphabetic() {
+        } else if point_line(line) {
             if open.is_some() || peak(line).is_some() {
                 open.get_or_insert_with(|| Open::new(1)).line(at, line);
             }
@@ -165,7 +182,7 @@ impl Book {
 
     fn ms(&mut self, open: &mut Option<Open>, at: u64, line: &[u8]) {
         let tag = line.first().copied().unwrap_or(b' ');
-        if !tag.is_ascii_alphabetic() {
+        if point_line(line) {
             if let Some(o) = open {
                 o.line(at, line);
             }
@@ -236,14 +253,26 @@ impl Book {
         }
     }
 
-    /// Three numbers start a spectrum, a peak has two: the empty line between them is not always there.
+    /// A PKL header has three fields, a peak has two. A damaged charge
+    /// must not turn the header into a peak of the previous spectrum.
     fn pkl(&mut self, open: &mut Option<Open>, at: u64, line: &[u8]) {
-        if let Some([mz, height, z]) = numbers(line).as_deref() {
+        let header = std::str::from_utf8(line).ok().and_then(|text| {
+            let fields = words(text);
+            let [mz, height, z] = fields.as_slice() else {
+                return None;
+            };
+            Some((number(mz)?, number(height)?, number(z)))
+        });
+        if let Some((mz, height, charge)) = header {
             self.close(open, at);
             let mut o = Open::new(2);
-            o.scan.precursor = Some(*mz).filter(|v| *v > 0.0);
-            o.scan.isolated.height = Some(*height).filter(|h| *h > 0.0);
-            o.charges.extend((*z >= 1.0).then_some(*z as i32));
+            o.scan.precursor = Some(mz).filter(|v| *v > 0.0);
+            o.scan.isolated.height = Some(height).filter(|h| *h > 0.0);
+            if let Some(charge) = charge {
+                o.charges.extend((charge >= 1.0).then_some(charge as i32));
+            } else {
+                o.odd += 1;
+            }
             *open = Some(o);
         } else if let Some(o) = open {
             o.line(at, line);

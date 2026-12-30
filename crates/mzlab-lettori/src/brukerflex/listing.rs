@@ -9,6 +9,7 @@ use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
 use mzlab_core::scantable::raster::Stop;
 use mzlab_core::scantable::{place, PIXEL};
+use mzlab_core::sortc::SortC as _;
 use std::collections::BTreeMap;
 
 /// Where the counts and the parameters of a spectrum are.
@@ -301,7 +302,7 @@ impl Row {
 
 /// Sorts by time, then by folder, and gives the time of the first; the spectra without a date come last.
 pub fn in_order(rows: &mut [Row]) -> Option<i64> {
-    rows.sort_by(|a, b| {
+    rows.sortc_by(|a, b| {
         let key = |r: &Row| (r.epoch.is_none(), r.epoch);
         key(a).cmp(&key(b)).then_with(|| a.place.cmp(&b.place))
     });

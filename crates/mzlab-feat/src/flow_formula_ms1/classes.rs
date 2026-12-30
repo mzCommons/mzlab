@@ -158,6 +158,14 @@ impl Sample {
 /// Summarise a full CSV or .mzfeat table with the corresponding formula.ms1 output.
 /// Empty cells are absent. A measured zero counts but carries no ratio weight.
 pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
+    collect(table, formulas, |_, _, _| {})
+}
+
+fn collect(
+    table: &[u8],
+    formulas: &[u8],
+    mut measured: impl FnMut(usize, usize, f64),
+) -> Result<Report> {
     let table = read_table(table)?;
     if table.areas.is_empty() {
         return Err(Error::new("err.flow.formula.table").with("column", "datafile:*:area"));
@@ -199,7 +207,7 @@ pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
             .remove(id.as_str())
             .ok_or_else(|| Error::new("error.badMzfeat"))?;
         let assigned = assignment(feature)?;
-        for ((name, col), sample) in table.areas.iter().zip(&mut samples) {
+        for (file, ((name, col), sample)) in table.areas.iter().zip(&mut samples).enumerate() {
             let cell = row.get(*col).map_or("", |v| v.trim());
             if cell.is_empty() {
                 continue;
@@ -214,6 +222,7 @@ pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
                         .with("column", format!("datafile:{name}:area"))
                 })?;
             sample.add(&assigned, area)?;
+            measured(file, index, area);
         }
         rows.push((id.clone(), assigned));
     }
@@ -224,6 +233,7 @@ pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
 }
 
 mod export;
+pub mod points;
 
 #[cfg(test)]
 mod tests;

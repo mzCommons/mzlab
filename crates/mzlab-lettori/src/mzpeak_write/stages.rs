@@ -2,6 +2,7 @@
 //! too, up to MS1, so the parents of an MS3 or higher are read again from the mzML.
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::sortc::SortC as _;
 use mzlab_parquet::write::Val;
 
 use super::super::columns::{dissociation, marker, mobility, Cols};
@@ -61,7 +62,7 @@ impl Rows {
             .collect();
         if own.iter().all(|(p, _)| p.1.is_some()) {
             // the last stage first
-            own.sort_by_key(|(p, _)| std::cmp::Reverse(p.1));
+            own.sortc_by_key(|(p, _)| std::cmp::Reverse(p.1));
         }
         for (parent, x) in &own {
             self.precursor(k, x, *parent, f)?;

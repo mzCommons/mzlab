@@ -1,5 +1,6 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
+from playwright.sync_api import expect
 from cli_cmd import cli_command
 from spectrum_list_csv import check_csv
 from spectrum_list_filters import check_filter_scope, check_filtered_marker, check_normalization, check_tied_cutoff
@@ -41,17 +42,27 @@ def check_switches(pg):
     plot, lst = (views.get_by_role("button", name=n, exact=True) for n in ("Plot", "List"))
     switch(pg, "plot")
     assert plot.get_attribute("aria-disabled") == "true" and lst.get_attribute("aria-disabled") is None
+    tip = pg.locator("#qtip:visible")
+    plot.hover(force=True)
+    expect(tip).to_have_text("Turn on List before hiding the plot.")
+    expect(plot).to_have_attribute("aria-description", tip.inner_text())
     plot.click(force=True)  # the last switch that is on does nothing (aria-disabled, but still a button)
     assert pressed(pg) == (True, False)
     lst.click()
     assert pressed(pg) == (True, True) and pg.evaluate(f"{SPEC}._spectrumList.mode") == "both"
     assert plot.get_attribute("aria-disabled") is None and lst.get_attribute("aria-disabled") is None
+    assert not plot.get_attribute("aria-description") and not plot.get_attribute("data-tip")
     plot.click()
     assert pressed(pg) == (False, True) and pg.evaluate(f"{SPEC}._spectrumList.mode") == "list"
+    plot.press("Tab")
+    expect(lst).to_be_focused()
+    expect(tip).to_have_text("Turn on Plot before hiding the list.")
+    expect(lst).to_have_attribute("aria-description", tip.inner_text())
     lst.click(force=True)
     assert pressed(pg) == (False, True)
     plot.click()
     assert pressed(pg) == (True, True)
+    assert not lst.get_attribute("aria-description") and not lst.get_attribute("data-tip")
     lst.click()
     assert pressed(pg) == (True, False) and pg.evaluate(f"{SPEC}._spectrumList.mode") == "plot"
 

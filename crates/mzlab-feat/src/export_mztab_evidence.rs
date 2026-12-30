@@ -5,6 +5,7 @@
 use crate::export::Ctx;
 use crate::export_mztab::{clean, line, location, COMMENT, NULL};
 use crate::export_write::flush;
+use mzlab_core::compound_name::lipid;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use std::fmt::Write;
@@ -224,7 +225,13 @@ impl Evidence {
             if name.is_empty() || reliability == "4" {
                 continue;
             }
+            // The same key may accompany competing levels of lipid shorthand.
+            let label = lipid(&name);
             let same = |h: &Hit| {
+                let other = lipid(&h.name);
+                if label.is_some() || other.is_some() {
+                    return label == other && h.inchikey.eq_ignore_ascii_case(&key);
+                }
                 if key.is_empty() || h.inchikey.is_empty() {
                     h.name == name
                 } else {
@@ -254,12 +261,16 @@ impl Evidence {
     /// `SME_ID_REFS` and `SME_ID_REF_ambiguity_code` of a row: 1 more than one molecule, 2 one molecule with more than one evidence, 3 both.
     pub(crate) fn refs<'a>(&'a self, r: usize) -> Option<(String, Option<u8>)> {
         let (range, _) = self.of_row[r].as_ref()?;
-        let molecule = |h: &'a Hit| -> &'a str {
-            if h.inchikey.is_empty() {
-                &h.name
+        let molecule = |h: &'a Hit| {
+            let label = lipid(&h.name);
+            let key = if label.is_some() {
+                std::borrow::Cow::Owned(h.inchikey.to_ascii_uppercase())
+            } else if h.inchikey.is_empty() {
+                std::borrow::Cow::Borrowed(h.name.as_str())
             } else {
-                &h.inchikey
-            }
+                std::borrow::Cow::Borrowed(h.inchikey.as_str())
+            };
+            (label, key)
         };
         let (mut ids, mut all) = (String::new(), Vec::new());
         for i in range.clone() {

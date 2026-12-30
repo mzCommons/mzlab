@@ -139,14 +139,16 @@ pub fn propose_json(files: &[(String, String)]) -> String {
         .map(|(n, s)| (n.clone(), s.clone(), String::new()))
         .collect();
     let told = samples::propose(&named);
-    let series: std::collections::BTreeSet<&str> = told
+    let mut series: Vec<&str> = told
         .iter()
         .filter(|c| c.role() == "sample" && c.time_min.is_some())
         .map(|c| c.series.as_str())
         .collect();
+    crate::sortc::slice_ord(&mut series);
+    series.dedup();
     if series.len() > 1 {
         for (c, t) in list.iter_mut().zip(&told) {
-            if series.contains(t.series.as_str()) {
+            if series.contains(&t.series.as_str()) {
                 c.series.clone_from(&t.series);
             }
         }

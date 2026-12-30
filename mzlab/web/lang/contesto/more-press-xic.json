@@ -119,7 +119,7 @@
   "qaqc.chart.area": "Accessible title of the relative area chart. {ion} = name of the ion.",
   "qaqc.feat.sum": "Line above the feature table. {n} = features reaching the threshold, {tot} = total, {thr} = threshold, {b} = blanks.",
   "rep.sub": "Line below the title of the study report. {name} = program name, {ver} = version, {commit} = commit, {date} = UTC date and time.",
-  "rep.s1.sum": "Summary of the study design. {n} = files, {s} samples, {b} blanks, {q} QCs, {st} standards, {d} dark.",
+  "rep.s1.sum": "Summary of the study design. {n} = files, {s} samples, {b} blanks, {q} QCs, {st} standards, {d} dark, {i} infusions when present.",
   "rep.s3.prog": "Row of the Processing section. {name} = program, {ver} = version, {commit} = commit.",
   "prof.chart.aria": "Accessible label of the time profile chart. {ion} = label of the chosen ion.",
   "prof.sum": "Line above the time profile chart. {mz} = m/z, {rt} = expected RT in minutes.",
