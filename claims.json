@@ -67,31 +67,6 @@
     ],
     "seen": 1798592966
   },
-  "LOSS-GROUPS-8986": {
-    "branch": "claude/project-thread-2wsx4o",
-    "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
-    "created": 1798593472,
-    "expires": 1798622272,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/Cargo.toml",
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/tp_loss.rs",
-      "crates/mzlab-feat/src/chem/tp_structures.rs",
-      "crates/mzlab-feat/src/chem/tp_structures_tests.rs",
-      "crates/mzlab-msngrafo-wasm/src/lib.rs",
-      "docs/agenti/tp-structures.md",
-      "docs/agenti/wasm-caps-log.md",
-      "flow/lazy/flow-button-structures.js",
-      "mzlab/web/rust-msngrafo.js",
-      "tests/msngrafo_wasm_node.js",
-      "tests/test_feat_grafo_wasm.py",
-      "tests/test_msngrafo_wasm.py",
-      "tools/moduli/msngrafo.toml"
-    ],
-    "seen": 1798593472
-  },
   "NIGHT-NAV-CUT": {
     "branch": "claude/project-thread-a3i2b6",
     "checkout": "34f88f4dfd5f4653bef963363eb3e946",
