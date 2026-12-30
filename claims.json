@@ -140,6 +140,7 @@
   },
   "SESSION-SHORT-FILE": {
     "branch": "claude/project-thread-bmqlhw",
+    "checkout": "cd63b310f6674d439d639a3a38c359d8",
     "created": 1798644396,
     "expires": 1798658796,
     "lease": 14400,
