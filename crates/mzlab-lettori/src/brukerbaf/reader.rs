@@ -130,8 +130,9 @@ fn lost(
     state: Option<State>,
     spectra: usize,
     given: bool,
-    ft: Option<&Calibration>,
+    first: &Option<Calibration>,
 ) -> bool {
+    let ft = first.as_ref().filter(|c| c.is_ft());
     if let Some(s) = state {
         if let Some(&Calibration::Ft { n, high, .. }) = ft {
             // a law that gives no m/z on the axis of this run is not used
@@ -225,14 +226,7 @@ impl BafReader {
             last,
         );
         let ft = first.0.as_ref().is_some_and(Calibration::is_ft);
-        let not_recalibrated = lost(
-            &mut masses,
-            &mut recal,
-            state,
-            last,
-            given,
-            first.0.as_ref().filter(|_| ft),
-        );
+        let not_recalibrated = lost(&mut masses, &mut recal, state, last, given, &first.0);
         let header = BafHeader::new(
             &acquisition,
             &segments,
