@@ -25,6 +25,18 @@
     ],
     "seen": 1798659587
   },
+  "C10019": {
+    "branch": "codex/help-focus-10019",
+    "created": 1798659643,
+    "expires": 1798674043,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/help.js",
+      "tests_e2e/e2e_help_viewport.py"
+    ],
+    "seen": 1798659643
+  },
   "FLOW-LAST-SNAPSHOT": {
     "branch": "codex/b-10015-last-snapshot",
     "checkout": "9b296a7a802845a6bfb5776976980688",
