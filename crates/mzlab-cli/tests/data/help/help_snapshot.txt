@@ -95,6 +95,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   name table
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
+       mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -323,6 +324,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   name table
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
+       mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -551,6 +553,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   name table
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
+       mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -1244,6 +1247,7 @@ usage: mzlab-cli sample vars NAME...   names as variables
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   name table
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
+       mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file

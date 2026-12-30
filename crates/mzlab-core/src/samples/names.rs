@@ -97,6 +97,13 @@ pub(super) fn lone_d(stem: &[char]) -> Option<(usize, usize)> {
     None
 }
 
+/// Suggest a baseline from the file alone. Never infer a clock or confirmation.
+fn suggest_phase(c: &mut Sample, low: &str) {
+    if has_any(crate::runname::base(low), &["cads"]) {
+        c.phase = "adsorbed".into();
+    }
+}
+
 /// A word of the name with its folders (letters and digits) equal to one of `words`, or one followed by digits only (one pass over the name).
 fn has_any(low: &str, words: &[&str]) -> bool {
     low.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
@@ -446,6 +453,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             rest
         });
         let mut c = Sample::new(name, sha, 0);
+        suggest_phase(&mut c, &low);
         if let Some(t) = &time {
             c.set_time(Some(t.value), t.unit);
         }
