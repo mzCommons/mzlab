@@ -17,6 +17,7 @@
   },
   "B10022": {
     "branch": "codex/b-10022-report-file-refs",
+    "checkout": "2e08825b0cac4ea78fe6ae0f08a9fab1",
     "created": 1798660950,
     "expires": 1798675350,
     "lease": 14400,
