@@ -174,6 +174,7 @@
         let retry = false;
         const omitted = body.querySelectorAll(".flow-omitted");
         omitted[omitted.length - 1]?.after(button(I18N.t("flow.page.retry"), () => { retry = true; d.close(); }));
+        body.prepend(...F.refusedNotes?.() || []);      // added after the retry button: running again does not read a file Data refused
         await new Promise(resolve => d.onclose = resolve);
         if (!retry) return;
       }

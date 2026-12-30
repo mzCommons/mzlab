@@ -84,6 +84,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_motore": {"sito"},
     "e2e_flow_ms2links_ui": {"wasm"},
     "e2e_flow_msn": {"wasm"},
+    "e2e_flow_refused": {"wasm"},
     "e2e_flow_neg_lr": {"wasm"},
     "e2e_flow_parent": {"wasm"},  # builds the engine itself with wasm-bindgen
     "e2e_flow_parent_card": {"wasm"},

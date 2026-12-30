@@ -82,6 +82,7 @@
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }
     const out = preview.doc.left_out.map((/** @type {any} */ f) => node("p", U.words.left(f, preview.doc.preset)));
+    status.append(.../** @type {any} */ (globalThis).FLOW?.refusedNotes?.() || []);      // the files Data did not read are in no group and in no list of the engine
     if (out.length > 3) {      // the list says which ones; the reasons open on request
       const more = node("details");
       more.append(node("summary", I18N.t("flow.setup.left", { n: out.length })), ...out);
