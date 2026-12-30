@@ -109,5 +109,35 @@
       "tests_e2e/e2e_spettro.py"
     ],
     "seen": 1798673562
+  },
+  "WATERS-LOCKMASS": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798673675,
+    "expires": 1798688075,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/lock_mass_opt.rs",
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/lockratio.rs",
+      "crates/mzlab-lettori/src/uep/doc.rs",
+      "crates/mzlab-lettori/src/uep/lock.rs",
+      "crates/mzlab-lettori/src/uep/reader.rs",
+      "crates/mzlab-lettori/src/uep/run.rs",
+      "crates/mzlab-lettori/src/waters/doc.rs",
+      "crates/mzlab-lettori/src/waters/idx.rs",
+      "crates/mzlab-lettori/src/waters/lockmass.rs",
+      "crates/mzlab-lettori/src/waters/mod.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/src/waters/scans.rs",
+      "crates/mzlab-lettori/tests/waters_lockmass.rs",
+      "docs/agenti/index/waters-lockmass.md",
+      "docs/agenti/waters-lockmass.md",
+      "docs/agenti/waters.md",
+      "tests/test_lettori_parita.py",
+      "tools/waters_sintetico.py"
+    ],
+    "seen": 1798673675
   }
 }
