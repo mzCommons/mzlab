@@ -25,19 +25,6 @@
     ],
     "seen": 1798657581
   },
-  "C-MSP-FOCUS-10010": {
-    "branch": "codex/msp-focus-10010",
-    "checkout": "01eea74c300343c9b39642f5feabd27e",
-    "created": 1798657757,
-    "expires": 1798672157,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/libreria-editor.js",
-      "tests_e2e/e2e_msp_editor.py"
-    ],
-    "seen": 1798657757
-  },
   "FLOW-RESULTS-HEADERS": {
     "branch": "claude/flow-results-headers",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
