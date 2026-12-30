@@ -11,26 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "MET-TARGET-PANEL": {
-    "branch": "claude/project-thread-7feezn",
-    "checkout": "b36d817249024b1690f6e77f50b72f90",
-    "created": 1798593819,
-    "expires": 1798615419,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-core/src/rawms2_spec.rs",
-      "crates/mzlab-feat/src/quant_targets/mod.rs",
-      "crates/mzlab-feat/src/quant_targets/offsets.rs",
-      "crates/mzlab-feat/src/quant_targets/rtref.rs",
-      "crates/mzlab-feat/src/quant_targets/run.rs",
-      "crates/mzlab-feat/src/quant_targets/targets.rs",
-      "crates/mzlab-feat/src/quant_targets/text.rs",
-      "docs/agenti/quant-targets.md"
-    ],
-    "seen": 1798593819
-  },
   "WIFF-DIA-INDEX-SIZE": {
     "branch": "claude/wiff-swath-index-179858825626373",
     "checkout": "d3416d030f71441bab55186e26688b8f",
