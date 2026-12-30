@@ -100,5 +100,40 @@
       "tools/moduli/molkit.toml"
     ],
     "seen": 1798635213
+  },
+  "UI-TEXT-TRIM-2": {
+    "branch": "claude/project-thread-d94c5x",
+    "created": 1798635236,
+    "expires": 1798649636,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/export/publication_text.rs",
+      "flow/lazy/flow-button-card.js",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-export.js",
+      "flow/lazy/flow-button-scan.js",
+      "flow/lazy/flow-button-setup-css.js",
+      "flow/lazy/flow-button-steps.js",
+      "flow/lazy/flow-button-tp.js",
+      "flow/lazy/flow-button-wait.js",
+      "flow/lazy/flow-names.js",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-flow.js",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/lang/en/flow-button.js",
+      "mzlab/web/lang/en/flow-export.js",
+      "mzlab/web/lang/en/flow-goal.js",
+      "mzlab/web/lang/en/flow-setup.js",
+      "tests/dati/avvisi_memoria.json",
+      "tests/flow_modelli_partenza.js",
+      "tests/golden/attributio/esportazione/pubblicazione.json",
+      "tests_e2e/e2e_flow.py",
+      "tests_e2e/e2e_flow_lr_template.py",
+      "tests_e2e/e2e_ident_specific.py",
+      "tests_e2e/e2e_libreria_scarica.py"
+    ],
+    "seen": 1798635236
   }
 }
