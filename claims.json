@@ -1,4 +1,16 @@
 {
+  "C-UI-10089": {
+    "branch": "codex/recovery-status-10089",
+    "created": 1798669301,
+    "expires": 1798683701,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/view-back.js",
+      "tests_e2e/e2e_recovery_status.py"
+    ],
+    "seen": 1798669301
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
