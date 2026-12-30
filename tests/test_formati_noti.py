@@ -98,8 +98,9 @@ def test_table_agrees_with_other_lists():
 
 def test_a_format_with_its_own_reason_names_a_text_of_the_catalog():
     why = node("F.FORMATI.filter(f=>f.why).map(f=>[f.ext,f.st,f.why])")
-    assert why == [[".hits", "unsupported", "err.file.atomHits"]]
-    assert f'"{why[0][2]}"' in (ROOT / "mzlab/web/lang/en/errors-file.js").read_text(encoding="utf-8")
+    assert why == [[".hits", "unsupported", "err.file.atomHits"], [".imexp", "unsupported", "err.file.qtegra"]]
+    en = (ROOT / "mzlab/web/lang/en/errors-file.js").read_text(encoding="utf-8")
+    assert all(f'"{w[2]}"' in en for w in why)
 
 
 def test_wiff2_is_never_a_reader():
