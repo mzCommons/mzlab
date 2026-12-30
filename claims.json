@@ -46,18 +46,6 @@
     ],
     "seen": 1798644719
   },
-  "C-LIB-CATALOG-9422": {
-    "branch": "codex/mixed-import-9422",
-    "checkout": "d055d35ba6db456fa6790a55d17704ed",
-    "created": 1798645017,
-    "expires": 1798659417,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "docs/agenti/cli-agenti.md"
-    ],
-    "seen": 1798645017
-  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
