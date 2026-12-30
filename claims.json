@@ -170,6 +170,7 @@
   },
   "MIXED-IMPORT-9422": {
     "branch": "codex/mixed-import-9422",
+    "checkout": "d055d35ba6db456fa6790a55d17704ed",
     "created": 1798619884,
     "expires": 1798634284,
     "lease": 14400,
