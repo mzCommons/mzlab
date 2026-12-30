@@ -38,19 +38,16 @@ def open_results(browser, last_area, sparse):
     return page, dialog, errors
 
 
-def focus(chart):
-    # the pointer rests where the last click was (under the label it would close it when the label moves),
-    # and focus may scroll the chart into view, which closes the label too: let that happen before a key
-    chart.page.mouse.move(0, 0)
-    chart.focus()
-    chart.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
-
-
 def inspect_sparse(chart, tip):
     dots = chart.locator("circle")
     expect(dots).to_have_count(5)
     assert chart.locator("polyline").evaluate_all("ls => ls.some(l => l.points.length === 5)")
-    focus(chart)
+    # A scroll dismisses the tooltip: bring the chart into view first, or focus() scrolls after the tooltip is already open.
+    chart.evaluate("""svg => {
+        svg.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+        return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }""")
+    chart.focus()
     chart.press("Home")
     for i, (time, name, value) in enumerate([(0, "start", None), (2, "rise", 8), (4, "middle", None),
                                              (12, "late", None), (17, "end", 16)]):
@@ -128,7 +125,7 @@ def check(browser, last_area, peak_time, sparse=False):
             expect(tip).to_contain_text(text)
         page.keyboard.press("Escape")
         expect(tip).to_have_count(0)
-        focus(chart)
+        chart.focus()
         chart.press("Home")
         expect(tip).to_contain_text("start.mzML · 12")
         chart.press("ArrowRight")

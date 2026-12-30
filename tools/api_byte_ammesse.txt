@@ -71,3 +71,6 @@ mzlab-publink-wasm/lib.rs::tail
 mzlab-feat-wasm/run_quant.rs::flow_quant_targets_pass
 # the traces of a peptide panel in one run: a few hundred points for each transition of the list, handed once to the module that measures them
 mzlab-wasm/items.rs::target_traces
+# FLOW-ALIGN-PARALLEL: the columns of the table a gap fill reads and the cells one file fills (24 B a cell), passed between the workers of the page as one clone
+mzlab-feat-wasm/series_split_js.rs::context
+mzlab-feat-wasm/series_split_js.rs::align_fill_cells
