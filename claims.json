@@ -56,6 +56,7 @@
   },
   "FLOW-F1-AGGREGATION": {
     "branch": "codex/b-9069-traces",
+    "checkout": "ad6920bfea504f0f907cb2f299d8f845",
     "created": 1798643065,
     "expires": 1798657465,
     "lease": 14400,
