@@ -1,4 +1,17 @@
 {
+  "AG-THREADS-SAME": {
+    "branch": "ag/threads-same",
+    "created": 1798637694,
+    "expires": 1798652094,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/par.rs",
+      "crates/mzlab-cli/src/par_threads_tests.rs",
+      "crates/mzlab-feat/src/series.rs"
+    ],
+    "seen": 1798637694
+  },
   "CHART-MENU-TITLE": {
     "branch": "codex/chart-menu-title-9795",
     "checkout": "d0aa897a461e43558511d68f595ad9c2",
