@@ -170,6 +170,7 @@
   },
   "MANUAL-LIBRARIES-9410": {
     "branch": "codex/manual-library-9410",
+    "checkout": "031ab7ab216e4b29a69991864aa46d30",
     "created": 1798619915,
     "expires": 1798634315,
     "lease": 14400,
