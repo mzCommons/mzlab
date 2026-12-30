@@ -1,17 +1,4 @@
 {
-  "AG-CLI-STARTUP": {
-    "branch": "ag/cli-startup",
-    "created": 1798656870,
-    "expires": 1798671270,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/full.rs",
-      "crates/mzlab-cli/src/cmd/mcp/schema.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tools.rs"
-    ],
-    "seen": 1798656870
-  },
   "B10007": {
     "branch": "codex/b-10007-bulk-time",
     "checkout": "a9202c1c85b345a2ab1c013c2324b4de",
