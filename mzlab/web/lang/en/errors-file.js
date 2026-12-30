@@ -16,6 +16,7 @@ I18N.add("en", {
   "err.file.functionsCut": "The folder {name} lists {listed} functions in _FUNCTNS.INF but holds the data of more: the list is cut short, so nothing was loaded. Copy the whole .raw folder again.",
   "err.file.indexCut": "In the folder {name} the index {file} is cut short or damaged: it does not match its data file, so nothing was loaded. Copy the whole folder again.",
   "err.file.folderIncomplete": "The folder {name} has no {file}, which every .raw folder holds: the copy is incomplete, so nothing was loaded. Copy the whole .raw folder again.",
+  "err.file.noFunctionData": "The folder {name} holds no data file (_FUNCnnn.DAT) for any of its functions: the data were not copied, so nothing was loaded. Copy the whole .raw folder again from the instrument PC.",
   "err.file.folderOfRuns": "The folder {name} holds more than one run ({first}, {second}), so it is not opened as one: give one of its runs, or convert the whole folder.",
   "err.file.folderDamaged": "A data file of this .raw folder is damaged: some of its records hold values that no acquisition writes, so they cannot be read. Copy the whole folder again, or export it again from the instrument PC.",
   "err.file.folderFileCut": "In the folder {name} the file {file} is cut short: its size is not a whole number of records, so nothing was loaded. Copy the whole folder again.",

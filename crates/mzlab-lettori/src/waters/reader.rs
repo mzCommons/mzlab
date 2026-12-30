@@ -17,7 +17,7 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
 };
-use mzlab_core::runfolder::waters_data;
+use mzlab_core::runfolder::{waters_data, waters_run};
 use mzlab_core::wiff::dad::DadData;
 
 /// What a scan of an ion-mobility function says when its frame is missing or damaged.
@@ -313,7 +313,7 @@ pub(super) fn has_data(fs: &FileSet) -> bool {
 /// A folder with the data of a function (`_FUNCnnn.DAT`) is a MassLynx folder; it is surer when `_FUNCTNS.INF` is there and has whole records.
 fn recognize(fs: &mut FileSet) -> Fiducia {
     let base = |m: &mzlab_core::readers::Member| super::folder::base(&m.name).to_ascii_lowercase();
-    if !has_data(fs) {
+    if !fs.members.iter().any(|m| waters_run(super::folder::base(&m.name))) {
         return Fiducia::No;
     }
     match fs.members.iter().find(|m| base(m) == "_functns.inf") {
