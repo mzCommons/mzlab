@@ -234,7 +234,7 @@ function uipOpen(btn) {
   const close = () => { d.remove(); if (btn.isConnected) btn.focus(); };
   on("#uip-x", "click", close); window.CLOSABLE?.add(d, close, btn);
   if (uipEsc) document.removeEventListener("keydown", uipEsc);      // one at a time: with the mouse alone the listener of every closed window stayed, and the window with it
-  document.addEventListener("keydown", uipEsc = e => { if (d.isConnected && e.key === "Escape") close(); });       // Esc closes the settings and gives the focus back to the gear
+  document.addEventListener("keydown", uipEsc = e => { if (d.isConnected && e.key === "Escape" && !e.defaultPrevented && !e.isComposing && !document.querySelector("dialog:modal")) close(); });       // Esc closes the settings and gives the focus back to the gear
   // Tab stays in the open panel (it goes round): outside, the focus would go under it, where Esc does not close it
   d.addEventListener("keydown", e => {
     const l = [...d.querySelectorAll("button,input,select,summary")].filter(x => !x.disabled && x.offsetParent && (x.type !== "radio" || x.checked)), end = l[e.shiftKey ? 0 : l.length - 1];
