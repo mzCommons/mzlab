@@ -289,8 +289,22 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     el.textContent = msg;
   }
 
+  // Tab can leave a control behind the pinned actions: the browser sees the entire scroll box.
+  // Leave pointer presses alone so the target cannot move before the click.
+  function revealControl(/** @type {Event} */ event) {
+    if (pressed || !(event.target instanceof HTMLElement)) return;
+    const target = event.target, box = target.closest(".ldwrap"), actions = target.closest("tr")?.lastElementChild;
+    if (!box || !actions || actions.contains(target) || box.scrollWidth <= box.clientWidth) return;
+    const viewport = box.getBoundingClientRect();
+    const right = Math.min(viewport.right, actions.getBoundingClientRect().left);
+    const field = (target.closest(".ldname") || target).getBoundingClientRect();
+    if (field.right > right - 4) box.scrollLeft += Math.ceil(field.right - right + 4);
+    else if (field.left < viewport.left + 4) box.scrollLeft -= Math.ceil(viewport.left + 4 - field.left);
+  }
+
   /** the handlers of the table just drawn @param {HTMLElement} el */
   function wire(el) {
+    el.querySelector(".ldwrap")?.addEventListener("focusin", revealControl);
     document.getElementById("colsbtn")?.addEventListener("click", open);
     document.getElementById("sample-phases")?.addEventListener("click", async () => {
       await loadScript("m:samples-phase.js");

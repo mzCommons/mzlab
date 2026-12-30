@@ -18,23 +18,44 @@ def snapshot(page):
         E.files.map(f => f.file), E.ugOrder]""")
 
 
+def check_time_focus(page):
+    # The pinned action cells are inside the scroller and can cover an otherwise visible control.
+    def exposed(control):
+        expect(control).to_be_focused()
+        assert control.evaluate("""el => {
+            const r = el.getBoundingClientRect();
+            return [0.05, 0.5, 0.95].every(f =>
+                el.contains(document.elementFromPoint(r.left + f * r.width, r.top + r.height / 2)));
+        }"""), control
+
+    page.locator('#flist [data-colsort="order"]').press("Tab")
+    exposed(page.locator('#flist [data-colsort="time"]'))
+    page.keyboard.press("Tab")
+    exposed(page.locator("#tunit"))
+    page.locator('#flist .ldwrap').evaluate("box => box.scrollLeft = 0")
+    page.locator('#flist select[data-k="type"]').first.press("Tab")
+    exposed(page.locator('#flist input[data-k="time"]').first)
+
+
 r = Run(port=free_port(), wd="/tmp/wd_sample_sort_time")
 try:
     with TemporaryDirectory() as folder, sync_playwright() as p:
         pg = r.page(p, viewport={"width": 1280, "height": 900})
-        paths = [Path(folder) / f"{name}.mzML" for name in "ABCDEFG"]
+        paths = [Path(folder) / f"{name}.mzML" for name in [*"ABCDEF", "G" + "_LongSampleName" * 8]]
         for i, path in enumerate(paths):
             write_full(path, i, seed=i)
         stage(pg, paths)
         pg.wait_for_function("RUOLI.busy() === 0 && ST.files.every(f => f.prop) && window.GROUPSTAB && window.COLS")
         show_table(pg)
         saved = snapshot(pg)
+        check_time_focus(pg)
         pg.set_viewport_size({"width": 820, "height": 1180})
         pg.locator("#backwork").click()
         expect(pg.locator("#wtable")).to_be_hidden()
         expect(pg.locator("#samptab")).to_be_hidden()
         show_table(pg)
         expect(pg.locator('#flist [data-colsort="time"]')).to_be_visible()
+        check_time_focus(pg)
         assert snapshot(pg) == saved
         pg.set_viewport_size({"width": 1280, "height": 900})
         pg.evaluate("""() => {

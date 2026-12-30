@@ -39,6 +39,13 @@ async function givenRows(/** @type {FileCarica[]} */ files){const known=new Map(
     if(!like.length)continue;known.set(f,null);
     for(const g of like.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>a.name.length-b.name.length))try{if(JSON.parse((await rb.rpc({op:"lr_same",name:g.name,blob:f})).info).same){known.set(f,g.name);break}}catch(_){known.delete(f);break}}      // no index to compare with: name and size decide, as for any other file
   return known}
+/** A row whose copy in the browser is cut (rust-carica.js storedCut) takes back the file its index was built from, when that file is given again: it then needs no loading. The files left to load. */
+async function restoreCopies(/** @type {FileCarica[]} */ files){const lr=/** @type {any} */ (window).MZLAB_LR,left=/** @type {FileCarica[]} */ ([]);
+  for(const f of files){const n=f.mzlabNat||f.mzlabModulo||f.mzlabGz?"":plainName(f.name);let done=false;
+    if(lr?.cut?.has(n))try{done=await lr.restore(n,f)}catch(e){/* no room, or in use: the file goes the usual way */}
+    if(!done)left.push(f)}
+  if(left.length<files.length){renderFileList();renderFiles()}
+  return left}
 /** The list of files in the answer of an upload, with the rows it does not know yet: two uploads that end together can be answered in the other order (seen in Firefox), and the older list
  * would take the file loaded last out of the table before it opened. */
 const withLoaded=(/** @type {FileRiga[]} */ list)=>{const has=new Set(list.map(f=>f.name));return [...list,...ST.files.filter((/** @type {FileRiga} */ f)=>!has.has(f.name)&&(OPENNOW.coming(f.name)||CONVROWS.find(f.name)?.state==="done"))]};

@@ -41,11 +41,16 @@ fn lines(head: &[u8], whole: bool) -> impl Iterator<Item = &[u8]> {
 
 /// The kind of a file with this ending (small letters, with the dot) and this start; `whole`: the start is all of it.
 pub(super) fn of(ending: &str, head: &[u8], whole: bool) -> Option<Kind> {
-    if head.contains(&0) {
+    // an MGF with zero bytes (an interrupted copy) still opens: what can be read is kept
+    let begins = |l: &[u8]| {
+        let from = l.iter().position(|&b| b != 0).unwrap_or(l.len());
+        l[from..].trim_ascii().eq_ignore_ascii_case(b"BEGIN IONS")
+    };
+    let mgf = lines(head, whole).any(begins);
+    if head.contains(&0) && !(mgf && ending == ".mgf") {
         return None;
     }
-    let begins = |l: &[u8]| l.eq_ignore_ascii_case(b"BEGIN IONS");
-    if lines(head, whole).any(begins) {
+    if mgf {
         return Some(Kind::Mgf);
     }
     let first = lines(head, whole).next()?;

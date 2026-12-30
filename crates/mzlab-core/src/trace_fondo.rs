@@ -44,27 +44,22 @@ pub struct Corrected {
     pub zone_end: Option<f64>,
 }
 
-fn sorted(a: &[f64]) -> Vec<f64> {
-    let mut s = a.to_vec();
-    crate::sortc::slice_by(&mut s, |p, q| {
-        p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal)
-    });
-    s
+fn cmp_f64(p: &f64, q: &f64) -> std::cmp::Ordering {
+    p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal)
 }
 
-fn med_sorted(s: &[f64]) -> f64 {
+fn med_mut(s: &mut [f64]) -> f64 {
     let n = s.len();
     if n == 0 {
-        f64::NAN
-    } else if n % 2 == 1 {
-        s[n / 2]
-    } else {
-        (s[n / 2 - 1] + s[n / 2]) / 2.0
+        return f64::NAN;
     }
-}
-
-fn med(a: &[f64]) -> f64 {
-    med_sorted(&sorted(a))
+    let (lower, mid, _) = s.select_nth_unstable_by(n / 2, cmp_f64);
+    if n % 2 == 1 {
+        *mid
+    } else {
+        let below = lower.iter().copied().max_by(cmp_f64).unwrap_or(f64::NAN);
+        (below + *mid) / 2.0
+    }
 }
 
 /// SNIP (Morhac 1997; Ryan 1988) with the LLS transform: the baseline is clipped iteratively by the mean of its two neighbours, `w` times.
@@ -90,8 +85,9 @@ pub fn snip_baseline(y: &[f64], w: usize) -> Vec<f64> {
             let a = (l + r) / 2.0;
             *o = if a < *c { a } else { *c };
         }
-        t[..m].copy_from_slice(&v[..m]);
-        t[n - m..].copy_from_slice(&v[n - m..]);
+        // Earlier boundary indices already match in both buffers after prior swaps: O(w) total instead of O(w^2).
+        t[m - 1] = v[m - 1];
+        t[n - m] = v[n - m];
         std::mem::swap(&mut v, &mut t);
     }
     v.iter()
@@ -105,8 +101,12 @@ pub fn snip_baseline(y: &[f64], w: usize) -> Vec<f64> {
 /// Mean of the residuals `y - bl` of the background points (those not above median + 3 robust sigma), so that the noise is centred on 0.
 fn lift(y: &[f64], bl: &[f64]) -> f64 {
     let r: Vec<f64> = y.iter().zip(bl).map(|(v, b)| v - b).collect();
-    let m = med(&r);
-    let mad = med(&r.iter().map(|v| (v - m).abs()).collect::<Vec<_>>()) * 1.4826;
+    let mut buf = r.clone();
+    let m = med_mut(&mut buf);
+    for (dst, &v) in buf.iter_mut().zip(&r) {
+        *dst = (v - m).abs();
+    }
+    let mad = med_mut(&mut buf) * 1.4826;
     let cut = m + 3.0 * mad;
     let (mut sum, mut n) = (0.0, 0usize);
     for &v in &r {
@@ -124,10 +124,16 @@ fn lift(y: &[f64], bl: &[f64]) -> f64 {
 
 /// Median step of the time axis (min); 0.01 when it is 0.
 pub fn dt_of(x: &[f64]) -> f64 {
-    let d = sorted(&x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>());
-    match d.get(d.len() / 2) {
-        Some(&v) if v != 0.0 => v,
-        _ => 0.01,
+    if x.len() < 2 {
+        return 0.01;
+    }
+    let mut d: Vec<f64> = x.windows(2).map(|w| w[1] - w[0]).collect();
+    let mid = d.len() / 2;
+    let (_, &mut v, _) = d.select_nth_unstable_by(mid, cmp_f64);
+    if v != 0.0 {
+        v
+    } else {
+        0.01
     }
 }
 
@@ -194,9 +200,12 @@ pub fn front(x: &[f64], y: &[f64]) -> Option<f64> {
     if n < 20 {
         return None;
     }
-    let late = sorted(&y[n / 2..n]);
-    let m = med_sorted(&late);
-    let mad = med(&late.iter().map(|v| (v - m).abs()).collect::<Vec<_>>()) * 1.4826;
+    let mut late = y[n / 2..n].to_vec();
+    let m = med_mut(&mut late);
+    for v in &mut late {
+        *v = (*v - m).abs();
+    }
+    let mad = med_mut(&mut late) * 1.4826;
     let cut = m + 3.0 * mad;
     let mut im = 0;
     for i in 1..n >> 2 {
@@ -216,7 +225,7 @@ pub fn front(x: &[f64], y: &[f64]) -> Option<f64> {
 
 /// Mean or median of the points with `t` in `r` (0 when none).
 fn stat(x: &[f64], y: &[f64], r: (f64, f64), median: bool) -> f64 {
-    let v: Vec<f64> = x
+    let mut v: Vec<f64> = x
         .iter()
         .zip(y)
         .filter(|(t, _)| **t >= r.0 && **t <= r.1)
@@ -225,7 +234,7 @@ fn stat(x: &[f64], y: &[f64], r: (f64, f64), median: bool) -> f64 {
     if v.is_empty() {
         0.0
     } else if median {
-        med(&v)
+        med_mut(&mut v)
     } else {
         v.iter().sum::<f64>() / v.len() as f64
     }

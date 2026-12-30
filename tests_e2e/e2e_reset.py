@@ -1,6 +1,6 @@
 """A true reset: what a student loads stays in the browser after a reload (the page says so once); «Forget everything» removes files, session, notebook, OPFS, IndexedDB,
 caches, service workers and preferences by NAME (also folders and databases that this test invents, as other parts of the program do); «Files» keeps the
-preferences, the language and the saved libraries. The one entry is the header button «New session» (dialog with both and Cancel), also ?reset=all|1|files. Forget everything also drops the program's own caches and worker (it is the guaranteed way to fetch the new version) and the page it reloads ends isolated by itself."""
+preferences, the language and the saved libraries. The header button «New session» offers «Close the files» and «Restart app»; the full erase «Forget everything» is in the settings, also ?reset=all|1|files|restart. It also drops the program's own caches and worker and the page it reloads ends isolated by itself."""
 # covers: mzlab/web/reset.js, mzlab/web/browser.js, mzlab/web/settings.js, mzlab/web/liste.js, mzlab/web/lr.js, mzlab/web/rust-worker.js, mzlab/web/qqq-db.js, mzlab/web/explore.js, mzlab/web/avvio-progressivo.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -85,16 +85,36 @@ try:
             q.wait_for_timeout(500)
         step("?reset=files: no files or session, folders and databases removed by name, libraries and preferences stay", partial)
         def full_cmd():
-            load_files(); pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]")
-            txt = pg.inner_text("#resetdlg"); assert "Start a new session?" in txt and "Choose what to delete." not in txt and "Forget everything" in txt and "Everything, as the first time" not in txt and "Keeps preferences" not in txt and "Cancel" not in txt, txt
+            load_files(); pg.evaluate(SEED_LISTS); pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]")
+            txt = pg.inner_text("#resetdlg"); assert "Start a new session?" in txt and "Choose what to delete." not in txt and "Restart app" in txt and "Forget everything" not in txt and "Everything, as the first time" not in txt and "Keeps preferences" not in txt and "Cancel" not in txt, txt
             lab = pg.evaluate("[...document.querySelectorAll('#resetdlg button')].map(b => [b.dataset.reset, b.textContent.trim(), b.title])")
-            assert lab == [["files", "Close the files", "Drawings, saved molecules, libraries and settings stay"], ["all", "Forget everything", "Files, drawings, saved molecules, libraries and settings"], ["", "×", "Close"]], ("two short buttons, the milder one first, what each keeps in its tooltip, then the close X", lab)
+            assert lab == [["files", "Close the files", "Drawings, saved molecules, libraries and settings stay"], ["restart", "Restart app", "Loads mzLab again from scratch, without files. Nothing else is deleted"], ["", "×", "Close"]], ("two short buttons, the milder one first, what each keeps in its tooltip, then the close X", lab)
             x = pg.locator("#resetdlg .rs-x"); assert x.get_attribute("aria-label") == "Close" and x.get_attribute("title") == "Close"
             bx = x.bounding_box(); assert bx["width"] >= 24 and bx["height"] >= 24, bx
             assert pg.evaluate("document.activeElement.classList.contains('rs-x')"), "the first focus is the close X, never the destructive button"
             hs = pg.evaluate("[...document.querySelectorAll('#resetdlg .rs-big')].map(b => b.getBoundingClientRect().height)"); assert all(round(h, 2) >= 44 for h in hs), hs
-            assert pg.evaluate("(() => { const p = document.createElement('span'); p.style.color = 'var(--bad)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); const b = getComputedStyle(document.querySelector('#resetdlg [data-reset=all]')); return c === b.color && c === b.borderTopColor; })()"), "the wide button is outlined in red (CSS variable)"
-            pg.click("#resetdlg [data-reset=all]"); pg.wait_for_function("location.search.includes('riparti')", timeout=30000); ready_start(pg)
+            assert pg.evaluate("(() => { const p = document.createElement('span'); p.style.color = 'var(--bad)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c !== getComputedStyle(document.querySelector('#resetdlg [data-reset=restart]')).color; })()"), "nothing is deleted: not red"
+            pg.click("#resetdlg [data-reset=restart]"); pg.wait_for_function("location.search.includes('riparti')", timeout=30000); ready_start(pg)
+            s = pg.evaluate(STATE)
+            assert s["files"] == 0 and not s["sess"] and s["mzlab"] == [], s
+            assert "librerie" in s["opfs"] and {"mzlab-libs", "mzlab-libdir"} <= set(s["idb"]), ("the libraries stay", s["opfs"], s["idb"])
+            assert "mzlab.map" in s["ls"] and "mzlab.invented" in s["ls"], ("the settings stay", s["ls"])
+            assert "mzlab-app-x" not in s["caches"] and "mzlab-big-x" not in s["caches"] and "other-cache" in s["caches"], ("the stored copy of the program goes", s["caches"])
+            n = pg.evaluate(COUNT_LISTS); assert n == [1, 1], ("lists and saved molecules stay", n)
+        step("Header «New session» → Restart app: no files, the program fetched again, everything the user keeps stays", full_cmd)
+        def offline_copy():
+            load_files(); pg.evaluate("caches.open('mzlab-app-x').then(c => c.put('/a', new Response('1')))")
+            # the worker's own requests are out of reach of page.route: the page's question is what fails
+            pg.evaluate("(() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('static/build.json') ? Promise.reject(new TypeError('offline')) : f(u, o); })()")
+            pg.evaluate("void QQRESET.run('restart')"); pg.wait_for_function("location.search.includes('riparti')", timeout=30000); ready_start(pg)
+            s = pg.evaluate(STATE); assert s["files"] == 0 and "mzlab-app-x" in s["caches"], ("offline the only copy of the program stays", s["files"], s["caches"])
+        step("Restart app keeps the stored copy when the site does not answer", offline_copy)
+        def wipe_cmd():
+            load_files(); pg.click("#np-set"); pg.click("#uip-wipe"); pg.wait_for_selector("#askdlg[open]")
+            assert "saved molecules" in pg.inner_text("#asktxt")
+            pg.click("#askno"); pg.wait_for_timeout(300); assert pg.evaluate(STATE)["files"] >= 2, "No keeps everything"
+            if not pg.locator("#uipset").count(): pg.click("#np-set")
+            pg.click("#uip-wipe"); pg.click("#askok"); pg.wait_for_function("location.search.includes('riparti')", timeout=30000); ready_start(pg)
             s = pg.evaluate(STATE)
             assert s["files"] == 0 and not s["sess"], s
             assert [n for n in s["opfs"] if n != "mzlab"] == [] and s["mzlab"] == [], (s["opfs"], s["mzlab"])       # the engine may create its folder again, empty, at start
@@ -104,7 +124,7 @@ try:
             # the cache of the optional files keeps its name, so what tells the old one from the new one is the seeded entry (a slow machine has filled it again by now)
             assert not pg.evaluate("caches.has('mzlab-opz').then(h => h && caches.open('mzlab-opz').then(c => c.match('/a')).then(m => !!m))"), "the optional cache was not emptied"
             assert "mzlab.invented" not in s["ls"] and "mzlab.map" not in s["ls"], s["ls"]
-        step("Header «New session» → Forget everything: dialog, then nothing left (OPFS, IndexedDB, caches, preferences)", full_cmd)
+        step("Settings → Forget everything: asks, then nothing left (OPFS, IndexedDB, caches, preferences)", wipe_cmd)
         def isolated_after():
             # a visitor's tab (no guard preset by the harness): first visit isolates itself, a «Forget everything» must end isolated again with no manual reload
             c2 = b.new_context(locale="en-US", viewport={"width": 1280, "height": 900}); q = c2.new_page()
@@ -127,7 +147,7 @@ try:
             finally: c2.close()
         step("after a «Forget everything» the page is isolated with no manual reload, and the next reload is warm", isolated_after)
         def hard_cmd():
-            # the start banner and the 10-s button call qqHardReset: the same wipe as the dialog's «Forget everything», libraries included, a second call ignored
+            # the start banner and the 10-s button call qqHardReset: the same wipe as «Forget everything» of the settings, libraries included, a second call ignored
             load_files()
             pg.evaluate("window.qqHardReset(); window.qqHardReset()")
             pg.wait_for_function("location.search.includes('riparti')", timeout=30000); ready_start(pg)
@@ -136,13 +156,10 @@ try:
             assert "librerie" not in s["opfs"] and not {"invented-db", "mzlab-libs", "mzlab-libdir"} & set(s["idb"]), (s["opfs"], s["idb"])
             assert "mzlab-big-x" not in s["caches"] and "mzlab-app-x" not in s["caches"] and "other-cache" not in s["caches"], s["caches"]
         step("qqHardReset (start banner, 10-s button) is the same Forget everything: no folder, database or cache left, libraries too", hard_cmd)
-        def gear():
-            load_files(); pg.click("#np-set"); pg.wait_for_timeout(400)
-            txt = pg.inner_text("#uipset"); assert "Forget everything" not in txt and "Storage in the browser" not in txt, txt
-            assert pg.locator("#uip-arch-all").count() == 0, "no reset in the gear"
-            pg.keyboard.press("Escape"); pg.keyboard.press("Control+k"); pg.keyboard.type("reset"); pg.wait_for_timeout(300)
+        def palette():
+            load_files(); pg.keyboard.press("Control+k"); pg.keyboard.type("forget"); pg.wait_for_timeout(300)
             assert "Forget everything" not in pg.inner_text("#pal-l"), "no reset in the palette"; pg.keyboard.press("Escape")
-        step("gear and palette have no reset (the header button is the only entry)", gear)
+        step("the palette has no reset", palette)
         def url_all():
             # the wipe is slow here, as on a loaded machine: an engine started beside it dies when the wipe stops it, and its recovery reload (engine-recupera.js) came
             # before the one of the reset and dropped ?reset=1 from the address: the files stayed

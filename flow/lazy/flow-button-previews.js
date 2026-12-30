@@ -52,11 +52,12 @@
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
     /** @type {Promise<any> | undefined} */ let parentTrace;
-    /** @param {any} r @param {any} d */
+    /** The parent with the marks of `where`; the zone alone at unit resolution, where the engine places nothing else.
+     * @param {any} r @param {any} d */
     async function render(r, d) {
       const parent = r.tp === "parent";
       await G.TPLAZY.load("flow-button-structures.js", "flow-button-traces.js");
-      let smiles = d.sites.parent, change = [], region = false, count = 0;
+      /** @type {any} */ let where = null;
       if (!parent) {
         const { doc, away } = await U.traces.read(d.F, d.o, r);
         if (away?.length) return "flow.preview.missingFiles";
@@ -64,20 +65,12 @@
         if (doc.ms2.own === false) return "flow.preview.unassigned";
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
-        const said = found?.said, zone = said?.answer === "zone" ? said.zone : found?.zone;
-        count = said?.structures.length || 0;
-        if (said?.answer === "structure" && said.structures[0]?.explains) {
-          smiles = said.structures[0].smiles;
-          change = said.structures[0].change || [];
-        } else if (zone?.atoms.length) {
-          region = true;
-          change = zone.atoms;
-        } else return unavailable(found?.why);
+        const placed = found?.said?.where;
+        where = placed && (placed.stays?.length || placed.changes?.length) ? placed : found?.zone?.atoms.length ? { changes: found.zone.atoms } : null;
+        if (!where) return unavailable(found?.why);
       }
-      const drawing = await U.productPicture(smiles, change);
-      if (region) U.structures.bracket(drawing, change);
-      const label = I18N.t(parent ? "flow.tps.parent" : region ? "flow.one.zone" : "flow.tps.title");
-      return { svg: drawing.svg, label, count, region };
+      const drawing = await U.structures.marked(d.sites.parent, where);
+      return { svg: drawing.svg, label: I18N.t(parent ? "flow.tps.parent" : "draw.props.structure") };
     }
     const observer = observePreviews(pending);
     /** The drawing of a structure, or a dash with the reason in its tooltip.
@@ -97,13 +90,12 @@
         const result = await cache.get(r);
         if (!td.isConnected) return;
         if (typeof result === "string") return none(r.proposal?.tentative && result === "flow.preview.unassigned" ? "flow.preview.tentative" : result);
-        const { svg, label, count, region } = result;
+        const { svg, label } = result;
         const link = U.button("", () => show.click()), large = document.createElement("div");
-        link.setAttribute("aria-label", [show.textContent, label, count || "", parent ? "" : I18N.t("msngrafo.v.hyp")].filter(Boolean).join(", "));
+        link.setAttribute("aria-label", [show.textContent, label].join(", "));
         link.append(svg.cloneNode(true));
-        if (count > 1) link.append(U.node("small", I18N.t("flow.grid.possible", { n: count })));
         large.className = "tp-enlarged";
-        enlarge(link, large, svg, region && r.proposal.name ? label + ", " + r.proposal.name : label);
+        enlarge(link, large, svg, label);
         td.append(link, large);
       });
       observer.observe(td);
@@ -116,5 +108,16 @@
       }
     };
   }
+  /** The head of the structure column with its key: the light area is what stays, the outline is where the change can be. */
+  function heading() {
+    const mark = (/** @type {string} */ kind, /** @type {string} */ text) => { const swatch = U.node("i", ""); swatch.className = "tp-key-" + kind; return [swatch, text]; };
+    const small = U.node("small", "");
+    small.className = "tp-key";
+    small.append(...mark("kept", I18N.t("flow.grid.kept")), ...mark("site", I18N.t("flow.grid.site")));
+    const head = U.node("span", I18N.t("draw.props.structure"));
+    head.append(small);
+    return head;
+  }
   U.productPreviews = productPreviews;
+  U.productPreviews.heading = heading;
 })();

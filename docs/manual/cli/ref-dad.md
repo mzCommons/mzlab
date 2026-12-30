@@ -95,7 +95,7 @@ mzlab-cli dad ms-at FILE ...
 |---|---|---|
 | `--rt` | string | min: A,B or A |
 | `--offset` | string | m/z offset |
-| `--level` | string | MS level |
+| `--level` | string | level |
 
 Output: JSON.
 
@@ -138,7 +138,7 @@ mzlab-cli dad peaks FILE ...
 | `--nm` | string | wavelength(s), nm |
 | `--top` | string | by net, 0 all |
 | `--offset` | string | m/z offset |
-| `--level` | string | MS level |
+| `--level` | string | level |
 | `--format` | json\|csv | format |
 
 Output: JSON.

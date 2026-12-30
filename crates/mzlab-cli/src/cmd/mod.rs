@@ -25,6 +25,7 @@ pub(crate) mod serve;
 #[cfg(test)]
 mod serve_tests;
 pub mod sirius;
+mod study;
 pub(crate) mod verb_help;
 
 use crate::Outcome;
@@ -86,6 +87,7 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 static FAMILIES: &[&[Entry]] = &[
     features::TABLE,
     quant::TABLE,
+    study::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,

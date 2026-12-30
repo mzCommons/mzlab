@@ -5,6 +5,32 @@ r = Run(port=8883, wd="/tmp/wd83")
 def in_order(o, names):
     """the first paint has every row; each later paint keeps the order of `names` (a row goes when its file is open)"""
     return bool(o) and o[0] == "|".join(names) and all([names.index(x) for x in l.split("|")] == sorted(names.index(x) for x in l.split("|")) for l in o)
+def failed_example_focus(pg):
+    """Hold a failed response so a keyboard user can move away before the download ends."""
+    pg.wait_for_function("window.AVVIO.stato === 'ready'", timeout=60000)
+    for move in (True, False):
+        pg.evaluate("""() => {
+            const original = window.fetch;
+            window.fetch = (url, opts) => {
+                if (!String(url).endsWith('/GC-EI.mzML')) return original(url, opts);
+                window.fetch = original;
+                return new Promise(resolve => {
+                    window.finishDemo = () => { delete window.finishDemo; resolve(new Response('', {status: 503})); };
+                });
+            };
+        }""")
+        pg.press("#demobtn", "Enter")
+        pg.press("#demochoice [data-demo=gc]", "Enter")
+        pg.wait_for_function("typeof window.finishDemo === 'function'")
+        if move:
+            pg.focus("#drop")
+            assert pg.evaluate("document.activeElement.id") == "drop"
+        pg.evaluate("window.finishDemo()")
+        pg.wait_for_function("!document.querySelector('#demobtn').disabled && document.querySelector('#err').textContent.includes('GC-EI.mzML')")
+        focused = pg.evaluate("document.activeElement.id")
+        assert focused == ("drop" if move else "demobtn"), (move, focused)
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#demochoice [data-demo=gc]")
 steps = []
 try:
     with sync_playwright() as p:
@@ -101,15 +127,17 @@ try:
         steps.append(("choice HRMS: 2 Orbitrap DDA files, only that set downloaded, opens in high resolution with Full Scan and MS2", "ok"))
         # GC: one EI full-scan run (a hydrocarbon series), unit resolution, opens like a low-resolution Full Scan
         pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_selector('#demobtn'); reqs.clear()
-        pg.click("#demobtn")
+        failed_example_focus(pg)
         with pg.expect_request(lambda q: q.url.endswith("GC-EI.mzML"), timeout=60000):  # the request starts once the engine is ready
-            pg.click("#demochoice [data-demo=gc]")
+            pg.press("#demochoice [data-demo=gc]", "Enter")
         pg.wait_for_function("document.querySelectorAll('#fl-up [data-up], #flist tr, #flist [data-k]').length>=1", timeout=60000)
         assert len(reqs) == 1 and reqs[0].endswith("GC-EI.mzML"), reqs
         pg.click("text=Load data"); ready(pg)
         fl = pg.evaluate("E.files.map(f=>[f.file,f.lv,!!(f.prof1&&f.prof1.hr)])")
         assert len(fl) == 1 and fl[0][1] == 1 and not fl[0][2], fl
         assert pg.evaluate("tabFiles('full').length") == 1, fl
+        assert not pg.inner_text("#err"), "retry clears the earlier download error"
+        steps.append(("failed example restores keyboard focus unless it moved, retry succeeds", "ok"))
         steps.append(("choice GC: one EI run, only that file downloaded, opens as a unit-resolution Full Scan", "ok"))
     r.close()
 except Exception as e:

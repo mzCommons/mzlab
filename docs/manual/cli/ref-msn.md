@@ -20,8 +20,8 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energ
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | formula |
-| `--precursor-tol` | string | nom, Da or Nppm |
-| `--merge-energies` | bool | join the energies |
+| `--precursor-tol` | string | nom\|Da\|Nppm |
+| `--merge-energies` | bool | join energies |
 | `--summary` | bool | numbers only |
 | `--out` | path | output |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
@@ -99,7 +99,7 @@ mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--formula` | string | formula |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -194,7 +194,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rules` | bool | rules |
-| `--decoy` | int | seed |
+| `--decoy` | int | decoy |
 | `--list` | path | list |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |
@@ -235,9 +235,9 @@ mzlab-cli msn tree FILE [--precursor-tol T] [--merge-energies] [--sample ID] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--precursor-tol` | string | nom, Da or Nppm |
-| `--merge-energies` | bool | join the energies |
-| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--precursor-tol` | string | nom\|Da\|Nppm |
+| `--merge-energies` | bool | join energies |
+| `--sample` | string | ids: 1,3 or 2-4 |
 | `--out` | path | output |
 
 Output: JSON, schema `msn-tree/1`.
