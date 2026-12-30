@@ -27,22 +27,5 @@
       "tools/ci_cache_fresca.py"
     ],
     "seen": 1798601802
-  },
-  "LIP-MS2-SCORE": {
-    "branch": "claude/lip-chain-evidence",
-    "checkout": "b36d817249024b1690f6e77f50b72f90",
-    "created": 1798601293,
-    "expires": 1798622893,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/chains.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/match_compounds.rs",
-      "docs/agenti/spectral-match.md",
-      "docs/schemi/libmatch-1.json"
-    ],
-    "seen": 1798601293
   }
 }
