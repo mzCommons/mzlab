@@ -67,20 +67,6 @@
     ],
     "seen": 1798644448
   },
-  "FLOW-9836": {
-    "branch": "codex/flow-charge-9836",
-    "checkout": "b574134cb006411dbc456e30651ee538",
-    "created": 1798643348,
-    "expires": 1798657748,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/ionnet/net.rs",
-      "crates/mzlab-feat/tests/ionnet.rs",
-      "crates/mzlab-feat/tests/ionnet_charge.rs"
-    ],
-    "seen": 1798643348
-  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
