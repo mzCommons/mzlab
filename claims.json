@@ -224,19 +224,5 @@
       "tests_e2e/e2e_sidebar_label.py"
     ],
     "seen": 1798656612
-  },
-  "UNION-SHARED-TOTALS": {
-    "branch": "claude/union-shared-limits-trial",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798656452,
-    "expires": 1798660052,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/union.yml",
-      "docs/agenti/agent-workflow.md",
-      "tests/test_ci_union.py"
-    ],
-    "seen": 1798656452
   }
 }
