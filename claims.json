@@ -1,15 +1,4 @@
 {
-  "AG-FEAT-MEM": {
-    "branch": "ag/feat-mem",
-    "created": 1798629253,
-    "expires": 1798643653,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/trace.rs"
-    ],
-    "seen": 1798629253
-  },
   "B9732-AREA": {
     "branch": "codex/b-9732-area",
     "checkout": "372377384005421090572cee649f89cf",
