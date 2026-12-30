@@ -80,6 +80,20 @@
     ],
     "seen": 1798660538
   },
+  "UI-TEXT-TRIM-3": {
+    "branch": "claude/project-thread-d94c5x",
+    "created": 1798661616,
+    "expires": 1798676016,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/flow-compound.js",
+      "tests_e2e/e2e_flow_compound.py",
+      "tests_e2e/e2e_flow_overview.py",
+      "tests_e2e/e2e_flow_tentative.py"
+    ],
+    "seen": 1798661616
+  },
   "WATERS-REBUILD": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
