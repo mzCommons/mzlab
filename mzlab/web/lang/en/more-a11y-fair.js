@@ -72,7 +72,7 @@ I18N.add("en", {
   "errori.send": "Send report",
   "errori.send.tip": "Shows the report text first; you choose whether to send it",
   "errrep.title": "Send an error report",
-  "errrep.intro": "This is the whole report. It has the version, the system and the error messages, never a file name, a sample name, a path or any value from your data. Nothing is sent until you press «Open on GitHub» and then «Submit» there.",
+  "errrep.intro": "The whole report: version, system and error messages, never a file name, a sample name, a path or any value from your data. «Send» publishes it on GitHub for anyone to read. «Open on GitHub» opens a form where you can paste it. Nothing is sent before you press one of them.",
   "errrep.note": "What were you doing? (optional)",
   "errrep.text": "Report text",
   "errrep.open": "Open on GitHub",
