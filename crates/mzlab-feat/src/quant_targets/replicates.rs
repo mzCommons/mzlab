@@ -7,7 +7,7 @@
 use mzlab_core::json::Out;
 
 use super::params::Params;
-use super::run::{warn, Row};
+use super::run::{warn, Job, Row};
 use super::targets::Target;
 
 /// The written thresholds (`validazione/tp/replicati-9990` of the private repository).
@@ -135,7 +135,12 @@ pub(crate) fn local_peaks(rt: &[f64], y: &[f64]) -> Vec<Cand> {
             b += 1;
         }
         if b - a + 1 >= POINTS_BLANK {
-            out.push(Cand { apex: rt[i], sn, points: b - a + 1, height: top });
+            out.push(Cand {
+                apex: rt[i],
+                sn,
+                points: b - a + 1,
+                height: top,
+            });
         }
     }
     out
@@ -147,7 +152,12 @@ fn strong(c: &Cand) -> bool {
 
 /// The peaks of `target` in each file of `group` and in each blank, all accepted apexes of the first file of the group that every other file
 /// repeats within `TOL` (nearest peak) and that no blank has within `TOL`.
-fn one<'a>(cands: &dyn Fn(usize) -> &'a [Cand], group: &[usize], blanks: &[usize], window: (f64, f64)) -> Vec<(f64, Vec<(usize, Cand)>)> {
+fn one<'a>(
+    cands: &dyn Fn(usize) -> &'a [Cand],
+    group: &[usize],
+    blanks: &[usize],
+    window: (f64, f64),
+) -> Vec<(f64, Vec<(usize, Cand)>)> {
     let Some((&first, rest)) = group.split_first() else {
         return Vec::new();
     };
@@ -166,7 +176,9 @@ fn one<'a>(cands: &dyn Fn(usize) -> &'a [Cand], group: &[usize], blanks: &[usize
             }
         }
         if hits.len() == group.len()
-            && !blanks.iter().any(|&b| cands(b).iter().any(|c| (c.apex - a.apex).abs() <= TOL))
+            && !blanks
+                .iter()
+                .any(|&b| cands(b).iter().any(|c| (c.apex - a.apex).abs() <= TOL))
         {
             out.push((a.apex, hits));
         }
@@ -195,7 +207,13 @@ pub(crate) fn judge(rows: &[Row], targets: &[Target], setup: &Setup) -> Vec<Foun
                 }
             };
             for (apex, hits) in one(&get, group, &setup.blanks, (target.rt_min, target.rt_max)) {
-                found.push(Found { group: g, target: t, apex, hits, blanks: setup.blanks.len() });
+                found.push(Found {
+                    group: g,
+                    target: t,
+                    apex,
+                    hits,
+                    blanks: setup.blanks.len(),
+                });
             }
         }
     }
@@ -231,16 +249,33 @@ pub(crate) fn apply(rows: &mut [Row], found: &[Found]) {
 
 /// The local peaks of a trace when the rule is on.
 pub(crate) fn cands_of(p: &Params, rt: &[f64], y: &[f64]) -> Vec<Cand> {
-    if p.replicates { local_peaks(rt, y) } else { Vec::new() }
+    if p.replicates {
+        local_peaks(rt, y)
+    } else {
+        Vec::new()
+    }
 }
 
 /// The rule over the rows of a run (`finish`): the evidence goes on the rows and the document of the log comes back.
-pub(crate) fn run(rows: &mut [Row], (p, names, blank, targets): (&Params, &[String], &[bool], &[Target]), warnings: &mut Vec<String>) -> String {
+pub(crate) fn run(
+    rows: &mut [Row],
+    (p, names, blank, targets): (&Params, &[String], &[bool], &[Target]),
+    warnings: &mut Vec<String>,
+) -> String {
     let setup = Setup {
         groups: p.replicate_sets(names, blank),
         blanks: (0..names.len()).filter(|&k| blank[k]).collect(),
     };
-    for (bad, key) in [(setup.blanks.is_empty(), "warn.quant.targets.replicatesNoBlank"), (setup.groups.iter().all(|g| g.len() < 2), "warn.quant.targets.replicatesFew")] {
+    for (bad, key) in [
+        (
+            setup.blanks.is_empty(),
+            "warn.quant.targets.replicatesNoBlank",
+        ),
+        (
+            setup.groups.iter().all(|g| g.len() < 2),
+            "warn.quant.targets.replicatesFew",
+        ),
+    ] {
         if bad {
             warn(key, warnings);
         }
@@ -252,8 +287,20 @@ pub(crate) fn run(rows: &mut [Row], (p, names, blank, targets): (&Params, &[Stri
     o.0
 }
 
+/// `run` when the rule is on (the log document), `None` when it is off.
+pub(crate) fn on(job: &Job, rows: &mut [Row], warnings: &mut Vec<String>) -> Option<String> {
+    job.p.replicates.then(|| {
+        run(
+            rows,
+            (&job.p, &job.names, &job.blank, &job.targets),
+            warnings,
+        )
+    })
+}
+
 /// The columns the table gains with `replicates` on.
-pub(crate) const HEADER: &str = "rep_group,rep_rt,rep_sn,rep_points,rep_height,rep_files,rep_blanks";
+pub(crate) const HEADER: &str =
+    "rep_group,rep_rt,rep_sn,rep_points,rep_height,rep_files,rep_blanks";
 
 /// The cells of one row (empty when no peak of the rule is in that file).
 pub(crate) fn cells(rep: &Option<RowRep>) -> String {
@@ -267,7 +314,13 @@ pub(crate) fn cells(rep: &Option<RowRep>) -> String {
 }
 
 /// `"replicates"` of the log: the thresholds and every accepted peak with the numbers of each file.
-pub(crate) fn log(o: &mut Out, found: &[Found], setup: &Setup, names: &[String], targets: &[Target]) {
+pub(crate) fn log(
+    o: &mut Out,
+    found: &[Found],
+    setup: &Setup,
+    names: &[String],
+    targets: &[Target],
+) {
     o.raw("{\"rule\":{\"min_sn\":").num(SN_MIN);
     o.raw(",\"min_points\":").int(POINTS_MIN as i64);
     o.raw(",\"blank_min_sn\":").num(SN_BLANK);
@@ -281,7 +334,13 @@ pub(crate) fn log(o: &mut Out, found: &[Found], setup: &Setup, names: &[String],
         o.raw("}");
     }
     o.raw("],\"blanks\":");
-    o.strs(&setup.blanks.iter().map(|f| names[*f].clone()).collect::<Vec<_>>());
+    o.strs(
+        &setup
+            .blanks
+            .iter()
+            .map(|f| names[*f].clone())
+            .collect::<Vec<_>>(),
+    );
     o.raw(",\"found\":[");
     for (i, f) in found.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).raw("{\"target\":");

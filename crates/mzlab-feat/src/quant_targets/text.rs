@@ -103,7 +103,11 @@ pub(crate) fn table(
                 String::new()
             },
             r.ions.as_ref().map_or(String::new(), |i| i.csv()),
-            if rep_on { format!(",{}", replicates::cells(&r.rep)) } else { String::new() },
+            if rep_on {
+                format!(",{}", replicates::cells(&r.rep))
+            } else {
+                String::new()
+            },
             ratios.map_or(String::new(), |(judged, pairs)| {
                 let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
                 format!("{},{q}", judged[i].cells())
@@ -153,7 +157,8 @@ fn params_json(o: &mut Out, p: &Params) {
         }
     }
     if p.replicates {
-        o.raw(",\"replicates\":true,\"replicate_groups\":").str(&p.replicate_groups);
+        o.raw(",\"replicates\":true,\"replicate_groups\":")
+            .str(&p.replicate_groups);
     }
     o.raw("}");
 }

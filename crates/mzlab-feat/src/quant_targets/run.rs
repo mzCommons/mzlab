@@ -254,10 +254,10 @@ fn one_file<R: ReadAt>(
 /// Each file is then one independent `file` pass (any order, any thread) and `finish` joins them in file order, so the bytes do not depend on
 /// how the passes were scheduled.
 pub struct Job {
-    p: Params,
-    targets: Vec<Target>,
-    names: Vec<String>,
-    blank: Vec<bool>,
+    pub(super) p: Params,
+    pub(super) targets: Vec<Target>,
+    pub(super) names: Vec<String>,
+    pub(super) blank: Vec<bool>,
     choices: Vec<Choice>,
     warnings: Vec<String>,
     workers: usize,
@@ -461,7 +461,7 @@ impl Job {
                 r.flags.push("in_blank");
             }
         }
-        let reps = (self.p.replicates).then(|| replicates::run(&mut rows, (&self.p, &self.names, &self.blank, &self.targets), &mut warnings));
+        let reps = replicates::on(self, &mut rows, &mut warnings);
         let ratios = (self.pairs.as_ref()).map(|p| ratio::judge(&rows, p, &self.standard));
         let pairs = self.pairs.clone().unwrap_or_default();
         // pointers to a switch the data suggest: stderr of the CLI, the card of the Flow step on the site; never in the table or the log

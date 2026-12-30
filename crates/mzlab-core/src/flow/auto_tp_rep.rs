@@ -9,7 +9,8 @@ use crate::samples::{per_tp, Sample};
 fn glob_of(file: &str) -> Option<String> {
     let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
     let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
-    (!stem.is_empty() && !stem.contains(['*', '?', ',', ';', '[', ']'])).then(|| format!("{stem}.*"))
+    (!stem.is_empty() && !stem.contains(['*', '?', ',', ';', '[', ']']))
+        .then(|| format!("{stem}.*"))
 }
 
 fn list(files: &[usize], samples: &[Sample]) -> Option<String> {
@@ -21,10 +22,17 @@ fn list(files: &[usize], samples: &[Sample]) -> Option<String> {
 /// (series and time) with two files or more.
 pub(super) fn params(samples: &[Sample]) -> Vec<(&'static str, String)> {
     let p = per_tp(samples);
-    let controls: Vec<usize> = [&p.t0, &p.blank, &p.dark].into_iter().flatten().copied().collect();
+    let controls: Vec<usize> = [&p.t0, &p.blank, &p.dark]
+        .into_iter()
+        .flatten()
+        .copied()
+        .collect();
     let mut points: Vec<((&str, u64), Vec<usize>)> = Vec::new();
     for &i in &p.treated {
-        let key = (samples[i].series.as_str(), samples[i].time_min.map_or(0, f64::to_bits));
+        let key = (
+            samples[i].series.as_str(),
+            samples[i].time_min.map_or(0, f64::to_bits),
+        );
         match points.iter_mut().find(|(k, _)| *k == key) {
             Some((_, v)) => v.push(i),
             None => points.push((key, vec![i])),
@@ -55,7 +63,13 @@ mod tests {
 
     #[test]
     fn replicates_of_a_point_and_the_controls_become_the_lists() {
-        let list = [s("a1.mzML", "sample", Some(60.0)), s("a2.mzML", "sample", Some(60.0)), s("b1.mzML", "sample", Some(120.0)), s("z.mzML", "blank", None), s("t0.mzML", "sample", Some(0.0))];
+        let list = [
+            s("a1.mzML", "sample", Some(60.0)),
+            s("a2.mzML", "sample", Some(60.0)),
+            s("b1.mzML", "sample", Some(120.0)),
+            s("z.mzML", "blank", None),
+            s("t0.mzML", "sample", Some(0.0)),
+        ];
         let p = params(&list);
         assert_eq!(p.len(), 3);
         assert_eq!(p[1], ("blank_pattern", "t0.*,z.*".to_string()));
@@ -64,9 +78,21 @@ mod tests {
 
     #[test]
     fn no_replicates_no_controls_or_a_glob_character_plan_nothing() {
-        assert!(params(&[s("a.mzML", "sample", Some(60.0)), s("z.mzML", "blank", None)]).is_empty());
-        assert!(params(&[s("a1.mzML", "sample", Some(60.0)), s("a2.mzML", "sample", Some(60.0))]).is_empty());
-        let odd = [s("a*1.mzML", "sample", Some(60.0)), s("a2.mzML", "sample", Some(60.0)), s("z.mzML", "blank", None)];
+        assert!(params(&[
+            s("a.mzML", "sample", Some(60.0)),
+            s("z.mzML", "blank", None)
+        ])
+        .is_empty());
+        assert!(params(&[
+            s("a1.mzML", "sample", Some(60.0)),
+            s("a2.mzML", "sample", Some(60.0))
+        ])
+        .is_empty());
+        let odd = [
+            s("a*1.mzML", "sample", Some(60.0)),
+            s("a2.mzML", "sample", Some(60.0)),
+            s("z.mzML", "blank", None),
+        ];
         assert!(params(&odd).is_empty());
     }
 }

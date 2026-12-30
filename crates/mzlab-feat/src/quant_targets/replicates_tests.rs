@@ -8,8 +8,14 @@ fn trace(at: Option<f64>, height: f64) -> (Vec<f64>, Vec<f64>) {
         .iter()
         .enumerate()
         .map(|(i, t)| {
-            let blip = if i % 7 == 0 { 100.0 + (i % 5) as f64 * 10.0 } else { 0.0 };
-            let peak = at.map_or(0.0, |a| height * (-4.0 * 2f64.ln() * ((t - a) / 0.15).powi(2)).exp());
+            let blip = if i % 7 == 0 {
+                100.0 + (i % 5) as f64 * 10.0
+            } else {
+                0.0
+            };
+            let peak = at.map_or(0.0, |a| {
+                height * (-4.0 * 2f64.ln() * ((t - a) / 0.15).powi(2)).exp()
+            });
             blip + if peak > 50.0 { peak } else { 0.0 }
         })
         .collect();
@@ -42,9 +48,15 @@ fn target() -> Vec<Target> {
 fn a_clean_peak_has_its_apex_numbers_and_a_blip_has_none() {
     let (rt, y) = trace(Some(10.0), 5000.0);
     let c = local_peaks(&rt, &y);
-    let top = c.iter().find(|c| (c.apex - 10.0).abs() < 0.03).expect("the peak");
+    let top = c
+        .iter()
+        .find(|c| (c.apex - 10.0).abs() < 0.03)
+        .expect("the peak");
     assert!(top.sn >= 5.0 && top.points >= 5, "{top:?}");
-    assert!(c.iter().all(|c| (c.apex - 10.0).abs() < 0.5), "blips of 100 are under 3 x the floor: {c:?}");
+    assert!(
+        c.iter().all(|c| (c.apex - 10.0).abs() < 0.5),
+        "blips of 100 are under 3 x the floor: {c:?}"
+    );
 }
 
 #[test]
@@ -61,7 +73,10 @@ fn a_peak_of_four_points_is_not_strong() {
 }
 
 fn rows_of(at: &[Option<f64>]) -> Vec<Row> {
-    at.iter().enumerate().map(|(f, a)| row(f, *a, 5000.0)).collect()
+    at.iter()
+        .enumerate()
+        .map(|(f, a)| row(f, *a, 5000.0))
+        .collect()
 }
 
 fn setup(groups: Vec<Vec<usize>>, blanks: Vec<usize>) -> Setup {

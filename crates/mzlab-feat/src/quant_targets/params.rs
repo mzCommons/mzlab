@@ -308,7 +308,11 @@ impl Params {
         } else {
             self.replicate_groups.split(';').map(str::trim).collect()
         };
-        parts.into_iter().map(open).filter(|v| !v.is_empty()).collect()
+        parts
+            .into_iter()
+            .map(open)
+            .filter(|v| !v.is_empty())
+            .collect()
     }
 
     /// Whether `name` is a blank: it matches one of the globs of `blank_pattern` (case-insensitive, `*` and `?`).

@@ -11,8 +11,8 @@ use super::filelog::FileLog;
 use super::ions::RowIons;
 use super::offsets::GroupOffset;
 use super::polarity::Sides;
-use super::rtref::RtShift;
 use super::replicates::{Cand, RowRep};
+use super::rtref::RtShift;
 use super::run::{FilePass, Hit, Row};
 
 /// The bytes written and the fixed words seen so far: a word is written once, then its number.

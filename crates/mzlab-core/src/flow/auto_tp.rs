@@ -214,7 +214,14 @@ pub fn chain_of(
     let first = times.next();
     let series = times.any(|t| Some(t) != first);
     let treated = !crate::samples::per_tp(list).treated.is_empty();
-    let mut c = chain(req, parent, f, pol, &sha, (series, treated, super::auto_tp_rep::params(list)));
+    let mut c = chain(
+        req,
+        parent,
+        f,
+        pol,
+        &sha,
+        (series, treated, super::auto_tp_rep::params(list)),
+    );
     if c.info.status == "planned" && !matches!(parent, Parent::Polymer(_)) {
         c.info.missing = crate::samples::missing_role(list);
         c.notes.extend(roles_note(list, c.info.missing));
