@@ -45,6 +45,36 @@ export function flow_report_payloads(readiness) {
 """
 
 
+def check_saved_exports(dialog, page, partial):
+    def download(source, panel, label, name):
+        with source.expect_download() as got:
+            panel.get_by_text(label, exact=True).click()
+        assert got.value.suggested_filename == ("partial-" if partial else "") + name
+        return json.loads(got.value.path().read_text())
+
+    report = download(page, dialog, "Full report JSON", "flow-reports.json")
+    other = page.context.browser.new_page()
+    unexpected = []
+    serve_reports(other, [], unexpected, "partial")
+    other.goto("https://example.test/?flow=1")
+    stub_page(other)
+    other.locator("#flow-start").click()
+    panel = other.locator("#flow-review")
+    panel.get_by_role("tab", name="Export").click()
+    panel.get_by_text("Optional reports", exact=True).click()
+    panel.get_by_text("Files in JSON", exact=True).click()
+    pick = panel.get_by_label("Open a saved report (JSON)")
+    pick.set_input_files({"name": "renamed.json", "mimeType": "application/json", "buffer": json.dumps(report).encode()})
+    expect(panel).to_contain_text("Saved report: renamed.json")
+    assert download(other, panel, "Full report JSON", "flow-reports.json") == report
+    for query, count in [("uid17", 1), ("no-row-found", 0)]:
+        panel.get_by_role("searchbox").fill(query)
+        evidence = download(other, panel, "Export filtered evidence", "flow-evidence.json")
+        assert evidence["scope"]["included"] == len(evidence["rows"]) == count
+    assert not unexpected, unexpected
+    other.close()
+
+
 def check_evidence(dialog, page, partial):
     expect(dialog).to_contain_text("101 / 101")
     dialog.get_by_text("Next page", exact=True).click()
@@ -200,6 +230,8 @@ def run(browser, width, height, touch, theme, contrast, evidence, heading):
     dialog.get_by_text("Results and methods").click()
     expect(dialog).to_contain_text("eligible: 2")
     expect(dialog).to_contain_text("method: median")
+    if evidence in ("partial", "complete"):
+        check_saved_exports(dialog, page, partial)
     check_evidence(dialog, page, partial)
     summary.click()
     summary.click()

@@ -12,6 +12,9 @@ use super::{
 use crate::error::{Error, Result};
 use crate::json::{parse, Out, Value};
 
+#[path = "import_phase.rs"]
+mod phase;
+
 pub const SCHEMA: &str = "sample-import/1";
 
 /// One row of the table, its position (the header is row 1) and the values it sets.
@@ -24,6 +27,7 @@ struct Row {
     role: String,
     group: String,
     extra: Vec<(String, Cell)>,
+    phase: phase::Given,
 }
 
 /// `(kind, blank_kind)` of a role word: `wash`, `solvent` and `procedure` are blanks of that kind.
@@ -204,6 +208,7 @@ fn read_rows(
         return Err(super::csv::bad(1, "file"));
     }
     let mut columns = Vec::new();
+    let mut clocks = phase::Columns::default();
     let mut seen = std::collections::BTreeSet::new();
     for (i, (h, _)) in head.iter().enumerate() {
         if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
@@ -219,6 +224,12 @@ fn read_rows(
         {
             mappings.push(mapping(h, &column.name, column.kind.name()));
             columns.push((i, column));
+            continue;
+        }
+        if fields[i].is_none()
+            && let Some(field) = clocks.take(i, h)?
+        {
+            mappings.push(mapping(h, field, "field"));
             continue;
         }
         if [file, hash, sub].contains(&Some(i)) {
@@ -246,6 +257,7 @@ fn read_rows(
             }
             Ok(Row {
                 extra: extras(r, &columns, k + 2)?,
+                phase: phase::read(r, &clocks, k + 2)?,
                 n: k + 2,
                 hash: cell(r, hash).trim().into(),
                 sub: cell(r, sub).into(),
@@ -288,6 +300,7 @@ fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
         change(&format!("extra:{name}"), &before, &display(value));
         s.set_extra(name, value.clone());
     }
+    phase::apply(s, &r.phase, &mut change);
     if r.role.is_empty() {
         return true;
     }
@@ -399,7 +412,9 @@ fn settle(
         st.matched += 1;
         if ks.len() > 1 {
             let key = |k: usize| (&rows[k].name, &rows[k].role, &rows[k].group, &rows[k].extra);
-            let differ = ks.iter().any(|&k| key(k) != key(first));
+            let differ = ks
+                .iter()
+                .any(|&k| key(k) != key(first) || rows[k].phase != rows[first].phase);
             st.conflict |= differ;
             let nums: Vec<String> = ks.iter().map(|&k| rows[k].n.to_string()).collect();
             let kept = rows[first].n.to_string();

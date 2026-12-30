@@ -21,6 +21,8 @@ mod common_fastflight;
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
 mod common_ftms;
+#[path = "../tests/common_iarc/mod.rs"]
+mod common_iarc;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]

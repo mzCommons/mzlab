@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the small synthetic mzMLb, mz5, `.mbi` and TofDaq `.h5` files of crates/mzlab-lettori/tests/data/hdf5 with h5py (an HDF5 writer that is not ours), values invented by formula.
+"""Writes the small synthetic mzMLb, mz5, `.mbi`, `.iarc` and TofDaq `.h5` files of crates/mzlab-lettori/tests/data/hdf5 with h5py (an HDF5 writer that is not ours), values invented by formula.
 Usage: python3 tests/hdf5_fixtures.py [OUT_DIR]   (needs h5py and numpy, and hdf5plugin for the zstd file; the files are committed, this script only regenerates them)."""
 import sys
 from pathlib import Path
@@ -231,6 +231,19 @@ def tofwerk(path, writes, segments=1, blocks=1, mode=0, spectra="rows", last=Non
             f.write(b"=" * 511 + b"\n")
 
 
+def iarc(path, gas, columns, scans):
+    """The points of one gas in a `.iarc` of ionOS, invented numbers (docs/agenti/iarc.md): a row for each scan, each in a chunk of its own, the collectors in ampere and out of order."""
+    names = ["Scan", "Beam1", "Beam2", "Beam4", "Beam3"]
+    rows = np.zeros(scans, dtype=[(n, "<f8") for n in names])
+    rows["Scan"] = np.arange(scans)
+    for n in names[1:]:
+        rows[n] = columns[int(n[4:]) - 1] * (1.0 + np.exp(-(((np.arange(scans) - scans / 2) / 3.0) ** 2)))
+    with h5py.File(path, "w") as f:
+        d = f.create_dataset("DataSet", data=rows, chunks=(1,), maxshape=(None,))
+        d.attrs["Species"] = np.bytes_(gas)
+        d.attrs["Tuning"] = np.bytes_(b" ")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     write(OUT / "synth.mzMLb", [5, 3, 8], chunk=4)
@@ -258,5 +271,7 @@ if __name__ == "__main__":
     tofwerk(OUT / "synth_blocks.h5", 1, segments=4, blocks=5, mode=5, ion="negative")
     tofwerk(OUT / "synth_sum.h5", 1, spectra="sum")
     tofwerk(OUT / "synth_areas.h5", 2, segments=4, spectra="")
+    iarc(OUT / "iarc_n2.h5", "N2", [2e-9, 1.5e-11, 1e-11, 1e-9], 24)
+    iarc(OUT / "iarc_co2.h5", "CO2", [3e-9, 3.5e-11, 1.25e-11, 1e-9], 20)
     for p in sorted(q for e in ("mzMLb", "mz5", "mbi", "h5") for q in OUT.glob(f"*.{e}")):
         print(p.name, p.stat().st_size)

@@ -52,6 +52,8 @@
       { "ext": ["mzpeak"], "name": "mzPeak", "description": "mzPeak mass spectrometry data (draft 0.9)", "mimeType": "application/x-mzpeak", "role": "Viewer", "rank": "Default" },
       { "ext": ["uimf"], "name": "UIMF", "description": "UIMF ion mobility mass spectrometry data", "mimeType": "application/x-uimf", "role": "Viewer", "rank": "Default" },
       { "ext": ["mbi"], "name": "MBI", "description": "MOBILion ion mobility mass spectrometry data", "mimeType": "application/x-mbi", "role": "Viewer", "rank": "Default" },
+      { "ext": ["iarc"], "name": "IARC", "description": "Elementar isotope-ratio mass spectrometry data", "mimeType": "application/x-elementar-iarc", "role": "Viewer", "rank": "Default" },
+      { "ext": ["icp"], "name": "icp", "description": "Agilent ICP-MS ChemStation run", "mimeType": "application/x-agilent-icp", "role": "Viewer", "rank": "Default" },
       { "ext": ["jpf"], "name": "JPF", "description": "JEOL MassCenter spectrum", "mimeType": "application/x-jeol-jpf", "role": "Viewer", "rank": "Default" },
       { "ext": ["gaml"], "name": "GAML", "description": "GAML analytical data", "mimeType": "application/x-gaml", "role": "Viewer", "rank": "Default" },
       { "ext": ["animl"], "name": "AnIML", "description": "AnIML analytical data", "mimeType": "application/x-animl", "role": "Viewer", "rank": "Default" },
