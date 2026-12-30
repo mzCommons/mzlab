@@ -31,10 +31,19 @@ pub struct Assessment {
     pub treated: Vec<(usize, Cell)>,
 }
 
+// A stale role can otherwise index the next row in the flat cell array.
+fn measurement(t: &Aligned, row: usize, file: usize) -> Cell {
+    if file < t.n_files {
+        t.look(row, file)
+    } else {
+        Cell::NotMeasured
+    }
+}
+
 fn observed(t: &Aligned, row: usize, files: &[usize]) -> Option<f64> {
     files
         .iter()
-        .filter_map(|&f| match t.look(row, f) {
+        .filter_map(|&f| match measurement(t, row, f) {
             Cell::Detected(a) => Some(a),
             _ => None,
         })
@@ -75,7 +84,7 @@ pub fn assess(
             result.treated = roles
                 .treated
                 .iter()
-                .map(|&f| (f, t.look(p.row, f)))
+                .map(|&f| (f, measurement(t, p.row, f)))
                 .collect();
             result.decision = curve(&result, roles, drop);
         }
