@@ -3,7 +3,7 @@
 
 use super::blocks;
 use super::broken;
-use super::calib::{self, Masses};
+use super::calib::{self, Calibration, Masses};
 use super::header::BafHeader;
 use super::listing::{Leading, Listing};
 use super::offsets::{self, Offsets};
@@ -130,14 +130,23 @@ fn lost(
     state: Option<State>,
     spectra: usize,
     given: bool,
-    ft: bool,
+    ft: Option<&Calibration>,
 ) -> bool {
     if let Some(s) = state {
-        masses.states = s.each(spectra).filter(|_| !ft).unwrap_or_default();
-        recal.lost = masses.states.is_empty();
+        if let Some(&Calibration::Ft { n, high, .. }) = ft {
+            // a law that gives no m/z on the axis of this run is not used
+            let usable = |&(mode, c): &(u32, [f64; 3])| Calibration::ft(mode, c, n, high).is_some();
+            let laws = s.each_ft(spectra).filter(|l| l.iter().all(usable));
+            masses.ft_states = laws.unwrap_or_default();
+            recal.lost = masses.ft_states.is_empty();
+        } else {
+            masses.states = s.each(spectra).unwrap_or_default();
+            recal.lost = masses.states.is_empty();
+        }
         masses.about = s.about().to_vec();
     }
-    let used = ft || masses.recalibrated() || masses.unchanged() || !masses.states.is_empty();
+    let used =
+        ft.is_some() || masses.recalibrated() || masses.unchanged() || !masses.states.is_empty();
     recal.lost || (given && !used)
 }
 
@@ -215,8 +224,15 @@ impl BafReader {
             ami.as_ref().map_or(&[], |a| &a.1),
             last,
         );
-        let ft = first.0.is_some_and(|c| c.is_ft());
-        let not_recalibrated = lost(&mut masses, &mut recal, state, last, given, ft);
+        let ft = first.0.as_ref().is_some_and(Calibration::is_ft);
+        let not_recalibrated = lost(
+            &mut masses,
+            &mut recal,
+            state,
+            last,
+            given,
+            first.0.as_ref().filter(|_| ft),
+        );
         let header = BafHeader::new(
             &acquisition,
             &segments,

@@ -118,3 +118,35 @@ fn the_last_state_gives_the_masses_of_a_baf_run_too() {
     let (mz, _, partial) = read(n - 2, None);
     assert!((mz - 144.0).abs() < 1e-9 && partial, "{mz}");
 }
+
+/// An FT-ICR run: the state gives the constants, the axis of frequencies stays that of the acquisition.
+#[test]
+fn the_last_state_gives_the_masses_of_an_ft_icr_run() {
+    use common_baf::{ft, samples, Coding, Run, Spec, POSITIVE_MS1};
+    let mut s = Spec::new(POSITIVE_MS1, 1000);
+    s.calibration = ft(1.0, 2e8, 2200, 1e6);
+    s.profile = Some((samples(&[(1100, 8000)]), Coding::Zlib));
+    let baf = Run::new(vec![s]).bytes();
+    let read = |state: Option<Vec<u8>>| {
+        let mut files = vec![("analysis.baf", baf.clone())];
+        files.extend(state.map(|b| ("calibration.sqlite", b)));
+        let mut r = folder(files);
+        let partial = r.losses(0).unwrap().partial();
+        let (mz, text) = self::read(r.as_mut());
+        (mz[0].clone(), text, partial)
+    };
+    let (own, _, _) = read(None);
+    // mode 4: m/z = c3 / (frequency + c2)
+    let (mz, text, partial) = read(Some(recal::file_ft(4, [0.0, 1.0, 2.0002e8], 1)));
+    assert!(!partial);
+    assert!(
+        mz.iter()
+            .zip(&own)
+            .all(|(a, b)| (a / b - 1.0001).abs() < 1e-9),
+        "{mz:?} {own:?}"
+    );
+    assert!(text.contains("calibration.sqlite, one for each spectrum"));
+    // a kind of law this program does not know is said
+    let (mz, _, partial) = read(Some(recal::file_ft(9, [0.0, 1.0, 2.0002e8], 1)));
+    assert!(mz == own && partial);
+}
