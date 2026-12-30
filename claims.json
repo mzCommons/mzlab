@@ -28,6 +28,7 @@
   },
   "FLOW-LIBS-BUTTON": {
     "branch": "claude/project-thread-ph1ad3",
+    "checkout": "8fc17227f0834a10bcf632555df95b03",
     "created": 1798591193,
     "expires": 1798605593,
     "lease": 14400,
