@@ -117,11 +117,26 @@ pub(crate) fn put(path: &Path, bytes: impl AsRef<[u8]>) -> mzlab_core::error::Re
     crate::emit::save(path, bytes.as_ref())
 }
 
-/// The name a streamed output is written under until it is whole.
+/// A file name holds 255 bytes on the usual file systems; an index step names its scratch after its part, 9 bytes longer (`.mzidx.scratch`).
+const PART_MAX: usize = 240;
+
+/// The name a streamed output is written under until it is whole: `NAME.PID.part`, NAME cut when the whole would not fit.
 pub(crate) fn part_of(path: &Path) -> PathBuf {
-    let mut n = path.as_os_str().to_os_string();
-    n.push(format!(".{}.part", pid()));
-    PathBuf::from(n)
+    let tail = format!(".{}.part", pid());
+    let name = path.file_name().unwrap_or_default();
+    let text = name.to_string_lossy();
+    if text.len() + tail.len() <= PART_MAX {
+        let mut n = path.as_os_str().to_os_string();
+        n.push(tail);
+        return PathBuf::from(n);
+    }
+    // a digest of the whole name, so two long names that start alike keep two parts
+    let mark = &mzlab_core::budget::sha256_hex(name.as_encoded_bytes())[..8];
+    let mut end = PART_MAX - tail.len() - mark.len() - 1;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    path.with_file_name(format!("{}~{mark}{tail}", &text[..end]))
 }
 
 /// Moves a finished `part` onto `path`, or removes it when `done` failed; hands `done` back.
