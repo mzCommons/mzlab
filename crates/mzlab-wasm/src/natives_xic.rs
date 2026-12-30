@@ -27,7 +27,7 @@ fn open(
     Ok(if centroid {
         mzlab_core::readers_centroids::centroidato(l)
     } else {
-        l
+        mzlab_core::readers_heavy::fitted(l)
     })
 }
 
