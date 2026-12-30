@@ -60,6 +60,7 @@
   },
   "CDF-TIMES-WRONG": {
     "branch": "claude/project-thread-gw0ckf",
+    "checkout": "40522269f6434d15854959e5b3112c98",
     "created": 1798646347,
     "expires": 1798660747,
     "lease": 14400,
