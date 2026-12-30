@@ -1,11 +1,11 @@
 //! A tall narrow peak of a run with MS1 scans far apart has only three or four points: it is a row, while spikes and low short traces are not.
 
-use mzlab_core::mzidx::build_mzml_to_vec;
-use mzlab_feat::trace::{self, Params};
 use mzlab_core::idxread::Index;
+use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_core::upload::prepare;
+use mzlab_feat::trace::{self, Params};
 
 /// Scans of one ion, from the tenth on, over a flat noise background.
 const TALL: (f64, [f32; 3]) = (150.0, [3.0e5, 4.0e6, 8.0e5]);
@@ -42,7 +42,9 @@ fn index(cycle: f64) -> Vec<u8> {
     w.close_spectra().unwrap();
     let mzml = w.finish().unwrap();
     let size = mzml.len() as u64;
-    let table = prepare(&mut mzml.clone(), size, "sparse.mzML").unwrap().table;
+    let table = prepare(&mut mzml.clone(), size, "sparse.mzML")
+        .unwrap()
+        .table;
     build_mzml_to_vec(&table, &mzml, 64 << 20).unwrap().0
 }
 
