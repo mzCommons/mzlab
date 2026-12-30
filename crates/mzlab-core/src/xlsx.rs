@@ -305,17 +305,6 @@ fn named_parts(sheets: &[Sheet]) -> (String, String, String) {
     (types, book, brels)
 }
 
-fn part_name(i: usize) -> String {
-    match i {
-        0 => "[Content_Types].xml".into(),
-        1 => "_rels/.rels".into(),
-        2 => "xl/workbook.xml".into(),
-        3 => "xl/_rels/workbook.xml.rels".into(),
-        4 => "xl/styles.xml".into(),
-        k => format!("xl/worksheets/sheet{}.xml", k - 4),
-    }
-}
-
 /// The workbook of `sheets`, in their order. An empty list gives no bytes.
 pub fn workbook(sheets: &[Sheet]) -> Vec<u8> {
     if sheets.is_empty() {
@@ -346,6 +335,17 @@ pub fn workbook(sheets: &[Sheet]) -> Vec<u8> {
         }
     })
     .unwrap_or_default()
+}
+
+fn part_name(i: usize) -> String {
+    match i {
+        0 => "[Content_Types].xml".into(),
+        1 => "_rels/.rels".into(),
+        2 => "xl/workbook.xml".into(),
+        3 => "xl/_rels/workbook.xml.rels".into(),
+        4 => "xl/styles.xml".into(),
+        k => format!("xl/worksheets/sheet{}.xml", k - 4),
+    }
 }
 
 #[cfg(test)]
@@ -388,7 +388,10 @@ mod tests {
         );
         let z = workbook(&[s1]);
         let parts = crate::zip::unzip_stored(&z).unwrap();
-        let refs: Vec<(&str, &[u8])> = parts.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
+        let refs: Vec<(&str, &[u8])> = parts
+            .iter()
+            .map(|(n, b)| (n.as_str(), b.as_slice()))
+            .collect();
         assert_eq!(z, crate::zip::zip_stored(&refs).unwrap());
         let xml = std::str::from_utf8(&parts[5].1).unwrap();
         assert!(xml.contains("<c r=\"A2\"><v>0</v></c>"));
