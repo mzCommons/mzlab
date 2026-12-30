@@ -59,13 +59,16 @@ window.COLS = (() => {
   // While the focus is in a row the rows do not move, or a value typed down the column would land on another sample; they are sorted again when the focus leaves the table.
   let waiting = false, pressed = false;
   const inRow = () => !!document.activeElement?.closest("#flist tbody");
-  document.addEventListener("pointerdown", e => { pressed = !!(/** @type {Element} */ (e.target)).closest("#flist"); }, true);
+  document.addEventListener("pointerdown", e => { pressed = !!(/** @type {Element} */ (e.target)).closest("#flist table"); }, true);
   document.addEventListener("keydown", () => { pressed = false; }, true);
-  document.addEventListener("focusout", () => setTimeout(() => {
-    // a press in the table is left alone: drawing it again under the pointer would lose the click
-    if (!waiting || pressed || document.activeElement?.closest("#flist")) return;
-    waiting = false; redraw();
-  }));
+  document.addEventListener("focusout", e => {
+    if (!(/** @type {Element} */ (e.target)).closest("#flist table")) return;
+    setTimeout(() => {
+      // a press in the table is left alone (drawing it under the pointer would lose the click), and so is a menu a row opened
+      if (!waiting || pressed || document.activeElement?.closest("#flist table, [role=menu], dialog")) return;
+      waiting = false; redraw();
+    });
+  });
   /** the rows stay where they are on screen @param {{ f: { name: string } }[]} entries */
   function hold(entries) {
     const at = new Map([...document.querySelectorAll("#flist tbody .ldname")].map((e, i) => [e.getAttribute("title"), i]));
@@ -74,7 +77,7 @@ window.COLS = (() => {
   }
 
   /** @param {{ f: { name: string, time?: number | null, ugrp?: string, role?: string } }[]} entries @param {boolean} timed the Time column is there */
-  function orderTimes(entries, timed) {
+  function orderTimes(entries, timed = true) {
     if (inRow()) return hold(entries);
     waiting = false;
     if (!timed || !sortOn("time")) return;
