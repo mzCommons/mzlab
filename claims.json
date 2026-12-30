@@ -149,6 +149,18 @@
     ],
     "seen": 1798652114
   },
+  "STUDY-REPLICATE-MEAN": {
+    "branch": "claude/study-replicate-mean-1798651942",
+    "created": 1798652394,
+    "expires": 1798659594,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/study/join.rs",
+      "docs/agenti/study.md"
+    ],
+    "seen": 1798652394
+  },
   "TP-COMPARE-WIRE-8985": {
     "branch": "claude/project-thread-l6x8hb",
     "checkout": "dea91def85d54c799aa4c1507f212050",
