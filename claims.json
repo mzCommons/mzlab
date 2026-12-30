@@ -163,30 +163,5 @@
       "tools/wasm_caps_log.py"
     ],
     "seen": 1798671938
-  },
-  "WIFF2-MSCONVERT": {
-    "branch": "claude/project-thread-nyswtk",
-    "checkout": "91e0dad832f84c80b77bc88459524cdd",
-    "created": 1798668834,
-    "expires": 1798697634,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "LEGAL.md",
-      "crates/mzlab-cli/src/convert.rs",
-      "crates/mzlab-cli/src/convert_help.rs",
-      "crates/mzlab-cli/src/msconvert.rs",
-      "crates/mzlab-cli/src/msconvert_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/users/send-files.md",
-      "mzlab/web/app-cards.css",
-      "mzlab/web/formati-noti.js",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/shell.js",
-      "tests/test_formati_noti.py",
-      "tests_e2e/e2e_wiff_pair.py",
-      "tools/controlla_i18n.py"
-    ],
-    "seen": 1798668834
   }
 }
