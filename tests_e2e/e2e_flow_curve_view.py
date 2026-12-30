@@ -152,12 +152,12 @@ try:
 
         def exclude():
             pg.evaluate(PLAN, None); pg.evaluate(OPEN, ["cu.json", DOC]); pg.wait_for_selector(PANEL)
-            assert "of step cu with your reason" in pg.locator(".flx-res [data-cal=how]").inner_text()
+            assert "(step cu)" in pg.locator(".flx-res [data-cal=how]").inner_text()
             click_point("A", "std3")
             act = pg.locator(ACT.format(a="A"))
             assert act.locator("label").inner_text() == "Why exclude std3 from the line of A? (required)"
             act.locator("[data-cal=exclude]").click()
-            assert act.locator("[data-cal=err]").inner_text() == "Write the reason: every exclusion is logged with it."
+            assert act.locator("[data-cal=err]").inner_text() == "Reason required."
             assert pg.evaluate(PARAMS) is None, "an empty reason writes nothing"
             act.locator("[data-cal=reason]").fill("a;b"); act.locator("[data-cal=exclude]").click()
             assert "cannot hold a semicolon" in act.locator("[data-cal=err]").inner_text() and pg.evaluate(PARAMS) is None

@@ -14,11 +14,10 @@ I18N.add("en", {
   "flow.tps.why.unit": "Not proposed at unit resolution",
   "flow.tps.why.unitTip": "Only high-resolution data with the MS² of the signal give a structure",
   "flow.tps.why.change": "No rule for this change of formula",
-  "flow.tps.why.changeTip": "The formula stays valid: the list of reactions does not hold this change",
+  "flow.tps.why.changeTip": "Formula still valid",
   "flow.tps.why.site": "No rule places this change on the parent",
-  "flow.tps.why.siteTip": "The formula stays valid: the reactions known for this change do not fit this parent",
+  "flow.tps.why.siteTip": "Formula still valid",
   "flow.tps.why.failed": "The calculation did not finish",
-  "flow.tps.why.failedTip": "Nothing is known yet about the structures: try again",
   "flow.tps.why.busy": "Working…",
   "flow.tps.scope": "Stereochemistry is not told"
 });

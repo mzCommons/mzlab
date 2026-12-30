@@ -46,7 +46,7 @@ I18N.add("en", {
   "loss.Cl.name": "chlorine radical",
   "loss.Cl.seen": "compounds with chlorine bound to an aromatic ring (e.g. chlorinated pesticides)",
   "loss.Cl.short": "aromatic chlorine",
-  "loss.Cl.mech": "Loss of the chlorine atom alone as a radical (•Cl, Δm 35; 37 if the precursor contains 37Cl): the remaining ion is an odd-electron ion. •Cl (35): loss of the atom alone, rare (radical); HCl (36): loss of the molecule, more common.",
+  "loss.Cl.mech": "Loss of the chlorine atom as a radical (•Cl, Δm 35; 37 with 37Cl), rare; the remaining ion is odd-electron. HCl (Δm 36) is more common.",
   "loss.C2H2O.name": "ketene",
   "loss.C2H2O.seen": "acetamides, acetates (acetyl groups)",
   "loss.C2H2O.short": "acetyl groups",

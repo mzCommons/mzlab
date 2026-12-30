@@ -430,7 +430,7 @@ const DDA = (() => {
       const all = tabFiles("ms2").filter((/** @type {Bag} */ x) => x.dda), f = all.find((/** @type {FileAperto} */ x) => phys(x) === phys(E.files[E.cur])) || all[0]; if (!f) return;
       const D = await get(f.k), c = tabPanels("ms2").find((/** @type {Bag} */ p) => p.type === "chrom"), z = c && c.zoom ? c.zoom : null, dec = HR.prof(f, 2).dec;
       const G = groups(D, f, z ? z[0] : null, z ? z[1] : null), st = { col: "mz", dir: 1 };
-      big(I18N.t("dda.list.head"), `<div class="sm muted" style="margin-bottom:6px">${all.length > 1 ? `<b>${EH(f.label)}</b> · ` : ""}${z ? I18N.t("dda.list.zoom", { n: G.length, t0: z[0].toFixed(2), t1: z[1].toFixed(2) }) : I18N.t("dda.list.all", { n: G.length })} ${I18N.t("dda.list.click")}</div><div style="max-height:62vh;overflow:auto"><table id="ddatb"></table></div>`, () => {
+      big(I18N.t("dda.list.head"), `<div class="sm muted" style="margin-bottom:6px">${all.length > 1 ? `<b>${EH(f.label)}</b> · ` : ""}${z ? I18N.t("dda.list.zoom", { n: G.length, t0: z[0].toFixed(2), t1: z[1].toFixed(2) }) : I18N.t("dda.list.all", { n: G.length })}</div><div style="max-height:62vh;overflow:auto"><table id="ddatb"></table></div>`, () => {
         const render = () => {
           const rows = G.map((/** @type {Bag} */ g, /** @type {number} */ k) => ({ g, k })).sort((a, b) => st.dir * ((st.col === "mz" ? a.g.mz - b.g.mz : st.col === "rt" ? a.g.rt0 - b.g.rt0 : a.g.n - b.g.n)));
           const ar = (/** @type {string} */ c2) => st.col === c2 ? (st.dir > 0 ? " ▲" : " ▼") : "";

@@ -124,7 +124,7 @@ with sync_playwright() as pw:
         assert page.evaluate("started") == n + 1
 
     # every reason has its tooltip, one short line
-    tips = page.evaluate("['parent','formula','ion','ms2','shared','peaks','unit','change','site','failed'].map(k => I18N.t('flow.tps.why.' + k + 'Tip'))")
+    tips = page.evaluate("['parent','formula','ion','ms2','shared','peaks','unit','change','site'].map(k => I18N.t('flow.tps.why.' + k + 'Tip'))")
     assert all(0 < len(x) <= 90 for x in tips), tips
     # the ions of the parent in the product: closed, the reading of the acquisition first, the reason a missing ion may only be missing, and the copy carries both
     page.evaluate("""() => {

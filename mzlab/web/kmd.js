@@ -72,8 +72,7 @@ const KMD = (() => {
   }
   function paint(box) {
     const tb = TABELLA.table;
-    box.innerHTML = `<p class="sm">${t("kmd.intro")}</p>`
-      + `${KMD_HELPERS.form(st)}${tb ? "" : `<p class="sm">${t("kmd.needtable")}</p>`}<div id="kmd-msg" class="sm bad" role="alert"></div><div id="kmd-res"></div>`;
+    box.innerHTML = `${KMD_HELPERS.form(st)}${tb ? "" : `<p class="sm">${t("kmd.needtable")}</p>`}<div id="kmd-msg" class="sm bad" role="alert"></div><div id="kmd-res"></div>`;
     field = KMD_HELPERS.unitField(box, st.unit);
     if (tb && !res && !all) run(box); else paintRes(box);
   }

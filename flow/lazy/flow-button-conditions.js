@@ -148,7 +148,7 @@
   /** The column of the table. @param {any} all of `found` @returns {{ head: HTMLElement, cell: (row: any) => HTMLElement }[]} */
   function columns(all) {
     if (!all.doc) return [];
-    return [{ head: Object.assign(node("th", t("title")), { title: I18N.t("flow.conditions.title.tip") }), cell: row => {
+    return [{ head: node("th", t("title")), cell: row => {
       const cell = node("td"), x = all.of(row);
       if (!x) return cell;
       const on = here(x);

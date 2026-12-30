@@ -103,7 +103,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: sito-v2-core-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: sito-v2-core-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # pages.yml saves this build on every push to main (the caches of this workflow, saved once a night, are evicted within the hour)
           restore-keys: |
             pages-core-${{ runner.os }}-
@@ -183,7 +183,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: sito-v2-feat-a-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: sito-v2-feat-a-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # pages.yml saves this build on every push to main (the caches of this workflow, saved once a night, are evicted within the hour)
           restore-keys: |
             pages-feat-a-${{ runner.os }}-
@@ -254,7 +254,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: sito-v2-feat-b-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: sito-v2-feat-b-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # pages.yml saves this build on every push to main (the caches of this workflow, saved once a night, are evicted within the hour)
           restore-keys: |
             pages-feat-b-${{ runner.os }}-
@@ -346,7 +346,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           restore-keys: |
             pages-e2e-${{ runner.os }}-
             sito-v2-e2e-${{ runner.os }}-

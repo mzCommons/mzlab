@@ -32,7 +32,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 .dlmenu button{text-align:left;min-height:var(--menu-row,39px);padding:4px 11px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit}
 .dlmenu button:hover,.dlmenu button:focus-visible{background:var(--soft)}
 .dlmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-/* «Back to work!» sits right under the toolbar: the landing's top margin only belongs to the drop area on its own */
+/* «Back» sits right under the toolbar: the landing's top margin only belongs to the drop area on its own */
 #start:has(#backwork:not([hidden])){margin-top:0}
 /* a long name is cut with an ellipsis; the state text and the cancel button always stay whole */
 .fl.up{align-items:flex-start}.fl.up .fi{flex:1;min-width:0}.fl.up .fi>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl.up .fi>small{flex:none}.fl.up>button{flex:none}.fl.up .prog{margin-top:2px}.fl.up .diag{display:block}

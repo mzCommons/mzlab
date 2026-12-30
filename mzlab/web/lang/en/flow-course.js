@@ -1,6 +1,5 @@
 I18N.add("en", {
   "flow.course.title": "Course",
-  "flow.course.title.tip": "How the area goes over the times of the samples",
   "flow.course.rises": "rises",
   "flow.course.both": "rises, falls",
   "flow.course.falls": "falls",
@@ -11,7 +10,6 @@ I18N.add("en", {
   "flow.course.weak": "too weak",
   "flow.course.unclear": "unclear",
   "flow.course.link": "Evidence",
-  "flow.course.link.tip": "What supports the link to the molecule, and what speaks against it",
   "flow.course.ms2": "MS\u00b2",
   "flow.course.rt": "RT",
   "flow.course.kinetics": "kinetics",
@@ -19,8 +17,8 @@ I18N.add("en", {
   "flow.course.cosine": "cosine {v}",
   "flow.course.shared": "{n} shared peaks",
   "flow.course.apart": "little in common",
-  "flow.course.earlier": "earlier, as expected",
-  "flow.course.later": "later, as expected",
+  "flow.course.earlier": "earlier",
+  "flow.course.later": "later",
   "flow.course.earlierNot": "earlier, expected later",
   "flow.course.laterNot": "later, expected earlier",
   "flow.course.risesAs": "rises as the molecule falls",
@@ -47,7 +45,7 @@ I18N.add("en", {
   "flow.course.odd.ppm_error": "large mass error",
   "flow.tolerance": "m/z tolerance",
   "flow.tolerance.measured": "from the files",
-  "flow.tolerance.tip": "To find signals, align them and fill the gaps. Empty: from the files.",
+  "flow.tolerance.tip": "Empty: from the files.",
   "flow.tolerance.two": "The files are of two resolutions. Set it for each group in Advanced.",
   "flow.tolerance.own": "Each step has a value of its own, below."
 });

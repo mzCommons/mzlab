@@ -50,7 +50,7 @@ ALLOWED_PREFIXES = (
     "mzlab/web/vendor/",
     "mzlab/web/esempi/",
     "crates/mzlab-core/vendor/",
-    "vendor/",
+    "crates/vendor/",
     "tests/data/saved_work/",  # works that past versions wrote: they keep the version that wrote them
 )
 

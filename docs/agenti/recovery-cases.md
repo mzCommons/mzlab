@@ -50,7 +50,7 @@ Reading the table:
   - A scan event whose codes are mostly ones nobody defines, or whose precursor or energy is no number in a mass range, leaves that scan without points (`warn.raw.damaged`).
   - A trailer float that is not finite, above 1e30 or nonzero below 1e-9 is left out of the header and named (`warn.raw.headerDamaged`). Real Orbitrap, ion trap and TSQ trailers of 54 files never go under 4e-6.
 - Zero bytes in the scan index (J8): a scan whose entry has no m/z range, no offset or a time that falls back keeps its row with no points and is counted (`robust::misplaced`). Zeros over the current or the base peak alone are not seen: a real entry may hold them.
-- Junk in the run header (J7) is judged against the streams around it (`vendor/opentfraw/src/reader/run_check.rs`). In every real file read so far the scan index ends exactly where the next stream starts.
+- Junk in the run header (J7) is judged against the streams around it (`crates/vendor/opentfraw/src/reader/run_check.rs`). In every real file read so far the scan index ends exactly where the next stream starts.
   - When the count of the header is not the one of a sound index (times rising, m/z ranges ordered, offsets in the file), the scan numbers, the times and the m/z range of the run come from the index: every scan is read and the cause is `warn.raw.headerRebuilt`.
   - When the index is damaged too, the file is refused (`err.file.rawDamaged`). So it is with an event count of zero over a table that holds an event per scan.
   - An error log address after the scan events loses the trailer values only: every scan is read and counted as a damaged header (`warn.raw.headerDamaged`).
