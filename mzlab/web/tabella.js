@@ -180,8 +180,7 @@ const TABELLA = (() => {
       if (!file) return;
       e.target.value = "";  // Allow the same path to be selected again after a read or parse error.
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        fromText(FILESICURI.decode(bytes));
+        fromText(FILESICURI.decode(new Uint8Array(await file.arrayBuffer())));
         paint(box);
       } catch (err_) {
         const err = /** @type {Lanciato} */ (err_);
