@@ -15,6 +15,14 @@
 - Donating a file: the "Donate this file" link, shown when a file cannot be read fully, opens a public form on GitHub. The format, size, version and error message travel in the link so the form is filled in; the file name and paths do not. Nothing is published until you submit the form yourself, and mzLab never uploads the file. See [send-files.md](send-files.md).
 - Questions about privacy: open a private report at <https://github.com/mzCommons/mzlab/security/advisories/new> (as in [SECURITY.md](../../.github/SECURITY.md)).
 
+## Reports: basis, recipients, time and your rights
+This covers "Report bug", "Suggest", the error dialog and the question about a new file version.
+
+- **Why the project may use the data:** its legitimate interest in fixing mzLab and answering you, and in stopping abuse of the form (GDPR art. 6(1)(f)). Sending a report is your choice, and everything else works without it.
+- **Who receives it:** Cloudflare, which runs the form host, and GitHub, which holds the public issue. Anyone can read the issue. Both are US companies: they state that they follow the EU-US Data Privacy Framework and use standard contractual clauses for data from the European Union.
+- **How long:** the form host uses your IP address to limit how many reports arrive in a minute, and the project does not use it for anything else. Cloudflare may keep technical logs of the request under its own terms. A report stays on GitHub until it is removed. Ask and the maintainer removes it, but copies made before stay.
+- **Your rights:** you can ask to see, correct or delete your personal data, to limit its use, or to object. Write as below. You can also complain to your data protection authority (in Italy, the [Garante](https://www.garanteprivacy.it/)).
+
 ## Assistant of the desktop app (off until you turn it on)
 - The desktop app has an optional assistant for the Flow page. It uses generative AI. It is off by default, and nothing is sent until you turn it on in Settings and give your consent.
 - Where requests go: directly to the provider you choose (Anthropic, OpenAI or Google) with your own key, or to a model that runs on your computer (Ollama), and then nothing leaves it. mzLab has no server in between and receives nothing.

@@ -365,3 +365,93 @@ fn a_command_gets_the_everyday_form_of_a_windows_path() {
         assert_eq!(everyday(path), want);
     }
 }
+
+#[test]
+fn lib_import_reports_mixed_sources_without_spectra() {
+    let mut s = server("mixed_libraries", Share::Summary);
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/attributio/librerie_sintetiche");
+    std::fs::create_dir(s.root.join("data")).unwrap();
+    std::fs::create_dir(s.root.join("out")).unwrap();
+    std::fs::copy(fixtures.join("lib.msp"), s.root.join("data/a.msp")).unwrap();
+    std::fs::copy(fixtures.join("lib.mgf"), s.root.join("b.mgf")).unwrap();
+    std::fs::write(s.root.join("data/bad.mzlib"), b"broken").unwrap();
+    let args = r#"{"args":["data","b.mgf","data/a.msp"],"flags":{"dir":"out"}}"#;
+    let r = call(&mut s, "lib_import", args);
+    let body = text_of(&r);
+    assert_eq!(exit_of(&r), 0., "{body}");
+    let doc: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(doc["schema"], "lib-import/1");
+    assert_eq!(doc["imported"], 2, "{body}");
+    assert_eq!(doc["skipped"], 1);
+    assert_eq!(doc["duplicates"], 1);
+    let rows = &doc["files"];
+    assert_eq!(rows[0]["format"], "msp");
+    assert_eq!(rows[1]["status"], "skipped");
+    assert_eq!(rows[2]["format"], "mgf");
+    assert_eq!(rows[2]["source"], 1);
+    assert_eq!(rows[3]["first"], 0);
+    for i in [0, 2] {
+        assert!(rows[i]["stats"]["read"].is_number());
+        assert!(rows[i]["spectra"].is_number());
+        let bytes = std::fs::read(rows[i]["output"].as_str().unwrap()).unwrap();
+        let lib =
+            mzlab_lib::read::Library::open(bytes.as_slice(), mzlab_lib::read::CACHE_BYTES).unwrap();
+        assert!(lib.is_indexed());
+        lib.verify().unwrap();
+    }
+    for key in ["peaks", "mz", "intensity", "precursor_mz"] {
+        assert!(!body.contains(&format!("\"{key}\"")));
+    }
+    let root = std::path::PathBuf::from(super::everyday(s.root.to_str().unwrap()));
+    let output = root.join("out");
+    for i in [0, 2] {
+        std::fs::remove_file(rows[i]["output"].as_str().unwrap()).unwrap();
+    }
+    let cli = crate::extract::tests::run(&[
+        "lib",
+        "import",
+        root.join("data").to_str().unwrap(),
+        root.join("b.mgf").to_str().unwrap(),
+        root.join("data/a.msp").to_str().unwrap(),
+        "--dir",
+        output.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(cli.code, 0, "{}", cli.stderr);
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&cli.stdout).unwrap(),
+        doc
+    );
+    s.share = Share::None;
+    let hidden = text_of(&call(&mut s, "lib_import", args));
+    assert!(!hidden.contains("a.msp"));
+    assert!(hidden.contains("skipped"));
+}
+
+#[test]
+fn lib_import_rejects_reserved_descendants_before_publication() {
+    let mut s = server("mixed_guard", Share::Summary);
+    std::fs::create_dir(s.root.join("reviews")).unwrap();
+    std::fs::create_dir(s.root.join("out")).unwrap();
+    std::fs::copy(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/data/attributio/librerie_sintetiche/lib.msp"),
+        s.root.join("a.msp"),
+    )
+    .unwrap();
+    for args in [
+        r#"{"args":["a.msp","."],"flags":{"dir":"out"}}"#,
+        r#"{"args":["a.msp","../outside"],"flags":{"dir":"out"}}"#,
+        r#"{"args":["a.msp"],"flags":{"dir":"reviews"}}"#,
+        r#"{"args":["a.msp"],"flags":{"dir":"../outside"}}"#,
+    ] {
+        let r = call(&mut s, "lib_import", args);
+        assert!(
+            text_of(&r).contains("err.mcp.path.outside"),
+            "{args}: {}",
+            text_of(&r)
+        );
+    }
+    assert_eq!(std::fs::read_dir(s.root.join("out")).unwrap().count(), 0);
+}

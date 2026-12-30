@@ -25,6 +25,8 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 
 ## mzDB (`mzdb.rs`, id `mzdb`)
 - An SQLite database, read with the reader of the Bruker files (`bruker/sqlite_min`). `bounding_box` has the points in blocks: a slice of m/z of a few spectra in a row. A block says the number of each spectrum and of its points.
+- A spectrum with fewer points than it declares (`data_points_count`) is counted as incomplete when it is read, also when the database itself looks sound: ask `losses` after the spectra. Opening does not read the blocks for this.
+- A spectrum whose `data_encoding_id` names no encoding cannot be read: it is counted as lost.
 - A block whose spectrum the file does not list, or with a point at m/z 0, was never written: every spectrum is then read once, and the ones short of points are counted.
 - The column `bb_first_spectrum_id` does not always name the block with the first points: blocks are found by the number written inside them.
 - The time comes from the fragment of mzML of the spectrum, since the column has 32 bits.

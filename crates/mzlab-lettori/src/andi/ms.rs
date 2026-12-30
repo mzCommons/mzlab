@@ -16,7 +16,7 @@ use mzlab_core::readers::{
 };
 
 mod bpc;
-mod counts;
+pub(super) mod counts;
 use counts::{agrees_with_tic, column, is_fill, plausible};
 
 /// The bytes of the start of the file that `riconosci` looks at: the names of the variables are in the header.
@@ -468,6 +468,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let scans = if l.cdf.find("mass_values").is_some() {
         l.scans()?
     } else if l.cdf.find("ordinate_values").is_some() {
+        chromato::check(&l.cdf, &mut l.data, &l.limits)?;
         0
     } else {
         return Err(Error::new("err.file.notAccepted").with("name", l.name));

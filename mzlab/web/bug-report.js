@@ -15,6 +15,7 @@ const STYLE_ID = "bug-style";
 const CSS = `#feedback-preview{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem}
 #helppop .bg-box{display:flex;flex-direction:column;gap:8px}
 #helppop .bg-box textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical;min-height:88px;width:100%;box-sizing:border-box}
+#helppop .bg-box .bg-priv{color:var(--accent)}
 #helppop .bg-box pre{margin:4px 0 0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:var(--ink)}
 #helppop .bg-box summary{cursor:pointer;min-height:24px;font-size:.8125rem;color:var(--muted)}
 #helppop .bg-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -107,7 +108,7 @@ export async function mount(host, kind = "bug") {
   const p = kind === "suggestion" ? "sug" : "bug", K = KEYS[/** @type {keyof typeof KEYS} */ (kind)], f = (forms[kind] = { host, p, fields: [], off: new Set(), corpo: "" });
   host.innerHTML = `<div class="bg-box">
 <label for="${p}-what" class="sr-only"></label>
-<div data-i18n="bug.public"></div>
+<div><span data-i18n="bug.public"></span> <a href="https://github.com/mzCommons/mzlab/blob/main/docs/users/privacy.md" target="_blank" rel="noopener noreferrer" data-i18n="bug.privacy" class="bg-priv"></a></div>
 <textarea id="${p}-what" rows="4"></textarea>
 <details><summary data-i18n="bug.info.btn" data-i18n-title="bug.info.tip"></summary><div id="${p}-diagtxt"></div></details>
 ${FEEDBACK_URL ? `<details><summary data-i18n="bug.prev.btn" data-i18n-title="bug.prev.tip"></summary><pre id="${p}-out"></pre></details>` : ""}

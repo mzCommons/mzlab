@@ -204,7 +204,7 @@ def check_molecule(pg, modal):
     expect(field).to_be_hidden()
     modal.get_by_label("One molecule").check()
     expect(field).to_be_focused()
-    expect(said).to_have_text("")
+    expect(said).to_have_text("")   # no words until a molecule is read
     expect(modal.locator(".flow-goal select")).to_be_hidden()
     field.press_sequentially("Nothing")
     assert pg.evaluate("'tp' in window.asked") is False, "a letter is not a molecule yet"
@@ -245,7 +245,7 @@ def check_molecule(pg, modal):
     modal.get_by_label("One molecule").check()
     field.fill("116,07")
     field.press("Enter")          # not Tab: nothing shown follows the field here, and Firefox then leaves the focus where it is
-    expect(said).to_contain_text("gives no product prediction")
+    expect(said).to_contain_text("An m/z gives no product prediction")
     assert pg.evaluate("'tp' in window.asked") is False
     pg.evaluate("window.pickMolecule({id: '2', name: 'Twin', formula: 'C6H6O', smiles: null})")
     expect(said).to_contain_text("TwinC6H6O")

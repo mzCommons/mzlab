@@ -1,6 +1,8 @@
 //! The block `tp/2` of the aligned table (`TpBlock`) with its codes, thresholds and formula candidates: plain data with no dependency, so the
 //! table can carry it without reaching the gates of `tp`. The old paths `mzlab_feat::tp::…` stay as re-exports.
 
+use mzlab_core::peakq::local_evidence::Evidence;
+
 /// `NO_PARENT` in `TpBlock::parent_row`.
 pub const NO_PARENT: u32 = u32::MAX;
 
@@ -51,6 +53,25 @@ pub const VIA_FORMULA: u8 = 32;
 pub const VIA_FAMILY: u8 = 64;
 /// Review reason only, never positive evidence of a product.
 pub const VIA_NO_PROMINENCE: u8 = 128;
+
+/// What was measured on the treated trace that rose highest, for a row flagged `VIA_NO_PROMINENCE`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Background {
+    /// Signed height above the line joining the flank medians, counts.
+    pub height: f64,
+    /// Median absolute distance of the flank scans from that line, counts.
+    pub flank_variation: f64,
+    /// Time of the highest scan minus the aligned time, minutes.
+    pub apex_offset: f64,
+}
+
+/// The export columns of a table with rows under review.
+pub(crate) const REVIEW_HEAD: [&str; 4] = [
+    "tp_review_reason",
+    "tp_local_height",
+    "tp_local_flank_variation",
+    "tp_local_apex_offset_min",
+];
 
 /// Kinship with the parent (`TpBlock::kinship`).
 pub const KIN_NONE: u8 = 0;
@@ -126,6 +147,8 @@ pub struct TpBlock {
     pub network: Vec<NetworkLink>,
     /// The set of weights that scored the rows (`tp::score_scale`): the parent had a structure, the parent had an MS2. None when the rows were not scored or the file was written before this was saved.
     pub scale: Option<(bool, bool)>,
+    /// The measures behind each row of `VIA_NO_PROMINENCE`, sorted by row.
+    pub background: Vec<(u32, Background)>,
 }
 
 /// Row `row` comes from row `from` (both from 0) by the rule `rule`, which changes the formula by `delta`.
@@ -141,6 +164,42 @@ impl TpBlock {
     pub(crate) fn clear_review(&mut self) {
         for bits in &mut self.via {
             *bits &= !VIA_NO_PROMINENCE;
+        }
+        self.background.clear();
+    }
+
+    /// Keep the measures of the rows just flagged; `best` holds by row the treated trace that rose highest.
+    pub fn record_background(&mut self, best: &[Option<Evidence>]) {
+        self.background = best
+            .iter()
+            .enumerate()
+            .filter(|(r, _)| self.no_prominence(*r))
+            .filter_map(|(r, e)| {
+                e.map(|e| {
+                    let measured = Background {
+                        height: e.height,
+                        flank_variation: e.flank_error,
+                        apex_offset: e.offset,
+                    };
+                    (r as u32, measured)
+                })
+            })
+            .collect();
+    }
+
+    pub(crate) fn background_of(&self, row: usize) -> Option<Background> {
+        if !self.no_prominence(row) {
+            return None;
+        }
+        let i = self.background.binary_search_by_key(&(row as u32), |x| x.0);
+        i.ok().map(|i| self.background[i].1)
+    }
+
+    /// The three measures of a row in the order of `REVIEW_HEAD`, empty for a row that was not flagged.
+    pub(crate) fn review_measures(&self, row: usize) -> [Option<f64>; 3] {
+        match self.background_of(row) {
+            Some(b) => [b.height, b.flank_variation, b.apex_offset].map(Some),
+            None => [None; 3],
         }
     }
 
@@ -163,6 +222,12 @@ impl TpBlock {
             if review {
                 out.push(',');
                 out.push_str(self.review_reason(row));
+                for v in self.review_measures(row) {
+                    out.push(',');
+                    if let Some(v) = v {
+                        crate::export_write::write_sig8(out, v);
+                    }
+                }
             }
         }
     }

@@ -28,6 +28,7 @@ pub mod mzml_wrapped;
 pub mod mzml_xml;
 pub mod mzxml;
 mod mzxml_entry;
+mod mzxml_extra;
 mod mzxml_header;
 mod mzxml_index;
 mod mzxml_precursors;

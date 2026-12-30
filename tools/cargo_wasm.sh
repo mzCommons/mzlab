@@ -34,4 +34,8 @@ case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-letto
 case " $* " in *" -p mzlab-mol-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 # `lettori-agilent` reads only small metadata texts with quick-xml: "s" makes it smaller than "z" (wasm-caps-log.md).
 case " $* " in *" -p mzlab-lettori-wasm "*"--features agilent"*) set -- --config 'profile.release.package.quick-xml.opt-level="s"' "$@" ;; esac
+# `librerie`: std is built here, with its small sort (WASM-CAPS-REMAINING, #9767). -6 % (its std sorts, about 30 KB, are all stable ones, so the bytes out are the
+# same); import, identity and analogs take the same time (tools/bench_lazy.py). NOT for the others: `hr` detect and align take 10 % longer, `tp_link_interp` of
+# `interp` too, and the sorts with equal keys of `hr` and the engine could leave another order than the native build. It needs the `rust-src` of rust-toolchain.toml.
+case " $* " in *" -p mzlab-lib-wasm "*) set -- -Zbuild-std=std,panic_abort -Zbuild-std-features=optimize_for_size "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

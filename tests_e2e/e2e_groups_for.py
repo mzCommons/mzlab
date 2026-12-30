@@ -126,8 +126,8 @@ try:
             menu = pg.locator(".gby-menu")
             assert menu.evaluate("""m => {
                 const r = m.getBoundingClientRect();
-                return r.top >= 0 && r.bottom <= innerHeight && r.width === 302 && getComputedStyle(m).borderRadius === '16px'
-                    && m.scrollWidth <= m.clientWidth && [...m.querySelectorAll('[role=menuitemradio]')].every(i => i.offsetHeight >= 39);
+                return r.top >= 0 && r.bottom <= innerHeight && r.width === 260 && getComputedStyle(m).borderRadius === '6px'
+                    && m.scrollWidth <= m.clientWidth && [...m.querySelectorAll('[role=menuitemradio]')].every(i => i.offsetHeight >= 28);
             }""")
             pg.keyboard.press("End")
             assert pg.evaluate("document.activeElement.getBoundingClientRect().bottom <= innerHeight")

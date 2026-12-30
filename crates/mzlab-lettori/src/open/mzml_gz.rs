@@ -66,7 +66,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
 
 #[cfg_attr(not(feature = "tutte"), allow(dead_code))]
 fn recognize_mzxml(fs: &mut FileSet) -> Fiducia {
-    sees(fs, ".mzxml.gz", &["<mzXML"])
+    sees(fs, ".mzxml.gz", &["<mzXML", "<msRun"])
 }
 
 fn sees(fs: &mut FileSet, suffix: &str, roots: &[&str]) -> Fiducia {
