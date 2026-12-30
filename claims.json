@@ -153,5 +153,26 @@
       "tools/moduli/librerie.toml"
     ],
     "seen": 1798648042
+  },
+  "WATERS-REBUILD": {
+    "branch": "claude/project-thread-a7kvgs",
+    "created": 1798648329,
+    "expires": 1798662729,
+    "lease": 14400,
+    "owner": "waters-thread",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/functions.rs",
+      "crates/mzlab-lettori/src/waters/load.rs",
+      "crates/mzlab-lettori/src/waters/mod.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/src/waters/rebuild.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "crates/mzlab-lettori/tests/waters_flags.rs",
+      "crates/mzlab-lettori/tests/waters_variants.rs",
+      "docs/agenti/index/waters-damaged.md",
+      "docs/agenti/waters-damaged.md",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798648329
   }
 }
