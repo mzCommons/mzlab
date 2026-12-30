@@ -275,32 +275,6 @@
     ],
     "seen": 1798653771
   },
-  "STUDY-DESIGN-ENGINE-9068": {
-    "branch": "claude/project-thread-3eeyxh",
-    "checkout": "98779c883ca24d5d927b325f72c564be",
-    "created": 1798653356,
-    "expires": 1798682156,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/34_pipeline_run.js",
-      "crates/mzlab-core/src/design/mod.rs",
-      "crates/mzlab-core/src/samples/columns.rs",
-      "crates/mzlab-core/src/samples/from_file.rs",
-      "crates/mzlab-core/src/samples/json3.rs",
-      "crates/mzlab-core/src/samples/mod.rs",
-      "crates/mzlab-core/src/samples/validate.rs",
-      "crates/mzlab-core/src/samples/validate3.rs",
-      "crates/mzlab-core/src/samples/validate_design.rs",
-      "crates/mzlab-core/tests/samples_design.rs",
-      "docs/agenti/index/samples-design.md",
-      "docs/agenti/samples-design.md",
-      "docs/agenti/samples.md",
-      "docs/schemi/samples-1.json",
-      "flow/lazy/flow-meta-grid.js"
-    ],
-    "seen": 1798653356
-  },
   "TP-STRUCTURE-ROWS-8984": {
     "branch": "claude/project-thread-2jy2l0",
     "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
