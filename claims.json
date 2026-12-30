@@ -190,20 +190,5 @@
       "tools/moduli/msngrafo.toml"
     ],
     "seen": 1798621012
-  },
-  "UI-ROLLOUT-PLAN": {
-    "branch": "claude/project-thread-tsp8rf",
-    "checkout": "1c40bf55e1864c27b78c81d739ee28af",
-    "created": 1798620991,
-    "expires": 1798635391,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-draw.css",
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/app-panels.css",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1798620991
   }
 }
