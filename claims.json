@@ -61,6 +61,31 @@
     ],
     "seen": 1798670567
   },
+  "TP-LR-NOMINAL-CHANGES": {
+    "branch": "claude/project-thread-2wsx4o",
+    "created": 1798670593,
+    "expires": 1798699393,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_results_rows.rs",
+      "crates/mzlab-feat/src/flow_results_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/mod.rs",
+      "crates/mzlab-feat/src/legacy/lr/nominal_changes.rs",
+      "crates/mzlab-feat/src/legacy/lr/nominal_changes_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/summary.rs",
+      "crates/mzlab-finder-lr-wasm/tests/lr_dig.rs",
+      "docs/agenti/mzfinder-lr.md",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-grid.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-rows.js",
+      "mzlab/web/lang/contesto/flow-files.json",
+      "mzlab/web/lang/en/flow-files.js",
+      "tests_e2e/e2e_flow_net_change.py"
+    ],
+    "seen": 1798670593
+  },
   "UI-FLOW-TABLE-IPAD": {
     "branch": "codex/flow-table-ipad-10091",
     "checkout": "0075650c74824ea1b6d2314cb7ca5d7f",
