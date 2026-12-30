@@ -41,6 +41,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/night-30dic",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798635384,
     "expires": 1798638984,
     "lease": 3600,
