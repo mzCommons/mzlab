@@ -286,7 +286,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), local: I18N.t("lib.avail.st.local"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
   // answered by the native side (listed so that tools/controlla_i18n.py sees the keys)
   const NATIVE_ERRORS = ["lib.dl.err.host", "lib.dl.err.externalOff"];
-  const errText = (/** @type {string} */ key, /** @type {Bag | undefined} */ params) => I18N.t(NATIVE_ERRORS.includes(key) || key.startsWith("lib.dl.err.") ? key : "lib.dl.err.io", params || {});
+  function errText(/** @type {string} */ key, /** @type {Bag | undefined} */ params) {
+    // The worker supplies named parameters. Native downloads and ZIP installs give one detail instead.
+    const { detail, id, what = detail, status = /^[1-5]\d{2}$/.test(detail) ? detail : null } = params || {};
+    // A redirect failure has no HTTP status. A version comparison is not a package id.
+    if ((key === "lib.dl.err.http" && !status) || (key === "lib.dl.err.version" && !id) || (key === "lib.dl.err.hash" && !what))
+      return detail ? I18N.t("error.generic", { detail }) : I18N.t("lib.err.io");
+    return I18N.t(NATIVE_ERRORS.includes(key) || key.startsWith("lib.dl.err.") ? key : "lib.dl.err.io", { ...params, what, status });
+  }
   // the native side answers a JSON text: the result, or {status:"error", error_key, detail}
   /** @param {string} cmd @param {Bag} [args] */ async function nativeJson(cmd, args) {
     const j = JSON.parse(await T().invoke(cmd, args));
@@ -389,7 +396,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       const bus = window.__TAURI__ && window.__TAURI__.event;      // beside `core`, not inside it
       if (bus) off = await bus.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
       if (ids.length) {
-        if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail })}`)); }
+        if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail, id: f.id })}`)); }
         else { const r = await call("download", { ids }, show); done += r.done.length; r.failed.forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.key, f.params)}`)); }
       }
       for (const id of xids) {

@@ -35,44 +35,115 @@ pub(crate) fn pearson(x: &[f64], y: &[f64]) -> f64 {
     sxy / (sxx * syy).sqrt()
 }
 
+/// Compact per-row bitmasks of measured and detected-and-measured files so dense RT windows skip empty columns.
+struct Masks {
+    words: usize,
+    meas: Vec<u64>,
+    det: Vec<u64>,
+}
+
+impl Masks {
+    fn new(t: &Aligned) -> Masks {
+        let nf = t.n_files;
+        let n = t.len();
+        let words = nf.div_ceil(64);
+        let mut meas = vec![0u64; n * words];
+        let mut det = vec![0u64; n * words];
+        for r in 0..n {
+            let cell_base = r * nf;
+            let mask_base = r * words;
+            for f in 0..nf {
+                let c = cell_base + f;
+                if measured(t, c) {
+                    let bit = 1u64 << (f & 63);
+                    let w = mask_base + (f >> 6);
+                    meas[w] |= bit;
+                    if t.state[c] == CELL_DETECTED {
+                        det[w] |= bit;
+                    }
+                }
+            }
+        }
+        Masks { words, meas, det }
+    }
+
+    fn row_meas(&self, r: usize) -> &[u64] {
+        let base = r * self.words;
+        &self.meas[base..base + self.words]
+    }
+
+    fn row_det(&self, r: usize) -> &[u64] {
+        let base = r * self.words;
+        &self.det[base..base + self.words]
+    }
+}
+
 /// The evidence of rows `a` and `b`, or `None` when they are not one compound. `heights` = the two lists of heights it fills, kept from pair to pair:
 /// a dense table has hundreds of millions of pairs to test.
 fn corr(
     t: &Aligned,
     p: &Params,
+    masks: &Masks,
     (a, b): (usize, usize),
     heights: &mut [Vec<f64>; 2],
 ) -> Option<Corr> {
     if (t.rt[a] - t.rt[b]).abs() > p.rt_tol {
         return None;
     }
+    let (ma, mb) = (masks.row_meas(a), masks.row_meas(b));
+    let (da, db) = (masks.row_det(a), masks.row_det(b));
+    let (mut shared, mut both) = (0usize, 0usize);
+    for w in 0..masks.words {
+        shared += (ma[w] & mb[w]).count_ones() as usize;
+        both += (da[w] & db[w]).count_ones() as usize;
+    }
+    if shared == 0 {
+        return None;
+    }
     let nf = t.n_files;
+    let (base_a, base_b) = (a * nf, b * nf);
+    if both > 0 {
+        // Exact equivalent of `2 * agree < both`, exiting as soon as the outcome is decided.
+        let needed = both.div_ceil(2);
+        let (mut agree, mut rem) = (0usize, both);
+        'apex: for w in 0..masks.words {
+            let mut bits = da[w] & db[w];
+            let f_base = w << 6;
+            while bits != 0 {
+                let f = f_base + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                rem -= 1;
+                let (ca, cb) = (base_a + f, base_b + f);
+                let width = f64::from(t.width[ca].max(t.width[cb]));
+                let d = f64::from((t.apex_rt[ca] - t.apex_rt[cb]).abs());
+                if d <= p.apex_fwhm * width + 1e-9 {
+                    agree += 1;
+                    if agree >= needed {
+                        break 'apex;
+                    }
+                } else if agree + rem < needed {
+                    return None;
+                }
+            }
+        }
+    }
+    if shared < p.min_corr_samples {
+        return Some(Corr { a, b, r: f64::NAN });
+    }
     let [ha, hb] = heights;
     ha.clear();
     hb.clear();
-    let (mut both, mut agree) = (0usize, 0usize);
-    for f in 0..nf {
-        let (ca, cb) = (a * nf + f, b * nf + f);
-        if !(measured(t, ca) && measured(t, cb)) {
-            continue;
-        }
-        ha.push(f64::from(t.height[ca]));
-        hb.push(f64::from(t.height[cb]));
-        if t.state[ca] == CELL_DETECTED && t.state[cb] == CELL_DETECTED {
-            both += 1;
-            let w = f64::from(t.width[ca].max(t.width[cb]));
-            let d = f64::from((t.apex_rt[ca] - t.apex_rt[cb]).abs());
-            agree += usize::from(d <= p.apex_fwhm * w + 1e-9);
+    for w in 0..masks.words {
+        let mut bits = ma[w] & mb[w];
+        let f_base = w << 6;
+        while bits != 0 {
+            let f = f_base + bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            ha.push(f64::from(t.height[base_a + f]));
+            hb.push(f64::from(t.height[base_b + f]));
         }
     }
-    if ha.is_empty() || (both > 0 && 2 * agree < both) {
-        return None;
-    }
-    let r = if ha.len() >= p.min_corr_samples {
-        pearson(ha, hb)
-    } else {
-        f64::NAN
-    };
+    let r = pearson(ha, hb);
     if r < p.min_corr {
         return None;
     }
@@ -98,9 +169,11 @@ pub(crate) fn all(t: &Aligned, p: &Params, cap: usize, most: usize) -> Result<Pa
     let order = crate::sortc::order(t.len(), &mut |i, j| {
         crate::sortc::asc_nan_last(t.rt[i], t.rt[j]).then(i.cmp(&j))
     });
+    let masks = Masks::new(t);
     let (mut out, mut count, mut fits) = (Vec::new(), 0usize, 0usize);
     let mut joined: Option<(Union, Masses)> = None;
     let mut heights = [Vec::new(), Vec::new()];
+    let mut iso_buf = Vec::new();
     for (k, &i) in order.iter().enumerate() {
         let i = i as usize;
         for &j in &order[k + 1..] {
@@ -108,7 +181,7 @@ pub(crate) fn all(t: &Aligned, p: &Params, cap: usize, most: usize) -> Result<Pa
             if t.rt[j] - t.rt[i] > p.rt_tol {
                 break;
             }
-            let Some(c) = corr(t, p, (i.min(j), i.max(j)), &mut heights) else {
+            let Some(c) = corr(t, p, &masks, (i.min(j), i.max(j)), &mut heights) else {
                 continue;
             };
             count += 1;
@@ -120,13 +193,13 @@ pub(crate) fn all(t: &Aligned, p: &Params, cap: usize, most: usize) -> Result<Pa
                 let masses = Masses::new(t, p);
                 let mut up = Union::new(t.len());
                 out.iter().for_each(|c: &Corr| up.join(c.a, c.b));
-                out.retain(|c| super::iso::fits(t, p, c) || masses.join(t, p, c));
+                out.retain(|c| super::iso::fits_with(t, p, c, &mut iso_buf) || masses.join(p, c));
                 out.shrink_to_fit();
                 fits = out.len();
                 (up, masses)
             });
             up.join(c.a, c.b);
-            if super::iso::fits(t, p, &c) || masses.join(t, p, &c) {
+            if super::iso::fits_with(t, p, &c, &mut iso_buf) || masses.join(p, &c) {
                 fits += 1;
                 if fits <= cap {
                     out.push(c);

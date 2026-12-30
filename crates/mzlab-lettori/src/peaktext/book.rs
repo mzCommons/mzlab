@@ -27,8 +27,10 @@ struct Open {
     scan: Scan,
     from: Option<u64>,
     points: Points,
-    /// Lines among the points that are not one.
+    /// Lines among the points that are not one, and headers with a value that cannot be read.
     odd: usize,
+    /// The file stops inside this spectrum.
+    cut: bool,
     charges: Vec<i32>,
     /// A block of an MGF, which ends with a line of its own.
     block: bool,
@@ -44,6 +46,7 @@ impl Open {
             from: None,
             points: Points::default(),
             odd: 0,
+            cut: false,
             charges: Vec::new(),
             block: false,
         }
@@ -56,6 +59,7 @@ impl Open {
                 self.points.0.push(x);
                 self.points.1.push(y);
             }
+            None if nonfinite_mass(line) => self.scan.invalid_peak = true,
             None => self.odd += usize::from(!line.trim_ascii().is_empty()),
         }
     }
@@ -79,10 +83,11 @@ fn keep(all: &mut Vec<(String, String)>, name: &str, value: &str) {
 /// NaN and infinity start with letters but still belong to the peak list.
 /// Let Open::line account for them like any other invalid numeric field.
 fn point_line(line: &[u8]) -> bool {
-    if !line.first().is_some_and(u8::is_ascii_alphabetic) {
-        return true;
-    }
-    let Ok(text) = std::str::from_utf8(line) else {
+    !line.first().is_some_and(u8::is_ascii_alphabetic) || nonfinite_mass(line)
+}
+
+fn nonfinite_mass(line: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(line.trim_ascii_start()) else {
         return false;
     };
     let Some((first, rest)) =
@@ -107,6 +112,9 @@ impl Book {
         };
         let mut open: Option<Open> = None;
         Lines::new(data, 0, size).each(|at, line| {
+            // no line end after the last line: an unreadable one was cut short
+            let last = at + line.len() as u64 == size;
+            let odd = open.as_ref().map_or(0, |o| o.odd);
             let line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
             match kind {
                 Kind::Mgf => b.mgf(&mut open, at, line),
@@ -114,6 +122,9 @@ impl Book {
                 Kind::Dta | Kind::Joined => b.dta(&mut open, at, line, kind == Kind::Joined),
                 Kind::Pkl => b.pkl(&mut open, at, line),
                 Kind::Columns | Kind::Unknown => b.columns(&mut open, at, line),
+            }
+            if let Some(o) = open.as_mut().filter(|o| last && o.odd > odd) {
+                o.cut = true;
             }
             if open
                 .as_ref()
@@ -125,7 +136,7 @@ impl Book {
         })?;
         // the block of an MGF says where it ends: this one was cut
         if kind == Kind::Mgf {
-            open.iter_mut().for_each(|o| o.odd += usize::from(o.block));
+            open.iter_mut().for_each(|o| o.cut |= o.block);
         }
         b.close(&mut open, size);
         Ok(b)
@@ -147,7 +158,8 @@ impl Book {
             total: shape.total,
             top: shape.top,
             profile: shape.profile,
-            partial: o.odd > 0,
+            partial: o.cut,
+            unread_line: o.odd > 0,
             ..o.scan
         });
         self.places.push((from, end));
@@ -157,7 +169,7 @@ impl Book {
         let line = line.trim_ascii();
         if line.eq_ignore_ascii_case(b"BEGIN IONS") {
             // a block that did not end was cut by what wrote the file; the peaks before the first block are the masses of the MS1
-            open.iter_mut().for_each(|o| o.odd += usize::from(o.block));
+            open.iter_mut().for_each(|o| o.cut |= o.block);
             self.close(open, at);
             *open = Some(Open {
                 block: true,
@@ -236,11 +248,13 @@ impl Book {
             return;
         }
         let o = open.get_or_insert_with(|| Open::new(2));
-        if line.is_empty() || o.scan.precursor.is_some() {
+        // A damaged header still consumes the header slot. Never interpret
+        // the first fragment as a replacement precursor.
+        if line.is_empty() || o.scan.precursor.is_some() || o.odd > 0 {
             return o.line(at, line);
         }
         match numbers(line).as_deref() {
-            Some([mass, z, ..]) if *mass > 0.0 => {
+            Some([mass, z, ..]) if *mass > 0.0 && z.fract() == 0.0 && z.abs() < 100.0 => {
                 let z = z.abs();
                 o.scan.precursor = Some(if z > 1.0 {
                     (mass + (z - 1.0) * PROTON) / z
@@ -317,9 +331,15 @@ fn mgf_field(o: &mut Open, name: &str, value: &str) {
                 o.field(name, value);
             }
         }
-        // the start of a range: `12.5-14.1`
+        // Keep the exponent sign when taking the start of a range such as 6e-1-1.2.
         "RTINSECONDS" => {
-            let first = value.split(['-', ',']).next().unwrap_or_default();
+            let first = value
+                .match_indices(['-', ','])
+                .find_map(|(at, separator)| {
+                    let (prefix, _) = value.split_at(at);
+                    (separator == "," || !prefix.ends_with(['e', 'E'])).then_some(prefix)
+                })
+                .unwrap_or(value);
             o.scan.time = number(first.trim()).map(|s| s / 60.0);
         }
         "MSLEVEL" => match value.parse() {

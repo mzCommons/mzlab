@@ -7,12 +7,15 @@ pub(crate) type Pairs = (Vec<f64>, Vec<f64>, Vec<f64>);
 
 /// The trace JSON with `"mz"` after `"y"`: `null` where the point has no base peak m/z.
 pub(crate) fn trace_mz(rt: &[f64], y: &[f64], mz: &[f64]) -> String {
-    let mut o = Out(trace(rt, y));
-    o.0.pop();
-    o.raw(",\"mz\":[");
+    let mut o = Out(String::with_capacity(rt.len() * 32 + 32));
+    o.raw("{\"rt\":")
+        .rounded(rt, 4)
+        .raw(",\"y\":")
+        .levels(y)
+        .raw(",\"mz\":[");
     for (i, &m) in mz.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
-        o.opt(m.is_finite().then(|| crate::json::round(m, 5)));
+        o.opt((m > 0.0 && m.is_finite()).then(|| crate::json::round(m, 5)));
     }
     o.raw("]}");
     o.0
@@ -23,8 +26,38 @@ impl<R: ReadAt> Routes<R> {
         if q.some("ref").is_some() {
             return Ok(None);
         }
+        let kind = q.get("kind").unwrap_or("tic");
+        if kind != "tic" && kind != "bpc" {
+            return Ok(None);
+        }
+        let want_mz = q.some("withmz").is_some() && kind == "bpc";
+        let level = q.level();
+        let plain = q.num("mz0")?.is_none()
+            && q.num("mz1")?.is_none()
+            && q.some("filt").is_none()
+            && !(q.num("prec")?.is_some() && level > 1);
+        if plain && self.turns(level)?.is_none() {
+            let Some(si) = self.idx.trace_cycles(level, self.pol) else {
+                return Ok(Some(if want_mz {
+                    "{\"rt\":[],\"y\":[],\"mz\":[]}".into()
+                } else {
+                    "{\"rt\":[],\"y\":[]}".into()
+                }));
+            };
+            let ar = self.idx.arrays(si)?;
+            let y = if kind == "tic" {
+                &ar.sumint
+            } else {
+                &ar.bp_inten
+            };
+            return Ok(Some(if want_mz {
+                trace_mz(&ar.rt, y, &ar.bp_mz)
+            } else {
+                trace(&ar.rt, y)
+            }));
+        }
         // `withmz=1` on a base peak trace adds `"mz"`: the m/z of the base peak of each point, from the same scan and window as its intensity (`null` where the scan has none)
-        if q.some("withmz").is_some() && q.get("kind") == Some("bpc") {
+        if want_mz {
             return Ok(self
                 .chrom_pairs(q, true)?
                 .map(|(rt, y, mz)| trace_mz(&rt, &y, &mz)));

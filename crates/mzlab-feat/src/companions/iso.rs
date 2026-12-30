@@ -132,6 +132,29 @@ pub struct IsoFound {
     pub spill_of: Vec<Option<usize>>,
 }
 
+/// CSR index of accepted/spillover pairs grouped by heavier row `b`, preserving sorted `(a, step)` order.
+fn index_by_b(pairs: &[IsoPair], n: usize) -> (Vec<usize>, Vec<usize>) {
+    let mut offsets = vec![0usize; n + 1];
+    for p in pairs {
+        if matches!(p.verdict, Verdict::Isotope | Verdict::Spillover) {
+            offsets[p.b + 1] += 1;
+        }
+    }
+    for b in 0..n {
+        offsets[b + 1] += offsets[b];
+    }
+    let mut cursor = offsets[..n].to_vec();
+    let mut by_b = vec![0usize; offsets[n]];
+    for (idx, p) in pairs.iter().enumerate() {
+        if matches!(p.verdict, Verdict::Isotope | Verdict::Spillover) {
+            let slot = cursor[p.b];
+            by_b[slot] = idx;
+            cursor[p.b] = slot + 1;
+        }
+    }
+    (offsets, by_b)
+}
+
 /// Groups the accepted pairs: rows are taken from the lightest m/z up; a row joins the best accepted lighter row (highest r, then the lower row) that is not
 /// itself a heavier member, so a chain M, M+1, M+2 never makes an M+3. `mz` and `n` come from the table.
 pub fn group(mut pairs: Vec<IsoPair>, mz: &[f64], n: usize) -> IsoFound {
@@ -158,14 +181,19 @@ pub fn group(mut pairs: Vec<IsoPair>, mz: &[f64], n: usize) -> IsoFound {
     crate::sortc::any_by(&mut order, |&i, &j| {
         crate::sortc::asc_nan_last(mz[i], mz[j]).then(i.cmp(&j))
     });
+    let (offsets, by_b) = index_by_b(&pairs, n);
     let mut parent: Vec<Option<usize>> = vec![None; n];
     for &j in &order {
         let mut best: Option<(f64, usize)> = None;
         let mut spill: Option<(f64, usize)> = None;
-        for p in pairs.iter().filter(|p| p.b == j) {
+        for &idx in &by_b[offsets[j]..offsets[j + 1]] {
+            let p = &pairs[idx];
+            if parent[p.a].is_some() {
+                continue;
+            }
             let slot = match p.verdict {
-                Verdict::Isotope if parent[p.a].is_none() => &mut best,
-                Verdict::Spillover if parent[p.a].is_none() => &mut spill,
+                Verdict::Isotope => &mut best,
+                Verdict::Spillover => &mut spill,
                 _ => continue,
             };
             if slot.is_none_or(|(r, a)| p.ev.r > r || (p.ev.r == r && p.a < a)) {

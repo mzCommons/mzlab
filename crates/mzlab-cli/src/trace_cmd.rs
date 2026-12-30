@@ -277,6 +277,45 @@ pub(crate) fn one_file(p: &Parsed, what: &str) -> std::result::Result<PathBuf, S
     }
 }
 
+/// Applies optional background subtraction and renders `a`, borrowing `mz` tokens directly when `--background` is absent.
+fn render_chrom(
+    a: Answer,
+    s: &mut Sample,
+    bg: Option<&mzlab_core::trace_fondo::Fondo>,
+    id: &str,
+    (with_mz, win, csv, thin): (bool, Option<(f64, f64)>, bool, Cap),
+) -> Result<(String, Option<Thinning>, usize)> {
+    let mz_owned = if with_mz && bg.is_some() {
+        Some(base_peak_mz(&a)?)
+    } else {
+        None
+    };
+    let a = crate::plain::background_flag::answer(a, bg, id, &mut s.note)?;
+    let mz_borrowed = if with_mz && mz_owned.is_none() {
+        Some(extract::tokens(&a.text, "mz").ok_or_else(|| {
+            Error::new("err.cli.usage").with(
+                "message",
+                "--with-mz needs the bpc channel of a file with scans".to_string(),
+            )
+        })?)
+    } else {
+        None
+    };
+    let mz_refs: Option<Vec<&str>> = mz_owned
+        .as_ref()
+        .map(|v| v.iter().map(String::as_str).collect())
+        .or(mz_borrowed);
+    render_named(
+        &a,
+        s,
+        win,
+        csv,
+        id,
+        mz_refs.as_deref().map(|r| ("mz", r)),
+        thin,
+    )
+}
+
 pub fn chrom(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let Some(p) = extract::parse(
@@ -325,23 +364,8 @@ pub fn chrom(args: Vec<String>) -> Outcome {
         extract::with_tmp("trace", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
             let a = chrom_answer(&mut s, &id, thin, win, with_mz)?;
-            // the m/z array of the route, read before the background rewrites the trace (same length as `y`)
-            let mz = if with_mz {
-                base_peak_mz(&a)?
-            } else {
-                Vec::new()
-            };
-            let a = crate::plain::background_flag::answer(a, bg.as_ref(), &id, &mut s.note)?;
-            let named = with_mz.then(|| ("mz", mz.iter().map(String::as_str).collect::<Vec<_>>()));
-            let (doc, done, _) = render_named(
-                a,
-                &s,
-                win,
-                csv,
-                &id,
-                named.as_ref().map(|n| (n.0, n.1.as_slice())),
-                thin,
-            )?;
+            let (doc, done, _) =
+                render_chrom(a, &mut s, bg.as_ref(), &id, (with_mz, win, csv, thin))?;
             Ok((
                 doc,
                 s.note.clone() + &thinning_note("trace chrom", thin, done),

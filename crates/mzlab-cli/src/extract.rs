@@ -140,8 +140,8 @@ fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
 }
 
 /// A file the reader opens is read once for its SHA-256 and SHA-1 together: the reader keeps the SHA-1 for the mzML header, the cache names its entry by the SHA-256.
-fn taken_sha(file: &Path, mzml: bool) -> Result<Option<String>> {
-    if mzml && crate::flow_pace::reads_as_mzml(file) {
+fn taken_sha(file: &Path, plain_mzml: bool) -> Result<Option<String>> {
+    if plain_mzml {
         return Ok(None);
     }
     Ok(Some(crate::flow_set::digest_for(file, true)?.1))
@@ -160,6 +160,29 @@ fn routes_taken(
     }
 }
 
+/// Check isolation metadata in the same pass that finds the end of the scan data.
+fn scan_bounds(routes: &Routes<File>, name: &str) -> (u64, String) {
+    let (end, invalid) = routes
+        .idx
+        .scans
+        .iter()
+        .fold((0, 0_usize), |(end, n), scan| {
+            (end.max(scan.end), n + usize::from(scan.invalid_isolation))
+        });
+    let mut note = String::new();
+    if invalid > 0 {
+        let warning = crate::error_text::notice_text(
+            "warn.scan.invalidIsolation",
+            vec![
+                ("name".into(), name.into()),
+                ("n".into(), invalid.to_string()),
+            ],
+        );
+        note += &format!("warning: {warning}\n");
+    }
+    (end, note)
+}
+
 /// Sample `sample` of `file` (the first when `None`), its index built in `tmp`. An id the file does not have is `err.sample.unknown` (exit 5).
 pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Result<Sample> {
     let name = file
@@ -169,8 +192,9 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
     // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
-    let taken = taken_sha(file, mzml)?;
-    let l = match mzml && crate::flow_pace::reads_as_mzml(file) {
+    let plain_mzml = mzml && crate::flow_pace::reads_as_mzml(file);
+    let taken = taken_sha(file, plain_mzml)?;
+    let l = match plain_mzml {
         true => None,
         // its scans as its index has them
         false => Some(mzlab_core::readers_heavy::fitted(
@@ -203,7 +227,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         mzlab_core::readers::selection::resolve(&ids, &[id])?;
     }
     let mut routes = routes_taken(file, &label, tmp, taken)?;
-    let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
+    let (end, warning) = scan_bounds(&routes, &name);
     let reads = l.is_some();
     let (mut m, k) = open_mzml(file, l, &label, &ids)?;
     let (mut chroms, mut facts) = traces_of(&routes, &mut m, end, mzml && reads)?;
@@ -222,11 +246,12 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     if optical.is_some() {
         routes.idx.layout = mzlab_core::layout::Layout::from_shell(facts);
     }
-    let note = if !mzml && sample.is_none() {
+    let mut note = if !mzml && sample.is_none() {
         several_note(&name, &ids, k)
     } else {
         String::new()
     };
+    note += &warning;
     Ok(Sample {
         name,
         sample: if mzml { None } else { Some(ids[k]) },

@@ -48,14 +48,24 @@ impl Masses {
     }
 
     /// True when two species of the list join the pair, whatever its charges: the others play no part in `identities`.
-    pub(super) fn join(&self, t: &Aligned, p: &Params, c: &Corr) -> bool {
+    pub(super) fn join(&self, p: &Params, c: &Corr) -> bool {
         let n = p.ions.len();
-        let of = |row: usize| &self.neutral[row * n..(row + 1) * n];
-        of(c.a).iter().enumerate().any(|(ia, ma)| {
-            of(c.b).iter().enumerate().any(|(ib, mb)| {
-                (ma - mb).abs() <= self.widest && same_neutral(t, p, (c.a, ia), (c.b, ib))
-            })
-        })
+        let ma_row = &self.neutral[c.a * n..(c.a + 1) * n];
+        let mb_row = &self.neutral[c.b * n..(c.b + 1) * n];
+        for (ia, &ma) in ma_row.iter().enumerate() {
+            if ma > 0.0 {
+                for (ib, &mb) in mb_row.iter().enumerate() {
+                    if ia == ib {
+                        continue;
+                    }
+                    let diff = (ma - mb).abs();
+                    if diff <= self.widest && diff <= tol(p, ma.max(mb)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
     }
 }
 

@@ -80,6 +80,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "file functions",
     "method check",
     "layout check",
+    "layout render",
     "table polpair",
     "table diff",
     "campaign decide",

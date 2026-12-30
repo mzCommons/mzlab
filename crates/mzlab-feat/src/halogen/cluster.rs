@@ -5,6 +5,7 @@
 use super::{Params, BR_STEP, CL_STEP, STEP, STEP_SLACK};
 use crate::aligned::Aligned;
 use crate::companions::evidence::{of, Evidence};
+use mzlab_core::powint::pow_int;
 
 /// Natural abundance of the heavy isotope of Cl (37Cl) and Br (81Br).
 const P_CL: f64 = 0.2423;
@@ -90,7 +91,7 @@ fn binomial(n: usize, p: f64) -> Vec<f64> {
             if k > 0 {
                 c = c * (n - k + 1) as f64 / k as f64;
             }
-            c * p.powi(k as i32) * (1.0 - p).powi((n - k) as i32)
+            c * pow_int(p, k as u32) * pow_int(1.0 - p, (n - k) as u32)
         })
         .collect()
 }

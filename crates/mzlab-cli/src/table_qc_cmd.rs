@@ -114,16 +114,15 @@ fn run(args: Vec<String>) -> Outcome {
         Err(e) => return Outcome::fail(e),
     };
     let made = || -> Result<(String, bool)> {
-        let table = read(path.as_ref())?;
+        let mut table = read(path.as_ref())?;
         let (samples, proposed) = samples_of(p.get("--samples").map(AsRef::as_ref), &table)?;
         mzlab_core::samples::from_json(samples.as_bytes())
             .map_err(|_| Error::new("error.badSamples"))?;
         let spec = spec_of(p.get("--view"), &table)?;
         let size = table.len() as u64;
-        let mut at = table.clone();
         let text = match &asked {
-            Some(a) => core::series_qc_json(&mut at, size, &samples, &spec, a)?,
-            None => core::qc_json(&mut at, size, &samples, &spec)?,
+            Some(a) => core::series_qc_json(&mut table, size, &samples, &spec, a)?,
+            None => core::qc_json(&mut table, size, &samples, &spec)?,
         };
         Ok((text + "\n", proposed))
     };

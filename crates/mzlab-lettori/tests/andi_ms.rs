@@ -153,6 +153,16 @@ fn writes_as_mzml_and_reads_back() {
     assert!(text.contains("Model 7"));
 }
 
+/// A packed scalar (the sampling interval of ANDI-Chromatography) is scaled like any variable.
+#[test]
+fn packed_sampling_scalars_give_the_same_times() {
+    let times = |b: Vec<u8>| open_andi(b).chromatogram(0, "FID1A").unwrap().time;
+    assert_eq!(
+        times(andi_chromatogram_packed(8)),
+        times(andi_chromatogram(8))
+    );
+}
+
 #[test]
 fn an_andi_chromatogram_is_a_sample_with_an_analog_trace() {
     let mut l = open_andi(andi_chromatogram(40));

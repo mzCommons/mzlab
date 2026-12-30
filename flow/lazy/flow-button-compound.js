@@ -314,7 +314,6 @@
       at.said.replaceWith(box);
       box.after(scan.section);
       scan.listen(box);
-      at.signal.querySelector("h3").title = scan.hint;
       at.signal.firstElementChild.append(legend(keys(m.files)), picture(box));
       const own = got.doc.ms2?.own !== false;
       await Promise.all([isotopes(at.isotopes, r, d, got.doc).catch(() => {}), spectra(at, r, d, got.doc).catch(() => at.zone())]);
@@ -333,7 +332,7 @@
     const b = U.button(t("data"), () => U.evidence.open({ kind: "xic", ...U.evidence.at(top.file, r), with: m.files.map((/** @type {any} */ s) => s.file) }));
     b.className = "primary";
     b.disabled = !top;
-    b.title = t(top ? "dataTip" : "dataClosed");
+    if (!top) b.title = t("dataClosed");
     return b;
   }
 

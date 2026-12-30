@@ -1,7 +1,7 @@
 //! The input schema of a generated tool, read from the same catalog data as `commands --json` (type, enum, repeat, required of every flag and
 //! argument), never written by hand: `args` is the list of positional strings, `flags` has one typed property per flag. A tool with a required
 //! flag or argument says so, so a client sees `ion_mz --adduct A` before it calls. The flags that only the command's own `--help` names follow with their
-//! type alone, so that `tools/list` stays under its cap.
+//! type alone except for required duration units, so that `tools/list` stays under its cap.
 
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, Obj};
@@ -21,8 +21,15 @@ fn flag_value(f: &Flag, note: &str) -> Value {
             "enum",
             Value::Arr(f.values.iter().map(|v| text(v)).collect()),
         ),
+        // A positive number (including fractional seconds) with a required duration suffix.
+        _ if f.duration_help.is_some() => {
+            let pattern =
+                r"^[+]?(?:0*[1-9][0-9]*(?:\.[0-9]*)?|0*\.0*[1-9][0-9]*)(?:[eE][+-]?[0-9]+)?[smh]$";
+            base("string").put("pattern", text(pattern))
+        }
         _ => base("string"),
     };
+    let note = f.duration_help.unwrap_or(note);
     if f.repeat {
         let o = Obj::new()
             .put("type", text("array"))

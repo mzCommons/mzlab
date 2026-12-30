@@ -231,6 +231,19 @@ def test_guard_engine_math_from_libm():
     assert not found, f"use libm:: (libm::exp, libm::log, libm::pow, ...) instead of std math: {found}"
 
 
+# a power whose exponent is known only at run time: `pow` on Windows, repeated squaring elsewhere (#9743). A power of ten is exact either way.
+POWI_RUNTIME = re.compile(r"(?<!\d)(?<!\df64)\.powi\((?!\d+\))")
+
+
+def test_guard_no_platform_integer_power():
+    found = [f"{f.relative_to(ROOT).as_posix()}:{n}" for crate in ("mzlab-core", "mzlab-feat", "mzlab-lib", "mzlab-chem")
+             for f in sorted((ROOT / "crates" / crate / "src").rglob("*.rs")) if "test" not in f.stem and f.parent.name != "tests"
+             for n, row in enumerate(f.read_text(encoding="utf-8").split("#[cfg(test)]")[0].splitlines(), 1)
+             if POWI_RUNTIME.search(row) and not row.lstrip().startswith("//")]
+    assert not found, f"use mzlab_core::powint::pow_int: {found}"
+    assert POWI_RUNTIME.search("light.powi(atoms as i32)") and not POWI_RUNTIME.search("10f64.powi(nd) + (a - b).powi(2)")
+
+
 def test_guard_the_3d_embedding_has_no_system_maths():
     """The embedding is chaotic: with the sine of macOS the same drawing gives another 3D shape (#7179). `crates/vendor/sci-form-embed` calls its `fm`, and
     `mzlab-chem` embeds with that copy, never with the original, which uses the maths of the system."""

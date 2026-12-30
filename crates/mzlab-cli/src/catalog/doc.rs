@@ -121,6 +121,8 @@ fn flag_json(f: &Flag, show: Show) -> Value {
     if show.help {
         let h = if show.global {
             global_help(&f.name)
+        } else if let Some(note) = f.duration_help {
+            note
         } else {
             match (help_of(&f.name), &f.help) {
                 (_, Some(own)) if show.own_first => own.as_str(),

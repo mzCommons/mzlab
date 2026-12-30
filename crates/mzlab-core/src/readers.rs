@@ -232,6 +232,23 @@ pub struct ChromatogramEntry {
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
+/// Peak rows with nonfinite masses were discarded. Other peaks in the spectrum survive.
+pub const INVALID_PEAK: &str = "warn.file.invalidPeak";
+/// Lines or header values of a text of spectra were not read. The rest of the spectrum survives.
+pub const UNREAD_LINES: &str = "warn.file.unreadLines";
+
+/// For a cause that keeps part of each spectrum concerned: what was lost and what stays.
+fn spectra_kept(cause: &str) -> Option<(&'static str, &'static str)> {
+    match cause {
+        INVALID_PEAK => Some(("discarded invalid peak rows", "Valid peaks were retained")),
+        UNREAD_LINES => Some((
+            "unreadable lines or header values",
+            "What could be read was kept",
+        )),
+        _ => None,
+    }
+}
+
 pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
     cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
