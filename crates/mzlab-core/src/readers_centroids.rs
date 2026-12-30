@@ -9,9 +9,9 @@ use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{damages_one, ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
 use crate::scantable::Sharp;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 mod shared;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 pub use shared::Shared;
 
 pub struct Centroidato {
@@ -27,7 +27,7 @@ pub struct Centroidato {
     /// Per sample, whether its profile scans are too many for an index (`readers_heavy`), asked once; `None`: every sample is reduced.
     heavy: Option<Vec<Option<bool>>>,
     /// What the readers of the other threads of a build know too (`Reader::share`).
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(target_os = "unknown"))]
     shared: Option<std::sync::Arc<Shared>>,
 }
 
@@ -42,7 +42,7 @@ impl Centroidato {
             buf: Buf::default(),
             last: None,
             heavy: None,
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(target_os = "unknown"))]
             shared: None,
         }
     }
@@ -66,12 +66,12 @@ impl Centroidato {
             Some(None) => {
                 let l = &mut *self.l;
                 let mut look = || crate::readers_heavy::too_heavy(l, c);
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(not(target_os = "unknown"))]
                 let heavy = match &self.shared {
                     Some(s) => s.heavy(c, look)?,
                     None => look()?,
                 };
-                #[cfg(target_arch = "wasm32")]
+                #[cfg(target_os = "unknown")]
                 let heavy = look()?;
                 v[c] = Some(heavy);
                 Ok(heavy)
@@ -130,12 +130,12 @@ impl Centroidato {
             over.apply(&mut e.params);
             Ok(e)
         };
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(target_os = "unknown"))]
         let e = match &self.shared {
             Some(s) => s.params(c, make)?,
             None => make()?,
         };
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(target_os = "unknown")]
         let e: Estimate = make()?;
         let p = e.params.clone();
         if let Some(slot) = self.params.get_mut(c) {
@@ -326,7 +326,7 @@ impl Reader for Centroidato {
         }
         Ok(joined)
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(target_os = "unknown"))]
     fn share(&mut self, with: &std::sync::Arc<Shared>) {
         self.shared = Some(with.clone());
     }
@@ -334,7 +334,7 @@ impl Reader for Centroidato {
     fn worker_scan(&mut self, c: usize, k: usize, input_limit: usize) -> Option<Spectrum> {
         match self.takes(c) {
             Ok(false) => self.l.worker_scan(c, k, input_limit),
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(target_os = "unknown"))]
             Ok(true) => self.reduced_scan(c, k, input_limit),
             _ => None,
         }
@@ -423,7 +423,7 @@ impl Reader for Centroidato {
         self.l.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(target_os = "unknown"))]
     fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> {
         self.reduced_elsewhere(c, k, s)
     }

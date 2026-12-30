@@ -31,8 +31,14 @@ pub(super) fn index_reader(
         open: &open,
         decoders: mzidx_par::decoders(),
     });
-    let dir = idx.parent().unwrap_or(Path::new("."));
-    mzlab_lettori::open::index_room(&mut *l, sample, budget, dir)?;
+    // a WASI build cannot ask the free space
+    #[cfg(not(target_arch = "wasm32"))]
+    mzlab_lettori::open::index_room(
+        &mut *l,
+        sample,
+        budget,
+        idx.parent().unwrap_or(Path::new(".")),
+    )?;
     let mut l = Scans::new(l, sample, pace).stopping(stop);
     // as the site and the desktop: an index that would not fit the budget of this machine is refused in order before a scan is decoded
     let cap = mzlab_core::budget::MemBudget::mb(mzlab_core::budget_auto::native_auto_mb());
