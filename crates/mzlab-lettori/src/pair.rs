@@ -3,6 +3,7 @@
 //! Other runs have more files and follow the same rule through `others_in_dir`: an Axima instrument (`X.run`, `X.raw`, `X.cal`), a JEOL AccuTOF (`X.FFC`, `X.FFT`, `X.mzcal`) and an OpenLab `X.dx` with a mass spectrometer (`X.MSScan.bin`, `X.MSPeak.bin`, `X.MSProfile.bin`).
 //! The rule is on names only: nothing here reads a file, and the folder listing (`companion_in_dir`) reads names, never contents.
 
+use mzlab_core::sortc::SortC as _;
 /// A name that belongs to a pair, and which half it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Half {
@@ -103,7 +104,7 @@ fn beside(path: &std::path::Path, stem: &str, end: &str) -> Option<std::path::Pa
     let mut all: Vec<_> = names
         .filter(|n| n.to_string_lossy().to_lowercase() == want)
         .collect();
-    all.sort_by_key(|n| (n.to_string_lossy() != exact, n.clone()));
+    all.sortc_by_key(|n| (n.to_string_lossy() != exact, n.clone()));
     all.into_iter()
         .map(|n| path.with_file_name(n))
         .find(|p| p.is_file())

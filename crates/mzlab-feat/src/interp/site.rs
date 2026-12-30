@@ -108,7 +108,9 @@ pub struct SiteReport {
 /// The transformation that gives the net change `tp - parent`, or the reason `posizioni` cannot take it.
 fn transform_of(parent: &Formula, tp: &Formula) -> Result<&'static str, &'static str> {
     let count = |f: &Formula, el: &str| f.iter().find(|x| x.0 == el).map_or(0i64, |x| x.1 as i64);
-    let els: BTreeSet<&str> = parent.iter().chain(tp).map(|x| x.0.as_str()).collect();
+    let mut els: Vec<&str> = parent.iter().chain(tp).map(|x| x.0.as_str()).collect();
+    crate::sortc::slice_ord(&mut els);
+    els.dedup();
     let d: Vec<(&str, i64)> = els
         .into_iter()
         .map(|e| (e, count(tp, e) - count(parent, e)))

@@ -8,6 +8,7 @@ use crate::term_today::current_name;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::sortc::SortC as _;
 use std::collections::{BTreeMap, HashMap};
 
 const EXTENSION: &str = ".mzdb";
@@ -290,7 +291,7 @@ fn spectra(db: &mut Sqlite) -> Result<(Vec<Scan>, Vec<Place>)> {
         "data_points_count",
     ];
     let mut all = table(db, "spectrum", &columns)?;
-    all.sort_by_key(|v| v[0].i64());
+    all.sortc_by_key(|v| v[0].i64());
     let (mut scans, mut places) = (Vec::new(), Vec::new());
     for v in &all {
         let (Some(id), Some(way)) = (v[0].i64(), v[8].i64().and_then(|w| ways.get(&w))) else {

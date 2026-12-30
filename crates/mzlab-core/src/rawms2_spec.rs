@@ -221,10 +221,13 @@ impl<R: ReadAt> Routes<R> {
         } else {
             &sums
         };
-        let ions = match by.q {
-            Some(q) => counts.iter().map(|(&k, s)| (k, s / q)).collect(),
-            None => BTreeMap::new(),
-        };
+        // filled one by one: `collect` brings a std sort of its own (`.wasm` weight)
+        let mut ions = BTreeMap::new();
+        if let Some(q) = by.q {
+            for (&k, s) in counts {
+                ions.insert(k, s / q);
+            }
+        }
         Ok(Bins {
             sums,
             present,

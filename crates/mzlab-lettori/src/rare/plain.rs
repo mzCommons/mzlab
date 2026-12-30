@@ -232,7 +232,7 @@ impl PlainReader {
         }
         let of = |(c, y): (&Channel, &f64)| Some((c.mz?, *y));
         let mut list: Vec<_> = channels.iter().zip(&y).filter_map(of).collect();
-        list.sort_by(|a, b| a.0.total_cmp(&b.0));
+        mzlab_core::sortc::by_first(&mut list);
         Ok(list.into_iter().unzip())
     }
 

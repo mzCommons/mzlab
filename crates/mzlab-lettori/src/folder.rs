@@ -4,6 +4,7 @@
 
 use mzlab_core::flexname::is_spot;
 use mzlab_core::runfolder::{main_file, waters_data};
+use mzlab_core::sortc::SortC as _;
 use std::path::{Path, PathBuf};
 
 /// The files of a flex spectrum that the reader takes; the others (`pdata`, methods) are results of the maker.
@@ -42,7 +43,7 @@ pub fn runs_of(dir: &Path) -> Option<[PathBuf; 2]> {
     fn look(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
         let list = std::fs::read_dir(dir).into_iter().flatten().flatten();
         let mut list: Vec<PathBuf> = list.map(|e| e.path()).collect();
-        list.sort();
+        list.sortc();
         for p in list {
             if out.len() == 2 {
                 return;
