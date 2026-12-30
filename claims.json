@@ -241,21 +241,6 @@
     ],
     "seen": 1798643174
   },
-  "SHIMADZU-QQQ-SCANS": {
-    "branch": "claude/project-thread-i3hdpv",
-    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
-    "created": 1798652114,
-    "expires": 1798662914,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/acquisition/tests.rs",
-      "crates/mzlab-lettori/src/shimadzu",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1798652114
-  },
   "STUDY-DESIGN-ENGINE-9068": {
     "branch": "claude/project-thread-3eeyxh",
     "checkout": "98779c883ca24d5d927b325f72c564be",
