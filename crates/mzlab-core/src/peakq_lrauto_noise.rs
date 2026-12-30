@@ -39,7 +39,6 @@ pub(super) fn threshold_noise(y: &[f64]) -> Option<f64> {
     if negative || live_n as f64 > MOST_LIVE * (y.len() as f64 - 1.0) {
         return None;
     }
-    let live = steps(|a, b| a != 0.0 || b != 0.0);
     let above = steps(|a, b| a != 0.0 && b != 0.0);
     if floor <= THRESHOLD * least(&above) {
         return None;
@@ -48,7 +47,7 @@ pub(super) fn threshold_noise(y: &[f64]) -> Option<f64> {
     let count = |top: f64| y.iter().filter(|v| **v > 0.0 && **v < top).count() as f64;
     let piled = count(1.1 * floor) >= PILED * count(f64::INFINITY);
     let shows = floor >= 1.5 * above || (floor >= above / 2.0 && piled);
-    shows.then(|| mad(live).min(above.max(floor / 2.0)))
+    shows.then(|| mad(steps(|a, b| a != 0.0 || b != 0.0)).min(above.max(floor / 2.0)))
 }
 
 /// The smallest value of a trace with a detection threshold, in smallest steps.
@@ -75,13 +74,17 @@ pub(super) fn smoothed_noise(y: &[f64]) -> Option<f64> {
         return None;
     }
     // each point against the middle of its two neighbours: a sloped background has no part in it
-    let far = |lag: usize| {
-        let mut apart: Vec<f64> = (y.windows(2 * lag + 1))
-            .map(|w| (w[0] - 2.0 * w[lag] + w[2 * lag]).abs())
-            .collect();
-        1.4826 * median(&mut apart) / 6.0f64.sqrt()
-    };
-    Some((1..=FAR).map(far).fold(0.0, f64::max))
+    let mut apart = Vec::with_capacity(y.len());
+    let mut best = 0.0f64;
+    for lag in 1..=FAR {
+        apart.clear();
+        apart.extend(
+            y.windows(2 * lag + 1)
+                .map(|w| (w[0] - 2.0 * w[lag] + w[2 * lag]).abs()),
+        );
+        best = best.max(1.4826 * median(&mut apart) / 6.0f64.sqrt());
+    }
+    Some(best)
 }
 
 /// The least number of steps, the least share (%) of them that go on the same way, and the largest distance (points) of `smoothed_noise`.

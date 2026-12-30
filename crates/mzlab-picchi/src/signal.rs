@@ -233,47 +233,34 @@ pub fn savgol(y: &[f64], window: usize, poly: usize) -> Vec<f64> {
     savgol_d(y, window, poly, 0)
 }
 
-/// `ionfamily.savgol` with the derivative order `deriv` (unit spacing).
-pub fn savgol_d(y: &[f64], window: usize, poly: usize, deriv: usize) -> Vec<f64> {
-    let n = y.len();
-    let mut window = window | 1;
-    if n < 3 {
-        return y.to_vec();
-    }
-    window = window.min(if n % 2 == 1 { n } else { n - 1 });
-    let poly = poly.min(window - 1);
-    let half = window / 2;
-    let c = savgol_coeffs(window, poly, deriv);
-    let ni = n as i64;
-    // taps of the point `i` that reach outside the trace read reflected (or clamped) samples; inside, the window is a plain slice
+/// Convolves `y` with `coeff`, adding taps left-to-right in cache-resident blocks so bits match `Iterator::sum` and LLVM vectorizes the interior.
+fn convolve(y: &[f64], coeff: &[f64], reflect_edge: bool) -> Vec<f64> {
+    let (n, w) = (y.len(), coeff.len());
+    let (half, ni) = (w / 2, n as i64);
     let edge = |i: usize| -> f64 {
-        (0..window)
+        (0..w)
             .map(|k| {
                 let src = i as i64 + k as i64 - half as i64;
-                let v = if (0..ni).contains(&src) {
-                    y[src as usize]
-                } else if n > half {
-                    y[reflect(src, ni)]
+                let idx = if reflect_edge && !(0..ni).contains(&src) && n > half {
+                    reflect(src, ni)
                 } else {
-                    y[src.clamp(0, ni - 1) as usize]
+                    src.clamp(0, ni - 1) as usize
                 };
-                v * c[window - 1 - k]
+                y[idx] * coeff[w - 1 - k]
             })
             .sum()
     };
     let (first, last) = (half.min(n), n.saturating_sub(half).max(half.min(n)));
     let mut out = Vec::with_capacity(n);
     out.extend((0..first).map(edge));
-    // The points whose window lies inside the trace, a block of them at a time: each adds its taps from the first to the last on a sum that starts
-    // where `Iterator::sum` does, so the bits are those of a dot product per point, and the block loop runs as vector code from the cache.
     const BLOCK: usize = 256;
     let start = std::iter::empty::<f64>().sum::<f64>();
     let mut acc = [start; BLOCK];
     for lo in (first..last).step_by(BLOCK) {
         let len = BLOCK.min(last - lo);
         acc[..len].fill(start);
-        for k in 0..window {
-            let ck = c[window - 1 - k];
+        for k in 0..w {
+            let ck = coeff[w - 1 - k];
             let from = lo + k - half;
             for (a, &v) in acc[..len].iter_mut().zip(&y[from..from + len]) {
                 *a += v * ck;
@@ -285,8 +272,22 @@ pub fn savgol_d(y: &[f64], window: usize, poly: usize, deriv: usize) -> Vec<f64>
     out
 }
 
+/// `ionfamily.savgol` with the derivative order `deriv` (unit spacing).
+pub fn savgol_d(y: &[f64], window: usize, poly: usize, deriv: usize) -> Vec<f64> {
+    let n = y.len();
+    if n < 3 {
+        return y.to_vec();
+    }
+    let window = (window | 1).min(if n % 2 == 1 { n } else { n - 1 });
+    let c = savgol_coeffs(window, poly.min(window - 1), deriv);
+    convolve(y, &c, true)
+}
+
 pub fn snip_baseline(y: &[f64], iters: usize) -> Vec<f64> {
     let n = y.len();
+    if n == 0 {
+        return Vec::new();
+    }
     let mut v: Vec<f64> = y
         .iter()
         .map(|&x| libm::log(libm::log((x.max(0.0) + 1.0).sqrt() + 1.0) + 1.0))
@@ -294,13 +295,21 @@ pub fn snip_baseline(y: &[f64], iters: usize) -> Vec<f64> {
     let top = iters.min((n / 2).saturating_sub(1).max(1));
     let mut a = vec![0.0; n];
     for w in 1..=top {
-        for (i, ai) in a.iter_mut().enumerate() {
-            let right = if i + w < n { v[i + w] } else { v[n - 1] };
-            let left = if i >= w { v[i - w] } else { v[0] };
-            *ai = (right + left) / 2.0;
+        if 2 * w > n {
+            continue;
         }
-        for i in 0..n {
-            v[i] = v[i].min(a[i]);
+        let (v0, vn, mid) = (v[0], v[n - 1], n - w);
+        for (ai, &vr) in a[..w].iter_mut().zip(&v[w..2 * w]) {
+            *ai = (vr + v0) / 2.0;
+        }
+        for ((ai, &vr), &vl) in a[w..mid].iter_mut().zip(&v[2 * w..]).zip(&v[..mid - w]) {
+            *ai = (vr + vl) / 2.0;
+        }
+        for (ai, &vl) in a[mid..].iter_mut().zip(&v[mid - w..mid]) {
+            *ai = (vn + vl) / 2.0;
+        }
+        for (vi, &ai) in v.iter_mut().zip(&a) {
+            *vi = vi.min(ai);
         }
     }
     v.iter()
@@ -491,29 +500,7 @@ pub fn cwt_ricker(y: &[f64], widths: &[f64]) -> Vec<Vec<f64>> {
             }
             let k = ((10.0 * w).min(n as f64 - 1.0) as usize) | 1;
             let wv = ricker(w, k);
-            let h = (k / 2) as i64;
-            // np.convolve(np.pad(y, h, edge), wv, valid): the kernel is symmetric; near the ends the samples are clamped to the edge
-            let edge = |i: usize| -> f64 {
-                (0..k)
-                    .map(|j| {
-                        let src = (i as i64 + j as i64 - h).clamp(0, n as i64 - 1) as usize;
-                        y[src] * wv[k - 1 - j]
-                    })
-                    .sum::<f64>()
-            };
-            let h = h as usize;
-            let (first, last) = (h.min(n), n.saturating_sub(h).max(h.min(n)));
-            let mut out = Vec::with_capacity(n);
-            out.extend((0..first).map(edge));
-            out.extend((first..last).map(|i| {
-                y[i - h..i - h + k]
-                    .iter()
-                    .zip(wv.iter().rev())
-                    .map(|(&v, &c)| v * c)
-                    .sum::<f64>()
-            }));
-            out.extend((last..n).map(edge));
-            out
+            convolve(y, &wv, false)
         })
         .collect()
 }
