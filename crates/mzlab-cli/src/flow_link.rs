@@ -17,7 +17,7 @@ use mzlab_feat::parent::parent_of;
 use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::link_pace::{self, Part, Told};
-use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
+use mzlab_ops::run::feat::run_tp::{link_evidence, pairing_of, LinkParent, Series as LinkSeries};
 
 use crate::flow::{all_inputs, read_all, read_one, FileRunner, Lineage, Made};
 use crate::flow_base::{rebuild, rebuild_fixed, Files, Indexes};
@@ -76,7 +76,7 @@ fn link_bytes(
     series: &Series,
     files: [&[u8]; 4],
     rules: Option<&[u8]>,
-) -> Result<(Vec<u8>, Option<String>)> {
+) -> Result<(Vec<u8>, Option<String>, Option<String>)> {
     let [table, samples, parent, hypotheses] = files;
     let (lin, ixs) = (&series.lineage, &series.indexes);
     let mut recipe = rebuild_fixed(lin, ixs)?;
@@ -149,7 +149,7 @@ fn link_bytes(
     if let [hypo, evidence] = laps[..] {
         report_phases(hypo, evidence, clock.elapsed());
     }
-    Ok((out, document))
+    Ok((out, document, made.choice))
 }
 
 /// `tp.link`: the `.mzfeat` with `tp/2` and `interp/1` of the series and the `tp-pairing/1` of its samples; no t0 among the samples adds `warn.flow.link.noT0` to the run.
@@ -175,7 +175,7 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     ];
     let roles = TpRoles::for_table(&String::from_utf8_lossy(files[1]), files[0])?;
     crate::flow_digl::pairnotes::print(&roles.notes);
-    let (bytes, document) = link_bytes(
+    let (bytes, document, choice) = link_bytes(
         r,
         job,
         &series,
@@ -193,7 +193,7 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
     // the `.mzfeat` cannot carry the notes without changing its bytes: they are a document of their own, the same one the page writes
     let notes = r.work.join(format!("{}.pairing.json", job.instance.id));
-    crate::flow_out::lock::put(&notes, mzlab_core::samples::pairing_doc(&roles.notes))?;
+    crate::flow_out::lock::put(&notes, pairing_of(&roles.notes, choice.as_deref()))?;
     made.extra = Some(("pairing", r.keep(notes, DataType::Report)?));
     if given_polarity(job).is_none() {
         let detect = rebuild(&series.lineage, &series.indexes)?.detect.polarity;
@@ -207,11 +207,27 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     if roles.untimed {
         made.warnings.push(WARN_NO_TIMES.into());
     }
+    if let Some(c) = &choice {
+        made.warnings.push(choice_warning(c).into());
+    }
     Ok(made)
 }
 
 /// The key the run records when the treated files have no t0 to compare with.
 pub(crate) const WARN_NO_T0: &str = "warn.flow.link.noT0";
+
+/// The keys the run records when the parent was one of several comparable rows: the strongest was taken; the second says the products change with another.
+pub(crate) const WARN_PARENT_CHOSEN: &str = "warn.flow.link.parentChosen";
+pub(crate) const WARN_PARENT_CHOSEN_DIFFERS: &str = "warn.flow.link.parentChosenDiffers";
+
+/// The key for the `parent_choice` member `choice` (its `differs`).
+fn choice_warning(choice: &str) -> &'static str {
+    if choice.contains("\"differs\":true") {
+        WARN_PARENT_CHOSEN_DIFFERS
+    } else {
+        WARN_PARENT_CHOSEN
+    }
+}
 
 /// The key the run records when no treated file has a time: the products come from gate 1 alone, without kinetics.
 pub(crate) const WARN_NO_TIMES: &str = "warn.flow.link.noTimes";

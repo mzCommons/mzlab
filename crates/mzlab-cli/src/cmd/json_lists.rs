@@ -83,6 +83,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "table polpair",
     "table diff",
     "campaign decide",
+    "table check",
     "table row",
     "table slots",
     "table tag",

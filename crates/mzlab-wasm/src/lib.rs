@@ -165,7 +165,7 @@ impl Engine {
         size: f64,
         read: Function,
     ) -> Result<String, JsValue> {
-        match self.idx.get(&slot) {
+        match self.idx.get_mut(&slot) {
             Some(r) if r.has_scans() => r
                 .scaninfo(sid as usize, &mut self.nat.src(slot, read, size)?.0)
                 .map_err(|e| error_json(&e)),
