@@ -1,4 +1,4 @@
-//! An mzXML file (ISB, versions 2.x and 3.x) as a `Lettore`: spectra with level, precursor, polarity and retention time, TIC and BPC chromatograms computed from the scans, the header of the file
+//! An mzXML file (ISB, versions 1.x to 3.x; 1.x has `<msRun>` as its root) as a `Lettore`: spectra with level, precursor, polarity and retention time, TIC and BPC chromatograms computed from the scans, the header of the file
 //! as `method/1`. The index comes from `<index name="scan">` or from one pass over the bytes (`mzxml_index.rs`); `scansione(c, k)` reads only the bytes of scan `k` (`mzxml_scan.rs`).
 //! SRM/MRM scans become chromatograms through `mzlab_lettori::srm::SrmFromScans`, which wraps every reader of this crate. Written from the mzXML schema (ISB); not from any program's code.
 
@@ -6,10 +6,11 @@ use std::cell::RefCell;
 
 use super::cut_end::unclosed;
 use super::mzxml_entry::entry;
+use super::mzxml_extra::{extra_of, profile};
 use super::mzxml_header::{self as header, Cabin};
 use super::mzxml_index::{self, Row};
-use super::mzxml_precursors::{ascending, precursors_of};
-use super::mzxml_scan::{self as scan, attr, each, Head, Tag};
+use super::mzxml_precursors::ascending;
+use super::mzxml_scan::{self as scan, attr, each, Tag};
 use super::mzxml_window::{peak_sums, Window};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
@@ -94,11 +95,7 @@ impl MzxmlReader {
             .get(k)
             .cloned()
             .ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        let profilo = match attr(t.scan, "centroided") {
-            "1" => false,
-            "0" => true,
-            _ => self.cabin.centroidi == Some(false),
-        };
+        let profilo = profile(&t, &self.cabin, &p);
         let mut s = Spectrum {
             index: k,
             id: v.id,
@@ -113,7 +110,7 @@ impl MzxmlReader {
             mz: p.mz,
         };
         crate::order::sort_points(&mut s, &mut []);
-        let mut extra = extra_di(&t, (&self.indice, self.ascending), &self.cabin);
+        let mut extra = extra_of(&t, (&self.indice, self.ascending), &self.cabin);
         extra.untimed = !self.timed;
         Ok((s, extra))
     }
@@ -321,7 +318,7 @@ impl MzxmlReader {
     fn read_head(&mut self) -> Result<()> {
         let fine = self.rows[0].start.min(SCAN_HEAD);
         let b = self.read(0, fine)?;
-        let text = String::from_utf8_lossy(&b);
+        let text = header::decode(&b);
         self.cabin = header::read(&text, &self.limits)?;
         scan::tags(&text, &mut |g, _| {
             if scan::name(g) == "msRun" {
@@ -398,10 +395,20 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
         return Fiducia::No;
     };
     let head = fs.testa(i, HEAD);
-    if String::from_utf8_lossy(&head).contains("<mzXML") {
+    if root(&head).is_some() {
         Fiducia::Si
     } else {
         Fiducia::No
+    }
+}
+
+/// The root element of the start of an mzXML: `mzXML`, or `msRun` in the versions 1.x, whose namespace tells it from other uses of that name.
+pub(super) fn root(head: &[u8]) -> Option<&'static str> {
+    let text = String::from_utf8_lossy(head);
+    if text.contains("<mzXML") {
+        Some("mzXML")
+    } else {
+        (text.contains("<msRun") && text.contains("sashimi.sourceforge.net")).then_some("msRun")
     }
 }
 
@@ -411,44 +418,6 @@ pub(super) fn number(t: Tag, n: &str) -> Option<f64> {
         .parse()
         .ok()
         .filter(|x: &f64| x.is_finite())
-}
-
-/// The `userParam`s, the window and the precursors of a scan for the mzML we write.
-fn extra_di(t: &Head, index: (&[ScanEntry], bool), cabin: &header::Cabin) -> SpectrumExtra {
-    let id = attr(t.scan, "msInstrumentID");
-    let ic = (cabin.instruments.len() > 1)
-        .then(|| cabin.instruments.iter().position(|i| i.0 == id))
-        .flatten()
-        .and_then(|i| u8::try_from(i + 1).ok());
-    let mut e = SpectrumExtra {
-        ic: ic.unwrap_or(0),
-        sim: attr(t.scan, "scanType").eq_ignore_ascii_case("SIM"),
-        observed: number(t.scan, "lowMz").is_some() && number(t.scan, "highMz").is_some(),
-        window: number(t.scan, "startMz").zip(number(t.scan, "endMz")),
-        precursors: precursors_of(t, index),
-        ..SpectrumExtra::default()
-    };
-    let mut add = |g: Tag, names: &[&str]| {
-        for n in names {
-            if !attr(g, n).is_empty() {
-                e.params
-                    .push((format!("mzXML {n}"), attr(g, n).to_string()));
-            }
-        }
-    };
-    add(t.scan, &["collisionEnergy", "scanType", "filterLine"]);
-    for p in &t.precursori {
-        add(
-            p.0,
-            &[
-                "precursorCharge",
-                "precursorIntensity",
-                "activationMethod",
-                "windowWideness",
-            ],
-        );
-    }
-    e
 }
 
 fn field(name: &str, value: &str) -> Field {
@@ -473,7 +442,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let dim = m.dim;
     let sha1 = m.sha1.take().map(Some);
     let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
-    let cut = unclosed(&mut *data, dim, "mzXML")?;
+    let mut start = vec![0u8; dim.min(HEAD as u64) as usize];
+    data.read_at(0, &mut start)?;
+    let cut = unclosed(&mut *data, dim, root(&start).unwrap_or("mzXML"))?;
     let mzxml_index::Pass {
         rows: righe,
         discarded,
