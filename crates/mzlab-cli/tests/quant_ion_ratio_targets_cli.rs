@@ -61,7 +61,11 @@ fn the_ratios_are_those_of_quant_targets() {
     let (code, table, err) = cli(&d, &args);
     assert_eq!(code, Some(0), "{err}");
     let last = table.lines().last().unwrap();
-    let want = format!("{},{},{},fail,fail", rows[3][3], rows[3][4], rows[3][5]);
+    // `quant targets` names the quantifier after the ratio
+    let want = format!(
+        "{},{},{},fail,fail,main",
+        rows[3][3], rows[3][4], rows[3][5]
+    );
     assert!(last.ends_with(&want), "{last} {want}");
 }
 
