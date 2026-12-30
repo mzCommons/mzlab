@@ -15,6 +15,7 @@
   },
   "TOAST-LIVE": {
     "branch": "codex/toast-live-9880",
+    "checkout": "638148e6efdf4c03b7896c6bd9b6802d",
     "created": 1798645208,
     "expires": 1798659608,
     "lease": 14400,
