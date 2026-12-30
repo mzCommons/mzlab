@@ -29,12 +29,14 @@ try:
             assert all(sw.nth(i).get_attribute("aria-label") and sw.nth(i).get_attribute("aria-pressed") in ("true", "false") for i in range(10))
             dot = pg.locator("#flst .fl:not(.pr) > input[data-k]").first
             sw.nth(3).click(); wait_for_js(pg, "!Q('#colpop')")
+            assert dot.evaluate("el => el === document.activeElement"), "focus did not return to the file after right-click"
             assert pg.evaluate(f"E.files[{k}].color") == "#D55E00" and not pg.evaluate("!!Q('#colpop')")
             assert dot.evaluate("e => e.style.getPropertyValue('--fc')").upper() == "#D55E00", "the box did not update"
             assert pg.evaluate(f"E.panels.some(p => p._a && JSON.stringify(p._a).includes('#D55E00')) || document.body.innerHTML.toUpperCase().includes('#D55E00') || document.body.innerHTML.includes('213, 94, 0')"), "graph/legend did not take the colour"
             pg.locator("#flst .fl .nm").first.click(button="right"); pg.locator("#ctx div", has_text=re.compile("Change color")).click(); wait_for_js(pg, "!!Q('#colpop')")
             assert pg.locator("#colpop button[data-c][aria-pressed=true]").get_attribute("data-c") == "#D55E00"
             pg.keyboard.press("Escape"); assert not pg.evaluate("!!Q('#colpop')"), "Esc did not close the popup"
+            assert dot.evaluate("el => el === document.activeElement"), "focus did not return to the file after right-click"
         step("the colour popup shows real swatch buttons (no markup as text) and the colour changes everywhere", popup)
         def keyboard():
             try:
