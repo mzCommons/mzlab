@@ -3,6 +3,9 @@
 
 use super::*;
 
+/// Batch threshold (bytes) per index bucket before flushing to `ExtentStore`.
+const BUCKET_BATCH: usize = 4096;
+
 /// The blocks of the sorted pass: the open ones, the directories of those already written and the counts.
 #[derive(Default)]
 struct Blocks {
@@ -25,6 +28,8 @@ struct Blocks {
     mzq: Vec<u32>,
     raw_it: Vec<f64>,
     weighted: Vec<f64>,
+    frag_buf: Vec<Vec<u8>>,
+    nl_buf: Vec<Vec<u8>>,
 }
 
 /// A block of `raw` bytes stored as `stored`; `offset` counts from the start of its section.
@@ -118,21 +123,51 @@ impl Blocks {
 
     /// The index entries of the peaks just read: each fragment, and its neutral loss from the precursor.
     fn index<T: Scratch>(
-        &self,
+        &mut self,
         store: &mut ExtentStore<T>,
         i: u32,
         prec: f64,
         scale: f32,
     ) -> Result<()> {
+        if self.frag_buf.is_empty() {
+            self.frag_buf.resize_with(BUCKETS, Vec::new);
+            self.nl_buf.resize_with(BUCKETS, Vec::new);
+        }
         let bucket = |q: u32| ((q / BUCKET_WIDTH) as usize).min(BUCKETS - 1);
         // neutral loss in units of 1e-5 Da, from the rounded precursor: the reader recovers the fragment as `precursor_q - loss`
         let pq = quant_mz(prec);
         for (&mq, &w) in self.mzq.iter().zip(&self.weighted) {
             let q = ((w / scale as f64) * INT_MAX).round().clamp(1.0, INT_MAX) as u16;
-            store.append(S_FRAG + bucket(mq), &entry_bytes(mq, i, q))?;
+            let fb = bucket(mq);
+            let fbuf = &mut self.frag_buf[fb];
+            fbuf.extend_from_slice(&entry_bytes(mq, i, q));
+            if fbuf.len() >= BUCKET_BATCH {
+                store.append(S_FRAG + fb, fbuf)?;
+                fbuf.clear();
+            }
             if pq > mq {
                 let nq = pq - mq;
-                store.append(S_NL + bucket(nq), &entry_bytes(nq, i, q))?;
+                let nb = bucket(nq);
+                let nbuf = &mut self.nl_buf[nb];
+                nbuf.extend_from_slice(&entry_bytes(nq, i, q));
+                if nbuf.len() >= BUCKET_BATCH {
+                    store.append(S_NL + nb, nbuf)?;
+                    nbuf.clear();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn flush_buckets<T: Scratch>(&mut self, store: &mut ExtentStore<T>) -> Result<()> {
+        for (base, bufs) in [
+            (S_FRAG, std::mem::take(&mut self.frag_buf)),
+            (S_NL, std::mem::take(&mut self.nl_buf)),
+        ] {
+            for (b, buf) in bufs.into_iter().enumerate() {
+                if !buf.is_empty() {
+                    store.append(base + b, &buf)?;
+                }
             }
         }
         Ok(())
@@ -245,6 +280,7 @@ impl<T: Scratch> Builder<T> {
             blocks.add(&mut self.store, i as u32, &buf, self.opts.slim)?;
             blocks.flush(&mut self.store, out, i as u32)?;
         }
+        blocks.flush_buckets(&mut self.store)?;
         Ok(blocks)
     }
 

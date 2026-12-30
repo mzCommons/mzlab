@@ -66,7 +66,7 @@ pub(super) fn copy_stream<T: Scratch, K: Sink>(
     at: u64,
 ) -> Result<u32> {
     let total = st.len(s);
-    let mut buf = crate::util::zeroed(1 << 20)?;
+    let mut buf = crate::util::zeroed((total as usize).clamp(1, 1 << 20))?;
     let mut crc = 0u32;
     let mut done = 0u64;
     while done < total {
@@ -105,7 +105,16 @@ pub(super) fn write_index_sections<T: Scratch, K: Sink>(
 
 /// Sorts the entries of one bucket like `(m/z, spectrum, intensity)` tuples. The streams are written in the order of the spectra, so a stable
 /// radix sort on the m/z leaves only the peaks one spectrum has at the same m/z to put in order: a fifth of the time of a comparison sort in wasm.
+#[cfg(test)]
 fn sort_entries(es: &mut Vec<(u32, u32, u16)>) -> Result<()> {
+    let mut other = Vec::new();
+    sort_entries_with(es, &mut other)
+}
+
+fn sort_entries_with(
+    es: &mut Vec<(u32, u32, u16)>,
+    other: &mut Vec<(u32, u32, u16)>,
+) -> Result<()> {
     const BITS: u32 = 11;
     const MASK: u32 = (1 << BITS) - 1;
     if es.is_sorted() {
@@ -115,9 +124,18 @@ fn sort_entries(es: &mut Vec<(u32, u32, u16)>) -> Result<()> {
         sortc::by(es, |a, b| a.cmp(b));
         return Ok(());
     }
-    let low = es.iter().map(|e| e.0).min().unwrap_or(0);
-    let span = es.iter().map(|e| e.0).max().unwrap_or(0) - low;
-    let mut other = crate::util::vec_with_capacity(es.len())?;
+    let (mut low, mut high) = (u32::MAX, 0u32);
+    for e in es.iter() {
+        low = low.min(e.0);
+        high = high.max(e.0);
+    }
+    let span = high - low;
+    other.clear();
+    if other.capacity() < es.len() {
+        other
+            .try_reserve(es.len())
+            .map_err(|_| Error::memory_budget())?;
+    }
     other.resize(es.len(), (0, 0, 0));
     let mut shift = 0;
     while shift < 32 && span >> shift != 0 {
@@ -134,7 +152,7 @@ fn sort_entries(es: &mut Vec<(u32, u32, u16)>) -> Result<()> {
             other[*k] = *e;
             *k += 1;
         }
-        std::mem::swap(es, &mut other);
+        std::mem::swap(es, other);
         shift += BITS;
     }
     for same in es.chunk_by_mut(|a, b| (a.0, a.1) == (b.0, b.1)) {
@@ -142,6 +160,34 @@ fn sort_entries(es: &mut Vec<(u32, u32, u16)>) -> Result<()> {
             sortc::by_key(same, |e| e.2);
         }
     }
+    Ok(())
+}
+
+fn flush_page<K: Sink>(
+    page: &mut Vec<(u32, u32, u16)>,
+    page_buf: &mut [u8],
+    dir: &mut Vec<(u32, u32, u32)>,
+    data_off: u64,
+    out: &mut K,
+) -> Result<()> {
+    if page.is_empty() {
+        return Ok(());
+    }
+    let c = page.len();
+    let b = &mut page_buf[..c * ENTRY_BYTES];
+    let (m, rest) = b.split_at_mut(c * 4);
+    let (s, i) = rest.split_at_mut(c * 4);
+    let (mz, spec) = (m.as_chunks_mut::<4>().0, s.as_chunks_mut::<4>().0);
+    let int = i.as_chunks_mut::<2>().0;
+    for (j, e) in page.iter().enumerate() {
+        mz[j] = e.0.to_le_bytes();
+        spec[j] = e.1.to_le_bytes();
+        int[j] = e.2.to_le_bytes();
+    }
+    let at = data_off + dir.len() as u64 * PAGE_BYTES as u64;
+    out.write_at(at, b)?;
+    dir.push((page[0].0, c as u32, crc32c(b)));
+    page.clear();
     Ok(())
 }
 
@@ -160,53 +206,34 @@ pub(super) fn write_index<T: Scratch, K: Sink>(
     let data_off = off + dir_len;
     let mut dir: Vec<(u32, u32, u32)> = Vec::with_capacity(n_pages as usize);
     let mut page: Vec<(u32, u32, u16)> = Vec::with_capacity(ENTRIES_PER_PAGE as usize);
+    let mut page_buf: Vec<u8> = crate::util::zeroed(ENTRIES_PER_PAGE as usize * ENTRY_BYTES)?;
+    let (mut raw, mut es, mut other) = (Vec::new(), Vec::new(), Vec::new());
     let mut written = 0u64;
-    let flush = |page: &mut Vec<(u32, u32, u16)>,
-                 dir: &mut Vec<(u32, u32, u32)>,
-                 out: &mut K|
-     -> Result<()> {
-        if page.is_empty() {
-            return Ok(());
-        }
-        let c = page.len();
-        let mut b = vec![0u8; c * ENTRY_BYTES];
-        let (m, rest) = b.split_at_mut(c * 4);
-        let (s, i) = rest.split_at_mut(c * 4);
-        let (mz, spec) = (m.as_chunks_mut::<4>().0, s.as_chunks_mut::<4>().0);
-        let int = i.as_chunks_mut::<2>().0;
-        for (j, e) in page.iter().enumerate() {
-            mz[j] = e.0.to_le_bytes();
-            spec[j] = e.1.to_le_bytes();
-            int[j] = e.2.to_le_bytes();
-        }
-        let at = data_off + dir.len() as u64 * PAGE_BYTES as u64;
-        out.write_at(at, &b)?;
-        dir.push((page[0].0, c as u32, crc32c(&b)));
-        page.clear();
-        Ok(())
-    };
     for b in 0..BUCKETS {
         let len = st.len(base + b) as usize;
         if len == 0 {
             continue;
         }
-        let mut raw = crate::util::zeroed(len)?;
+        raw.clear();
+        raw.try_reserve(len).map_err(|_| Error::memory_budget())?;
+        raw.resize(len, 0);
         st.read_at(base + b, 0, &mut raw)?;
-        let mut es: Vec<(u32, u32, u16)> = crate::util::vec_with_capacity(len / ENTRY_BYTES)?;
+        es.clear();
+        es.try_reserve(len / ENTRY_BYTES)
+            .map_err(|_| Error::memory_budget())?;
         for c in raw.chunks_exact(ENTRY_BYTES) {
             es.push((le_u32(c, 0), le_u32(c, 4), le_u16(c, 8)));
         }
-        drop(raw);
-        sort_entries(&mut es)?;
-        for e in es {
+        sort_entries_with(&mut es, &mut other)?;
+        for &e in &es {
             page.push(e);
             written += 1;
             if page.len() == ENTRIES_PER_PAGE as usize {
-                flush(&mut page, &mut dir, out)?;
+                flush_page(&mut page, &mut page_buf, &mut dir, data_off, out)?;
             }
         }
     }
-    flush(&mut page, &mut dir, out)?;
+    flush_page(&mut page, &mut page_buf, &mut dir, data_off, out)?;
     debug_assert_eq!(written, total);
     let mut d = Vec::with_capacity(dir_len as usize);
     d.extend_from_slice(&total.to_le_bytes());
