@@ -12,6 +12,8 @@
   const LEAST = .1;
   /** The atoms that changed and those of a fragment, on the white ground of a drawing in both themes (`key-change`, `key-zone`). */
   const CHANGE = "#f5b26b", PIECE = "#a9c4f7";
+  /** The outline of the atoms where the change can be, and the width of the zone under it in angstrom. */
+  const SITE = "#8a3a55", SITE_WIDE = .9;
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   const percent = (/** @type {number} */ p) => p > .995 ? "> 99%" : p < .01 ? "< 1%" : Math.round(p * 100) + "%";
   /** @param {string} tag @param {Record<string, string | number>} at */
@@ -50,7 +52,7 @@
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, detail: true, ion_evidence: true })));
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, detail: true, ion_evidence: true, where: true })));
     if (said.answer === "none") return { why: said.reason };
     if (!said.spectra.product.length) return { why: "peaks" };
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
@@ -134,6 +136,26 @@
     svg.append(path);
   }
   U.productPicture = picture;
+
+  /** The parent with the two marks of `where` (`tp-structures/1`): a light area for the atoms that stay and a thin outline for the atoms where the change can be. One side alone when the other is empty; nothing when both are. @param {string} smiles @param {{ stays?: number[], changes?: number[] } | null | undefined} where */
+  async function marked(smiles, where) {
+    const stays = where?.stays || [], site = where?.changes || [], drawing = await picture(smiles, []);
+    if (site.length) {
+      // the outline is the zone drawn a little wider in the colour of the line, then in the colour of the ground: only the rim is left
+      const outline = el("g", { class: "tp-site" }), inner = el("g", { class: "tp-site-ground" });
+      const widen = (/** @type {Element} */ to, /** @type {number} */ wide, /** @type {string} */ colour) => {
+        const on = new Set(site);
+        to.replaceChildren(...drawing.bonds.filter((/** @type {number[]} */ b) => on.has(b[0]) && on.has(b[1])).map((/** @type {number[]} */ b) => el("line", { x1: drawing.at[b[0]][0], y1: drawing.at[b[0]][1], x2: drawing.at[b[1]][0], y2: drawing.at[b[1]][1], "stroke-width": wide * drawing.unit, stroke: colour, "stroke-linecap": "round" })),
+          ...site.map(i => el("circle", { cx: drawing.at[i][0], cy: drawing.at[i][1], r: wide * drawing.unit / 2, fill: colour })));
+      };
+      widen(outline, SITE_WIDE + .16, SITE);
+      widen(inner, SITE_WIDE, "#fff");
+      const ground = drawing.svg.querySelector("rect");
+      if (ground && ground.parentNode === drawing.svg) ground.after(outline, inner); else drawing.svg.prepend(outline, inner);
+    }
+    if (stays.length) drawing.light(stays);
+    return { ...drawing, stays, site };
+  }
   /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
   function table(sides, digits, charge, light, unexplained) {
     const keys = /** @type {HTMLElement[]} */ ([]), out = box("table", "tp-peaks"), head = out.createTHead().insertRow(), two = sides[1].length > 0, rows = new Map();
@@ -358,5 +380,5 @@
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, tier, part, contrary, parentDrawing, bracket };
+  U.structures = { answer, tier, part, contrary, parentDrawing, bracket, marked };
 })();
