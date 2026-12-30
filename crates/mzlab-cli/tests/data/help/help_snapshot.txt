@@ -126,6 +126,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries
        mzlab-cli lib manifest ...   library list
        mzlab-cli lib sources   public libraries
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
@@ -360,6 +361,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries
        mzlab-cli lib manifest ...   library list
        mzlab-cli lib sources   public libraries
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match
@@ -594,6 +596,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib edit FILE.msp [--out PATH]   check, fix MSP
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib import FILE... --dir OUTPUT_DIR   index mixed libraries
        mzlab-cli lib manifest ...   library list
        mzlab-cli lib sources   public libraries
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match

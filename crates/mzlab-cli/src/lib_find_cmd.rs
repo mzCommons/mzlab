@@ -9,6 +9,8 @@ use mzlab_lib::find::find_text;
 // `lib edit`, here because the list of modules in lib.rs is at its size limit
 #[path = "lib_edit_cmd.rs"]
 pub(crate) mod edit;
+#[path = "lib_import_cmd.rs"]
+pub(crate) mod import;
 
 use crate::extract;
 use crate::Outcome;
