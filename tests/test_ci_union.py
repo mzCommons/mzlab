@@ -181,6 +181,10 @@ def test_the_code_of_a_pull_request_runs_without_a_write_token():
 def test_the_quick_checks_of_the_union():
     for tool in ("controlla.py", "indice.py --verify", "controlla_tsc.py", "ci_quick_tests.py --run", "controlla_rust.py", "wasm32-wasip1 -p mzlab-cli"):
         assert tool in YML, tool
+    # the two .wasm near their tolerance are built and measured with the commands of the site
+    site = (ROOT / ".github/workflows/sito-rust.yml").read_text(encoding="utf-8")
+    for row in (r.strip() for r in YML.splitlines() if "tools/cargo_wasm.sh build" in r or "tools/wasm_opt.sh" in r):
+        assert row in site, row
     # the filters of the shared totals still name the tests that hold them
     assert "--lib -- catalog llm_tools_tests::the_ cmd::mcp::tests_schema" in YML
     src = ROOT / "crates/mzlab-cli/src"
