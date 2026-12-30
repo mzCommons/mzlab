@@ -26,7 +26,7 @@ def build_wasm(tmp: Path):
     bg = out / "mzlab_feat_wasm_bg.wasm"
     log = sh("bash", "tools/wasm_opt.sh", str(bg), cap, "hr", passes)
     size = {"bytes": bg.stat().st_size, "limit": moduli.tollerato(row["tetto"])} if "(optimised)" in log else None
-    for n in ("feat-worker.js", "feat-known.js", "feat-write.js", "feat-run.js"):
+    for n in ("feat-worker.js", "feat-known.js", "feat-align.js", "feat-write.js", "feat-run.js"):
         shutil.copy(ROOT / "TP_Mine/files" / n, tmp / n)
     (tmp / "index.html").write_text("<!doctype html><meta charset=utf-8><title>feat</title><body>feat</body>")
     return size

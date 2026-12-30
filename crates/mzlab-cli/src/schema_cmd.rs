@@ -259,6 +259,7 @@ embed!(
     "tools-compact-1.json",
     "tools-schema-1.json",
     "tp-2.json",
+    "tp-evidence-1.json",
     "why-missing-1.json",
     "tp-pairing-1.json",
     "tp-structures-1.json",
