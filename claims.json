@@ -67,6 +67,7 @@
   },
   "ui-samples-column-order-10077": {
     "branch": "codex/samples-column-order-10077",
+    "checkout": "dc9c3ca08d584a0193b094317ce10fd1",
     "created": 1798668101,
     "expires": 1798682501,
     "lease": 14400,
