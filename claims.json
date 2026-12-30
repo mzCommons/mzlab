@@ -1,15 +1,1 @@
-{
-  "PEAKTEXT-NONFINITE-MZ": {
-    "branch": "codex/b-9733-flow",
-    "checkout": "b30ed1d050914af6b946a150827fd56b",
-    "created": 1798628674,
-    "expires": 1798643074,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/peaktext/book.rs",
-      "crates/mzlab-lettori/tests/peak_text.rs"
-    ],
-    "seen": 1798628674
-  }
-}
+{}
