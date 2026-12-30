@@ -1,6 +1,7 @@
 {
   "B10083": {
     "branch": "codex/b-10083-final-table",
+    "checkout": "05cdbd09e58c471f8f8651dc938322b1",
     "created": 1798668161,
     "expires": 1798682561,
     "lease": 14400,
