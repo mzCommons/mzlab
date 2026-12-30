@@ -328,6 +328,11 @@ const OLD_ANALYZER: &str = "<componentList count=\"1\"><analyzer order=\"2\"><cv
 
 /// mzDB: MS1 spectra in two slices of m/z, the first two spectra in the same blocks; the last spectrum is MS2, in a block of its own.
 pub fn mzdb() -> Vec<u8> {
+    mzdb_with(None, None)
+}
+
+/// `mzdb` without one of its five blocks, or with one spectrum naming an encoding the file does not have.
+pub fn mzdb_with(without: Option<usize>, unencoded: Option<usize>) -> Vec<u8> {
     let real = |v: f64| V::R(v);
     let terms = "<cvParams><cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/></cvParams>";
     let lists: Vec<String> = (0..SCANS)
@@ -349,7 +354,7 @@ pub fn mzdb() -> Vec<u8> {
             ion,
             real(total(k)),
             real(p.iter().map(|p| p.1).fold(0.0, f64::max)),
-            V::I(1),
+            V::I(if unencoded == Some(k) { 123 } else { 1 }),
             V::I(p.len() as i64),
         ]
     });
@@ -405,7 +410,12 @@ pub fn mzdb() -> Vec<u8> {
         (
             "bounding_box",
             "CREATE TABLE bounding_box (id INTEGER PRIMARY KEY, data BLOB)",
-            blocks.iter().map(|b| vec![V::N, V::B(b)]).collect(),
+            blocks
+                .iter()
+                .enumerate()
+                .filter(|(n, _)| without != Some(*n))
+                .map(|(_, b)| vec![V::N, V::B(b)])
+                .collect(),
         ),
     ])
 }
