@@ -71,9 +71,12 @@ impl AndiReader {
     fn scans(&mut self) -> Result<usize> {
         let all_of_them = self.points_per_scan()?;
         // a copy cut short loses the points of the last scans: the index stops before the first scan not whole in the file, and `missing` counts the rest
-        let n = (0..all_of_them)
+        let mut n = (0..self.inizi.len())
             .find(|&k| !self.whole(k))
-            .unwrap_or(all_of_them);
+            .unwrap_or(self.inizi.len());
+        if self.cdf.unfinished {
+            n = self.written(n)?;
+        }
         self.cut = all_of_them - n;
         let col = |l: &mut Self, name: &str| column(&l.cdf, &mut l.data, &l.limits, name);
         let moment = col(self, "scan_acquisition_time")?;
@@ -140,6 +143,30 @@ impl AndiReader {
         ["mass_values", "intensity_values"]
             .iter()
             .all(|name| self.cdf.find(name).is_none_or(|v| self.cdf.whole(v, da, n)))
+    }
+
+    /// The scans, of the first `n`, whose points were written: an export stopped half way leaves fills from there to the end.
+    fn written(&mut self, n: usize) -> Result<usize> {
+        let (mut a, mut b) = (0, n);
+        while a < b {
+            let k = a + (b - a) / 2;
+            let (at, len) = (self.inizi[k], self.counts[k]);
+            let last = match self.cdf.find("mass_values").filter(|_| len > 0) {
+                Some(v) => {
+                    let x = self
+                        .cdf
+                        .read(&mut self.data, &self.limits, v, at + len - 1, 1)?;
+                    !x.first().is_some_and(|&x| is_fill(v, x))
+                }
+                None => true,
+            };
+            if last {
+                a = k + 1;
+            } else {
+                b = k;
+            }
+        }
+        Ok(a)
     }
 
     /// The time (seconds) of the first point of scan `k` from `time_values`, when the file has no `scan_acquisition_time`.
@@ -422,7 +449,7 @@ pub struct AndiReader {
     bpc_seen: usize,
     /// Scans listed by the file whose points lie past the end of a copy cut short.
     cut: usize,
-    /// A chromatogram whose points run past the end of a copy cut short.
+    /// The file is cut where no count of missing scans says it: a chromatogram, or a writer that stopped.
     cut_trace: bool,
     /// Whether the file states the times of its scans.
     timed: bool,

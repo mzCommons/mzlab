@@ -86,10 +86,11 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
         sim: false,
         sha1,
     };
+    l.cut_trace = l.cdf.unfinished;
     let scans = if l.cdf.find("mass_values").is_some() {
         l.scans()?
     } else if chromato::values(&l.cdf).is_some() {
-        l.cut_trace = chromato::check(&l.cdf, &mut l.data, &l.limits)?;
+        l.cut_trace |= chromato::check(&l.cdf, &mut l.data, &l.limits)?;
         0
     } else {
         return Err(Error::new("err.file.notAccepted").with("name", l.name));

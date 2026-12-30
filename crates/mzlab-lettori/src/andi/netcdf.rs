@@ -138,6 +138,7 @@ impl Cdf {
             recsize: 0,
             size: dim,
             streaming,
+            unfinished: false,
         };
         cdf.sizes(&mut c)?;
         cdf.att = c.attributes()?;
@@ -194,11 +195,14 @@ impl Cdf {
             [v] => per_record(&self.dim, v).saturating_mul(v.tipo.width()),
             _ => rec.iter().map(|v| v.vsize).sum(),
         };
-        if self.streaming {
-            let start = rec.iter().map(|v| v.begin).min().unwrap_or(0);
-            self.numrecs = (self.size.saturating_sub(start))
-                .checked_div(self.recsize)
-                .unwrap_or(0);
+        let start = rec.iter().map(|v| v.begin).min().unwrap_or(0);
+        let held = (self.size.saturating_sub(start))
+            .checked_div(self.recsize)
+            .unwrap_or(0);
+        // a writer stopped before its end leaves `numrecs` at 0 with the records in the file
+        self.unfinished = self.numrecs == 0 && held > 0;
+        if self.streaming || self.unfinished {
+            self.numrecs = held;
         }
     }
 
@@ -396,6 +400,8 @@ pub struct Cdf {
     pub size: u64,
     /// `numrecs` was not written ("streaming"): it is counted from the bytes of the file.
     pub streaming: bool,
+    /// The writer never wrote `numrecs` (an export stopped half way): counted like a streaming one, and the read says the file is cut.
+    pub unfinished: bool,
 }
 
 /// A header that does not match the bytes of the file: one notice for a cut copy and a damaged one.

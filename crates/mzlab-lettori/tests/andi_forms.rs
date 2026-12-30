@@ -106,3 +106,35 @@ fn the_draft_raw_data_is_read_with_its_scaling() {
     assert_eq!(c.intensity[..3], [3.0, 5.0, 7.0]);
     assert!(!l.losses(0).unwrap().partial());
 }
+
+#[test]
+fn an_export_stopped_before_writing_numrecs_gives_the_scans_it_holds() {
+    let file = andi_ms(&FLAT_RUN);
+    let whole = open("a.cdf", file.clone()).index(0).unwrap().len();
+    let mut stopped = file;
+    stopped[4..8].fill(0);
+    let mut l = open("a.cdf", stopped);
+    assert_eq!(l.index(0).unwrap().len(), whole);
+    assert!(l.losses(0).unwrap().partial());
+}
+
+#[test]
+fn scans_left_as_fills_by_a_stopped_export_are_missing() {
+    let file = andi_ms(&FLAT_RUN);
+    let whole = open("a.cdf", file.clone());
+    let n = whole.samples()[0].scansioni;
+    let mut stopped = file;
+    stopped[4..8].fill(0);
+    // the records are m/z and intensity: the last one is the last point of the last scan
+    let end = stopped.len();
+    stopped[end - 8..].copy_from_slice(
+        &[
+            9.969_21e36_f32.to_be_bytes(),
+            (-2_147_483_647_i32).to_be_bytes(),
+        ]
+        .concat(),
+    );
+    let mut l = open("a.cdf", stopped);
+    assert!(l.index(0).unwrap().len() < n);
+    assert!(l.losses(0).unwrap().partial());
+}
