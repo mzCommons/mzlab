@@ -282,11 +282,8 @@ fn render_chrom(
     a: Answer,
     s: &mut Sample,
     bg: Option<&mzlab_core::trace_fondo::Fondo>,
-    with_mz: bool,
-    win: Option<(f64, f64)>,
-    csv: bool,
     id: &str,
-    thin: Cap,
+    (with_mz, win, csv, thin): (bool, Option<(f64, f64)>, bool, Cap),
 ) -> Result<(String, Option<Thinning>, usize)> {
     let mz_owned = if with_mz && bg.is_some() {
         Some(base_peak_mz(&a)?)
@@ -368,7 +365,7 @@ pub fn chrom(args: Vec<String>) -> Outcome {
             let mut s = extract::open_sample(&file, sample, tmp)?;
             let a = chrom_answer(&mut s, &id, thin, win, with_mz)?;
             let (doc, done, _) =
-                render_chrom(a, &mut s, bg.as_ref(), with_mz, win, csv, &id, thin)?;
+                render_chrom(a, &mut s, bg.as_ref(), &id, (with_mz, win, csv, thin))?;
             Ok((
                 doc,
                 s.note.clone() + &thinning_note("trace chrom", thin, done),
