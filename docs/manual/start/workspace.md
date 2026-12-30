@@ -48,9 +48,9 @@ Flow finds the signals in several files, matches them between the files and, wit
 2. Open Flow. The page shows five steps: "Files", "Find peaks", "Align", "Identify" and "Export". Click a step to see its settings.
 3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
 4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
-5. In "Identify", "Libraries" opens the Libraries window, where you download a library or add a file of your own. To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
+5. In "Identify", "Libraries" opens the Libraries window, where you download a library or add a file of your own. To look for the transformation products of one molecule, choose "One molecule" and type its name or formula in "Molecule to study".
 6. Press "Start". The steps show how far the run is. You can go back to Data meanwhile: a message tells you when Flow has finished.
-7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
+7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a name in the table to open its card, with the chromatogram and the area in each file. Click a column heading to sort.
 8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.
 
 "Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. It has a column for each step of the page. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
