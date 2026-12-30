@@ -217,8 +217,8 @@ pub fn tp_link_evidence(
             &mut |_| {},
         )
         .map(|inner| LinkEvidence {
+            pairing: crate::run_tp::pairing_of(&roles.notes, inner.choice.as_deref()),
             inner,
-            pairing: mzlab_core::samples::pairing_doc(&roles.notes),
         })
     };
     run().map_err(crate::js_err)
