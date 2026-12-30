@@ -41,6 +41,7 @@
   },
   "B9740-UTF": {
     "branch": "codex/b-9740-duration",
+    "checkout": "973c3e995cf0491caf3c74a2bed830c4",
     "created": 1798629985,
     "expires": 1798644385,
     "lease": 14400,
