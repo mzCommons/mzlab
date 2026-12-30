@@ -39,6 +39,7 @@
   },
   "LIB-REG-STATUS": {
     "branch": "codex/regulatory-empty-status",
+    "checkout": "fbd0cef952c84d438c0e2846aede5033",
     "created": 1798627122,
     "expires": 1798641522,
     "lease": 14400,
