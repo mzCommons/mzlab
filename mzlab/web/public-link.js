@@ -61,7 +61,7 @@ function dialog() {
   d.id = "publinkdlg"; d.setAttribute("aria-labelledby", "pl-h");
   d.innerHTML = `<form novalidate><h1 id="pl-h"></h1><label for="pl-in" id="pl-l"></label><input id="pl-in" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pl-msg" autofocus>
     <div id="pl-rec" hidden><p id="pl-title"><a target="_blank" rel="noopener noreferrer"></a></p><input id="pl-find" type="search" autocomplete="off" hidden><ul id="pl-list"></ul></div>
-    <p id="pl-msg" role="status"></p><progress id="pl-bar" hidden></progress>
+    <p id="pl-msg" role="status"></p><progress id="pl-bar" aria-labelledby="pl-msg" hidden></progress>
     <div class="row"><button type="button" class="sec" id="pl-no"></button><button type="submit" class="go" id="pl-go"></button></div></form>`;
   document.body.appendChild(d);
   const $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s));
@@ -105,7 +105,7 @@ function work(d, on) {
   busy = on;
   const bar = part(d, "bar"); bar.hidden = !on; bar.removeAttribute("value");
   for (const i of d.querySelectorAll("li input,li button")) /** @type {HTMLInputElement} */ (i).disabled = on;
-  d.toggleAttribute("aria-busy", on); button(d);
+  d.setAttribute("aria-busy", String(on)); button(d);
 }
 /** @param {HTMLElement} d */
 function clear(d) { doc = null; part(d, "rec").hidden = true; part(d, "msg").textContent = ""; part(d, "msg").classList.remove("bad"); part(d, "in").removeAttribute("aria-invalid"); button(d); }
