@@ -94,25 +94,6 @@
     ],
     "seen": 1798641694
   },
-  "TICBG-NONFINITE-WINDOW": {
-    "branch": "claude/project-thread-3pgrbh",
-    "checkout": "a5fd614a1c794702b8feeb5b73879e8c",
-    "created": 1798641573,
-    "expires": 1798663173,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/background_cmd.rs",
-      "crates/mzlab-cli/src/background_cmd_tests.rs",
-      "crates/mzlab-core/src/ticbg_route.rs",
-      "crates/mzlab-core/src/ticbg_test.rs",
-      "crates/mzlab-desktop/tests/parity_ticbg.rs",
-      "docs/agenti/tic-background.md",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1798641573
-  },
   "TP-CARD-HYPOTHESIS": {
     "branch": "codex/b-9429-card",
     "checkout": "5e3ebf48644e416994464a94b6129920",
