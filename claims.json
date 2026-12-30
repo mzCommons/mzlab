@@ -1,15 +1,1 @@
-{
-  "B10017": {
-    "branch": "codex/b-10017-last-batch",
-    "checkout": "7cb4c93eaa6e4ebaa35f618c0fb1d054",
-    "created": 1798659368,
-    "expires": 1798673768,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_last_tab.py"
-    ],
-    "seen": 1798659368
-  }
-}
+{}
