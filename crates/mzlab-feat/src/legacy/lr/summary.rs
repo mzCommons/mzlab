@@ -10,7 +10,8 @@ use crate::legacy::lrisf::IsfVerdict;
 const PROPOSED: &str = "Proposed formula: one known transformation of the parent, criteria passed. Not proven at unit resolution.";
 const MASS: &str = "Mass of interest: compatible time course.";
 const TWO_STEPS: &str = "Mass of interest: m/z matches two transformations of the parent; no evidence of the formula at unit resolution.";
-const BY_CHANCE: &str = "Mass of interest: the parent's transformations match no more ions than shifted-mass decoys.";
+const BY_CHANCE: &str =
+    "Mass of interest: the parent's transformations match no more ions than shifted-mass decoys.";
 const NOT_MET: &str = "Not proposed: the criteria are not met.";
 
 /// Status of the parent row when `parent_check` fails: no product is proposed.

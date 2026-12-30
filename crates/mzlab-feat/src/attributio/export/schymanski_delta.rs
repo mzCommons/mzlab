@@ -83,10 +83,7 @@ pub fn interpret_delta(dm: f64) -> (String, &'static str) {
         );
     }
     if let Some(n) = nearest(&DELTA_ARTIFACTS, a) {
-        return (
-            format!("likely artifact: {n}"),
-            "artifact",
-        );
+        return (format!("likely artifact: {n}"), "artifact");
     }
     let k = (a / CH2).round_ties_even();
     if k >= 1.0 && (a - k * CH2).abs() <= DELTA_TOL {
