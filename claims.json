@@ -1,4 +1,21 @@
 {
+  "PEAK-TABLE-XLSX-DOCS": {
+    "branch": "claude/peak-table-xlsx-docs",
+    "created": 1798669714,
+    "expires": 1798676914,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/manual_table_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/transitions.md",
+      "docs/manual/cli/ref-peak.md",
+      "tests/test_cli_output_safety.py"
+    ],
+    "seen": 1798669714
+  },
   "TP-LOCATION-EXPORT": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
