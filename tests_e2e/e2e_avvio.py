@@ -47,7 +47,7 @@ try:
             pg.reload()
             pg.wait_for_selector("#avvio-errore #avvio-reset", timeout=60000)
             assert pg.get_attribute("#avvio-errore", "role") == "alert"
-            assert "is not answering" in pg.inner_text("#avvio-errore-msg") and "Delete everything" in pg.inner_text("#avvio-errore"), pg.inner_text("#avvio-errore")
+            assert "is not answering" in pg.inner_text("#avvio-errore-msg") and "Forget everything" in pg.inner_text("#avvio-errore"), pg.inner_text("#avvio-errore")
             pg.click("#avvio-reset")
             pg.wait_for_selector("#drop", timeout=120000)
             pg.wait_for_function("!location.href.includes('riparti')", timeout=120000)      # the shell is drawn before the engine, which does the clean slate and then takes it from the address
@@ -114,7 +114,7 @@ try:
             pg.wait_for_function("window.qqReady === true", timeout=180000)
             assert pg.locator("#avvio-errore").count() == 0
             c.close()
-        step("WASM aborted: banner role=alert, page visible, details copied without file names, «Delete everything» brings the site back", wasm_fails)
+        step("WASM aborted: banner role=alert, page visible, details copied without file names, «Forget everything» brings the site back", wasm_fails)
         def wasm_fails_with_session():
             holder.evaluate(GONE)
             c = b.new_context(viewport={"width": 1300, "height": 900}, service_workers="block")

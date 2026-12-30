@@ -3,7 +3,7 @@ cache, and an engine .wasm that never arrives (a server that does not answer sta
 1 a normal start shows no bar (also when it takes longer than the guard time of the test);
 2 the start hangs: the bar says so, with the two ways out, while the shell stays on the page; no start state «ready»;
 3 «Refresh the app copy»: the old cache and the worker go, the files, the preferences stay, the page starts by itself;
-4 «Reset local data»: the files and the preferences go too, the page starts by itself;
+4 «Forget everything»: the files and the preferences go too, the page starts by itself;
 5 ?reset=engine as an address does the same as the button and leaves no ?reset in the address (no loop);
 6 another tab holds a stored-data lock this page waits for: the bar names the other tab, not a broken profile.
 Build the site first: python3 tools/prepara_sito.py. Run from the repo root: python3 tests_e2e/e2e_guardia_avvio.py"""
@@ -105,7 +105,7 @@ try:
             pg0.close()
             pg = hung_page(ctx)
             txt = pg.locator("#avvio-guardia").inner_text()
-            assert "longer than usual" in txt and "Refresh the app copy" in txt and "Reset local data" in txt, txt
+            assert "longer than usual" in txt and "Refresh the app copy" in txt and "Forget everything" in txt, txt
             assert pg.evaluate("AVVIO.stato") == "pending", "the start is still pending"
             assert pg.locator("#avvio-guardia [data-guard=engine]").is_enabled() and pg.locator("#avvio-guardia [data-guard=all]").is_enabled()
             assert pg.locator("#drop").count() == 1 and pg.is_visible("#drop"), "the shell stays on the page"
@@ -133,7 +133,7 @@ try:
             s = pg.evaluate(STATE)
             assert "mzlab-keep-probe" not in s["opfs"] and "mzlab-app-0old" not in s["caches"] and not s["ls"], ("everything the user kept is gone", s)
             pg.close()
-        step("«Reset local data»: files, preferences and old copy gone", reset_all)
+        step("«Forget everything»: files, preferences and old copy gone", reset_all)
 
         def address():
             pg = ctx.new_page(); pg.goto(URL); started(pg); pg.evaluate(SEED); pg.close()

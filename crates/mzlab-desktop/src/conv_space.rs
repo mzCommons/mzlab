@@ -1,4 +1,4 @@
-//! The room the converted mzML take (`conv_queue.rs`): a file that leaves the list takes its copy with it, «Delete everything» empties the
+//! The room the converted mzML take (`conv_queue.rs`): a file that leaves the list takes its copy with it, «Forget everything» empties the
 //! folder, a start and a quit trim it to a cap, and no conversion starts on a disk that it would leave nearly full.
 
 use std::path::{Path, PathBuf};

@@ -13,7 +13,7 @@ fn what_the_user_gives_up_stops_and_no_longer_counts() {
     // one file leaves the list: its waiting job goes
     c.forget(Some("b"));
     assert_eq!(c.pending(), 2);
-    // «Delete everything»: nothing waits, and the running one no longer counts (a quit does not ask)
+    // «Forget everything»: nothing waits, and the running one no longer counts (a quit does not ask)
     c.forget(None);
     assert_eq!(c.pending(), 0);
     assert!(c.list()["jobs"].as_array().unwrap().is_empty());
