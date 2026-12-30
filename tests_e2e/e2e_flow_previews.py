@@ -1,5 +1,5 @@
 """Flow product structure column with synthetic evidence and a counted drawing service."""
-# covers: flow/lazy/flow-button-previews.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-structures.js, mzlab/web/app-flow-results.css
+# covers: flow/lazy/flow-button-previews.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-structures.js, mzlab/web/app-flow-results.css, mzlab/web/app-flow-grid.css
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
