@@ -11,6 +11,17 @@
     ],
     "seen": 1798664568
   },
+  "C-MIRROR-SIZE-10036": {
+    "branch": "codex/library-mirror-10036",
+    "created": 1798664722,
+    "expires": 1798679122,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js"
+    ],
+    "seen": 1798664722
+  },
   "TP-GEN-CAP": {
     "branch": "claude/project-thread-e1g9yr",
     "checkout": "20a34e64741d49f4a00217e2ea92e518",
