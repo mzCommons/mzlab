@@ -113,18 +113,6 @@
     ],
     "seen": 1798648470
   },
-  "NOTICE-OVERLAP": {
-    "branch": "codex/notice-overlap-9881",
-    "checkout": "101955681c994c6d93b648b2ccdc3ad3",
-    "created": 1798648566,
-    "expires": 1798662966,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/errori.js"
-    ],
-    "seen": 1798648566
-  },
   "PUBLICATION-LEGAL": {
     "branch": "claude/project-thread-nvb45e",
     "checkout": "7f798113db374e2cad71ce5825158811",
