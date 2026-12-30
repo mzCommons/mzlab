@@ -83,9 +83,9 @@ impl IdxBuilder {
                         par.as_ref(),
                         &mut |_| {},
                     )?;
-                    // the spectra the file declares beyond the ones read, and why (`Reader::losses`)
-                    let lost = l.losses(nat.c)?;
-                    (st.missing, cause, st.short) = (lost.shown(), lost.shown_cause(), lost.short(st.scans));
+                    let lost = l.losses(nat.c)?; // what the file declares beyond the ones read, and why (`Reader::losses`)
+                    (st.missing, cause, st.short) =
+                        (lost.shown(), lost.shown_cause(), lost.short(st.scans));
                     natives::remember_sha1(&nat.members, &sha1);
                     Ok(st)
                 },
