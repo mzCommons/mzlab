@@ -32,16 +32,6 @@ pub struct GroupQc {
     pub cv_median: f64,
 }
 
-/// Same usability rule as `Aligned::measured`, reading already-indexed `state` and `area`.
-#[inline]
-fn cell_measured(state: u8, area: f64) -> Option<f64> {
-    if state != crate::aligned::CELL_NA && state != CELL_ABSENT && area.is_finite() && area > 0.0 {
-        Some(area)
-    } else {
-        None
-    }
-}
-
 pub fn per_file(t: &Aligned) -> Vec<FileQc> {
     let nf = t.n_files;
     let mut out = vec![
@@ -57,17 +47,15 @@ pub fn per_file(t: &Aligned) -> Vec<FileQc> {
     for r in 0..t.len() {
         let base = r * nf;
         let states = &t.state[base..base + nf];
-        let areas = &t.area[base..base + nf];
         for (k, q) in out.iter_mut().enumerate() {
-            let st = states[k];
-            match st {
+            match states[k] {
                 CELL_DETECTED => q.detected += 1,
                 CELL_TARGETED => q.targeted += 1,
                 CELL_FILLED => q.filled += 1,
                 CELL_ABSENT => q.absent += 1,
                 _ => {}
             }
-            if let Some(a) = cell_measured(st, areas[k]) {
+            if let Some(a) = t.measured(r, k) {
                 q.total += a;
             }
         }
@@ -132,9 +120,8 @@ fn row_vals(
             }
         }
         None => {
-            let base = row * t.n_files;
             for &j in files {
-                let Some(a) = cell_measured(t.state[base + j], t.area[base + j]) else {
+                let Some(a) = t.measured(row, j) else {
                     return false;
                 };
                 vals.push(a);
@@ -198,8 +185,8 @@ pub fn blank_share(t: &Aligned, samples: &[Sample], view: Option<&View>) -> (usi
     } else {
         (0..count)
             .filter(|&i| {
-                let base = view.map_or(i, |v| v.rows[i] as usize) * nf;
-                blanks.iter().any(|&k| cell_measured(t.state[base + k], t.area[base + k]).is_some())
+                let row = view.map_or(i, |v| v.rows[i] as usize);
+                blanks.iter().any(|&k| t.measured(row, k).is_some())
             })
             .count()
     };
@@ -237,10 +224,9 @@ fn filled_qc(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>) 
         let base = row * nf;
         let (mut n, mut filled) = (0_i64, 0_i64);
         for &k in &qc {
-            let st = t.state[base + k];
-            if cell_measured(st, t.area[base + k]).is_some() {
+            if t.measured(row, k).is_some() {
                 n += 1;
-                if st == CELL_FILLED {
+                if t.state[base + k] == CELL_FILLED {
                     filled += 1;
                 }
             }
@@ -276,7 +262,7 @@ fn blank_peaks(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>
         let (mut n, mut top) = (0_i64, None);
         for &(b, pos, prev) in &pairs {
             let col = cols[b];
-            let Some(a) = cell_measured(t.state[base + col], t.area[base + col]) else { continue };
+            let Some(a) = t.measured(row, col) else { continue };
             n += 1;
             // on equal areas the first injected blank stays
             if top.is_none_or(|(_, _, _, best)| a > best) {
@@ -284,7 +270,7 @@ fn blank_peaks(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>
             }
         }
         let Some((blank, pos, prev, area)) = top else { continue };
-        let before = prev.and_then(|p| cell_measured(t.state[base + p], t.area[base + p]));
+        let before = prev.and_then(|p| t.measured(row, p));
         j.raw(sep).raw("{\"id\":").int(i64::from(t.id(row))).raw(",\"blank_n\":").int(n);
         j.raw(",\"column\":").int(blank as i64).raw(",\"position\":").int(i64::from(pos));
         j.raw(",\"previous_column\":").opt(prev.map(|p| p as f64)).raw(",\"area\":").num(area);
