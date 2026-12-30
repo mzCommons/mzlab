@@ -55,7 +55,7 @@ fn channel_fields(keys: &[Channel]) -> Vec<String> {
         if peers.len() < 2 {
             continue;
         }
-        peers.sort_by(|&a, &b| keys[a].0.cmp(&keys[b].0));
+        crate::sortc::slice_by(peers, |&a, &b| keys[a].0.cmp(&keys[b].0));
         for (rank, &ch) in peers.iter().enumerate() {
             out[ch] = csv_cell(&format!("{} #{}", keys[ch].1, rank + 1), ',');
         }
