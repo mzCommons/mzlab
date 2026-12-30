@@ -26,6 +26,32 @@
     ],
     "seen": 1798673732
   },
+  "TP-LR-NOMINAL-CHANGES": {
+    "branch": "claude/project-thread-2wsx4o",
+    "created": 1798674150,
+    "expires": 1798702950,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/flow_results_rows.rs",
+      "crates/mzlab-feat/src/flow_results_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/mod.rs",
+      "crates/mzlab-feat/src/legacy/lr/nominal_changes.rs",
+      "crates/mzlab-feat/src/legacy/lr/nominal_changes_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/summary.rs",
+      "crates/mzlab-finder-lr-wasm/tests/lr_dig.rs",
+      "docs/agenti/mzfinder-lr.md",
+      "docs/users/flow-button.md",
+      "flow/lazy/flow-button-grid.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-rows.js",
+      "mzlab/web/lang/contesto/flow-files.json",
+      "mzlab/web/lang/en/flow-files.js",
+      "tests_e2e/e2e_flow_net_change.py"
+    ],
+    "seen": 1798674150
+  },
   "TP-REPLICATES-9990": {
     "branch": "claude/project-thread-euqd4l",
     "checkout": "0eafbd4747a9481d8165370402bdcc00",
