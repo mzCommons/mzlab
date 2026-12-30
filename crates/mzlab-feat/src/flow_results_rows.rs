@@ -243,7 +243,13 @@ impl Run {
             q3: t.q3.get(r).copied().filter(|q| *q > 0.0),
             rt,
             // at unit resolution (the Dig of `tp.dig_lr` is there) a difference has the one decimal of the m/z
-            delta: self.parent_row.map(|p| if docs.dig.is_some() { mzlab_core::json::round(mz - t.mz[p], 1) } else { mz - t.mz[p] }),
+            delta: self.parent_row.map(|p| {
+                if docs.dig.is_some() {
+                    mzlab_core::json::round(mz - t.mz[p], 1)
+                } else {
+                    mz - t.mz[p]
+                }
+            }),
             score: p.and_then(|p| p.score),
             level: if level == "0" { "" } else { level }.to_string(),
             ms2: t.meta.ms2_file.get(r).is_some_and(|&f| f != NO_FILE),
