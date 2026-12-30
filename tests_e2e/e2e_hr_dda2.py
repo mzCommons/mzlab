@@ -81,7 +81,7 @@ try:
         def coiso():
             pg.evaluate("(async()=>{const t=" + TRIO + ";await DDA.follow(t.s1,229.05)})()"); pg.wait_for_timeout(2500)
             w = pg.evaluate("(()=>{const t=" + TRIO + ";return DDA.waiting(t.s2)})()"); print(w)
-            assert "No MS2 of 229.0500" in w and "inside the isolation window of " in w and "mixed spectra" in w, w
+            assert "No MS2 of 229.0500" in w and "In the isolation window of " in w and "mixed spectra" in w, w
             pg.evaluate("(()=>{const t=" + TRIO + ";setActive(t.s2)})()"); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(2500)
             v = pg.evaluate("(()=>{const t=" + TRIO + ";return {sid:t.s2.sid,prec:t.s2._scan&&t.s2._scan.prec,lo:t.s2._scan&&t.s2._scan.lo,hi:t.s2._scan&&t.s2._scan.hi}})()"); print(v)
             assert v["sid"] is not None and v["lo"] <= 229.05 <= v["hi"] and abs(v["prec"] - 229.60) < 0.02, v        # the strong neighbour 229.60 co-isolated 229.05

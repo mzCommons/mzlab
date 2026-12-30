@@ -1,7 +1,8 @@
 //! `lipid-amounts/1`: the lipids of an imported table against internal standards, one per class, with the totals of each class (#8895, first part).
 //! A result is absolute only with a standard of the same class in a unit mzLab knows; everything else says relative and why. A signal is counted once: rows
 //! are features, a class is summed on one adduct, and a feature whose names belong to different classes stays out. Isotope overlap and chains are
-//! reported beside the values (`extra`). Not done here: fragment evidence, the uncertainty of the areas.
+//! reported beside the values (`extra`), so are the isotope share (`isotope`) and the spread of repeated injections (`repeats`). No value is changed by them.
+//! Not done here: fragment evidence.
 
 use super::lipid_standards::{self as standards, bad, Standard};
 use super::model::{Rec, Table, V};
@@ -10,6 +11,8 @@ use mzlab_core::error::Result;
 use mzlab_core::samples::conc_in;
 
 mod extra;
+pub(super) mod isotope;
+mod repeats;
 mod text;
 
 /// One feature with its one lipid.
@@ -39,6 +42,12 @@ struct Species {
     values: Vec<Cell>,
     /// Percent of the area that can be the M+2 of the lipid with one more double bond.
     overlap: Vec<Option<f64>>,
+    /// Share of the molecules with no heavy isotope, from class and sum composition.
+    m0: Option<f64>,
+    /// The values with that share of lipid and standard taken into account.
+    corrected: Vec<Option<f64>>,
+    /// Relative standard deviation of the values over the injections of one sample, percent.
+    spread: Vec<Option<f64>>,
 }
 
 struct Class {
@@ -54,6 +63,9 @@ struct Class {
     totals: Vec<Cell>,
     /// The stated relative uncertainty of the standard used in each sample, percent.
     rsd: Vec<Option<f64>>,
+    /// `corrected` and `spread` of the totals.
+    corrected: Vec<Option<f64>>,
+    spread: Vec<Option<f64>>,
     chains: Vec<(String, Vec<Option<f64>>)>,
     unresolved: Vec<Option<f64>>,
 }
@@ -62,6 +74,10 @@ pub struct Amounts {
     samples: Vec<String>,
     standards: Vec<Standard>,
     classes: Vec<Class>,
+    /// The composition used for each line of the standards, and its share of molecules with no heavy isotope.
+    of_standards: Vec<(String, Option<f64>)>,
+    /// The samples the table says are injections of one sample.
+    repeats: repeats::Groups,
     excluded: Vec<Excluded>,
     warnings: Vec<&'static str>,
 }
@@ -160,6 +176,27 @@ fn area(t: &Table, feature: usize, sample: &str) -> Option<f64> {
     (v.is_finite() && v > 0.0).then_some(v)
 }
 
+/// A corrected total only when every lipid summed is corrected: a part would look like a loss.
+fn corrected_totals(species: &[Species], samples: usize) -> Vec<Option<f64>> {
+    (0..samples)
+        .map(|k| {
+            let summed = species.iter().filter(|s| s.values[k].is_ok());
+            let parts: Vec<_> = summed.map(|s| s.corrected[k]).collect();
+            total(parts.iter().copied()).filter(|_| !parts.contains(&None))
+        })
+        .collect()
+}
+
+/// The area of a standard in a sample, over its rows: all of them, else no value (a partial sum would read as more lipid).
+fn standard_area(t: &Table, rows: &[usize], sample: &str) -> Cell {
+    let areas: Vec<_> = rows.iter().map(|&f| area(t, f, sample)).collect();
+    match total(areas.iter().copied()) {
+        None => Err("standard_not_found_in_the_sample"),
+        Some(_) if areas.contains(&None) => Err("standard_row_missing"),
+        Some(sum) => Ok(sum),
+    }
+}
+
 /// Sums in the order given; `None` when there is nothing to sum.
 fn total(v: impl Iterator<Item = Option<f64>>) -> Option<f64> {
     v.flatten()
@@ -170,8 +207,10 @@ struct Work<'a> {
     t: &'a Table,
     samples: &'a [String],
     standards: &'a [Standard],
-    /// The feature of each line of the standards.
-    rows: &'a [Option<usize>],
+    /// The features of each line of the standards, none when the table has no row of it.
+    rows: &'a [Vec<usize>],
+    of_standards: &'a [(String, Option<f64>)],
+    repeats: &'a repeats::Groups,
 }
 
 impl Work<'_> {
@@ -192,7 +231,7 @@ impl Work<'_> {
         let Some(&first) = lines.first() else {
             return area("no_standard");
         };
-        if lines.iter().all(|&k| self.rows[k].is_none()) {
+        if lines.iter().all(|&k| self.rows[k].is_empty()) {
             return area("standard_not_in_table");
         }
         let ratio = |why| (false, why, "ratio to the standard".to_string());
@@ -217,15 +256,29 @@ impl Work<'_> {
         }
         let k = used.ok_or("no_standard_for_the_sample")?;
         let s = &self.standards[k];
-        let std_area = self.rows[k]
-            .and_then(|f| area(self.t, f, sample))
-            .ok_or("standard_not_found_in_the_sample")?;
+        let std_area = standard_area(self.t, &self.rows[k], sample)?;
         let conc = if absolute {
             conc_in(s.conc, &s.unit, unit).ok_or("unit_not_convertible")?
         } else {
             1.0
         };
         Ok(conc * s.dilution / s.response / std_area)
+    }
+
+    /// The spread of the injections and the value corrected for the share of the monoisotopic peak.
+    fn evidence(&self, s: &mut Species, used: &[Option<usize>], unit: &str) {
+        s.spread = repeats::spread(self.repeats, &s.values);
+        s.m0 = isotope::m0_share(&s.label);
+        // An area alone is compared with nothing, so there is nothing to correct.
+        s.corrected = s
+            .values
+            .iter()
+            .zip(used)
+            .map(|(v, k)| {
+                let standard = self.of_standards[(*k)?].1?;
+                (unit != "area").then_some(v.ok()? * standard / s.m0?)
+            })
+            .collect();
     }
 
     fn class(&self, name: &str, hits: &[&Hit], adduct: String) -> Class {
@@ -262,6 +315,9 @@ impl Work<'_> {
                     areas: vec![],
                     values: vec![],
                     overlap: vec![],
+                    m0: None,
+                    corrected: vec![],
+                    spread: vec![],
                 }),
             }
         }
@@ -273,6 +329,7 @@ impl Work<'_> {
                 .map(|x| total(s.features.iter().map(|&f| area(self.t, f, x))))
                 .collect();
             s.values = values(&s.areas);
+            self.evidence(s, &used, &unit);
         }
         extra::overlap(self.t, self.samples, name, &mut species);
         let areas: Vec<_> = (0..self.samples.len())
@@ -282,6 +339,9 @@ impl Work<'_> {
             .iter()
             .map(|k| k.and_then(|k| self.standards[k].rsd))
             .collect();
+        let totals = values(&areas);
+        let corrected = corrected_totals(&species, self.samples.len());
+        let spread = repeats::spread(self.repeats, &totals);
         let mut class = Class {
             name: name.into(),
             absolute,
@@ -289,7 +349,9 @@ impl Work<'_> {
             unit,
             adduct,
             used,
-            totals: values(&areas),
+            totals,
+            corrected,
+            spread,
             areas,
             species,
             rsd,
@@ -303,11 +365,14 @@ impl Work<'_> {
     /// The adduct a class is summed on: the one of its standard when the table says it, else the one with the largest area.
     fn adduct(&self, class: &str, hits: &[&Hit]) -> String {
         let of_standard = self.samples.iter().find_map(|s| {
-            let f = self.rows[self.standard(class, s)?]?;
+            let rows = &self.rows[self.standard(class, s)?];
             let a = self.t.lipid_annotations.iter();
-            a.filter(|r| r.num("featureIndex") == Some(f as f64))
-                .map(|r| super::norm_adduct(r.text("adduct")))
-                .find(|a| !a.is_empty())
+            a.filter(|r| {
+                rows.iter()
+                    .any(|&f| r.num("featureIndex") == Some(f as f64))
+            })
+            .map(|r| super::norm_adduct(r.text("adduct")))
+            .find(|a| !a.is_empty())
         });
         let mut sums: Vec<(String, f64)> = Vec::new();
         for h in hits {
@@ -328,17 +393,63 @@ impl Work<'_> {
     }
 }
 
-/// The feature of each standard. A sample or a repeated id the table cannot place is an error: guessing would give wrong numbers.
-fn place(t: &Table, samples: &[String], list: &[Standard]) -> Result<Vec<Option<usize>>> {
+/// The features of each standard. A sample or a repeated id the table cannot place is an error: guessing would give wrong numbers.
+fn place(t: &Table, samples: &[String], list: &[Standard]) -> Result<Vec<Vec<usize>>> {
     list.iter()
         .map(|s| {
             if !s.sample.is_empty() && !samples.contains(&s.sample) {
                 return Err(bad(format!("no sample {} in the table", s.sample)));
             }
-            if t.features.iter().filter(|f| f.id == s.id).count() > 1 {
-                return Err(bad(format!("the table has more than one row {}", s.id)));
+            // `|` separates rows, unless the table has a row with that very id.
+            let ids: Vec<&str> = match t.feature(&s.id) {
+                Some(_) => vec![&s.id],
+                None => {
+                    s.id.split('|')
+                        .map(str::trim)
+                        .filter(|i| !i.is_empty())
+                        .collect()
+                }
+            };
+            let (mut found, mut lost) = (Vec::new(), "");
+            for id in ids {
+                if t.features.iter().filter(|f| f.id == id).count() > 1 {
+                    return Err(bad(format!("the table has more than one row {id}")));
+                }
+                match t.feature(id) {
+                    Some(f) if found.contains(&f) => {
+                        return Err(bad(format!("row {id} is written twice in {}", s.id)));
+                    }
+                    Some(f) => found.push(f),
+                    None => lost = id,
+                }
             }
-            Ok(t.feature(&s.id))
+            if !found.is_empty() && !lost.is_empty() {
+                return Err(bad(format!("no row {lost} in the table")));
+            }
+            Ok(found)
+        })
+        .collect()
+}
+
+/// The composition of each standard: the one the file states, else the one the table gives to its rows.
+fn compositions(t: &Table, list: &[Standard], rows: &[Vec<usize>]) -> Vec<(String, Option<f64>)> {
+    list.iter()
+        .zip(rows)
+        .map(|(s, rows)| {
+            let named = || {
+                let all = t.lipid_annotations.iter().filter(|r| {
+                    rows.iter()
+                        .any(|&f| r.num("featureIndex") == Some(f as f64))
+                        && r.text("lipidClass") == s.class
+                });
+                all.map(|r| r.text("shorthand"))
+                    .find(|n| isotope::formula(n).is_some())
+                    .map(String::from)
+            };
+            let stated = Some(s.composition.clone()).filter(|c| !c.is_empty());
+            let composition = stated.or_else(named).unwrap_or_default();
+            let share = isotope::m0_share(&composition);
+            (composition, share)
         })
         .collect()
 }
@@ -348,13 +459,17 @@ pub fn amounts(t: &Table, standards_csv: &[u8]) -> Result<Amounts> {
     let mut samples: Vec<String> = Vec::new();
     t.samples.iter().for_each(|s| push_new(&mut samples, s));
     let rows = place(t, &samples, &standards)?;
-    let of_standards: Vec<usize> = rows.iter().flatten().copied().collect();
-    let (hits, mut excluded) = hits(t, &of_standards);
+    let standard_rows: Vec<usize> = rows.iter().flatten().copied().collect();
+    let (hits, mut excluded) = hits(t, &standard_rows);
+    let of_standards = compositions(t, &standards, &rows);
+    let repeats = repeats::groups(t, &samples);
     let w = Work {
         t,
         samples: &samples,
         standards: &standards,
         rows: &rows,
+        of_standards: &of_standards,
+        repeats: &repeats,
     };
     let mut names: Vec<String> = Vec::new();
     hits.iter().for_each(|h| push_new(&mut names, &h.class));
@@ -378,7 +493,10 @@ pub fn amounts(t: &Table, standards_csv: &[u8]) -> Result<Amounts> {
         }
     };
     warn(classes.is_empty(), "warn.lipid.noLipids");
-    warn(rows.contains(&None), "warn.lipid.standardNotInTable");
+    warn(
+        rows.iter().any(Vec::is_empty),
+        "warn.lipid.standardNotInTable",
+    );
     warn(classes.iter().any(|c| !c.absolute), "warn.lipid.relative");
     let lost = |c: &Class| {
         c.totals
@@ -397,6 +515,8 @@ pub fn amounts(t: &Table, standards_csv: &[u8]) -> Result<Amounts> {
         samples,
         standards,
         classes,
+        of_standards,
+        repeats,
         excluded,
         warnings,
     })

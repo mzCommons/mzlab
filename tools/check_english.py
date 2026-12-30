@@ -23,8 +23,8 @@ WORDS = ROOT / "tools" / "italian_words.tsv"
 AREAS = [("crates/", "crates/"), ("mzlab/web/", "mzlab/web/"), ("flow/", "flow/"), ("TP_Mine/", "TP_Mine/"), ("tools/", "tools/"),
          ("tests_e2e/", "tests_e2e/"), ("tests/", "tests/"), ("docs/", "docs/"), ("mzlab/*.py", "mzlab/")]
 # never read: third-party, generated bulk, data fixtures (their names are still checked)
-SKIP_CONTENT = ("vendor/", "mzlab/web/esempi/", "mzlab/web/elements.js", "/target/", "docs/agenti/mappa.md", "graphify-out/")
-SKIP_NAME = ("vendor/", "mzlab/web/esempi/", "graphify-out/")
+SKIP_CONTENT = ("/vendor/", "mzlab/web/esempi/", "mzlab/web/elements.js", "/target/", "docs/agenti/mappa.md", "graphify-out/")
+SKIP_NAME = ("mzlab/web/esempi/", "graphify-out/")
 C_LIKE = {".rs", ".js", ".mjs", ".ts", ".css"}
 HASH = {".sh", ".toml", ".yml", ".yaml", ".txt"}
 # Italian words that are also English (or Latin) words: they count only next to an unambiguous Italian word

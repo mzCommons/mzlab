@@ -8,7 +8,7 @@ import sys
 
 import ci_inputs
 
-GLOBAL = re.compile(r"^(Cargo\.(toml|lock)|rust-toolchain\.toml|vendor/|\.cargo/|crates/Cargo\.)")
+GLOBAL = re.compile(r"^(Cargo\.(toml|lock)|rust-toolchain\.toml|crates/vendor/|\.cargo/|crates/Cargo\.)")
 
 
 def main(base: str, head: str) -> str:
