@@ -16,7 +16,7 @@ usage: mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [
 
   FILE...          the feature table of another program with its lipid names, as `flow import` takes them (mzMine, MS-DIAL, GNPS2, mzTab-M)
   --standards FILE CSV with id (the row of the table that is the standard), class (PC, TG...), conc and unit of the sample. Optional: used_for (other classes,
-                   with | between), response_factor and dilution (1), sample (empty = all; a line per sample or batch)
+                   with | between), response_factor and dilution (1), sample (empty = all; a line per sample or batch), rsd (percent)
   --polarity P     positive or negative, when the files do not say it
   --json           lipid-amounts/1 on stdout: the standards, the classes, their lipids, the rows left out with the reason, the warnings and the citation
   --out PATH       write the output there instead of the standard output
@@ -24,8 +24,8 @@ usage: mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [
 value = area / area of the standard in that sample * conc * dilution / response_factor. result is `absolute` only with a standard of the same class and a
 unit of concentration; otherwise it is `relative`: a ratio to the standard of another class, or the area alone. `why` says it. A class is the sum of its
 lipids on one adduct, each signal counted once. No value means no standard peak in that sample.
-Tried on an invented mixture only. Not checked: overlap of isotopes, evidence for the names, uncertainty of the amounts.
-Output: CSV line,class,lipid,sample,result,value,unit,area,standard_id,why,validation. Warnings go to stderr.
+Tried on an invented mixture only. Overlap of M+2 and amounts by acyl chain are reported, nothing is corrected. Not checked: isotope distribution, evidence for the names, noise of the areas.
+Output: CSV line,class,lipid,sample,result,value,unit,area,standard_id,why,m2_overlap_percent,standard_rsd_percent,validation. Warnings go to stderr.
 Exit codes: 0 ok; 2 usage; 3 a standards file that cannot be used, or two files with one name; 4 a file missing or no table; 6 --out cannot be written.";
 
 fn read(path: &str) -> Result<Vec<u8>, Outcome> {

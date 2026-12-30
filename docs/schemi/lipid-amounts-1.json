@@ -16,7 +16,7 @@
       "description": "the lines of the standards file",
       "items": {
         "type": "object",
-        "required": ["id", "class", "used_for", "conc", "unit", "response_factor", "dilution", "sample", "in_table"],
+        "required": ["id", "class", "used_for", "conc", "unit", "response_factor", "dilution", "rsd_percent", "sample", "in_table"],
         "additionalProperties": false,
         "properties": {
           "id": {"type": "string"},
@@ -26,6 +26,7 @@
           "unit": {"type": "string"},
           "response_factor": {"type": "number", "exclusiveMinimum": 0},
           "dilution": {"type": "number", "exclusiveMinimum": 0},
+          "rsd_percent": {"type": ["number", "null"], "description": "relative standard uncertainty of concentration and response factor, as stated in the file"},
           "sample": {"type": "string", "description": "empty: every sample"},
           "in_table": {"type": "boolean", "description": "false: no row of the table has this id"}
         }
@@ -35,7 +36,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["class", "result", "why", "unit", "adduct", "standards", "totals", "lipids"],
+        "required": ["class", "result", "why", "unit", "adduct", "standards", "standard_rsd_percent", "chains", "chains_unresolved", "totals", "lipids"],
         "additionalProperties": false,
         "properties": {
           "class": {"type": "string"},
@@ -44,18 +45,31 @@
           "unit": {"type": "string", "description": "a unit of concentration, or `ratio to the standard`, or `area`"},
           "adduct": {"type": "string", "description": "the only adduct summed; empty when the table gives none"},
           "standards": {"type": "array", "items": {"type": ["string", "null"]}, "description": "the id of the standard used in each sample"},
+          "standard_rsd_percent": {"$ref": "#/$defs/numbers"},
+          "chains": {
+            "type": "array",
+            "description": "amount of each declared acyl chain; a lipid with the chain twice counts twice. Empty for a mass unit or when no name declares chains",
+            "items": {
+              "type": "object",
+              "required": ["chain", "values"],
+              "additionalProperties": false,
+              "properties": {"chain": {"type": "string"}, "values": {"$ref": "#/$defs/numbers"}}
+            }
+          },
+          "chains_unresolved": {"$ref": "#/$defs/numbers", "description": "amount of the lipids whose chains are not declared; empty with no `chains`"},
           "totals": {"$ref": "#/$defs/values"},
           "lipids": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["shorthand", "alternatives", "rows", "values"],
+              "required": ["shorthand", "alternatives", "rows", "values", "m2_overlap_percent"],
               "additionalProperties": false,
               "properties": {
                 "shorthand": {"type": "string"},
                 "alternatives": {"type": "array", "items": {"type": "string"}, "description": "the names of one signal that share the composition in `shorthand`"},
                 "rows": {"type": "array", "items": {"type": "string"}, "description": "the ids of the signals summed"},
-                "values": {"$ref": "#/$defs/values"}
+                "values": {"$ref": "#/$defs/values"},
+                "m2_overlap_percent": {"$ref": "#/$defs/numbers", "description": "largest share of the area that can be the M+2 of the lipid with one more double bond at the same time; null with no such signal"}
               }
             }
           }
@@ -80,6 +94,7 @@
     "citation": {"type": "string"}
   },
   "$defs": {
+    "numbers": {"type": "array", "items": {"type": ["number", "null"]}, "description": "one for each sample"},
     "values": {
       "type": "array",
       "items": {

@@ -91,7 +91,7 @@
       if (!at.signal.isConnected) return;
       if (got.away) { at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = U.compound.kit.toData(r, m); at.data.replaceWith(b); at.data = b; }
-      const shown = series(m.files), traces = shown.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, file: s.file, colour: s.colour, rt: x?.rt || [], y: x?.y || [], area: m.cells[s.i]?.area ?? 0, lo: x?.rt_lo, hi: x?.rt_hi }; });
+      const shown = series(m.files), traces = shown.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, file: s.file, colour: s.colour, rt: x?.rt || [], y: x?.y || [], area: m.cells[s.i]?.area ?? 0, lo: x?.rt_lo, hi: x?.rt_hi, da: got.doc.window.unit === "Da" ? got.doc.window.value : 0 }; });
       const scan = U.scan.create(traces, r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, 180, traces, got.peak));
       const { part, legend } = U.compound.kit, whole = part(t("signal"), [], legend(shown.keys), box);

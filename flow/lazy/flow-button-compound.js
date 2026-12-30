@@ -308,7 +308,7 @@
       if (!at.signal.isConnected) return;
       if (got.away) { at.zone(); at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
-      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [], lo: x?.rt_lo, hi: x?.rt_hi }; });
+      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [], lo: x?.rt_lo, hi: x?.rt_hi, da: got.doc.window.unit === "Da" ? got.doc.window.value : 0 }; });
       const scan = U.scan.create(traces.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, file: m.files[i].file, area: m.cells[m.files[i].i]?.area ?? 0 })), r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);

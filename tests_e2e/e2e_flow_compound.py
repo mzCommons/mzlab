@@ -243,6 +243,15 @@ try:
             if os.environ.get("MZLAB_SHOT_SCAN"): one.screenshot(path=os.environ["MZLAB_SHOT_SCAN"])
         step("a click on the chromatogram gives the spectrum of that time, with zoom, keys and the MS2 marks", spectrum)
 
+        def windows():
+            # two samples integrated over different windows: each bar has its own place, and at unit resolution the tooltip says what the curve sums
+            bars = pg.evaluate("""() => { const t = (name, lo, hi, da) => ({ name, colour: '#36c', rt: [4, 5, 6], y: [0, 100, 0], lo, hi, da });
+                const svg = QTOOLS.guided.figures.signal(400, 180, [t('A', 4.6, 5.2, 0), t('B', 4.9, 5.6, 0.5)], { rt: 5, lo: 4.7, hi: 5.4 });
+                return [...svg.querySelectorAll('rect.window')].map(r => [+r.getAttribute('x'), +r.getAttribute('width'), r.textContent]); }""")
+            assert len(bars) == 2 and bars[0][0] < bars[1][0] and bars[0][1] < bars[1][1], bars
+            assert bars[0][2] == "A: area above the base from 4.60 to 5.20 min" and bars[1][2] == "B: area above the base from 4.90 to 5.60 min; the curve is m/z ± 0.5 Da", bars
+        step("each sample has the window it was integrated over", windows)
+
         def data():
             one.get_by_role("button", name="Open in Data").click()
             pg.wait_for_function("S.view === 'data' && E.panels.some(p => p.type === 'xic' && p._a)", timeout=60000); lib.hold(pg, 1500)   # past the moment when the page goes to the block of a file
