@@ -12,6 +12,18 @@
     ],
     "seen": 1798653962
   },
+  "B9977": {
+    "branch": "codex/b-9977-stopped-retry",
+    "created": 1798653996,
+    "expires": 1798668396,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button.js",
+      "tests_e2e/lib_flow_files.py"
+    ],
+    "seen": 1798653996
+  },
   "C-TABLE-JSON-9300": {
     "branch": "codex/table-cli-9300",
     "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
