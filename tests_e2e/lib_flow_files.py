@@ -76,11 +76,28 @@ def check_ends(pg, modal, start, study):
     pg.evaluate("window.last = ''")
     # A run the user stopped says so, also with one group.
     modal.get_by_role("button", name="New run").click()
-    pg.evaluate("window.outcome = {state: 'stopped', files: []}")
+    pg.evaluate("""() => {
+      window.outcome = {state: 'stopped', files: []};
+      window.requests = [];
+      window.originalStart = F.batch.start;
+      F.batch.start = (q, o) => { requests.push(JSON.stringify(q)); return originalStart(q, o); };
+    }""")
     study(modal)
     start.click()
     expect(modal.get_by_role("heading", name="stopped")).to_be_visible()
+    retry = modal.get_by_role("button", name="Retry with the same settings")
+    expect(retry).to_be_visible()
+    assert pg.evaluate("requests.length") == 1
+    pg.evaluate("window.outcome.files = [{file:'b', state:'error', step:'det', error_key:'err.demo'}]")
+    retry.press("Enter")
+    expect(modal.locator(".flow-omitted")).to_have_count(1)
+    expect(retry).to_have_count(1)
     pg.evaluate("window.outcome = {}")
+    retry.press("Enter")
+    expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
+    expect(retry).to_have_count(0)
+    assert pg.evaluate("requests.length === 3 && requests.every(q => q === requests[0])")
+    pg.evaluate("() => { F.batch.start = originalStart; }")
     # Two groups with one preset have their polarity in the name; a group alone, or beside another preset, has not.
     names = pg.evaluate("""() => { const { words } = QTOOLS.guided, sign = {a: 1, b: -1, c: -1}, groups = Object.keys(sign).map(group => ({ group, preset: group === "c" ? "mrm" : "q1" }));
       words.signs({ groups }, groups.map(g => ({ id: g.group, plan: { steps: [{ step: "features.detect@1", params: { polarity: sign[g.group] } }] } }))); return groups.map(g => g.sign || ""); }""")
