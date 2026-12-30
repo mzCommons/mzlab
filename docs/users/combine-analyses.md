@@ -44,8 +44,8 @@ subject are compared. You need at least two samples of each subject.
 
 ## What it does not tell you
 
-The pairs are not validated. We checked the method on a public study that it had
-not seen, with a limit set beforehand, and the check failed. Use the pairs as
+The pairs are not validated. We checked the method on two public studies that it
+had not seen, with limits set beforehand, and both checks failed. Use the pairs as
 hints and verify them. The screen, the CSV and the JSON say this too.
 
 A correlation is not a cause, and mzLab gives no biological reading. If each

@@ -35,7 +35,7 @@ const ABOUT: [&str; 22] = [
 ];
 
 /// Said with every list of pairs, on the screen and in the files: the preregistered check on an outside study failed.
-const UNVALIDATED: &str = "the association step did not pass its check on an external public study: treat the pairs as hints to verify, not as results";
+const UNVALIDATED: &str = "the association step did not pass its checks on two external public studies: treat the pairs as hints to verify, not as results";
 
 /// What the join and the associations do not do.
 const LIMITS: [&str; 4] = [

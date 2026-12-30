@@ -18,6 +18,6 @@ Engine: `crates/mzlab-feat/src/study/`. Commands `study sheet|join|links`; the d
 - Limits: 2,000,000 feature pairs; shuffles are reduced above 40,000,000 tests in total; 5,000 pairs listed.
 
 ## How it was checked
-The preregistered check on an external held-out public study failed (report in the private repo): every list of pairs carries `external_validation: not_passed` (JSON, CSV column, dialog warning, `study links` help). Remove it only after a new held-out check passes.
+The preregistered checks on two external held-out public studies failed (report in the private repo): every list of pairs carries `external_validation: not_passed` (JSON, CSV column, dialog warning, `study links` help). Remove it only after a new held-out check passes.
 
 `tests/test_study.py` compares r, p and q with `tools/study_reference.py` (numpy least squares, numerical t tail) on `tests/data/study`; `crates/mzlab-feat/tests/study.rs` covers mismatched IDs, paired samples, confounded batch and missing values; the app parity is in `crates/mzlab-desktop/tests/flow_import.rs`, the page in `tests_e2e/e2e_flow_study.py`.

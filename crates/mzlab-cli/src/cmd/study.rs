@@ -46,7 +46,7 @@ usage: mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--alp
   --seed N           seed of the shuffles (1)
   --json             study/1: the audit of `study join` and the associations; tests, found, found in each shuffled copy
 Spearman r and p, q. Without --json: CSV of the pairs, strongest first, at most 5000. An association is not a cause.
-NOT VALIDATED: the check on an external public study failed. The JSON (associations.external_validation) and the CSV (column external_validation) say it.
+NOT VALIDATED: the checks on two external public studies failed. The JSON (associations.external_validation) and the CSV (column external_validation) say it.
 exit: 0 done; 2 usage; 3 the sheet or a table cannot be used, or more than 2000000 pairs; 4 a file is missing; 6 --out cannot be written
 
 example: mzlab-cli study links metabolites.csv proteins.csv --samples samples.csv --adjust batch,subject --json";
