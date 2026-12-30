@@ -39,6 +39,26 @@
     ],
     "seen": 1798643852
   },
+  "CLI-MISSING-INPUT-NAME": {
+    "branch": "claude/project-thread-aprp1j",
+    "created": 1798644448,
+    "expires": 1798673248,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/error_text_tests.rs",
+      "crates/mzlab-cli/src/extract.rs",
+      "crates/mzlab-cli/src/flow_results_cmd.rs",
+      "crates/mzlab-cli/src/flow_set.rs",
+      "crates/mzlab-cli/src/msn_graph/grouping.rs",
+      "crates/mzlab-cli/src/msn_graph_compare.rs",
+      "crates/mzlab-cli/src/msn_lib.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-cli/tests/input_errors_cli.rs"
+    ],
+    "seen": 1798644448
+  },
   "FLOW-9836": {
     "branch": "codex/flow-charge-9836",
     "checkout": "b574134cb006411dbc456e30651ee538",
