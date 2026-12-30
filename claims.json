@@ -26,19 +26,6 @@
     ],
     "seen": 1798641595
   },
-  "DATA-CHANNEL-FOCUS": {
-    "branch": "codex/channel-focus-9855",
-    "checkout": "f002fbf9eda0435297f04f421400298e",
-    "created": 1798641517,
-    "expires": 1798655917,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/canali.js",
-      "tests_e2e/e2e_mrm_channel_focus.py"
-    ],
-    "seen": 1798641517
-  },
   "DATA-RESIZE-TOUCH": {
     "branch": "codex/data-resize-touch-9858",
     "checkout": "66770e7bca9d475ea181f0a7a7815d7e",
