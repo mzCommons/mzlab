@@ -62,6 +62,19 @@
     ],
     "seen": 1798644719
   },
+  "CI-CACHE-QUOTA": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798648277,
+    "expires": 1798662677,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_cache_saves.py"
+    ],
+    "seen": 1798648277
+  },
   "FLOW-8985-PURITY": {
     "branch": "codex/b-8985-purity",
     "checkout": "8609cb3b75b64713855cb604efcc5f3f",
