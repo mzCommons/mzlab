@@ -147,19 +147,7 @@ fn drawn(notebook: &Value) -> bool {
     })
 }
 
-/// The later of the kept notebook and the copy the page of that run could not deliver before it closed (nb-pendiente.js), by its date.
-#[cfg(test)]
-fn later(kept: String, pending: &str) -> String {
-    let t =
-        |s: &str| serde_json::from_str::<Value>(s).map_or(0.0, |v| v["_t"].as_f64().unwrap_or(0.0));
-    if t(pending) > t(&kept) {
-        pending.to_string()
-    } else {
-        kept
-    }
-}
-
-/// Pick the later of `kept` and `pending` (parsing each at most once), then merge `now`'s drawing dated `t`.
+/// Pick the later of `kept` and `pending` (parsing each at most once; `pending` is the copy the page could not deliver before closing, nb-pendiente.js), then merge `now`'s drawing dated `t`.
 fn merge_notebook(kept: String, pending: &str, now: &str, t: u64) -> String {
     let kept_val: Option<Value> = serde_json::from_str(&kept).ok();
     let pend_val: Option<Value> = serde_json::from_str(pending).ok();
@@ -190,16 +178,6 @@ fn apply_drawing(out: &mut Map<String, Value>, now: &str, t: u64) {
     out.insert("_t".into(), json!(t));
 }
 
-/// The kept notebook, with the drawing of `now` when there is one, dated `t` (a copy waiting in the page is older and does not win over it).
-#[cfg(test)]
-fn notebook(kept: &str, now: &str, t: u64) -> String {
-    let Ok(Value::Object(mut out)) = serde_json::from_str(kept) else {
-        return if kept.is_empty() { now } else { kept }.to_string();
-    };
-    apply_drawing(&mut out, now, t);
-    Value::Object(out).to_string()
-}
-
 impl State {
     /// `lr_drawing_back`: the drawing of the last run without files, `{drawing}` = its fields of the notebook (empty when there is none). The page writes them in its notebook.
     pub(crate) fn drawing_back(&self) -> mzlab_core::Result<String> {
@@ -218,7 +196,7 @@ impl State {
     }
 
     /// `lr_session_back`: the store of the last session again, `{n}` = its files still on the disk. Zero when the file is of a version that kept only the paths: nothing is
-    /// touched and the page opens those paths. `pending`: see `later`.
+    /// touched and the page opens those paths. `pending`: see `merge_notebook`.
     pub(crate) fn session_back(&self, pending: &str) -> mzlab_core::Result<String> {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let dir = st.data_dir()?;
@@ -300,7 +278,7 @@ mod tests {
     fn the_drawing_of_the_new_run_wins_over_the_kept_one() {
         let kept = json!({"ket": "old", "drawName": "old name", "ops": [1], "_t": 5}).to_string();
         let now = json!({"ket": KET, "_t": 9}).to_string();
-        let got: Value = serde_json::from_str(&notebook(&kept, &now, 20)).unwrap();
+        let got: Value = serde_json::from_str(&merge_notebook(kept, "", &now, 20)).unwrap();
         assert_eq!(got, json!({"ket": KET, "ops": [1], "_t": 20}));
     }
 
@@ -308,16 +286,19 @@ mod tests {
     fn a_copy_the_page_could_not_deliver_wins_when_it_is_later() {
         let kept = json!({"ops": [1], "_t": 5}).to_string();
         let (new, old) = (json!({"_t": 6}).to_string(), json!({"_t": 4}).to_string());
-        assert_eq!(later(kept.clone(), &new), new);
-        assert_eq!(later(kept.clone(), &old), kept);
-        assert_eq!(later(kept.clone(), ""), kept);
+        let merge = |p: &str| -> Value {
+            serde_json::from_str(&merge_notebook(kept.clone(), p, "", 20)).unwrap()
+        };
+        assert_eq!(merge(&new), json!({"_t": 20}));
+        assert_eq!(merge(&old), json!({"ops": [1], "_t": 20}));
+        assert_eq!(merge(""), json!({"ops": [1], "_t": 20}));
     }
 
     #[test]
     fn an_empty_drawing_of_the_new_run_does_not_erase_the_kept_one() {
         let kept = json!({"ket": KET, "drawName": "mine"}).to_string();
         let now = json!({"ket": r#"{"root":{"nodes":[]}}"#}).to_string();
-        let got: Value = serde_json::from_str(&notebook(&kept, &now, 20)).unwrap();
+        let got: Value = serde_json::from_str(&merge_notebook(kept, "", &now, 20)).unwrap();
         assert_eq!(got, json!({"ket": KET, "drawName": "mine", "_t": 20}));
     }
 
