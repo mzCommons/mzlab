@@ -149,20 +149,5 @@
       "mzlab/web/lang/en/errors-flow.js"
     ],
     "seen": 1798661672
-  },
-  "UI-TEXT-TRIM-3": {
-    "branch": "claude/project-thread-d94c5x",
-    "checkout": "039cbe4ce7ea437b87b6988846f3d2c4",
-    "created": 1798661616,
-    "expires": 1798676016,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_compound.py",
-      "tests_e2e/e2e_flow_overview.py",
-      "tests_e2e/e2e_flow_tentative.py"
-    ],
-    "seen": 1798661616
   }
 }
