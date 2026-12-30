@@ -1,4 +1,18 @@
 {
+  "AG-ISOTOPE-GROUP-SPEED": {
+    "branch": "ag/isotope-group-speed",
+    "created": 1798637952,
+    "expires": 1798652352,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/companions/iso.rs",
+      "crates/mzlab-feat/src/ionnet/iso.rs",
+      "crates/mzlab-feat/src/ionnet/net.rs",
+      "crates/mzlab-feat/src/ionnet/pairs.rs"
+    ],
+    "seen": 1798637952
+  },
   "CHART-MENU-TITLE": {
     "branch": "codex/chart-menu-title-9795",
     "checkout": "d0aa897a461e43558511d68f595ad9c2",
