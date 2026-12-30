@@ -74,6 +74,7 @@
   },
   "CLI-REQUIRED-CHOICES": {
     "branch": "claude/cli-choice-examples",
+    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
     "created": 1798649453,
     "expires": 1798671053,
     "lease": 21600,
