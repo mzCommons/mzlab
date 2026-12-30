@@ -92,7 +92,7 @@ try:
             for k in range(6):
                 cells, place = open_row(ran, name=f"Signal {k + 1}"); apex, lo, hi = edges(place)
                 assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
-                assert place.locator("svg .band").count() == 1 and place.locator(".flow-mirror").count() == 0
+                assert place.locator("svg rect.window").count() >= 1 and place.locator("svg .band").count() == 0 and place.locator(".flow-mirror").count() == 0
             leave(ran); ran.get_by_role("tab", name="Identify").click()
             with ran.expect_download() as d: ran.get_by_role("button", name=re.compile("Save MS2 spectra")).click()
             made["lib"] = library(Path(d.value.path()).read_text()); assert made["lib"].count(b"NAME") > 6
