@@ -50,7 +50,7 @@ mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ms2` | path | MS2 mzML |
+| `--ms2` | path | ms2 |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -75,12 +75,12 @@ mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--sa
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
-| `--traces` | bool | JSON |
+| `--traces` | bool | traces |
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |
@@ -107,11 +107,11 @@ mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--links` | string | ms2links/1 file |
 | `--pillars` | string | pillars/1 file |
 | `--samples` | path | samples/1 file |
-| `--estimates` | string | quant.semi_estimate CSV |
+| `--estimates` | string | semi_estimate CSV |
 | `--out` | path | output |
 
 Output: JSON, schema `feature-slots/1`.
@@ -134,7 +134,7 @@ mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--samples` | string | samples/1 file |
 | `--links` | string | ms2links/1 file |
 | `--index` | path | .mzidx folder |
@@ -163,7 +163,7 @@ mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] 
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--add` | string | tag word |
 | `--remove` | string | remove |
 | `--undo` | bool | last edit |
@@ -222,7 +222,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--decide` | string | row id |
-| `--level` | string | MS level |
+| `--level` | string | level |
 | `--clear` | string | row id |
 | `--reason` | string | why |
 | `--date` | string | date to record |
@@ -287,7 +287,7 @@ mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table 
 |---|---|---|
 | `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
 | `--table` | string | table |
-| `--tsv` | bool | tabs |
+| `--tsv` | bool | tsv |
 | `--out` | path | output |
 
 Output: Text.
@@ -331,7 +331,7 @@ mzlab-cli table evidence TABLE.mzfeat [--rows IDS] [--shortlist]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--rows` | string | row ids |
+| `--rows` | string | rows |
 | `--shortlist` | bool | shortlist |
 | `--candidates` | path | add unvalidated |
 | `--formulas` | path | formula candidates of the rows (formulas/1, `formula.ms1` or `formula.ms2`); it can be repeated |
@@ -386,7 +386,7 @@ mzlab-cli table kinetics TABLE.mzfeat --id N
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
+| `--id` | string | step/channel id |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output |
 
@@ -410,8 +410,8 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--id` | string | step or channel id |
-| `--pda` | path | DAD run |
+| `--id` | string | step/channel id |
+| `--pda` | path | pda |
 | `--blank` | path | blank |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
