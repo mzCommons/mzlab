@@ -88,7 +88,7 @@ try:
             load_files(); pg.click("#newrun"); pg.wait_for_selector("#resetdlg[open]")
             txt = pg.inner_text("#resetdlg"); assert "Start a new session?" in txt and "Choose what to delete." not in txt and "Forget everything" in txt and "Everything, as the first time" not in txt and "Keeps preferences" not in txt and "Cancel" not in txt, txt
             lab = pg.evaluate("[...document.querySelectorAll('#resetdlg button')].map(b => [b.dataset.reset, b.textContent.trim(), b.title])")
-            assert lab == [["files", "Close the files", "Drawings, libraries and settings stay"], ["all", "Forget everything", "Files, drawings, libraries and settings"], ["", "×", "Close"]], ("two short buttons, the milder one first, what each keeps in its tooltip, then the close X", lab)
+            assert lab == [["files", "Close the files", "Drawings, saved molecules, libraries and settings stay"], ["all", "Forget everything", "Files, drawings, saved molecules, libraries and settings"], ["", "×", "Close"]], ("two short buttons, the milder one first, what each keeps in its tooltip, then the close X", lab)
             x = pg.locator("#resetdlg .rs-x"); assert x.get_attribute("aria-label") == "Close" and x.get_attribute("title") == "Close"
             bx = x.bounding_box(); assert bx["width"] >= 24 and bx["height"] >= 24, bx
             assert pg.evaluate("document.activeElement.classList.contains('rs-x')"), "the first focus is the close X, never the destructive button"

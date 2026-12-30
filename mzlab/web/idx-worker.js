@@ -180,19 +180,19 @@ async function build(m) {
       writeCen = (off, data) => { if (writeFull(ac, data, off) < data.length) { fullAt = off + data.length; throw new Error("storage full"); } };
     }
     const t0 = performance.now();
-    let stats;
+    let stats, room = 0;
     try {
       spName = m.part.replace(/(\.part)?$/, ".sp.part");
       sh = await (await d.getFileHandle(spName, { create: true })).createSyncAccessHandle();
       sh.truncate(0);
-      const e = await estimate();      // a maker's 64-bit peaks (20 bytes) may take 12 in the index: 1.6 times what is written is the sure part
-      spill = makeSpill(sh, (off, n) => { fullAt = off + n; }, writeFull, { room: Math.max(0, e.quota - e.usage), read: () => seen, copied: !!m.copied, least: m.nat ? 1.6 : 2 });
+      const e = await estimate(); room = Math.max(0, e.quota - e.usage);      // a maker's 64-bit peaks (20 bytes) may take 12 in the index: 1.6 times what is written is the sure part
+      spill = makeSpill(sh, (off, n) => { fullAt = off + n; }, writeFull, { room, read: () => seen, copied: !!m.copied, least: m.nat ? 1.6 : 2 });
     // no scratch file (a handle that does not open): the rounds decode again, as always
     } catch (_) { spill = null; }
     // a dataset of a maker (rust-nativo.js): the index comes straight from its reader; the progress says the phase
     if (m.nat) {
       // the peaks that do not fit in the budget wait in a scratch file of OPFS (`<name>.mzidx.sp.part`: removed at the end, and by the cleaning of the `.part` files if the worker dies) instead of being decoded again by every round
-      stats = await buildNative(build_mzidx_native, ext, m.nat, m.name, write, p => postMessage({ op: "progress", frac: p.frac, phase: p.phase, done: p.done, total: p.total }), m.budget, spill, writeCen, m.cap || 0, shared(m) ? creaAiuti(m.aiuti, wasmModule).then(a => (aiuti = a)) : undefined);      // the helpers start while the reader of the file loads
+      stats = await buildNative(build_mzidx_native, ext, m.nat, m.name, write, p => postMessage({ op: "progress", frac: p.frac, phase: p.phase, done: p.done, total: p.total }), m.budget, spill, writeCen, m.cap || 0, shared(m) ? creaAiuti(m.aiuti, wasmModule).then(a => (aiuti = a)) : undefined, room);      // the helpers start while the reader of the file loads
     } else if (m.ring) {      // SPIKE (una-passata.js): the bytes come from the copy as it runs, the scan table after them; same .mzidx as below
       ({ stats, declared } = await (await import("./una-passata-lettore.js")).buildStreamed(m, { spill, write, tick, build: build_mzidx_streamed, aiuti: async () => shared(m) ? await creaAiuti(m.aiuti, wasmModule) : null }));
     } else {

@@ -172,11 +172,14 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let taken = taken_sha(file, mzml)?;
     let l = match mzml && crate::flow_pace::reads_as_mzml(file) {
         true => None,
-        false => Some(crate::lock_mass_opt::open_sample(
-            crate::flow_set::file_set(file)?,
-            &mzlab_core::readers::Limits::desktop(),
-            sample,
-        )?),
+        // its scans as its index has them
+        false => Some(mzlab_core::readers_heavy::fitted(
+            crate::lock_mass_opt::open_sample(
+                crate::flow_set::file_set(file)?,
+                &mzlab_core::readers::Limits::desktop(),
+                sample,
+            )?,
+        )),
     };
     let ids: Vec<u32> = l
         .iter()
