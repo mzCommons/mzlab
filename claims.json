@@ -64,5 +64,17 @@
       "tools/waters_sintetico.py"
     ],
     "seen": 1798667910
+  },
+  "ui-samples-column-order-10077": {
+    "branch": "codex/samples-column-order-10077",
+    "created": 1798668101,
+    "expires": 1798682501,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/columns-samples.js",
+      "tests_e2e/e2e_columns_samples.py"
+    ],
+    "seen": 1798668101
   }
 }
