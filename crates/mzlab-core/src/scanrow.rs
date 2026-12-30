@@ -35,11 +35,11 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
     // an offset or a scan number is never negative or NaN: such a row is a damaged index, not a scan at 0
     let nn = |i: usize| f(i).filter(|x| *x >= 0.0);
     let s = |i: usize| r.at(i).and_then(Value::str).map(String::from);
-    let iso = r.at(11).filter(|v| !v.is_null()).map(|v| {
-        (
-            v.at(0).and_then(Value::f64).unwrap_or(0.0),
-            v.at(1).and_then(Value::f64).unwrap_or(0.0),
-        )
+    // A non-finite value is stored as null. Never fabricate a window centre from a missing edge.
+    let window = r.at(11).filter(|v| !v.is_null());
+    let iso = window.and_then(|v| {
+        let (lo, hi) = (v.at(0)?.f64()?, v.at(1)?.f64()?);
+        (lo.is_finite() && hi.is_finite() && lo <= hi).then_some((lo, hi))
     });
     let path = r.at(16).filter(|v| !v.is_null()).map(|v| {
         v.arr()
@@ -81,12 +81,13 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
         rt: f(3)?,
         polarity: f(4)? as i8,
         tic: f(5)?,
-        precursor: f(6),
+        precursor: f(6).filter(|p| p.is_finite()),
         collision_energy: f(7),
         filter: s(8).unwrap_or_default(),
         profile: r.at(9).and_then(Value::bool).unwrap_or(false),
         parent: f(10).map(|v| v as i64),
         iso,
+        invalid_isolation: window.is_some() && iso.is_none(),
         act: s(12),
         res: f(13),
         an: s(14),
