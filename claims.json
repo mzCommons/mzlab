@@ -1,4 +1,19 @@
 {
+  "AGILENT-EMPTY-RUN": {
+    "branch": "claude/project-thread-b1mbhr",
+    "created": 1798647997,
+    "expires": 1798662397,
+    "lease": 14400,
+    "owner": "claude-agilent",
+    "paths": [
+      "crates/mzlab-core/src/agilent/mod.rs",
+      "crates/mzlab-core/tests/agilent_synthetic.rs",
+      "docs/agenti/agilent.md",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/en/errors-file.js"
+    ],
+    "seen": 1798647997
+  },
   "ANNOT-EXPORT-GAPS": {
     "branch": "claude/project-thread-fa9gb0",
     "created": 1798641595,
