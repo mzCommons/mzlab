@@ -98,6 +98,24 @@
     ],
     "seen": 1798650995
   },
+  "TP-COMPARE-WIRE-8985": {
+    "branch": "claude/project-thread-l6x8hb",
+    "created": 1798651848,
+    "expires": 1798673448,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/src/row/ms2.rs",
+      "crates/mzlab-feat/tests/row.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/row_traces-2.json",
+      "flow/lazy/flow-button-structures.js"
+    ],
+    "seen": 1798651848
+  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
