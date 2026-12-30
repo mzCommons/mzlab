@@ -28,9 +28,9 @@ One Rust model of the roles and times of the files of a series, for the Data vie
 - `table_kind_of_name(name)`: the role a name gets without the infusion words, for `mzlab-feat/src/samples.rs` (the table model has no infusion role; this is not a converter of another format).
 
 ## `validate(&[Sample]) -> Vec<Warning>`
-- `Warning {code, severity, file, series}`; stable codes, the pages supply the words. JSON `{"warnings":[{"code","severity","file","series"}],"blocking"}`; `blocking` if there is an error (mzFinder does not start).
+- `Warning {code, severity, file, series, ...}`; stable codes. JSON `{"warnings":[{"code","severity","file","series"}],"blocking"}` (+ `column`, `experiment`, `reactor`); `blocking` if there is an error (mzFinder does not start).
 - Per file (errors): `timeMissing` (sample without a time), `timeUnconfirmed` (sample, even at 0 minutes, with an unconfirmed time), `t0WithTime` (`t0` with a time other than 0).
-- Per series (the files of the series plus those with an empty `series`): `noControls` (error: no t0, no blank, no dark), otherwise `noT0` and `noBlank` (warnings) and `noDark` (information); `onePoint` (warning: a single treated time); `replicates` (information: two treated with the same time and concentration).
+- Per group (`samples-design.md`): `noControls` (error: no t0, no blank, no dark), otherwise `noT0` and `noBlank` (warnings) and `noDark` (information); `onePoint` (warning: a single treated time); `replicates` (information: two treated with the same time and concentration).
 - Overall: `noTreated` (error: no sample; with `noControls` if the controls are missing too), `noInfusion` (information).
 
 ## `per_tp(&[Sample]) -> PerTp`

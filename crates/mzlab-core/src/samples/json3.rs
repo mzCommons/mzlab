@@ -32,7 +32,11 @@ fn file_data(j: &mut Out, d: &FileData) {
     j.raw(",\"method\":").str(&d.method);
     range(j, "mz_max", "mz_min", d.mz);
     range(j, "rt_max", "rt_min", d.rt);
-    j.raw(",\"scans\":").opt(d.scans.map(f64::from)).raw("}");
+    j.raw(",\"scans\":").opt(d.scans.map(f64::from));
+    if d.polarity_mixed {
+        j.raw(",\"polarity_mixed\":true");
+    }
+    j.raw("}");
 }
 
 fn optional_id(j: &mut Out, key: &str, value: &str) {
@@ -213,6 +217,10 @@ pub(super) fn read_new(v: &Value, c: &mut Sample) -> Result<()> {
             mz: range_of(d, "mz_max", "mz_min")?,
             rt: range_of(d, "rt_max", "rt_min")?,
             scans: number(d, "scans")?.map(|x| x as u32),
+            polarity_mixed: d
+                .get("polarity_mixed")
+                .and_then(|x| x.bool())
+                .unwrap_or(false),
         });
     }
     Ok(())
