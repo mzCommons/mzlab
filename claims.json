@@ -33,6 +33,7 @@
   },
   "WIFF-DIA-INDEX-SIZE": {
     "branch": "claude/wiff-swath-index-179858825626373",
+    "checkout": "d3416d030f71441bab55186e26688b8f",
     "created": 1798595612,
     "expires": 1798610012,
     "lease": 14400,
