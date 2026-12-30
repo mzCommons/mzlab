@@ -32,22 +32,6 @@
     ],
     "seen": 1798671840
   },
-  "LIP-RESOLUTION": {
-    "branch": "claude/project-thread-8vjdb1",
-    "checkout": "eccf9fb98ee549b09840f3beb6de57d5",
-    "created": 1798670547,
-    "expires": 1798684947,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/export_mztab_evidence.rs",
-      "crates/mzlab-feat/src/flow_level/rivals.rs",
-      "crates/mzlab-feat/tests/export_mztab_evidence.rs",
-      "crates/mzlab-feat/tests/flow_level_lipid_summary.rs",
-      "docs/agenti/levels.md"
-    ],
-    "seen": 1798670547
-  },
   "UI-MAP-FILE-KEYS": {
     "branch": "codex/map-file-keys-10126",
     "checkout": "5387c764249a4a74a085752598d43d10",
