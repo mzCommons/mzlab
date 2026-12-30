@@ -33,13 +33,11 @@ const tr = k => (window.I18N ? I18N.t(k) : k);
 function reserveToastSpace(/** @type {HTMLElement} */ box) {
   const style = document.createElement("style");
   box.prepend(style);
-  const observer = new ResizeObserver(([entry]) => {
+  return FRAME.ro(box, (/** @type {ResizeObserverEntry} */ entry) => {
     const bottom = Math.ceil(entry.borderBoxSize[0].blockSize) + 24;
     style.textContent = `#toast-container{bottom:${bottom}px;max-height:calc(100dvh - ${bottom + 12}px);overflow:auto}
       #toast-container>.toast-msg{flex:none}`;
   });
-  observer.observe(box, { box: "border-box" });
-  return observer;
 }
 
 /** @param {unknown} e  @param {string} [where] */
@@ -75,8 +73,8 @@ export function segnala(e, where = "") {
     };
     box.style.maxHeight = "calc(50dvh - 12px)";
     box.style.overflow = "auto";
-    const space = reserveToastSpace(box);
-    x.onclick = () => { space.disconnect(); /** @type {HTMLElement} */ (box).remove(); count = 0; lost = false; };
+    const releaseSpace = reserveToastSpace(box);
+    x.onclick = () => { releaseSpace(); /** @type {HTMLElement} */ (box).remove(); count = 0; lost = false; };
     // the user's own choice: the module shows the exact text first; nothing leaves the page unless the user presses the link there
     const sd = document.createElement("button");
     sd.type = "button"; sd.className = "errsend"; sd.style.minHeight = "24px";
