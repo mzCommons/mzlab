@@ -547,16 +547,10 @@ Q("#np-mrm").onclick = () => {
 };
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = () => closeAllPanels();
-let rzRaf = 0;
-addEventListener("resize", () => {
-  fitWidth();
-  if (!rzRaf) rzRaf = FRAME.next(() => {
-    rzRaf = 0;
-    tabPanels().forEach(drawSized);
-    const file = document.activeElement;
-    if (file?.matches("#flst .fl > input[data-k]")) file.scrollIntoView({ block: "nearest", inline: "nearest" });
-  });
-});
+let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => {
+  rzRaf = 0; tabPanels().forEach(drawSized);
+  document.querySelector("#flst .fl > input[data-k]:focus")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}); });
 document.addEventListener("tpview", e => { if (/** @type {CustomEvent} */ (e).detail.view === "data") setTimeout(() => { fitWidth(); tabPanels().forEach(drawSized); }, 0); });
 
 // ------------------------------------------------------------------ formula -> m/z calculator (like «mass from formula» of Xcalibur)
