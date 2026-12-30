@@ -1,4 +1,16 @@
 {
+  "B10005": {
+    "branch": "codex/b-10005-report-fields",
+    "created": 1798657539,
+    "expires": 1798671939,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-reports.js",
+      "tests_e2e/e2e_flow_saved_report.py"
+    ],
+    "seen": 1798657539
+  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-glxh47",
     "checkout": "65dbd1e24d24479196938d205d7d343d",
