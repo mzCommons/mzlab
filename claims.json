@@ -1,6 +1,7 @@
 {
   "B9068-SUM": {
     "branch": "codex/b-9068-summary",
+    "checkout": "5fe21d6c708f45d6a809c8367d795461",
     "created": 1798652184,
     "expires": 1798666584,
     "lease": 14400,
