@@ -5,7 +5,7 @@
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_core::zip::{unzip, zip_stored};
+use mzlab_core::zip::{unzip, zip_deflated};
 
 pub mod folder;
 pub mod long;
@@ -300,10 +300,10 @@ pub fn write(mut parts: Vec<Part>) -> Result<Vec<u8>> {
             .map(String::as_str)
             .zip(parts.iter().map(|p| p.bytes.as_slice())),
     );
-    zip_stored(&files).map_err(|e| Error::new("err.run.output").with("detail", e))
+    zip_deflated(&files).map_err(|e| Error::new("err.run.output").with("detail", e))
 }
 
-/// Reads a package, its members stored or deflated (this version writes them stored): every member must be listed with its SHA-256 and pass the checks of `write`. A later format is `error.newerFormat`.
+/// Reads a package, its members stored (older releases) or deflated: every member must be listed with its SHA-256 and pass the checks of `write`. A later format is `error.newerFormat`.
 pub fn read(zip: &[u8]) -> Result<Package> {
     let mut files = unzip(zip).map_err(unreadable)?;
     let at = files
