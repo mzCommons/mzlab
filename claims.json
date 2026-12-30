@@ -25,6 +25,7 @@
   },
   "B9772-XY": {
     "branch": "codex/b-9772-xy",
+    "checkout": "0b9c71fca898464da2230aa5cc73271e",
     "created": 1798633920,
     "expires": 1798648320,
     "lease": 14400,
