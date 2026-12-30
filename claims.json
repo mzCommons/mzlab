@@ -28,6 +28,7 @@
   },
   "B9071-CHANGE": {
     "branch": "codex/b-9071-change",
+    "checkout": "a72587204e97473db04dec57ca5d8ba0",
     "created": 1798643852,
     "expires": 1798658252,
     "lease": 14400,
