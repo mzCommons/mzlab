@@ -138,6 +138,27 @@
     ],
     "seen": 1798643174
   },
+  "SESSION-SHORT-FILE": {
+    "branch": "claude/project-thread-bmqlhw",
+    "created": 1798644396,
+    "expires": 1798658796,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/rust-bridge.js",
+      "mzlab/web/rust-carica.js",
+      "mzlab/web/rust-worker.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "tests/test_parita_operazioni.py",
+      "tests_e2e/e2e_stored_copy_cut.py"
+    ],
+    "seen": 1798644396
+  },
   "TP-CARD-HYPOTHESIS": {
     "branch": "codex/b-9429-card",
     "checkout": "5e3ebf48644e416994464a94b6129920",
