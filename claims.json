@@ -17,6 +17,17 @@
     ],
     "seen": 1798672109
   },
+  "C-UI-10040": {
+    "branch": "codex/library-keys-10040",
+    "created": 1798672603,
+    "expires": 1798687003,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js"
+    ],
+    "seen": 1798672603
+  },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
