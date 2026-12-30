@@ -12,7 +12,7 @@
 
 ## What is read (`book.rs`)
 - The file is read in blocks: the index keeps the place of the points, not the points. Points are put in order of m/z. A number may have a decimal comma. What follows the intensity in a line is not read.
-- MGF: `PEPMASS` (m/z, intensity, charge), `CHARGE` (one charge; `2+ and 3+` stays a text), `RTINSECONDS` (the start of a range), `SCANS`, `TITLE`, `MSLEVEL` (else 2), `IONMODE`. The sign of the charge gives the polarity. Every other parameter stays with its spectrum; those before the first spectrum describe the run. Peaks before the first block are the masses of the MS1 of the same spot (GPS Explorer writes them so): one spectrum of level 1.
+- MGF: the key of the Mascot guide first, then what other programs write instead (`book/mgf.rs`): `PEPMASS` (m/z, intensity, charge; the first of several) else `PRECURSOR_MZ` and `PRECURSOR_INTENSITY`; `RTINSECONDS` (the start of a range) else `RTINMINUTES`; `CHARGE` (one charge; `2+ and 3+` stays a text) gives the polarity by its sign, else `IONMODE` / `ION_MODE`, else the sign of `ADDUCT` / `ION`; `MSLEVEL` / `MS_LEVEL` (`2` or `MS2`; else 2); `SCANS`, `TITLE`. `RETENTION_TIME` states no unit and stays a field. Every other parameter stays with its spectrum; those before the first spectrum describe the run. Peaks before the first block are the masses of the MS1 of the same spot (GPS Explorer writes them so): one spectrum of level 1.
 - MS1 / MS2: `S` (scan, m/z of the precursor), `I RTime` or `RetTime` (minutes), `Z` (charge; two or more lines are two guesses, kept as the field `charges`), `H`.
 - DTA: the first line is the mass of the ion with one proton, whatever the charge: the m/z of the precursor is computed from it.
 - `scan=N` is the place in the file. The number the file gives is the field `scan`.
@@ -21,10 +21,12 @@
 ## Damaged and cut files
 A line among the points that is not one, or a header value that cannot be read (a charge), counts the spectrum as not read whole (`warn.file.unreadLines`). `warn.file.truncated` is only for a file that stops: an MGF block with no end, or an unreadable last line with no line end. A list with no point stays, empty.
 
+In an MGF the last line of a block with no `END IONS` and no line end is not read: its number may be cut short. Zero bytes (an interrupted copy) cost only the lines and the block they are in; the file still opens and says that lines were not read.
+
 ## Where it opens
 - By its name: `file convert run.mgf`, "Load file", a drop. **Not from a folder** (`found_in_folders`), and from a `.zip` only when it holds no run (`zipread::peak_list`: `.mgf`, `.ms1`, `.ms2`, `.pkl`): the lists of a run stay beside it and would be read as other runs, and a `.txt` is mostly something else.
 - An `.mgf` dropped on the page is a library, as before, unless its spectra have a time and no compound (`drop-biblioteca.js`).
 
 ## Checks
 - Public files of PRIDE: nine MGF (65,700 spectra) give the same points, precursors, charges and times as MSConvert; eight PKL, an MGF with MS1 masses and a spot of Data Explorer give the numbers of a separate reading of their text. The MS1 and MS2 that MSConvert writes from an example of the site have its spectra and times. Not seen in a real file: DTA.
-- `tests/peak_text.rs`, `reader_mutations.rs`, the fuzz target `lettori_exchange`, `tests/test_lettori_parita_peak_text.py`, `tests_e2e/e2e_peak_text.py`, all on `tests/common_peak_text` with invented numbers.
+- `tests/peak_text.rs`, `tests/peak_text_mgf.rs`, `reader_mutations.rs`, the fuzz target `lettori_exchange`, `tests/test_lettori_parita_peak_text.py`, `tests_e2e/e2e_peak_text.py`, all on `tests/common_peak_text` with invented numbers.

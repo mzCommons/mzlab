@@ -1,7 +1,7 @@
 //! The spectra of the file, read once from start to end: what the text says of each one and where its points are.
 
 use super::kind::Kind;
-use super::line::{charge, decode, number, numbers, peak, words};
+use super::line::{decode, number, numbers, peak, words};
 use crate::exchange::by_mz;
 use crate::exchange::run::{Points, Scan};
 use crate::jcamp::lines::Lines;
@@ -9,6 +9,8 @@ use mzlab_core::elements::PROTON;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
+
+mod mgf;
 
 /// The most fields kept of one spectrum or of the file, and the longest value.
 const FIELDS_MAX: usize = 100;
@@ -20,6 +22,10 @@ pub(super) struct Book {
     pub(super) places: Vec<(u64, u64)>,
     /// What the file says before the first spectrum: (name, value).
     pub(super) fields: Vec<(String, String)>,
+    /// An MGF: a part of the file was lost (zero bytes, a block without its first line).
+    lost: bool,
+    /// An MGF: the lines up to the next block belong to nothing that can be told.
+    skip: bool,
 }
 
 /// The spectrum being read.
@@ -34,6 +40,8 @@ struct Open {
     charges: Vec<i32>,
     /// A block of an MGF, which ends with a line of its own.
     block: bool,
+    /// What a block of an MGF says in another key, used when the usual one is missing.
+    other: mgf::Other,
 }
 
 impl Open {
@@ -49,6 +57,7 @@ impl Open {
             cut: false,
             charges: Vec::new(),
             block: false,
+            other: mgf::Other::default(),
         }
     }
 
@@ -109,6 +118,8 @@ impl Book {
             scans: Vec::new(),
             places: Vec::new(),
             fields: Vec::new(),
+            lost: false,
+            skip: false,
         };
         let mut open: Option<Open> = None;
         Lines::new(data, 0, size).each(|at, line| {
@@ -117,7 +128,7 @@ impl Book {
             let odd = open.as_ref().map_or(0, |o| o.odd);
             let line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
             match kind {
-                Kind::Mgf => b.mgf(&mut open, at, line),
+                Kind::Mgf => b.mgf(&mut open, at, line, last),
                 Kind::Ms => b.ms(&mut open, at, line),
                 Kind::Dta | Kind::Joined => b.dta(&mut open, at, line, kind == Kind::Joined),
                 Kind::Pkl => b.pkl(&mut open, at, line),
@@ -139,12 +150,17 @@ impl Book {
             open.iter_mut().for_each(|o| o.cut |= o.block);
         }
         b.close(&mut open, size);
+        let told = b.scans.iter().any(|s| s.partial || s.unread_line);
+        if let Some(s) = b.scans.last_mut().filter(|_| b.lost && !told) {
+            s.unread_line = true;
+        }
         Ok(b)
     }
 
     /// Ends the spectrum being read at byte `end`.
     fn close(&mut self, open: &mut Option<Open>, end: u64) {
         let Some(mut o) = open.take() else { return };
+        o.fill();
         // a list of a precursor whose fragments were all left out has no point: it stays, empty
         let from = o.from.unwrap_or(end);
         if let [one] = o.charges[..] {
@@ -163,33 +179,6 @@ impl Book {
             ..o.scan
         });
         self.places.push((from, end));
-    }
-
-    fn mgf(&mut self, open: &mut Option<Open>, at: u64, line: &[u8]) {
-        let line = line.trim_ascii();
-        if line.eq_ignore_ascii_case(b"BEGIN IONS") {
-            // a block that did not end was cut by what wrote the file; the peaks before the first block are the masses of the MS1
-            open.iter_mut().for_each(|o| o.cut |= o.block);
-            self.close(open, at);
-            *open = Some(Open {
-                block: true,
-                ..Open::new(2)
-            });
-        } else if line.eq_ignore_ascii_case(b"END IONS") {
-            self.close(open, at);
-        } else if matches!(line.first(), None | Some(b'#' | b';' | b'!' | b'/')) {
-        } else if point_line(line) {
-            if open.is_some() || peak(line).is_some() {
-                open.get_or_insert_with(|| Open::new(1)).line(at, line);
-            }
-        } else {
-            let t = decode(line);
-            let (name, value) = t.split_once('=').unwrap_or((&t, ""));
-            match open {
-                Some(o) => mgf_field(o, name.trim(), value.trim()),
-                None => keep(&mut self.fields, name, value),
-            }
-        }
     }
 
     fn ms(&mut self, open: &mut Option<Open>, at: u64, line: &[u8]) {
@@ -308,62 +297,13 @@ impl Book {
     }
 }
 
-/// What a line `NAME=value` of an MGF says of its spectrum.
-fn mgf_field(o: &mut Open, name: &str, value: &str) {
-    let key = name.to_ascii_uppercase();
-    match key.as_str() {
-        "PEPMASS" => {
-            let w = words(value);
-            let n = |k: usize| w.get(k).and_then(|v| number(v)).filter(|v| *v > 0.0);
-            o.scan.precursor = n(0);
-            o.scan.isolated.height = n(1);
-            if let (Some(z), []) = (w.get(2), &o.charges[..]) {
-                o.charges.extend(charge(z).0);
-            }
-        }
-        "CHARGE" => {
-            let (z, sign) = charge(value);
-            o.charges = z.into_iter().collect();
-            if o.scan.polarity == 0 {
-                o.scan.polarity = sign;
-            }
-            if z.is_none() {
-                o.field(name, value);
-            }
-        }
-        // Keep the exponent sign when taking the start of a range such as 6e-1-1.2.
-        "RTINSECONDS" => {
-            let first = value
-                .match_indices(['-', ','])
-                .find_map(|(at, separator)| {
-                    let (prefix, _) = value.split_at(at);
-                    (separator == "," || !prefix.ends_with(['e', 'E'])).then_some(prefix)
-                })
-                .unwrap_or(value);
-            o.scan.time = number(first.trim()).map(|s| s / 60.0);
-        }
-        "MSLEVEL" => match value.parse() {
-            Ok(n @ 1..=20) => o.scan.level = n,
-            _ => o.field(name, value),
-        },
-        "IONMODE" | "POLARITY" => {
-            let low = value.to_ascii_lowercase();
-            let of = |t: &str| i8::from(low.starts_with(t));
-            o.scan.polarity = of("pos") + of("+") - of("neg") - of("-");
-        }
-        "TITLE" => o.field("title", value),
-        "SCANS" => o.field("scan", value),
-        _ => o.field(name, value),
-    }
-}
-
 /// The points between two bytes of the file, in the order of m/z.
 pub(super) fn points(data: &mut dyn ReadAt, (from, end): (u64, u64)) -> Result<Points> {
     let mut out = Points::default();
     Lines::new(data, from, end).each(|_, line| {
         let line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
-        // a field among the points starts with a letter
-        if let Some((x, y)) = peak(line) {
+        // a field among the points starts with a letter; a line with zero bytes is damage
+        if let Some((x, y)) = peak(line).filter(|_| !line.contains(&0)) {
             out.0.push(x);
             out.1.push(y);
         }
