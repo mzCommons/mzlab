@@ -145,21 +145,6 @@
     ],
     "seen": 1798664785
   },
-  "MZDATA-DAMAGED-ARRAYS": {
-    "branch": "claude/project-thread-vcomzf",
-    "checkout": "398df8bbc9704acab71945467e429c51",
-    "created": 1798665882,
-    "expires": 1798680282,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/open/mzdata.rs",
-      "crates/mzlab-lettori/src/open/mzdata_scan.rs",
-      "crates/mzlab-lettori/tests/open_mzdata.rs",
-      "docs/agenti/readers-open.md"
-    ],
-    "seen": 1798665882
-  },
   "SHIMADZU-9956": {
     "branch": "claude/project-thread-i3hdpv",
     "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
