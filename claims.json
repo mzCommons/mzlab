@@ -1,6 +1,7 @@
 {
   "B10069": {
     "branch": "codex/b-10069-advanced-plan-read",
+    "checkout": "088f46bf2dbb42949bbe352a07719069",
     "created": 1798666541,
     "expires": 1798680941,
     "lease": 14400,
