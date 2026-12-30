@@ -90,6 +90,18 @@
     ],
     "seen": 1798621269
   },
+  "TABLE-CLI-9300": {
+    "branch": "codex/table-cli-9300",
+    "created": 1798624899,
+    "expires": 1798639299,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/table_check_cmd.rs"
+    ],
+    "seen": 1798624899
+  },
   "WASM-WEEKLY-SORTS": {
     "branch": "claude/project-thread-bmrkll",
     "checkout": "f2d498a33a34423a998f9998c6f1b55e",
