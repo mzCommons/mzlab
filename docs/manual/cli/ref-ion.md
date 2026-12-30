@@ -18,7 +18,7 @@ mzlab-cli ion mz TEXT [--adduct A]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--adduct` | string | adduct or shift |
+| `--adduct` | string | adduct/shift |
 | `--out` | path | output |
 
 Output: JSON, schema `ion_mz/1`.
@@ -154,7 +154,7 @@ mzlab-cli ion formula MZ
 | Flag | Type | Meaning |
 |---|---|---|
 | `--spectrum` | path | peaks file |
-| `--ms2` | path | MS2 mzML |
+| `--ms2` | path | ms2 |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
 
@@ -180,7 +180,7 @@ mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)
 |---|---|---|
 | `--spectrum` | path | peaks file |
 | `--set` | set | NAME=VALUE |
-| `--request` | string | JSON |
+| `--request` | string | request |
 | `--out` | path | output |
 
 Output: JSON, schema `glycan/1`.
@@ -205,7 +205,7 @@ mzlab-cli ion read TEXT [--set N=V...]
 |---|---|---|
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
-| `--rows` | path | row ids |
+| `--rows` | path | rows |
 | `--format` | json\|csv | format |
 
 Output: JSON, schema `read/1`.
@@ -226,10 +226,10 @@ mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tables` | string | JSON tables |
+| `--tables` | string | tables |
 | `--spectrum` | string | peaks file |
 | `--set` | set | NAME=VALUE |
-| `--traces` | path | JSON |
+| `--traces` | path | traces |
 | `--out` | path | output |
 
 Output: JSON, schema `mz-match/1`.
