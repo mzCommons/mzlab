@@ -154,6 +154,7 @@
   },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
+    "checkout": "b56819e9b49e4f86a7127c866851cc90",
     "created": 1798651600,
     "expires": 1798658800,
     "lease": 7200,
