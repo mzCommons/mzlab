@@ -1,1 +1,16 @@
-{}
+{
+  "Bsync9872": {
+    "branch": "codex/b-9429-card",
+    "created": 1798663369,
+    "expires": 1798677769,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-card.js",
+      "mzlab/web/lang/contesto/flow-detail.json",
+      "mzlab/web/lang/en/flow-detail.js",
+      "tests_e2e/e2e_flow_card_hypothesis.py"
+    ],
+    "seen": 1798663369
+  }
+}
