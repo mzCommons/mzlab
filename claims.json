@@ -12,6 +12,18 @@
     ],
     "seen": 1798626759
   },
+  "B9068-STALE": {
+    "branch": "codex/b-9068-evidence",
+    "created": 1798626787,
+    "expires": 1798641187,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-feat/src/tp/parent_evidence.rs",
+      "crates/mzlab-feat/src/tp/parent_evidence_tests.rs"
+    ],
+    "seen": 1798626787
+  },
   "FIRST-PAINT-COLD": {
     "branch": "codex/cold-landing-9721",
     "checkout": "1b35e09db7314e5bbf0f3c17b0bc976d",
