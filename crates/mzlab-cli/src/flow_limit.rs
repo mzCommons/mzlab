@@ -69,8 +69,14 @@ impl Limit {
 
 /// `90s`, `20m`, `2h` (a number, decimals allowed, and the unit) in seconds.
 pub(crate) fn parse(text: &str) -> Result<f64, String> {
-    let bad = || format!("--max-runtime {text}: expected a number and a unit, as 90s, 20m or 2h");
-    let (n, unit) = text.split_at(text.len().saturating_sub(1));
+    parse_for("--max-runtime", text)
+}
+
+pub(crate) fn parse_for(flag: &str, text: &str) -> Result<f64, String> {
+    let bad = || format!("{flag} {text}: expected a number and a unit, as 90s, 20m or 2h");
+    let (n, unit) = text
+        .split_at_checked(text.len().saturating_sub(1))
+        .ok_or_else(bad)?;
     let k = match unit {
         "s" => 1.0,
         "m" => 60.0,
