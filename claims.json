@@ -1,6 +1,7 @@
 {
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-glxh47",
+    "checkout": "65dbd1e24d24479196938d205d7d343d",
     "created": 1798657257,
     "expires": 1798671657,
     "lease": 14400,
