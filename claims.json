@@ -109,5 +109,27 @@
       "docs/manual/guides/flow-reports.md"
     ],
     "seen": 1798619915
+  },
+  "TABLE-CLI-9300": {
+    "branch": "codex/table-cli-9300",
+    "created": 1798620661,
+    "expires": 1798635061,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/related_rows.rs",
+      "crates/mzlab-cli/src/cmd/features.rs",
+      "crates/mzlab-cli/src/cmd/json_lists.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/plain.rs",
+      "crates/mzlab-cli/src/table_check_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-cli/tests/table_check.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/manual/cli/ref-table.md",
+      "docs/manual/cli/reference.md"
+    ],
+    "seen": 1798620661
   }
 }
