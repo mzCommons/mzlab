@@ -37,7 +37,7 @@ with sync_playwright() as p:
         c = pg.locator('.pnl.chrom').first
         bar(pg, ".pnl.chrom", "iauto"); box = c.locator("canvas").bounding_box()
         x = pg.evaluate("E.panels[0]._a.X(14.33)"); pg.mouse.click(box["x"] + x, box["y"] + 120); pg.wait_for_timeout(500)
-        assert pg.is_visible("#askdlg") and "not the TIC" in pg.inner_text("#asktxt") and pg.evaluate("E.panels[0].ints.length") == 0
+        assert pg.is_visible("#askdlg") and "The TIC adds all ions" in pg.inner_text("#asktxt") and pg.evaluate("E.panels[0].ints.length") == 0
         pg.click("#askno"); bar(pg, ".pnl.chrom", "iauto")
         # zoom tool on the chromatogram
         bar(pg, ".pnl.chrom", "izoom")

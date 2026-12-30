@@ -30,3 +30,9 @@ def test_shards_of_the_same_run_are_merged():
     ev = [row(1, "rest", {"tests/a.py": [0, 6, 0]}), row(1, "solo311", {"tests/b.py": [0, 9, 0]}),
           row(2, "rest", {"tests/a.py": [0, 4, 0]}), row(2, "solo311", {"tests/b.py": [0, 7, 0]})]
     assert c.lenti(ev, ultimi=8, minimo=5.0) == [("tests/b.py", 8.0), ("tests/a.py", 5.0)]
+
+
+def test_the_list_of_the_night_comes_from_the_job_logs():
+    row = "2026-01-01T00:00:00Z {}s {}     tests/test_{}.py::test_x[a]\n".format
+    logs = [row("90.50", "setup", "a") + row("30.50", "call", "a") + row("61.00", "call", "b"), row("99.00", "call", "a") + row("20.00", "call", "c"), "no summary"]
+    assert c.night(logs) == [("tests/test_a.py", 110), ("tests/test_b.py", 61)]
