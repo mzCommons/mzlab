@@ -140,8 +140,8 @@ fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
 }
 
 /// A file the reader opens is read once for its SHA-256 and SHA-1 together: the reader keeps the SHA-1 for the mzML header, the cache names its entry by the SHA-256.
-fn taken_sha(file: &Path, mzml: bool) -> Result<Option<String>> {
-    if mzml && crate::flow_pace::reads_as_mzml(file) {
+fn taken_sha(file: &Path, plain_mzml: bool) -> Result<Option<String>> {
+    if plain_mzml {
         return Ok(None);
     }
     Ok(Some(crate::flow_set::digest_for(file, true)?.1))
@@ -169,8 +169,9 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
     // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
-    let taken = taken_sha(file, mzml)?;
-    let l = match mzml && crate::flow_pace::reads_as_mzml(file) {
+    let plain_mzml = mzml && crate::flow_pace::reads_as_mzml(file);
+    let taken = taken_sha(file, plain_mzml)?;
+    let l = match plain_mzml {
         true => None,
         // its scans as its index has them
         false => Some(mzlab_core::readers_heavy::fitted(

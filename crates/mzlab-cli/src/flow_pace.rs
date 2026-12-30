@@ -178,12 +178,24 @@ fn prepare_unknown(
 /// An mzML with MS-Numpress arrays or in UTF-16 or Latin (`mzml-enc`): the scan table of the core reader refuses it, so it goes through the reader `mzml-numpress` of the registry, the one the
 /// site's module and the app use.
 fn is_numpress_mzml(path: &Path) -> bool {
-    flow_set::file_set(path)
-        .ok()
-        .and_then(|mut fs| {
-            mzlab_lettori::riconosci(&mut fs).map(|v| matches!(v.id, "mzml-numpress" | "mzml-enc"))
-        })
-        .unwrap_or(false)
+    let Ok(f) = File::open(path) else {
+        return false;
+    };
+    let Ok(dim) = f.metadata().map(|m| m.len()) else {
+        return false;
+    };
+    let name = path
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let mut fs = FileSet {
+        members: vec![Member {
+            name,
+            dim,
+            data: Box::new(f),
+            sha1: None,
+        }],
+    };
+    mzlab_lettori::riconosci(&mut fs).is_some_and(|v| matches!(v.id, "mzml-numpress" | "mzml-enc"))
 }
 
 /// True when the index of `path` comes from its mzML text (scan rows by offset), not from a reader (scan rows by number).
@@ -221,18 +233,20 @@ pub(crate) fn build_index_with(
 ) -> Result<Losses> {
     let name = index_source_name(path)?;
     let source = crate::flow_base::Source::open(path)?;
-    let built = index_steady(path, &name, label, idx, budget, step, stop);
+    let as_mzml = reads_as_mzml(path);
+    let built = index_steady(path, &name, label, idx, budget, step, stop, as_mzml);
     // a file another program is still writing fails in many ways (more spectra than counted, a cut block): the change of the file is the cause to tell
     if built.is_ok() || !up(stop) {
         source.check_grown()?;
     }
     let lost = built?;
     // said by the reading commands (exit 3); an mzML has already printed its own line
-    crate::partial_read::record(&name, &lost, reads_as_mzml(path));
+    crate::partial_read::record(&name, &lost, as_mzml);
     Ok(lost)
 }
 
 /// The build itself, for a file that stays as it is meanwhile (`build_index_with` checks that it did).
+#[allow(clippy::too_many_arguments)]
 fn index_steady(
     path: &Path,
     name: &str,
@@ -241,10 +255,11 @@ fn index_steady(
     budget: usize,
     step: &mut dyn FnMut(usize, usize),
     stop: &Stop,
+    as_mzml: bool,
 ) -> Result<Losses> {
     let mut pace = mzlab_core::pace::Pace::new(step);
     let mut out = File::create(idx).map_err(io)?;
-    let lost = if reads_as_mzml(path) {
+    let lost = if as_mzml {
         let size = std::fs::metadata(path).map_err(io)?.len();
         let mut file = File::open(path).map_err(io)?;
         let (table, losses, mut late) = match flow_set::known_sha(path) {
