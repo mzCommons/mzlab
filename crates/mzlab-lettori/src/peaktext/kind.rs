@@ -154,25 +154,6 @@ fn spectrum(x: &[f64], y: &[f32]) -> bool {
 mod tests {
     use super::*;
 
-    fn two(x: impl Iterator<Item = f64>) -> String {
-        x.enumerate()
-            .map(|(i, x)| format!("{x:.4} {}\n", 10 + i % 7))
-            .collect()
-    }
-
-    #[test]
-    fn damaged_first_pair_is_not_a_title() {
-        let data = two((1..12).map(f64::from));
-        let title = "2025 acquisition\nExample spectrum\nm/z intensity\n";
-        let read = |prefix: &str| of(".xy", format!("{prefix}{data}").as_bytes(), true);
-        assert_eq!(read(title), Some(Kind::Columns));
-        for invalid in ["NaN", "Inf", "1e999"] {
-            assert_eq!(read(&format!("{title}0 {invalid}\n")), None);
-            assert_eq!(read(&format!("{invalid} 10\n{title}")), None);
-        }
-        assert_eq!(read(&format!("{title}0 bad\n")), None);
-    }
-
     #[test]
     fn two_columns_are_a_spectrum_when_they_say_it_or_look_it() {
         let list = two([101.2, 150.7, 151.7, 230.1, 480.9, 481.9].into_iter());
@@ -225,4 +206,24 @@ mod tests {
         assert_eq!(of(".txt", t.as_bytes(), true), Some(Kind::Mgf));
         assert_eq!(of(".mgf", b"100 1\n", true), None);
     }
+}
+
+#[cfg(test)]
+fn two(x: impl Iterator<Item = f64>) -> String {
+    x.enumerate()
+        .map(|(i, x)| format!("{x:.4} {}\n", 10 + i % 7))
+        .collect()
+}
+
+#[test]
+fn damaged_first_pair_is_not_a_title() {
+    let data = two((1..12).map(f64::from));
+    let title = "2025 acquisition\nExample spectrum\nm/z intensity\n";
+    let read = |prefix: &str| of(".xy", format!("{prefix}{data}").as_bytes(), true);
+    assert_eq!(read(title), Some(Kind::Columns));
+    for invalid in ["NaN", "Inf", "1e999"] {
+        assert_eq!(read(&format!("{title}0 {invalid}\n")), None);
+        assert_eq!(read(&format!("{invalid} 10\n{title}")), None);
+    }
+    assert_eq!(read(&format!("{title}0 bad\n")), None);
 }
