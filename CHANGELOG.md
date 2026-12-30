@@ -7,6 +7,11 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
+- `.iarc` files of Elementar and Isoprime isotope-ratio instruments open on the site, in the app and in the CLI, with one trace for each collector and the delta values saved by the instrument program (#8853).
+- Runs of **Hiden MASsoft** open on the site, in the app and in the CLI: its `.dat`, `.scn`, `.exp` and `.env` files are one run, with a trace for each mass or gauge and a spectrum for each mass sweep (#8726).
+- `.raw` files of ULVAC-PHI TRIFT instruments (TOF-SIMS, WinCadence raw format 3.0) open on the site, in the app and in the CLI, with one spectrum for each pass over the surface (#8877).
+- A Thermo Qtegra `.imexp` is recognized. The file is encrypted, so mzLab says to export the LabBook as CSV from Qtegra (#8733).
 - **JEOL `.jsp`**: the spectra that MassCenter of JEOL saves as `.jsp` open like its `.jpf`, on the site, in the app and in the CLI (#9513).
 - **N-glycopeptides** in the "Peptide search" window (site and app) and `search glyco`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
@@ -45,6 +50,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- Two samples of one file that has only traces no longer show the traces of each other.
 - **MGF of other programs**: the precursor, time, MS level and polarity written as matchms, MS-DIAL, SIRIUS or older GNPS files write them are no longer lost, `300,5` is no longer read as 300, a cut number is never written, and a file with zero bytes opens with a warning (#9893).
 - **Very large SCIEX profile runs (SWATH, DIA)**: a `.wiff` whose index would be above 4 GB is read as centroids, so its index is several times smaller and no longer fills the disk. The row of the file says it, and an mzML made from the run keeps the profile. If the index still has no room, mzLab says how much it needs before it starts (#9661).
 - **Desktop app, loading many files**: the mzML copies made in the background now start when all the files are loaded and open. Before, they read the disk while the last files were opening, which could add several seconds.
@@ -70,7 +76,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Shimadzu copies with a few missing bytes at the end**: a `.qgd` or `.lcd` whose last counts were never written no longer reads as whole. The file opens, and a notice says how many records are damaged (#9130).
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - A copy of a Thermo `.raw` that stopped, but has the right length because its end is zeros, says that a part is missing. It opened with scans without points, MS2 shown as MS1 or detectors missing, and no notice (#9130).
-- Two samples of one file that has only traces no longer show the traces of each other.
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
 - A copy of a SCIEX `.wiff` that has the right length but ends with zeros, as a stopped download leaves it, says that a part is missing. It opened as an empty run, or with a UV detector (DAD) that fell to zero. The detector of a cut `.wiff` keeps the times that arrived; it was left out.
@@ -125,12 +130,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The plots keep their size on tablets, where the buttons of a panel take two rows.
 - In Flow, «Last results» opened with the keyboard gives the focus to the title of the results.
 - After an MRM integration the buttons of the panel stay below the bar at the top when the page scrolls. They went under it.
-- Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
-- `.iarc` files of Elementar and Isoprime isotope-ratio instruments open on the site, in the app and in the CLI, with one trace for each collector and the delta values saved by the instrument program (#8853).
-- Runs of **Hiden MASsoft** open on the site, in the app and in the CLI: its `.dat`, `.scn`, `.exp` and `.env` files are one run, with a trace for each mass or gauge and a spectrum for each mass sweep (#8726).
-- `.raw` files of ULVAC-PHI TRIFT instruments (TOF-SIMS, WinCadence raw format 3.0) open on the site, in the app and in the CLI, with one spectrum for each pass over the surface (#8877).
-- A Thermo Qtegra `.imexp` is recognized. The file is encrypted, so mzLab says to export the LabBook as CSV from Qtegra (#8733).
-- **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 - In the guided tour, «Next» stays in the window when the panels move.
 - **On Windows an update closes only mzLab.** The installer could close by force another program that was reading the mzLab program file. When a program keeps that file locked, the installer now stops with a message before it changes anything. After an update started from the app, the installed version opens again.
 
