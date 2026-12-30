@@ -18,6 +18,8 @@ pub enum Assignment {
     Missing,
     Ambiguous,
     Assigned(Descriptor),
+    /// One formula, but outside the element or ratio limits of the user.
+    Outside(Descriptor),
 }
 
 #[derive(Debug)]
@@ -35,6 +37,7 @@ pub struct Sample {
     pub name: String,
     pub missing: usize,
     pub ambiguous: usize,
+    pub outside: usize,
     pub classes: BTreeMap<String, Totals>,
 }
 
@@ -132,6 +135,7 @@ impl Sample {
         match assignment {
             Assignment::Missing => self.missing += 1,
             Assignment::Ambiguous => self.ambiguous += 1,
+            Assignment::Outside(_) => self.outside += 1,
             Assignment::Assigned(d) => {
                 let t = self.classes.entry(d.class.clone()).or_default();
                 t.count += 1;
@@ -157,13 +161,14 @@ impl Sample {
 
 /// Summarise a full CSV or .mzfeat table with the corresponding formula.ms1 output.
 /// Empty cells are absent. A measured zero counts but carries no ratio weight.
-pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
-    collect(table, formulas, |_, _, _| {})
+pub fn summarize(table: &[u8], formulas: &[u8], limits: &Limits) -> Result<Report> {
+    collect(table, formulas, limits, |_, _, _| {})
 }
 
 fn collect(
     table: &[u8],
     formulas: &[u8],
+    limits: &Limits,
     mut measured: impl FnMut(usize, usize, f64),
 ) -> Result<Report> {
     let table = read_table(table)?;
@@ -206,7 +211,10 @@ fn collect(
         let feature = by_id
             .remove(id.as_str())
             .ok_or_else(|| Error::new("error.badMzfeat"))?;
-        let assigned = assignment(feature)?;
+        let assigned = match assignment(feature)? {
+            Assignment::Assigned(d) if !limits.allows(&d)? => Assignment::Outside(d),
+            other => other,
+        };
         for (file, ((name, col), sample)) in table.areas.iter().zip(&mut samples).enumerate() {
             let cell = row.get(*col).map_or("", |v| v.trim());
             if cell.is_empty() {
@@ -233,7 +241,11 @@ fn collect(
 }
 
 mod export;
+mod limits;
 pub mod points;
+mod step;
+pub use limits::Limits;
+pub use step::{classes_texts, Texts};
 
 #[cfg(test)]
 mod tests;

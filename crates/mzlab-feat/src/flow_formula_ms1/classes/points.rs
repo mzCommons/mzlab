@@ -1,6 +1,6 @@
 //! Van Krevelen data for one sample. Keep at most one pair per feature,
 //! even when the input contains many samples with the same display name.
-use super::{collect, Assignment, Report};
+use super::{collect, Assignment, Limits, Report};
 use mzlab_core::error::{Error, Result};
 
 pub struct Plot {
@@ -48,9 +48,9 @@ impl Plot {
 
 /// Select the zero-based area column in table order. Retain measured zeros.
 /// A row without carbon contributes to totals but has no ratio coordinates.
-pub fn plot(table: &[u8], formulas: &[u8], file: usize) -> Result<Plot> {
+pub fn plot(table: &[u8], formulas: &[u8], limits: &Limits, file: usize) -> Result<Plot> {
     let mut areas = Vec::new();
-    let report = collect(table, formulas, |sample, row, area| {
+    let report = collect(table, formulas, limits, |sample, row, area| {
         if sample == file {
             areas.push((row, area));
         }

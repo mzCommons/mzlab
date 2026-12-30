@@ -433,6 +433,10 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
             one.intensity = precursor_intensity(l, j, k, one.iso_target.or(one.selected_mz));
         }
     }
+    if let Some(kind) = m.parent_scan {
+        let (accession, name) = super::header::parent_term(kind.filter_word());
+        e.cv_params.push(CvPar::new(accession, name, ""));
+    }
     e.params = user_params(&l.raw, params, &m, row);
     if !row && !s.profile {
         e.arrays

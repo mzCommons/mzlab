@@ -257,20 +257,27 @@ pub(crate) fn is_sound(entry: &Path) -> bool {
     sound_as(entry, entry)
 }
 
-/// Is `entry` a whole index of this program: its bytes are the ones its checksum file recorded and its header reads?
-/// A long check is told under the name of `file`.
-fn sound_as(entry: &Path, file: &Path) -> bool {
-    let Ok(want) = std::fs::read_to_string(sum_of(entry)) else {
-        return false;
-    };
+/// Is `entry` a whole index matching `want` with a readable header? A long check is told under the name of `file`.
+fn sound_with(entry: &Path, want: &str, file: &Path) -> bool {
     let Ok(mut f) = File::open(entry) else {
         return false;
     };
     let Ok(size) = f.metadata().map(|m| m.len()) else {
         return false;
     };
-    let whole = (f.try_clone()).and_then(|g| sum::holds(crate::idx_wait::checked(g, file), &want));
+    let whole = f
+        .try_clone()
+        .and_then(|g| sum::holds(crate::idx_wait::checked(g, file), want));
     whole.unwrap_or(false) && Head::read(&mut f, size).is_ok()
+}
+
+/// Is `entry` a whole index of this program: its bytes are the ones its checksum file recorded and its header reads?
+/// A long check is told under the name of `file`.
+fn sound_as(entry: &Path, file: &Path) -> bool {
+    let Ok(want) = std::fs::read_to_string(sum_of(entry)) else {
+        return false;
+    };
+    sound_with(entry, &want, file)
 }
 
 /// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version, and the m/z left as measured (`--lock-mass off`).
@@ -288,13 +295,22 @@ pub(crate) fn key_of(sha: &str, label: &str) -> String {
 }
 
 /// A sound `entry` copied to `idx` (a copy, never a link: whatever writes `idx` must not reach the entry); false when it is damaged.
+/// Copies first and verifies the private `idx` copy so a concurrent writer cannot swap corrupt bytes between check and copy.
 fn reuse(entry: &Path, idx: &Path, name: &str) -> bool {
     let _ = std::fs::remove_file(idx);
-    let ok = sound_as(entry, Path::new(name)) && std::fs::copy(entry, idx).is_ok();
-    if ok {
-        note(format!("index reused: {name}"));
+    let Ok(want) = std::fs::read_to_string(sum_of(entry)) else {
+        return false;
+    };
+    if !entry.is_file() || std::fs::copy(entry, idx).is_err() {
+        let _ = std::fs::remove_file(idx);
+        return false;
     }
-    ok
+    if !sound_with(idx, &want, Path::new(name)) {
+        let _ = std::fs::remove_file(idx);
+        return false;
+    }
+    note(format!("index reused: {name}"));
+    true
 }
 
 /// The index the app kept for the mzML `path` (`store::app_entry`) copied to `idx` and written as `entry`, so that the next call is a hit.
@@ -345,10 +361,16 @@ fn settle(
             // the record of completeness goes after the entry: a call between the two finds none and rebuilds
             let lost = crate::partial_read::since(seen).pop();
             let side = PathBuf::from(format!("{}.partial", entry.display()));
-            let _ = std::fs::write(&side, crate::partial_read::to_text(lost.as_ref()));
+            let tmp_side = tmp_in(dir);
+            if std::fs::write(&tmp_side, crate::partial_read::to_text(lost.as_ref()))
+                .and_then(|_| std::fs::rename(&tmp_side, &side))
+                .is_err()
+            {
+                let _ = std::fs::remove_file(&tmp_side);
+            }
         }
         // an entry that cannot be replaced (another process has it open) costs only this call's keeping
-        Err(e) if strict && !entry.exists() => return Err(e),
+        Err(e) if strict && !entry.is_file() => return Err(e),
         Err(e) => note(format!(
             "warn.cache.unusable: {name}: {}; index built, not kept",
             crate::error_text::human_error(&e)

@@ -18,7 +18,7 @@ fn points_keep_source_rows_and_distinguish_zero_from_absent() {
         json!({"id":"b","result":{"chosen":0,"candidates":[{},{}]}}).to_string(),
         hit("a", "CH4"),
     ]);
-    let load = |i| plot(table.as_bytes(), formulas.as_bytes(), i);
+    let load = |i| plot(table.as_bytes(), formulas.as_bytes(), &Limits::default(), i);
     let p = load(1).unwrap();
     assert_eq!(p.sample(), "second");
     assert_eq!(p.report().samples[1].ambiguous, 1);
@@ -61,7 +61,13 @@ fn ten_thousand_coincident_points_remain_individually_linked() {
         rows.push(hit(&format!("f{i}"), "CH4"));
     }
     rows.reverse();
-    let p = plot(table.as_bytes(), ms1_join(&rows).as_bytes(), 0).unwrap();
+    let p = plot(
+        table.as_bytes(),
+        ms1_join(&rows).as_bytes(),
+        &Limits::default(),
+        0,
+    )
+    .unwrap();
     assert_eq!(p.points().count(), 10_000);
     for (i, point) in p.points().enumerate() {
         assert_eq!(point.id, format!("f{i}"));
