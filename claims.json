@@ -23,19 +23,6 @@
     ],
     "seen": 1798632436
   },
-  "CLI-LAYOUT-RENDER-JSON": {
-    "branch": "codex/layout-json-9729",
-    "checkout": "cc892e6f1a1d43eeae7e853da0491520",
-    "created": 1798632224,
-    "expires": 1798646624,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "docs/agenti/cli-agenti.md",
-      "docs/manual/cli/ref-layout.md"
-    ],
-    "seen": 1798632224
-  },
   "FLOW-BATCH-SIGINT": {
     "branch": "codex/interrupt-9752",
     "checkout": "c57984ab4b6f40b19103c1e19a8123f8",
