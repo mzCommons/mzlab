@@ -24,45 +24,5 @@
       "tests_e2e/e2e_flow_button.py"
     ],
     "seen": 1798657579
-  },
-  "WASM-CAPS-REMAINING": {
-    "branch": "claude/project-thread-glxh47",
-    "checkout": "65dbd1e24d24479196938d205d7d343d",
-    "created": 1798657257,
-    "expires": 1798671657,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "crates/mzlab-flowcal-wasm/src/lib.rs",
-      "crates/mzlab-wasm/src/peak_area.rs",
-      "docs/agenti/wasm-caps.md",
-      "docs/manual/cli/ref-campaign.md",
-      "docs/manual/cli/ref-dad.md",
-      "docs/manual/cli/ref-estimate.md",
-      "docs/manual/cli/ref-features.md",
-      "docs/manual/cli/ref-file.md",
-      "docs/manual/cli/ref-ion.md",
-      "docs/manual/cli/ref-layout.md",
-      "docs/manual/cli/ref-lib.md",
-      "docs/manual/cli/ref-method.md",
-      "docs/manual/cli/ref-mol.md",
-      "docs/manual/cli/ref-ms2.md",
-      "docs/manual/cli/ref-msn.md",
-      "docs/manual/cli/ref-peak.md",
-      "docs/manual/cli/ref-quant.md",
-      "docs/manual/cli/ref-raw.md",
-      "docs/manual/cli/ref-sample.md",
-      "docs/manual/cli/ref-search.md",
-      "docs/manual/cli/ref-spectrum.md",
-      "docs/manual/cli/ref-study.md",
-      "docs/manual/cli/ref-table.md",
-      "docs/manual/cli/ref-trace.md",
-      "mzlab/web/rust-worker.js",
-      "tools/moduli/flowcal.toml",
-      "tools/moduli/motore.toml"
-    ],
-    "seen": 1798657257
   }
 }
