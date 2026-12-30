@@ -1,6 +1,7 @@
 {
   "C-UI-10086": {
     "branch": "codex/notebook-focus-10086",
+    "checkout": "757e07105cc14b05b18986b1e4dddbf0",
     "created": 1798668931,
     "expires": 1798683331,
     "lease": 14400,
