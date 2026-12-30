@@ -1,4 +1,16 @@
 {
+  "AG-FLOW-FREE-ENGINE-SPEED": {
+    "branch": "ag/flow-free-engine-speed",
+    "created": 1798658913,
+    "expires": 1798673313,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/peakq_lrauto_noise.rs",
+      "crates/mzlab-picchi/src/signal.rs"
+    ],
+    "seen": 1798658913
+  },
   "B10007": {
     "branch": "codex/b-10007-bulk-time",
     "checkout": "a9202c1c85b345a2ab1c013c2324b4de",
