@@ -202,6 +202,20 @@
     ],
     "seen": 1798652633
   },
+  "MZXML-CV": {
+    "branch": "claude/project-thread-xfax7q",
+    "created": 1798653532,
+    "expires": 1798667932,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/open/mzxml_extra.rs",
+      "crates/mzlab-lettori/src/open/mzxml_precursors.rs",
+      "crates/mzlab-lettori/tests/open_mzxml_versions.rs",
+      "docs/agenti/readers-open.md"
+    ],
+    "seen": 1798653532
+  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
