@@ -53,6 +53,39 @@ try:
             assert c.evaluate(TRY) is None
         step("the lock is released when the run ends and the second tab runs", free_after)
 
+        def last_results():
+            c.evaluate("() => { QTOOLS.guided ||= {}; }")
+            c.add_script_tag(url=URL + "static/mzfinder/lazy/flow-button-package.js")
+            a.evaluate(HOLD)
+            try:
+                busy = c.evaluate("""async () => {
+                  try { await QTOOLS.guided.package.last(FLOW); }
+                  catch (e) { return e.key; }
+                }""")
+                assert busy == "err.cli.run.busy", busy
+            finally:
+                a.evaluate("async () => { window.__letGo(); await window.__done; }")
+
+            # Pause a retry between the manifest and the plan, when a second run could replace the group.
+            c.evaluate("""() => new Promise((ready, reject) => {
+              const batch = { async read(path) {
+                if (path === "batch.json") return new TextEncoder().encode('{"groups":[{"group":"demo"}]}');
+                if (path !== "demo/run/plan.json") return null;
+                await new Promise(resolve => { window.__resume = resolve; ready(); });
+                return new TextEncoder().encode('{"source":"original"}');
+              }};
+              window.__snapshot = QTOOLS.guided.package.last({liveJobs: FLOW.liveJobs, batch});
+              window.__snapshot.then(() => reject(Error("No plan read")), reject);
+            })""")
+            try:
+                error = a.evaluate(TRY)
+                assert error and error["key"] == "err.cli.run.busy", error
+            finally:
+                plan = c.evaluate("async () => { window.__resume(); return (await window.__snapshot).plans[0].plan; }")
+            assert plan == {"source": "original"}, plan
+            assert a.evaluate(TRY) is None
+        step("Last results refuses an active writer and protects all files on retry", last_results)
+
         def text_is_native():
             src = (ROOT / "mzlab/web/lang/en/errors-a-m.js").read_text()
             assert '"err.cli.run.busy": "The run folder {path} is in use by another run' in src
