@@ -68,7 +68,7 @@
   "flow.tps.level": "Confidence level of an identification on the Schymanski scale.",
   "flow.tps.excluded": "Number of structures the MS2 rules out.",
   "flow.tps.excludedTip": "Tooltip of “{n} excluded”.",
-  "flow.tps.contrary": "Warning: two methods disagree; “Where it changed” is the heading of the other drawing.",
+  "flow.tps.contrary": "Warning: two methods disagree on which atoms changed.",
   "flow.tps.structure": "Name of a button that shows one structure; {p} = probability in %.",
   "flow.tps.change": "Legend: the atoms the transformation touched.",
   "flow.tps.piece": "Legend: the atoms of the fragment behind the chosen peak.",

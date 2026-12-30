@@ -15,7 +15,7 @@ The engine joins the isotope peaks of each fragment on the lightest one before i
 - A fragment under 1 % of the base peak takes no isotope peak. No step for 15N: it is too near to 13C at the usual tolerances.
 
 ## What the user sees
-- The scores as measured are always there: `measured` of each spectrum in `libmatch/1`, `score_measured` of a hit of the Flow, the line under the candidate and two columns of the saved table in «What is it?». The document says what the window held in `isotopes` (`isolated`, `monoisotopic`, `joined`: the share of the intensity that moved).
+- The scores as measured are always there: `measured` of each spectrum in `libmatch/1`, `score_measured` of a hit of the Flow, the line under the candidate and two columns of the saved table in «Identification». The document says what the window held in `isotopes` (`isolated`, `monoisotopic`, `joined`: the share of the intensity that moved).
 - `raw ms2 checks --at RT` (route `at=`): `isolated` names the isotope peak the scan isolated and `better`, the scan of the same chromatographic peak that isolated M where the precursor was highest. The page shows it as the chip «Window on M+1» and a button that opens the better scan.
 
 ## Measure

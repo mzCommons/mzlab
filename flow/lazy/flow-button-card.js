@@ -95,7 +95,6 @@
       const scan = U.scan.create(traces, r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, 180, traces, got.peak));
       const { part, legend } = U.compound.kit, whole = part(t("signal"), [], legend(shown.keys), box);
-      whole.title = scan.hint;
       at.signal.replaceChildren(whole, scan.section);
       scan.listen(box);
       scan.start();

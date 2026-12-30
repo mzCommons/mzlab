@@ -734,7 +734,7 @@
    ],
    [
     "Level 2a from MZmine library only",
-    "Level 2a feature(s) whose only library match above threshold is MZmine (no second library confirms it); '(n of m Level 2a features)' when the compound has other Level 2a features. Information for the reader."
+    "Level 2a feature(s) whose only library match above threshold is MZmine (no second library confirms it); '(n of m Level 2a features)' when the compound has other Level 2a features."
    ],
    [
     "Level 3: library matches of different structures, not told apart by the spectrum",

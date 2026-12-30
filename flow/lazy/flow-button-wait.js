@@ -98,7 +98,7 @@
     for (const id of Object.keys(names)) {
       const card = node("li"), strip = node("i");
       strip.append(node("b"));
-      card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip, node("em", I18N.t("flow.setup." + id)));
+      card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip);
       cards.set(id, card);
       list.append(card);
     }

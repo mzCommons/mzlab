@@ -4,7 +4,7 @@ An identity hit is listed only when it shares a peak with the query and its best
 without the weak unmatched query peaks (`entropy_denoised`) and the cosine. Under it only the precursor mass agrees.
 
 - **Where**: one rule in the engine, the same in site, app, CLI and MCP. `match_query` (Libraries tab, spectrum header, `spectrum match`) leaves them out in `identity_hits`. The `.wasm` calls `identity` (the
-  «What is it?» window, the feature table comparison) and `best` («Identify all the MS2») use it too; `identity` returns their number in `weak`.
+  «Identification» window, the feature table comparison) and `best` («Identify all the MS2») use it too; `identity` returns their number in `weak`.
 - **Nothing left**: the window and the tab say «No valid match». The tooltip of the Candidates tab gives the number of hits left out.
 - **See them all**: `spectrum match --set min_shared=0`.
 - **Not touched**: the analog mode (modified cosine, at least 4 peaks), the EI search, the Flow steps (their own `min_score`, default 0.6) and the levels. No level can start from such a hit: L2a needs an entropy of 0.75.

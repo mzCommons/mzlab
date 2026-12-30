@@ -275,7 +275,6 @@
     said.setAttribute("role", "status");
     canvas.tabIndex = 0;
     canvas.setAttribute("role", "img");
-    canvas.title = t("zoom");
     full.hidden = true;
     head.append(title, files, levels, full);
     section.append(head, said);      // the canvas joins at the first time picked
@@ -289,7 +288,7 @@
     const v = /** @type {View} */ ({ usable, row, unit, peak, chosen: most, rt: peak.apexRt ?? top, token: 0, ms2: null, shown: null, zoom: null, box: null, marks: new Map(), ...frame() });
     v.full.onclick = () => { v.zoom = null; paint(v); };
     zooming(v);
-    return { section: v.section, listen: (/** @type {HTMLElement} */ box) => { if (most) listen(v, box); }, start: () => { if (most) show(v, v.rt); }, hint: t("hint") };
+    return { section: v.section, listen: (/** @type {HTMLElement} */ box) => { if (most) listen(v, box); }, start: () => { if (most) show(v, v.rt); } };
   }
   U.scan = { create };
 })();
