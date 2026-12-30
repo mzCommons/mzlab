@@ -17,6 +17,7 @@ use super::tp_ion_evidence as ion_evidence;
 use super::tp_next::{write_next, write_same_mass};
 use super::tp_products::{kinds_of, products, Product};
 use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
+use super::tp_where;
 
 /// Structures whose pieces are told, from the most probable one.
 const EXPLAINED: usize = 12;
@@ -35,6 +36,7 @@ struct Request {
     pieces: bool,
     hypothesis: bool,
     loss_groups: bool,
+    where_changed: bool,
     ion_evidence: Option<ion_evidence::Request>,
     detail: bool,
     from_change: bool,
@@ -106,6 +108,7 @@ fn request(text: &str) -> Result<Request> {
         loss_groups: flag("loss_groups", false)?,
         detail: flag("detail", false)?,
         from_change: !word("change")?.is_empty(),
+        where_changed: flag("where", false)?,
         ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
@@ -133,7 +136,33 @@ fn loss_groups(_: &Request) -> Result<String> {
     Err(bad())
 }
 
-/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis", "loss_groups"}`; only the SMILES and the
+/// The `where` object: the atoms of the parent in fragments the product still holds or holds moved, from the strong ions of the parent MS2.
+fn where_changed(o: &mut Out, r: &Request) {
+    let parent = r.graph.formula();
+    let delta = elements::mass(&r.product) - elements::mass(&parent);
+    let blank = ion_evidence::Request::blank();
+    let asked = r.ion_evidence.as_ref().unwrap_or(&blank);
+    let why = if r.resolution == Resolution::Unit {
+        Some("unit_resolution")
+    } else if r.parent_ms2.is_empty() {
+        Some("no_parent_ms2")
+    } else if r.ms2.is_empty() {
+        Some("no_product_ms2")
+    } else {
+        None
+    };
+    let seen = ion_evidence::outcomes(
+        asked,
+        &r.parent_ms2,
+        &r.ms2,
+        delta,
+        r.positive,
+        r.resolution,
+    );
+    tp_where::write(o, &r.graph, &seen, &parent, &r.product, why, r.positive);
+}
+
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis", "loss_groups", "where"}`; only the SMILES and the
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
@@ -210,6 +239,9 @@ pub fn structures_json(text: &str) -> Result<String> {
         tp_detail::write(&mut o, &d, delta);
     }
     write_ion_evidence(&mut o, &r, delta);
+    if r.where_changed {
+        where_changed(&mut o, &r);
+    }
     if r.loss_groups {
         o.raw(",\"loss_groups\":").raw(&loss_groups(&r)?);
     }

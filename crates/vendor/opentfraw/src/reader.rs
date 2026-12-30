@@ -1575,6 +1575,23 @@ impl RawFileReader {
         ScanDataPacket::read_peaks_only_into(&mut r, mz, int)
     }
 
+    /// Whether the record of scan `idx` (from 0) was written over with zeros: the index counts ions for it, and the 40 bytes where its packet header is are
+    /// all zero. Such a header decodes as an empty scan, so a caller that got no points asks this to tell damage from a scan that holds none.
+    pub fn blank_packet<R: Read + Seek>(&self, source: &mut R, idx: u32) -> bool {
+        use crate::scan_format::ScanDataFormat;
+        let Some(e) = self.scan_index.get(idx as usize) else {
+            return false;
+        };
+        if self.scan_format != ScanDataFormat::PacketHeader || e.total_current <= 0.0 {
+            return false;
+        }
+        let at = self.data_addr.saturating_add(e.offset);
+        let mut head = [1u8; 40];
+        source.seek(SeekFrom::Start(at)).is_ok()
+            && source.read_exact(&mut head).is_ok()
+            && head == [0; 40]
+    }
+
     /// Return the scan-parameter record for a given 1-based scan number, read from `source` (the one the file was opened with).
     ///
     /// Returns `None` if the file has no scan-parameter stream, if

@@ -31,16 +31,16 @@ with sync_playwright() as pw:
       const d = {parent:rows[0],sites:{parent:'P'}};
       window.calls = [];
       u.traces = {read: async () => ({doc:{ms2:{own:true}}})};
-      u.structures.answer = async r => r.id === 6 ? {why:'unit', zone:{atoms:[0]}} : r.id === 7 ? {why:'unit', zone:null} : ({said:{
-        answer:r.id === 2 ? 'zone' : r.id === 5 ? 'open' : 'structure',
-        hypothesis:r.id === 5 ? {tier:"hypothesis", ordered:true, zones:[{atoms:[0],rank:1},{atoms:[2],rank:1},{atoms:[4],rank:3}]} : {tier:"answer",zone:[1]},
-        zone:{atoms:[0]}, structures:Array(r.id===2?2:1).fill({smiles:'S'+r.id,explains:[],change:[0]})
-      }});
-      u.productPicture = async (spec, change) => {
+      window.answers = [];
+      u.structures.answer = async r => { answers.push(r.id); return r.id === 6 ? {why:'unit', zone:{atoms:[0]}} : r.id === 7 ? {why:'unit', zone:null} : r.id === 5 ? {said:{answer:'open', where:{skipped:'no_ions', stays:[], changes:[]}}} : ({said:{
+        answer:'structure', where:{skipped:null, stays:r.id === 2 ? [2,3] : [1], changes:r.id === 2 ? [] : [0]}
+      }}); };
+      u.structures.marked = async (spec, where) => {
         calls.push(spec);
         const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
         svg.dataset.spec = spec;
-        svg.dataset.change = change.join();
+        svg.dataset.change = (where?.changes || []).join();
+        svg.dataset.stays = (where?.stays || []).join();
         return {svg, at:[[10,10]], unit:4};
       };
       const head = document.querySelector('tr');
@@ -57,24 +57,24 @@ with sync_playwright() as pw:
       fill(rows.map(r=>r.id));
     }""")
     cells = page.locator("td.tp-preview")
-    expect(cells.nth(1).locator("button svg")).to_have_attribute("data-spec", "S1")
+    # the parent is drawn for every row, with the marks the engine places: what stays and where the change can be
+    expect(cells.nth(0).locator("button svg")).to_have_attribute("data-change", "")
+    expect(cells.nth(1).locator("button svg")).to_have_attribute("data-spec", "P")
     expect(cells.nth(1).locator("button svg")).to_have_attribute("data-change", "0")
-    expect(cells.nth(2).locator("button path")).to_have_count(1)
-    expect(cells.nth(2).locator("button path[stroke-dasharray]")).to_have_count(1)
-    assert page.evaluate("""() => {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      const drawing = {svg, at:[[0,0],[10,0],[20,0]], unit:4, bonds:[[1,2],[0,1]]};
-      return [[], [0,2], [1,3], [2,0,1]].map(atoms => {
-        QTOOLS.guided.structures.bracket(drawing, atoms);
-        return svg.childElementCount;
-      });
-    }""") == [0, 0, 0, 1]
-    expect(cells.nth(2).locator("button")).to_contain_text("flow.grid.possible")
-    # unit resolution: the zone on the parent with no count of structures, or nothing
+    expect(cells.nth(1).locator("button svg")).to_have_attribute("data-stays", "1")
+    expect(cells.nth(2).locator("button svg")).to_have_attribute("data-change", "")
+    expect(cells.nth(2).locator("button svg")).to_have_attribute("data-stays", "2,3")
+    expect(cells.nth(2).locator("button small")).to_have_count(0)
+    # unit resolution: the zone alone, as a possible site
     expect(cells.nth(6).locator("button svg")).to_have_attribute("data-spec", "P")
-    expect(cells.nth(6).locator("button path")).to_have_count(1)
+    expect(cells.nth(6).locator("button svg")).to_have_attribute("data-change", "0")
     expect(cells.nth(6).locator("button small")).to_have_count(0)
     expect(cells.nth(8).locator("button")).to_be_visible()
+    # the key in the head of the column
+    assert page.evaluate("""() => {
+      const head = QTOOLS.guided.productPreviews.heading();
+      return [head.textContent, !!head.querySelector('.tp-key-kept'), !!head.querySelector('.tp-key-site')];
+    }""") == ["draw.props.structureflow.grid.keptflow.grid.site", True, True]
     # no drawing: a dash, and the reason in the tooltip
     for i in (3, 4, 5, 7):
         expect(cells.nth(i)).to_have_text("—")
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     assert len(page.evaluate("calls")) < 100
     page.evaluate("fill([2,1,0])")
     expect(cells.nth(2).locator("button svg")).to_have_attribute("data-spec", "P")
-    assert page.evaluate("calls.filter(x=>x==='S1').length") == 1
+    assert page.evaluate("answers.filter(x => x === 1).length") == 1
     page.evaluate("""() => {
       const u = QTOOLS.guided, previews = u.productPreviews();
       const parent = {tp:'parent', proposal:{formula:'C3H6'}};

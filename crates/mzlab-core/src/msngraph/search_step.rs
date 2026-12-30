@@ -134,6 +134,13 @@ fn write_hit(o: &mut Out, qid: &str, label: &str, e: Option<&Value>, h: &Value) 
     o.raw(",\"shared\":").int(proof("common_peaks") as i64);
     o.raw(",\"mass_ppm\":")
         .num(h.get("delta_ppm").and_then(Value::f64).unwrap_or(0.0));
+    // as the other `candidates/1` writers: the record unchanged, and a tree similarity never says more than a candidate
+    o.raw(",\"reference\":{\"id\":")
+        .str(h.get("id").and_then(Value::str).unwrap_or(""));
+    o.raw(",\"name\":").str(label);
+    o.raw(",\"inchikey\":").str(&std("inchikey"));
+    o.raw(",\"smiles\":").str(&std("smiles"));
+    o.raw("},\"evidence_scope\":{\"supported_resolution\":\"candidate\",\"stereochemistry\":\"unconfirmed\",\"basis\":\"msn_tree\"}");
     o.raw(",\"source\":\"library\",\"algorithm\":\"tree\",\"tree\":{\"ion\":")
         .str(h.get("ion").and_then(Value::str).unwrap_or(""));
     o.raw(",\"ms2\":").opt(score("ms2"));

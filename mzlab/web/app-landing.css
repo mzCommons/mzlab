@@ -28,8 +28,8 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 .samptool #advconv{margin-left:auto}
 .samphead{margin:0}
 .dlic{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:4px 8px}
-.dlmenu{position:fixed;z-index:70;display:flex;flex-direction:column;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
-.dlmenu button{text-align:left;min-height:var(--menu-row,39px);padding:4px 11px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit}
+.dlmenu{position:fixed;z-index:70;display:flex;flex-direction:column;min-width:200px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
+.dlmenu button{text-align:left;min-height:var(--menu-row,28px);padding:3px 10px;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit}
 .dlmenu button:hover,.dlmenu button:focus-visible{background:var(--soft)}
 .dlmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* «Back» sits right under the toolbar: the landing's top margin only belongs to the drop area on its own */
@@ -97,15 +97,15 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @media (pointer:coarse){.fl-x{opacity:1;min-width:40px;min-height:40px}}
 #v-workspace{position:relative}
 #sb-by{display:inline-flex;align-items:center;gap:4px;flex:none;width:auto;padding:2px 8px;min-height:24px;white-space:nowrap}#sb-by[hidden],#sb-pane[data-tab]:not([data-tab=file]) #sb-by{display:none}#sb-by span{text-align:left}
-.gby-menu{position:fixed;z-index:10000;box-sizing:border-box;width:302px;max-width:calc(100vw - 16px);max-height:70vh;overflow:auto;overflow-wrap:anywhere}
-.gby-menu,.dlmenu{padding:7px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  font-size:calc(15px*var(--tz,1));line-height:1.35;box-shadow:0 22px 50px -14px #20152636,0 3px 9px #19132414}
+.gby-menu{position:fixed;z-index:10000;box-sizing:border-box;width:260px;max-width:calc(100vw - 16px);max-height:70vh;overflow:auto;overflow-wrap:anywhere}
+.gby-menu,.dlmenu{padding:3px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  box-shadow:0 4px 14px rgba(20,21,38,.18)}
 .gby-menu:empty{visibility:hidden}
-.gby-menu [role=menuitemradio]{display:flex;flex-direction:column;justify-content:center;padding:4px 11px 4px 32px;border-radius:9px;cursor:pointer;min-height:var(--menu-row,39px);position:relative}
+.gby-menu [role=menuitemradio]{display:flex;flex-direction:column;justify-content:center;padding:3px 10px 3px 28px;border-radius:4px;cursor:pointer;min-height:var(--menu-row,28px);position:relative}
 .gby-menu [role=menuitemradio] small{color:var(--muted);font-size:.87em}
 .gby-menu [role=menuitemradio]:hover:not([aria-disabled]),.gby-menu [role=menuitemradio]:focus-visible{background:var(--soft)}
 .gby-menu [role=menuitemradio]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.gby-menu [aria-checked=true]::before{content:"\2713";position:absolute;left:11px}
+.gby-menu [aria-checked=true]::before{content:"\2713";position:absolute;left:10px}
 .gby-menu [aria-disabled=true]{color:var(--muted);cursor:default;font-style:italic}
 .gby-note{padding:4px 10px;color:var(--muted);font-size:calc(12px*var(--tz,1))}
 .gby-dlg{width:min(92vw,420px)}.gby-dlg fieldset{border:0;padding:0;margin:0 0 8px}.gby-f{display:block;margin:6px 0}.gby-f input{margin:4px 0 8px}.gby-c{display:block;padding:2px 0}.gby-c input,.gby-dlg input[type=checkbox]{width:auto;margin:0 6px 0 0}
