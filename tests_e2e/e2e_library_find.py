@@ -36,6 +36,9 @@ def exercise(pg):
     pg.evaluate("""([doc, man]) => {
       window.sent = []; window.manifests = [];
       bindFind(document.querySelector("main"), async (cmd, payload) => {
+        if (window.stopped) throw Object.assign(new Error("worker startup"), {
+          key: "lib.err.engineStopped", params: {detail: window.reason}
+        });
         if (payload.op === "manifest") { manifests.push(payload.against); return {text: JSON.stringify(man)}; }
         sent.push([cmd, JSON.parse(payload.request)]);
         if (JSON.parse(payload.request).value === "bad") throw new Error(JSON.stringify({error_key: "err.lib.find.value", params: {}}));
@@ -57,6 +60,26 @@ def exercise(pg):
     pg.get_by_role("button", name="Find").click()
     pg.wait_for_function("document.querySelector('[aria-live]').textContent.startsWith('Write what to look for')")
     assert pg.locator("table").count() == 0
+    pg.evaluate("window.stopped = true; window.reason = '<b>module offline</b>'")
+    box.press("Enter")
+    status = pg.locator("[aria-live]").first
+    assert "stopped again (<b>module offline</b>)" in status.inner_text()
+    assert not status.locator("b").count() and box.evaluate("e => e === document.activeElement")
+    save = pg.get_by_role("button", name="Save the list of libraries")
+    save.focus()
+    save.press("Enter")
+    message = pg.locator("[aria-live]").last
+    assert message.inner_text() == status.inner_text()
+    assert save.evaluate("e => e === document.activeElement")
+    pg.evaluate("window.reason = undefined")
+    save.press("Enter")
+    assert message.inner_text() == "The library engine is unavailable. Reload the page and try again."
+    pg.evaluate("window.stopped = false")
+    with pg.expect_download() as downloaded:
+        save.press("Enter")
+    assert downloaded.value.suggested_filename == "mzlab-libraries.json"
+    assert message.inner_text() == ""
+    assert pg.evaluate("manifests.shift()") == ""
     # the list of libraries: compare with a saved list from another computer
     pg.set_input_files("input[type=file]", files=[{"name": "other.json", "mimeType": "application/json", "buffer": b'{"schema":"lib-manifest/1"}'}])
     pg.wait_for_function("document.body.textContent.includes('have another version')")
