@@ -66,6 +66,7 @@
   },
   "MOVE-VENDOR": {
     "branch": "claude/project-thread-nputcu",
+    "checkout": "f6b1dcca7b6d4b25b43cf443ebff06b0",
     "created": 1798614529,
     "expires": 1798621729,
     "lease": 7200,
