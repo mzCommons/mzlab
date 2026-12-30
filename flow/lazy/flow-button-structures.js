@@ -45,7 +45,7 @@
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
     if (r.tp === "parent") return null;
-    await G.TPLAZY.load("flow-button-ions.js");
+    await G.TPLAZY.load("flow-button-ions.js", "product-losses.js");
     const never = !d.sites?.parent ? (d.digits <= 1 ? "unit" : "parent") : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
@@ -54,7 +54,15 @@
     if (said.answer === "none") return { why: said.reason };
     if (!said.spectra.product.length) return { why: "peaks" };
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
-    return { said, positive, raw: [doc.ms2, parent] };
+    /** The formulas the user may pick for the product, and the question to the engine for one of them (the groups behind its losses, `loss_groups`). */
+    const formulas = [...new Set([formula, ...d.formulas(r).map((/** @type {any} */ c) => c.neutral)])].slice(0, 6);
+    const run = async (/** @type {string} */ f) => {
+      const request = { product: f, ms2: peaks(doc.ms2), positive, resolution: "high" };
+      if (G.MZLAB_DESKTOP) return JSON.parse(await ask(JSON.stringify({ ...request, smiles: d.sites.parent, loss_groups: true }))).loss_groups;
+      const { lossGroups } = await import(/* webpackIgnore: true */ new URL("rust-msngrafo.js", G.QTOOLS.ctx?.base || document.baseURI).href);   // the rules are in the msngrafo module, not in molkit
+      return JSON.parse(await lossGroups(JSON.stringify(request)));
+    };
+    return { said, positive, raw: [doc.ms2, parent], formulas, run };
   }
 
   /** Use the same one-based labels as the drawing. @param {number[]} atoms */
@@ -341,7 +349,8 @@
       o.contrary && box("p", "tp-contrary", t("contrary")),
       box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)),
       U.ions.detail(said.detail, o.tools.copy),
-      U.ions.block(said.ion_evidence, o.tools.copy));
+      U.ions.block(said.ion_evidence, o.tools.copy),
+      U.losses.block({ formulas: found.formulas, run: found.run }, o.tools.copy));
     initialChoice(said, selector, holder, list, choose);
     return whole;
   }

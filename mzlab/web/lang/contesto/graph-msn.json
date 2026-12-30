@@ -54,5 +54,11 @@
   "msngrafo.str.show.tip": "Tooltip of the «Show» button of a candidate cleavage: {bond} = bond label, for example C2-O3.",
   "msngrafo.file.ro": "Note at the top of the window of a graph opened from a file; {name} = file name.",
   "msngrafo.file.title": "Title of the window of a graph opened from a file; {name} = file name.",
-  "msngrafo.str.ev.label": "MSn graph, «Show» of a cleavage: label of the cleavage colour in the Drawing legend; {bond} = bond such as C2-O3."
+  "msngrafo.str.ev.label": "MSn graph, «Show» of a cleavage: label of the cleavage colour in the Drawing legend; {bond} = bond such as C2-O3.",
+  "msngrafo.lg.sup.title": "Title of the part of the node panel that lists each group with the other ions of the same scan that point to it.",
+  "msngrafo.lg.sup.has": "Note on a group: the structure the user gave has it.",
+  "msngrafo.lg.sup.lacks": "Note on a group: the structure the user gave does not have it.",
+  "msngrafo.lg.sup.weak": "Note on a group that only water, ammonia or CO2 losses point to: not enough to name it.",
+  "msngrafo.lg.sup.alone": "Note on a group that no other ion of the scan points to.",
+  "msngrafo.lg.sup.ions": "Plural message: {n} = number of other ions of the scan whose losses point to the same group; a list of losses follows."
 }

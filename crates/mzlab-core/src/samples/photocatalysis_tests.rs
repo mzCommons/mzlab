@@ -300,3 +300,53 @@ fn explicitly_unconfirmed_phase_is_rejected() {
     let input = FIT_INPUT.replace(r#""id":"mid""#, r#""id":"mid","phase_confirmed":false"#);
     assert!(report_json(&input).is_err());
 }
+
+#[test]
+fn coincident_light_clocks_keep_each_reactors_baseline_after_shuffling() {
+    let mut rows = [
+        r#"{"id":"b2","reactor":"B","phase":"light","measured":4,"unit":"mg/L","irradiation_min":10}"#,
+        r#"{"id":"a0","reactor":"A","phase":"adsorbed","measured":80,"unit":"mg/L","adsorption_min":30,"irradiation_min":0}"#,
+        r#"{"id":"b-dark","reactor":"B","phase":"adsorbed","measured":96,"unit":"mg/L","adsorption_min":20,"irradiation_min":0}"#,
+        r#"{"id":"a1","reactor":"A","phase":"light","measured":40,"unit":"mg/L","irradiation_min":5}"#,
+        r#"{"id":"b0","reactor":"B","phase":"light","measured":64,"unit":"mg/L","irradiation_min":0}"#,
+        r#"{"id":"a2","reactor":"A","phase":"light","measured":20,"unit":"mg/L","irradiation_min":10}"#,
+        r#"{"id":"b1","reactor":"B","phase":"light","measured":16,"unit":"mg/L","irradiation_min":5}"#,
+        r#"{"id":"repeat","reactor":"A","phase":"light","measured":1,"unit":"mg/L","irradiation_min":0,"reinjection":true}"#,
+    ];
+    let fit = |rows: &[&str]| {
+        let input = format!(
+            r#"{{"fit_irradiation":true,"observations":[{}]}}"#,
+            rows.join(",")
+        );
+        let report = report_json(&input).unwrap();
+        let doc = crate::json::parse(report.as_bytes()).unwrap();
+        doc.get("irradiation_fits").unwrap().clone()
+    };
+    let fits = fit(&rows);
+    rows.reverse();
+    assert_eq!(fits, fit(&rows));
+    assert_eq!(fits.arr().len(), 2);
+    for (result, reactor, ids, halves) in [
+        (&fits.arr()[0], "A", ["a0", "a1", "a2"], 1.0),
+        (&fits.arr()[1], "B", ["b0", "b1", "b2"], 2.0),
+    ] {
+        assert_eq!(result.get("reactor").unwrap().str(), Some(reactor));
+        assert_eq!(result.get("baseline").unwrap().str(), Some(ids[0]));
+        let sources = result.get("ids").unwrap().arr();
+        assert_eq!(
+            sources.iter().map(|v| v.str().unwrap()).collect::<Vec<_>>(),
+            ids
+        );
+        let k = result
+            .get("decay")
+            .unwrap()
+            .get("k")
+            .unwrap()
+            .f64()
+            .unwrap();
+        assert!(
+            (k - halves * std::f64::consts::LN_2 / 5.).abs() < 1e-6,
+            "{k}"
+        );
+    }
+}

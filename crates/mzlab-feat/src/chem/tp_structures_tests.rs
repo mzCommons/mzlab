@@ -1,6 +1,7 @@
 //! `tp-structures/1` on invented spectra: masses computed from the pieces of two small structures.
 
 use super::*;
+use crate::chem::tp_loss::loss_groups_json;
 
 const PARENT: &str = "O=C(c1ccccc1)NCc1ccncc1";
 const PARENT_MS2: &str = "[[105.0335,100],[93.0573,40],[77.0386,60],[92.0495,30]]";
@@ -395,4 +396,67 @@ fn unavailable_rows_stay_absent_and_shared_parent_peaks_are_ignored() {
         rows.get("6"),
         Some(&hypothesis(&format!("\"change\":\"+O\",\"ms2\":{MOVED}")))
     );
+}
+
+#[test]
+fn a_product_spectrum_tells_its_groups_only_if_the_formula_is_the_chosen_one() {
+    let ask = |extra: &str| {
+        let text = format!(
+            "{{\"smiles\":\"CC(O)C(=O)O\",\"product\":\"C3H6O3\",\"positive\":true,\"parent_ms2\":[],\"ms2\":[[91.0390,100],[73.0284,60],[45.0335,30]]{extra}}}"
+        );
+        json::parse(structures_json(&text).unwrap().as_bytes()).unwrap()
+    };
+    // not asked: the answer keeps its keys
+    assert!(ask("").get("loss_groups").is_none());
+    let said = ask(",\"loss_groups\":true");
+    let set = said.get("loss_groups").unwrap();
+    assert_eq!(set.get("basis").unwrap().str(), Some("assumed_formula"));
+    assert_eq!(set.get("if_formula").unwrap().str(), Some("C3H6O3"));
+    let arcs = set.get("arcs").unwrap().arr();
+    assert_eq!(arcs.len(), 2);
+    // the loss of formic acid is named by a cited rule and the water loss by two weak ones; each side lists the other ion once
+    let acid = arcs
+        .iter()
+        .find(|a| {
+            a.get("report").unwrap().get("direct").unwrap().arr()[0]
+                .get("rule")
+                .unwrap()
+                .get("loss")
+                .unwrap()
+                .str()
+                == Some("CH2O2")
+        })
+        .unwrap();
+    let carboxyl = acid
+        .get("support")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|g| g.get("group").unwrap().str() == Some("carboxylic_acid"))
+        .unwrap();
+    assert_eq!(carboxyl.get("weak_only").unwrap().bool(), Some(false));
+    assert!(carboxyl.get("ions").unwrap().arr().is_empty());
+    // unit resolution and an empty spectrum say why there is no list
+    let unit = ask(",\"loss_groups\":true,\"resolution\":\"unit\"");
+    assert_eq!(
+        unit.get("loss_groups")
+            .unwrap()
+            .get("skipped")
+            .unwrap()
+            .str(),
+        Some("unit")
+    );
+}
+
+#[test]
+fn the_groups_of_a_formula_alone_are_the_key_of_the_product_answer() {
+    // the `msngrafo` .wasm answers this request; the key of `mol product` must carry the same bytes
+    let ms2 = "[[91.0390,100],[73.0284,60],[45.0335,30]]";
+    let whole = structures_json(&format!(
+        "{{\"smiles\":\"CC(O)C(=O)O\",\"product\":\"C3H6O3\",\"ms2\":{ms2},\"loss_groups\":true}}"
+    ))
+    .unwrap();
+    let alone = loss_groups_json(&format!("{{\"product\":\"C3H6O3\",\"ms2\":{ms2}}}")).unwrap();
+    assert!(whole.ends_with(&format!(",\"loss_groups\":{alone}}}")));
+    assert!(loss_groups_json("{\"ms2\":[]}").is_err());
 }
