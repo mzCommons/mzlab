@@ -1,7 +1,8 @@
 I18N.add("en", {
   "reset.title": "Start a new session?",
-  "reset.all.btn": "Delete everything",
-  "reset.all.tip": "Also drawings, libraries and settings",
+  "reset.all.btn": "Forget everything",
+  "reset.all.tip": "Files, drawings, libraries and settings",
+  "reset.all.tipApp": "Files, drawings and settings",
   "reset.files.btn": "Close the files",
   "reset.files.tip": "Drawings, libraries and settings stay",
   "reset.close": "Close",
@@ -11,7 +12,7 @@ I18N.add("en", {
   "nb.tabs.load": "Load the other tab's work",
   "nb.tabs.keep": "Keep this tab's work",
   "reset.guard.slow": "mzLab is taking longer than usual to start. Something stored in this browser may be old or broken.",
-  "reset.guard.note": "«Reset local data» also deletes the files saved in this browser.",
+  "reset.guard.note": "«Forget everything» also deletes the files saved in this browser.",
   "reset.guard.engine": "Refresh the app copy",
-  "reset.guard.all": "Reset local data"
+  "reset.guard.all": "Forget everything"
 });

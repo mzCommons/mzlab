@@ -12,7 +12,7 @@
   "load.phases.confirmed": "Sample table, phase review for a photocatalysis experiment. Reviewed",
   "load.phases.pending": "Sample table, phase review for a photocatalysis experiment. Needs confirmation",
   "load.phases.confirm": "Sample table, phase review for a photocatalysis experiment. Confirm phases",
-  "load.err.engineStartPurged": "Error banner at startup: the engine still does not start after the one automatic cache purge and reload; Delete everything is offered.",
+  "load.err.engineStartPurged": "Error banner at startup: the engine still does not start after the one automatic cache purge and reload; Forget everything is offered.",
   "load.engine.refreshing": "Status line of the waiting screen while the page purges the site cache after the engine died at start, then reloads once.",
   "load.unit.other": "Tooltip of an empty concentration cell of the loading table. {conc} = the value with its unit as the file gives it (5 mg/L), {unit} = the unit chosen for the table (nM). A mass and a molar unit are not converted into each other.",
   "load.unit.none": "Notice for 20 seconds after opening standards. {list} = file names whose concentration has a unit such as nM, which mzLab cannot turn into mg/L; the field was left empty.",
