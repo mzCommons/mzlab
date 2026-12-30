@@ -478,3 +478,36 @@ fn invalid_search_tolerance_cannot_establish_diagnostic_absence() {
         ));
     }
 }
+
+#[test]
+fn invalid_purity_threshold_cannot_establish_diagnostic_absence() {
+    let mut source = meta("source", "HCD", EnergyUnit::Nce, Some(30.0));
+    source.isolation_purity = Some(1.);
+    let fragment = peak(source.precursor_mz.unwrap() / 2., 50., Some(1), None);
+    let parent = AcquiredSpectrum {
+        meta: source,
+        peaks: vec![fragment],
+    };
+    let mut product = parent.clone();
+    product.meta.scan_id = "product".into();
+    product.peaks.clear();
+    for purity in [0., 1.] {
+        product.meta.isolation_purity = Some(purity);
+        let compare = |min_isolation_purity| {
+            let params = CompareParams {
+                min_isolation_purity,
+                ..Default::default()
+            };
+            compare_pair(&parent, &product, 0., &params)
+        };
+        assert_eq!(compare(purity).counts.diagnostic_absent_peaks, 1);
+        for threshold in [f64::NEG_INFINITY, -1., f64::NAN, 1.1, f64::INFINITY] {
+            let report = compare(threshold);
+            assert_eq!(
+                report.comparability,
+                Comparability::Unassessable(vec![Reason::MissingIsolationPurity])
+            );
+            assert_eq!(report.counts.diagnostic_absent_peaks, 0);
+        }
+    }
+}
