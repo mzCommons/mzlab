@@ -18,7 +18,7 @@ jobs:
           web = pathlib.Path(sys.argv[1]) / "web"; fixed = sys.argv[2] == "live"
           get = lambda rel: urllib.request.urlopen(SITE + rel, timeout=60).read()
           manifest = get("static/manifest.json"); files = json.loads(manifest)["files"]
-          skip = lambda r: r.startswith(("static/wasm", "static/librerie/", "static/startup-pack-")) or r in ("sw.js", "static/desktop-shim.js", "static/rust-worker.js", "static/manifest.json")
+          skip = lambda r: r.startswith((".", "static/wasm", "static/librerie/", "static/startup-pack-")) or r in ("sw.js", "static/desktop-shim.js", "static/rust-worker.js", "static/manifest.json")
           shutil.rmtree(web, ignore_errors=True)
           def one(rel):
               body = get(rel); assert hashlib.sha256(body).hexdigest() == files[rel]["sha256"], rel
