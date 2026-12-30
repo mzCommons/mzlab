@@ -166,6 +166,20 @@ mod tests {
     }
 
     #[test]
+    fn a_name_near_the_limit_is_written_and_long_names_keep_their_own_parts() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["o".repeat(251) + ".csv", "é".repeat(125) + ".csv"] {
+            let to = dir.path().join(&name);
+            super::write_whole(&to, b"whole").unwrap();
+            assert_eq!(std::fs::read(&to).unwrap(), b"whole");
+        }
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+        let part =
+            |end: &str| crate::flow_out::lock::part_of(&dir.path().join("o".repeat(240) + end));
+        assert_ne!(part("a.csv"), part("b.csv"));
+    }
+
+    #[test]
     fn publishing_over_an_old_output_links_the_new_one_and_leaves_no_part() {
         let dir = tempfile::tempdir().unwrap();
         let (from, to) = (dir.path().join("new"), dir.path().join("out"));
