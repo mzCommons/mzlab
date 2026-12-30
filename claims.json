@@ -19,6 +19,7 @@
   },
   "C-UI-10125": {
     "branch": "codex/tape-keys-10125",
+    "checkout": "55bceee6962d49c29842faa12229ac28",
     "created": 1798672328,
     "expires": 1798686728,
     "lease": 14400,
