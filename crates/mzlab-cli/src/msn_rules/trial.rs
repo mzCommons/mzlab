@@ -271,8 +271,11 @@ pub fn groups(r: &Registry) -> String {
         first = false;
         o.raw("{\"rules\":[");
         for (i, (rule, support)) in hints.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).raw("{\"id\":").str(&rule.id);
-            o.raw(",\"weak\":").raw(if weak(rule) { "true" } else { "false" });
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"id\":")
+                .str(&rule.id);
+            o.raw(",\"weak\":")
+                .raw(if weak(rule) { "true" } else { "false" });
             o.raw(",\"s\":").str(match support {
                 LossSupport::Compatible => "c",
                 LossSupport::Incompatible => "i",
@@ -283,14 +286,20 @@ pub fn groups(r: &Registry) -> String {
         }
         o.raw("],\"groups\":[");
         let others: Vec<(usize, &str)> = arcs.iter().copied().filter(|a| a.0 != node).collect();
-        for (i, b) in basis(root, (node, product), &others, &set).iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).raw("{\"g\":").str(b.group);
+        for (i, b) in basis(root, (node, product), &others, &set)
+            .iter()
+            .enumerate()
+        {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"g\":")
+                .str(b.group);
             o.raw(",\"in\":").raw(if b.in_structure == Some(true) {
                 "true"
             } else {
                 "false"
             });
-            o.raw(",\"weak\":").raw(if b.weak_only() { "true" } else { "false" });
+            o.raw(",\"weak\":")
+                .raw(if b.weak_only() { "true" } else { "false" });
             o.raw(",\"k\":").int(b.ions.len() as i64).raw("}");
         }
         o.raw("]}");

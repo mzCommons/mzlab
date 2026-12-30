@@ -63,10 +63,7 @@ fn two_arcs() -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) 
     use mzlab_core::msntree_build::{tree_of, Grouping};
     let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
     let path = [(ion("C3H7O3"), "HCD".to_owned(), 25.0)];
-    let tree = tree_of(
-        [(1, None), (2, Some(&path[..1]))],
-        &Grouping::default(),
-    );
+    let tree = tree_of([(1, None), (2, Some(&path[..1]))], &Grouping::default());
     let ms1 = Spettro {
         mz: vec![ion("C3H7O3")],
         rel: vec![100.0],
@@ -114,7 +111,13 @@ fn loss_groups_support_counts_each_ion_once_and_never_by_water_alone() {
     };
     let text = groups_text("{\"schema\":\"msn-graph/1\"}", &graph, &o).unwrap();
     let doc = parse(text.as_bytes()).unwrap();
-    let items = doc.get("loss_groups").unwrap().get("items").unwrap().arr().to_vec();
+    let items = doc
+        .get("loss_groups")
+        .unwrap()
+        .get("items")
+        .unwrap()
+        .arr()
+        .to_vec();
     assert_eq!(items.len(), 2, "{text}");
     let group = |item: &mzlab_core::json::Value, name: &str| {
         item.get("support")
@@ -127,7 +130,15 @@ fn loss_groups_support_counts_each_ion_once_and_never_by_water_alone() {
     };
     let water = items
         .iter()
-        .find(|i| i.get("report").unwrap().get("direct").unwrap().arr().iter().all(|d| d.get("rule").unwrap().get("loss").unwrap().str() == Some("H2O")))
+        .find(|i| {
+            i.get("report")
+                .unwrap()
+                .get("direct")
+                .unwrap()
+                .arr()
+                .iter()
+                .all(|d| d.get("rule").unwrap().get("loss").unwrap().str() == Some("H2O"))
+        })
         .unwrap();
     let acid = group(water, "carboxylic_acid");
     // the water rule alone is weak, and the ion of formic acid is the one independent ion that names the group
@@ -139,12 +150,13 @@ fn loss_groups_support_counts_each_ion_once_and_never_by_water_alone() {
     assert!(alcohol.get("ions").unwrap().arr().is_empty());
     // the formic acid loss is supported by nothing, since water never counts as support
     let formic = items.iter().find(|i| !std::ptr::eq(*i, water)).unwrap();
-    assert!(group(formic, "carboxylic_acid").get("ions").unwrap().arr().is_empty());
+    assert!(group(formic, "carboxylic_acid")
+        .get("ions")
+        .unwrap()
+        .arr()
+        .is_empty());
     // no structure: the group is not tested, and the ions still count
-    let o = Options {
-        smiles: None,
-        ..o
-    };
+    let o = Options { smiles: None, ..o };
     let text = groups_text("{\"schema\":\"msn-graph/1\"}", &graph, &o).unwrap();
     assert!(text.contains(r#""in_structure":null"#));
 }
