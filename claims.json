@@ -1,17 +1,4 @@
 {
-  "AG-DESKTOP-MEMORY": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
-    "created": 1798654994,
-    "expires": 1798662194,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/idxbuild_nat_tests.rs",
-      "crates/mzlab-desktop/src/natives_slots.rs"
-    ],
-    "seen": 1798654994
-  },
   "B9975": {
     "branch": "codex/b-9975-card-focus",
     "checkout": "f3ce575d72a148f4bbee74899c8f6710",
