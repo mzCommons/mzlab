@@ -391,6 +391,8 @@ pub fn amounts(t: &Table, standards_csv: &[u8]) -> Result<Amounts> {
     let overlapped = |s: &Species| s.overlap.iter().flatten().any(|&p| p >= 5.0);
     let any = classes.iter().any(|c| c.species.iter().any(overlapped));
     warn(any, "warn.lipid.isotopeOverlap");
+    let twice = |c: &Class| extra::same_place(t, &c.species);
+    warn(classes.iter().any(twice), "warn.lipid.sameSignal");
     Ok(Amounts {
         samples,
         standards,

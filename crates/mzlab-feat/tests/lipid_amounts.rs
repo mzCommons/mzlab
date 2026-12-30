@@ -369,3 +369,25 @@ fn isotope_overlap_chains_and_the_stated_uncertainty_are_reported_beside_the_val
     assert!(pc["standard_rsd_percent"][1].is_null());
     assert!(csv.contains("\nchain,PC,16:0,A1,"), "{csv}");
 }
+
+#[test]
+fn two_rows_of_one_lipid_at_the_same_place_are_summed_with_a_warning() {
+    let mut rows = mixture();
+    assert!(!warned(&run(&rows, STANDARDS), "warn.lipid.sameSignal"));
+    // A second row for row 3: same name, m/z and, once moved below, time.
+    rows.push(row(
+        "11",
+        760.5,
+        30.0,
+        [3.0, 4.0, 5.0, 6.0],
+        &[("PC 34:1", H)],
+    ));
+    let f = files(&rows);
+    let table = String::from_utf8(f[0].1.clone())
+        .unwrap()
+        .replace("\n11,760.5,6,", "\n11,760.5,5.2,");
+    let f = [("table.csv", table.as_bytes()), ("names.csv", &f[1].1[..])];
+    let v: Value =
+        serde_json::from_str(&lipids(&f, "positive", STANDARDS.as_bytes()).unwrap().0).unwrap();
+    assert!(warned(&v, "warn.lipid.sameSignal"));
+}

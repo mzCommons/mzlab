@@ -10,6 +10,22 @@ const H2: f64 = 2.01565;
 const MZ_TOL: f64 = 0.02;
 const RT_TOL: f64 = 0.1;
 
+/// Rows of one lipid this close are one place in the run: two transitions or a split peak, not two isomers.
+const SAME_MZ: f64 = 0.005;
+const SAME_RT: f64 = 0.02;
+
+/// Whether a lipid adds rows at the same m/z and time: the sum may then count one signal twice. Nothing is removed.
+pub(super) fn same_place(t: &Table, species: &[Species]) -> bool {
+    species.iter().any(|s| {
+        s.features.iter().enumerate().any(|(i, &a)| {
+            s.features[i + 1..].iter().any(|&b| {
+                let (a, b) = (&t.features[a], &t.features[b]);
+                (a.mz - b.mz).abs() <= SAME_MZ && (a.rt - b.rt).abs() <= SAME_RT
+            })
+        })
+    })
+}
+
 /// Carbon and oxygen atoms of the neutral lipid outside its acyl carbons (for a sphingolipid the base is in the acyl count).
 fn head(class: &str) -> Option<(u32, u32)> {
     Some(match class {
