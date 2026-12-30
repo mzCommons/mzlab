@@ -40,6 +40,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/release-1.4.3-main",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798592359,
     "expires": 1798595959,
     "lease": 3600,
