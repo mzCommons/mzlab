@@ -200,6 +200,17 @@
     ],
     "seen": 1798646201
   },
+  "TP-GEN2-9435": {
+    "branch": "codex/b-9435-reaction-card",
+    "created": 1798646740,
+    "expires": 1798661140,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_flow_card_focus.py"
+    ],
+    "seen": 1798646740
+  },
   "WATERS-REBUILD": {
     "branch": "claude/project-thread-a7kvgs",
     "created": 1798645919,
