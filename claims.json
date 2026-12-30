@@ -36,6 +36,7 @@
   },
   "APP-RESTART": {
     "branch": "claude/restart-app",
+    "checkout": "2651948b57b44bc49c0f641da5e843c9",
     "created": 1798650852,
     "expires": 1798665252,
     "lease": 14400,
