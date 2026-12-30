@@ -85,6 +85,7 @@
   },
   "MGF-RT-EXPONENT": {
     "branch": "codex/mgf-rt-exponent-9737",
+    "checkout": "0de47cb2d7e748c8aa9b6491be258d14",
     "created": 1798631917,
     "expires": 1798646317,
     "lease": 14400,
