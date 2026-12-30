@@ -12,6 +12,21 @@
     ],
     "seen": 1798662381
   },
+  "CI-MISC-B-TIME": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798663242,
+    "expires": 1798677642,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      "docs/agenti/ci-fast.md",
+      "docs/agenti/ci-selection.md",
+      "docs/agenti/rust.md",
+      "tests/test_ci_cache_saves.py"
+    ],
+    "seen": 1798663242
+  },
   "DOC-KINETIC-RUN": {
     "branch": "claude/kinetic-run-example",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
