@@ -26,6 +26,19 @@
     ],
     "seen": 1798628616
   },
+  "COMPARE-TIME-OVERRIDE": {
+    "branch": "codex/b-9736-flow",
+    "created": 1798628944,
+    "expires": 1798643344,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/statcmp_plan.rs",
+      "crates/mzlab-core/src/statcmp_reference_tests.rs",
+      "crates/mzlab-core/src/statcmp_test.rs"
+    ],
+    "seen": 1798628944
+  },
   "DRAW-TURN-FOCUS": {
     "branch": "codex/draw-turn-focus",
     "checkout": "8ea0e8079a194bef966979614f320c80",
