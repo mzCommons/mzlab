@@ -38,6 +38,22 @@
     ],
     "seen": 1798649453
   },
+  "CONVERT-PARALLEL-OUT": {
+    "branch": "claude/project-thread-bmqlhw",
+    "created": 1798649868,
+    "expires": 1798664268,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert.rs",
+      "crates/mzlab-cli/src/convert_help.rs",
+      "crates/mzlab-cli/src/convert_lock.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/tests/convert_processes.rs",
+      "docs/agenti/cli.md"
+    ],
+    "seen": 1798649868
+  },
   "MZML-DUP-CHROM-ID": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
