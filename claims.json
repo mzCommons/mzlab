@@ -1,4 +1,25 @@
 {
+  "BRUKER-DAMAGED-COUNT": {
+    "branch": "claude/project-thread-fj96x7",
+    "created": 1798665736,
+    "expires": 1798680136,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/readers/report.rs",
+      "crates/mzlab-core/src/readers/shown.rs",
+      "crates/mzlab-lettori/src/brukeryep/reader.rs",
+      "crates/mzlab-lettori/tests/bruker_yep.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "docs/agenti/bruker-yep.md",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js"
+    ],
+    "seen": 1798665736
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
