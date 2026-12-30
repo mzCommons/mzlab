@@ -54,28 +54,6 @@
     ],
     "seen": 1798640309
   },
-  "PEAKTEXT-CHARGE-WARNING": {
-    "branch": "claude/project-thread-rj5q7k",
-    "checkout": "935113c236884fbabf45de03151c4846",
-    "created": 1798639705,
-    "expires": 1798654105,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/outcome.rs",
-      "crates/mzlab-lettori/src/exchange/run.rs",
-      "crates/mzlab-lettori/src/peaktext/book.rs",
-      "crates/mzlab-lettori/tests/peak_text.rs",
-      "docs/agenti/peak-text.md",
-      "mzlab/web/lang/contesto/conv.json",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lang/en/conv.js",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/lr.js"
-    ],
-    "seen": 1798639705
-  },
   "START-EXAMPLE-FOCUS": {
     "branch": "codex/example-focus-9837",
     "checkout": "6cf65caf223142d9bdf2bfb12dd60904",
