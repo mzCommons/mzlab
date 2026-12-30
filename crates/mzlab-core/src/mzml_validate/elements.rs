@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use quick_xml::events::BytesStart;
 
 use super::cv::{self, Class};
+use super::names;
 use super::{Problem, Severity};
 
 /// The attributes of an element, unescaped.
@@ -113,7 +114,7 @@ fn unit(a: &Attrs, acc: &str, cvs: &HashSet<String>, path: &str, out: &mut Vec<P
         ),
         (Some(n), Some(un)) if n != un => push(
             out,
-            Severity::Error,
+            names::severity(ua, un),
             path,
             "unit.name",
             format!("unit {ua} is \"{n}\", the file says \"{un}\""),
@@ -125,9 +126,11 @@ fn unit(a: &Attrs, acc: &str, cvs: &HashSet<String>, path: &str, out: &mut Vec<P
         // A chromatogram that is not of ions (pressure, absorbance, flow) carries its own unit on the intensity array: that is how ProteoWizard writes it, so it is only a warning.
         let other_chrom =
             acc == "MS:1000515" && ua.starts_with("UO:") && path.contains("/chromatogram");
+        // ProteoWizard writes the scan window of a UV/PDA spectrum in nanometres
+        let optical_window = ua == "UO:0000018" && matches!(acc, "MS:1000500" | "MS:1000501");
         push(
             out,
-            if other_chrom {
+            if other_chrom || optical_window {
                 Severity::Warning
             } else {
                 Severity::Error
@@ -170,7 +173,7 @@ pub(super) fn cv_param(a: &Attrs, cvs: &HashSet<String>, path: &str, out: &mut V
                 if a.get("name").is_some_and(|name| name != n) {
                     push(
                         out,
-                        Severity::Error,
+                        names::severity(acc, a.get("name").unwrap_or("")),
                         &path,
                         "name",
                         format!(
@@ -260,14 +263,17 @@ pub(super) fn required_terms(element: &str, terms: &[String], path: &str, out: &
                 path,
                 out,
             );
-            need(
-                terms,
-                Class::SpectrumRepr,
-                "profile or centroid spectrum",
-                true,
-                path,
-                out,
-            );
+            // ProteoWizard leaves it out of UV/PDA spectra
+            if !optical || terms.iter().any(|t| cv::get().is(t, Class::SpectrumRepr)) {
+                need(
+                    terms,
+                    Class::SpectrumRepr,
+                    "profile or centroid spectrum",
+                    true,
+                    path,
+                    out,
+                );
+            }
         }
         "chromatogram" => need(
             terms,
