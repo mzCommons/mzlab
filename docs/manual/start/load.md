@@ -25,4 +25,4 @@ On the site, files above 50 MB are not copied into memory: they stay on disk and
 
 ## What is kept
 
-The session, drawings and progress stay in the browser's storage and come back when you reopen the page on the same computer and browser. "New session" in the header asks what to clear: "Close the files" keeps drawings, libraries and settings, "Forget everything" also removes the stored copies of large files. See [Privacy](../about/privacy.md).
+The session, drawings and progress stay in the browser's storage and come back when you reopen the page on the same computer and browser. "New session" in the header asks what to clear: "Close the files" keeps drawings, libraries and settings, "Forget everything" removes everything stored: copies of files, drawings, saved molecules, libraries and settings. Files you saved yourself are not touched. See [Privacy](../about/privacy.md).

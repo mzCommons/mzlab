@@ -119,7 +119,7 @@ fn a_file_warmed_ahead_is_hidden_and_claimed_with_the_same_index() {
 }
 
 #[test]
-fn molecules_of_the_user_are_a_canonical_file_that_a_session_clear_leaves_alone() {
+fn molecules_of_the_user_are_a_canonical_file_that_only_forget_everything_removes() {
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));
@@ -127,7 +127,8 @@ fn molecules_of_the_user_are_a_canonical_file_that_a_session_clear_leaves_alone(
     assert!(r("lr_molecules_archive", json!({"mop": "read", "body": ""})).contains("\"molecules\":[]"));
     let doc = r#"{"schema":"molecules/1","molecules":[{"name":"Exampline","formula":"C10H15NO"}]}"#;
     assert_eq!(r("lr_molecules_archive", json!({"mop": "write", "body": doc})), "{}");
-    r("lr_clear", json!({}));
+    r("lr_clear", json!({"scope": "files"}));
+    r("lr_clear", json!({"keep": true}));
     let file = std::fs::read_to_string(data.path().join("app/molecules.json")).unwrap();
     assert_eq!(r("lr_molecules_archive", json!({"mop": "read", "body": ""})), file, "the page gets the bytes of the file");
     assert!(file.starts_with("{\"schema\":\"molecules/1\",\"molecules\":[{") && file.contains("\"id\":\"u:"), "{file}");
@@ -135,6 +136,13 @@ fn molecules_of_the_user_are_a_canonical_file_that_a_session_clear_leaves_alone(
     st2.set_data_folder(data.path().join("app"));
     assert_eq!(text(st2.rpc("lr_molecules_archive", &json!({"mop": "read", "body": ""}), &[]).unwrap()), file, "a new run reads it back");
     assert!(st2.rpc("lr_molecules_archive", &json!({"mop": "write", "body": "{}"}), &[]).is_err(), "a document that is not molecules/1 is refused");
+    // «Forget everything»: the molecules and the keys of the assistant go; a file of the user beside them stays
+    std::fs::write(data.path().join("app/llm-chiavi.json"), "{}").unwrap();
+    std::fs::write(data.path().join("app/mine.mzML"), "x").unwrap();
+    r("lr_clear", json!({}));
+    assert!(!data.path().join("app/molecules.json").exists() && !data.path().join("app/llm-chiavi.json").exists());
+    assert!(data.path().join("app/mine.mzML").exists(), "only what the app keeps by itself goes");
+    assert!(r("lr_molecules_archive", json!({"mop": "read", "body": ""})).contains("\"molecules\":[]"));
 }
 
 #[test]
