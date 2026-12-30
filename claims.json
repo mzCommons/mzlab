@@ -43,6 +43,22 @@
     ],
     "seen": 1798589222
   },
+  "PRO-GROUP-FDR": {
+    "branch": "claude/project-thread-h0zq5b",
+    "created": 1798590271,
+    "expires": 1798604671,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/proteins.rs",
+      "crates/mzlab-core/src/proteins/groups_tests.rs",
+      "crates/mzlab-core/src/proteins/picked.rs",
+      "docs/agenti/proteins.md",
+      "docs/manual/tools/proteins.md"
+    ],
+    "seen": 1798590271
+  },
   "UI-LIBRARIES-DIRECT": {
     "branch": "claude/project-thread-mixggu",
     "checkout": "22adaba0c4c84a0ebd4d8f88e57407b7",
