@@ -160,6 +160,31 @@ fn mapping(header: &str, target: &str, usage: &str) -> String {
     ])
 }
 
+fn cell<'a>(row: &'a super::csv_fields::Cells, index: Option<usize>) -> &'a str {
+    let Some((raw, quoted)) = index.and_then(|i| row.get(i)) else {
+        return "";
+    };
+    crate::csv_safe::strip_guard(if *quoted { raw } else { raw.trim() })
+}
+
+/// The writer splits a role such as wash into kind=blank and blank_kind=wash.
+fn import_role(word: &str, subtype: &str, row: usize) -> Result<String> {
+    let subtype = subtype.trim().to_ascii_lowercase();
+    if subtype.is_empty() {
+        return Ok(word.trim().into());
+    }
+    let kind = word.trim();
+    if super::BLANK_TYPES.contains(&subtype.as_str())
+        && (kind.is_empty()
+            || kind.eq_ignore_ascii_case("blank")
+            || kind.eq_ignore_ascii_case(&subtype))
+    {
+        Ok(subtype)
+    } else {
+        Err(super::csv::bad(row, "blank_kind"))
+    }
+}
+
 /// Reads the rows and logs the columns that are not used.
 fn read_rows(
     table: &Table,
@@ -174,14 +199,16 @@ fn read_rows(
     let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
     let at = |f: &str| fields.iter().position(|x| *x == Some(f));
     let (file, name, role, group) = (at("file"), at("sample_id"), at("kind"), at("group"));
-    let (hash, sub) = (at("sha256"), at("sub_sample"));
+    let (hash, sub, blank) = (at("sha256"), at("sub_sample"), at("blank_kind"));
     if file.is_none() && hash.is_none() {
         return Err(super::csv::bad(1, "file"));
     }
     let mut columns = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for (i, (h, _)) in head.iter().enumerate() {
-        if matches!(fields[i], Some("sha256" | "sub_sample")) && fields[..i].contains(&fields[i]) {
+        if matches!(fields[i], Some("sha256" | "sub_sample" | "blank_kind"))
+            && fields[..i].contains(&fields[i])
+        {
             return Err(super::csv::bad(1, h));
         }
         if h.trim().is_empty() || (fields[i].is_none() && !seen.insert(h.trim())) {
@@ -196,7 +223,7 @@ fn read_rows(
         }
         if [file, hash, sub].contains(&Some(i)) {
             mappings.push(mapping(h, fields[i].unwrap(), "identity"));
-        } else if [name, role, group].contains(&Some(i)) {
+        } else if [name, role, blank, group].contains(&Some(i)) {
             mappings.push(mapping(h, fields[i].unwrap(), "field"));
         } else {
             mappings.push(mapping(h, "", "ignored"));
@@ -209,11 +236,6 @@ fn read_rows(
             ]));
         }
     }
-    let cell = |r: &super::csv_fields::Cells, i: Option<usize>| {
-        i.and_then(|i| r.get(i))
-            .map_or("", |c| crate::csv_safe::strip_guard(c.0.trim()))
-            .to_string()
-    };
     recs[1..]
         .iter()
         .enumerate()
@@ -225,15 +247,15 @@ fn read_rows(
             Ok(Row {
                 extra: extras(r, &columns, k + 2)?,
                 n: k + 2,
-                hash: cell(r, hash),
-                sub: cell(r, sub),
+                hash: cell(r, hash).trim().into(),
+                sub: cell(r, sub).into(),
                 key: file
                     .and_then(|i| r.get(i))
                     .map_or("", |c| crate::csv_safe::strip_guard(&c.0))
                     .to_string(),
-                name: cell(r, name),
-                role: cell(r, role),
-                group: cell(r, group),
+                name: cell(r, name).into(),
+                role: import_role(cell(r, role), cell(r, blank), k + 2)?,
+                group: cell(r, group).into(),
             })
         })
         .collect()
@@ -272,17 +294,17 @@ fn apply(s: &mut Sample, r: &Row, log: &mut Vec<String>) -> bool {
     let Some((kind, blank)) = role_of(&r.role) else {
         return false;
     };
-    let before = format!(
-        "{}{}",
-        s.kind,
-        s.blank_kind
-            .as_deref()
-            .map_or(String::new(), |b| format!("/{b}"))
-    );
+    if kind == "blank" && s.kind == "blank" && blank.is_none() {
+        return true;
+    }
+    let label = |role: &str, subtype: Option<&str>| match subtype {
+        Some(b) => format!("{role}/{b}"),
+        None => role.to_string(),
+    };
+    let before = label(&s.kind, s.blank_kind.as_deref());
+    change("role", &before, &label(kind, blank));
     s.kind = kind.into();
     s.blank_kind = blank.map(String::from);
-    let after = format!("{kind}{}", blank.map_or(String::new(), |b| format!("/{b}")));
-    change("role", &before, &after);
     true
 }
 
