@@ -11,5 +11,21 @@
       "crates/mzlab-lettori/tests/peak_text.rs"
     ],
     "seen": 1798628674
+  },
+  "TABLE-CLI-9300": {
+    "branch": "codex/table-cli-9300",
+    "created": 1798630514,
+    "expires": 1798644914,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/manual/cli/ref-table.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/tools-1.json"
+    ],
+    "seen": 1798630514
   }
 }
