@@ -20,16 +20,21 @@ fn text(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option
     })
 }
 
-/// A scalar variable (or global attribute) as a number; a fill value is none.
-fn scalar(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Option<f64> {
-    let x = cdf.number(name).or_else(|| {
-        let v = cdf.find(name)?;
-        let mut x = cdf.read(data, limits, v, 0, cdf.elements(v).min(1)).ok()?;
-        x.retain(|&y| !is_fill(v, y));
-        scale(&mut x, v);
-        x.first().copied()
-    });
-    x.filter(|x| x.is_finite() && *x != -9999.0)
+/// A scalar variable (or global attribute) as a number; a fill value is none. A variable the header declares and the file no longer
+/// holds is damage, never taken as absent: the times would move without a word.
+fn scalar(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, name: &str) -> Result<Option<f64>> {
+    let mut x = cdf.number(name);
+    if let (None, Some(v)) = (x, cdf.find(name)) {
+        let n = cdf.elements(v).min(1);
+        if cdf.held(v) < n {
+            return Err(broken(&format!("{name} lies past the end of the file")));
+        }
+        let mut read = cdf.read(data, limits, v, 0, n)?;
+        read.retain(|&y| !is_fill(v, y));
+        scale(&mut read, v);
+        x = read.first().copied();
+    }
+    Ok(x.filter(|x| x.is_finite() && *x != -9999.0))
 }
 
 /// Where the times of the points come from.
@@ -62,8 +67,8 @@ fn times(cdf: &Cdf, data: &mut dyn ReadAt, limits: &Limits, n: u64, held: u64) -
             return Ok(Times::Each(t));
         }
     }
-    let delay = scalar(cdf, data, limits, "actual_delay_time").unwrap_or(0.0);
-    match scalar(cdf, data, limits, "actual_sampling_interval").filter(|p| *p > 0.0) {
+    let delay = scalar(cdf, data, limits, "actual_delay_time")?.unwrap_or(0.0);
+    match scalar(cdf, data, limits, "actual_sampling_interval")?.filter(|p| *p > 0.0) {
         Some(p) => Ok(Times::Even(delay, p)),
         None if held < 2 => Ok(Times::Even(delay, 0.0)),
         None => Err(Error::new("err.file.cdfNoTimes")),
