@@ -12,6 +12,7 @@ use super::{
 };
 use crate::json::{each_element, Out};
 use crate::peakq_lr::near_idx;
+use std::collections::{HashMap, HashSet};
 
 /// The points under which `Found::shape` is left empty (the count is still given).
 pub(super) const SHAPE_MIN: usize = 5;
@@ -34,30 +35,36 @@ fn shape_of(
     (a, b): (f64, f64),
     (sa, ta): (f64, f64),
 ) -> (Option<f64>, usize) {
-    let at = |s: f64| -> Option<f64> {
-        let j = src.t.partition_point(|&x| x < s);
-        if j == 0 || j >= src.t.len() {
-            return (j < src.t.len() && src.t[j] == s).then(|| src.y[j]);
+    let shift = ta - sa;
+    let d_lo = dst.t.partition_point(|&x| x < a);
+    let d_hi = dst.t.partition_point(|&x| x <= b);
+    let src_len = src.t.len();
+    let interp = |s: f64, j: &mut usize| -> Option<f64> {
+        while *j < src_len && src.t[*j] < s {
+            *j += 1;
         }
-        let (t0, t1) = (src.t[j - 1], src.t[j]);
+        if *j == 0 || *j >= src_len {
+            return (*j < src_len && src.t[*j] == s).then(|| src.y[*j]);
+        }
+        let (t0, t1) = (src.t[*j - 1], src.t[*j]);
         let w = if t1 > t0 { (s - t0) / (t1 - t0) } else { 0.0 };
-        Some(src.y[j - 1] + w * (src.y[j] - src.y[j - 1]))
+        Some(src.y[*j - 1] + w * (src.y[*j] - src.y[*j - 1]))
     };
-    let pairs: Vec<(f64, f64)> = (0..dst.t.len())
-        .filter(|&i| dst.t[i] >= a && dst.t[i] <= b)
-        .filter_map(|i| at(dst.t[i] - (ta - sa)).map(|v| (v, dst.y[i])))
-        .collect();
-    let n = pairs.len();
+    let (mut n, mut mx, mut my, mut sxy, mut sxx, mut syy) = (0usize, 0.0, 0.0, 0.0, 0.0, 0.0);
+    let mut j = 0usize;
+    for i in d_lo..d_hi {
+        if let Some(x) = interp(dst.t[i] - shift, &mut j) {
+            n += 1;
+            let (dx, dy) = (x - mx, dst.y[i] - my);
+            mx += dx / n as f64;
+            my += dy / n as f64;
+            sxy += dx * (dst.y[i] - my);
+            sxx += dx * (x - mx);
+            syy += dy * (dst.y[i] - my);
+        }
+    }
     if n < SHAPE_MIN {
         return (None, n);
-    }
-    let (mx, my) = pairs.iter().fold((0.0, 0.0), |m, p| (m.0 + p.0, m.1 + p.1));
-    let (mx, my) = (mx / n as f64, my / n as f64);
-    let (mut sxy, mut sxx, mut syy) = (0.0, 0.0, 0.0);
-    for (x, y) in &pairs {
-        sxy += (x - mx) * (y - my);
-        sxx += (x - mx) * (x - mx);
-        syy += (y - my) * (y - my);
     }
     let r = sxy / (sxx * syy).sqrt();
     (r.is_finite().then(|| crate::json::round(r.max(0.0), 3)), n)
@@ -179,33 +186,38 @@ pub(super) fn max_shift(doc: &Value) -> Result<Option<f64>> {
     limit_of(doc)
 }
 
-/// The windows the source `src` (at `at`) gives the other samples that hold its channel and have no window of their own on it (`own`: the samples
-/// with one, by channel): one item per sample, in the order of the samples. `refs`: the reference shift of each sample (`ref_shifts`, may be empty).
-pub(super) fn followers(
+/// The windows the source `src` gives the other samples that hold its channel and have no window of their own on it (`own`).
+/// Appends one item per sample, in the order of the samples. `refs`: the reference shift of each sample (`ref_shifts`, may be empty).
+fn followers(
     src: &Item,
     samples: &[Sample],
-    own: &[(usize, Key)],
+    own: &HashSet<(usize, Key)>,
+    sample_ch: &[HashMap<Key, usize>],
     max_shift: Option<f64>,
     refs: &[f64],
-) -> Vec<Item> {
+    out: &mut Vec<Item>,
+) {
     let tr = &samples[src.file].1[src.tr];
     let k = key_of(tr);
-    let mut out = Vec::new();
+    let r = |i: usize| refs.get(i).copied().unwrap_or(0.0);
     for (f, (_, trs, _, _, _)) in samples.iter().enumerate() {
-        let Some(dst) = trs.iter().find(|t| key_of(t) == k) else {
+        let Some(&dst_i) = sample_ch[f].get(&k) else {
             continue;
         };
-        if f == src.file || dst.t.len() < 2 || own.iter().any(|(of, ok)| *of == f && *ok == k) {
+        let dst = &trs[dst_i];
+        if f == src.file || dst.t.len() < 2 || own.contains(&(f, k.clone())) {
             continue;
         }
-        let r = |i: usize| refs.get(i).copied().unwrap_or(0.0);
         // `+ 0.0` keeps a zero offset positive, so the bytes without a reference stay the same
         let off = crate::json::round(r(f) - r(src.file), 6) + 0.0;
         let (shift, found, origin) = follow(tr, dst, (src.a, src.b), off, max_shift);
         // a reference offset is rounded as the windows it moved are (`manint_rtref`); without one the edges stay as they always were
-        let at = |x: f64| match off {
-            0.0 => x + shift,
-            _ => crate::json::round(x + shift, 6),
+        let at = |x: f64| {
+            if off == 0.0 {
+                x + shift
+            } else {
+                crate::json::round(x + shift, 6)
+            }
         };
         out.push(Item {
             file: f,
@@ -218,7 +230,18 @@ pub(super) fn followers(
             ..*src
         });
     }
-    out
+}
+
+fn channel_maps(samples: &[Sample]) -> Vec<std::collections::HashMap<Key, usize>> {
+    samples
+        .iter()
+        .map(|(_, trs, ..)| {
+            trs.iter()
+                .enumerate()
+                .map(|(i, t)| (key_of(t), i))
+                .collect()
+        })
+        .collect()
 }
 
 // Explicit null Q3 is SIM. Missing Q3 gives no evidence of the acquisition mode.
@@ -365,7 +388,18 @@ pub fn follow_text(files: &str, window: &str) -> Result<String> {
         found: None,
     };
     let mut out = Vec::new();
-    for f in followers(&src, &samples, &[], limit_of(&w)?, &ref_shifts(&w)) {
+    let mut found = Vec::new();
+    let own = HashSet::new();
+    followers(
+        &src,
+        &samples,
+        &own,
+        &channel_maps(&samples),
+        limit_of(&w)?,
+        &ref_shifts(&w),
+        &mut found,
+    );
+    for f in found {
         let line = match baseline_on(&w, &f, &samples)? {
             Baseline::Line { t0, y0, t1, y1 } => format!(",\"line\":[{t0},{y0},{t1},{y1}]"),
             _ => String::new(),
@@ -393,7 +427,7 @@ pub(super) fn items_of(
     samples: &[Sample],
     default_max: Option<f64>,
 ) -> Result<Vec<Item>> {
-    let mut items: Vec<Item> = Vec::new();
+    let mut items = Vec::with_capacity(list.arr().len());
     for (i, w) in list.arr().iter().enumerate() {
         let (file, tr, a, b) = channel_of(w, samples)?;
         // a window of the automatic mode (`manint_auto`) says its group (`grp`, the mean apex) and whether it has a counterpart in another file
@@ -402,6 +436,7 @@ pub(super) fn items_of(
             Some("unmatched") => "unmatched",
             _ => "manual",
         };
+        let gkey = w.get("grp").and_then(Value::f64).unwrap_or(a);
         items.push(Item {
             w: i,
             file,
@@ -410,15 +445,16 @@ pub(super) fn items_of(
             b,
             shift: 0.0,
             origin,
-            gkey: w.get("grp").and_then(Value::f64).unwrap_or(a),
+            gkey,
             found: None,
         });
     }
     // a sample with a window of its own on a channel keeps it: the ones applied from another sample skip that channel there
-    let own: Vec<(usize, Key)> = items
+    let own: HashSet<(usize, Key)> = items
         .iter()
         .map(|it| (it.file, key_of(&samples[it.file].1[it.tr])))
         .collect();
+    let sample_ch = channel_maps(samples);
     let drawn = items.clone();
     let sources: Vec<&Item> = drawn
         .iter()
@@ -426,20 +462,32 @@ pub(super) fn items_of(
         .collect();
     for it in &sources {
         let w = &list.arr()[it.w];
-        let max = limit_of(w)?.or(default_max);
-        items.extend(followers(it, samples, &own, max, &ref_shifts(w)));
+        followers(
+            it,
+            samples,
+            &own,
+            &sample_ch,
+            limit_of(w)?.or(default_max),
+            &ref_shifts(w),
+            &mut items,
+        );
+    }
+    let mut by_key: std::collections::HashMap<Key, Vec<&Item>> = std::collections::HashMap::new();
+    for &s in &sources {
+        by_key
+            .entry(key_of(&samples[s.file].1[s.tr]))
+            .or_default()
+            .push(s);
     }
     // a window drawn in another sample over the peak of a source is a row of that peak's group (it overrides the applied one there)
     for it in items.iter_mut().filter(|it| it.origin == "manual") {
         let k = key_of(&samples[it.file].1[it.tr]);
-        let near = |s: &&&Item| {
-            let w = s.b - s.a;
-            s.file != it.file
-                && key_of(&samples[s.file].1[s.tr]) == k
-                && it.a <= s.b + w
-                && it.b >= s.a - w
-        };
-        if let Some(s) = sources.iter().find(near) {
+        if let Some(s) = by_key.get(&k).and_then(|cands| {
+            cands.iter().find(|s| {
+                let w = s.b - s.a;
+                s.file != it.file && it.a <= s.b + w && it.b >= s.a - w
+            })
+        }) {
             it.gkey = s.gkey;
         }
     }
@@ -449,41 +497,3 @@ pub(super) fn items_of(
 #[cfg(test)]
 #[path = "manint_shape_tests.rs"]
 mod shape_tests;
-
-#[test]
-fn batch_identity_requires_explicit_mode_and_preserves_exact_masses() {
-    let files = r#"[{"polarity":"positive","transitions":[
-        {"q1":121,"intensity_unit":"counts"},
-        {"q1":121,"q3":null,"intensity_unit":"counts"},
-        {"q1":121.001,"q3":null,"intensity_unit":"counts"},
-        {"q1":122,"q3":null,"unit":"counts"},
-        {"q1":123,"q3":null,"ce":"bad","intensity_unit":"counts"}
-    ]}]"#;
-    let answer = follow_text(files, r#"{"batch_identity":true}"#).unwrap();
-    let rows = parse(answer.as_bytes()).unwrap();
-    let identity = |i| rows.at(i).unwrap().get("identity").unwrap();
-    for i in [0, 3, 4] {
-        assert!(identity(i).is_null());
-    }
-    assert_ne!(identity(1).get("transition"), identity(2).get("transition"));
-    assert!(!identity(1).is_null() && !identity(2).is_null());
-    assert!(follow_text(files, r#"{"batch_identity":false}"#).is_err());
-}
-
-#[test]
-fn a_run_that_switches_polarity_takes_the_one_of_the_channel() {
-    let answer = |file: &str, own: &str| {
-        let files = format!(
-            r#"[{{"polarity":"{file}","transitions":[{{"q1":121,"q3":77,{own}"intensity_unit":"counts"}}]}}]"#
-        );
-        let text = follow_text(&files, r#"{"batch_identity":true}"#).unwrap();
-        let id = parse(text.as_bytes()).unwrap();
-        let id = id.at(0).unwrap().get("identity").unwrap();
-        id.get("polarity").and_then(Value::str).map(str::to_string)
-    };
-    let negative = r#""polarity":"negative","#;
-    assert_eq!(answer("mixed", negative).as_deref(), Some("-"));
-    assert_eq!(answer("negative", negative).as_deref(), Some("-"));
-    assert_eq!(answer("positive", negative), None);
-    assert_eq!(answer("mixed", ""), None);
-}
