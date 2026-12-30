@@ -1,4 +1,15 @@
 {
+  "ANNOT-EXPORT-CI": {
+    "branch": "claude/project-thread-fa9gb0",
+    "created": 1798650237,
+    "expires": 1798664637,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/matchres.rs"
+    ],
+    "seen": 1798650237
+  },
   "APP-RESTART": {
     "branch": "claude/restart-app",
     "checkout": "2651948b57b44bc49c0f641da5e843c9",
