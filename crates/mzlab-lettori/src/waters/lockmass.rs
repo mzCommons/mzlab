@@ -170,12 +170,18 @@ fn near(c: &mut Folder, f: &Fun, targets: &[f64]) -> Result<Vec<Vec<Option<Peak>
     Ok(out)
 }
 
+/// The reference is one of the main ions of its scan: a smaller peak at its m/z is noise or another compound (a phosphate cluster spray, say).
+const SHARE: f32 = 0.1;
+
 /// The highest point within `WINDOW` of `target` and the centroid of its whole peak: the points around it above 2% of its height (a cut at half
 /// height follows the steps of the sampling and moved the centroid by some ppm on real runs).
 fn peak(mz: &[f64], it: &[f32], target: f64) -> Option<Peak> {
     let from = mz.partition_point(|&m| m < target - WINDOW);
     let to = mz.partition_point(|&m| m <= target + WINDOW);
     let top = (from..to).max_by(|&a, &b| it[a].total_cmp(&it[b]))?;
+    if it[top] < SHARE * it.iter().copied().fold(0.0, f32::max) {
+        return None;
+    }
     let foot = it[top] / 50.0;
     let mut a = top;
     while a > from && it[a - 1] >= foot && mz[a] - mz[a - 1] < 0.05 {

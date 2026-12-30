@@ -10,7 +10,7 @@ Code: `crates/mzlab-lettori/src/waters/lockmass.rs` (the ratios in `src/lockrati
 
 ## What mzLab corrects
 - Only the continuum scans stored as measured (bit 0x10 set, 0x40 clear; mark 0x18), in a folder with a reference function (bit 7 of the subtype).
-- Reference m/z: the `Lock Mass` of `_extern.inf` when it is there, else leucine enkephalin (556.2766 or 554.2620) or, in positive mode, Glu-fibrinopeptide B (785.8421): the one with the strongest peak within 0.5 m/z in at least half the reference scans.
+- Reference m/z: the `Lock Mass` of `_extern.inf` when it is there, else leucine enkephalin (556.2766 or 554.2620) or, in positive mode, Glu-fibrinopeptide B (785.8421): the one with the strongest peak within 0.5 m/z in at least half the reference scans. A peak under 10 % of the base peak of its scan does not count (a phosphate-cluster spray gave a false one).
 - Measure: centroid of the whole peak (points above 2 % of its height), three scans summed, outliers over 100 ppm from the median dropped; between measures a straight line, outside them the nearest (`Ratios`).
 - The same numbers as `lockmassRefiner` on a continuum run, within 0.2 ppm once the reference m/z is the same.
 - Nothing is corrected, with a notice, when no reference peak is found or `_extern.inf` says `LockSprayType: Do not apply correction`.
