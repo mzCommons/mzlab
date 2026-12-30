@@ -154,7 +154,11 @@ fn made(a: &Args) -> Result<Outcome> {
     let (plan, prov) = (doc(&run.join("plan.json"))?, doc(&run.join("prov.json"))?);
     let table = read(&table_of(&run, &plan, &prov)?)?;
     let samples = beside(&run, "samples.json");
-    let samples = mzlab_feat::samples::from_json(samples.as_bytes())?;
+    // a run made without samples.json has none: the files are those of the table
+    let samples = match samples.is_empty() {
+        true => Vec::new(),
+        false => mzlab_feat::samples::from_json(samples.as_bytes())?,
+    };
     let parent = beside(&run, "parent.json");
     let mut names: Vec<String> = std::fs::read_dir(&run)
         .map_err(|e| crate::error_text::file_error(run.display(), &e))?
