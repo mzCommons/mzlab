@@ -13,18 +13,6 @@
     ],
     "seen": 1798634574
   },
-  "ESTIMATE-REFRESH-9773": {
-    "branch": "codex/b-9740-duration",
-    "checkout": "ebf1b5dbc4d54df78055115278fa81b4",
-    "created": 1798635962,
-    "expires": 1798650362,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/estimate_opt.rs"
-    ],
-    "seen": 1798635962
-  },
   "FLOW-9802": {
     "branch": "codex/web-pair-cancel-9802",
     "checkout": "7958e2efd6e84a08890324db50062aa6",
