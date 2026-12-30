@@ -25,6 +25,7 @@
   },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
+    "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
     "created": 1798664785,
     "expires": 1798679185,
     "lease": 14400,
