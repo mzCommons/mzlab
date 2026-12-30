@@ -167,6 +167,20 @@
     ],
     "seen": 1798664785
   },
+  "MZDATA-DAMAGED-ARRAYS": {
+    "branch": "claude/project-thread-vcomzf",
+    "created": 1798665882,
+    "expires": 1798680282,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/open/mzdata.rs",
+      "crates/mzlab-lettori/src/open/mzdata_scan.rs",
+      "crates/mzlab-lettori/tests/open_mzdata.rs",
+      "docs/agenti/readers-open.md"
+    ],
+    "seen": 1798665882
+  },
   "PEAK-TABLE-XLSX-DOCS": {
     "branch": "claude/peak-table-xlsx-docs",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
