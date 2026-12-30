@@ -60,7 +60,9 @@ A class is the sum of its lipids. mzLab applies these rules to the sum:
   otherwise the one with the largest area. The other adducts are left out,
   because they are the same molecules.
 - Two signals with the same lipid name at different times are added. They are
-  taken as isomers.
+  taken as isomers. When they also have the same m/z and time (two transitions of
+  one compound in a targeted export, for example), mzLab warns: keep one row if
+  they are the same signal. A standard takes one row only.
 - A signal with names of two classes is left out. So is a name that mzLab
   cannot read. The result lists each signal left out, with the reason.
 
