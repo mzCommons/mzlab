@@ -12,6 +12,18 @@
     ],
     "seen": 1798662381
   },
+  "C-NAV-HINT-10043": {
+    "branch": "codex/nav-hint-10043",
+    "created": 1798663331,
+    "expires": 1798677731,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/tooltip.js",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1798663331
+  },
   "CI-MISC-B-TIME": {
     "branch": "claude/project-thread-i6ka2f",
     "checkout": "2b795f10f018468e8c93abb6e7e9920a",
