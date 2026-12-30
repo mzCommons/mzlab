@@ -12,7 +12,12 @@
 
 ## What is read (`book.rs`)
 - The file is read in blocks: the index keeps the place of the points, not the points. Points are put in order of m/z. A number may have a decimal comma. What follows the intensity in a line is not read.
-- MGF: the key of the Mascot guide first, then what other programs write instead (`book/mgf.rs`): `PEPMASS` (m/z, intensity, charge; the first of several) else `PRECURSOR_MZ` and `PRECURSOR_INTENSITY`; `RTINSECONDS` (the start of a range) else `RTINMINUTES`; `CHARGE` (one charge; `2+ and 3+` stays a text) gives the polarity by its sign, else `IONMODE` / `ION_MODE`, else the sign of `ADDUCT` / `ION`; `MSLEVEL` / `MS_LEVEL` (`2` or `MS2`; else 2); `SCANS`, `TITLE`. `RETENTION_TIME` states no unit and stays a field. Every other parameter stays with its spectrum; those before the first spectrum describe the run. Peaks before the first block are the masses of the MS1 of the same spot (GPS Explorer writes them so): one spectrum of level 1.
+- MGF: the key of the Mascot guide first, then what other programs write instead (`book/mgf.rs`). `SCANS`, `TITLE`; every other parameter stays with its spectrum, those before the first spectrum describe the run.
+  - Precursor: `PEPMASS` (m/z, intensity, charge; the first of several), else `PRECURSOR_MZ` and `PRECURSOR_INTENSITY`.
+  - Time: `RTINSECONDS` (the start of a range), else `RTINMINUTES`. `RETENTION_TIME` states no unit and stays a field.
+  - `CHARGE` is one charge (`2+ and 3+` stays a text). Polarity: its sign, else `IONMODE` / `ION_MODE`, else the sign of `ADDUCT` / `ION`.
+  - Level: `MSLEVEL` / `MS_LEVEL` as `2` or `MS2`, else 2.
+  - Peaks before the first block are the masses of the MS1 of the same spot (GPS Explorer writes them so): one spectrum of level 1.
 - MS1 / MS2: `S` (scan, m/z of the precursor), `I RTime` or `RetTime` (minutes), `Z` (charge; two or more lines are two guesses, kept as the field `charges`), `H`.
 - DTA: the first line is the mass of the ion with one proton, whatever the charge: the m/z of the precursor is computed from it.
 - `scan=N` is the place in the file. The number the file gives is the field `scan`.
