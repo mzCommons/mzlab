@@ -336,9 +336,20 @@
     function look() {
       headed(host.querySelector("#flow-review[open]"));
       /** @type {HTMLButtonElement} */ (buttons.open).disabled = phase === "run";
-      if (held()) buttons.last.hidden = true;
-      else lastBatch().then(there => { buttons.last.hidden = !there || held(); });
+      checkLast();
     }
+    let checkId = 0;
+    function checkLast() {
+      const id = ++checkId;
+      if (held()) buttons.last.hidden = true;
+      else lastBatch().then(there => { if (id === checkId) buttons.last.hidden = !there || held(); });
+    }
+    // A different tab can write or remove the batch while this page keeps its settings.
+    function onReturn() {
+      if (!document.hidden && visible(false) && !held()) checkLast();
+    }
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
     /** @param {File | File[] | "last"} source */
     function load(source) {
       show();
