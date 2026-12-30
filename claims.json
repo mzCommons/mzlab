@@ -87,6 +87,7 @@
   },
   "UI-SPECTRUM-NOTE-TARGET": {
     "branch": "codex/spectrum-note-target-10142",
+    "checkout": "bac610971c3e4f0c9d806e5bcd1ff2e4",
     "created": 1798673562,
     "expires": 1798687962,
     "lease": 14400,
