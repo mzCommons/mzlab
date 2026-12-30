@@ -178,3 +178,26 @@ fn parent_panel_tracks_identity_across_control_and_retention_changes() {
         }
     }
 }
+
+#[test]
+fn stale_roles_cannot_borrow_evidence_from_another_row() {
+    let (mut t, mut roles) = series(2, [CELL_DETECTED; 4], [10., 1., 3., 1.]);
+    t.rt[1] += 10.;
+    let inspect = |roles: &TpRoles| assess(&t, roles, t.mz[0], 0.001, t.rt[0], 0.5);
+    roles.blank.push(t.n_files);
+    assert_eq!(inspect(&roles).blank, Some(1.));
+    roles.t0 = vec![t.n_files];
+    assert_eq!(inspect(&roles).decision, Decision::NoObservedBaseline);
+}
+
+#[test]
+fn stale_treatment_keeps_the_trace_incomplete() {
+    let (t, mut roles) = series(1, [CELL_DETECTED; 4], [10., 1., 3., 1.]);
+    roles.treated.push(usize::MAX);
+    let result = assess(&t, &roles, t.mz[0], 0.001, t.rt[0], 0.5);
+    assert_eq!(
+        result.treated.last(),
+        Some(&(usize::MAX, Cell::NotMeasured))
+    );
+    assert_eq!(result.decision, Decision::IncompleteTreatment);
+}

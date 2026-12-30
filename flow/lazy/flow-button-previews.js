@@ -39,9 +39,14 @@
     });
   }
   /** @param {HTMLButtonElement} show @param {string} reason */
-  function explain(show, reason) {
-    show.title = I18N.t(reason);
+  function explain(show, reason, ion = "") {
+    show.title = I18N.t(reason, { ion });
     show.setAttribute("aria-description", show.title);
+  }
+  /** @param {string | undefined} why */
+  function unavailable(why) {
+    return why && ["ion", "ms2", "peaks", "unit", "change", "site"].includes(why)
+      ? `flow.tps.why.${why}` : "flow.preview.unsupported";
   }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
@@ -67,7 +72,7 @@
         } else if (zone?.atoms.length) {
           region = true;
           change = zone.atoms;
-        } else return "flow.preview.unsupported";
+        } else return unavailable(found?.why);
       }
       const drawing = await U.productPicture(smiles, change);
       if (region) U.structures.bracket(drawing, change);
@@ -81,7 +86,7 @@
       td.className = "tp-preview";
       const parent = r.tp === "parent";
       /** The dash, with the reason in the tooltip of the cell and of the name. @param {string} why */
-      const none = why => { td.textContent = "—"; td.title = I18N.t(why); explain(show, why); };
+      const none = why => { td.textContent = "—"; explain(show, why, r.adduct); td.title = show.title; };
       if (!parent && !d.parent) return none("flow.preview.noParent");
       if (!parent && !r.proposal?.formula) return none("flow.preview.noFormula");
       if (!parent && r.proposal.possible) return none("flow.preview.possible");
