@@ -1,10 +1,8 @@
 // @ts-strict
 // @ts-noany
-// "Disegno": Ketcher (structures, fragments, arrows, text). Bundled in web/vendor: no internet needed.
-// The page only draws and labels: the student does the chemistry (no formula/adduct/fragment tables here, on purpose).
-// OpenChemLib (also bundled) turns what is drawn into SMILES and estimates its solubility (logS); logP, TPSA and donors/acceptors come from the engine.
-// Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
-// OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
+// Draw uses bundled Ketcher for structures, arrows and labels offline. The user supplies the chemistry.
+// OpenChemLib loads on first use for SMILES and logS. The engine provides logP, TPSA and counts.
+// Classic scripts expose helpers through window.
 import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } from "./disegno-verifica.js";
 import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont, redrawHidden } from "./disegno-font.js";
