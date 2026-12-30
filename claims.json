@@ -25,20 +25,6 @@
     ],
     "seen": 1798662984
   },
-  "C-RETRY-NOTICE-10026": {
-    "branch": "codex/retry-notice-10026",
-    "checkout": "d5a7ae522c2a46deaeb7de5c140ba227",
-    "created": 1798662779,
-    "expires": 1798677179,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/shell.js",
-      "mzlab/web/upload-helpers.js",
-      "tests_e2e/e2e_browse_accept.py"
-    ],
-    "seen": 1798662779
-  },
   "DOC-KINETIC-RUN": {
     "branch": "claude/kinetic-run-example",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
