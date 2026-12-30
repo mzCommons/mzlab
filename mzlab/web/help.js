@@ -32,6 +32,8 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
   const pop = document.createElement("div"); pop.id = "helppop"; pop.hidden = true; pop.setAttribute("role", "dialog");   // a named non-modal dialog: screen readers announce it and it is not loose content outside the landmarks
   document.body.appendChild(pop);
   let cur = null;
+  /** @type {HTMLElement | null} */
+  let previous = null;
   /** @type {{button: HTMLElement} | null} */
   let asked = null;
   /** The code of the Info box and the game of its logo, read once: at the first sign that the button is wanted. */
@@ -41,8 +43,8 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
   const close = () => {
     const restore = pop.contains(document.activeElement);
     pop.hidden = true;
-    if (restore) cur?.focus({ preventScroll: true });
-    cur = asked = null;
+    if (restore) (cur?.isConnected ? cur : previous)?.focus({ preventScroll: true });
+    cur = previous = asked = null;
   };
   document.addEventListener("click", e => {
     const docs = /** @type {Element} */ (e.target).closest("a[data-docs]");
@@ -89,15 +91,15 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
     // no title for the "Informazioni" box (key header)
     pop.innerHTML = `<div class="hp-t"><b>${h[0]}</b><button class="x" title="${I18N.t("help.close")}" aria-label="${I18N.t("help.close")}">&times;</button></div><div>${h[1]}</div>`;
     pop.querySelector(".x").onclick = close; pop.setAttribute("aria-label", h[0] ? String(h[0]).replace(/<[^>]+>/g, "") : (b.getAttribute("aria-label") || b.title || ""));
+    // A palette result can be anchored to a temporary button removed after the click.
+    previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     pop.hidden = false; cur = b; window.CLOSABLE?.add(pop, close, b);
     const r = b.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
     let left = Math.min(innerWidth - w - 8, Math.max(8, r.left - 12)), top = r.bottom + 6;
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);
     pop.style.left = left + "px"; pop.style.top = top + "px";
-    if (key === "header") {
-      pop.scrollTop = 0;
-      pop.querySelector("button")?.focus({ preventScroll: true });
-    }
+    pop.scrollTop = 0;
+    pop.querySelector("button")?.focus({ preventScroll: true });
   }
   document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!pop.hidden) e.preventDefault(); close(); });      // one Esc closes only the help box, not the notice that opened it
   addEventListener("scroll", e => {

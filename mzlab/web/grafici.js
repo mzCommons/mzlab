@@ -259,7 +259,7 @@ function ibkMenuItems(p) {
 }
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ibk", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],
   rows: c => ibkMenuItems(c.p).map(/** @param {any} i */ i => ({ name: i.label, run: i.fn })) });
-if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.opacity", scope: "panel", group: "view", views: ["chrom", "xic", "mrm"], iconKey: "sliders",
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.opacity", scope: "panel", group: "view", views: ["chrom", "xic", "mrm"], iconKey: "opacity",
   visible: c => !!window.PANELMENU?.editOpacity && !!c.p?._a?.sr?.length, name: () => I18N.t("ctx.panel.opacity"), run: c => PANELMENU.editOpacity(c) });
 function legend(p, all, note = "") {
   const sw = (c, w = 1) => `<i style="background:${c}${w === 1 ? "" : `;height:${Math.round(3 * w)}px`}"></i>`, off = h => (h ? " off" : "");

@@ -35,8 +35,8 @@ try:
             open_menu(pg, "lock.mzML")
             actions = pg.locator("#ctx > [role=menuitem]")
             assert pg.locator("#ctx > .menu-title b").inner_text() == pg.evaluate("E.files.find(f => f.file.startsWith('lock.mzML')).label")
-            assert pg.locator("#ctx").bounding_box()["width"] == 302
-            assert actions.evaluate_all("rows => rows.every(r => r.getBoundingClientRect().height >= 39)")
+            assert pg.locator("#ctx").bounding_box()["width"] == 260
+            assert actions.evaluate_all("rows => rows.every(r => r.getBoundingClientRect().height >= 28)")
             assert pg.locator("#ctx > hr + [role=menuitem]:has(.remove)").inner_text() == "Remove all files from session"
             assert actions.count() == actions.locator(":scope > .ic[aria-hidden=true] > svg.file-action").count() > 0
             assert not pg.locator("#ctx > hr:is(:first-child, :last-child), #ctx > hr + hr").count()

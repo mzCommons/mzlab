@@ -348,21 +348,25 @@ async function usedStores(/** @type {any} */ ARCH, /** @type {(n: string) => Pro
   for (const e of await ARCH.list("files")) if (/\.mzml$/i.test(e.name)) { const st = await fresh(e.name); if (st) st.members.forEach(x => used.add(x.store)); }
   return used;
 }
-/** at boot: a big copy the disk did not get whole (the computer stopped within seconds of the opening: nobody waits for the disk, `copy` of archivio.js): its sample goes with its index, so the copy is one more that was not finished */
+/** at boot: a copy of a member that is not whole (the computer stopped within seconds of the opening: nobody waits for the disk, `copy` of archivio.js; or the browser's storage was damaged): its sample
+ *  goes with its index, so the copy is one more that was not finished. The sizes come with the one listing of the folder. Returns dataset key -> the file or folder the user opened, to name it */
 async function shortDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promise<Stub | null>} */ fresh) {
-  for (const e of await ARCH.list("files")) {
-    const st = /\.mzml$/i.test(e.name) ? await fresh(e.name) : null, big = st ? st.members.filter(x => x.size >= BIG) : [];
-    const got = await Promise.all(big.map(x => ARCH.get("files", x.store)));
-    if (!got.some((f, i) => f && f.size !== big[i].size)) continue;
+  const all = await ARCH.list("files"), sizes = new Map(all.map((/** @type {{ name: string, size: number }} */ e) => [e.name, e.size]));
+  const cut = /** @type {Map<string, string>} */ (new Map());
+  for (const e of all) {
+    const st = /\.mzml$/i.test(e.name) ? await fresh(e.name) : null;
+    if (!st?.members.some(x => sizes.has(x.store) && sizes.get(x.store) !== x.size)) continue;      // a member read in place has no copy
+    st.members.forEach(x => cut.set(storeParts(x.store).key, sourceOf(st)));
     await ARCH.remove("idx", e.name + ".mzidx"); await ARCH.remove("files", e.name);
   }
+  return cut;
 }
 /** at boot: the members no stub points to are what a closed tab left of a copy it never finished; they go, unless another tab still holds the
  *  lock of their dataset (it is copying them now). Checked again under the lock: a stub written in the meantime keeps its members. Returns the names of the files to load again. */
 async function orphansDi(/** @type {any} */ ARCH, /** @type {(n: string) => Promise<Stub | null>} */ fresh) {
   const L = locks();
   if (!L) return [];                                      // without Web Locks another tab's copy cannot be told apart: nothing is removed
-  await shortDi(ARCH, fresh);
+  const cut = await shortDi(ARCH, fresh);
   const by = new Map(), used = await usedStores(ARCH, fresh), bare = (/** @type {string} */ n) => n.replace(/\.part$/, "");
   for (const e of await ARCH.list("files")) if (e.name.startsWith(PREFIX) && !used.has(bare(e.name))) { const k = storeParts(e.name).key; by.set(k, [...(by.get(k) || []), e.name]); }
   /** @type {string[]} */ const out = [];
@@ -371,7 +375,7 @@ async function orphansDi(/** @type {any} */ ARCH, /** @type {(n: string) => Prom
     const now = await usedStores(ARCH, fresh), gone = names.filter((/** @type {string} */ n) => !now.has(bare(n)));
     for (const n of gone) await ARCH.remove("files", n);
     const shown = [...new Set(gone.map((/** @type {string} */ n) => storeParts(n).name))];
-    if (shown.length) out.push(shown.find(n => !/\.scan$/i.test(n)) || shown[0]);
+    if (shown.length) out.push(cut.get(k) || shown.find(n => !/\.scan$/i.test(n)) || shown[0]);
   });
   return out;
 }

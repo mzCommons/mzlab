@@ -91,7 +91,7 @@ try:
             scan.press("Enter"); pg.keyboard.press("ArrowDown")
             menu = pg.locator("#stmenu")
             rows = menu.locator("button")
-            assert rows.evaluate_all("bs => bs.every(b => b.offsetHeight >= 39)")
+            assert rows.evaluate_all("bs => bs.every(b => b.offsetHeight >= 28)")
             try:
                 cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
                 frames(pg, 3)

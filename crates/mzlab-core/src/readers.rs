@@ -261,7 +261,7 @@ pub use outcome::{
 };
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
 pub use reduced::PROFILE_REDUCED;
-pub use shown::{CUT_END, SETTINGS_CUT, TEXT_COPY, TRACES_ONLY};
+pub use shown::{CUT_END, SETTINGS_CUT, TEXT_COPY, TRACES_ONLY, TRAILER_LOST};
 pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, NO_CALIBRATION, SPECTRUM_DAMAGED};
 

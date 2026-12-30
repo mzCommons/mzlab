@@ -256,6 +256,13 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             }
             return;
         }
+        // an MGF block with no `END IONS` and no line end: the last number may be cut short
+        let cut = self.fmt == Format::Mgf
+            && self.cur.is_some()
+            && !self.line.trim_ascii().eq_ignore_ascii_case(b"END IONS");
+        if cut {
+            self.line.clear();
+        }
         if !self.line.is_empty() && !self.skipping {
             self.end_line();
         }

@@ -80,6 +80,11 @@ pub(crate) fn trailer_refused(raw: &RawFileReader) -> bool {
         })
 }
 
+/// Whether the run counts a trailer record per scan and none could be read: the scans then lack their selected ion, charge and parameters.
+pub(crate) fn trailer_lost(raw: &RawFileReader) -> bool {
+    raw.num_scans > 0 && raw.run_header.nparams > 0 && raw.scan_parameters.is_empty()
+}
+
 /// Scans the index lists that the file is too short to hold (a cut copy).
 pub(crate) fn cut_scans(raw: &RawFileReader) -> usize {
     raw.warnings
@@ -224,6 +229,7 @@ pub(crate) fn scan_or_row_kept<R: Read + Seek>(
 ) -> Option<(Spectrum, bool, Option<Kept>)> {
     if raw.damaged.binary_search(&idx).is_err()
         && let Some((rec, m, p)) = opentfraw::mzml::extract_spectrum_kept(raw, source, idx, profile)
+        && !(rec.mz.is_empty() && raw.blank_packet(source, idx))
     {
         return Some((spectrum(rec), false, Some((m, p))));
     }
