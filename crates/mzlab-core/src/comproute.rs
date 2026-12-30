@@ -69,22 +69,41 @@ pub fn composition_try(q: &Query) -> Result<String> {
     crate::comprep::route(q, query_route)
 }
 
-/// The engine on a query whose spectrum is already prepared (`obs`, `frags`, `m1`, `m2` as numbers or peak lists).
-pub(crate) fn query_route(q: &Query) -> Result<String> {
-    let bad = || Error::new("err.comp.query");
-    let mz = float(q, "mz", f64::NAN)
-        .filter(|v| v.is_finite())
-        .ok_or_else(bad)?;
+fn parse_rdb(q: &Query, bad: impl Fn() -> Error) -> Result<(f64, f64)> {
     let rdb: Vec<f64> = q
         .some("rdb")
         .unwrap_or("-1,100")
         .split(',')
         .map(|x| x.trim().parse::<f64>().ok().filter(|v| v.is_finite()))
         .collect::<Option<_>>()
-        .ok_or_else(bad)?;
+        .ok_or_else(&bad)?;
     if rdb.len() < 2 || rdb[0] > rdb[1] {
         return Err(bad());
     }
+    Ok((rdb[0], rdb[1]))
+}
+
+fn parse_rules(q: &Query, bad: impl Fn() -> Error) -> Result<Vec<String>> {
+    q.some("rules")
+        .unwrap_or("")
+        .split(',')
+        .filter(|x| !x.is_empty())
+        .map(|r| {
+            crate::composition::RULES
+                .contains(&r)
+                .then(|| r.to_string())
+                .ok_or_else(&bad)
+        })
+        .collect()
+}
+
+/// The engine on a query whose spectrum is already prepared (`obs`, `frags`, `m1`, `m2` as numbers or peak lists).
+pub(crate) fn query_route(q: &Query) -> Result<String> {
+    let bad = || Error::new("err.comp.query");
+    let mz = float(q, "mz", f64::NAN)
+        .filter(|v| v.is_finite())
+        .ok_or_else(bad)?;
+    let rdb = parse_rdb(q, bad)?;
     let elements = match q.some("elements") {
         Some(t) => Some(parse_elements(t)?),
         None => None,
@@ -102,18 +121,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         Some(n @ ("fit" | "mono" | "max" | "sum")) => n,
         Some(_) => return Err(bad()),
     };
-    let rules: Vec<String> = q
-        .some("rules")
-        .unwrap_or("")
-        .split(',')
-        .filter(|x| !x.is_empty())
-        .map(|r| {
-            crate::composition::RULES
-                .contains(&r)
-                .then(|| r.to_string())
-                .ok_or_else(bad)
-        })
-        .collect::<Result<_>>()?;
+    let rules = parse_rules(q, bad)?;
     let max_results = q
         .get("max")
         .map_or(Some(10), |s| s.trim().parse::<i64>().ok())
@@ -132,7 +140,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         z,
         tol: float(q, "tol", 5.0).ok_or_else(bad)?,
         unit: q.get("unit").unwrap_or("ppm"),
-        rdb: (rdb[0], rdb[1]),
+        rdb,
         nitrogen,
         rules,
         max_results: usize::try_from(max_results).map_err(|_| bad())?,
@@ -144,7 +152,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         frags: peaks(q.some("frags")).ok_or_else(bad)?,
         r200: pos("r200", 70000.0)?,
         sigma_ppm: pos("sppm", 3.0)?,
-        sigma_int: pos("sint", 0.10)?,
+        sigma_int: nonneg("sint", 0.10)?,
         weights: weights(q.some("w")).ok_or_else(bad)?,
         iso_min_rel: nonneg("imin", 1.0)?,
         iso_noise_rel: nonneg("inoise", 1.0)?,
@@ -173,7 +181,7 @@ mod tests {
             "mz=300.1&r200=0",
             "mz=300.1&r200=-10",
             "mz=300.1&sppm=0",
-            "mz=300.1&sint=0",
+            "mz=300.1&sint=-0.01",
             "mz=300.1&w=NaN,1,1",
             "mz=300.1&w=1,-1,1",
             "mz=300.1&m1=NaN",
@@ -186,5 +194,19 @@ mod tests {
         }
         assert!(crate::elements::parse_formula("C99999999999999999999").is_err());
         assert!(crate::elements::parse_formula("(C10000000000)10000000000").is_err());
+    }
+
+    #[test]
+    fn site_composition_form_limits_are_accepted() {
+        // Exact parameter shapes built by mzlab/web/composizione.js (scoreParams + go):
+        // sint, ithr, minfit: 0:100; r200, sppm, ftol, tol: >0; w0/w1/w2, m1/m2: 0:; max: 1:.
+        for q in [
+            "mz=180.063&ion=%5BM%2BH%5D%2B&tol=0.001&unit=ppm&max=1&n=none&rdb=-1,-1&elements=C:0-10,H:0-20,O:0-10&m1=0&m2=0&r200=1&sppm=0.001&sint=0&isotol=0&imin=0&inoise=0&w=0,0,0",
+            "mz=180.063&ion=%5BM%2BH%5D%2B&tol=5&unit=ppm&max=10&n=none&rdb=-1,100&elements=C:0-10,H:0-20,O:0-10&r200=70000&sppm=3&sint=1&isotol=2&imin=100&inoise=100&fppm=0.1&w=0,2,0&minfit=100",
+            "mz=180.063&ion=%5BM%2BH%5D%2B&tol=5&unit=ppm&max=10&n=none&rdb=-1,100&elements=C:0-10,H:0-20,O:0-10&r200=70000&sppm=3&sint=0&isotol=0&imin=1&inoise=1&w=1,2,1&obs=180.063:1000;181.066:80",
+        ] {
+            let res = composition_try(&Query::parse(q));
+            assert!(res.is_ok(), "{q}: {res:?}");
+        }
     }
 }
