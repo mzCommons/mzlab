@@ -54,6 +54,28 @@ try:
         count = bar.locator("[role=status]")
         before = rows.count()
 
+        def keyboard_download():
+            menu = bar.locator(".flow-download")
+            summary = menu.locator("summary")
+            search = bar.get_by_role("textbox", name="Search")
+            for moved in (False, True):
+                summary.press("Enter")
+                if menu.locator("fieldset").is_visible():
+                    pg.keyboard.press("Tab")
+                    expect(menu.get_by_role("radio", checked=True)).to_be_focused()
+                pg.keyboard.press("Tab")
+                expect(menu.get_by_role("button", name="CSV", exact=True)).to_be_focused()
+                if moved:
+                    # Move after the button starts writing, before the asynchronous result arrives.
+                    search.evaluate("input => document.addEventListener('click', () => input.focus(), {once:true})")
+                with pg.expect_download() as got:
+                    pg.keyboard.press("Enter")
+                assert got.value.suggested_filename.endswith("-results.csv")
+                assert len(Path(got.value.path()).read_bytes().splitlines()) > 1
+                expect(menu).to_have_js_property("open", False)
+                expect(search if moved else summary).to_be_focused()
+        step("CSV returns focus to Download unless the user has moved on", keyboard_download)
+
         def filters():
             assert before > 3, before
             bar.get_by_role("textbox", name="Search").fill("no such compound")

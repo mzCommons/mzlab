@@ -27,8 +27,10 @@ struct Open {
     scan: Scan,
     from: Option<u64>,
     points: Points,
-    /// Lines among the points that are not one.
+    /// Lines among the points that are not one, and headers with a value that cannot be read.
     odd: usize,
+    /// The file stops inside this spectrum.
+    cut: bool,
     charges: Vec<i32>,
     /// A block of an MGF, which ends with a line of its own.
     block: bool,
@@ -44,6 +46,7 @@ impl Open {
             from: None,
             points: Points::default(),
             odd: 0,
+            cut: false,
             charges: Vec::new(),
             block: false,
         }
@@ -109,6 +112,9 @@ impl Book {
         };
         let mut open: Option<Open> = None;
         Lines::new(data, 0, size).each(|at, line| {
+            // no line end after the last line: an unreadable one was cut short
+            let last = at + line.len() as u64 == size;
+            let odd = open.as_ref().map_or(0, |o| o.odd);
             let line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
             match kind {
                 Kind::Mgf => b.mgf(&mut open, at, line),
@@ -116,6 +122,9 @@ impl Book {
                 Kind::Dta | Kind::Joined => b.dta(&mut open, at, line, kind == Kind::Joined),
                 Kind::Pkl => b.pkl(&mut open, at, line),
                 Kind::Columns | Kind::Unknown => b.columns(&mut open, at, line),
+            }
+            if let Some(o) = open.as_mut().filter(|o| last && o.odd > odd) {
+                o.cut = true;
             }
             if open
                 .as_ref()
@@ -127,7 +136,7 @@ impl Book {
         })?;
         // the block of an MGF says where it ends: this one was cut
         if kind == Kind::Mgf {
-            open.iter_mut().for_each(|o| o.odd += usize::from(o.block));
+            open.iter_mut().for_each(|o| o.cut |= o.block);
         }
         b.close(&mut open, size);
         Ok(b)
@@ -149,7 +158,8 @@ impl Book {
             total: shape.total,
             top: shape.top,
             profile: shape.profile,
-            partial: o.odd > 0,
+            partial: o.cut,
+            unread_line: o.odd > 0,
             ..o.scan
         });
         self.places.push((from, end));
@@ -159,7 +169,7 @@ impl Book {
         let line = line.trim_ascii();
         if line.eq_ignore_ascii_case(b"BEGIN IONS") {
             // a block that did not end was cut by what wrote the file; the peaks before the first block are the masses of the MS1
-            open.iter_mut().for_each(|o| o.odd += usize::from(o.block));
+            open.iter_mut().for_each(|o| o.cut |= o.block);
             self.close(open, at);
             *open = Some(Open {
                 block: true,
@@ -321,9 +331,15 @@ fn mgf_field(o: &mut Open, name: &str, value: &str) {
                 o.field(name, value);
             }
         }
-        // the start of a range: `12.5-14.1`
+        // Keep the exponent sign when taking the start of a range such as 6e-1-1.2.
         "RTINSECONDS" => {
-            let first = value.split(['-', ',']).next().unwrap_or_default();
+            let first = value
+                .match_indices(['-', ','])
+                .find_map(|(at, separator)| {
+                    let (prefix, _) = value.split_at(at);
+                    (separator == "," || !prefix.ends_with(['e', 'E'])).then_some(prefix)
+                })
+                .unwrap_or(value);
             o.scan.time = number(first.trim()).map(|s| s / 60.0);
         }
         "MSLEVEL" => match value.parse() {

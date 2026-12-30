@@ -73,9 +73,22 @@
       const r = rows[at];
       const card = U.compound.page(r, known(r), { back: close, step: (/** @type {number} */ by) => show(from, rows, at + by), n: at, of: rows.length, details: () => { close(); U.compound.open(from, rows, at, known); } });
       aside.setAttribute("aria-label", I18N.t("flow.one.cardPanel"));
+      // Keep the same navigation button through a step, or the heading at either end.
+      const nav = ".flow-nav button";
+      const focused = Array.from(aside.querySelectorAll(nav)).findIndex(b => b === document.activeElement);
       aside.replaceChildren(card);
       aside.hidden = bar.hidden = false;
       mark(r);
+      if (focused >= 0) {
+        // The lazy card inserts its heading and controls together after the module loads.
+        const ready = new MutationObserver(() => {
+          ready.disconnect();
+          if (!card.isConnected || document.activeElement !== document.body) return;
+          const move = card.querySelectorAll(nav)[focused];
+          (move && !move.disabled ? move : card.querySelector("h2"))?.focus({ preventScroll: true });
+        });
+        ready.observe(card, { childList: true });
+      }
       if (getComputedStyle(box).flexDirection === "column") aside.scrollIntoView({ block: "nearest" });
     }
     return { box, show };

@@ -10,6 +10,7 @@ use crate::json::Out;
 pub(crate) mod chrom;
 mod exact_scan;
 mod nearest_scan;
+mod scanlist;
 
 /// `a=1&b=x%20y` as a list of pairs.
 #[derive(Debug, Default, Clone)]
@@ -263,73 +264,6 @@ impl<R: ReadAt> Routes<R> {
         }
         o.raw("]}");
         Ok(o.0)
-    }
-
-    fn scanlist(&mut self, q: &Query) -> Result<Option<String>> {
-        let level = q.level();
-        let filt = q.some("filt");
-        let mut o = Out::default();
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            o.raw("{\"level\":").int(level as i64);
-            o.raw(",\"n\":0,\"sid\":[],\"no\":[],\"rt\":[],\"tic\":[],\"prec\":[],\"bpmz\":[],\"bpint\":[]}");
-            return Ok(Some(o.0));
-        };
-        let fl = self.filtro(filt)?;
-        let untimed = self.idx.no_times();
-        let (ar, scans) = self.idx.arrays_scans(si)?;
-        let sel: Vec<usize> = (0..ar.scan_ids.len())
-            .filter(|&j| {
-                fl.as_ref().is_none_or(|f| {
-                    f.passes(ar.scan_ids[j] as usize, &scans[ar.scan_ids[j] as usize])
-                })
-            })
-            .collect();
-        let sc = |j: usize| &scans[ar.scan_ids[j] as usize];
-        o.raw("{\"level\":")
-            .int(level as i64)
-            .raw(",\"n\":")
-            .int(sel.len() as i64);
-        o.raw(",\"sid\":[");
-        for (i, &j) in sel.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).int(ar.scan_ids[j]);
-        }
-        o.raw("],\"no\":[");
-        for (i, &j) in sel.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .int(sc(j).number(ar.scan_ids[j] as usize));
-        }
-        o.raw("],\"rt\":");
-        let rt = |j: usize| if untimed { f64::NAN } else { sc(j).rt };
-        o.rounded(&sel.iter().map(|&j| rt(j)).collect::<Vec<_>>(), 4);
-        o.raw(",\"tic\":");
-        // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
-        o.floats(
-            &sel.iter()
-                .map(|&j| {
-                    if sc(j).tic == 0.0 {
-                        ar.sumint[j]
-                    } else {
-                        sc(j).tic
-                    }
-                })
-                .collect::<Vec<_>>(),
-        );
-        o.raw(",\"prec\":[");
-        for (i, &j) in sel.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" });
-            let p = sc(j).prec(f64::NAN);
-            o.opt(if p.is_nan() {
-                None
-            } else {
-                Some(crate::json::round(p, 5))
-            });
-        }
-        o.raw("],\"bpmz\":");
-        o.rounded(&sel.iter().map(|&j| ar.bp_mz[j]).collect::<Vec<_>>(), 5);
-        o.raw(",\"bpint\":");
-        o.levels(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>());
-        o.raw("}");
-        Ok(Some(o.0))
     }
 }
 

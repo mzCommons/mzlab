@@ -4,6 +4,9 @@
 
 use std::ffi::OsString;
 
+#[path = "batch_interrupt.rs"]
+pub(crate) mod batch_interrupt;
+
 fn answer(o: &crate::Outcome) -> u8 {
     eprint!("{}", o.stderr);
     crate::error_text::write_stdout(o, &mut std::io::stdout().lock())
@@ -52,6 +55,10 @@ pub fn run_os(raw: Vec<OsString>) -> u8 {
         .collect();
     // the alignment of a Flow run holds one file per sample
     mzlab_lettori::folder::allow_open_files();
+    if !batch_interrupt::install(&args) {
+        let o = crate::Outcome::fail("err.run.internal");
+        return answer(&crate::contract::finish(&args, "flow batch", o));
+    }
     let mut o = crate::execute(&args);
     // the hint of a loop of calls: stderr only, never stdout or the exit code
     if let Some(h) = crate::repeat_hint::hint(&args) {

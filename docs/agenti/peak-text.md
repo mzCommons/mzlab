@@ -19,7 +19,7 @@
 - No time in the file: the mzML has none, and the reader says so (`no_times`).
 
 ## Damaged and cut files
-A line among the points that is not one, or an MGF block that does not end, counts the spectrum as not read whole. A list with no point stays, empty.
+A line among the points that is not one, or a header value that cannot be read (a charge), counts the spectrum as not read whole (`warn.file.unreadLines`). `warn.file.truncated` is only for a file that stops: an MGF block with no end, or an unreadable last line with no line end. A list with no point stays, empty.
 
 ## Where it opens
 - By its name: `file convert run.mgf`, "Load file", a drop. **Not from a folder** (`found_in_folders`), and from a `.zip` only when it holds no run (`zipread::peak_list`: `.mgf`, `.ms1`, `.ms2`, `.pkl`): the lists of a run stay beside it and would be read as other runs, and a `.txt` is mostly something else.

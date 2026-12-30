@@ -62,6 +62,7 @@
   "err.file.cdfDamaged": "No placeholder in the text. The error carries {detail} (which part of the header does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.removedElsewhere": "{name} = name of the file removed in another tab or window.",
   "warn.file.mzmlFewer": "Calm partial-read warning from the mzML engine (Run.losses): the file closes but the spectrumList count is higher than the spectra present.",
+  "warn.file.unreadLines": "Calm partial-read warning (conversion/1.loss, CLI): a text of spectra has peak lines or header values that cannot be read; the file does not end early. Do not say that it is cut.",
   "warn.file.truncated": "Calm partial-read warning (conversion/1.loss, CLI): the file is cut off, the declared scans beyond the end are missing.",
   "warn.file.arrayWidth": "Calm notice (CLI, stream): the array label says 32 or 64 bit but the bytes hold the other width; the spectra were read at the width the bytes prove, nothing lost.",
   "warn.file.damaged": "Calm partial-read warning (CLI, stream): some spectra have damaged data, they are left out without points and counted; the rest of the file is read.",

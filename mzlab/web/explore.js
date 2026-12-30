@@ -914,6 +914,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   ev.preventDefault(); items = AZIONI.clean(items);
   const m = Q("#ctx");
   m.innerHTML = "";
+  m.removeAttribute("aria-label");  // the same popup also opens without a title
   // the label in ONE span: on a finger the row is a flex box, and the italic m/z the page adds (i18n.js) would split the text into flex items that lose the spaces next to it
   const labelOf = (/** @type {string} */ t) => { const s = document.createElement("span"); s.textContent = t; return s; };
   // one entry; `fila` groups two or more entries in a single row (icons only, split in equal columns)
@@ -935,6 +936,11 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (it.tip || it.soloIcona) d.title = it.tip || it.label;
     if (it.aria) d.setAttribute("aria-label", it.aria);
     d.setAttribute("role", it.check != null ? "menuitemcheckbox" : "menuitem");
+    // The leading chart readout names the menu. Keep its row styling but omit the duplicate command from the accessibility tree.
+    if (it === items[0] && it.dim && !it.id) {
+      m.setAttribute("aria-label", it.label);
+      d.setAttribute("aria-hidden", "true");
+    }
     if (it.check != null) d.setAttribute("aria-checked", String(!!it.check));
     // an action of the registry actions/1: the same id in every menu that offers it
     if (it.id) d.dataset.azione = it.id; if (it.sub && !it.dim && window.MENUSUB) { MENUSUB.wire(d, it, m); return d; }   // an entry with a submenu (menu-sotto.js)
