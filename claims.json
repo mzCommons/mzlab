@@ -1,18 +1,4 @@
 {
-  "9410": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "50f170e29e464444a71ef617057f1e44",
-    "created": 1798646043,
-    "expires": 1798653243,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/data/map.md",
-      "docs/manual/start/workspace.md",
-      "docs/manual/tools/search.md"
-    ],
-    "seen": 1798646043
-  },
   "ANNOT-EXPORT-GAPS": {
     "branch": "claude/project-thread-fa9gb0",
     "created": 1798641595,
