@@ -14,6 +14,7 @@
   },
   "Bsync9991": {
     "branch": "codex/b-9975-card-focus",
+    "checkout": "f3ce575d72a148f4bbee74899c8f6710",
     "created": 1798664140,
     "expires": 1798678540,
     "lease": 14400,
