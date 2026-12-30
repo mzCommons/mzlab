@@ -198,6 +198,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | `--list` | path | list |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |
+| `--groups` | bool | per loss of the precursor that a cited rule names: the rules with what the structure of the record says of each, and per group whether the structure has it and how many other ions of the spectrum point to it (the numbers behind `msn graph --loss-groups`) |
 | `--out` | path | output |
 
 Output: JSON, schema `msn-rules/1`.

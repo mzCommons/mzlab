@@ -160,6 +160,18 @@ def test_the_atoms_behind_the_peaks_are_the_same_bytes(pkg):
     assert got == json.loads(fixture.read_text(encoding="utf-8"))["answer"]
 
 
+def test_the_groups_behind_the_losses_of_a_product_are_the_bytes_of_the_cli(pkg, tmp_path):
+    fx = json.loads((ROOT / "tests" / "data" / "tp_structures" / "cases.json").read_text(encoding="utf-8"))
+    cases = [c for c in fx["cases"] if c["request"].get("loss_groups")]
+    assert cases
+    for case in cases:
+        rq = case["request"]
+        asked = json.dumps({k: rq[k] for k in ("product", "ms2", "positive", "resolution") if k in rq})
+        got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), asked, "lossgroups").stdout
+        mark = ',"loss_groups":'
+        assert case["answer"].endswith(got + "}") and mark + got + "}" in case["answer"], case["about"]   # the key of `mzlab-cli mol product`, the same bytes
+
+
 def test_a_bad_number_is_a_keyed_error(pkg):
     r = subprocess.run(["node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), "ppm_formula=abc"], capture_output=True, encoding="utf-8")
     assert r.returncode != 0 and "err.request.badNumber" in r.stderr

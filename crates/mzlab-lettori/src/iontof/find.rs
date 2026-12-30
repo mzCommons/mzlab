@@ -6,6 +6,7 @@ use super::tree::{Node, Tree, ROOT};
 use super::{broken, u32_at, u64_at};
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
+use mzlab_core::sortc::SortC as _;
 
 /// Seconds of a channel of the flight time, when the file does not say it.
 const CHANNEL: f64 = 5e-11;
@@ -400,7 +401,7 @@ fn pieces(tree: &mut Tree, data: &Stored, info: &[u8], limits: &Limits) -> Resul
             });
         }
     }
-    out.sort_by_key(|p| (p.scan, p.block));
+    out.sortc_by_key(|p| (p.scan, p.block));
     Ok(out)
 }
 

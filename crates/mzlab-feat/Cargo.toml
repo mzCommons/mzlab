@@ -10,8 +10,10 @@ crate-type = ["rlib"]
 
 [features]
 # `chem`: the structure graph (SMILES -> groups, cleavages). On by default; the engine of the proofs (`mzlab-feat-wasm`) turns it off so its .wasm does not carry it. It counts the hydrogens of the aromatic rings of a molfile with `mzlab-mol` (`chem::aromatic_h`).
-default = ["chem", "legacy"]
+default = ["chem", "legacy", "lossgroups"]
 chem = ["dep:mzlab-mol"]
+# `lossgroups`: the key `loss_groups` of `tp-structures/1` (`chem::tp_loss`). On by default (CLI, desktop app, tests); the molkit `.wasm` (`mzlab-mol-wasm`) turns it off because the rules weigh about 270 kB there: the site asks the `msngrafo` `.wasm` (`tp_loss_groups`), which carries them already.
+lossgroups = ["chem"]
 # `record`: the structure graph built from a `mol/1` record (`graph::Mol::from_record`, crate `mzlab-mol`), the substructure search and the structures of a product (`chem::tp_structures`). Off by default; the molkit `.wasm` (`mzlab-mol-wasm`), the CLI and the desktop app carry it.
 record = ["chem", "dep:mzlab-mol", "sub"]
 # `sub`: the substructure search `chem::substructure` (`substructure/1`, `substructure_db/1` over a structure list). Off by default; the molkit `.wasm` (`mzlab-mol-wasm`) carries it.

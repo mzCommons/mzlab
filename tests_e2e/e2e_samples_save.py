@@ -98,6 +98,60 @@ try:
             ops2 = [o for o in wf2["operations"] if o.get("op") == "samples"]
             assert len(ops2) == 1 and ops2[0]["sha256"] == ops[0]["sha256"] and ops2[0]["samples"] == ops[0]["samples"], (ops2[0]["sha256"], ops[0]["sha256"])
         step(".mzflow saved and opened again: the SHA-256 of the operation samples does not change", mzflow)
+        def sorted_identity():
+            session = pg.evaluate("SAMPLES_DOC.session(E.files)")
+            pair = dict(identity, injection_id="repeat-1")
+            channels = [dict(pair, channel_id="positive", polarity=1), pair, identity]
+            for row, ids in zip(session[1:4], channels):
+                row.update(ids, kind="sample", time=60, time_unit="min", time_min=60, time_confirmed=True)
+            pg.evaluate("""async session => {
+                uiSave(true);
+                window.uiSave = window.nbSave = () => {};
+                await nbQueue; await nbFlight;
+                await fetch('api/notebook', {method:'POST', body:JSON.stringify({_v:2, session})});
+            }""", session)
+
+            def reopen():
+                pg.reload()
+                pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 6", timeout=90000)
+                ready(pg)
+                show_table(pg)
+
+            def records():
+                return pg.evaluate("SAMPLES_DOC.session(E.files)")
+
+            reopen()
+            before = records()
+            assert [r["file"] for r in before] == [r["file"] for r in session]
+            for item, ids in zip(before[1:4], channels):
+                assert {k: item.get(k) for k in ids} == ids, item
+            rows = pg.locator("#flist tr[data-nm]")
+            order = rows.evaluate_all("rows => rows.map(r => r.dataset.nm)")
+            button = pg.locator('#flist [data-colsort="time"]')
+            button.press("Enter")
+            button.press("Space")
+            assert rows.evaluate_all("rows => rows.map(r => r.dataset.nm)") != order
+            assert records() == before
+            target = before[2]["file"]
+            field = pg.locator(f'#flist tr[data-nm="{target}"] input[data-k=time]')
+            field.fill("41")
+            field.press("Enter")
+            wait_for_js(pg, "SAMPLES_DOC.session(E.files)[2].time_min === 41")
+            changed = records()
+            assert [r["time_min"] for r in changed[1:4]] == [60, 41, 60]
+            for item, original in zip(changed, before):
+                for key in (*identity, "file", "injection_order"):
+                    assert item.get(key) == original.get(key), (key, item)
+            pg.evaluate("uiSave(true)")
+            wait_for_js(pg, "fetch('api/notebook').then(r => r.json()).then(j => j.session[2].time_min === 41)")
+            pg.evaluate("document.activeElement.blur()")
+            pg.keyboard.press("Control+z")
+            wait_for_js(pg, "SAMPLES_DOC.session(E.files)[2].time_min === 60")
+            assert records() == before
+            pg.evaluate("async () => { uiSave(true); await nbQueue; await nbFlight; }")
+            reopen()
+            assert records() == before
+        step("sorted edits preserve paired channels and reinjection order through undo and reload", sorted_identity)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]

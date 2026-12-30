@@ -159,3 +159,24 @@ fn nth_on_smooth_signals_is_what_a_sort_places() {
         }
     }
 }
+
+#[test]
+fn by_first_is_the_stable_sort_of_std() {
+    let points: Vec<(f64, f64)> = (0..500)
+        .map(|k| (f64::from((k * 7919) % 97), f64::from(k)))
+        .chain([(f64::NAN, 1.0), (-0.0, 2.0), (0.0, 3.0)])
+        .collect();
+    let mut want = points.clone();
+    #[allow(clippy::disallowed_methods)]
+    want.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let bits = |v: &[(f64, f64)]| {
+        v.iter()
+            .map(|p| (p.0.to_bits(), p.1.to_bits()))
+            .collect::<Vec<_>>()
+    };
+    let mut got = points;
+    by_first(&mut got);
+    assert_eq!(bits(&got), bits(&want));
+    by_first(&mut got);
+    assert_eq!(bits(&got), bits(&want));
+}

@@ -3,6 +3,7 @@
 use super::snr::Drifting;
 use crate::json::Value;
 use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
 
 /// One channel of a file: its place in the file's list, Q1 / Q3 (absent when the reader gives none), name, times (min) and intensities. `dup`: how
 /// many earlier channels of the file round to the same Q1 / Q3 and name, so that two transitions closer than 0.005 Da stay two channels.
@@ -39,8 +40,10 @@ pub(super) fn nums(v: Option<&Value>) -> Vec<f64> {
 
 /// The channels of one `/api/mrm` transition list.
 pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Trace> {
-    let mut out: Vec<Trace> = Vec::new();
-    for (pos, t) in list.arr().iter().enumerate() {
+    let items = list.arr();
+    let mut out: Vec<Trace> = Vec::with_capacity(items.len());
+    let mut seen: HashMap<Key, usize> = HashMap::with_capacity(items.len());
+    for (pos, t) in items.iter().enumerate() {
         let (rt, y) = (nums(t.get("rt")), nums(t.get("y")));
         let mut tr = Trace {
             pos,
@@ -63,7 +66,9 @@ pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Tr
             y,
             drift: OnceCell::new(),
         };
-        tr.dup = out.iter().filter(|o| key_of(o) == key_of(&tr)).count();
+        let count = seen.entry(key_of(&tr)).or_insert(0);
+        tr.dup = *count;
+        *count += 1;
         out.push(tr);
     }
     out
@@ -99,28 +104,32 @@ pub(super) fn split_polarities(files: &mut [super::Sample]) {
         k
     };
     // each channel with the polarities it was seen in: 1 positive, 2 negative
-    let mut seen: Vec<(Key, u8)> = Vec::new();
+    let mut seen: HashMap<Key, u8> = HashMap::new();
     for t in files.iter().flat_map(|f| &f.1) {
         if t.pol == 0 || t.q1.is_none() || t.label.is_some() {
             continue;
         }
-        let (k, bit) = (bare(t), if t.pol > 0 { 1 } else { 2 });
-        match seen.iter_mut().find(|x| x.0 == k) {
-            Some(x) => x.1 |= bit,
-            None => seen.push((k, bit)),
-        }
+        let bit = if t.pol > 0 { 1 } else { 2 };
+        *seen.entry(bare(t)).or_insert(0) |= bit;
     }
-    seen.retain(|x| x.1 == 3);
-    if seen.is_empty() {
+    let both: HashSet<Key> = seen
+        .into_iter()
+        .filter_map(|(k, b)| (b == 3).then_some(k))
+        .collect();
+    if both.is_empty() {
         return;
     }
     for (_, trs, ..) in files {
-        for i in 0..trs.len() {
-            let k = bare(&trs[i]);
-            if seen.iter().any(|x| x.0 == k) {
-                trs[i].side = trs[i].pol;
-                let k = bare(&trs[i]);
-                trs[i].dup = trs[..i].iter().filter(|o| bare(o) == k).count();
+        let mut dups: HashMap<Key, usize> = HashMap::new();
+        for tr in trs.iter_mut() {
+            let k = bare(tr);
+            if both.contains(&k) {
+                tr.side = tr.pol;
+                let mut sk = k;
+                sk.4 = tr.side;
+                let count = dups.entry(sk).or_insert(0);
+                tr.dup = *count;
+                *count += 1;
             }
         }
     }

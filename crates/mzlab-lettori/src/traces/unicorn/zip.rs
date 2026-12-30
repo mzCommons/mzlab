@@ -4,6 +4,7 @@ use super::{add_volume, curve, mark, minutes, refusal};
 use crate::traces::{About, Run, Source};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::readers::Limits;
+use mzlab_core::sortc::SortC as _;
 use mzlab_core::spechead::tags::unescape;
 use mzlab_core::zipread::{Archive, Entry};
 
@@ -90,7 +91,7 @@ impl Export {
         if charts.is_empty() {
             return Err(refusal("the archive holds no chromatogram of UNICORN"));
         }
-        charts.sort_by(|a, b| a.0.cmp(&b.0));
+        charts.sortc_by(|a, b| a.0.cmp(&b.0));
         let one = charts.len() == 1;
         for (name, _) in &mut charts {
             *name = if one {

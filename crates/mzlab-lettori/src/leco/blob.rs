@@ -6,6 +6,7 @@ use super::{broken, f64_at, find, text, u32_at, u64_at, About, Sum};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
+use mzlab_core::sortc::SortC as _;
 
 /// The name of the part with the spectra, and how far from the start of the file it is looked for.
 const NAME: &[u8] = b"SATRFACT";
@@ -343,7 +344,8 @@ pub(super) fn products_fit(
     if end <= data || end > size || tiles.first().is_none_or(|e| u64_at(e, 4) != data) {
         return false;
     }
-    tiles.sort_unstable_by_key(|e| u64_at(e, 4));
+    // within one offset the order changes nothing: the counts that are not 0 must all agree
+    tiles.sortc_by_key(|e| u64_at(e, 4));
     let mut groups = tiles
         .chunk_by(|a, b| u64_at(a, 4) == u64_at(b, 4))
         .peekable();
@@ -386,7 +388,7 @@ pub(super) fn products_fit(
 fn sized(index: &[u8], end: u64) -> Result<Vec<Tile>> {
     let place = |e: &[u8]| u64_at(e, 4);
     let mut places: Vec<u64> = index.chunks_exact(ENTRY).map(place).collect();
-    places.sort_unstable();
+    places.sortc();
     places.dedup();
     let mut tiles = Vec::with_capacity(index.len() / ENTRY);
     for e in index.chunks_exact(ENTRY).take(index.len() / ENTRY - 1) {

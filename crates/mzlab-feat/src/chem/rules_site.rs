@@ -1,8 +1,6 @@
 //! Structure checks for the rules of `fragrules/1` (`docs/agenti/msn-interpret.md`, «Controlli di sottostruttura»): the groups added to `Mol::groups()` and the
 //! named `site` functions, with no SMARTS. Used by `rules::attese`; `Mol::groups()` itself (so `regole_tp/3`) is not changed.
 
-use std::collections::BTreeSet;
-
 use super::graph::Mol;
 use mzlab_core::elements::fmt;
 
@@ -36,27 +34,29 @@ pub const NEW_GROUPS: [&str; 4] = ["phosphate", "sulfate", "o_glycoside", "glucu
 impl Mol {
     /// `groups()` plus the groups of the rules of fragmentation (`phosphate`, `sulfate`, `o_glycoside`, `glucuronide`), sorted.
     pub fn groups_ext(&self) -> Vec<&'static str> {
-        let mut g: BTreeSet<&'static str> = self.groups().into_iter().collect();
+        let mut g: Vec<&'static str> = self.groups().into_iter().collect();
         for i in 0..self.atoms.len() {
             match self.el(i) {
                 "P" if self.dbl_o(i) >= 1 && self.o_neighbours(i) >= 3 => {
-                    g.insert("phosphate");
+                    g.push("phosphate");
                 }
                 "S" if self.is_sulfonyl(i) && self.single_o(i) >= 2 => {
-                    g.insert("sulfate");
+                    g.push("sulfate");
                 }
                 _ => {}
             }
         }
         for r in self.rings() {
             if let Some(gluc) = self.glycoside_ring(&r) {
-                g.insert("o_glycoside");
+                g.push("o_glycoside");
                 if gluc {
-                    g.insert("glucuronide");
+                    g.push("glucuronide");
                 }
             }
         }
-        g.into_iter().collect()
+        crate::sortc::slice_ord(&mut g);
+        g.dedup();
+        g
     }
 
     /// The products of the site `name`; `None` for a name that is not one of `SITES`.

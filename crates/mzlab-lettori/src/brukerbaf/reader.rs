@@ -19,6 +19,7 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
     ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED, TRUNCATED,
 };
+use mzlab_core::sortc::SortC as _;
 
 use mzlab_core::wiff::dad::DadData;
 
@@ -174,7 +175,7 @@ impl BafReader {
                 "no m/z calibration this program knows"
             }));
         }
-        list.sort_by_key(|(t, r, _)| (*t, r.id));
+        list.sortc_by_key(|(t, r, _)| (*t, r.id));
         let missing = sums
             .len()
             .saturating_sub(list.len())

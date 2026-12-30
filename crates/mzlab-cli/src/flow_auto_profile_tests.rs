@@ -52,3 +52,46 @@ fn only_metabolism_generates_and_filters_two_generations() {
         }
     }
 }
+
+#[test]
+fn metabolism_depth_matches_explicit_settings_in_both_polarities() {
+    let registry = crate::flow::steps();
+    for polarity in [1, -1] {
+        let mut files = hr_series();
+        for file in &mut files {
+            file.polarity = vec![polarity];
+        }
+        let plan = |profile: &str, depth: Option<u8>| {
+            let mut opts = Options {
+                tp: Some(TpRequest {
+                    profile: profile.into(),
+                    ..ethanol()
+                }),
+                ..Options::default()
+            };
+            if let Some(depth) = depth {
+                opts.sets = vec![
+                    format!("tpg.max_steps={depth}"),
+                    format!("tpg.filter_steps={depth}"),
+                ];
+            }
+            let auto = compile(&files, &opts, &registry).unwrap();
+            assert_eq!(auto.groups.len(), 1);
+            let group = &auto.groups[0];
+            assert!(group.problems.is_empty(), "{:?}", group.problems);
+            // The profile changes the parent file digest. Compare the generation
+            // parameters independently of that input and of --set insertion order.
+            let step = group.plan.steps.iter().find(|s| s.id == "tpg").unwrap();
+            let mut params: Vec<_> = step
+                .params
+                .iter()
+                .map(|(key, value)| (key.clone(), mzlab_core::flow::value_text(value)))
+                .collect();
+            params.sort();
+            params
+        };
+        let metabolism = "metabolism_I_II";
+        assert_eq!(plan(metabolism, None), plan("", Some(2)));
+        assert_eq!(plan(metabolism, Some(1)), plan("", None));
+    }
+}

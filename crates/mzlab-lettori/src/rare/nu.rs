@@ -7,6 +7,7 @@ use flate2::read::GzDecoder;
 use mzlab_core::error::Result;
 use mzlab_core::json::{self, Value};
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::sortc::SortC as _;
 use std::io::Read;
 
 const FORMAT: &str = "Nu Instruments";
@@ -50,7 +51,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
 fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut members = fs.members;
     members.retain(|m| is(&m.name, SETTINGS) || is(&m.name, INDEX) || number_of(&m.name).is_some());
-    members.sort_by_key(|m| match number_of(&m.name) {
+    members.sortc_by_key(|m| match number_of(&m.name) {
         Some(n) => (2, n),
         None => (u8::from(is(&m.name, INDEX)), 0),
     });
@@ -322,7 +323,7 @@ impl Points for Rows {
             })
             .filter(|p| p.0 > 0.0 && p.1.is_finite())
             .collect();
-        list.sort_by(|a, b| a.0.total_cmp(&b.0));
+        mzlab_core::sortc::by_first(&mut list);
         Ok(list.into_iter().unzip())
     }
 }

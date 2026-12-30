@@ -707,6 +707,115 @@
           "description": "Structures left out that are not listed"
         }
       }
+    },
+    "loss_groups": {
+      "type": "object",
+      "description": "Only with `loss_groups` in the request (true). What the rules of `fragrules/1` say about the losses of the product MS2 if its formula is the one named in `product`: an assumption of the user, never a result, with no score and no weight. `basis` is `assumed_formula`; `if_formula` repeats it and `adduct` is the ion read (a plain [M+H]+ or [M-H]-). The formula is the root of the reading: the groups come from the loss and the cited rules, never from the structure of the parent. Each arc is a peak below the product ion with `report` (the `gas-loss/1` of its loss: the competing cited rules and the groups each needs) and `support`: for each group of those rules, its `own_rules`, whether it rests on water, ammonia or CO2 alone (`weak_only`), and the other arcs of the same spectrum whose rules need it (`ions`, each ion once). A weak loss never names a group by itself. `skipped`: `unit` (unit resolution), `no_ms2` (no spectrum) or `no_root` (no ion fits the formula); `arcs` is then empty.",
+      "required": [
+        "arcs"
+      ],
+      "properties": {
+        "schema": {
+          "const": "gas-loss-set/1"
+        },
+        "ruleset": {
+          "type": "string"
+        },
+        "basis": {
+          "const": "assumed_formula"
+        },
+        "if_formula": {
+          "type": "string"
+        },
+        "adduct": {
+          "type": "string"
+        },
+        "skipped": {
+          "enum": [
+            "unit",
+            "no_ms2",
+            "no_root"
+          ]
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "mz",
+              "report",
+              "support"
+            ],
+            "properties": {
+              "to": {
+                "type": "string"
+              },
+              "mz": {
+                "type": "number"
+              },
+              "report": {
+                "type": "object"
+              },
+              "support": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "group",
+                    "own_rules",
+                    "weak_only",
+                    "ions"
+                  ],
+                  "properties": {
+                    "group": {
+                      "type": "string"
+                    },
+                    "own_rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "weak_only": {
+                      "type": "boolean"
+                    },
+                    "ions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "to",
+                          "mz",
+                          "loss",
+                          "rules"
+                        ],
+                        "properties": {
+                          "to": {
+                            "type": "string"
+                          },
+                          "mz": {
+                            "type": "number"
+                          },
+                          "loss": {
+                            "type": "string"
+                          },
+                          "rules": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

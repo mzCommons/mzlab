@@ -1510,7 +1510,7 @@
   "loss_groups": {
    "type": "object",
    "additionalProperties": false,
-   "description": "Present only when asked (mzlab-cli msn graph --loss-groups, query loss_groups=1): for each arc measured in an MS2 scan of the root, and for each MS3 continuation of it, the gas-phase report gas-loss/1 of its loss: the competing cited rules, the functional groups each one needs, and with options.smiles whether that structure has them. Formulas come only from the root, the user's pick or a single candidate of the strict window, never from the loss; the adduct must be named in options.formula. A loss never fixes one group or site, and an absent loss says nothing about a group. No score, no independent validation yet. The rest of the document keeps its bytes without it.",
+   "description": "Present only when asked (mzlab-cli msn graph --loss-groups, query loss_groups=1): for each arc measured in an MS2 scan of the root, and for each MS3 continuation of it, the gas-phase report gas-loss/1 of its loss: the competing cited rules, the functional groups each one needs, and with options.smiles whether that structure has them. Formulas come only from the root, the user's pick or a single candidate of the strict window, never from the loss; the adduct must be named in options.formula. A loss never fixes one group or site, and an absent loss says nothing about a group. No score. Checked once on public spectra with known structure, not on data never seen. The rest of the document keeps its bytes without it.",
    "required": [
     "schema",
     "ruleset",
@@ -1599,6 +1599,69 @@
          "direct",
          "sequential"
         ]
+       },
+       "support": {
+        "type": "array",
+        "description": "Only on a direct arc (not on one followed into MS3). For each functional group that a cited rule of this loss names: the rules of this arc that name it, whether all of them are losses of water, ammonia or carbon dioxide (weak_only: never a basis for a group alone), whether the entered structure has the group (null without one), and the other ions of the same MS2 scan, each once, that a rule other than those three also explains with the group. Evidence on demand, never a score or a site.",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "group",
+          "own_rules",
+          "weak_only",
+          "in_structure",
+          "ions"
+         ],
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "own_rules": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "weak_only": {
+           "type": "boolean"
+          },
+          "in_structure": {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          },
+          "ions": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "to",
+             "loss",
+             "rules"
+            ],
+            "properties": {
+             "to": {
+              "type": "string",
+              "description": "Node id of the supporting ion"
+             },
+             "loss": {
+              "type": "string",
+              "description": "Formula of its loss from the same precursor"
+             },
+             "rules": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
        }
       }
      }
