@@ -168,10 +168,11 @@
 
   /** @param {HTMLElement} out @param {any} result @param {any} provenance @param {HTMLInputElement | null} file the input of a supplement, none for a saved report @param {any} data `doc`: the rows of the tables, m/z and RT of each; `saved` gives its package */
   function show(out, result, provenance, file, data) {
-    const { prefix = "", doc = null } = data;
+    // A partial run is independent of the evidence level of any individual report.
+    const { prefix = result.partial_run === true ? "partial-" : "", doc = null } = data;
     // the engine's result with the m/z and the RT of its rows, so that the evidence opens also from the saved file
     const places = (doc?.rows || []).map((/** @type {any} */ { row_uid, mz, q3, rt, adduct }) => ({ row_uid, mz, q3, rt, adduct }));
-    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places }))));
+    out.replaceChildren(button(t("json"), () => save(prefix + "flow-reports.json", JSON.stringify({ ...result, places, partial_run: prefix === "partial-" }))));
     if (provenance) out.append(button(t("manifest"), () => save(prefix + "run.json", typeof provenance === "string" ? provenance : JSON.stringify(provenance))));
     for (const report of result.nodes) {
       const block = node("section");
