@@ -21,9 +21,13 @@ impl Losses {
             self.reduced_notice(file),
         ]
     }
+    /// Were they? The readers modules of the site (`estesi`) never reduce a run, the engine does: what says it stays out of them.
+    pub(super) fn is_reduced(&self) -> bool {
+        self.reduced && !cfg!(all(target_os = "unknown", feature = "estesi"))
+    }
     /// The stderr line of such a sample, none for any other.
     pub fn reduced_notice(&self, file: &std::path::Path) -> Option<String> {
-        self.reduced.then(|| {
+        self.is_reduced().then(|| {
             format!(
                 "{PROFILE_REDUCED}: {}: {PROFILE_REDUCED_TEXT}",
                 file.display()

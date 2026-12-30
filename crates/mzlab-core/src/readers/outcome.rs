@@ -346,7 +346,7 @@ impl Losses {
         if self.no_times {
             v.push(("no_times".into(), Value::Bool(true)));
         }
-        if self.reduced {
+        if self.is_reduced() {
             v.push(("reduced".into(), Value::Bool(true)));
         }
         Value::Obj(v)

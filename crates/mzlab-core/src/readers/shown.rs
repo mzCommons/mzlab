@@ -72,7 +72,7 @@ impl Losses {
             TRACES_ONLY
         } else if self.cause == TRUNCATED && self.lost() == 0 {
             CUT_END
-        } else if self.reduced && self.cause.is_empty() {
+        } else if self.is_reduced() && self.cause.is_empty() {
             super::PROFILE_REDUCED
         } else {
             self.cause
