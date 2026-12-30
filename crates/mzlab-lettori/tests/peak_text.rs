@@ -70,6 +70,24 @@ fn an_mgf_gives_each_spectrum_with_its_parameters() {
 }
 
 #[test]
+fn mgf_retention_times_keep_exponent_signs_before_range_separators() {
+    for (field, minutes) in [
+        ("6e-1", 0.01),
+        ("6E-1", 0.01),
+        ("0.6", 0.01),
+        ("6e+1", 1.0),
+        ("60", 1.0),
+        ("0.6-1.2", 0.01),
+        ("6e-1-1.2", 0.01),
+        ("6E-1,2.4", 0.01),
+    ] {
+        let text = MGF.replacen("RTINSECONDS=90", &format!("RTINSECONDS={field}"), 1);
+        let mut reader = open("list.mgf", &text).unwrap();
+        assert_eq!(reader.index(0).unwrap()[0].rt, minutes, "{field}");
+    }
+}
+
+#[test]
 fn an_ms2_keeps_its_charge_when_there_is_one() {
     let mut l = open("run.ms2", MS2).unwrap();
     let want = [(2, 1.5, 0, Some(450.75)), (2, 1.75, 0, Some(500.5))];
