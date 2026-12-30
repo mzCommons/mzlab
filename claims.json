@@ -12,19 +12,6 @@
     ],
     "seen": 1798637694
   },
-  "ARCHIVE-DRY-RUN-WORK": {
-    "branch": "codex/archive-work-9810",
-    "checkout": "775ace9b41d848ac809aac673313a9bd",
-    "created": 1798637732,
-    "expires": 1798652132,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/archive_cmd.rs",
-      "crates/mzlab-cli/src/archive_cmd_tests.rs"
-    ],
-    "seen": 1798637732
-  },
   "CHART-MENU-TITLE": {
     "branch": "codex/chart-menu-title-9795",
     "checkout": "d0aa897a461e43558511d68f595ad9c2",
