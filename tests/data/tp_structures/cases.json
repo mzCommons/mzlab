@@ -711,6 +711,61 @@
       "detail": true
     },
     "answer": "{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":\"C13H12N2O2\",\"mz\":229.0972},\"positive\":true,\"resolution\":\"high\",\"peaks\":{\"product\":1,\"parent\":2},\"answer\":\"open\",\"zone\":{\"atoms\":[2,3,4,5,6,7],\"probability\":0.4067,\"of\":3},\"structures\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[3,7],\"probability\":0.1551,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[11,15],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[12,14],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"kinds\":[\"aliphatic_oh\"],\"atoms\":[9],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"kinds\":[\"n_oxide\"],\"atoms\":[13],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[4,6],\"probability\":0.1258,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[5],\"probability\":0.1258,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"kinds\":[\"n_hydroxy\"],\"atoms\":[8],\"probability\":0.0808,\"kept\":true,\"unstable\":false}],\"evidence\":[],\"next\":[{\"do\":\"look_for_ions\",\"level\":\"useful\",\"same_instrument\":true,\"ions\":[{\"mz\":121.0284,\"structures\":[0,5,6]},{\"mz\":105.0335,\"structures\":[1,2,3,4,7]},{\"mz\":138.055,\"structures\":[0,5,6,7]}]},{\"do\":\"deuterium_exchange\",\"level\":\"useful\",\"same_instrument\":true,\"groups\":[{\"hydrogens\":1,\"structures\":[4,7]},{\"hydrogens\":2,\"structures\":[0,1,2,3,5,6]}]},{\"do\":\"standard\",\"level\":\"decisive\",\"same_instrument\":true}],\"same_mass\":null,\"detail\":{\"delta\":15.9949,\"composition\":{\"formula\":\"C13H12N2O2\",\"from\":\"change\"},\"level\":\"hypothesis\",\"zone\":[[2,3,4,5,6,7]],\"structure\":null,\"alternatives\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[3,7],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[4,6],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[5],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"atoms\":[11,15],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"atoms\":[12,14],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"atoms\":[9],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"atoms\":[13],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"atoms\":[8],\"status\":\"kept\",\"reasons\":[\"not_separable\"]}],\"more\":0}}"
+  },
+  {
+    "about": "where: an invented phenethylamine loses a CH2 at the nitrogen end (the ion at 58.0651 shifts) and one ring ion is kept; three kept ions are needed before an atom is said to stay, so only the zone of the change is given",
+    "request": {
+      "smiles": "CN(C)CCc1ccccc1",
+      "product": "C9H13N",
+      "ms2": [
+        [
+          136.1121,
+          100
+        ],
+        [
+          44.0495,
+          60
+        ],
+        [
+          91.0542,
+          40
+        ],
+        [
+          77.0386,
+          15
+        ],
+        [
+          65.0386,
+          10
+        ]
+      ],
+      "parent_ms2": [
+        [
+          150.1277,
+          100
+        ],
+        [
+          58.0651,
+          80
+        ],
+        [
+          91.0542,
+          50
+        ],
+        [
+          77.0386,
+          20
+        ],
+        [
+          65.0386,
+          12
+        ]
+      ],
+      "positive": true,
+      "resolution": "high",
+      "where": true
+    },
+    "answer": "{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":\"C9H13N\",\"mz\":136.1121},\"positive\":true,\"resolution\":\"high\",\"peaks\":{\"product\":4,\"parent\":4},\"answer\":\"structure\",\"zone\":{\"atoms\":[0,1,2,3,4],\"probability\":1,\"of\":1},\"structures\":[{\"smiles\":\"N(C)CCC=1C=CC=CC1\",\"kinds\":[\"demethyl\"],\"atoms\":[0,2],\"probability\":1,\"kept\":true,\"unstable\":false}],\"evidence\":[],\"next\":[],\"same_mass\":null,\"where\":{\"skipped\":null,\"stays\":[],\"changes\":[0,1,2,3,4],\"ions\":[{\"parent_mz\":58.0651,\"outcome\":\"shifted\",\"competing\":0,\"atoms\":[0,1,2,3,4]},{\"parent_mz\":77.0386,\"outcome\":\"retained\",\"competing\":0,\"atoms\":[5]}],\"lost\":\"CH2\"}}"
   }
  ]
 }

@@ -89,3 +89,15 @@ fn a_cut_signal_gives_what_it_has_and_is_counted() {
     assert!(all.iter().all(|t| t.id != "Pump A Pressure"));
     assert_eq!(r.losses(0).unwrap().detectors, 2);
 }
+
+/// The names are in the code page of the computer in `2D Data Item` and whole in its UTF-16 copy.
+#[test]
+fn names_come_from_the_utf16_list() {
+    let mut s = signals();
+    let list = String::from_utf8(s[0].1.clone()).unwrap();
+    let wide = list.replace("Oven Temperature", "\u{67f1}\u{6e29}");
+    let wide = wide.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    s.push(("LSS Raw Data/2D Data Item U", wide));
+    let mut r = open("a.lcd", ole(&s));
+    assert_eq!(traces(&mut *r).last().unwrap().id, "\u{67f1}\u{6e29}");
+}

@@ -318,10 +318,15 @@ fn the_retention_unit_of_a_chromatogram_is_read() {
         *l.chromatogram(0, "FID1A").unwrap().time.last().unwrap()
     };
     // delay 30, interval 0.5, 101 points: the last at 80 of the unit
-    for unit in ["Minutes", "minutes", "MIN"] {
+    for unit in ["Minutes", "minutes", "MIN", "time in minutes"] {
         assert!((last(Some(unit)) - 80.0).abs() < 1e-9, "{unit}");
     }
-    for unit in [None, Some("Seconds"), Some("seconds")] {
+    for unit in [
+        None,
+        Some("Seconds"),
+        Some("time in seconds"),
+        Some("Time-Sec"),
+    ] {
         assert!((last(unit) - 80.0 / 60.0).abs() < 1e-9, "{unit:?}");
     }
 }
@@ -380,4 +385,53 @@ fn the_model_is_the_one_the_exporter_wrote() {
         model(&[(model_7, b"\xc5ngstr\xf6m")]).as_deref(),
         Some("Ångström")
     );
+}
+
+/// Netcdf's default fill of a float: what a variable that was declared and never written holds.
+const FILL: f64 = 9.969_21e36_f32 as f64;
+
+fn chromatogram_of(vars: Vec<Vb>, n: u32) -> mzlab_core::error::Result<(Vec<f64>, Vec<f64>)> {
+    let dims = [("point_number", n)];
+    let g = vec![("detector_name".to_string(), t("UV"))];
+    let file = common::file_set("a.cdf", cdf(false, &dims, &g, &vars, 0));
+    let mut l = (mzlab_lettori::andi::ms::ENTRY.open)(file, &mzlab_core::readers::Limits::sito())?;
+    let c = l.chromatogram(0, "UV")?;
+    Ok((c.time, c.intensity))
+}
+
+#[test]
+fn a_retention_never_written_gives_way_to_the_sampling_interval() {
+    let vars = vec![
+        var("actual_delay_time", &[], 5, vec![30.0]),
+        var("actual_sampling_interval", &[], 5, vec![60.0]),
+        var("ordinate_values", &[0], 5, vec![1.0, 2.0, 3.0]),
+        var("raw_data_retention", &[0], 5, vec![FILL; 3]),
+    ];
+    let (time, y) = chromatogram_of(vars, 3).unwrap();
+    assert_eq!((time, y), (vec![0.5, 1.5, 2.5], vec![1.0, 2.0, 3.0]));
+}
+
+#[test]
+fn a_fill_is_no_point_and_no_time() {
+    let vars = vec![
+        var("ordinate_values", &[0], 5, vec![1.0, -9999.0, 3.0, 4.0]),
+        var(
+            "raw_data_retention",
+            &[0],
+            5,
+            vec![60.0, 120.0, FILL, 240.0],
+        ),
+    ];
+    let (time, y) = chromatogram_of(vars, 4).unwrap();
+    assert_eq!((time, y), (vec![1.0, 4.0], vec![1.0, 4.0]));
+}
+
+#[test]
+fn a_chromatogram_without_a_time_base_does_not_open() {
+    for interval in [None, Some(-9999.0), Some(0.0), Some(FILL)] {
+        let mut vars = vec![var("ordinate_values", &[0], 5, vec![1.0; 3])];
+        vars.extend(interval.map(|p| var("actual_sampling_interval", &[], 5, vec![p])));
+        let e = chromatogram_of(vars, 3).err().unwrap();
+        assert_eq!(e.key, "err.file.cdfNoTimes", "{interval:?}");
+    }
 }

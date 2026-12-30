@@ -70,6 +70,16 @@ fn scan(v: Option<&Value>) -> Result<Scan> {
     })
 }
 
+impl Request {
+    /// Nothing known of either scan (what `"ion_evidence": true` reads).
+    pub fn blank() -> Request {
+        Request {
+            parent: Scan::default(),
+            product: Scan::default(),
+        }
+    }
+}
+
 /// `"ion_evidence": true` or `{"parent": {...}, "product": {...}}` (each: method, instrument, energy, energy_unit `ev`|`nce`, purity 0..1, mz_low,
 /// mz_high, min_rel in per cent, scan); `None` when it is absent or false.
 pub fn read(v: Option<&Value>) -> Result<Option<Request>> {
@@ -267,16 +277,7 @@ pub fn write(
         o.str(s).raw(",\"reasons\":[],\"ions\":[]}");
         return;
     }
-    let (p, t) = (
-        AcquiredSpectrum {
-            meta: meta(&r.parent, positive, false, "parent"),
-            peaks: rel_peaks(parent, Some(MAX_IONS)),
-        },
-        AcquiredSpectrum {
-            meta: meta(&r.product, positive, false, "product"),
-            peaks: rel_peaks(product, None),
-        },
-    );
+    let (p, t) = spectra(r, parent, product, positive);
     let params = CompareParams::default();
     match assess_comparability(&p.meta, &t.meta, &params) {
         Comparability::Comparable => write_status(o, "comparable", &[]),
@@ -293,6 +294,41 @@ pub fn write(
         write_ion(o, x);
     }
     o.raw("]}");
+}
+
+/// The two spectra as `write` reads them.
+fn spectra(
+    r: &Request,
+    parent: &[(f64, f64)],
+    product: &[(f64, f64)],
+    positive: bool,
+) -> (AcquiredSpectrum, AcquiredSpectrum) {
+    (
+        AcquiredSpectrum {
+            meta: meta(&r.parent, positive, false, "parent"),
+            peaks: rel_peaks(parent, Some(MAX_IONS)),
+        },
+        AcquiredSpectrum {
+            meta: meta(&r.product, positive, false, "product"),
+            peaks: rel_peaks(product, None),
+        },
+    )
+}
+
+/// What became of each strong ion of the parent in the product (the `ions` of `write`); empty when there is nothing to compare.
+pub fn outcomes(
+    r: &Request,
+    parent: &[(f64, f64)],
+    product: &[(f64, f64)],
+    delta: f64,
+    positive: bool,
+    resolution: Resolution,
+) -> Vec<FragmentOutcome> {
+    if resolution == Resolution::Unit || parent.is_empty() || product.is_empty() {
+        return vec![];
+    }
+    let (p, t) = spectra(r, parent, product, positive);
+    compare_pair(&p, &t, delta, &CompareParams::default()).outcomes
 }
 
 #[cfg(test)]
