@@ -115,6 +115,7 @@
   },
   "STUDY-REPLICATE-MEAN": {
     "branch": "claude/study-replicate-mean-1798651942",
+    "checkout": "9429016bb23c4280829caba55f6afd79",
     "created": 1798662141,
     "expires": 1798669341,
     "lease": 7200,
