@@ -55,6 +55,7 @@
   },
   "M3D-CLOSE-X": {
     "branch": "codex/map-close-9898",
+    "checkout": "eb76a49970dc46948319dbc494495e73",
     "created": 1798652251,
     "expires": 1798666651,
     "lease": 14400,
