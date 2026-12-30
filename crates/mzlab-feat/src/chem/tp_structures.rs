@@ -34,6 +34,7 @@ struct Request {
     resolution: Resolution,
     pieces: bool,
     hypothesis: bool,
+    loss_groups: bool,
     ion_evidence: Option<ion_evidence::Request>,
     detail: bool,
     from_change: bool,
@@ -102,6 +103,7 @@ fn request(text: &str) -> Result<Request> {
         positive: flag("positive", true)?,
         pieces: flag("pieces", false)?,
         hypothesis: flag("hypothesis", false)?,
+        loss_groups: flag("loss_groups", false)?,
         detail: flag("detail", false)?,
         from_change: !word("change")?.is_empty(),
         ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
@@ -115,7 +117,23 @@ fn request(text: &str) -> Result<Request> {
     })
 }
 
-/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis"}`; only the SMILES and the
+/// The `loss_groups` object, from `tp_loss`; the molkit `.wasm` is built without it (the site asks the `msngrafo` `.wasm`).
+#[cfg(feature = "lossgroups")]
+fn loss_groups(r: &Request) -> Result<String> {
+    Ok(super::tp_loss::object(
+        &r.product,
+        r.positive,
+        r.resolution == Resolution::Unit,
+        &r.ms2,
+    ))
+}
+
+#[cfg(not(feature = "lossgroups"))]
+fn loss_groups(_: &Request) -> Result<String> {
+    Err(bad())
+}
+
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis", "loss_groups"}`; only the SMILES and the
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
@@ -191,19 +209,19 @@ pub fn structures_json(text: &str) -> Result<String> {
         };
         tp_detail::write(&mut o, &d, delta);
     }
-    if let Some(e) = &r.ion_evidence {
-        ion_evidence::write(
-            &mut o,
-            e,
-            &r.parent_ms2,
-            &r.ms2,
-            delta,
-            r.positive,
-            r.resolution,
-        );
+    write_ion_evidence(&mut o, &r, delta);
+    if r.loss_groups {
+        o.raw(",\"loss_groups\":").raw(&loss_groups(&r)?);
     }
     o.raw("}");
     Ok(o.0)
+}
+
+/// The `ion_evidence` object, when asked for: `delta` is the change of mass the ions are looked for with.
+fn write_ion_evidence(o: &mut Out, r: &Request, delta: f64) {
+    if let Some(e) = &r.ion_evidence {
+        ion_evidence::write(o, e, &r.parent_ms2, &r.ms2, delta, r.positive, r.resolution);
+    }
 }
 
 pub(super) fn atoms(o: &mut Out, list: &[usize]) {

@@ -168,15 +168,22 @@ export async function mount(box, note = "") {
     el("div", { class: "lib-list-controls sm" }, get, " ", upd, " ", kind, " ", imb, pick, " ", el("span", { id: "lib-reg-disclaimer", class: "sm muted", tabindex: "0", title: t("normative.lib.disclaimer"), "aria-label": t("normative.lib.disclaimer"), text: "ⓘ" })), body, say);
   const fail = (/** @type {any} */ e) => { say.textContent = e && e.key ? t(e.key, e.params || {}) : String(e && e.message || e); };
   get.addEventListener("click", async () => { get.disabled = true; say.textContent = t("normative.lib.downloading"); try { await install(); await mount(box); } catch (e) { fail(e); get.disabled = false; get.hidden = false; } });
-  upd.addEventListener("click", async () => { try { const s = await check(); say.textContent = t(`normative.dl.check.${s}`); get.hidden = s !== "update" && s !== "none"; } catch (e) { fail(e); } });
   /** @type {any} */ let cat = null;
+  upd.addEventListener("click", async () => {
+    try {
+      const s = await check();
+      const missing = s === "offline" && !cat;
+      say.textContent = t(missing ? "normative.dl.err.offline" : `normative.dl.check.${s}`);
+      get.hidden = !missing && s !== "update" && s !== "none";
+    } catch (e) { fail(e); }
+  });
   get.hidden = true;
   try { await prepare(); cat = await installed(); } catch (e) { fail(e); }
   if (!box.contains(body)) return;
   get.hidden = !!cat;
   /** @type {any[]} */ let mine = [];
   try { mine = await importedLists(); } catch (_) { /* none */ }
-  if (!cat && !mine.length) { body.append(el("p", { class: "sm muted", text: t("normative.dl.check.none") })); return; }
+  if (!cat && !mine.length) { say.textContent ||= t("normative.dl.check.none"); return; }
   const lists = cat ? cat.lists || [] : [], sel = selection(), was = new Set(sel ? sel.lists.split(",") : []);
   const ticked = (/** @type {any} */ l) => (sel ? was.has(l.id) : DEFAULT_STATUS.includes(status(l)));
   const changed = () => {

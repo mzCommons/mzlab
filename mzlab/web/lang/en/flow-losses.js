@@ -1,0 +1,20 @@
+I18N.add("en", {
+  "flow.losses.title": "Groups behind the losses",
+  "flow.losses.note": "An assumption, not a result: the rules read the losses as if the product has the formula you pick. They add no score.",
+  "flow.losses.choose": "Pick a formula",
+  "flow.losses.pick": "If the formula is ",
+  "flow.losses.working": "Working…",
+  "flow.losses.failed": "The rules could not be read for this formula.",
+  "flow.losses.if": "If the formula is {f}",
+  "flow.losses.none": "No loss of this spectrum has a rule.",
+  "flow.losses.or": "or",
+  "flow.losses.and": "and",
+  "flow.losses.lossOf": "loss of {f}",
+  "flow.losses.weak": "water, ammonia and CO2 do not name a group alone",
+  "flow.losses.ions": "{n} other ion(s) point to it:",
+  "flow.losses.alone": "no other ion points to it",
+  "flow.losses.copy": "Copy groups",
+  "flow.losses.skipped.unit": "Not read: the spectrum has unit resolution.",
+  "flow.losses.skipped.no_ms2": "Not read: the product has no MS2.",
+  "flow.losses.skipped.no_root": "Not read: no ion of the spectrum fits this formula."
+});

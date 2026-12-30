@@ -298,3 +298,34 @@ fn the_sum_names_the_file_that_is_not_a_rules_document() {
         assert!(o.stderr.contains(&f), "{}", o.stderr);
     }
 }
+
+#[test]
+fn groups_gives_the_rules_of_each_loss_with_what_the_structure_says() {
+    let f = write_outputs(
+        "g.txt",
+        &registry("SYN-G", "LC-ESI-QFT", "HCD", "[M+H]+", "CC(=O)Nc1ccccc1"),
+    );
+    let o = run(&["msn", "rules", &f, "--groups"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let g = rows(&o)[0]
+        .get("groups")
+        .unwrap()
+        .get("arcs")
+        .unwrap()
+        .arr()
+        .to_vec();
+    // one fragment, the loss of ketene: a cited rule names it, the structure holds its groups, no other ion points to them
+    assert_eq!(g.len(), 1, "{}", String::from_utf8_lossy(&o.stdout));
+    let rule = &g[0].get("rules").unwrap().arr()[0];
+    assert_eq!(rule.get("id").unwrap().str(), Some("loss_c2h2o_acetyl"));
+    assert_eq!(rule.get("s").unwrap().str(), Some("c"));
+    let groups = g[0].get("groups").unwrap().arr();
+    assert!(groups
+        .iter()
+        .any(|x| x.get("g").unwrap().str() == Some("amide")
+            && x.get("in").unwrap().bool() == Some(true)
+            && x.get("k").unwrap().f64() == Some(0.0)));
+    // without the flag the line keeps its keys
+    let o = run(&["msn", "rules", &f]);
+    assert!(rows(&o)[0].get("groups").is_none());
+}

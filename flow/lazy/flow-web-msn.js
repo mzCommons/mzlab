@@ -17,7 +17,7 @@
 
   // step parameter (spectra.msn_graph@2) → query key of the route. The numbers of an option that is off go only with it, as in the command
   const ALWAYS = { ppm_formula: "ppm_formula", low_mz: "low_mz", wide_ppm: "low_ppm", min_evidence: "min_evidence" };
-  const OPTIONS = /** @type {[string, string[]][]} */ ([["rules", ["cutoff_q", "loss_tol_mda"]], ["interpret", ["loss_ppm"]], ["breaks", ["h_max", "max_bonds", "struct_ppm"]]]);
+  const OPTIONS = /** @type {[string, string[]][]} */ ([["rules", ["cutoff_q", "loss_tol_mda"]], ["interpret", ["loss_ppm"]], ["breaks", ["h_max", "max_bonds", "struct_ppm"]], ["loss_groups", []]]);
   // keys that add evidence to the text of the graph: the search and the library file read none of them, so they are not computed twice
   const EVIDENCE = [...OPTIONS.flatMap(([on, with_]) => [on, ...with_]), "structures", "smiles", "molfile"];
 
