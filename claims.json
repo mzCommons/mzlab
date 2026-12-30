@@ -58,21 +58,6 @@
     ],
     "seen": 1798662347
   },
-  "MZPEAK-STRING-ARRAY": {
-    "branch": "claude/project-thread-vcomzf",
-    "checkout": "398df8bbc9704acab71945467e429c51",
-    "created": 1798661794,
-    "expires": 1798676194,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/mzpeak_write/arrays.rs",
-      "crates/mzlab-lettori/src/mzpeak_write/decode.rs",
-      "crates/mzlab-lettori/tests/mzpeak_write_rules.rs",
-      "docs/agenti/readers-mzpeak.md"
-    ],
-    "seen": 1798661794
-  },
   "STUDY-REPLICATE-MEAN": {
     "branch": "claude/study-replicate-mean-1798651942",
     "checkout": "9429016bb23c4280829caba55f6afd79",
