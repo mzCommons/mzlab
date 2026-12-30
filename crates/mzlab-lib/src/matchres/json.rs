@@ -209,6 +209,25 @@ fn fragment_evidence(o: &mut String, e: &FragmentEvidence) {
         }
         o.push(']');
     }
+    if !e.chains.is_empty() {
+        field(o, "chains");
+        o.push('[');
+        for (i, c) in e.chains.iter().enumerate() {
+            if i > 0 {
+                o.push(',');
+            }
+            o.push('{');
+            txt(o, "chain", &c.chain);
+            flt(o, "mz", c.mz);
+            let _ = write!(
+                o,
+                ",\"in_query\":{},\"in_library\":{}",
+                c.in_query, c.in_library
+            );
+            o.push('}');
+        }
+        o.push(']');
+    }
     o.push('}');
 }
 
