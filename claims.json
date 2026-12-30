@@ -11,25 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "CI-E2E-PR-GAP": {
-    "branch": "claude/e2e-prebuilt-raw-generator",
-    "checkout": "3f4155c9af0f475ebcd3ece466dbb689",
-    "created": 1798603819,
-    "expires": 1798611019,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/cli_cmd.py",
-      "tests_e2e/e2e_raw_charge.py",
-      "tests_e2e/e2e_raw_index_helpers.py",
-      "tests_e2e/e2e_raw_recovery.py",
-      "tests_e2e/e2e_scan_provvisorio.py",
-      "tests_e2e/e2e_traces.py",
-      "tests_e2e/e2e_xic_provvisorio.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1798603819
-  },
   "FLOW-TABLE-WIDTH": {
     "branch": "claude/flow-table-width",
     "checkout": "6313b1da8bc64131a947fb8ca83601fe",
