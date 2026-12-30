@@ -53,6 +53,24 @@
     ],
     "seen": 1798652133
   },
+  "CLI-REQUIRED-CHOICES": {
+    "branch": "claude/cli-choice-examples",
+    "created": 1798652299,
+    "expires": 1798673899,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/peak_window_cmd_tests.rs",
+      "crates/mzlab-cli/src/samples_pair_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/manual/cli/ref-peak.md",
+      "docs/manual/cli/ref-sample.md"
+    ],
+    "seen": 1798652299
+  },
   "M3D-CLOSE-X": {
     "branch": "codex/map-close-9898",
     "checkout": "eb76a49970dc46948319dbc494495e73",
