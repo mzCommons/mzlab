@@ -36,7 +36,7 @@ pub fn open(files: &[(&str, &[u8])], sheet: &[u8]) -> Result<Joined> {
 /// `links.csv`. `opts` is `name=value` pairs joined by `&`, as `LinkOpts::parse` reads them.
 pub fn route_packed(op: &str, opts: &str, body: &[u8]) -> Result<Vec<u8>> {
     let files = mzlab_core::zip::unpack(body).map_err(|e| bad("err.study.input", &e))?;
-    let files: Vec<(&str, &[u8])> = files.iter().map(|f| (&f.0[..], f.1)).collect();
+    let files: Vec<(&str, &[u8])> = files.iter().map(|f| (f.0, f.1)).collect();
     route(op, opts, &files)
 }
 
