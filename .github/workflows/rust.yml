@@ -79,7 +79,7 @@ jobs:
             echo "deny=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # The Rust jobs run in parallel (own caches, own target/): lint (fmt, clippy), wasm (builds), and the native tests in groups of crates (rust: mzlab-feat, rust-core: engine, readers, libraries, rust-misc-a: Attributio, chem, llm, rust-desktop: the app, rust-misc-b: all the others).
+  # The Rust jobs run in parallel (own caches, own target/): lint (fmt, clippy), wasm (builds), and the native tests in groups of crates (rust: mzlab-feat, rust-core: engine, readers, libraries, rust-misc-a: Attributio, chem, llm, rust-desktop: the app and the CLI, rust-misc-b: all the others).
   # The memory guards and the determinism proof (native vs WASI) run on main in the `solo311` shard of test.yml, not here (tools/ci_pytest_doppi.py).
   rust-lint:
     needs: changes
@@ -428,11 +428,11 @@ jobs:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
           # every other crate of the workspace (a new crate lands here unless it is added to a list above, to rust-misc-a or to rust-desktop)
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --exclude mzlab-desktop --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --exclude mzlab-desktop --exclude mzlab-cli --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
 
-  # the app alone: 137 of the 238 test programs of the two jobs, in parallel with rust-misc-b
+  # the app and the CLI (which the app builds anyway), in parallel with rust-misc-b
   rust-desktop:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
@@ -463,7 +463,7 @@ jobs:
         run: python3 tools/ci_cargo_mtime.py restore
       - name: numpy (the parity tests write the synthetic files with tools/golden.py)
         run: python -m pip install numpy
-      - name: Tests of the desktop app
+      - name: Tests of the desktop app and of the CLI
         env:
           MZLAB_GOLDEN_STRICT: "1"
           MZLAB_TESTS_RAN: ${{ runner.temp }}/tests-ran
@@ -472,8 +472,8 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
         run: |
-          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-desktop
-          # every #[test] of the app is in one of the programs above
+          python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-desktop -p mzlab-cli
+          # every #[test] of the two crates is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
 
   # Licences and sources of the dependencies (.cargo/deny.toml). The advisories (RustSec) change every day: they are checked by .github/workflows/advisories.yml, not here.
