@@ -56,6 +56,18 @@ try:
             open_kind(pg, kind); ready(pg); wait_for_js(pg, P + "&&" + P + "._a")
             pg.evaluate("(()=>{if(window.__menuAt!==undefined)return;window.__menuAt=null;const m=window.menu;window.menu=(ev,items)=>{window.__menuAt=[ev.clientX,ev.clientY];return m(ev,items)}})()")     # where the menu was asked for
             keyboard(P); kb = pg.evaluate(LABELS); at = pg.evaluate("window.__menuAt")
+            menu = pg.locator("#ctx")
+            title = menu.locator(":scope > .dim:first-child")
+            assert title.is_visible()
+            name = title.inner_text().strip()
+            assert name and pg.get_by_role("menu", name=name, exact=True).count() == 1
+            assert not menu.get_by_role("menuitem", name=name, exact=True).count()
+            commands = menu.locator("[role^=menuitem][tabindex]:visible")
+            assert commands.first.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowDown")
+            assert commands.nth(1).evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowUp")
+            assert commands.first.evaluate("el=>el===document.activeElement")
             expected = pg.evaluate(IDS)
             scroll = pg.evaluate("[scrollX,scrollY]")
             close(); assert pg.evaluate(f"document.activeElement==={P}.cv"), "Esc gives the focus back to the graph"
