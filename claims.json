@@ -54,18 +54,5 @@
       "crates/mzlab-cli/src/samples_import_tests.rs"
     ],
     "seen": 1798641437
-  },
-  "START-EXAMPLE-FOCUS": {
-    "branch": "codex/example-focus-9837",
-    "checkout": "6cf65caf223142d9bdf2bfb12dd60904",
-    "created": 1798641224,
-    "expires": 1798655624,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_esempi.py"
-    ],
-    "seen": 1798641224
   }
 }
