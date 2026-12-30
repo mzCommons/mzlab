@@ -205,30 +205,6 @@
     ],
     "seen": 1798653532
   },
-  "SCAN-TIC-ABSENT": {
-    "branch": "claude/project-thread-1ikvef",
-    "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
-    "created": 1798643174,
-    "expires": 1798657574,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_tic_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_tests.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/msnroute.rs",
-      "crates/mzlab-core/src/mzml/scan_extra.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/routes/scanlist.rs",
-      "crates/mzlab-core/src/scaninfo.rs",
-      "crates/mzlab-core/src/scantable/direct.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/tests/scan_tic_stated.rs",
-      "crates/mzlab-lettori/src/open/mzxml_entry.rs",
-      "docs/schemi/scaninfo-1.json"
-    ],
-    "seen": 1798643174
-  },
   "SHIMADZU-9971": {
     "branch": "claude/project-thread-i3hdpv",
     "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
