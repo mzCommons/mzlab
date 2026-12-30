@@ -410,6 +410,11 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
     }
     if has_block {
         o.raw(",\"formula_group\":").int(i64::from(fgroup));
+        if let Some(b) = t.tp.background_of(r) {
+            o.raw(",\"local_evidence\":{\"height\":").num(b.height);
+            o.raw(",\"flank_variation\":").num(b.flank_variation);
+            o.raw(",\"apex_offset\":").num(b.apex_offset).raw("}");
+        }
         o.raw(",\"fit_candidates\":");
         super::candidates::candidates_json(o, t.tp.fit_of(r));
     }
