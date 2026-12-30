@@ -26,6 +26,25 @@
     ],
     "seen": 1798641595
   },
+  "APP-RESTART": {
+    "branch": "claude/restart-app",
+    "created": 1798644719,
+    "expires": 1798659119,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/session_cmd.rs",
+      "crates/mzlab-desktop/src/session_last.rs",
+      "mzlab/web/app-touch-map.css",
+      "mzlab/web/lang/en/reset-guard.js",
+      "mzlab/web/reset.js",
+      "mzlab/web/settings.js",
+      "tests_e2e/e2e25.py",
+      "tests_e2e/e2e_reset.py"
+    ],
+    "seen": 1798644719
+  },
   "B9071-CHANGE": {
     "branch": "codex/b-9071-change",
     "checkout": "a72587204e97473db04dec57ca5d8ba0",
