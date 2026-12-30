@@ -43,7 +43,7 @@ pub const DICT_TAIL: [(&str, &str); 2] = [
 ];
 
 pub const FLAG_DEFS: [(&str, &str); 12] = [
-    ("Level 2a from MZmine library only", "Level 2a feature(s) whose only library match above threshold is MZmine (no second library confirms it); '(n of m Level 2a features)' when the compound has other Level 2a features."),
+    ("Level 2a from MZmine library only", "Level 2a feature(s) whose only library match above threshold is MZmine (no second library confirms it); '(n of m Level 2a features)' when the compound has other Level 2a features. Information for the reader."),
     ("Level 3: library matches of different structures, not told apart by the spectrum", "Level 2a downgraded to 3: two or more spectral libraries pass every gate but name structures with different connectivity, and the best match exceeds the best match of another structure by less than 0.05 in cosine (the cosines of the three tools are different functions; a smaller difference does not tell the structures apart). The name shown is the one of the best match."),
     ("libraries name different structures: the best match names the compound", "Two or more spectral libraries pass every gate but name structures with different connectivity: the libraries are treated as one library and the best match (highest cosine, then more shared fragment ions) names the compound. It stays Level 2a when it exceeds the best match of another structure by at least 0.05 in cosine, otherwise Level 3 (see the previous flag). The competing matches and the margin are listed in brackets."),
     ("Level 3: library match judged insufficient by the analyst", "Level 2a downgraded to 3 by the analyst after review of the spectra."),
