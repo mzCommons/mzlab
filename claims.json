@@ -1,19 +1,4 @@
 {
-  "MZML-DUP-SPECTRUM-ID": {
-    "branch": "claude/project-thread-vcomzf",
-    "checkout": "398df8bbc9704acab71945467e429c51",
-    "created": 1798672823,
-    "expires": 1798687223,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/mzmlwrite/content.rs",
-      "crates/mzlab-core/src/mzmlwrite/pool.rs",
-      "crates/mzlab-core/src/mzmlwrite/tests_pool.rs"
-    ],
-    "seen": 1798672823
-  },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
