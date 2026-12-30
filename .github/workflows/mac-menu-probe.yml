@@ -1,0 +1,47 @@
+# Throwaway probe for #9630 (never merged): the published Mac apps, their real menu bar, and web/ as a component update writes it from the live site.
+name: mac-menu-probe
+on:
+  push:
+    branches: [claude/project-thread-66tj12]
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: probe
+        env: {REL: "https://github.com/mzCommons/mzlab/releases/download"}
+        run: |
+          cat > mkweb.py <<'PY'
+          import concurrent.futures, hashlib, json, os, pathlib, shutil, sys, urllib.request
+          SITE = "https://mzcommons.github.io/mzlab/"
+          web = pathlib.Path(sys.argv[1]) / "web"; fixed = sys.argv[2] == "live"
+          get = lambda rel: urllib.request.urlopen(SITE + rel, timeout=60).read()
+          manifest = get("static/manifest.json"); files = json.loads(manifest)["files"]
+          skip = lambda r: r.startswith(("static/wasm", "static/librerie/", "static/startup-pack-")) or r in ("sw.js", "static/desktop-shim.js", "static/rust-worker.js", "static/manifest.json")
+          shutil.rmtree(web, ignore_errors=True)
+          def one(rel):
+              body = get(rel); assert hashlib.sha256(body).hexdigest() == files[rel]["sha256"], rel
+              if rel == "static/browser.js" and not fixed:      # the page script as it was before #9641
+                  old = b"".join(l for l in body.splitlines(True) if b"desktop-menu.js" not in l); assert old != body; body = old
+              if rel == "index.html":                            # as 1.4.1 and 1.4.2 rewrite it: the shim alone
+                  h = body.decode(); tag = '<script src="static/browser.js"></script>'; assert tag in h and "desktop-menu" not in h
+                  h = h.replace("connect-src 'self'", "connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost", 1)
+                  h = h.replace(tag, '<script src="static/desktop-shim.js"></script>\n' + tag, 1)
+                  body = h.replace('<link rel="stylesheet" href="static/app.css">', '<link rel="stylesheet" href="static/app.css"><link rel="stylesheet" href="static/desktop-titlebar.css">', 1).encode()
+              p = web / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(body)
+          with concurrent.futures.ThreadPoolExecutor(16) as ex: list(ex.map(one, [r for r in files if not skip(r)]))
+          (web / "static/manifest.json").write_bytes(manifest)
+          check = {p.relative_to(web).as_posix(): {"sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size": p.stat().st_size} for p in web.rglob("*") if p.is_file()}
+          (web / "check.json").write_text(json.dumps(check)); print("web/ written:", len(check), "files, fixed =", fixed)
+          PY
+          DATA="$HOME/Library/Application Support/io.github.freeesta.mzlab"
+          for v in 1.4.2 1.4.3; do mkdir $v; curl -sSfL "$REL/v$v/mzLab-$v-Mac-aarch64.app.tar.gz" | tar xz -C $v; done
+          start() { open -n $1/*.app; sleep 25; }
+          stop() { pkill -x mzlab || true; sleep 4; }
+          shot() { screencapture -x $1.png; sips -Z 800 -s format jpeg -s formatOptions 60 $1.png --out $1.jpg >/dev/null; echo "IMG $1 $(base64 -i $1.jpg)"; }
+          menu() { osascript -e 'tell application "System Events" to tell process "mzlab"' -e 'set frontmost to true' -e 'delay 1' -e 'click menu item "Drawing" of menu "View" of menu bar item "View" of menu bar 1' -e 'end tell' && echo "clicked View > Drawing"; sleep 8; }
+          case_() { rm -rf "$DATA"; start $2; stop; python3 mkweb.py "$DATA" $3; rm -rf "$DATA/sessione"; start $4; shot $1-before; menu; shot $1-after; echo "$1 data folder: $(ls "$DATA" | tr '\n' ' ')"; stop; }
+          case_ A-142-before-fix 1.4.2 old 1.4.2
+          case_ B-142-live-site 1.4.2 live 1.4.2
+          case_ C-143-after-broken-142 1.4.2 old 1.4.3
