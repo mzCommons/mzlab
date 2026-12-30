@@ -65,6 +65,21 @@
     ],
     "seen": 1798592966
   },
+  "NIGHT-NAV-CUT": {
+    "branch": "claude/project-thread-a3i2b6",
+    "created": 1798593171,
+    "expires": 1798600371,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/reset.js",
+      "tests_e2e/e2e_ms3.py",
+      "tests_e2e/e2e_reset.py"
+    ],
+    "seen": 1798593171
+  },
   "UI-ONE-TOUR": {
     "branch": "claude/project-thread-l551au",
     "checkout": "2e8aea654b8e40f1988ea0c0ed9e64f4",
