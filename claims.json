@@ -1,4 +1,16 @@
 {
+  "FLOW-F1-AGGREGATION": {
+    "branch": "claude/flow-f1-audit-sim",
+    "created": 1798670513,
+    "expires": 1798677713,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/f1_audit_tests.rs",
+      "docs/agenti/interp.md"
+    ],
+    "seen": 1798670513
+  },
   "PEAK-TABLE-XLSX-DOCS": {
     "branch": "claude/peak-table-xlsx-docs",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
