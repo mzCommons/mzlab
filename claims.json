@@ -25,6 +25,18 @@
     ],
     "seen": 1798636780
   },
+  "CHART-MENU-TITLE": {
+    "branch": "codex/chart-menu-title-9795",
+    "created": 1798636840,
+    "expires": 1798651240,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/explore.js",
+      "tests_e2e/e2e_menu_coerenti.py"
+    ],
+    "seen": 1798636840
+  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/b-9068-area",
     "checkout": "809526a53cde4a36b17a698dfd160188",
