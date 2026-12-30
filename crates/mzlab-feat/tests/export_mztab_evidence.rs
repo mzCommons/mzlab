@@ -94,7 +94,7 @@ fn only_a_match_with_a_scan_of_the_table_is_written() {
     assert_eq!((smf[1][2], smf[1][3]), ("null", "null"));
     let com = rows(&text, "COM");
     assert!(
-        com[1][1].ends_with(": 3") && com[2][1].ends_with(": 1"),
+        com[2][1].ends_with(": 3") && com[3][1].ends_with(": 1"),
         "{com:?}"
     );
     assert!(text.contains("MTD\tdatabase[1]\t[,, \"my, library.msp\", ]\n"));
@@ -154,6 +154,12 @@ fn shared_key_does_not_promote_a_lipid_to_resolved_positions() {
     let only = hits(&[candidate(ordered)]);
     let text = write(Some(&annot), &[&only]).unwrap();
     assert_eq!(rows(&text, "SML")[0][7], "null");
+    // tied candidates: the row takes the shared shorthand, never the name or structure of the one it was given first
+    let tied = ANNOT.replace("Alpha", &format!(r#"{ordered}","common_label":"{label}"#));
+    let text = write(Some(&tied), &[&only]).unwrap();
+    let sml = rows(&text, "SML");
+    assert_eq!((sml[0][3], sml[0][5], sml[0][7]), ("null", "null", label));
+    assert_eq!(rows(&text, "SME")[0][3], format!("lib1:{ordered}"));
     let repeat = hits(&[candidate(label), candidate("PC 18:1_16:0")]);
     let text = write(Some(&annot), &[&repeat]).unwrap();
     assert_eq!(rows(&text, "SMF")[0][3], "2");
