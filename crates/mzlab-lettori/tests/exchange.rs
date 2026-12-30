@@ -239,6 +239,10 @@ fn a_mzdb_joins_the_slices_of_each_spectrum() {
 fn a_mzdb_without_a_block_is_told() {
     for (without, short) in [(1, 2), (3, 1), (4, 1)] {
         let mut l = open("a.mzDB", mzdb_with(Some(without), None)).unwrap();
+        // found as the spectra are read, and counted once however often they are
+        for k in (0..SCANS).chain(0..SCANS) {
+            assert!(l.scan(0, k).is_ok(), "{without} {k}");
+        }
         let losses = l.losses(0).unwrap();
         assert_eq!(
             (losses.declared, losses.lost()),
@@ -246,9 +250,6 @@ fn a_mzdb_without_a_block_is_told() {
             "{without}"
         );
         assert!(losses.partial(), "{without}");
-        for k in 0..SCANS {
-            assert!(l.scan(0, k).is_ok(), "{without} {k}");
-        }
     }
 }
 

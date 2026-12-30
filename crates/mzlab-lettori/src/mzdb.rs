@@ -67,13 +67,8 @@ type Held = HashMap<i64, Points>;
 /// The level and the number of the first spectrum of a block.
 type Key = (u8, i64);
 
-/// What the blocks say they hold of a spectrum.
-#[derive(Default)]
-struct Told {
-    points: usize,
-    /// The first spectra of its blocks: not always its neighbours, a block may leave out spectra without a point there.
-    keys: Vec<i64>,
-}
+/// How many keys back the blocks of a spectrum are looked for: a program may leave the first spectra out of a block when they have no point there.
+const BACK: usize = 32;
 
 struct Blocks {
     db: Sqlite,
@@ -82,12 +77,12 @@ struct Blocks {
     places: Vec<Place>,
     /// The rows of the blocks by their first spectrum.
     rows: BTreeMap<Key, Vec<Range>>,
-    /// By the number of the spectrum.
-    told: HashMap<i64, Told>,
     /// Pages are missing or damaged: a block that cannot be read is left out, not an error.
     damaged: bool,
     /// The points of the blocks read last.
     last: Option<(Key, Held)>,
+    /// The spectrum read last has fewer points than it declares.
+    short: bool,
 }
 
 fn own(e: Error) -> Error {
@@ -107,49 +102,6 @@ fn u32_at(b: &[u8], at: usize) -> Option<i64> {
 }
 
 impl Blocks {
-    /// Reads the headers of every block once: how many points each spectrum has there, and in which blocks.
-    fn count(&mut self, table: &crate::bruker::sqlite_min::Table) -> Result<()> {
-        let (column, places, told) = (self.data, &self.places, &mut self.told);
-        let way = |id| {
-            let k = places.binary_search_by_key(&id, |p| p.id);
-            k.ok().map(|k| &places[k])
-        };
-        let mut bad = false;
-        let read = self.db.rows_cols(table, &[Some(column)], |v| {
-            let Some(Val::Blob(b)) = v.first() else {
-                return Ok(true);
-            };
-            let Some(first) = u32_at(b, 0).filter(|&id| way(id).is_some()) else {
-                return Ok(true);
-            };
-            let mut at = 0;
-            while let (Some(id), Some(n)) = (u32_at(b, at), u32_at(b, at + 4)) {
-                // without its encoding the size of the points is unknown: the rest cannot be found
-                let Some(place) = way(id) else {
-                    bad = true;
-                    break;
-                };
-                let end = at + START + n as usize * place.encoding.point;
-                if end > b.len() {
-                    bad = true;
-                    break;
-                }
-                let t = told.entry(id).or_default();
-                t.points += n as usize;
-                if t.keys.last() != Some(&first) {
-                    t.keys.push(first);
-                }
-                at = end;
-            }
-            Ok(true)
-        });
-        if !self.damaged {
-            read.map_err(own)?;
-        }
-        self.damaged |= bad;
-        Ok(())
-    }
-
     /// The points in the blocks of `key`, for every spectrum they hold.
     fn blocks(&mut self, key: Key) -> Result<Held> {
         let mut out = Held::new();
@@ -195,11 +147,16 @@ impl Blocks {
 
     fn spectrum(&mut self, k: usize) -> Result<Points> {
         let p = &self.places[k];
-        let (level, id) = (p.level, p.id);
-        let keys = self.told.get(&id).map_or_else(Vec::new, |t| t.keys.clone());
+        let (level, id, declared) = (p.level, p.id, p.declared);
+        let keys: Vec<Key> = {
+            let before = self.rows.range((level, i64::MIN)..=(level, id));
+            before.rev().take(BACK).map(|(key, _)| *key).collect()
+        };
         let mut out = Points::default();
-        for first in keys {
-            let key = (level, first);
+        for (n, key) in keys.into_iter().enumerate() {
+            if n > 0 && out.0.len() >= declared {
+                break;
+            }
             if self.last.as_ref().is_none_or(|l| l.0 != key) {
                 self.last = Some((key, self.blocks(key)?));
             }
@@ -208,6 +165,7 @@ impl Blocks {
                 out.1.extend(y);
             }
         }
+        self.short = out.0.len() < declared;
         Ok(by_mz(out))
     }
 }
@@ -215,6 +173,10 @@ impl Blocks {
 impl Layout for Blocks {
     fn points(&mut self, _data: &mut dyn ReadAt, _c: usize, k: usize) -> Result<Points> {
         self.spectrum(k)
+    }
+
+    fn short(&self) -> bool {
+        self.short
     }
 
     fn sha1(&mut self) -> Option<String> {
@@ -403,19 +365,14 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
         data: column,
         places,
         rows,
-        told: HashMap::new(),
         last: None,
+        short: false,
     };
-    blocks.count(&t)?;
-    // a block can be missing from a database with nothing else wrong: the counts are always checked. In a damaged one every spectrum is read, since what a block says it holds may never have been written
-    for (k, s) in scans.iter_mut().enumerate() {
-        let found = if blocks.damaged {
-            blocks.spectrum(k)?.0.len()
-        } else {
-            let id = blocks.places[k].id;
-            blocks.told.get(&id).map_or(0, |t| t.points)
-        };
-        s.partial = found < blocks.places[k].declared;
+    // a damaged database: every spectrum is read now, to know which ones are short of points. A block can also be missing from a sound one: that is found when the spectrum is read, with no pass of its own
+    if blocks.damaged {
+        for (k, s) in scans.iter_mut().enumerate() {
+            s.partial = blocks.spectrum(k)?.0.len() < blocks.places[k].declared;
+        }
     }
     if scans.is_empty() {
         return Err(broken("no spectrum"));
