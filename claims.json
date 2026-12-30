@@ -1,1 +1,16 @@
-{}
+{
+  "SESSION-SHORT-MEMBER": {
+    "branch": "claude/project-thread-bmqlhw",
+    "created": 1798645109,
+    "expires": 1798659509,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/rust-nativo.js",
+      "tests_e2e/e2e_stored_member_cut.py"
+    ],
+    "seen": 1798645109
+  }
+}
