@@ -27,6 +27,18 @@
     ],
     "seen": 1798659517
   },
+  "C-DRAW-ZOOM-10020": {
+    "branch": "codex/draw-zoom-10020",
+    "created": 1798659800,
+    "expires": 1798674200,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/draw.js",
+      "tests_e2e/e2e_disegno_tablet_ketcher.py"
+    ],
+    "seen": 1798659800
+  },
   "C10019": {
     "branch": "codex/help-focus-10019",
     "checkout": "1b24c9f85cc34fecae41894ac5976bcc",
