@@ -1,16 +1,1 @@
-{
-  "UNION-SHARED-TOTALS": {
-    "branch": "claude/union-shared-limits",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798654468,
-    "expires": 1798658068,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/union.yml",
-      "docs/agenti/agent-workflow.md",
-      "tests/test_ci_union.py"
-    ],
-    "seen": 1798654468
-  }
-}
+{}
