@@ -231,6 +231,12 @@ fn grow_slab(slab: &mut Slab) -> Result<()> {
     reserve(&mut slab.pos, extra)
 }
 
+/// Same predicate as the original slab filter: NaN intensities fail `it >= floor` and are skipped.
+#[inline]
+fn keeps_peak(it: f64, floor: f64, pos: usize, nscan: usize) -> bool {
+    it >= floor && pos < nscan
+}
+
 /// Feeds `f` the slabs of the section: peaks above the floor in m/z order, a slab ending only at a gap of `SLAB_GAP_PPM` once it is full.
 fn each_slab<R: ReadAt>(
     index: &mut Index<R>,
@@ -255,7 +261,7 @@ fn each_slab<R: ReadAt>(
     while a < n_peaks {
         let b = (a + STEP).min(n_peaks);
         index.each_peak(si, a, b, |pos, mz, it| {
-            if err.is_some() || it < p.floor || pos >= nscan {
+            if err.is_some() || !keeps_peak(it, p.floor, pos, nscan) {
                 return;
             }
             if slab.mz.len() >= max_slab {
@@ -345,4 +351,20 @@ fn common_mode_params<R: ReadAt>(
         c.broad.common = share(Some(cm));
     }
     Ok(Some(q))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keeps_peak;
+
+    #[test]
+    fn keeps_peak_skips_nan_and_below_floor_and_out_of_range() {
+        assert!(keeps_peak(10.0, 10.0, 0, 5));
+        assert!(keeps_peak(100.0, 10.0, 4, 5));
+        assert!(keeps_peak(f64::INFINITY, 10.0, 0, 5));
+        assert!(!keeps_peak(f64::NAN, 10.0, 0, 5));
+        assert!(!keeps_peak(f64::NEG_INFINITY, 10.0, 0, 5));
+        assert!(!keeps_peak(9.99, 10.0, 0, 5));
+        assert!(!keeps_peak(100.0, 10.0, 5, 5));
+    }
 }
