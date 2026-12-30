@@ -19,6 +19,7 @@
   },
   "C-UI-10040": {
     "branch": "codex/library-keys-10040",
+    "checkout": "6472250f722d4e66869ff1bbf1f82705",
     "created": 1798672603,
     "expires": 1798687003,
     "lease": 14400,
