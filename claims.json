@@ -125,6 +125,22 @@
     ],
     "seen": 1798648566
   },
+  "PUBLICATION-LEGAL": {
+    "branch": "claude/project-thread-nvb45e",
+    "created": 1798648604,
+    "expires": 1798663004,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/users/privacy.md",
+      "mzlab/web/bug-report.js",
+      "mzlab/web/errore-rapporto.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/lang/en/settings.js",
+      "tools/feedback-worker/wrangler.toml"
+    ],
+    "seen": 1798648604
+  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
