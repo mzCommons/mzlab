@@ -180,6 +180,17 @@
     ],
     "seen": 1798622813
   },
+  "TABLE-CLI-9300": {
+    "branch": "codex/table-cli-9300",
+    "created": 1798623443,
+    "expires": 1798637843,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "tests/test_cli_output_safety.py"
+    ],
+    "seen": 1798623443
+  },
   "WASM-WEEKLY-SORTS": {
     "branch": "claude/project-thread-bmrkll",
     "checkout": "f2d498a33a34423a998f9998c6f1b55e",
