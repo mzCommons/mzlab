@@ -130,5 +130,17 @@
       "tests_e2e/e2e_flow_card_hypothesis.py"
     ],
     "seen": 1798643212
+  },
+  "WIN-PATHS-NIGHT": {
+    "branch": "claude/project-thread-n3b4lb",
+    "created": 1798644590,
+    "expires": 1798658990,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "tools/windows_paths_check.py"
+    ],
+    "seen": 1798644590
   }
 }
