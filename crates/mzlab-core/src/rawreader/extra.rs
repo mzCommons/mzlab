@@ -307,7 +307,10 @@ fn zoom_charge(l: &mut RawReader, k: usize, mz: Option<f64>) -> Option<i32> {
         return None;
     }
     let scan = l.raw.run_header.sample_info.first_scan_number + idx;
-    l.raw.scan_params(&mut l.src, scan)?.charge_state().filter(|&z| z > 0)
+    l.raw
+        .scan_params(&mut l.src, scan)?
+        .charge_state()
+        .filter(|&z| z > 0)
 }
 
 /// Half the window msconvert sums the parent scan over for the intensity of a selected ion (`MS:1000042`), whatever the isolation window says

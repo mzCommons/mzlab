@@ -84,7 +84,9 @@ impl ScanEventTable {
     /// The ion source of events that do not state one (byte 11 = 10, "any": an LCQ writes it on every scan) is the one of the method's own events,
     /// when those name a single one. Dependent scans keep none, as in their filter from the instrument.
     pub(crate) fn source_unstated(&self) -> bool {
-        self.presets.iter().any(|p| p.bytes.get(11) == Some(&ANY_SOURCE))
+        self.presets
+            .iter()
+            .any(|p| p.bytes.get(11) == Some(&ANY_SOURCE))
     }
 
     pub(crate) fn state_source(&mut self, method: &ScanEventTable) {
