@@ -15,6 +15,7 @@
   },
   "ESTIMATE-REFRESH-9773": {
     "branch": "codex/b-9740-duration",
+    "checkout": "ebf1b5dbc4d54df78055115278fa81b4",
     "created": 1798635962,
     "expires": 1798650362,
     "lease": 14400,
