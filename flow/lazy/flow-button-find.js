@@ -71,7 +71,8 @@
   function menu(name, write, said) {
     const box = node("details"), inside = node("div"), scope = node("fieldset"), one = document.createElement("input"), all = document.createElement("input"), oneText = node("span"), allText = node("span");
     box.className = "flow-download";
-    box.append(node("summary", t("download")), inside);
+    const summary = node("summary", t("download"));
+    box.append(summary, inside);
     scope.append(node("legend", t("rows")));
     for (const [radio, words] of /** @type {[HTMLInputElement, HTMLElement][]} */ ([[one, oneText], [all, allText]])) {
       radio.type = "radio";
@@ -84,6 +85,8 @@
     inside.append(scope);
     for (const [format, key] of [["csv", "csv"], ["xlsx", "excel"]]) {
       const press = button(t(key), async () => {
+        // Disabling the focused button drops focus. Move it now so a later choice wins while the file is written.
+        if (document.activeElement === press) summary.focus();
         press.disabled = true;
         said.textContent = "";
         try {
