@@ -65,22 +65,5 @@
       "tests_e2e/e2e_filelist_scale.py"
     ],
     "seen": 1798662571
-  },
-  "LETTORI-PAUSA": {
-    "branch": "claude/project-thread-u478ec",
-    "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
-    "created": 1798662347,
-    "expires": 1798676747,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/Info.plist",
-      "crates/mzlab-desktop/linux/mzlab-mime.xml",
-      "crates/mzlab-desktop/src/assoc.rs",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-desktop/tests/assoc.rs",
-      "crates/mzlab-desktop/windows/associations.nsh"
-    ],
-    "seen": 1798662347
   }
 }
