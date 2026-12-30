@@ -1,6 +1,7 @@
 {
   "C-UI-10097": {
     "branch": "codex/tour-timeout-10097",
+    "checkout": "233d25a497b74609af2f5b16e472ed97",
     "created": 1798670229,
     "expires": 1798684629,
     "lease": 14400,
