@@ -64,6 +64,26 @@ pub fn main_file(name: &str) -> bool {
     RUN_FILES.iter().any(|f| name.eq_ignore_ascii_case(f)) || waters_data(name)
 }
 
+/// The `.baf` of a run whose data file has another name than `analysis.baf`, among the files `names`: the only one beside `analysis.baf_idx` when no `analysis.baf` is there.
+/// `extension.baf` holds no spectra.
+pub fn renamed_baf<S: AsRef<str>>(names: &[S]) -> Option<usize> {
+    let split = |n: &S| {
+        let l = n.as_ref().to_ascii_lowercase().replace('\\', "/");
+        let at = l.rfind('/').map_or(0, |i| i + 1);
+        (l[..at].to_string(), l[at..].to_string())
+    };
+    let all: Vec<(String, String)> = names.iter().map(split).collect();
+    if all.iter().any(|(_, f)| f == "analysis.baf") {
+        return None;
+    }
+    let (dir, _) = all.iter().find(|(_, f)| f == "analysis.baf_idx")?;
+    let mut bafs = all.iter().enumerate().filter(|(_, (d, f))| {
+        d == dir && f.ends_with(".baf") && f != "extension.baf" && !f.starts_with('.')
+    });
+    let (i, _) = bafs.next()?;
+    bafs.next().is_none().then_some(i)
+}
+
 /// Where in the path of a file (its `parts`, in lower case) the folder of its run is, when the name of the folder does not say it: the one that holds `AcqData`, or
 /// the one a file of a Bruker, Nu Instruments, Waters or ChemStation run lies in.
 pub fn run_folder(parts: &[&str]) -> Option<usize> {
