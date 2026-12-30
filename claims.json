@@ -62,6 +62,20 @@
     ],
     "seen": 1798589222
   },
+  "NIGHT-NAV-CUT": {
+    "branch": "claude/project-thread-a3i2b6",
+    "created": 1798590487,
+    "expires": 1798597687,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/draw.js",
+      "tests_e2e/e2e_ms3.py",
+      "tests_e2e/e2e_reset.py"
+    ],
+    "seen": 1798590487
+  },
   "PRO-GROUP-FDR": {
     "branch": "claude/project-thread-h0zq5b",
     "checkout": "77c861cebf2f426f9233b2f4a9901a93",
