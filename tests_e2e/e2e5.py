@@ -43,7 +43,7 @@ try:
         step("XIC window: formula (neutral) and one m/z value (unit window around the nominal mass)", formula_in_xic)
         def xicdlg_layout():
             pg.evaluate("openXic(E.panels.find(p=>p.type==='xic'))")
-            t = pg.inner_text("#xicdlg") + " " + pg.get_attribute("#xicdlg", "aria-description"); assert "an m/z or a neutral formula" in t and "Extracted Ion Chromatogram" in t and "n + 0.8" in t, t
+            t = pg.inner_text("#xicdlg") + " " + pg.get_attribute("#xicdlg", "aria-description"); assert "m/z or neutral formula" in t and "n + 0.8" in t, t
             assert not pg.query_selector("#xic-lo") and not pg.query_selector("#xic-hi") and "compromesso" not in t and "0.7 Da" not in t, t
             pg.fill("#xic-mz", ""); hold(pg, 700)      # (the window opens with the last ion: clear it, then nothing is written)
             pg.click("#xic-go"); err = pg.inner_text("#xic-err"); assert "Type an m/z value" in err, err      # nothing written

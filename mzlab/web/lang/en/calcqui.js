@@ -24,7 +24,6 @@ I18N.add("en", {
   "al.t.losses.tip": "Neutral pieces the ion can lose",
   "cq.tol.tip": "Largest gap accepted from the value",
   "cq.pol.tip": "Positive ions, negative ones or both",
-  "cq.all.tip": "Shows all matches",
   "cq.loss.tip": "Shows where this loss is observed",
   "cq.g.lists.tip": "Known compounds at this m/z",
   "cq.g.losses.tip": "Neutral losses that give this mass",

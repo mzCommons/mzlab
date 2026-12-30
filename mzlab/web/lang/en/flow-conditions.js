@@ -1,6 +1,5 @@
 I18N.add("en", {
   "flow.conditions.title": "Conditions",
-  "flow.conditions.title.tip": "In which conditions the signal is",
   "flow.conditions.tab": "Only in treated",
   "flow.conditions.one": "1 condition",
   "flow.conditions.count": "{n} conditions",

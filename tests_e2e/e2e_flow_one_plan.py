@@ -43,7 +43,7 @@ try:
         pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
         pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True)
-        find = pg.get_by_role("tab", name="Find peaks"); custom = review.get_by_text("custom plan. It runs as it is")
+        find = pg.get_by_role("tab", name="Find peaks"); custom = review.get_by_text("custom plan; the settings below")
         def ready(): expect(start).to_be_enabled(timeout=120000)
         def advanced():
             pg.locator("#flow-advanced").click(); pg.wait_for_function(CANVAS)

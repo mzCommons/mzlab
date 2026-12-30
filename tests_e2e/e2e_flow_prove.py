@@ -69,7 +69,7 @@ try:
         def phone():
             pg.evaluate("() => { const real = matchMedia.bind(window); window.matchMedia = q => (/coarse/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : real(q)); }")
             pg.evaluate(FILL); wait_for_js(pg, "window.__panel.querySelector('.fl-proofs')")
-            assert "designed for computers" in pg.inner_text(".fl-proofs") and pg.locator(".fl-proofs button").count() == 0
+            assert "computer screen only" in pg.inner_text(".fl-proofs") and pg.locator(".fl-proofs button").count() == 0
         step("on a phone the tab says the function is designed for computers", phone)
         b.close()
 finally:

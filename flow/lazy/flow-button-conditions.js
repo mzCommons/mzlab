@@ -129,7 +129,7 @@
   /** The column of the table. @param {any} all of `found` @returns {{ head: HTMLElement, cell: (row: any) => HTMLElement }[]} */
   function columns(all) {
     if (!all.doc) return [];
-    return [{ head: Object.assign(node("th", t("title")), { title: I18N.t("flow.conditions.title.tip") }), value: (/** @type {any} */ row) => all.of(row) && here(all.of(row)).length, cell: (/** @type {any} */ row) => {
+    return [{ head: node("th", t("title")), value: (/** @type {any} */ row) => all.of(row) && here(all.of(row)).length, cell: (/** @type {any} */ row) => {
       const cell = node("td"), x = all.of(row);
       cell.className = "flow-in";
       if (!x) return cell;

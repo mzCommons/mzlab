@@ -73,7 +73,6 @@ try:
             doc = json.loads(read(pg, "cnd.json")); assert [c["name"] for c in doc["conditions"]] == ["acid", "base"] and doc["params"]["proposed"] is False, doc["conditions"]
             assert json.loads(read(pg, "prov.json"))["activity"]["cnd"]["step"] == "table.conditions@1"
             expect(review.locator(".flow-table thead th", has_text=re.compile("^Conditions$"))).to_have_count(1)
-            expect(review.locator(".flow-table thead th", has_text=re.compile("^Conditions$"))).to_have_attribute("title", re.compile("In which conditions"))
             tab.click(); assert 0 < doc["treated_only"] < len(doc["rows"]), doc["treated_only"]; assert tab.inner_text() == f"Only in treated ({doc['treated_only']})", tab.inner_text(); expect(rows).to_have_count(min(100, doc["treated_only"]))
         step("the table has the column and the tab, and the record has the step", run)
         def demand():

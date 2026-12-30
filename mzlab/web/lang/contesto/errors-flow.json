@@ -5,6 +5,7 @@
   "warn.lipid.relative": "Warning of the lipid amounts: at least one class is relative, not absolute.",
   "warn.lipid.standardMissing": "Warning of the lipid amounts: a sample has signal for a class but its standard has no peak or is not given there.",
   "warn.lipid.isotopeOverlap": "Warning of the lipid amounts: 5 % or more of a peak can be the second isotope peak of the lipid with one more double bond.",
+  "warn.lipid.sameSignal": "Warning of the lipid amounts: two rows with the same lipid have the same m/z and time, and both are summed.",
   "warn.lipid.excluded": "Warning of the lipid amounts: named signals are not summed (another adduct, several classes, a name not read).",
   "warn.flow.handoff.memory": "Flow page, before Start. {file} is a file name, {need} the memory its peak detection asks for in MB, {high} the most this browser can give in MB.",
   "err.flow.report.duplicateFile": "Report input error. {file} is a repeated file name.",

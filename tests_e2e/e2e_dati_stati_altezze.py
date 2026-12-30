@@ -1,5 +1,5 @@
-"""Dati keeps the same heights in every state (work, add files, back to work): the toolbar and the file panel sit at the same top, and the panels do not slide when «Back to work!»
-returns them (their first frame is their final place), with no layout shift on «+» and on «Back to work!»; «+» opens the page at its final scroll. Measured at 1000x570 and 1000x700, device scale factor 2."""
+"""Dati keeps the same heights in every state (work, add files, back to work): the toolbar and the file panel sit at the same top, and the panels do not slide when «Back»
+returns them (their first frame is their final place), with no layout shift on «+» and on «Back»; «+» opens the page at its final scroll. Measured at 1000x570 and 1000x700, device scale factor 2."""
 # covers: mzlab/web/area-lavoro.js, mzlab/web/app.css, mzlab/web/transizioni.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -35,7 +35,7 @@ try:
                 first = pg.evaluate(f"{TOP}('#dpanels .pnl')"); ready(pg); wait_still(pg, "#dpanels .pnl")
                 last = pg.evaluate(f"{TOP}('#dpanels .pnl')"); back = tops()
                 assert back == work, (h, "after back to work", work, back)
-                assert abs(first - last) <= 0.5, (h, "the panel slid after «Back to work!»", first, last)
+                assert abs(first - last) <= 0.5, (h, "the panel slid after «Back»", first, last)
                 ls = pg.evaluate("window.__ls"); assert sum(ls) <= 0.005, (h, "layout shift", ls)
             step(f"{h}px, CPU /{slow}: same toolbar and file-panel tops in work, add files and back; the panels do not slide", states)
     r.close()

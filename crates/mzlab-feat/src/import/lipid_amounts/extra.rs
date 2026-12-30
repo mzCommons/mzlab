@@ -2,6 +2,7 @@
 //! each acyl chain. Both are evidence for the user: no value is corrected by them.
 
 use super::super::model::{Table, V};
+use super::isotope::head;
 use super::{area, total, Class, Species};
 use mzlab_core::samples::conc_in;
 
@@ -10,33 +11,24 @@ const H2: f64 = 2.01565;
 const MZ_TOL: f64 = 0.02;
 const RT_TOL: f64 = 0.1;
 
-/// Carbon and oxygen atoms of the neutral lipid outside its acyl carbons (for a sphingolipid the base is in the acyl count).
-fn head(class: &str) -> Option<(u32, u32)> {
-    Some(match class {
-        "FA" => (0, 2),
-        "Cer" => (0, 3),
-        "HexCer" => (6, 8),
-        "SM" => (5, 6),
-        "CAR" => (7, 4),
-        "CE" => (27, 2),
-        "MG" => (3, 4),
-        "DG" => (3, 5),
-        "TG" => (3, 6),
-        "PA" => (3, 8),
-        "PE" => (5, 8),
-        "PC" => (8, 8),
-        "PS" => (6, 10),
-        "PG" => (6, 10),
-        "PI" => (9, 13),
-        "LPA" => (3, 7),
-        "LPE" => (5, 7),
-        "LPC" => (8, 7),
-        _ => return None,
+/// Rows of one lipid this close are one place in the run: two transitions or a split peak, not two isomers.
+const SAME_MZ: f64 = 0.005;
+const SAME_RT: f64 = 0.02;
+
+/// Whether a lipid adds rows at the same m/z and time: the sum may then count one signal twice. Nothing is removed.
+pub(super) fn same_place(t: &Table, species: &[Species]) -> bool {
+    species.iter().any(|s| {
+        s.features.iter().enumerate().any(|(i, &a)| {
+            s.features[i + 1..].iter().any(|&b| {
+                let (a, b) = (&t.features[a], &t.features[b]);
+                (a.mz - b.mz).abs() <= SAME_MZ && (a.rt - b.rt).abs() <= SAME_RT
+            })
+        })
     })
 }
 
 /// `(carbons, double bonds, linkages)` of a lipid whose sum composition is known.
-fn sum(label: &str) -> Option<(u32, u32, String)> {
+pub(super) fn sum(label: &str) -> Option<(u32, u32, String)> {
     let (mut c, mut b, mut links) = (None, None, String::new());
     for (key, v) in super::super::lipid_structure::fields(label, "species") {
         match (key, v) {
@@ -60,7 +52,7 @@ pub(super) fn overlap(t: &Table, samples: &[String], class: &str, species: &mut 
     let sums: Vec<_> = species.iter().map(|s| sum(&s.label)).collect();
     let mut found: Vec<Vec<Option<f64>>> = vec![vec![None; samples.len()]; species.len()];
     for (h, heavy) in species.iter().enumerate() {
-        let (Some((c, b, links)), Some((head_c, head_o))) = (&sums[h], head(class)) else {
+        let (Some((c, b, links)), Some(head)) = (&sums[h], head(class)) else {
             continue;
         };
         let pairs: Vec<(usize, usize)> = species
@@ -77,7 +69,7 @@ pub(super) fn overlap(t: &Table, samples: &[String], class: &str, species: &mut 
                 })
             })
             .collect();
-        let ratio = m2_ratio(c + head_c, head_o);
+        let ratio = m2_ratio(c + head.c, head.o);
         for (k, sample) in samples.iter().enumerate() {
             let from = total(pairs.iter().map(|p| area(t, p.1, sample)));
             if let (Some(from), Some(own)) = (from, heavy.areas[k]) {

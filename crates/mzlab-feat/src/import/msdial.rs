@@ -110,6 +110,7 @@ fn columns(h: &[String], top: &[Vec<String>]) -> Result<Cx, ImportError> {
             class: at(class, *i),
             kind: at(kind, *i).to_lowercase(),
             order: num(&at(order, *i)),
+            sample: String::new(),
         };
         (name.clone(), info)
     });

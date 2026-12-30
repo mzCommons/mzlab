@@ -100,3 +100,23 @@ fn a_trace_beside_the_parent_is_left_out_whatever_its_place() {
     t.mz[1] = 300.3;
     assert_eq!(places(&t, 300.0, 0.5, None, &[0]).len(), 2);
 }
+
+#[test]
+fn stale_baseline_indices_cannot_borrow_the_next_rows_signal() {
+    let ion = [(f64::from(u8::MAX), 5., ROLE_M)];
+    let mut t = table(&[(&ion, SEEN), (&ion, SEEN)]);
+    t.area = vec![12., 1., 1., 15., 1., 1.];
+    let candidates = |files: &[usize]| places(&t, ion[0].0, 0., None, files);
+    assert_eq!(candidates(&[t.n_files]), candidates(&[]));
+    assert_eq!(start(&t, 0, &[0, t.n_files]), 12.);
+    assert_eq!(candidates(&[usize::MAX, 0]), candidates(&[0]));
+}
+
+#[test]
+fn infinite_baseline_area_cannot_make_a_competing_parent_a_trace() {
+    let ion = [(f64::from(u8::MAX), 5., ROLE_M)];
+    let mut t = table(&[(&ion, SEEN), (&ion, SEEN)]);
+    t.area = vec![f64::INFINITY, 12., 1., 15., 15., 1.];
+    assert_eq!(start(&t, 0, &[0, 1]), 12.);
+    assert_eq!(places(&t, ion[0].0, 0., None, &[0, 1]).len(), 2);
+}
