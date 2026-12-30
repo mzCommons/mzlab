@@ -136,19 +136,6 @@
     ],
     "seen": 1798621269
   },
-  "FORMULA-POINTS-9288": {
-    "branch": "codex/class-points-9288",
-    "checkout": "b0de47c841f6468cbf1f08dfd16a066b",
-    "created": 1798621440,
-    "expires": 1798635840,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms1/classes/points.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1/classes/points/tests.rs"
-    ],
-    "seen": 1798621440
-  },
   "LOSS-GROUPS-8986": {
     "branch": "claude/project-thread-2wsx4o",
     "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
