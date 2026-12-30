@@ -267,7 +267,7 @@
       return;
     }
     selector.selectedIndex = -1;
-    holder.textContent = "";
+    holder.textContent = t("choose");
     for (const b of list.children) b.setAttribute("aria-pressed", "false");
   }
 

@@ -151,8 +151,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   // ------------------------------------------------------------ the «Librerie» window
   const STATES = /** @type {Record<string, string>} */ ({ pronta: "ok", da_indicizzare: "warn", aggiornamento: "warn", danneggiata: "bad" });
   const stLabel = (/** @type {string} */ st) => ({ pronta: I18N.t("lib.st.pronta"), da_indicizzare: I18N.t("lib.st.da_indicizzare"), aggiornamento: I18N.t("lib.st.aggiornamento"), danneggiata: I18N.t("lib.st.danneggiata") })[st] || st;
-  const sections = () => [["spectra", I18N.t("lib.tab.spectra"), ""], ["cont", I18N.t("lib.tab.cont"), I18N.t("lib.cont.sub")], ["reg", I18N.t("lib.tab.reg"), I18N.t("lib.reg.sub")]];
-  const tabs = () => sections().map(([id, label, tip], i) => `<button role="tab"${tip && ` title="${EHt(tip)}"`} id="lib-tab-${id}" aria-controls="lib-${id}-more" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${label}</button>`).join("");
+  const sections = () => [["spectra", I18N.t("lib.tab.spectra"), I18N.t("lib.avail.intro")], ["cont", I18N.t("lib.tab.cont"), I18N.t("lib.cont.sub")], ["reg", I18N.t("lib.tab.reg"), I18N.t("lib.reg.sub")]];
+  const tabs = () => sections().map(([id, label, tip], i) => `<button role="tab" title="${EHt(tip)}" id="lib-tab-${id}" aria-controls="lib-${id}-more" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${label}</button>`).join("");
   // the Contaminants tab holds the list itself (liste.js), drawn when it is shown and emptied with the window: the side panel has the same controls
   const contTab = (/** @type {any} */ d) => { const box = d.querySelector("#lib-cont"); if (d.querySelector("#lib-cont-more").hidden) return; import("./libreria-contaminanti.js").then(m => m.mount(box)).catch(e => { box.textContent = I18N.why(e); }); };
   function bindTabs(/** @type {HTMLElement} */ box) {

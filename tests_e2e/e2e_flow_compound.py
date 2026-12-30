@@ -102,13 +102,13 @@ try:
             table.locator("td:first-child button").filter(has_text="TP 333").focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
-            expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("Not used in the score"))
+            expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
             panel = one.locator(".flow-tps")
             expect(panel.locator(SAID)).to_be_visible(timeout=60000)
             if not panel.locator(SAID).inner_text().startswith("One structure"):
                 select = panel.get_by_role("combobox", name="Alternative structures by relative support")
                 expect(select).to_have_value("")
-                expect(panel.locator(".tp-molecule")).to_have_text("")
+                expect(panel.locator(".tp-molecule")).to_contain_text("Choose an alternative")
                 expect(panel.locator(PEAKS + ", .tp-molecule svg, [aria-pressed=true]")).to_have_count(0)
                 select.select_option(index=0)
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
@@ -122,7 +122,7 @@ try:
         step("a product: its change, its spectrum, its structure and its areas, each datum once", product)
 
         def structures():
-            part = one.locator(".flow-tps"); said = part.locator(SAID); expect(said).to_contain_text(re.compile("^(One structure|Region,|Not decided)")); expect(said).to_contain_text("Level 3")
+            part = one.locator(".flow-tps"); said = part.locator(SAID); expect(said).to_contain_text(re.compile("^(One structure|One part of the molecule|Not decided)")); expect(said).to_contain_text("Level 3")
             buttons = part.locator(".tp-list button"); shares = [int(re.search(r"(\d+)%", x).group(1)) for x in buttons.all_inner_texts()]
             assert len(shares) > 1 and shares == sorted(shares, reverse=True), shares
             assert part.locator(".tp-keys button").count() >= 3 and "NaN" not in part.inner_text()
@@ -190,9 +190,8 @@ try:
 
         def broken():
             # the calculation breaks once: the MS2 stays with the reason, and Try again brings the structures in their place
-            one.get_by_role("button", name="Previous compound").click(); read(); expect(one.locator(".flow-tps .tp-grid")).to_be_visible(timeout=60000)      # the other page has asked for its own structures
             pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = () => { s.answer = real; return Promise.reject(Error('worker')); }; }")
-            one.get_by_role("button", name="Next compound").click()
+            one.get_by_role("button", name="Previous compound").click(); one.get_by_role("button", name="Next compound").click()
             again = one.get_by_role("button", name="Try again"); expect(one.locator(".flow-tps")).to_contain_text("The calculation did not finish"); expect(one.locator(".flow-ms2")).to_be_visible(); expect(one.locator(".flow-areas")).to_be_visible()
             again.press("Enter"); expect(one.locator(".flow-tps .tp-grid")).to_be_visible(timeout=60000)
             expect(again).to_have_count(0); expect(one.locator(".flow-ms2")).to_have_count(0); assert one.locator(".flow-tps").count() == 1 and pg.evaluate("!!document.activeElement.closest('.flow-tps')")
@@ -208,7 +207,7 @@ try:
             pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
             one.get_by_role("button", name="Previous compound").click(); read(); pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
             one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".flow-tps " + SAID)).to_have_text("Not proposed at unit resolution", timeout=60000)
-            where = one.locator("section", has=pg.locator(".flow-zone")); expect(where.locator(".tp-said")).to_have_text("Region, 95%"); expect(where.locator(".flow-zone svg")).to_be_visible()
+            where = one.locator("section", has=pg.locator(".flow-zone")); expect(where.locator(".tp-said")).to_have_text("One part of the molecule, 95%"); expect(where.locator(".flow-zone svg")).to_be_visible()
             expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0); expect(one.locator(".flow-ms2")).to_be_visible()
             if os.environ.get("MZLAB_SHOT"): one.screenshot(path=os.environ["MZLAB_SHOT"])
         step("no structure: the page says why, asks again when the calculation broke, and at unit resolution marks only where the parent changed", broken)

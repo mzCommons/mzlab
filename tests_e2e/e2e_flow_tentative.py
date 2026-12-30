@@ -58,7 +58,7 @@ try:
             assert not re.search(r"C\d+H\d+", one.locator(".flow-top").inner_text())
             part = one.locator("details", has=pg.locator("summary", has_text="Tentative formula")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")
             part.locator("summary").press("Enter")
-            for word in ("From nominal mass only; not unique.", "C14H11F4N3O2S", "\u2212H2", "Dehydrogenation"): expect(part).to_contain_text(word)
+            for word in ("Inferred from the nominal mass only", "C14H11F4N3O2S", "\u2212H2", "Dehydrogenation"): expect(part).to_contain_text(word)
             other = one.locator("details", has=pg.locator("summary", has_text="Other formulas")); expect(other).to_have_count(1)
             other.locator("summary").press("Enter"); listed = [x.inner_text() for x in other.locator("li").all()]
             assert listed and all(re.fullmatch(r"(?:[A-Z][a-z]?\d*)+", x.strip()) for x in listed) and "C14H11F4N3O2S" not in listed, listed

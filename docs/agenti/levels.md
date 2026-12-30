@@ -1,6 +1,6 @@
 # Identification levels (Tabui, Attributio, untargeted flow)
 
-Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2), Attributio, the "Identification" view, "Identify all MS2" and the mzFinder untargeted flow. Rules in `mzlab/web/livelli-1.js` (data), cascade in `mzlab/web/livelli.js`, Rust copy in `crates/mzlab-feat/data/livelli-1.json` (`python3 tools/export_levels.py`).
+Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2), Attributio, the "What is it?" view, "Identify all MS2" and the mzFinder untargeted flow. Rules in `mzlab/web/livelli-1.js` (data), cascade in `mzlab/web/livelli.js`, Rust copy in `crates/mzlab-feat/data/livelli-1.json` (`python3 tools/export_levels.py`).
 
 ## Schymanski scale (identification level)
 - **L1**: reference standard marked by the chemist (mass, RT, MS2).
@@ -16,7 +16,7 @@ Definitions chosen by the project owner. They apply to Tabui (low-resolution MS2
   So the search says it apart: `rival` (`name`, `inchikey`, `score`) on the first hit of a query in `candidates/1` when `top_n` cut away every other compound (`flowmatch/rival.rs`),
   and one more entry in `rivals` of `Lib::best` for "Identify all". It counts only for the lead; it is never a row. `match_query` adds up to 3 spectra of each compound its shortlist missed (`matchres/group.rs`).
 - **Same compound by name**: `mzlab-lib` `compound.rs`, `flow_level/names.rs`, `nameKey` of `livelli.js` and of `libreria-worker.js`; only a real adduct is cut from the end of a name («m-toluate» stays). All four read `tests/compound_names.json`.
-  Below the gates the «Identification» tab reads «Below the gates (n)» with the failing gates under each row (`libreria-sotto-soglia.js`).
+  Below the gates the «What is it?» tab reads «Below the gates (n)» with the failing gates under each row (`libreria-sotto-soglia.js`).
 - **L3b**: generic classes with many plausible isomers (proposed for the analogue only; partial structures of the Drawing `parz/1`, `level: "3b"`).
 - **L4** unique formula; **L5** exact mass, **L0** detected without annotation.
 - A CANOPUS class (ClassyFire, NPClassifier) is a separate annotation (columns `classes`/`class_probs`, threshold `canopus_min`): it neither assigns nor raises any level, in any profile.

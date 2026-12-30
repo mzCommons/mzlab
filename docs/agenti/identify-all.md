@@ -3,7 +3,7 @@
 The window of `libreria-finestra.js` («Identify all»). Row, sort and fold: `libreria-tutti-riga.js`. Excel and background: `libreria-tutti.js`. Matching: [spectral-match.md](spectral-match.md).
 
 - **Windows** (`winOf`): the precursor in ppm as the survey scans read it, the fragments as the MS2 scans do (0.01 Da; 0.5 Da for ion-trap MS2). A file that
-  states no polarity is searched in both. The «Identification» of a row starts from the same windows.
+  states no polarity is searched in both. The «What is it?» of a row starts from the same windows.
 - **Filters** (`libreria-triage.js` `passes`): text (name, formula, InChIKey, precursor m/z), entropy at least, shared peaks at least, library, named
   compounds only, decision. They choose which rows are listed. Levels, scores and order never change, and nothing is accepted automatically.
 - **Background**: the contaminant flag of a row is read in the library of its best hit, one library open at a time (`contRows`, `libreria-match.js`), so there is
