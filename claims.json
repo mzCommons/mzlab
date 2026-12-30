@@ -12,6 +12,18 @@
     ],
     "seen": 1798668931
   },
+  "C-UI-10088": {
+    "branch": "codex/warning-focus-10088",
+    "created": 1798668974,
+    "expires": 1798683374,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/explore.js",
+      "tests_e2e/e2e_warning_focus.py"
+    ],
+    "seen": 1798668974
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
