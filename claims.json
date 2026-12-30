@@ -32,6 +32,18 @@
     ],
     "seen": 1798655713
   },
+  "C-TIME-ID-9063": {
+    "branch": "codex/sample-view-9063",
+    "created": 1798655899,
+    "expires": 1798670299,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/columns-samples.js",
+      "tests_e2e/e2e_sample_sort_time.py"
+    ],
+    "seen": 1798655899
+  },
   "FORMULA-CLASSES": {
     "branch": "claude/formula-classes-9288",
     "checkout": "2d2cb4972f464b5c9cb5201257c1bc2f",
