@@ -1,17 +1,4 @@
 {
-  "C-UI-10124": {
-    "branch": "codex/lab-focus-10124",
-    "checkout": "93a0e25b07014ff3b1fdc5b30bc277e1",
-    "created": 1798672029,
-    "expires": 1798686429,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/liste-lab.js",
-      "tests_e2e/e2e_lab_row_focus.py"
-    ],
-    "seen": 1798672029
-  },
   "CLI-CATALOG-MARGIN": {
     "branch": "claude/catalog-margin",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
