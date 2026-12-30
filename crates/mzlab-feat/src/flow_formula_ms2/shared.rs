@@ -3,6 +3,8 @@
 
 use std::collections::HashMap;
 
+use crate::sortc::SortC;
+
 /// Features of another m/z expected to hold a fragment for it to count in full.
 const FULL: f64 = 3.0;
 /// Features this close in m/z (relative) are one compound seen twice: they do not support each other.
@@ -19,7 +21,7 @@ fn expected(f: &Seen) -> HashMap<&str, f64> {
     let mut m = HashMap::new();
     for (share, frags) in &f.cands {
         let mut seen: Vec<&str> = frags.iter().map(|x| x.0.as_str()).collect();
-        seen.sort_unstable();
+        seen.sortc_by(|a, b| a.cmp(b));
         seen.dedup();
         for x in seen {
             *m.entry(x).or_insert(0.0) += share;
@@ -38,7 +40,7 @@ pub(super) fn bonus(all: &[Seen]) -> Vec<Vec<f64>> {
         }
     }
     let mut by_mz: Vec<usize> = (0..all.len()).collect();
-    by_mz.sort_by(|&a, &b| all[a].mz.total_cmp(&all[b].mz).then(a.cmp(&b)));
+    by_mz.sortc_by(|&a, &b| all[a].mz.total_cmp(&all[b].mz).then(a.cmp(&b)));
     all.iter()
         .map(|f| {
             let lo = by_mz.partition_point(|&k| all[k].mz < f.mz * (1.0 - SAME_MZ));
