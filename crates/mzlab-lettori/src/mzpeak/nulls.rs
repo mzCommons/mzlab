@@ -2,6 +2,7 @@
 //! Written from the specification text: the flanking zero points of a profile peak are `null` pairs, filled again from the spacing of the neighbours
 //! (the second median of the differences) or, for a segment of one point, from the quadratic spacing model stored with the spectrum.
 
+use mzlab_core::sortc::SortC as _;
 /// The spacing model `beta0 + beta1 mz + beta2 mz^2` (any number of terms, ascending powers).
 fn predict(beta: &[f64], mz: f64) -> f64 {
     beta.iter().rev().fold(0.0, |acc, b| acc * mz + b)
@@ -9,7 +10,7 @@ fn predict(beta: &[f64], mz: f64) -> f64 {
 
 /// The median of `v` (sorted in place); the mean of the two middle values for an even count.
 fn median(v: &mut [f64]) -> f64 {
-    v.sort_by(f64::total_cmp);
+    v.sortc_by(f64::total_cmp);
     let n = v.len();
     if n == 0 {
         f64::NAN

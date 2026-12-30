@@ -509,3 +509,6 @@ fn missing_roles_do_not_become_absence_or_zero() {
         Some(3.0)
     );
 }
+
+#[path = "statcmp_reference_tests.rs"]
+mod reference;

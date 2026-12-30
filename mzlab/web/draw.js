@@ -1,10 +1,8 @@
 // @ts-strict
 // @ts-noany
-// "Disegno": Ketcher (structures, fragments, arrows, text). Bundled in web/vendor: no internet needed.
-// The page only draws and labels: the student does the chemistry (no formula/adduct/fragment tables here, on purpose).
-// OpenChemLib (also bundled) turns what is drawn into SMILES and estimates its solubility (logS); logP, TPSA and donors/acceptors come from the engine.
-// Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
-// OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
+// Draw uses bundled Ketcher for structures, arrows and labels offline. The user supplies the chemistry.
+// OpenChemLib loads on first use for SMILES and logS. The engine provides logP, TPSA and counts.
+// Classic scripts expose helpers through window.
 import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } from "./disegno-verifica.js";
 import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont, redrawHidden } from "./disegno-font.js";
@@ -794,14 +792,15 @@ function labelHit(/** @type {MouseEvent} */ ev) {
     return b ? b.d : null;
   } catch (_) { return null; }
 }
-// ------------------------------------------------------------------ side cards: hide / show (more room to draw), remembered in this browser
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
 function sideApply(/** @type {boolean} */ hidden, /** @type {boolean} */ auto = false) {
+  const returnFocus = auto && hidden && document.activeElement?.closest("#v-draw aside");
   if (!auto) sideAuto.byPerson(hidden);
   sideSlide(Q("#v-draw"), hidden, auto, K, () => { if (kFit) kFit(); }, () => fitZoom(/** @type {DrawKet} */ (K), Q("#kframe")));
   const b = Q("#side-toggle"), tl = Q("#side-toggle .tl"), word = hidden ? "draw.side.show" : "draw.side.hide"; tl.setAttribute("data-i18n", word); tl.textContent = I18N.t(word); b.setAttribute("aria-label", tl.textContent);      // the key follows the state: the page translated again keeps the word
   Q(hidden ? "#side-corner" : "#side-row").appendChild(b);   // the button sits above the cards, or in the canvas corner when they are hidden
   const hb = document.getElementById("sb-toggle"); if (hb && !hb.hidden) { hb.setAttribute("aria-pressed", hidden ? "false" : "true"); hb.classList.toggle("on", !hidden); const tx = I18N.t(hidden ? "cmd.panel.show" : "cmd.panel.hide"), tl = hb.querySelector(".tl"); if (tl) tl.textContent = tx; if (innerWidth >= 900) hb.setAttribute("aria-label", tx); }
+  if (returnFocus) hb?.focus({ preventScroll: true });
   if (!auto) try { localStorage.setItem(SKEY, hidden ? "0" : "1"); } catch (_) { /* storage not available */ }
 }
 Q("#side-toggle").onclick = () => sideApply(!Q("#v-draw").classList.contains("noside"));

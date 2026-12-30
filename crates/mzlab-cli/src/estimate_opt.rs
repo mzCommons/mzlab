@@ -55,9 +55,7 @@ fn options(p: &extract::Parsed) -> std::result::Result<(usize, Weights, Option<f
             .filter(|n| *n >= 1)
             .ok_or(format!("--files takes a whole number from 1, not {v}"))
     })?;
-    let weights = p
-        .get("--weights")
-        .map_or(Ok(Weights::default()), Weights::parse)?;
+    let weights = Weights::parse(&p.all("--weights").join(","))?;
     let budget = p
         .get("--budget")
         .map(|v| flow_limit::parse_for("--budget", v))

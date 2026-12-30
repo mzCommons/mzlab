@@ -135,6 +135,41 @@ fn a_cut_or_damaged_text_gives_what_it_holds() {
 }
 
 #[test]
+fn nonfinite_first_fields_mark_only_the_damaged_spectrum_partial() {
+    for (name, source, marker, extra) in [
+        ("list.mgf", MGF, "SCANS=12", "Inf = kept"),
+        ("run.ms2", MS2, "I\tActivationType\tCID", "I\tInf\tkept"),
+    ] {
+        let text = source.replacen(marker, &format!("{marker}\n{extra}"), 1);
+        let mut clean = open(name, &text).unwrap();
+        assert_eq!(field(&mut *clean, 0, "Inf").as_deref(), Some("kept"));
+        let metadata = lines(&mut *clean);
+        let valid = points(&mut *clean, 0);
+        let count = metadata.len();
+        assert_eq!(losses(&mut *clean), (count, count, ""));
+        for row in [
+            "NaN 20",
+            "Inf 20",
+            "iNfInItY\t20",
+            "nan;20",
+            "INF,20",
+            "1e999 20",
+        ] {
+            let damaged = text.replacen(marker, &format!("{marker}\n{row}"), 1);
+            let mut reader = open(name, &damaged).unwrap();
+            assert_eq!(
+                losses(&mut *reader),
+                (count, count - 1, TRUNCATED),
+                "{name} {row}"
+            );
+            assert_eq!(lines(&mut *reader), metadata);
+            assert_eq!(field(&mut *reader, 0, "Inf").as_deref(), Some("kept"));
+            assert_eq!(points(&mut *reader, 0), valid);
+        }
+    }
+}
+
+#[test]
 fn an_mgf_keeps_an_empty_list_and_the_masses_of_the_ms1_before_its_blocks() {
     let t = format!("COM=x\n900.5 10\n950.25 20\nBEGIN IONS\nPEPMASS=5\nEND IONS\n{MGF}");
     let mut l = open("spot.txt", &t).unwrap();

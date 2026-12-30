@@ -6,6 +6,7 @@ use super::plain::{Channel, File, Part, Peaks, PlainReader, Points};
 use mzlab_core::error::Result;
 use mzlab_core::method_fields::Field;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::sortc::SortC as _;
 
 const FORMAT: &str = "imaging mass cytometry";
 const EXTENSIONS: [&str; 1] = [".mcd"];
@@ -113,7 +114,7 @@ fn find(file: &mut File, name: &str, limits: &Limits) -> Result<(Vec<Part>, Regi
         let id = value(block, "ID");
         let mine = |c: &&&str| value(c, "AcquisitionID") == id;
         let mut own: Vec<&str> = channels.iter().filter(mine).copied().collect();
-        own.sort_by_key(|c| number(c, "OrderNumber"));
+        own.sortc_by_key(|c| number(c, "OrderNumber"));
         own.dedup_by_key(|c| number(c, "OrderNumber"));
         let from = number(block, "DataStartOffset");
         let to = number(block, "DataEndOffset").zip(from);

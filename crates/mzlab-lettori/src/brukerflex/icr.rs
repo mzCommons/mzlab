@@ -15,6 +15,7 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
     ReaderEntry, Sample, ScanEntry, CONTRATTO, TRUNCATED,
 };
+use mzlab_core::sortc::SortC as _;
 
 const UNITS: &str = "Arbitrary Intensity Units";
 /// The `id` of `ENTRY`.
@@ -127,7 +128,7 @@ impl IcrReader {
             }
         }
         let time = |s: &Place| s.facts.seconds.unwrap_or(0.0);
-        spectra.sort_by(|a, b| time(a).total_cmp(&time(b)));
+        spectra.sortc_by(|a, b| time(a).total_cmp(&time(b)));
         let first = spectra[0].params(&mut members, &names, limits);
         let first = first.unwrap_or_else(|_| Params::of(Vec::new()));
         let spots = spectra.iter().any(|s| s.facts.spot.is_some());

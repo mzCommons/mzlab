@@ -44,7 +44,7 @@ fn parts(folder: &str) -> Vec<&str> {
 }
 
 /// The label of every folder: its last name, with as many parents as it takes to differ from the other folders of the same name.
-fn labels<'a>(folders: &BTreeSet<Vec<&'a str>>) -> BTreeMap<Vec<&'a str>, String> {
+fn labels<'a>(folders: &[Vec<&'a str>]) -> BTreeMap<Vec<&'a str>, String> {
     let tail = |f: &[&str], n: usize| f[f.len() - n.min(f.len())..].join("/");
     let mut used = BTreeSet::new();
     let mut out = BTreeMap::new();
@@ -87,7 +87,11 @@ pub(super) fn variables(v: &Value) -> Result<Vec<Var>> {
                 .filter(|p: &Vec<&str>| !p.is_empty())
         })
         .collect();
-    let named = labels(&split.iter().flatten().cloned().collect());
+    // sorted and each once, with the sort of the module: a `BTreeSet` brings a std sort of its own (`.wasm` weight)
+    let mut every: Vec<Vec<&str>> = split.iter().flatten().cloned().collect();
+    crate::sortc::slice_ord(&mut every);
+    every.dedup();
+    let named = labels(&every);
     // the label is the key too: it is unique, and the answer never carries the whole path
     let folders: Vec<Val> = split
         .iter()

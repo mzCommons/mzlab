@@ -5,6 +5,7 @@ use super::container::Place;
 use crate::bruker::sqlite_min::{Sqlite, Val};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{FileSet, Limits, Member};
+use mzlab_core::sortc::SortC as _;
 use std::collections::HashMap;
 
 pub const STORAGE: &str = "Storage.mcf_idx";
@@ -132,7 +133,7 @@ pub(super) fn storage(db: &mut Sqlite) -> Result<Storage> {
                 .filter(|_| guid(a, b).is_some_and(|g| raw.contains(&g))),
         );
     })?;
-    streams.sort_unstable();
+    streams.sortc();
     let mut facts = Names::new();
     rows(
         db,

@@ -76,6 +76,23 @@ fn keep(all: &mut Vec<(String, String)>, name: &str, value: &str) {
     }
 }
 
+/// NaN and infinity start with letters but still belong to the peak list.
+/// Let Open::line account for them like any other invalid numeric field.
+fn point_line(line: &[u8]) -> bool {
+    if !line.first().is_some_and(u8::is_ascii_alphabetic) {
+        return true;
+    }
+    let Ok(text) = std::str::from_utf8(line) else {
+        return false;
+    };
+    let Some((first, rest)) =
+        text.split_once(|c: char| c.is_whitespace() || matches!(c, ',' | ';'))
+    else {
+        return false;
+    };
+    !rest.trim_start().starts_with('=') && first.parse::<f64>().is_ok_and(|v| !v.is_finite())
+}
+
 impl Book {
     pub(super) fn read(
         kind: Kind,
@@ -149,7 +166,7 @@ impl Book {
         } else if line.eq_ignore_ascii_case(b"END IONS") {
             self.close(open, at);
         } else if matches!(line.first(), None | Some(b'#' | b';' | b'!' | b'/')) {
-        } else if !line[0].is_ascii_alphabetic() {
+        } else if point_line(line) {
             if open.is_some() || peak(line).is_some() {
                 open.get_or_insert_with(|| Open::new(1)).line(at, line);
             }
@@ -165,7 +182,7 @@ impl Book {
 
     fn ms(&mut self, open: &mut Option<Open>, at: u64, line: &[u8]) {
         let tag = line.first().copied().unwrap_or(b' ');
-        if !tag.is_ascii_alphabetic() {
+        if point_line(line) {
             if let Some(o) = open {
                 o.line(at, line);
             }

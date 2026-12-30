@@ -183,7 +183,7 @@ impl AndiReader {
         agrees_with_tic(&mz, &it, self.indice.get(k).map_or(f64::NAN, |e| e.tic))?;
         if mz.windows(2).any(|w| w[0] > w[1]) {
             let mut p: Vec<(f64, f64)> = mz.iter().copied().zip(it.iter().copied()).collect();
-            p.sort_by(|a, b| a.0.total_cmp(&b.0));
+            mzlab_core::sortc::by_first(&mut p);
             for (i, (x, y)) in p.into_iter().enumerate() {
                 (mz[i], it[i]) = (x, y);
             }

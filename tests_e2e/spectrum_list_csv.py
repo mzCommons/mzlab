@@ -28,13 +28,25 @@ def check_csv(page, spec, snapshot, cli):
         p._spectrumList.sync();
         return saved;
     }}""")
-    try:
+
+    def download_rows():
         with page.expect_download() as download:
             assert page.evaluate(f"TABPICCHI.save({spec})")
         data = download.value.path().read_bytes().decode("utf-8-sig").splitlines(keepends=True)
         if data and data[-1].startswith(('"# mzLab ', '# mzLab ')):
             data.pop()
-        assert "".join(data).encode() == ("\n".join(expected) + "\n").encode(), (data, expected)
+        return "".join(data).encode()
+
+    try:
+        assert download_rows() == ("\n".join(expected) + "\n").encode()
+        first = page.locator(".sl-list:visible thead th").first
+        first.get_by_role("button").click()
+        assert first.get_attribute("aria-sort") == "descending"
+        descending = [expected[0], *reversed(expected[1:])]
+        assert download_rows() == ("\n".join(descending) + "\n").encode()
+        first.get_by_role("button").click()
+        assert first.get_attribute("aria-sort") == "ascending"
+        assert download_rows() == ("\n".join(expected) + "\n").encode()
     finally:
         page.evaluate(f"""saved => {{
             const p = {spec};

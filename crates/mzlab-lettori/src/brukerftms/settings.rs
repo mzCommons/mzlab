@@ -280,7 +280,7 @@ pub fn lines(bytes: Vec<u8>, limits: &Limits) -> Vec<Line> {
         (number("count").unwrap_or(0.0), line)
     });
     let mut all: Vec<(f64, Line)> = scans.collect();
-    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    mzlab_core::sortc::slice_by(&mut all, |a, b| a.0.total_cmp(&b.0));
     all.into_iter().map(|(_, l)| l).collect()
 }
 
