@@ -157,6 +157,7 @@
   },
   "MENU-KEYS-FOCUS": {
     "branch": "codex/menu-focus-10000",
+    "checkout": "efaec71f49cd4f6ab7445a3b9e90f95c",
     "created": 1798656809,
     "expires": 1798671209,
     "lease": 14400,
