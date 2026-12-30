@@ -1,16 +1,4 @@
 {
-  "AG-SESSION-SPEED": {
-    "branch": "ag/session-speed",
-    "created": 1798627814,
-    "expires": 1798642214,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_work.rs"
-    ],
-    "seen": 1798627814
-  },
   "B9732-AREA": {
     "branch": "codex/b-9732-area",
     "checkout": "372377384005421090572cee649f89cf",
