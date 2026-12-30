@@ -9,7 +9,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Button | What it opens |
 |---|---|
 | Files | the list of loaded files |
-| Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
+| Libraries | one window with the [spectral libraries](../hr/libraries.md), the lists of [known contaminants](../tools/contaminants.md) and the regulatory lists |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
