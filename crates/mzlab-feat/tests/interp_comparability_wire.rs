@@ -1,3 +1,4 @@
+#![cfg(feature = "interp")]
 //! Isotope and adduct rules of the parent/product comparison on invented spectra (#8985): see `comparability_iso.rs` for the rules.
 
 use mzlab_feat::interp::comparability::{
