@@ -1,6 +1,7 @@
 {
   "FLOW-CARD-FOCUS": {
     "branch": "codex/b-9830-split",
+    "checkout": "06a0c0cdc9764602be6af13ff8eb0b7d",
     "created": 1798640292,
     "expires": 1798654692,
     "lease": 14400,
