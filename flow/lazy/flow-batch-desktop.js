@@ -59,7 +59,7 @@
   /** the steps whose output the page draws while the run goes on, and the file of the run folder each one leaves */
   const STAGES = /** @type {Record<string, [string, string]>} */ ({ "features.gapfill": ["groups", ".mzfeat"], "tp.link": ["products", ".mzfeat"], "tp.dig_lr": ["dig", ".json"] });
 
-  /** the events of the engine since the last look, for the cards and the bar of the page @param {any} o @param {{ n: number }} seen @param {string[]} ids @param {Map<string, string>} steps the step of each `group/instance` */
+  /** the events of the engine since the last look, for the cards and the bar of the page @param {any} o @param {{ n: number, stages: Map<string, string> | null }} seen @param {string[]} ids @param {Map<string, string>} steps the step of each `group/instance` */
   const tell = async (o, seen, ids, steps) => {
     const list = (await call("events", { since: seen.n })).value;
     seen.n += list.length;
@@ -67,7 +67,17 @@
       const stato = e.kind === "node" ? WORDS[e.state] : "";
       if (stato && o.onEvent) o.onEvent({ passo: e.instance, stato, via: "computer", parte: e.parte || 0, di: e.di || 0, frac: e.frac ?? null, mb: null, modo: null, group, k: ids.indexOf(group), of: ids.length });
       const made = (stato === "done" || stato === "reused") && o.onStage && STAGES[steps.get(group + "/" + e.instance) || ""];
-      if (made) o.onStage({ group, stage: made[0], read: () => read(group + "/run/" + e.instance + made[1]).catch(() => null) });
+      if (!made || cancelled || !seen.stages) continue;
+      // Each group advances independently. A late poll must not restore an earlier stage.
+      const stage = made[0], previous = seen.stages.get(group);
+      if (previous && (previous !== "groups" || stage === "groups")) continue;
+      seen.stages.set(group, stage);
+      const current = () => !cancelled && seen.stages?.get(group) === stage;
+      o.onStage({ group, stage, read: async () => {
+        if (!current()) return null;
+        const bytes = await read(group + "/run/" + e.instance + made[1]).catch(() => null);
+        return current() ? bytes : null;
+      } });
     }
   };
 
@@ -75,7 +85,7 @@
   const start = async (q, o = {}) => {
     if (running) throw oops("err.cli.run.busy", { path: web.DIR });
     running = true; cancelled = false; last = q;
-    const seen = { n: 0 };
+    const seen = { n: 0, stages: /** @type {Map<string, string> | null} */ (new Map()) };
     let timer = 0, over = false;
     try {
       const b = await make(q), made = Array.from({ length: b.groups() }, (_, k) => JSON.parse(b.group(k))), ids = made.map(g => g.id);
@@ -91,7 +101,7 @@
       const groups = [];
       for (const g of doc.groups) groups.push(await left(g));
       return { json: text, doc, groups };
-    } finally { running = false; }
+    } finally { seen.stages = null; running = false; }
   };
 
   const signals = async (/** @type {string} */ group, /** @type {string[]} */ files, /** @type {number} */ most) => (await call("signals", { group, files, most })).value;
