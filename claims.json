@@ -104,20 +104,5 @@
       "tests_e2e/e2e_infusione_grafo.py"
     ],
     "seen": 1798590507
-  },
-  "NIGHT-NAV-CUT": {
-    "branch": "claude/project-thread-a3i2b6",
-    "checkout": "34f88f4dfd5f4653bef963363eb3e946",
-    "created": 1798590487,
-    "expires": 1798597687,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/carica.js",
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_ms3.py",
-      "tests_e2e/e2e_reset.py"
-    ],
-    "seen": 1798590487
   }
 }
