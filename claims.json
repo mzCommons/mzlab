@@ -110,5 +110,17 @@
       "tests_e2e/e2e_flow_trend_point.py"
     ],
     "seen": 1798633106
+  },
+  "MCP-MOL-BIOT-SPEC": {
+    "branch": "codex/biot-spec-9785",
+    "created": 1798634192,
+    "expires": 1798648592,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
+      "tests/test_mcp_mol_biot.py"
+    ],
+    "seen": 1798634192
   }
 }
