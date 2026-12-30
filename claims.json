@@ -1,17 +1,4 @@
 {
-  "Bsync9969": {
-    "branch": "codex/b-9068-summary",
-    "checkout": "5fe21d6c708f45d6a809c8367d795461",
-    "created": 1798663775,
-    "expires": 1798678175,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-steps.js",
-      "tests_e2e/e2e_flow_align_card.py"
-    ],
-    "seen": 1798663775
-  },
   "Bsync9991": {
     "branch": "codex/b-9975-card-focus",
     "checkout": "f3ce575d72a148f4bbee74899c8f6710",
