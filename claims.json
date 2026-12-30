@@ -243,5 +243,21 @@
       "tools/moduli/librerie.toml"
     ],
     "seen": 1798648042
+  },
+  "WIFF-DAMAGED-ROWS": {
+    "branch": "claude/project-thread-nyswtk",
+    "created": 1798650508,
+    "expires": 1798679308,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/idx.rs",
+      "crates/mzlab-core/src/wiff/idx_tests.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "docs/agenti/wiff.md",
+      "tools/wiff_embedded.py"
+    ],
+    "seen": 1798650508
   }
 }
