@@ -104,6 +104,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "sirius send",
     "lib edit",
     "lib find",
+    "lib import",
     "lib manifest",
     "lib sources",
     "msn lib add",

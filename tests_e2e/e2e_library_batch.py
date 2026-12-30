@@ -1,0 +1,33 @@
+"""One Libraries import keeps the results of every file until the next import."""
+# covers: mzlab/web/libreria-corpo.js
+from playwright.sync_api import expect, sync_playwright
+from lib import Run, free_port
+
+
+def library(name, content):
+    return {"name": name, "mimeType": "text/plain", "buffer": content}
+
+
+bad = library("broken.msp", b"not a library\n")
+good = library("demo.msp", b"Name: Synthetic\nPrecursorMZ: 200\nNum Peaks: 3\n10 20\n30 40\n50 60\n\n")
+with sync_playwright() as pw:
+    for width, height in [(1440, 900), (820, 1180)]:
+        run = Run(port=free_port(), wd="/tmp/wd_library_batch")
+        try:
+            page = run.page(pw, touch=width < 1000, viewport={"width": width, "height": height})
+            page.evaluate("LIB.open()")
+            expect(page.locator("#lib-list")).to_contain_text("None yet", timeout=30000)
+            page.set_input_files("#lib-file", [bad, good])
+            expect(page.locator("#lib-list [data-rm]")).to_have_count(1, timeout=30000)
+            status = page.locator("#lib-st")
+            expect(status).to_contain_text("demo.msp: 1 spectra")
+            expect(status.locator(".err")).to_contain_text("broken.msp: No usable spectrum")
+            expect(status.locator(".err")).to_be_visible()
+            expect(status.get_by_role("status")).to_contain_text("broken.msp")
+            expect(status.get_by_role("status")).to_contain_text("demo.msp")
+            page.set_input_files("#lib-file", [library("another.msp", b"invalid\n")])
+            expect(status.locator(".err")).to_contain_text("another.msp: No usable spectrum")
+            expect(status).not_to_contain_text("broken.msp")
+            expect(status).not_to_contain_text("demo.msp")
+        finally:
+            run.close()

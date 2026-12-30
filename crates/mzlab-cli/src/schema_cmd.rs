@@ -155,6 +155,7 @@ embed!(
     "sirius-send-1.json",
     "sirius-status-1.json",
     "lib-find-1.json",
+    "lib-import-1.json",
     "lib-manifest-1.json",
     "lib-sources-1.json",
     "libmatch-1.json",
