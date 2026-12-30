@@ -254,6 +254,16 @@ def test_waters_index_marks_equal_the_cli(tools, line):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
+def test_waters_lock_mass_equals_the_cli(tools):
+    """Continuum scans stored as measured with their lock spray reference (`waters_sintetico.write_lockmass`): both faces correct them alike, byte for byte."""
+    import waters_sintetico
+    ds = waters_sintetico.write_lockmass(tools["tmp"] / "in_waters_lock")
+    cli = da_cli(tools, "waters_lock", ds)
+    wasm = da_wasm(tools, "waters", ds)
+    assert b"lock mass correction" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
 def test_waters_ambiguous_index_with_unknown_mark_equals_the_cli(tools):
     """15 rows per index (330 bytes, a size that fits both row variants) with the mark byte of every row set to an unknown 0x1C: the offsets pick the variant, so
     both faces write the 30 scans (never 0) with the notice, byte for byte."""
