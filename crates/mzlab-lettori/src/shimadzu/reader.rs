@@ -231,7 +231,7 @@ mod tests {
         let scrambled: Vec<(f64, u64)> =
             (0..500u64).map(|k| (((k * 7919) % 97) as f64, k)).collect();
         let mut want = scrambled.clone();
-        want.sort_by(|a, b| a.0.total_cmp(&b.0));
+        mzlab_core::sortc::slice_by(&mut want, |a, b| a.0.total_cmp(&b.0));
         assert_eq!(ascending(scrambled), want);
     }
 }

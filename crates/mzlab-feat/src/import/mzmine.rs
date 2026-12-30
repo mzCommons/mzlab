@@ -225,14 +225,34 @@ pub fn read_full(
     pol: i32,
     max_features: usize,
 ) -> Result<Table, ImportError> {
+    read_rows(text, name, pol, max_features, false)
+}
+
+pub(super) fn read_rows(
+    text: &str,
+    name: &str,
+    pol: i32,
+    max_features: usize,
+    check_detected: bool,
+) -> Result<Table, ImportError> {
     let mut t = Table::new("mzmine", name, pol);
-    let state = each_row(text, b',', None, full_columns, |x, r, row| {
+    let header = |fields: &[String]| {
+        let x = full_columns(fields)?;
+        let pairs = if check_detected {
+            super::area_columns(&x.samples, &x.states)
+        } else {
+            Vec::new()
+        };
+        Ok((x, pairs))
+    };
+    let state = each_row(text, b',', None, header, |(x, pairs), r, row| {
+        super::validate_areas(pairs, r, row)?;
         if max_features == 0 || t.features.len() < max_features {
             full_row(&mut t, x, r, row);
         }
         Ok(())
     })?;
-    let Some(x) = state else {
+    let Some((x, _)) = state else {
         return Err(ImportError::new("empty", "empty table"));
     };
     t.samples = x.samples.iter().map(|s| s.0.clone()).collect();

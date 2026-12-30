@@ -8,6 +8,8 @@ I18N.add("en", {
   "slist.mode": "Spectrum view",
   "slist.plot": "Plot",
   "slist.list": "List",
+  "slist.keepPlot": "Turn on List before hiding the plot.",
+  "slist.keepList": "Turn on Plot before hiding the list.",
   "slist.bars": "Relative bars",
   "slist.copy": "Copy list",
   "slist.copyAll": "Copy all peaks",

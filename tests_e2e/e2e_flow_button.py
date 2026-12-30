@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_activity, check_closed_stage, check_stages, check_step_keys, tab, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import NO_APP, TAB_KEY, check_cancelled_reading, check_ends, check_files, check_slow_download, show_more_by_keyboard  # noqa: E402
 from lib_flow_reactions import check_reactions  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
@@ -15,7 +15,7 @@ from lib_ring import check_rings  # noqa: E402
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
 TEXT = '''t:(k,p)=>Object.entries(p||{}).reduce((s,[n,v])=>s.replace("{"+n+"}",v),labels[k])'''
-LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
+LABELS = "".join((WEB / f"lang/en/{name}.js").read_text(encoding="utf-8") for name in ("flow-button", "flow-compound", "flow-conditions", "flow-files", "flow-follow", "flow-goal", "flow-import", "flow-map", "flow-programs", "flow-roles", "flow-traces", "flow-why", "load"))
 BATCH = """
 const g = {group:"one",run:"one/run",preset:"hrms",reason:"full scan",files:[{file:"a",role:"sample",state:"done"}]};
 const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
@@ -51,7 +51,7 @@ const F = {
   },
   start:async(q,o)=>{
     if (window.full) throw new DOMException(window.full, "QuotaExceededError");
-    window.event = o.onEvent;
+    window.event = o.onEvent; window.stage = o.onStage;
     o.onEvent({group:"one",passo:"det",stato:"running"});
     if (!window.cached) await new Promise(r=>window.finish=r);
     return {doc:{groups:[{...g,preset:window.preset || g.preset,state:"complete",table:{file:"demo"},...window.outcome}]},groups:window.cached?[]:[
@@ -125,12 +125,13 @@ def numbers(modal, row):
 
 
 def check_whole(modal):
-    """Headers and numbers stay on one line; where they do not fit, the table scrolls in its own box, which the keyboard reaches."""
+    """Numbers stay on one line, and so do the headings on a wide window; up to 1200 px a heading may take a second line (app-phone.css). Where they do not fit, the table scrolls in its own box, which the keyboard reaches."""
     region = modal.get_by_role("region", name="Flow results")
     split = region.evaluate("""box => [...box.querySelectorAll("th, .num")].filter(cell => {
       const text = document.createRange();
       text.selectNodeContents(cell);
-      return new Set([...text.getClientRects()].map(r => r.top)).size > 1;
+      const most = innerWidth <= 1200 && cell.tagName === "TH" ? 2 : 1;
+      return new Set([...text.getClientRects()].map(r => r.top)).size > most;
     }).map(cell => cell.textContent)""")
     assert not split, split
     assert modal.evaluate("d => d.scrollWidth <= d.clientWidth")
@@ -139,6 +140,9 @@ def check_whole(modal):
     if region.evaluate("box => box.scrollWidth > box.clientWidth"):
         region.press("ArrowRight", delay=300)      # held: WebKit on macOS animates the scroll of a key, and a tap can move nothing
         modal.page.wait_for_function("document.activeElement.scrollLeft > 0")
+
+
+whole_page = lambda modal: modal.locator(".flow-inspector").get_by_role("button", name="All details").click()      # a row opens its card first
 
 
 def check_results(modal):
@@ -162,7 +166,7 @@ def check_results(modal):
     assert [numbers(modal, row)[2] for row in (0, 3)] == ["0", "—"]
     for name, found in [("Files", "1 file"), ("Find peaks", "101 peaks"), ("Export", "2 files to save")]:
         expect(tab(modal, name)).to_contain_text(found)
-    modal.get_by_text("Signal 0", exact=True).click()
+    modal.get_by_text("Signal 0", exact=True).click(); whole_page(modal)
     # The page of a row takes the place of the table: its name has the focus, its ion is the first fact, and nothing names the key of the row.
     detail = modal.locator(".flow-one")
     expect(detail.get_by_role("heading", level=2)).to_be_focused()
@@ -172,26 +176,24 @@ def check_results(modal):
     expect(detail).not_to_contain_text("uid0")
     modal.page.keyboard.press("Escape")
     expect(modal.locator('[data-uid="uid0"] button')).to_be_focused()
-    modal.get_by_role("button", name="Alpha", exact=True).press("Enter")
+    modal.get_by_role("button", name="Alpha", exact=True).press("Enter"); whole_page(modal)
     expect(detail.locator("li")).to_have_count(2)
     expect(detail.locator("li").first).to_have_text("Beta <candidate>, entry-b, Score 0.72, Failed criteria: mass, entropy")
-    expect(detail.locator("li").last).to_have_text("Gamma, entry-c, Score 0, Lower score")
-    expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
-    expect(modal.locator('[data-uid="uid17"] td').nth(1)).to_have_text("L2a")
+    expect(detail.locator("li").last).to_have_text("Gamma, entry-c, Score 0, Lower score"); expect(detail.get_by_text("Alternatives", exact=False)).to_have_count(0)
+    expect(modal.locator('[data-uid="uid17"] td[data-col=level]')).to_have_text("L2a")
     assert detail.evaluate("box => box.scrollWidth <= box.clientWidth + 1")
     # the arrows go through the rows as the table shows them
     detail.get_by_role("button", name="Next compound").click()
     expect(detail.get_by_role("heading", level=2)).to_have_text("m/z 118.1235, 1.23 min")
     detail.get_by_role("button", name="Results").click()
-    modal.get_by_role("button", name="Nominal hit").click()
+    modal.get_by_role("button", name="Nominal hit").click(); whole_page(modal)
     expect(detail).to_contain_text("Unit-resolution match, no confidence level")
-    expect(modal.locator('[data-uid="uid42"] td').nth(1)).to_have_text("—")
+    expect(modal.locator('[data-uid="uid42"] td[data-col=level]')).to_have_text("—")
     detail.get_by_role("button", name="Results").click()
     for i, label in enumerate(["No spectrum", "No library available", "No candidate", "Library search failed", "Candidate not rated"], 1):
-        modal.locator(f'[data-uid="uid{i}"] button').click()
+        modal.locator(f'[data-uid="uid{i}"] button').click(); whole_page(modal)
         expect(detail).to_contain_text(label)
-        expect(detail.locator("li")).to_have_count(0)
-        detail.get_by_role("button", name="Results").click()
+        expect(detail.locator("li")).to_have_count(0); detail.get_by_role("button", name="Results").click()
     modal.get_by_role("button", name="New run").click()
 
 
@@ -257,25 +259,9 @@ def check_molecule(pg, modal):
     expect(card).not_to_contain_text("Twin")
 
 
-def tab(modal, name):
-    return modal.get_by_role("tab", name=re.compile("^" + name))
-
-
 def check_steps(pg, modal, width):
     """The row of steps: one panel at a time, arrow keys, and an edit of a form that reaches the engine as a --set line."""
-    expect(modal.get_by_role("tab")).to_have_count(5)
-    expect(tab(modal, "Files")).to_contain_text("1 file")
-    tab(modal, "Files").focus()
-    pg.keyboard.press("ArrowRight")
-    expect(tab(modal, "Find peaks")).to_be_focused()
-    expect(modal.get_by_role("tabpanel")).to_have_count(1)
-    expect(modal.get_by_role("tabpanel")).to_have_accessible_name(re.compile("Find peaks"))
-    pg.keyboard.press("End")
-    expect(tab(modal, "Export")).to_have_attribute("aria-selected", "true")
-    pg.keyboard.press("Home")
-    expect(tab(modal, "Files")).to_be_focused()
-    boxes = modal.get_by_role("tab").evaluate_all("all => all.map(b => b.getBoundingClientRect().top)")
-    assert len(set(boxes)) == (1 if width > 700 else 5), boxes
+    check_step_keys(pg, modal, width)
     tab(modal, "Find peaks").click()
     field = modal.get_by_label("Noise floor")
     field.fill("7")
@@ -370,6 +356,7 @@ def check_run(pg, page, modal, start, desktop):
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     check_progress_text(running)
     check_drawing(pg, page)
+    check_stages(pg, page, running)
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
     expect(steps).to_have_count(5)
@@ -386,6 +373,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(page.locator("#flow-running")).to_have_count(1)
     pg.evaluate("setView('data'); window.finish()")
     expect(running).to_contain_text("Flow has finished")
+    check_closed_stage(pg)
     expect(page).to_be_hidden()
     running.get_by_role("button", name="Show the results").click()
     expect(running).to_have_count(0)
@@ -433,7 +421,7 @@ def check(browser, desktop, flag, width, height):
     engine = "MZLAB_DESKTOP" if desktop else "MZLAB_BROWSER"
     nav = (WEB / "index.html").read_text().split('<nav id="nav">')[1].split("</nav>")[0]
     html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-    <link rel="stylesheet" href="/app-phone.css"><link rel="stylesheet" href="/app-flow-results.css"><nav id="nav">{nav}</nav>
+    <link rel="stylesheet" href="/app-phone.css"><link rel="stylesheet" href="/app-flow-results.css"><link rel="stylesheet" href="/app-flow-grid.css"><nav id="nav">{nav}</nav>
     <script>window.{engine}=true;window.E={{files:[]}};window.nice=(a,b)=>[a,b];</script>
     <script>window.I18N={{add:(_,d)=>window.labels={{...window.labels,...d}},{TEXT},fix:(x,d)=>Number(x).toFixed(d),sciE:x=>x.toExponential(3).replace('e+','E+0')}};
     window.fmtFormula=f=>f.replace(/(\\d+)/g,'<sub>$1</sub>');window.fmtAdduct=a=>fmtFormula(a).replace(/([+-])$/,'<sup>$1</sup>');</script>

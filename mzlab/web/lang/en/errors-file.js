@@ -115,6 +115,8 @@ I18N.add("en", {
   "note.cli.indexWriting": "Indexing {name}: read, now writing the index.",
   "err.file.gzStream": "This browser cannot unpack a .gz file piece by piece into its storage (OPFS): unpack the file first (for example with 7-Zip) and open the file inside, or use the app.",
   "warn.file.mzmlFewer": "The list of spectra in the file declares more spectra than the file holds: the ones it holds are read and written, the count of the list is wrong. Check the copy of the file.",
+  "warn.file.invalidPeak": "mzLab discarded peak rows with nonfinite masses and kept the valid peaks.",
+  "warn.file.unreadLines": "Some lines or header values could not be read: the rest of those spectra is kept. Check them in the file.",
   "warn.file.truncated": "The file ends before some of the scans it declares: what it holds is read and written, the rest is missing. Check the copy of the file.",
   "err.pack.manifest": "The pack manifest cannot be used: {detail}. Fetch the .pack.json file again.",
   "err.pack.path": "The path {path} is not a plain relative name (it is empty, absolute, or has a .., a backslash or a colon), so nothing was written for it.",

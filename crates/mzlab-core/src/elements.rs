@@ -130,18 +130,21 @@ pub(crate) fn normalize_with(s: &str, known: &dyn Fn(&str) -> bool) -> String {
     out
 }
 
-fn num_at(c: &[char], i: &mut usize) -> Option<u64> {
+fn num_at(c: &[char], i: &mut usize, formula: &str) -> Result<Option<u64>> {
     let a = *i;
     while *i < c.len() && c[*i].is_ascii_digit() {
         *i += 1;
     }
-    (*i > a).then(|| {
-        c[a..*i]
-            .iter()
-            .collect::<String>()
-            .parse()
-            .unwrap_or(u64::MAX / 4)
-    })
+    if *i == a {
+        return Ok(None);
+    }
+    let bad = || Error::new("err.formula.unreadable").with("formula", formula);
+    let n: u64 = c[a..*i]
+        .iter()
+        .collect::<String>()
+        .parse()
+        .map_err(|_| bad())?;
+    (n <= u64::MAX / 4).then_some(Some(n)).ok_or_else(bad)
 }
 
 use crate::formula_any::grammar;
@@ -185,7 +188,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 el.push(c[i]);
                 i += 1;
             }
-            let n = num_at(&c, &mut i).unwrap_or(1);
+            let n = num_at(&c, &mut i, &s)?.unwrap_or(1);
             if el == "Ac" && known(&el) {
                 grammar::acetyl(&mut stack, n);
                 continue;
@@ -205,12 +208,16 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
             i += 1;
         } else if ch == ')' {
             i += 1;
-            let k = num_at(&c, &mut i).unwrap_or(1);
+            let k = num_at(&c, &mut i, &s)?.unwrap_or(1);
             if stack.len() < 2 {
                 return Err(Error::new("err.formula.parens").with("formula", &s));
             }
             for (el, n) in stack.pop().unwrap() {
-                add(stack.last_mut().unwrap(), &el, n.saturating_mul(k));
+                let prod = n
+                    .checked_mul(k)
+                    .filter(|&v| v <= u64::MAX / 4)
+                    .ok_or_else(unreadable)?;
+                add(stack.last_mut().unwrap(), &el, prod);
             }
         } else {
             return Err(unreadable());

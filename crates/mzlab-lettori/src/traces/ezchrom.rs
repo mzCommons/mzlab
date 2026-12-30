@@ -7,6 +7,7 @@ use mzlab_core::method::{sha1_hex_bytes, SrcFile};
 use mzlab_core::mzml::Chromatogram;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::sortc::SortC as _;
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "ezchrom",
@@ -184,7 +185,7 @@ fn container(ole: &Ole) -> (Run, About) {
         Some((key.to_string(), p.to_string()))
     };
     let mut keys: Vec<_> = ole.paths_list().filter_map(key).collect();
-    keys.sort_by_key(|k| k.0.parse::<u32>().unwrap_or(u32::MAX));
+    keys.sortc_by_key(|k| k.0.parse::<u32>().unwrap_or(u32::MAX));
     for (key, path) in keys {
         let b = ole.read(&path).unwrap_or_default();
         let said = at(&b, 4).map_or(0, |n| u32::from_le_bytes(n) as usize);

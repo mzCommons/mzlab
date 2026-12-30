@@ -92,9 +92,10 @@ impl Last {
     /// The files still on the disk and the names of the missing ones, for the start page. A `.wiff.scan` beside its `.wiff` is one file with it.
     pub fn view(&self, exists: &dyn Fn(&Path) -> bool) -> View {
         let (here, gone): (Vec<_>, Vec<_>) = self.paths.iter().partition(|p| exists(p));
+        let present: std::collections::HashSet<&Path> = here.iter().map(|p| p.as_path()).collect();
         let names: Vec<String> = here
             .iter()
-            .filter(|p| !is_scan_of(p, &here))
+            .filter(|p| !is_scan_in(p, &present))
             .map(|p| last_name(p))
             .collect();
         View {
@@ -110,17 +111,40 @@ impl Last {
     }
 }
 
-/// Whether `p` is the `.scan` half of a file that is in the list too (`x.wiff.scan` beside `x.wiff`).
-fn is_scan_of(p: &Path, all: &[&PathBuf]) -> bool {
+/// Whether `p` is the `.scan` half of a file present in `present` (`x.wiff.scan` beside `x.wiff`).
+fn is_scan_in(p: &Path, present: &std::collections::HashSet<&Path>) -> bool {
     p.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("scan"))
-        && all.iter().any(|q| **q == p.with_extension(""))
+        && present.contains(p.with_extension("").as_path())
+}
+
+/// Stream a file atomically via a buffered temp file + `sync_all` + rename, without buffering the whole payload in RAM.
+pub(crate) fn write_synced_with(
+    dir: &Path,
+    name: &str,
+    write: impl FnOnce(&mut std::io::BufWriter<std::fs::File>) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use std::io::Write;
+    std::fs::create_dir_all(dir)?;
+    let tmp = dir.join(format!("{name}.part"));
+    let done = (|| {
+        let f = std::fs::File::create(&tmp)?;
+        let mut w = std::io::BufWriter::with_capacity(64 << 10, f);
+        write(&mut w)?;
+        w.flush()?;
+        w.get_ref().sync_all()?;
+        std::fs::rename(&tmp, dir.join(name))
+    })();
+    done.inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
 }
 
 /// Written whole or not at all, and on the disk when it returns: the store is emptied right after, and a power cut must not find both empty.
 pub(crate) fn write_whole(dir: &Path, name: &str, what: &impl Serialize) -> std::io::Result<()> {
-    let bytes = serde_json::to_vec(what).map_err(std::io::Error::other)?;
-    crate::store::write_synced(dir, name, &bytes)
+    write_synced_with(dir, name, |w| {
+        serde_json::to_writer(w, what).map_err(std::io::Error::other)
+    })
 }
 
 /// The name of a file or folder without its path, the only part the page may see.

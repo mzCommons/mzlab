@@ -236,3 +236,17 @@ fn a_batch_stops_with_exit_9_and_the_rerun_finishes_it() {
     assert_eq!(batch(&[]), (0, "complete".into(), 0));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn multibyte_duration_suffix_is_a_usage_error_for_each_command() {
+    for value in ["2µ", "2秒", "2🕒"] {
+        let run = flow_run(&["plan.json", "--out", "x", "--max-runtime", value]);
+        let args = ["estimate", "sample.mzML", "--optimize", "--budget", value].map(String::from);
+        for (result, flag) in [(run, "--max-runtime"), (crate::execute(&args), "--budget")] {
+            assert_eq!(result.code, 2, "{}", result.stderr);
+            for part in [flag, "90s", "20m", "2h"] {
+                assert!(result.stderr.contains(part), "{}", result.stderr);
+            }
+        }
+    }
+}

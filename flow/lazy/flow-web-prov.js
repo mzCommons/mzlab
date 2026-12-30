@@ -234,6 +234,7 @@
   /** a job of the run ended: the SHA-256 of the file it made is read now, by the workers of the facts, while the pool still works, and not after the last step (the record asks for it then). The path is the one `resultOf` reads;
    * a job that writes the same path later asks again, so the last answer is of the file as it ended. Nothing here may fail the run @param {any} x @param {any} e the event of the job (instance, item, key) */
   const warm = (x, e) => {
+    if (x.stopped) return;      // a cancelled run keeps no record: nothing more is read for it
     try {
       const inst = x.inst(e.instance), id = base(inst), it = e.item ? x.item(e.item) : null, key = x.keys.get(x.jk(e)), D = F.liveJobs.DIR;
       const path = id === "index.mzidx" || id === "spectra.centroid" ? it && x.source(it) && x.source(it).path

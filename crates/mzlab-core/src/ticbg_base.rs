@@ -44,12 +44,23 @@ pub(crate) fn rolling_into(x: &[f64], p: &Params, w: &mut Work, out: &mut Vec<f6
     w.r.extend(x.iter().zip(&first).map(|(a, b)| a - b));
     w.first = first;
     let rm = median_in(w.r.iter().copied(), &mut w.med);
-    let sigma = 1.4826 * median_in(w.r.iter().map(|v| (v - rm).abs()), &mut w.med);
+    for v in &mut w.med {
+        *v = (*v - rm).abs();
+    }
+    let sigma = 1.4826 * median_slice(&mut w.med);
     let mut peak = std::mem::take(&mut w.peak);
     peak.clear();
     peak.extend(w.r.iter().map(|v| *v - rm > 3.0 * sigma && *v > 0.0));
     block_into(x, Some(&peak), m, h, w, out);
     w.peak = peak;
+}
+
+/// Exact same median semantics as `median_in` on an already-filled scratch slice.
+pub(crate) fn median_slice(scratch: &mut [f64]) -> f64 {
+    if scratch.is_empty() {
+        return 0.0;
+    }
+    crate::sortc::select_median(scratch).unwrap_or_else(|| crate::signal::median(scratch))
 }
 
 fn block_into(

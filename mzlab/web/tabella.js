@@ -23,11 +23,50 @@ function featureColumns(head, names, metadata) {
   return { cols, ambiguous };
 }
 
+// Sorting changes the visible rows only. Analysis and exports keep the source matrix.
+const featurePreview = (() => {
+  /** @param {string} k @param {Bag} [p] */
+  const t = (k, p) => I18N.t(k, p);
+  const eh = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
+  const fmt = (/** @type {number | null | undefined} */ v, d = 4) => I18N.dash(v, d);
+  /** @param {Bag} tbl */
+  function previewRows(tbl, column = -1, direction = 1) {
+    // Keep the matrix in source order. Each sort starts there so ties stay stable in either direction.
+    const features = /** @type {Bag[]} */ (tbl.features);
+    const rows = (column < 0 ? features.slice(0, 15) : features).map(f => ({
+      f, det: tbl.files.filter((/** @type {string} */ name) => f.areas[name] > 0).length
+    }));
+    if (column >= 0) {
+      const ids = new Intl.Collator("en", { numeric: true });
+      rows.sort((a, b) => direction * (column === 0 ? ids.compare(a.f.id, b.f.id)
+        : column === 1 ? a.f.mz - b.f.mz : column === 2 ? a.f.rt - b.f.rt : a.det - b.det));
+    }
+    return rows.slice(0, 15).map(({ f, det }) => `<tr data-mz="${f.mz}" data-rt="${f.rt}" tabindex="0" role="button" aria-label="${eh(t("feat.row.aria", { mz: fmt(f.mz), rt: fmt(f.rt, 2) }))}"><td class="num">${eh(f.id)}</td><td class="num">${fmt(f.mz)}</td><td class="num">${fmt(f.rt, 2)}</td><td class="num">${det}/${tbl.files.length}</td></tr>`).join("");
+  }
+  /** @param {Bag} tbl @param {HTMLTableCellElement} th */
+  function sort(tbl, th) {
+    const table = th.closest("table");
+    if (!table) return;
+    const desc = th.getAttribute("aria-sort") === "ascending";
+    table.querySelector("th[aria-sort]")?.removeAttribute("aria-sort");
+    th.setAttribute("aria-sort", desc ? "descending" : "ascending");
+    table.tBodies[0].innerHTML = previewRows(tbl, th.cellIndex, desc ? -1 : 1);
+  }
+  /** @param {Bag | null} tbl */
+  function summary(tbl) {
+    if (!tbl) return `<p class="sm">${t("feat.none")}</p>`;
+    const heads = [t("tr.col.id"), t("tr.col.mz"), t("flow.course.rt"), t("feat.col.det")].map(column =>
+      `<th scope="col"><button type="button" class="colsort" aria-description="${eh(t("slist.sort"))}" title="${eh(t("slist.sortBy", { column }))}">${eh(column)}<span aria-hidden="true"></span></button></th>`).join("");
+    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: eh(tbl.unmatched.join(", ")) }) : ""}</div>
+<div class="qq-scroll"><table class="qq-tab" id="feat-tab" aria-label="${eh(t("feat.title"))}"><thead><tr>${heads}</tr></thead><tbody>${previewRows(tbl)}</tbody></table></div>${tbl.features.length > 15 ? `<p class="sm">${t("feat.more", { n: tbl.features.length - 15 })}</p>` : ""}`;
+  }
+  return { summary, sort };
+})();
+
 const TABELLA = (() => {
   const MAX_LIST = 300;                                        // ions of a typed list (each costs one XIC per file)
   /** @param {string} k @param {Bag} [p] */
   const t = (k, p) => I18N.t(k, p);
-  const eh = (/** @type {unknown} */ s) => EH(s == null ? "" : s);
   const baseName = (/** @type {unknown} */ n) => (String(n || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").replace(new RegExp(`\\.(${RUN_EXT})\\b(\\.gz\\b)?`, "i"), "").toLowerCase().trim();
 
   // ---------------------------------------------------------------- pure functions
@@ -124,31 +163,23 @@ const TABELLA = (() => {
   const matrix = () => (tb ? toMatrix(tb.features, tb.files) : []);
 
   // ---------------------------------------------------------------- the section
-  const fmt = (/** @type {number | null | undefined} */ v, d = 4) => I18N.dash(v, d);
-  function summary() {
-    if (!tb) return `<p class="sm">${t("feat.none")}</p>`;
-    const tbl = tb;
-    const det = tbl.features.map((/** @type {Bag} */ f) => tbl.files.filter((/** @type {string} */ n) => f.areas[n] > 0).length);
-    const rows = tbl.features.slice(0, 15).map((/** @type {Bag} */ f, /** @type {number} */ i) => `<tr data-mz="${f.mz}" data-rt="${f.rt}" tabindex="0" role="button" aria-label="${eh(t("feat.row.aria", { mz: fmt(f.mz), rt: fmt(f.rt, 2) }))}"><td class="num">${eh(f.id)}</td><td class="num">${fmt(f.mz)}</td><td class="num">${fmt(f.rt, 2)}</td><td class="num">${det[i]}/${tbl.files.length}</td></tr>`).join("");
-    return `<div class="sm" role="status">${t("feat.sum", { n: tbl.features.length, m: tbl.files.length, src: tbl.source === "list" ? t("feat.src.list") : tbl.source === "mzfinder" ? t("feat.src.mzfinder") : t("feat.src.file") })}${tbl.unmatched && tbl.unmatched.length ? " " + t("feat.unmatched", { list: eh(tbl.unmatched.join(", ")) }) : ""}</div>
-<div class="qq-scroll"><table class="qq-tab" id="feat-tab"><thead><tr><th scope="col">ID</th><th scope="col">m/z</th><th scope="col">RT</th><th scope="col">${t("feat.col.det")}</th></tr></thead><tbody>${rows}</tbody></table></div>${tbl.features.length > 15 ? `<p class="sm">${t("feat.more", { n: tbl.features.length - 15 })}</p>` : ""}`;
-  }
   function paint(/** @type {HTMLElement} */ box) {
     const mzf = !!(window.UNTUI && UNTUI.state && UNTUI.state.table);
     box.innerHTML = `<p class="sm">${t("feat.intro")}</p>
 <div class="qq-form"><label class="cmp-imp"><span>${t("feat.import")}</span><input type="file" id="feat-file" accept=".csv,.tsv,.txt"></label>${mzf ? `<button type="button" id="feat-mzf">${t("feat.mzf")}</button>` : ""}${tb ? `<button type="button" id="feat-clear">${t("feat.clear")}</button>` : ""}</div>
 <label class="sm" for="feat-list">${t("feat.list")}</label><textarea id="feat-list" rows="4" spellcheck="false" placeholder="321.4567; 6.02&#10;250.0000; 4.01" style="width:100%;box-sizing:border-box"></textarea>
 <div class="qq-form"><button type="button" id="feat-go">${t("feat.go")}</button></div>
-<div id="feat-msg" class="sm bad" role="alert"></div><div id="feat-sum">${summary()}</div>`;
+<div id="feat-msg" class="sm bad" role="alert"></div><div id="feat-sum">${featurePreview.summary(tb)}</div>`;
   }
   function mount(/** @type {HTMLElement} */ box) {
     paint(box);
     const msg = (/** @type {string} */ s) => { const m = box.querySelector("#feat-msg"); if (m) m.textContent = s || ""; };
-    const done = () => { /** @type {HTMLElement} */ (box.querySelector("#feat-sum")).innerHTML = summary(); msg(""); };
     box.onchange = (/** @type {Bag} */ e) => {
       if (e.target.id === "feat-file" && e.target.files[0]) e.target.files[0].arrayBuffer().then((/** @type {ArrayBuffer} */ buf) => { const tx = FILESICURI.decode(new Uint8Array(buf)); try { fromText(tx); paint(box); } catch (err_) { const err = /** @type {Lanciato} */ (err_); msg(String(err.message || err)); } }).catch((/** @type {any} */ err) => msg(String(err && err.message || err)));
     };
     box.onclick = async (/** @type {Bag} */ e) => {
+      const sort = e.target.closest("#feat-tab th button");
+      if (sort && tb) return featurePreview.sort(tb, sort.parentElement);
       if (e.target.id === "feat-go") {
         const b = e.target; b.disabled = true; msg("");
         try { await fromList(/** @type {HTMLTextAreaElement} */ (box.querySelector("#feat-list")).value, (i, n) => { msg(t("feat.progress", { i, n })); /** @type {HTMLElement} */ (box.querySelector("#feat-msg")).classList.remove("bad"); }); paint(box); }

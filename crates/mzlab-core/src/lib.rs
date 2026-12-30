@@ -40,6 +40,7 @@ pub mod peptide_panel;
 pub mod proteins;
 pub mod target_traces;
 pub mod periodic;
+pub mod powint;
 pub mod entropy;
 pub mod score_terms;
 pub mod figure_scene;

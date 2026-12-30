@@ -1,5 +1,6 @@
 //! The binary arrays: what the first pass keeps of each one, and the signal members (point layout) written from the file at the end, one entity at a time.
 //! Every value keeps the number type of its array; a column wide enough for all of them is used when the type changes along the run.
+use mzlab_core::sortc::SortC as _;
 use std::io::Write;
 
 use mzlab_core::error::{Error, Result};
@@ -323,7 +324,7 @@ impl Signal {
     fn names(&mut self) {
         let mut taken: Vec<String> = Vec::new();
         let mut order: Vec<usize> = (0..self.cols.len()).collect();
-        order.sort_by_key(|&i| std::cmp::Reverse(self.cols[i].used));
+        order.sortc_by_key(|&i| std::cmp::Reverse(self.cols[i].used));
         for (k, &i) in order.iter().enumerate() {
             let c = &self.cols[i];
             let short = NAMES.iter().find(|n| n.1 == c.acc).map(|n| n.0);
@@ -435,7 +436,7 @@ impl Signal {
             return;
         }
         let mut order: Vec<usize> = (0..values.len()).collect();
-        order.sort_by(|a, b| values[*a].total_cmp(&values[*b]));
+        order.sortc_by(|a, b| values[*a].total_cmp(&values[*b]));
         for (c, a) in self.cols.iter().zip(arrays) {
             let (w, Some(b)) = (c.num.width(), a) else {
                 continue;

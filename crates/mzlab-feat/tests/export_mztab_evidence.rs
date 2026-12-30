@@ -135,3 +135,26 @@ fn a_standard_keeps_its_name_when_the_hit_is_another_stereoisomer() {
     let text = write(Some(&annot("library")), &[&only]).unwrap();
     assert_eq!(rows(&text, "SML")[0][7], "null");
 }
+
+#[test]
+fn shared_key_does_not_promote_a_lipid_to_resolved_positions() {
+    let key = "AAAAAAAAAAAAAA-AAAAAAAAAA-N";
+    let label = "PC 16:0_18:1";
+    let ordered = "PC 16:0/18:1";
+    let annot = ANNOT.replace("Alpha", label);
+    let candidate = |name| hit(1, 150.05, name, key, "a.mzML:scan=7", 0.0);
+    let mut pair = [candidate(ordered), candidate(label)];
+    for _ in 0..2 {
+        let text = write(Some(&annot), &[&hits(&pair)]).unwrap();
+        assert_eq!(rows(&text, "SML")[0][7], label);
+        assert_eq!(rows(&text, "SMF")[0][3], "1");
+        assert_eq!(rows(&text, "SME").len(), 2);
+        pair.reverse();
+    }
+    let only = hits(&[candidate(ordered)]);
+    let text = write(Some(&annot), &[&only]).unwrap();
+    assert_eq!(rows(&text, "SML")[0][7], "null");
+    let repeat = hits(&[candidate(label), candidate("PC 18:1_16:0")]);
+    let text = write(Some(&annot), &[&repeat]).unwrap();
+    assert_eq!(rows(&text, "SMF")[0][3], "2");
+}

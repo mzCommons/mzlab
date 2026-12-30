@@ -72,7 +72,7 @@ pub(crate) fn formula(label: &str) -> Option<[(&'static str, u32); 5]> {
 pub(super) fn m0_share(label: &str) -> Option<f64> {
     formula(label)?.iter().try_fold(1.0, |share, &(el, atoms)| {
         let light = isotopes_of(el)?.iter().map(|i| i.1).fold(0.0, f64::max);
-        Some(share * light.powi(atoms as i32))
+        Some(share * mzlab_core::powint::pow_int(light, atoms))
     })
 }
 

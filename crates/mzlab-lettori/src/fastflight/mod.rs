@@ -9,6 +9,7 @@ use frames::{record, Record};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::sortc::SortC as _;
 
 const INDEX: &str = ".ffc";
 const SPECTRA: &str = ".fft";
@@ -287,7 +288,7 @@ fn about(sample: Option<String>, strongest: String) -> About {
 fn peaks(r: &Record, zero: u32) -> String {
     let high = |k: usize| f64::from(r.values[k].1.saturating_sub(zero));
     let mut order: Vec<usize> = (1..r.values.len().saturating_sub(1)).collect();
-    order.sort_by_key(|&k| std::cmp::Reverse(r.values[k].1));
+    order.sortc_by_key(|&k| std::cmp::Reverse(r.values[k].1));
     let mut found = Vec::<usize>::new();
     for k in order {
         let apex = high(k) > 0.0 && high(k) >= high(k - 1) && high(k) >= high(k + 1);
@@ -298,7 +299,7 @@ fn peaks(r: &Record, zero: u32) -> String {
             break;
         }
     }
-    found.sort_unstable();
+    found.sortc();
     let centre = |k: usize| {
         let (mut sum, mut moment) = (0.0, 0.0);
         for j in k - 1..=k + 1 {

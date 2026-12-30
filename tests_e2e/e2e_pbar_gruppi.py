@@ -4,6 +4,7 @@ the RT x m/z map has View (fit, zoom in and out, gestures), Extract (XIC) and Ou
 # covers: mzlab/web/azioni-barra.js, mzlab/web/pbar.js, mzlab/web/sim-ui.js, mzlab/web/mappa.js, tests_e2e/lib_barra.py
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from playwright.sync_api import expect
 EX = ROOT / "mzlab" / "web" / "esempi"
 step = steps = Steps()
 r = Run(port=9151, wd="/tmp/wd_pbar_gruppi")
@@ -64,8 +65,12 @@ try:
         step("spectrum: peak picking and peak table in Analyse, XIC in Extract, ruler, %, lock in View; no integration", spec)
         def spec_work():
             pick(pg, ".pnl.spec")
+            relative = pg.locator("#pbar [data-a=rel]")
+            name = pg.evaluate("I18N.t('panel.rel.title')")
+            expect(relative).to_have_accessible_name(name)
             was = pg.evaluate("!!specRel(E.active)"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"!!specRel(E.active)===({str(not was).lower()})")
             wait_for_js(pg, f"document.querySelector('#pbar [data-a=rel]').getAttribute('class').includes('on')==={str(not was).lower()}")
+            expect(relative).to_have_accessible_name(name)
             bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"!!specRel(E.active)===({str(was).lower()})")
             bar(pg, ".pnl.spec", "par"); pg.wait_for_selector(".pnl.spec .sp-pop"); pg.keyboard.press("Escape")
         step("the spectrum buttons of the bar act on the spectrum (%, peak picking)", spec_work)

@@ -11,7 +11,7 @@
   /** Log odds under this say nothing (`LEAST` of tp_structures.rs). */
   const LEAST = .1;
   /** The atoms that changed and those of a fragment, on the white ground of a drawing in both themes (`key-change`, `key-zone`). */
-  const CHANGE = "#f5b26b", PIECE = "#a9c4f7";
+  const CHANGE = "#9db7ee", PIECE = "#8ecfc0";
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   const percent = (/** @type {number} */ p) => p > .995 ? "> 99%" : p < .01 ? "< 1%" : Math.round(p * 100) + "%";
   /** @param {string} tag @param {Record<string, string | number>} at */
@@ -126,7 +126,7 @@
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", `M${x + pad} ${y}H${x}V${bottom}h${pad} M${right - pad} ${y}H${right}V${bottom}h${-pad}`);
     path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#924400");
+    path.setAttribute("stroke", "#2a4d86");
     path.setAttribute("stroke-width", String(unit * .1));
     path.setAttribute("stroke-dasharray", unit * .25 + " " + unit * .15);
     path.setAttribute("pointer-events", "none");

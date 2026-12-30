@@ -1,4 +1,4 @@
-//! The `layout check` command: a saved panel layout (`layout/1`) checked on its own.
+//! Check a saved panel layout or render its panels to CSV.
 
 use super::Entry;
 
@@ -13,5 +13,6 @@ pub(crate) static TABLE: &[Entry] = &[
         "layout render",
         "mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   panels as CSV",
         crate::layout_render::run,
-    ),
+    )
+    .schema("layout_render/1"),
 ];

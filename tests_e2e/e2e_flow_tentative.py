@@ -45,14 +45,14 @@ try:
             expect(table.locator("tbody tr").first).to_be_visible(timeout=300000)
         step("the full scans run on their molecule", run)
         def rows():
-            first = table.locator("tbody tr").first.locator("td").first; expect(first).to_contain_text(PARENT)      # the formula the user gave stays
-            tps = [r.locator("td").first.inner_text() for r in table.locator("tbody tr").all()[1:]]
+            first = table.locator("tbody tr").first.locator("td[data-col=formula]"); expect(first).to_contain_text(PARENT)      # the formula the user gave stays
+            tps = [(r.locator("td").first.inner_text(), r.locator("td[data-col=change]").inner_text()) for r in table.locator("tbody tr").all()[1:]]
             assert len(tps) >= 3, tps
-            for said in tps:
-                assert re.search(r"[+\u2212]\d+\.\d Da", said) and not re.search(r"C\d+H\d+", said), said
+            for said, change in tps:   # the label alone, and the distance with no formula of the change
+                assert re.fullmatch(r"[+\u2212]\d+\.\d{4}", change.strip()) and not re.search(r"C\d+H\d+", said), (said, change)
         step("a product shows its label and its distance in Da, no formula", rows)
         def details():
-            table.get_by_role("button", name=re.compile("^TP 362")).first.press("Enter")
+            table.get_by_role("button", name=re.compile("^TP 362")).first.press("Enter"); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             facts = one.locator(".flow-facts").first
             expect(facts).to_contain_text(re.compile(r"From the parent\u22121\.\d\sDa")); assert "Reaction" not in facts.inner_text() and "H2" not in facts.inner_text()
             assert not re.search(r"C\d+H\d+", one.locator(".flow-top").inner_text())

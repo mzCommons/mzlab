@@ -45,6 +45,28 @@ try:
         count = bar.locator("[role=status]")
         before = rows.count()
 
+        def keyboard_download():
+            menu = bar.locator(".flow-download")
+            summary = menu.locator("summary")
+            search = bar.get_by_role("textbox", name="Search")
+            for moved in (False, True):
+                summary.press("Enter")
+                if menu.locator("fieldset").is_visible():
+                    pg.keyboard.press("Tab")
+                    expect(menu.get_by_role("radio", checked=True)).to_be_focused()
+                pg.keyboard.press("Tab")
+                expect(menu.get_by_role("button", name="CSV", exact=True)).to_be_focused()
+                if moved:
+                    # Move after the button starts writing, before the asynchronous result arrives.
+                    search.evaluate("input => document.addEventListener('click', () => input.focus(), {once:true})")
+                with pg.expect_download() as got:
+                    pg.keyboard.press("Enter")
+                assert got.value.suggested_filename.endswith("-results.csv")
+                assert len(Path(got.value.path()).read_bytes().splitlines()) > 1
+                expect(menu).to_have_js_property("open", False)
+                expect(search if moved else summary).to_be_focused()
+        step("CSV returns focus to Download unless the user has moved on", keyboard_download)
+
         def filters():
             assert before > 3, before
             bar.get_by_role("textbox", name="Search").fill("no such compound")
@@ -52,9 +74,11 @@ try:
             bar.get_by_role("button", name="Reset").click()
             expect(rows).to_have_count(before); expect(count).to_have_text("")
             first = rows.first.locator("td.num").first.inner_text()
+            bar.locator("summary", has_text="More filters").click()
             bar.get_by_label("m/z from").fill(str(float(first) - 0.01)); bar.get_by_label("m/z to").fill(str(float(first) + 0.01))
             expect(count).to_contain_text(f" of {before}")
             assert 1 <= rows.count() < before, rows.count()
+            bar.locator("summary", has_text="More filters").click()
         step("a filter narrows the rows and says how many, one click clears", filters)
 
         def take(label, scope=None):

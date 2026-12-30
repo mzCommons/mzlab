@@ -67,13 +67,20 @@ def test_the_package_goes_out_and_back(ask):
 
 
 def test_a_deflated_package_opens_as_the_stored_one(ask):
-    pkg, small = ask("write", {}, packed(MEMBERS)), io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(pkg)) as z, zipfile.ZipFile(small, "w", zipfile.ZIP_DEFLATED) as out:
-        for n in z.namelist():
-            out.writestr(n, z.read(n))
-    assert len(small.getvalue()) < len(pkg)
+    """The kind of the members is checked, not the size of the file: zlib-ng (Python 3.14 on Windows) can pack a small package larger than the engine does."""
+    pkg = ask("write", {}, packed(MEMBERS))
+
+    def again(kind):
+        out = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(pkg)) as z, zipfile.ZipFile(out, "w", kind) as o:
+            for n in z.namelist():
+                o.writestr(n, z.read(n))
+        with zipfile.ZipFile(out) as z:
+            assert {i.compress_type for i in z.infolist()} == {kind}
+        return out.getvalue()
+    stored, deflated = again(zipfile.ZIP_STORED), again(zipfile.ZIP_DEFLATED)
     for op, params in [("read", {}), ("info", {"have": ["aa"]})]:
-        assert ask(op, params, small.getvalue()) == ask(op, params, pkg)
+        assert ask(op, params, deflated) == ask(op, params, stored) == ask(op, params, pkg)
 
 
 @pytest.mark.parametrize("tab", [False, True])

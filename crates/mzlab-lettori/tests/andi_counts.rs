@@ -93,6 +93,37 @@ fn blank_counts_over_a_file_with_points_are_damage() {
     assert_eq!(result(b), Err("err.file.cdfDamaged"));
 }
 
+/// `scan_index` and `point_count` stored with `scale_factor`/`add_offset` select the same points as stored plainly; a fill stays a fill.
+#[test]
+fn packed_scan_index_and_point_count_select_the_same_points() {
+    let good = result(andi_ms(&FLAT_RUN)).unwrap();
+    let pack = |name: &'static str, factor: f64, offset: f64| {
+        move |vs: &mut Vec<Vb>| {
+            let v = vs.iter_mut().find(|v| v.name == name).unwrap();
+            v.data.iter_mut().for_each(|x| *x = (*x - offset) / factor);
+            v.att.push(("scale_factor".into(), At::N(6, vec![factor])));
+            v.att.push(("add_offset".into(), At::N(6, vec![offset])));
+        }
+    };
+    for name in ["scan_index", "point_count"] {
+        for (factor, offset) in [(1.0, -1.0), (1.0, 1.0), (0.5, 0.0)] {
+            let b = edited(pack(name, factor, offset));
+            assert_eq!(result(b).unwrap(), good, "{name} {factor} {offset}");
+        }
+    }
+    // without `point_count` the next first point gives the count
+    let b = edited(|vs| {
+        vs.retain(|v| v.name != "point_count");
+        pack("scan_index", 1.0, -1.0)(vs);
+    });
+    assert_eq!(result(b).unwrap(), good);
+    let b = edited(|vs| {
+        pack("scan_index", 1.0, -1.0)(vs);
+        vs.iter_mut().find(|v| v.name == "scan_index").unwrap().data[2] = -9999.0;
+    });
+    assert_eq!(result(b), Err("err.file.cdfDamaged"));
+}
+
 #[test]
 fn dimension_and_record_counts_are_checked_against_the_bytes() {
     let good = andi_ms(&FLAT_RUN);

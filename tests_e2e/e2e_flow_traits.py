@@ -66,7 +66,7 @@ try:
             hal = json.loads(read(pg, "hal.json"))["params"]; assert (hal["series"], hal["max_missing"]) == ("C2H4O", 1), hal
             listed = json.loads(read(pg, "bkg.json"))["rows"]; assert listed; tab.click(); expect(rows).to_have_count(len(listed)); expect(rows.first.locator("small", has_text=re.compile(r"^Contaminant[:?] "))).to_be_visible()
             name = rows.first.get_by_role("button").first; assert "Contaminant" not in name.inner_text(), "a contaminant was used as the name of the signal"
-            name.click(); expect(review.locator(".flow-facts dt", has_text=re.compile("ontaminant$"))).to_have_count(1); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
+            name.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click(); expect(review.locator(".flow-facts dt", has_text=re.compile("ontaminant$"))).to_have_count(1); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
         step("the run records the steps; the contaminants have a tab, a word on the row and a line in the page of the compound", run)
         def product():
             pg, review, box, _ = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"], True); box.get_by_role("button", name="Select all").click(); go = review.get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(); go.click()

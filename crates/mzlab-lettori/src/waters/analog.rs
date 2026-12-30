@@ -6,6 +6,7 @@ use super::folder::{base, f32_at, text, Folder};
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::pressure_unit::pascal_per;
+use mzlab_core::sortc::SortC as _;
 
 const CHROMS_INF: &str = "_CHROMS.INF";
 const HEADER: usize = 128;
@@ -51,7 +52,7 @@ pub(super) fn analog(c: &mut Folder) -> (Vec<Analog>, Option<String>) {
         .map(|m| base(&m.name))
         .filter(|m| number(m).is_some_and(|k| k as usize > v.len()))
         .collect();
-    extra.sort_unstable();
+    extra.sortc();
     let note = (!extra.is_empty()).then(|| {
         let list = if c.search(CHROMS_INF).is_some() {
             format!("{CHROMS_INF} lists {} analog traces", v.len())
