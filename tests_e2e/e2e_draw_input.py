@@ -187,6 +187,25 @@ try:
             assert "b.smi" in note(), ("the unreadable file is still named after the others", note())
         step("every file dropped together on the canvas is added", several_files)
 
+        def dropped_column():
+            for kind in ("text", "file"):
+                def drop(text):
+                    if kind == "text": pg.evaluate(DROP_TEXT, text)
+                    else: pg.evaluate(DROP_FILE, [b64(text.encode()), "column.smi"])
+                clear()
+                pg.evaluate(f"{KJ}.setMolecule('CO')")
+                drop("CCN\r\nCCCO\r\n")
+                wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 9 || !document.getElementById('smi-warn').hidden", 15000)
+                assert not note() and sorted(smi().split(".")) == ["CCCO", "CCN", "CO"], (kind, smi(), note())
+                before = pg.evaluate(f"{KJ}.getKet()")
+                for bad in ("CCN\naspirin\n", "CCN\n" * 51):
+                    pg.evaluate("document.getElementById('smi-warn').hidden = true")
+                    drop(bad)
+                    wait_for_js(pg, "!document.getElementById('smi-warn').hidden", 15000)
+                    assert pg.evaluate(f"{KJ}.getKet()") == before, (kind, smi())
+                    if kind == "file": assert "column.smi" in note(), note()
+        step("dropped text and files add a SMILES column together or leave the drawing intact", dropped_column)
+
         def pasted_column():
             handed = """([text]) => new Promise(ok => { const d = document.querySelector('#kframe').contentDocument, w = d.defaultView, el = d.querySelector('.cliparea');
               const send = t => { const dt = new w.DataTransfer(), ev = new w.ClipboardEvent('paste', {bubbles: true, cancelable: true}); dt.setData('text/plain', t); Object.defineProperty(ev, 'clipboardData', {value: dt}); return ev; };

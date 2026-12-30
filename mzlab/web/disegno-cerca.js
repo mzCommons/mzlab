@@ -4,22 +4,9 @@
 // A text the common reader (read/1) reads as a structure is never searched; choosing a suggestion puts its SMILES in the field and draws it with the «Draw» button, as a pasted SMILES.
 import { field } from "./molecules-field.js";
 import { ready, search, getMolecule } from "./molecules-archive.js";
-import { isCdxml } from "./disegno-file.js";
+import { isCdxml, smilesColumn, structureIn } from "./disegno-file.js";
 import { ask } from "./disegno-verifica.js";
 
-/** @typedef {{ kind: string, smiles?: string, inchi?: string, title?: string, cxsmiles?: string, reaction?: boolean }} StructureReading */
-/** @type {{ text: string, answer: Promise<StructureReading | null | undefined> }} */
-let last = { text: "", answer: Promise.resolve(null) };
-/** The structure one line holds, as the common reader says (read/1: a SMILES, a reaction or an InChI, with the title or CXSMILES block after it): null when it holds none, undefined when the reader cannot be reached.
- * The last answer is kept: the field, the button and the layout ask for the same text.
- * @param {string} line */
-export function structureIn(line) {
-  const text = line.trim();
-  if (text !== last.text) {
-    const mine = last = { text, answer: fetch("api/read", { method: "POST", body: JSON.stringify({ text, want: ["smiles", "inchi"] }) }).then(r => r.json()).then(a => (a.readings && a.readings[0]) || null).catch(() => { if (last === mine) last = { text: "", answer: Promise.resolve(null) }; return undefined; }) };
-  }
-  return last.answer;
-}
 /** True for a text that is drawn as typed: a structure and nothing after it but a CXSMILES block («N oxide» is a name). @param {string} text */
 const drawnAsTyped = async text => { const r = await structureIn(text); return !!r && !r.title; };
 
@@ -77,11 +64,15 @@ export function guardPaste(doc, note) {
     if (passed.has(e) || !data) return;
     if (el && el.matches && !el.matches(".cliparea,[data-cliparea]") && (["INPUT", "TEXTAREA", "SELECT"].includes(el.nodeName) || el.isContentEditable)) return;
     let t = data.getData("text/plain").trim();
-    const rows = t.split(/\s*[\r\n]+\s*/), list = rows.length > 1 && rows.length <= 50 && !/^(?:\{|VmpDRD|<)/.test(t) && rows.every(r => /^\S+$/.test(r));   // one structure a line, as from a column of a table
-    if (hasFormat(t) && !list || [...data.types].some(x => !x.startsWith("text/"))) return;                      // a drawing copied with its own format beside the text is Ketcher's
+    if ([...data.types].some(x => !x.startsWith("text/"))) return;  // Ketcher owns drawings with their own clipboard format.
+    const column = smilesColumn(t);
+    if (!column && hasFormat(t)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (list) { const read = await Promise.all(rows.map(r => structureIn(r))); if (read.includes(null)) { note(); return; } if (read.every(r => r?.kind === "smiles" && !r.reaction)) t = rows.join("."); }
-    else if (await isNameLine(t)) { note(); return; }
+    if (column) {
+      const joined = await column;
+      if (joined === null) { note(); return; }
+      t = joined;
+    } else if (await isNameLine(t)) { note(); return; }
     const w = /** @type {any} */ (doc.defaultView), dt = new w.DataTransfer();
     dt.setData("text/plain", t);   // Ketcher does not read a structure with a space in front
     const again = new w.ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });

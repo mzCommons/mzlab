@@ -5,6 +5,33 @@
 // byte-order mark or XML declaration says, and the empty attributes some writers leave on CDXML tags (RDKit writes BondLength="" on the root) dropped,
 // because Indigo draws nothing from a file that has one. Binary CDX (starts with "VjCD") changes nothing: it goes in as base64, the form the Open dialog gives it.
 
+/** @typedef {{ kind: string, smiles?: string, inchi?: string, title?: string, cxsmiles?: string, reaction?: boolean }} StructureReading */
+/** @type {{ text: string, answer: Promise<StructureReading | null | undefined> }} */
+let last = { text: "", answer: Promise.resolve(null) };
+/** The structure one line holds, as the common reader says (read/1: a SMILES, a reaction or an InChI, with the title or CXSMILES block after it): null when it holds none, undefined when the reader cannot be reached.
+ * The last answer is kept: the field, the button and the layout ask for the same text.
+ * @param {string} line */
+export function structureIn(line) {
+  const text = line.trim();
+  if (text !== last.text) {
+    const mine = last = { text, answer: fetch("api/read", { method: "POST", body: JSON.stringify({ text, want: ["smiles", "inchi"] }) }).then(r => r.json()).then(a => (a.readings && a.readings[0]) || null).catch(() => { if (last === mine) last = { text: "", answer: Promise.resolve(null) }; return undefined; }) };
+  }
+  return last.answer;
+}
+
+/** One structure per line in a pasted or dropped column. Leave other formats to Ketcher.
+ * @param {string} text */
+export function smilesColumn(text) {
+  const t = text.trim();
+  if (!/[\r\n]/.test(t) || /^(?:\{|VmpDRD|<)/.test(t)) return;
+  const rows = t.split(/\s*[\r\n]+\s*/, 51);
+  if (rows.length > 50 || rows.some(row => /\s/.test(row))) return;
+  return Promise.all(rows.map(structureIn)).then(read => {
+    if (read.includes(null)) return null;
+    return read.every(r => r?.kind === "smiles" && !r.reaction) ? rows.join(".") : t;
+  });
+}
+
 /** The notice part of one change of `open/1`: `{ key, params }` of a `draw.import.fix.*` text.
  * @param {{ fix: string, charset?: string, count?: number, names?: string[] }} c @returns {{ key: string, params: Record<string, string> }} */
 function changeText(c) {
@@ -80,10 +107,12 @@ export function mountImport(doc, k, ui) {
     note = (/** @type {string} */ text) => { if (text) said.push(text); ui.note(said.join(" ")); }, told = ui.told || ((/** @type {Promise<void>} */ job) => job);
   /** Adds the text; a canvas that did not change means Indigo could not read it. */
   const add = async (/** @type {string} */ text, /** @type {string} */ name, /** @type {string} */ extra) => {
-    if (ui.isName && await ui.isName(text)) { note(name ? t("draw.import.unreadable", { name }) : t("draw.quick.notFound")); return; }
+    const column = smilesColumn(text);
+    const input = column ? await column : text;
+    if (input === null || (!column && ui.isName && await ui.isName(text))) { note(name ? t("draw.import.unreadable", { name }) : t("draw.quick.notFound")); return; }
     try {
       const before = await k.getKet();
-      await k.addFragment(text);
+      await k.addFragment(input);
       if (await k.getKet() === before) note(name ? t("draw.import.unreadable", { name }) : t("draw.import.unsupported"));
       else { ui.done(); note(extra); }
     } catch (err_) { note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); }
