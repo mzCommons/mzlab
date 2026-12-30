@@ -154,6 +154,26 @@
     ],
     "seen": 1798643174
   },
+  "TP-COMPARE-WIRE-8985": {
+    "branch": "claude/project-thread-l6x8hb",
+    "created": 1798648695,
+    "expires": 1798691895,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence_tests.rs",
+      "crates/mzlab-feat/src/interp/comparability.rs",
+      "crates/mzlab-feat/src/interp/comparability_types.rs",
+      "crates/mzlab-feat/src/row/ms2.rs",
+      "crates/mzlab-feat/tests/interp_comparability.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/tp-structures-1.json",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js"
+    ],
+    "seen": 1798648695
+  },
   "TP-POLYMER-TABLE": {
     "branch": "claude/project-thread-73v9bw",
     "checkout": "b56819e9b49e4f86a7127c866851cc90",
