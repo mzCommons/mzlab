@@ -14,6 +14,7 @@
   },
   "C-DRAW-DROP-10042": {
     "branch": "codex/draw-drop-10042",
+    "checkout": "ed58f19d38484517b107ff129ee5d6b4",
     "created": 1798663455,
     "expires": 1798677855,
     "lease": 14400,
