@@ -53,6 +53,18 @@
     ],
     "seen": 1798627851
   },
+  "ESTIMATE-WEIGHTS-9735": {
+    "branch": "codex/estimate-weights-9735",
+    "created": 1798628673,
+    "expires": 1798643073,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/estimate_opt.rs",
+      "tests/test_estimate_optimize.py"
+    ],
+    "seen": 1798628673
+  },
   "MULTI-STUDY": {
     "branch": "claude/project-thread-v6l5ep",
     "checkout": "9429016bb23c4280829caba55f6afd79",
