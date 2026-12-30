@@ -28,18 +28,29 @@ async function readIons(p) {
   } catch (e) { console.info("peak table: ions", e); }          // the table keeps the columns of the drawn peaks
 }
 /** Preserve the clipboard and export contract: the columns of a mean spectrum come after the others. @param {any} p */
-function rows(p) {
+function rows(p, followList = false) {
   const { head, body, ix } = indexedRows(p), q = st(p).ions;
+  if (followList && p._spectrumList && p._spectrumList.mode !== "plot") {
+    // Match by peak index, never by rounded text. Only permute a complete matching selection.
+    const order = Array.from(/** @type {NodeListOf<HTMLTableRowElement>} */ (
+      p.el.querySelectorAll(".sl-list tbody tr[data-j]")), row => Number(row.dataset.j));
+    const selected = new Set(ix);
+    if (order.length === ix.length && new Set(order).size === ix.length && order.every(j => selected.has(j))) {
+      const byIndex = new Map(ix.map((/** @type {number} */ j, /** @type {number} */ i) => [j, body[i]]));
+      order.forEach((j, i) => { ix[i] = j; body[i] = byIndex.get(j); });
+    }
+  }
   if (!q || !q.at || q.d !== p._a.data[0].d) return { head, body };
   const more = q.columns(q, ix);
   return { head: [...head, ...more.head], body: body.map((l, i) => [...l, ...more.body[i]]) };
 }
 /** download the peak list as CSV, named like the other downloads of the panel; header is row 1 and the provenance line closes the file (as dlc) @param {any} p */
-export function save(p) {
+export function save(p, followList = true) {
   if (!p._a || !p._a.data || !p._a.data[0]) return false;
   (async () => {
     await Promise.all([loadScript("xlsx.js"), readIons(p)]);      // csvBuild is not in the start-up list
-    let t = csvBuild({ head: rows(p).head, rows: rows(p).body });
+    const { head, body } = rows(p, followList);
+    let t = csvBuild({ head, rows: body });
     const w = await PROV.tsv(t, { p, table: "peaks" }), i = w.indexOf("\n");
     if (w !== t && i > 0) t += csvBuild({ rows: [[w.slice(0, i)]] });
     dl(plotName(p) + "_" + T("tabp.file") + ".csv", "\ufeff" + t, "text/csv;charset=utf-8", false);
@@ -151,7 +162,7 @@ export function open(p) {
     const r = rows(p); e.clipboardData.setData("text/plain", tsv(r)); e.clipboardData.setData("text/html", html(r)); e.preventDefault();
   });
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="copy"]')).onclick = () => { copy(p); };
-  /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).onclick = () => { save(p); };
+  /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).onclick = () => { save(p, false); };
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).onclick = () => close(p, true);
   render(p);
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="thr"]')).focus();
