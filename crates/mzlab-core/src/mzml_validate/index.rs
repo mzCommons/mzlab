@@ -211,7 +211,11 @@ fn compare(
         let m = format!("the index lists {l} {what} entries and the file holds {n}");
         out.push(problem(path, "index.count", m));
     }
-    let at: HashMap<&str, u64> = seen.iter().map(|(i, p)| (i.as_str(), *p)).collect();
+    // a repeated id (reported as `duplicateId`) has one entry per place
+    let mut at: HashMap<&str, Vec<u64>> = HashMap::new();
+    for (id, p) in seen {
+        at.entry(id.as_str()).or_default().push(*p);
+    }
     for (id, off) in listed {
         out.extend(match at.get(id.as_str()) {
             None => Some(problem(
@@ -219,10 +223,10 @@ fn compare(
                 "index.unknownId",
                 format!("the index lists a {what} \"{id}\" that the file lacks"),
             )),
-            Some(p) if p != off => Some(problem(
+            Some(p) if !p.contains(off) => Some(problem(
                 path,
                 "index.offset",
-                format!("offset of {what} \"{id}\" is {off}, it starts at {p}"),
+                format!("offset of {what} \"{id}\" is {off}, it starts at {}", p[0]),
             )),
             _ => None,
         });

@@ -3,11 +3,11 @@
 //! file only walks folders, reads and writes files and turns the result into exit codes and the log on the standard error.
 
 use std::fs::{self, File};
-use std::io::{BufWriter, Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
-use mzlab_core::pack::{self, Manifest, Options, PartSink};
+use mzlab_core::pack::{self, Manifest, Options};
 
 use crate::extract;
 use crate::Outcome;
@@ -155,71 +155,9 @@ fn gather(inputs: &[String], skip: Option<&Path>, log: &mut String) -> Result<Ve
     Ok(items)
 }
 
-pub(crate) fn out_err(e: impl ToString) -> Error {
-    Error::new("err.run.output").with("detail", e)
-}
-
-/// Parts written into a folder, one file each, under temporary names: a run that fails before the renames removes them and leaves any older pack as it was, a good one renames them.
-struct DirSink {
-    dir: PathBuf,
-    name: String,
-    cur: Option<(usize, BufWriter<File>)>,
-    /// (temporary, final) path of every part started.
-    made: Vec<(PathBuf, PathBuf)>,
-}
-
-impl DirSink {
-    fn finish(&mut self) -> Result<(), Error> {
-        if let Some((_, mut w)) = self.cur.take() {
-            w.flush().map_err(out_err)?;
-        }
-        Ok(())
-    }
-}
-
-impl DirSink {
-    /// Drops the temporary parts, leaving every older output as it was.
-    fn discard(&mut self) {
-        drop(self.cur.take());
-        for (tmp, _) in &self.made {
-            let _ = fs::remove_file(tmp);
-        }
-    }
-
-    /// Moves the parts into place, then the manifest last, so a manifest never points at parts that are not there.
-    fn commit(&self, manifest: &Path, text: &str) -> Result<(), Error> {
-        // the manifest is written first under its temporary name, so a full disk is found before any older part is replaced
-        let tmp = self.dir.join(format!(".{}.pack.json.tmp", self.name));
-        let fail = |p: &Path, e: std::io::Error| {
-            let _ = fs::remove_file(&tmp);
-            out_err(format!("{}: {e}", p.display()))
-        };
-        fs::write(&tmp, text).map_err(|e| fail(manifest, e))?;
-        for (part, to) in &self.made {
-            fs::rename(part, to).map_err(|e| fail(to, e))?;
-        }
-        fs::rename(&tmp, manifest).map_err(|e| fail(manifest, e))
-    }
-}
-
-impl PartSink for DirSink {
-    fn put(&mut self, part: usize, bytes: &[u8]) -> Result<(), Error> {
-        if self.cur.as_ref().is_none_or(|(i, _)| *i != part) {
-            self.finish()?;
-            let to = self.dir.join(pack::part_name(&self.name, part));
-            let path = self
-                .dir
-                .join(format!(".{}.mzpack-tmp", pack::part_name(&self.name, part)));
-            let f = File::create(&path).map_err(|e| out_err(format!("{}: {e}", path.display())))?;
-            self.made.push((path, to));
-            self.cur = Some((part, BufWriter::with_capacity(1 << 20, f)));
-        }
-        match self.cur.as_mut() {
-            Some((_, w)) => w.write_all(bytes).map_err(out_err),
-            None => Ok(()),
-        }
-    }
-}
+#[path = "pack_publish.rs"]
+mod publish;
+pub(crate) use publish::out_err;
 
 pub(crate) fn done_json_or_text(json: bool, doc: String, text: String) -> Vec<u8> {
     if json { doc } else { text }.into_bytes()
@@ -346,7 +284,7 @@ pub fn pack_run(args: Vec<String>) -> Outcome {
     write_pack(job, &items, &list, &o)
 }
 
-/// Writes the parts and the manifest; a run that fails before the renames removes what it had written and leaves an older pack of the same name untouched.
+/// Retire obsolete parts only after the new manifest is in place.
 pub(crate) fn write_pack(
     mut job: Job,
     items: &[Item],
@@ -365,18 +303,7 @@ pub(crate) fn write_pack(
         let e = out_err(format!("{}: {e}", out.display()));
         return with_log(Outcome::fail_error(&e), job.log);
     }
-    if !old.is_empty() {
-        job.log.push_str(&format!(
-            "--force: {} existing output(s) of {name} are replaced\n",
-            old.len()
-        ));
-    }
-    let mut sink = DirSink {
-        dir: out.clone(),
-        name: name.clone(),
-        cur: None,
-        made: Vec::new(),
-    };
+    let mut sink = publish::DirSink::new(out, name.clone());
     let mut open = |i: usize| -> Result<Box<dyn Read>, Error> {
         let path = &items[i].path;
         File::open(path)
@@ -387,23 +314,24 @@ pub(crate) fn write_pack(
     let m = match result {
         Ok(m) => m,
         Err(e) => {
-            sink.discard();
             job.log.push_str(&format!(
                 "removed the {} temporary part(s) this run had written; existing outputs are untouched\n",
-                sink.made.len()
+                sink.count()
             ));
             return with_log(Outcome::fail_error(&e), job.log);
         }
     };
-    let manifest = out.join(format!("{name}.pack.json"));
-    if let Err(e) = sink.commit(&manifest, &pack::manifest_json(&m)) {
-        sink.discard();
+    let manifest = job.out.join(format!("{name}.pack.json"));
+    if let Err(e) = sink.commit(&manifest, &pack::manifest_json(&m), job.force, &mut job.log) {
         return with_log(Outcome::fail_error(&e), job.log);
     }
-    for stale in old
-        .iter()
-        .filter(|f| !sink.made.iter().any(|m| &m.1 == *f) && **f != manifest)
-    {
+    if !old.is_empty() {
+        job.log.push_str(&format!(
+            "--force: {} existing output(s) of {name} are replaced\n",
+            old.len()
+        ));
+    }
+    for stale in old.iter().filter(|f| !sink.contains(f)) {
         if fs::remove_file(stale).is_ok() {
             job.log.push_str(&format!(
                 "removed {}: a part of an older pack of the same name\n",

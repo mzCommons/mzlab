@@ -196,6 +196,50 @@ fn a_copy_cut_short_gives_the_spectra_before_the_cut_and_says_so() {
     );
 }
 
+/// `analysis.baf_idx` of the run: a 12-byte head with the length of the entry, the tag, id and place of each spectrum record, a 12-byte tail.
+fn index_of(baf: &[u8]) -> Vec<u8> {
+    let word = |at: usize| u32::from_le_bytes(baf[at..at + 4].try_into().unwrap());
+    let (mut at, mut idx) = (0, Vec::new());
+    while at < baf.len() {
+        if word(at + 4) == 0xBFA0_2002 {
+            for v in [
+                12,
+                0xBFA0_5001,
+                48,
+                0x2002,
+                0,
+                word(at + 16),
+                0,
+                at as u32,
+                0,
+                12,
+                0xBFA0_5002,
+                0,
+            ] {
+                idx.extend(u32::to_le_bytes(v));
+            }
+        }
+        at += word(at) as usize;
+    }
+    idx
+}
+
+#[test]
+fn a_cut_copy_with_its_index_says_how_many_spectra_are_lost() {
+    let b = every_kind().bytes();
+    let idx = index_of(&b);
+    let whole = open(&folder(b.clone())).index(0).unwrap().len();
+    for keep in [b.len() / 4, b.len() / 2] {
+        let mut m = folder(b[..keep].to_vec());
+        m.push(("x.d/analysis.baf_idx".to_string(), idx.clone()));
+        let mut l = open(&m);
+        let read = l.index(0).unwrap().len();
+        let lost = l.losses(0).unwrap();
+        assert_eq!((lost.declared, lost.read), (whole, read), "{keep}");
+        assert_eq!(lost.cause, "warn.file.truncated");
+    }
+}
+
 #[test]
 fn a_spectrum_whose_data_are_damaged_is_an_error_not_an_empty_one() {
     let run = every_kind();

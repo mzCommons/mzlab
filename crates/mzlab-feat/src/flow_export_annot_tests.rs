@@ -178,7 +178,26 @@ fn a_query_that_cannot_be_joined_keeps_an_empty_feature_id_and_is_counted() {
     assert_eq!(made.unjoined, 1);
     let last = made.csv.lines().last().unwrap();
     assert!(last.starts_with(",,,,,library,1,orphan,"), "{last}");
-    assert!(last.ends_with(",extra.json:sample.12"), "{last}");
+    assert!(last.ends_with(",extra.json:sample.12,,,"), "{last}");
+}
+
+#[test]
+fn the_scope_of_a_hit_and_the_label_of_tied_lipids_are_on_their_rows() {
+    let annot = r#"{"format":"annot/1","rows":[{"id":"1","level":"2a","why":"2a","name":"PC 16:0/18:1","common_label":"PC 16:0_18:1"}]}"#;
+    let hits = r#"{"format":"candidates/1","step":"spectra.match@1","algorithm":"cosine","hits":[{"query":"1","name":"PC 16:0/18:1","inchikey":"AAAAAAAAAAAAAA-BBBBBBBBBB-N","score":0.9,"evidence_scope":{"supported_resolution":"candidate","stereochemistry":"unconfirmed","basis":"exact_ms2"}}]}"#;
+    let tab = table();
+    let inputs = Inputs {
+        table: &tab,
+        candidates: &[("hits.json", hits.as_bytes())],
+        annot: Some(("annot.json", annot.as_bytes())),
+        ..Inputs::default()
+    };
+    let csv = export_made(&params(10, "", ','), &inputs).unwrap().csv;
+    let row = csv.lines().nth(1).unwrap();
+    assert!(
+        row.ends_with(",hits.json,candidate,unconfirmed,PC 16:0_18:1"),
+        "{row}"
+    );
 }
 
 #[test]
