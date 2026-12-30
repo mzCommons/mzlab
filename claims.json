@@ -42,6 +42,7 @@
   },
   "FLOW-REJECTED-FILE": {
     "branch": "claude/project-thread-oqjung",
+    "checkout": "abcc38c5a0df44a9a81fce4e1f25fffc",
     "created": 1798592966,
     "expires": 1798607366,
     "lease": 14400,
