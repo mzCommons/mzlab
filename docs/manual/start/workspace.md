@@ -16,7 +16,7 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
 | MS² search | a search for spectra in the libraries |
 | Search | commands and tools by name (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Forget everything** also clears stored data, your saved molecules included. |
+| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Restart app** also loads mzLab again from scratch. To delete all stored data, use **Forget everything** in the settings (gear). |
 
 Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Protein amounts**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
 
