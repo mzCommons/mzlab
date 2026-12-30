@@ -37,11 +37,11 @@ example: mzlab-cli study join metabolites.csv lipids.csv --samples samples.csv -
 
 const LINKS_HELP: &str = "mzlab-cli study links: which features of two tables of one study move together, over the samples they share.
 
-usage: mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--alpha A] [--min N] [--permutations N] [--seed N] [--json] [--out PATH]
+usage: mzlab-cli study links TABLE... --samples SHEET.csv [--adjust LIST] [--alpha A] [--min-samples N] [--permutations N] [--seed N] [--json] [--out PATH]
 
   --adjust LIST      what is removed first: batch, group, subject (comma separated) or none (default batch). subject = paired samples of one subject
   --alpha A          false discovery rate asked, Benjamini-Hochberg over all tests (0.05)
-  --min N            fewest shared samples of a pair (8)
+  --min-samples N    fewest shared samples of a pair (8)
   --permutations N   shuffled copies as a control (20; fewer on large tables)
   --seed N           seed of the shuffles (1)
   --json             study/1: the audit of `study join` and the associations; tests, found, found in each shuffled copy
@@ -84,7 +84,7 @@ fn answer(body: String, json: bool, out: &Option<std::path::PathBuf>) -> Outcome
 const OPTS: [(&str, &str); 5] = [
     ("--adjust", "adjust"),
     ("--alpha", "alpha"),
-    ("--min", "min"),
+    ("--min-samples", "min"),
     ("--permutations", "permutations"),
     ("--seed", "seed"),
 ];
