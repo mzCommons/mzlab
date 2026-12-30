@@ -14,6 +14,7 @@
   },
   "C-UI-10074": {
     "branch": "codex/open-wrap-10074",
+    "checkout": "81a54a4bb1024555891f4f073d19b2bd",
     "created": 1798667309,
     "expires": 1798681709,
     "lease": 14400,
