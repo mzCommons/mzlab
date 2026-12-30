@@ -13,5 +13,17 @@
       "tests_e2e/e2e_flow_card_hypothesis.py"
     ],
     "seen": 1798663369
+  },
+  "Bsync9969": {
+    "branch": "codex/b-9068-summary",
+    "created": 1798663775,
+    "expires": 1798678175,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-steps.js",
+      "tests_e2e/e2e_flow_align_card.py"
+    ],
+    "seen": 1798663775
   }
 }
