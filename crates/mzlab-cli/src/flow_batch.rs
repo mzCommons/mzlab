@@ -192,9 +192,14 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    /// The limit for the next run: what is left of `--max-runtime`, or the Cancel of the page.
+    /// The limit for the next run: what is left of `--max-runtime`, or a stop requested by Ctrl-C or the page.
     fn limit(&self) -> Option<Limit> {
-        let stop = self.a.host.as_ref().map(|h| h.stop.clone());
+        let stop = self
+            .a
+            .host
+            .as_ref()
+            .map(|h| h.stop.clone())
+            .or_else(crate::entry::batch_interrupt::flag);
         if self.a.max_runtime.is_none() && stop.is_none() {
             return None;
         }
@@ -203,10 +208,11 @@ impl Ctx<'_> {
         Some(Limit::new(left.max(0.000_001), self.a.clock.clone()).or_when(stop))
     }
 
-    /// The time is up, or the page asked to stop: no other group starts.
+    /// The time is up, or the user asked to stop: no other group starts.
     fn over(&self) -> bool {
         let a = self.a;
         a.host.as_ref().is_some_and(page::Host::stopped)
+            || crate::entry::batch_interrupt::stopped()
             || a.max_runtime.is_some_and(|t| (a.clock)() - a.start >= t)
     }
 
