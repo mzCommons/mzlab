@@ -1,5 +1,6 @@
 # The pull requests that are ready to merge, tested together with the `main` of now (tools/ci_union.py; docs/agenti/agent-workflow.md): two of them can be green alone and red
-# together, and then main and every other pull request are red. Quick checks only (about 5 min): size limits, types, quick tests, clippy and compile of the workspace.
+# together, and then main and every other pull request are red. Quick checks only (about 5 min): size limits, types, quick tests, clippy and compile of the workspace,
+# and the catalogs of the CLI, of MCP and of the assistant, whose size every new command adds to.
 # The answer is the commit status `union`. While it is a required check of main, auto-merge waits for it; without that setting the workflow does nothing (this is also how to turn it off).
 name: union
 on:
@@ -68,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [limits, quick, rust]
+        parte: [limits, quick, rust, catalogs]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -112,11 +113,18 @@ jobs:
           python -m pip install -q -e ".[test]" pytest-xdist
           python tools/ci_quick_tests.py --run
       - id: rust
-        if: matrix.parte == 'rust'
+        if: matrix.parte == 'rust' || matrix.parte == 'catalogs'
         run: python3 tools/ci_inputs.py rust HEAD^ HEAD | tee -a "$GITHUB_OUTPUT"
+      # One total for the whole catalog: each pull request stays under it alone, their sum does not. Only these tests, not the job rust-misc-b (20 min); a debug build, without a cache.
+      - name: The catalogs of the commands and of the tools keep their limits
+        if: matrix.parte == 'catalogs' && steps.rust.outputs.rust == 'true'
+        env:
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: cargo test --locked -p mzlab-cli --lib -- catalog llm_tools cmd::mcp::tests_schema
       # the cache of the job rust-lint of main, read only
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.rust.outputs.rust == 'true'
+        if: matrix.parte == 'rust' && steps.rust.outputs.rust == 'true'
         with:
           path: |
             ~/.cargo/registry
@@ -128,7 +136,7 @@ jobs:
           restore-keys: |
             rust-v3-${{ runner.os }}-lint-
       - name: Clippy, and every target compiles with its tests (also for WASI)
-        if: steps.rust.outputs.rust == 'true'
+        if: matrix.parte == 'rust' && steps.rust.outputs.rust == 'true'
         env:
           MZLAB_CACHE_JOB: rust-lint
         run: |
