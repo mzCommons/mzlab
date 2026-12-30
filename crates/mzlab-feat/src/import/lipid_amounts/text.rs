@@ -35,7 +35,7 @@ fn numbers(o: &mut Out, v: &[Option<f64>]) {
 fn uncertainty(rsd: &[Option<f64>], spread: &[Option<f64>]) -> Vec<Option<f64>> {
     let pairs = rsd.iter().zip(spread);
     pairs
-        .map(|(r, s)| s.map(|s| r.map_or(s, |r| r.hypot(s))))
+        .map(|(r, s)| s.map(|s| r.map_or(s, |r| libm::hypot(r, s))))
         .collect()
 }
 
