@@ -417,10 +417,14 @@ pub fn read_mztab(text: &str, name: &str, pol: i32) -> Result<Table, ImportError
     let mut used = vec![false; found.len()];
     features(&mut t, &f, &names, &found, &mut used);
     let (named, placed) = molecules(&mut t, &f, source);
-    let info = groups(&f.meta, &ns).into_iter().map(|class| SampleInfo {
-        class,
-        ..Default::default()
-    });
+    let info = groups(&f.meta, &ns)
+        .into_iter()
+        .zip(&ns)
+        .map(|(class, n)| SampleInfo {
+            class,
+            sample: f.meta.get(&format!("assay[{n}]-sample_ref")).to_string(),
+            ..Default::default()
+        });
     t.about = names.iter().cloned().zip(info).collect();
     t.samples = names;
     left_out(&mut t, &f);
