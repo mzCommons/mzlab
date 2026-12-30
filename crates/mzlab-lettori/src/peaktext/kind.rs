@@ -1,6 +1,6 @@
 //! Which text of spectra a file is. The name helps only where the content cannot tell: a line of two numbers starts a DTA and is a peak of two columns.
 
-use super::line::{decode, numbers};
+use super::line::{decode, number, numbers, words};
 use crate::exchange::looks_profile;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,6 +73,23 @@ pub(super) fn of(ending: &str, head: &[u8], whole: bool) -> Option<Kind> {
     }
 }
 
+// A numeric title can include a year. Only treat arbitrary text next to a
+// number as damage when the previous line explicitly named the columns.
+fn damaged_pair(line: &str, previous: &str) -> bool {
+    let fields = words(line);
+    let [x, y] = fields.as_slice() else {
+        return false;
+    };
+    let header = previous.contains("intens")
+        && ["m/z", "mz", "mass"]
+            .iter()
+            .any(|name| previous.contains(name));
+    let invalid = |s: &str| s.parse::<f64>().is_ok_and(|v| !v.is_finite());
+    (number(x).is_some() && (header || invalid(y)))
+        || (number(y).is_some() && (header || invalid(x)))
+        || (invalid(x) && invalid(y))
+}
+
 /// Two columns of numbers after a few lines of text.
 fn columns<'a>(all: impl Iterator<Item = &'a [u8]>) -> Option<Kind> {
     let (mut title, mut last, mut text) = (String::new(), String::new(), 0);
@@ -91,7 +108,11 @@ fn columns<'a>(all: impl Iterator<Item = &'a [u8]>) -> Option<Kind> {
                 if text > TITLE_LINES {
                     return None;
                 }
-                last = decode(l).to_ascii_lowercase();
+                let line = decode(l);
+                if damaged_pair(&line, &last) {
+                    return None;
+                }
+                last = line.to_ascii_lowercase();
                 title.push_str(&last);
                 title.push('\n');
             }
@@ -137,6 +158,19 @@ mod tests {
         x.enumerate()
             .map(|(i, x)| format!("{x:.4} {}\n", 10 + i % 7))
             .collect()
+    }
+
+    #[test]
+    fn damaged_first_pair_is_not_a_title() {
+        let data = two((1..12).map(f64::from));
+        let title = "2025 acquisition\nExample spectrum\nm/z intensity\n";
+        let read = |prefix: &str| of(".xy", format!("{prefix}{data}").as_bytes(), true);
+        assert_eq!(read(title), Some(Kind::Columns));
+        for invalid in ["NaN", "Inf", "1e999"] {
+            assert_eq!(read(&format!("{title}0 {invalid}\n")), None);
+            assert_eq!(read(&format!("{invalid} 10\n{title}")), None);
+        }
+        assert_eq!(read(&format!("{title}0 bad\n")), None);
     }
 
     #[test]
