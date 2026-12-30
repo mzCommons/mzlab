@@ -10,6 +10,7 @@ use super::gates;
 use super::ions::HEADER_IONS;
 use super::params::{Params, RtRef};
 use super::ratio;
+use super::replicates;
 use super::rtref::RtShift;
 use super::run::{Choice, Row};
 use super::targets::{Ion, Role, Target};
@@ -42,8 +43,7 @@ pub(crate) fn table(
     rows: &[Row],
     names: &[String],
     targets: &[Target],
-    rt_on: bool,
-    ions_on: bool,
+    (rt_on, ions_on, rep_on): (bool, bool, bool),
     ratios: Option<Ratios>,
 ) -> String {
     let mut s = String::with_capacity(64 * (rows.len() + 1));
@@ -55,6 +55,10 @@ pub(crate) fn table(
     if ions_on {
         s.push(',');
         s.push_str(HEADER_IONS);
+    }
+    if rep_on {
+        s.push(',');
+        s.push_str(replicates::HEADER);
     }
     if ratios.is_some() {
         s.push_str(IONRATIO_HEAD);
@@ -83,7 +87,7 @@ pub(crate) fn table(
             None => (",,,".to_string(), ",,,".to_string()),
         };
         s.push_str(&format!(
-            "{},{},{},{},{},{},{},{},{}{}{}{}\n",
+            "{},{},{},{},{},{},{},{},{}{}{}{}{}\n",
             csv_cell(&names[r.file], ','),
             csv_cell(&targets[r.target].id, ','),
             nums,
@@ -99,6 +103,7 @@ pub(crate) fn table(
                 String::new()
             },
             r.ions.as_ref().map_or(String::new(), |i| i.csv()),
+            if rep_on { format!(",{}", replicates::cells(&r.rep)) } else { String::new() },
             ratios.map_or(String::new(), |(judged, pairs)| {
                 let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
                 format!("{},{q}", judged[i].cells())
@@ -146,6 +151,9 @@ fn params_json(o: &mut Out, p: &Params) {
                 None => o.raw("null"),
             };
         }
+    }
+    if p.replicates {
+        o.raw(",\"replicates\":true,\"replicate_groups\":").str(&p.replicate_groups);
     }
     o.raw("}");
 }
@@ -281,6 +289,7 @@ pub(crate) fn log(
     rows: &[Row],
     names: &[String],
     targets: &[Target],
+    reps: Option<&str>,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets-log/1\",\"params\":");
@@ -306,6 +315,9 @@ pub(crate) fn log(
     }
     o.raw("],\"decisions\":");
     decisions(&mut o, p, rows, names, targets);
+    if let Some(r) = reps {
+        o.raw(",\"replicates\":").raw(r);
+    }
     o.raw(",\"warnings\":");
     o.strs(warnings);
     o.raw("}");

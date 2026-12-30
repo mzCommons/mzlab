@@ -330,6 +330,8 @@ I18N.add("en", {
   "err.pair.param": "The value «{value}» of {name} cannot be used: see the range and the adduct forms in the help of table pair.",
   "warn.quant.targets.saturated": "The detector reached its limit in one or more peaks (flag saturated): their areas are too small. Dilute the sample.",
   "warn.quant.targets.noBlank": "No file name matches the blank pattern: no row is flagged in_blank.",
+  "warn.quant.targets.replicatesNoBlank": "Replicate rule on: no file name matches the blank pattern, so no peak is kept (the rule needs a blank or a control to compare with).",
+  "warn.quant.targets.replicatesFew": "Replicate rule on: no group holds two files, so no peak is kept (a replicate needs a second file).",
   "warn.quant.targets.noStandard": "No file name matches the standard pattern: the ion ratios have no reference and are not judged.",
   "warn.quant.targets.noIonScale": "Ion scale on: in some files the method values give no time of a point and no ion quantum was accepted, so their ion columns are empty (the log names the missing field of each file).",
   "warn.quant.targets.noReference": "Offset auto: the targets have no standard or parent row, so the offset is 0 (written in the log).",

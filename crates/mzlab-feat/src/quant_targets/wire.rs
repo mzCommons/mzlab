@@ -12,6 +12,7 @@ use super::ions::RowIons;
 use super::offsets::GroupOffset;
 use super::polarity::Sides;
 use super::rtref::RtShift;
+use super::replicates::{Cand, RowRep};
 use super::run::{FilePass, Hit, Row};
 
 /// The bytes written and the fixed words seen so far: a word is written once, then its number.
@@ -214,7 +215,9 @@ wire! {
     Hit { area, height, sn, rt, points, shape, start_rt, end_rt, half_pts, fwhm_s, asym }
     PeakIons { area, height, sn }
     RowIons { kind, source, seconds, peak }
-    Row { file, target, hit, flags, peaks, half, offset, rt_shift, span, ions }
+    Cand { apex, sn, points, height }
+    RowRep { group, apex, sn, points, height, files, of, blanks }
+    Row { file, target, hit, flags, peaks, half, offset, rt_shift, span, ions, cands, rep }
     Sides { rows, negative }
     Evidence { ion_mz, rt_min, status, n_scans, apex_rt_min, apex_intensity, spread_da, snr }
     Offset { da, auto, side }

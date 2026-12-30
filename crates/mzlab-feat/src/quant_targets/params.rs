@@ -62,6 +62,10 @@ pub struct Params {
     /// The scan type named (`None`: read from the scans of each file) and the method values given (a field left out gives the data estimate).
     pub scan_type: Option<ScanKind>,
     pub facts: Facts,
+    /// The opt-in replicate rule (`replicates.rs`): a target counts for a group of files when each has a peak of its own at the same time and
+    /// no blank has one. `replicate_groups`: groups apart by `;`, each a comma list of file-name globs (empty: every file that is no blank is one group).
+    pub replicates: bool,
+    pub replicate_groups: String,
 }
 
 impl Default for Params {
@@ -86,6 +90,8 @@ impl Default for Params {
             ions: false,
             scan_type: None,
             facts: Facts::default(),
+            replicates: false,
+            replicate_groups: String::new(),
         }
     }
 }
@@ -223,6 +229,14 @@ impl Params {
                         .filter(|x| (0.05..=5.0).contains(x))
                         .ok_or_else(|| bad(k, &t))?
                 }
+                "replicates" => {
+                    p.replicates = match t.to_lowercase().as_str() {
+                        "true" | "1" | "yes" => true,
+                        "false" | "0" | "no" | "" => false,
+                        _ => return Err(bad(k, &t)),
+                    }
+                }
+                "replicate_groups" => p.replicate_groups = t,
                 "ions" | "scan_type" | "fill_ms" | "dwell_ms" | "scan_s" | "step_da"
                 | "mass_lo" | "mass_hi" => p.set_ion_key(k, &t)?,
                 _ => return Err(bad(k, &t)),
@@ -279,6 +293,22 @@ impl Params {
             OffsetMode::Auto => "auto".into(),
             OffsetMode::Ion(s) => s.to_string(),
         }
+    }
+
+    /// The groups of the replicate rule as file indexes: each `;` part of `replicate_groups` takes the non-blank files its globs match; with no
+    /// groups named, every non-blank file is one group. A group with no file is dropped.
+    pub fn replicate_sets(&self, names: &[String], blank: &[bool]) -> Vec<Vec<usize>> {
+        let open = |g: &str| -> Vec<usize> {
+            (0..names.len())
+                .filter(|&i| !blank[i] && (g.is_empty() || matches(g, &names[i])))
+                .collect()
+        };
+        let parts: Vec<&str> = if self.replicate_groups.trim().is_empty() {
+            vec![""]
+        } else {
+            self.replicate_groups.split(';').map(str::trim).collect()
+        };
+        parts.into_iter().map(open).filter(|v| !v.is_empty()).collect()
     }
 
     /// Whether `name` is a blank: it matches one of the globs of `blank_pattern` (case-insensitive, `*` and `?`).

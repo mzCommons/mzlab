@@ -214,7 +214,7 @@ pub fn chain_of(
     let first = times.next();
     let series = times.any(|t| Some(t) != first);
     let treated = !crate::samples::per_tp(list).treated.is_empty();
-    let mut c = chain(req, parent, f, pol, &sha, (series, treated));
+    let mut c = chain(req, parent, f, pol, &sha, (series, treated, super::auto_tp_rep::params(list)));
     if c.info.status == "planned" && !matches!(parent, Parent::Polymer(_)) {
         c.info.missing = crate::samples::missing_role(list);
         c.notes.extend(roles_note(list, c.info.missing));
@@ -277,7 +277,7 @@ fn hr_steps(
     polarity: &str,
     adduct: &str,
     cap: u32,
-    (time_known, treated, structure): (bool, bool, bool),
+    ((time_known, treated, structure), rep): ((bool, bool, bool), &[(&'static str, String)]),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(&req.profile, polarity, adduct, cap);
@@ -335,7 +335,7 @@ fn hr_steps(
         "tpq",
         "quant.targets@1",
         &[("raw", idx), ("targets", "tpu.targets")],
-        &[("da", HR_DA.to_string())],
+        &[&[("da", HR_DA.to_string())], rep].concat(),
     );
     let mut ids: Vec<String> = ["tpg", "tpl", "tpc", "tpf", "tps", "tpu", "tpq"]
         .map(String::from)
@@ -403,7 +403,7 @@ pub fn chain(
     f: &Facts,
     pol: i8,
     parent_sha: &str,
-    (time_known, treated): (bool, bool),
+    (time_known, treated, rep): (bool, bool, Vec<(&'static str, String)>),
 ) -> Chain {
     let none = without;
     if let Parent::Polymer(p) = parent {
@@ -441,7 +441,7 @@ pub fn chain(
         let polarity = if pol < 0 { "-1" } else { "1" };
         let structure = matches!(parent, Parent::Found(c) if !c.smiles.is_empty());
         let series = (time_known, treated, structure);
-        hr_steps(&mut o, req, polarity, &adduct, cap, series)
+        hr_steps(&mut o, req, polarity, &adduct, cap, (series, &rep))
     } else {
         lr_steps(&mut o)
     };

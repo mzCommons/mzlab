@@ -86,6 +86,12 @@ pub fn quant_targets_step() -> Step {
                 .doc("The reference apex is looked for in its window widened by this on each side (rt_ref on)"),
             Param::text("blank_pattern", "Blank files").default_str("")
                 .doc("Comma list of case-insensitive globs over the file names; a target detected in a blank flags the samples in_blank"),
+            Param::boolean("replicates", "Replicate rule").default_bool(false)
+                .doc("Read every peak of each trace, not the tallest: a target is kept for a group of files only when each file of the group has a peak (S/N 5, 5 points, local noise) at the same time, within 0.15 min, and no blank has one there. The table gains rep_* columns (group, apex, S/N, points, height, files, blanks) and the log lists each kept peak with its numbers per file. Needs blank_pattern; off writes no new column or key")
+                .tip("Keep a target only if every file of a group has its peak and no blank does."),
+            Param::text("replicate_groups", "Replicate groups").default_str("")
+                .doc("Groups apart by ';', each a comma list of case-insensitive globs over the file names (replicates on); empty = every file that is no blank is one group")
+                .advanced(),
             Param::text("standards", "Standard files").default_str("")
                 .doc("Comma list of case-insensitive globs over the file names; with quantifier and qualifier rows in the targets, the median ion ratio of these files is the reference of the ion_ratio columns")
                 .tip("Files whose ion ratios are the reference for the quantifier and qualifier rows."),
