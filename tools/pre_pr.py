@@ -133,6 +133,7 @@ def steps(con_e2e: bool, veloce: bool = False, ui: list[str] | None = None) -> l
         ("paths in the docs", [PY, "tools/check_link_docs.py"]), ("step lines", [PY, "tools/controlla_passi.py"]),
         ("languages (i18n)", [PY, "tools/controlla_i18n.py"]),
         ("caps of the .wasm modules against the base", [PY, "tools/moduli.py", "--verify", "--base", "origin/main"]),
+        ("entries of the .wasm cap log", [PY, "tools/wasm_caps_log.py", "--verify"]),
     ]
     if ui or (shutil.which("node") and changed("mzlab/web/")):
         p.append(("JS syntax (javascript job)", JS_SYNTAX))
