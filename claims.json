@@ -1,17 +1,4 @@
 {
-  "AG-BIG-TABLE-EXPORT": {
-    "branch": "ag/big-table-export",
-    "created": 1798662381,
-    "expires": 1798676781,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/xlsx.rs",
-      "crates/mzlab-core/src/zip.rs",
-      "crates/mzlab-feat/src/export.rs"
-    ],
-    "seen": 1798662381
-  },
   "C-NAV-HINT-10043": {
     "branch": "codex/nav-hint-10043",
     "checkout": "73178071bc7f46c68cd8fe0e265bd52f",
