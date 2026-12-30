@@ -61,18 +61,5 @@
       "tests_e2e/e2e_library_find.py"
     ],
     "seen": 1798634312
-  },
-  "MCP-MOL-BIOT-SPEC": {
-    "branch": "codex/biot-spec-9785",
-    "checkout": "27e9d71f780d44c1947fc8755199a20b",
-    "created": 1798634192,
-    "expires": 1798648592,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
-      "tests/test_mcp_mol_biot.py"
-    ],
-    "seen": 1798634192
   }
 }
