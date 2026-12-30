@@ -246,6 +246,7 @@
   },
   "WIFF-DAMAGED-ROWS": {
     "branch": "claude/project-thread-nyswtk",
+    "checkout": "91e0dad832f84c80b77bc88459524cdd",
     "created": 1798650508,
     "expires": 1798679308,
     "lease": 28800,
