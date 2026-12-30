@@ -158,6 +158,7 @@
   },
   "UI-MENU-COMPACT": {
     "branch": "claude/project-thread-tsp8rf",
+    "checkout": "1c40bf55e1864c27b78c81d739ee28af",
     "created": 1798647217,
     "expires": 1798658017,
     "lease": 10800,
