@@ -39,21 +39,6 @@
     ],
     "seen": 1798640291
   },
-  "MZDB-POINT-COUNT": {
-    "branch": "claude/project-thread-75m9kn",
-    "checkout": "8e613ede608745419449be4005f527b0",
-    "created": 1798640808,
-    "expires": 1798655208,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/mzdb.rs",
-      "crates/mzlab-lettori/tests/common_exchange/mod.rs",
-      "crates/mzlab-lettori/tests/exchange.rs",
-      "docs/agenti/small-formats.md"
-    ],
-    "seen": 1798640808
-  },
   "OUT-LONG-NAME": {
     "branch": "claude/project-thread-n3b4lb",
     "checkout": "3be0a103a8704a35a6555e9340437192",
