@@ -13,6 +13,7 @@
   },
   "FLOW-TP-STREAM": {
     "branch": "claude/project-thread-1z1vvh",
+    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
     "created": 1798655470,
     "expires": 1798662670,
     "lease": 7200,
