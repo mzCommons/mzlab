@@ -111,5 +111,19 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ],
     "seen": 1798641573
+  },
+  "TP-CARD-HYPOTHESIS": {
+    "branch": "codex/b-9429-card",
+    "created": 1798643212,
+    "expires": 1798657612,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "flow/lazy/flow-button-card.js",
+      "mzlab/web/lang/contesto/flow-detail.json",
+      "mzlab/web/lang/en/flow-detail.js",
+      "tests_e2e/e2e_flow_card_hypothesis.py"
+    ],
+    "seen": 1798643212
   }
 }
