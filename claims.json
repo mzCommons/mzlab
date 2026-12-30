@@ -25,18 +25,6 @@
     ],
     "seen": 1798621197
   },
-  "FLOW-RESULT-HEADINGS": {
-    "branch": "codex/compact-headings-9703",
-    "checkout": "0119a39104a04da9887899a3dba8ebeb",
-    "created": 1798621230,
-    "expires": 1798635630,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-phone.css"
-    ],
-    "seen": 1798621230
-  },
   "FLOW-TP-STREAM": {
     "branch": "codex/guided-stages-9428",
     "checkout": "9348eef4266a4be1be57c9078e068a01",
