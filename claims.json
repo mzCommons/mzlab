@@ -51,6 +51,19 @@
     ],
     "seen": 1798661283
   },
+  "LETTORI-PAUSA": {
+    "branch": "claude/project-thread-u478ec",
+    "created": 1798661431,
+    "expires": 1798675831,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/Info.plist",
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/tests/assoc.rs"
+    ],
+    "seen": 1798661431
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
