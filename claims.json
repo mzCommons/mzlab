@@ -46,18 +46,6 @@
     ],
     "seen": 1798644719
   },
-  "B9009-NOISE": {
-    "branch": "codex/b-9009-noise",
-    "checkout": "94e04f2d929e44afbdfe9626e12d944f",
-    "created": 1798646591,
-    "expires": 1798660991,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "crates/mzlab-feat/src/tp/score_panel_tests.rs"
-    ],
-    "seen": 1798646591
-  },
   "CDF-TIMES-WRONG": {
     "branch": "claude/project-thread-gw0ckf",
     "checkout": "40522269f6434d15854959e5b3112c98",
