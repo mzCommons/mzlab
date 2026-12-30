@@ -67,10 +67,22 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
     draw(p); uiSave(); return cur;
   };
   const label = (/** @type {any} */ e) => e.kind === "removed" ? e.what : e.kind === "cmd" ? T(e.w) : T(e.w || (e.kind === "int" ? "history.int" : e.kind === "fields" ? "history.fields" : "history.zoom"));
+  /** @param {HTMLElement} button @param {boolean} disabled @param {string} key */
+  function syncButton(button, disabled, key) {
+    /** @type {HTMLButtonElement} */ (button).disabled = disabled;
+    const tip = T(key);
+    // The first hover moves title into data-tip. Keep both paths current.
+    if (button.dataset.tip != null) button.dataset.tip = tip;
+    else button.title = tip;
+    if (disabled) button.setAttribute("aria-description", tip);
+    else button.removeAttribute("aria-description");
+  }
   function sync() {
     const u = document.getElementById("np-undo"), r = document.getElementById("np-redo"), a = document.activeElement;
-    if (u) /** @type {HTMLButtonElement} */ (u).disabled = HistoryStack.last(stack.v, visible) < 0 && !(window.ARRANGE && ARRANGE.last() > 0);
-    if (r) /** @type {HTMLButtonElement} */ (r).disabled = HistoryStack.last(stack.r, visible) < 0;
+    const noUndo = HistoryStack.last(stack.v, visible) < 0 && !(window.ARRANGE && ARRANGE.last() > 0);
+    const noRedo = HistoryStack.last(stack.r, visible) < 0;
+    if (u) syncButton(u, noUndo, noUndo ? "history.nothingToUndo" : "history.btn.undo");
+    if (r) syncButton(r, noRedo, noRedo ? "history.nothingToRedo" : "history.btn.redo");
     // a button that goes grey while it has the focus drops it on the page body: the other one takes it
     if (a && (a === u || a === r) && /** @type {HTMLButtonElement} */ (a).disabled) (a === u ? r : u)?.focus();
   }

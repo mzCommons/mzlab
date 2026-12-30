@@ -218,6 +218,7 @@
     "../../mzlab/web/peptide.js",
     "../../mzlab/web/peptide-panel.js",
     "../../mzlab/web/peptide-search.js",
+    "../../mzlab/web/protein-label.js",
     "../../mzlab/web/protein-quant.js",
     "../../mzlab/web/peptide-dia.js",
     "../../mzlab/web/tables.js",

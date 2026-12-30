@@ -1,7 +1,7 @@
 //! `mzlab-cli quant proteins`: the proteins of one or more data-dependent runs and how much of each there is in every run. The work is that of
 //! `mzlab_core::proteins`, the same functions as the site and the app; here the files are opened and the exports written.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::pepsearch::route::Proteins;
@@ -12,20 +12,28 @@ use crate::extract::{self, Parsed};
 use crate::sample_select::members::{told_apart, Picked};
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli quant proteins: the protein groups of data-dependent runs, with their error rate and their amount in every run, without labels.
+pub const HELP: &str = "mzlab-cli quant proteins: the protein groups of data-dependent runs, with their error rate and their amount in every run, or in every sample of a label.
 
-usage: mzlab-cli quant proteins FILE... --fasta F [--set NAME=VALUE...] [--sample LIST] [--threads N] [--format json|csv] [--out PATH] [--mzid PATH] [--mztab PATH]
+usage: mzlab-cli quant proteins FILE... --fasta F [--set NAME=VALUE...] [--label NAME [--design CSV] [--impurities CSV]] [--sample LIST] [--threads N] [--format json|csv] [--out PATH] [--mzid PATH] [--mztab PATH]
 
-  FILE...              the runs, in any format mzLab opens. One run is one sample: fractions of a sample are not joined
+  FILE...              the runs, in any format mzLab opens. Without a label one run is one sample: its fractions are not joined
   --fasta F            the proteins, plain or .gz. The search makes its own decoys
   --set protq=RATE     the highest error rate of the protein groups listed (default 0.01)
   --set normalize=none keep the areas as they are. The default, median, brings the runs to the same level: it assumes that most proteins do not change
+  --set reference=TEXT take that level only from the proteins with this text in their accession, such as _HUMAN
   --set common=N       peptide ions two runs must share to be compared (default 1)
   --set NAME=VALUE     any setting of the peptide search, such as variable=Oxidation@M or frag=0.5Da: see `mzlab-cli search peptides --help`
   --set table=ions     with --format csv: one line for each peptide ion, not for each protein group
+  --label NAME         the samples were labelled and mixed: tmt6, tmt10, tmt11, tmtpro16, tmtpro18, itraq4, itraq8 (reporter ions, in MS3 where there are any),
+                       or silac: with the heavy forms, such as silac:K8+R10 or silac:K4+R6,K8+R10 (survey scans). The search adds the masses of the label itself
+  --design CSV         what is in each channel: columns channel, sample and if wanted file, plex (fractions of one mixture share it) and role (sample, bridge,
+                       blank). A bridge is the same material in every mixture: only with it are mixtures compared. A channel without a line is not used
+  --impurities CSV     the certificate of the reagent lot: a line for each channel, columns such as -1, +1, -2x13C or the names of channels, in percent. iTRAQ has
+                       the table of its maker; TMT is not corrected without one
+  --set purity=SHARE   leave out a peptide whose own signal is less than this share of what was measured with it (default 0.5; 0.7 with SILAC)
   --sample LIST        the samples to read in a file with several, such as 1,3-5 (default: the first)
   --threads N          default all the processors; the answer does not change
-  --format csv         a table instead of the JSON: the numbers of each run are columns, a missing amount is empty
+  --format csv         a table instead of the JSON: the numbers of each run or sample are columns, a missing amount is empty
   --out PATH           write there instead of the standard output
   --mzid PATH          write an mzIdentML 1.2 file too: peptides, sites and protein groups, no amounts
   --mztab PATH         write an mzTab 1.0 file for proteomics too: groups, peptide ions and spectra, with the amounts
@@ -33,11 +41,12 @@ usage: mzlab-cli quant proteins FILE... --fasta F [--set NAME=VALUE...] [--sampl
 One NAME=VALUE for each --set.
 output  protein-quant/1: `runs`, `proteins` (groups that share all their peptides are one, `explained` are proteins that other groups explain) and `ions`.
         `abundance` can be compared between runs; `sum` depends on which peptides were found. null is not measured, never zero.
+        With a label the amounts are those of `samples`. Reporters read in MS2 make every ratio smaller than it is; MS3 much less.
         q is (decoys + 1) / targets, so a list of fewer than 100 groups needs a protq above 0.01.
-exit codes: 0 ok, 1 no MS2 scans or no peptide from these proteins, 2 usage, 4 a file missing or unreadable, 5 a sample the file does not have, 6 an output cannot be written";
+exit codes: 0 ok, 1 no MS2 scans, no peptide from these proteins or reporters at low resolution, 2 usage, 4 a file or table missing or unreadable, 5 a sample the file does not have, 6 an output cannot be written";
 
 /// The settings of the peptide search that change what is found, then the ones of the proteins.
-const NAMES: [&str; 17] = [
+const NAMES: [&str; 19] = [
     "enzyme",
     "missed",
     "length",
@@ -55,12 +64,16 @@ const NAMES: [&str; 17] = [
     "protq",
     "normalize",
     "common",
+    "purity",
+    "reference",
 ];
 
 struct Ask {
     fasta: PathBuf,
     threads: usize,
     query: Query,
+    design: Option<PathBuf>,
+    impurities: Option<PathBuf>,
     /// The table of the CSV; none for the JSON.
     table: Option<String>,
 }
@@ -80,6 +93,9 @@ fn read(p: &Parsed) -> std::result::Result<Ask, String> {
         (false, None) => None,
         (false, Some(_)) => return Err("--set table is for --format csv".into()),
     };
+    if let Some(label) = p.get("--label") {
+        q.push(("label".into(), label.into()));
+    }
     let all = std::thread::available_parallelism().map_or(1, |n| n.get());
     let threads = match p.get("--threads").map(str::parse::<usize>) {
         None => all,
@@ -90,22 +106,36 @@ fn read(p: &Parsed) -> std::result::Result<Ask, String> {
         fasta: fasta.into(),
         threads,
         query: Query(q),
+        design: p.get("--design").map(PathBuf::from),
+        impurities: p.get("--impurities").map(PathBuf::from),
         table,
     })
 }
 
-fn study(ask: &Ask, picked: &[Picked]) -> Result<Results> {
-    let bytes = std::fs::read(&ask.fasta).map_err(|e| {
+fn bytes(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|e| {
         Error::new("err.cli.file")
-            .with("path", ask.fasta.display())
+            .with("path", path.display())
             .with("detail", e.to_string())
-    })?;
+    })
+}
+
+fn study(ask: &Ask, picked: &[Picked]) -> Result<Results> {
+    let fasta = bytes(&ask.fasta)?;
+    let mut query = ask.query.clone();
+    // the tables of a label travel with the settings, as the site and the app send them
+    for (name, path) in [("design", &ask.design), ("impurities", &ask.impurities)] {
+        if let Some(path) = path {
+            let text = mzlab_core::csv_safe::decoded(&bytes(path)?).into_owned();
+            query.0.push((name.into(), text));
+        }
+    }
     let name = ask.fasta.file_name().unwrap_or_default().to_string_lossy();
     let proteins = Proteins {
         name: &name,
-        bytes: &bytes,
+        bytes: &fasta,
     };
-    let mut study = Study::new(&ask.query, &proteins)?;
+    let mut study = Study::new(&query, &proteins)?;
     let paths: Vec<PathBuf> = picked.iter().map(|m| m.path.clone()).collect();
     let names = (picked.iter()).map(Picked::name).collect();
     let names = told_apart(&paths, names);
@@ -122,6 +152,9 @@ fn study(ask: &Ask, picked: &[Picked]) -> Result<Results> {
 pub fn run(args: Vec<String>) -> Outcome {
     let valued = [
         "--fasta",
+        "--label",
+        "--design",
+        "--impurities",
         "--set",
         "--sample",
         "--threads",

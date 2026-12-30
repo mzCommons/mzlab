@@ -302,6 +302,8 @@
           "height",
           "apex_rt",
           "width",
+          "rt_lo",
+          "rt_hi",
           "state"
         ],
         "properties": {
@@ -344,6 +346,20 @@
               "null"
             ],
             "description": "Minutes."
+          },
+          "rt_lo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Minutes in the times of the file: start of the window the area was integrated over; null without a peak or when the table did not keep it (`cell_window`)."
+          },
+          "rt_hi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Minutes: end of that window."
           },
           "state": {
             "enum": [

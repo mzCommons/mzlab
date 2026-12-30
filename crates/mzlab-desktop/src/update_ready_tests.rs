@@ -223,3 +223,21 @@ fn the_packages_of_the_libraries_do_not_come_with_the_pages() {
     );
     assert_eq!(diff(&at("own", 0, &[]), &m), [list]);
 }
+
+#[test]
+fn a_page_saved_by_an_older_app_without_the_menu_script_does_not_stay_with_a_new_program() {
+    let tmp = tempfile::tempdir().unwrap();
+    let web = tmp.path().join("web");
+    fs::create_dir_all(web.join("static")).unwrap();
+    let new = at("new", 20, &[PAGE]);
+    fs::write(web.join(MANIFEST), bytes(&new)).unwrap();
+    let own = at("own", 10, &[PAGE]);
+    let patched = patch_index(INDEX).unwrap();
+    fs::write(web.join("index.html"), &patched).unwrap();
+    assert!(fits(&web, "0.1.0", &own));
+    // the same page as an older app wrote it, with the shim alone: the program shows its own page instead, and the menu is back
+    let old = patched.replacen("<script src=\"static/desktop-menu.js\"></script>\n", "", 1);
+    assert_ne!(old, patched);
+    fs::write(web.join("index.html"), old).unwrap();
+    assert!(!fits(&web, "0.1.0", &own));
+}

@@ -14,6 +14,9 @@ use super::rtref::RtShift;
 use super::run::{Choice, Row};
 use super::targets::{Ion, Role, Target};
 
+/// The judged ion ratios of the rows and the quantifier of each target.
+type Ratios<'a> = (&'a [Judged], &'a [Option<usize>]);
+
 pub const HEADER: &str = "file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da";
 /// The extra last column when `rt_ref` is on: the minutes the window of that row was moved in its file (`rt` stays the measured apex).
 pub const HEADER_RT: &str = "rt_shift_min";
@@ -41,7 +44,7 @@ pub(crate) fn table(
     targets: &[Target],
     rt_on: bool,
     ions_on: bool,
-    ratios: Option<&[Judged]>,
+    ratios: Option<Ratios>,
 ) -> String {
     let mut s = String::with_capacity(64 * (rows.len() + 1));
     s.push_str(HEADER);
@@ -55,6 +58,7 @@ pub(crate) fn table(
     }
     if ratios.is_some() {
         s.push_str(IONRATIO_HEAD);
+        s.push_str(",quantifier");
     }
     s.push('\n');
     for (i, r) in rows.iter().enumerate() {
@@ -95,7 +99,10 @@ pub(crate) fn table(
                 String::new()
             },
             r.ions.as_ref().map_or(String::new(), |i| i.csv()),
-            ratios.map_or(String::new(), |j| j[i].cells())
+            ratios.map_or(String::new(), |(judged, pairs)| {
+                let q = pairs[r.target].map_or(String::new(), |q| csv_cell(&targets[q].id, ','));
+                format!("{},{q}", judged[i].cells())
+            })
         ));
     }
     s
@@ -363,7 +370,7 @@ pub(crate) fn json(
     log: &str,
     rt_on: bool,
     ions_on: bool,
-    ratios: Option<&[Judged]>,
+    ratios: Option<Ratios>,
 ) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"quant-targets/1\",\"rows\":[");
@@ -414,8 +421,13 @@ pub(crate) fn json(
         if let (true, Some(x)) = (ions_on, &r.ions) {
             x.json(&mut o);
         }
-        if let Some(j) = ratios {
-            ratio::json(&mut o, &j[i]);
+        if let Some((judged, pairs)) = ratios {
+            ratio::json(&mut o, &judged[i]);
+            o.raw(",\"quantifier\":");
+            match pairs[r.target] {
+                Some(q) => o.str(&targets[q].id),
+                None => o.raw("null"),
+            };
         }
         o.raw("}");
     }
