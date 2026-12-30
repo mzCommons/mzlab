@@ -15,6 +15,24 @@
     ],
     "seen": 1798651566
   },
+  "FLOW-TP-STREAM": {
+    "branch": "claude/project-thread-1z1vvh",
+    "created": 1798652071,
+    "expires": 1798680871,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/src/flow_json.rs",
+      "crates/mzlab-cli/src/flow_json_tests.rs",
+      "crates/mzlab-cli/src/flow_run.rs",
+      "crates/mzlab-cli/src/flow_run_lines.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "docs/agenti/cli-flow.md"
+    ],
+    "seen": 1798652071
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
