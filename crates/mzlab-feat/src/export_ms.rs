@@ -2,8 +2,10 @@
 //! SIRIUS 6. The spectra come from the caller (`ms2spec`): one per row of `Ctx::rows`, `None` where the row has none. Spectra and areas only; the
 //! programs of the destination do their own search.
 
-use crate::export::{fix, Ctx};
-use crate::export_write::{collect, CHUNK};
+use std::fmt::Write as _;
+
+use crate::export::Ctx;
+use crate::export_write::{collect, write_fix, CHUNK};
 use crate::flow_ms2::window_line;
 use mzlab_core::specwrite::{intensity_decimals, proton_ion, sirius_feature, SiriusFeature};
 
@@ -33,8 +35,11 @@ fn charge(c: &Ctx, r: usize, s: &Ms2) -> u64 {
 
 fn peaks(out: &mut Lines, s: &Ms2) {
     let d = intensity_decimals(s.it.iter().copied());
-    for (m, y) in s.mz.iter().zip(&s.it) {
-        out.push(format!("{} {}", fix(*m, 5), fix(*y, d)));
+    for (&m, &y) in s.mz.iter().zip(&s.it) {
+        write_fix(&mut out.buf, m, 5);
+        out.buf.push(' ');
+        write_fix(&mut out.buf, y, d);
+        out.buf.push('\n');
     }
 }
 
@@ -45,6 +50,12 @@ struct Lines<'a> {
 }
 
 impl Lines<'_> {
+    fn new(emit: &mut dyn FnMut(&str)) -> Lines<'_> {
+        Lines {
+            buf: String::with_capacity(CHUNK + 1024),
+            emit,
+        }
+    }
     fn push(&mut self, l: impl AsRef<str>) {
         self.buf.push_str(l.as_ref());
         self.buf.push('\n');
@@ -95,17 +106,30 @@ pub fn rows_to(c: &Ctx, spectra: &[Option<Ms2>], unit: bool, emit: &mut dyn FnMu
 /// The longest title that `mzlab-lib` keeps whole (its `MAX_FIELD_BYTES`).
 const MAX_TITLE: usize = 2048;
 
-/// The scans of a spectrum as one text; empty when one of them has no native id or when it is too long.
-fn scans(c: &Ctx, s: &Ms2) -> String {
-    let one = |(k, id): &(u32, String)| {
-        let file = &c.samples.get(*k as usize)?.file;
-        (!id.is_empty()).then(|| format!("{file}:{id}"))
-    };
-    let all: Option<Vec<String>> = s.from.iter().map(one).collect();
-    // a reader cuts a longer title, and half an id is another scan
-    Some(all.unwrap_or_default().join("|"))
-        .filter(|t| t.len() <= MAX_TITLE)
-        .unwrap_or_default()
+/// Fill `buf` with the scans of a spectrum joined by `|`; empty when any lacks a native id or the result exceeds `MAX_TITLE`.
+fn scans_into(buf: &mut String, c: &Ctx, s: &Ms2) {
+    buf.clear();
+    for (i, (k, id)) in s.from.iter().enumerate() {
+        let Some(sample) = c.samples.get(*k as usize) else {
+            buf.clear();
+            return;
+        };
+        if id.is_empty() {
+            buf.clear();
+            return;
+        }
+        let add = usize::from(i > 0) + sample.file.len() + 1 + id.len();
+        if buf.len() + add > MAX_TITLE {
+            buf.clear();
+            return;
+        }
+        if i > 0 {
+            buf.push('|');
+        }
+        buf.push_str(&sample.file);
+        buf.push(':');
+        buf.push_str(id);
+    }
 }
 
 fn mgf_with(
@@ -120,40 +144,47 @@ fn mgf_with(
     } else {
         ('+', "Positive")
     };
-    let mut out = Lines {
-        buf: String::new(),
-        emit,
-    };
+    let id_key = if rows { "ACCESSION" } else { "FEATURE_ID" };
+    let mut out = Lines::new(emit);
     out.many(c.header());
     out.many(note);
+    let mut title = String::new();
     for (&r, s) in c.rows().iter().zip(spectra) {
         let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
             continue;
         };
         let id = c.table.id(r);
-        out.many([
-            "BEGIN IONS".to_string(),
-            format!("{}={id}", if rows { "ACCESSION" } else { "FEATURE_ID" }),
-            format!("PEPMASS={:.4}", c.table.mz[r]),
-            format!("SCANS={id}"),
-        ]);
-        let from = if rows { scans(c, s) } else { String::new() };
-        out.many((!from.is_empty()).then(|| format!("TITLE={from}")));
-        out.many([
-            format!("RTINSECONDS={:.2}", c.table.rt[r] * 60.0),
-            format!("CHARGE={}{sign}", charge(c, r, s)),
-            "MSLEVEL=2".to_string(),
-            format!("IONMODE={ionmode}"),
-        ]);
+        let z = charge(c, r, s);
+        let _ = writeln!(
+            out.buf,
+            "BEGIN IONS\n{id_key}={id}\nPEPMASS={:.4}\nSCANS={id}",
+            c.table.mz[r]
+        );
         if rows {
-            let z = charge(c, r, s) as i64;
-            out.many((s.window).and_then(|w| window_line(c.table.mz[r], Some(z), w)));
+            scans_into(&mut title, c, s);
+            if !title.is_empty() {
+                out.buf.push_str("TITLE=");
+                out.buf.push_str(&title);
+                out.buf.push('\n');
+            }
+        }
+        let _ = writeln!(
+            out.buf,
+            "RTINSECONDS={:.2}\nCHARGE={z}{sign}\nMSLEVEL=2\nIONMODE={ionmode}",
+            c.table.rt[r] * 60.0
+        );
+        if rows
+            && let Some(line) = s
+                .window
+                .and_then(|w| window_line(c.table.mz[r], Some(z as i64), w))
+        {
+            out.push(line);
         }
         if s.files > 0 {
-            out.push(format!("MERGED_ACROSS_N_SAMPLES={}", s.files));
+            let _ = writeln!(out.buf, "MERGED_ACROSS_N_SAMPLES={}", s.files);
         }
         peaks(&mut out, s);
-        out.push("END IONS");
+        out.buf.push_str("END IONS\n");
         out.flush();
     }
     out.end();
@@ -166,26 +197,28 @@ pub fn sirius(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
 
 /// `sirius` in pieces through `emit`.
 pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
-    let mut out = Lines {
-        buf: String::new(),
-        emit,
-    };
+    let mut out = Lines::new(emit);
     out.push(mzlab_core::specwrite::SIRIUS_HEADER);
     out.many(c.header());
+    let mut peaks_buf: Vec<(f64, f64)> = Vec::new();
+    let mut name_buf = String::new();
     for (&r, s) in c.rows().iter().zip(spectra) {
         let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
             continue;
         };
-        let peaks: Vec<(f64, f64)> = s.mz.iter().copied().zip(s.it.iter().copied()).collect();
+        peaks_buf.clear();
+        peaks_buf.extend(s.mz.iter().copied().zip(s.it.iter().copied()));
+        name_buf.clear();
+        let _ = write!(name_buf, "feature_{}", c.table.id(r));
         sirius_feature(
             &mut out.buf,
             &SiriusFeature {
-                name: &format!("feature_{}", c.table.id(r)),
+                name: &name_buf,
                 mass: c.table.mz[r],
                 ion: &proton_ion(c.polarity < 0, charge(c, r, s)),
                 rt_min: Some(c.table.rt[r]),
                 ms1: &[],
-                ms2: &peaks,
+                ms2: &peaks_buf,
             },
         );
         out.flush();
