@@ -55,6 +55,7 @@
   },
   "FILE-ROTATE-FOCUS": {
     "branch": "codex/file-rotate-focus-10035",
+    "checkout": "65a60aaeb1164ffe8d40b05ab1ad8056",
     "created": 1798662571,
     "expires": 1798676971,
     "lease": 14400,
