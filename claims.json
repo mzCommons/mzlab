@@ -40,6 +40,7 @@
   },
   "PRO-GROUP-FDR": {
     "branch": "claude/project-thread-h0zq5b",
+    "checkout": "77c861cebf2f426f9233b2f4a9901a93",
     "created": 1798592333,
     "expires": 1798606733,
     "lease": 14400,
