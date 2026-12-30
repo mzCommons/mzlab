@@ -15,6 +15,7 @@
   },
   "C-ROTATE-10041": {
     "branch": "codex/library-rotate-10041",
+    "checkout": "212088a4a2c14bed8f3aea430bba71f8",
     "created": 1798666827,
     "expires": 1798681227,
     "lease": 14400,
