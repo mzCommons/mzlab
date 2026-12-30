@@ -53,6 +53,7 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
   - Adducts tried as competing readings: Na, K, NH4 (positive), Cl, formate, acetate (negative). Nothing else.
   - The absence of an ion is never used alone to place or exclude a change.
   - Scan IDs: `scans` gives them back (`null` when none).
+  - Flow: `row_traces/2` gives the row's MS2 with its `acq` and, in `replicates`, the strongest MS2 of the same ion in each other file (at most 8). The page qualifies each scan ID with its file name (`FILE#scan=N`), because the same number repeats across files, and sends them as `replicates`. One scan per file: several scans of one file are not counted as replicates.
 - The compound page shows it in a closed part under the spectra (`flow-button-ions.js`); its copy carries the status line. The groups behind the losses (#8986) are not shown as proof here: see `loss_groups` below.
 
 ## Groups behind the losses (`"loss_groups"`, #8986)

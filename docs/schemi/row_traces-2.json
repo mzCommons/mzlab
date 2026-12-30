@@ -242,6 +242,83 @@
                   "description": "The weakest peak of the spectrum, per cent of the base peak: what the scan shows it can see. Only with 10 peaks or more."
                 }
               }
+            },
+            "replicates": {
+              "type": "array",
+              "description": "The MS2 of the same ion in other files, one scan per file (the strongest), the most intense first, at most 8; only when the spectrum above is of the ion of the row. `ion_evidence` of `tp-structures/1` reads a missing fragment over them (#8985).",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file",
+                  "prec",
+                  "mz",
+                  "y"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "prec": {
+                    "type": "number"
+                  },
+                  "acq": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "How the scan was measured, for the comparison with the parent MS2 (`ion_evidence` of `tp-structures/1`, #8985). Each key is there only when the file states it or it can be read; a missing one is never filled in. Not in a build without the `interp` feature.",
+                    "properties": {
+                      "scan": {
+                        "type": "string",
+                        "description": "The scan ID of the file."
+                      },
+                      "method": {
+                        "type": "string",
+                        "description": "The activation, lower case (hcd, cid, ...)."
+                      },
+                      "energy": {
+                        "type": "number",
+                        "description": "Collision energy of the scan, from its parameters or its filter text."
+                      },
+                      "energy_unit": {
+                        "enum": [
+                          "ev",
+                          "nce"
+                        ],
+                        "description": "nce when the file says its energies are normalized, else ev (the unit of the mzML term). Only with `energy`."
+                      },
+                      "mz_low": {
+                        "type": "number",
+                        "description": "Scan range from the filter text."
+                      },
+                      "mz_high": {
+                        "type": "number"
+                      },
+                      "purity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Share of the isolation window that is the ion and its isotopes, from the survey scans before and after the MS2."
+                      },
+                      "min_rel": {
+                        "type": "number",
+                        "description": "The weakest peak of the spectrum, per cent of the base peak: what the scan shows it can see. Only with 10 peaks or more."
+                      }
+                    }
+                  },
+                  "mz": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "y": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
             }
           }
         }

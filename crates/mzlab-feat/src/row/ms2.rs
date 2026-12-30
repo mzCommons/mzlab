@@ -12,6 +12,7 @@ use crate::ms2own::Ms2Scans;
 use crate::ms2spec::read_peaks;
 use crate::norm::measured;
 use crate::samples::Sample;
+use crate::sortc::SortC;
 
 /// The MS2 of a row.
 pub(super) struct RowMs2 {
@@ -43,6 +44,15 @@ struct Acq {
     purity: Option<f64>,
     /// The weakest peak of the spectrum, per cent of the base peak: what the scan shows it can see. Only from 10 peaks up.
     floor: Option<f64>,
+}
+
+impl RowMs2 {
+    pub(super) fn own(&self) -> bool {
+        self.own
+    }
+    pub(super) fn file(&self) -> usize {
+        self.file
+    }
 }
 
 /// Fewest peaks that tell how weak a peak this scan keeps.
@@ -127,6 +137,47 @@ pub(super) fn of<R: ReadAt>(
     let Some((k, g, own, _)) = best else {
         return Ok(None);
     };
+    build(idx, k, g, pol, own)
+}
+
+/// Most other files whose MS2 of the ion are given beside the one of the row.
+const MOST_OTHERS: usize = 8;
+
+/// The MS2 of the row's own ion in the files other than `not`, one scan per file (the strongest), the most intense first: what a missing fragment is read over
+/// when one scan is not enough (`ion_evidence`, #8985). Only scans of the ion of the row; none when the row's own spectrum is not.
+pub(super) fn others<R: ReadAt>(
+    idx: &mut [Index<R>],
+    t: &Aligned,
+    r: usize,
+    pol: i8,
+    not: usize,
+) -> Result<Vec<RowMs2>> {
+    let isomers = Isomers::of_row(t, r);
+    let mut found: Vec<(f64, usize, u32)> = Vec::new();
+    for k in (0..t.n_files).filter(|&k| k != not && measured(t, r, k).is_some_and(|a| a > 0.0)) {
+        let ion = crate::ms2spec::ion_of(t, r, k, pol);
+        let scans = Ms2Scans::of(&idx[k]).of_ion(&idx[k], &ion);
+        let scans = isomers.own(&idx[k], r, k, scans);
+        if let Some(g) = scans.best(&idx[k]).filter(|_| scans.own) {
+            found.push((idx[k].scans[g as usize].tic, k, g));
+        }
+    }
+    found.sortc_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut out = Vec::new();
+    for (_, k, g) in found.into_iter().take(MOST_OTHERS) {
+        out.extend(build(idx, k, g, pol, true)?);
+    }
+    Ok(out)
+}
+
+/// The spectrum of scan `g` of file `k` with what the file states of it.
+fn build<R: ReadAt>(
+    idx: &mut [Index<R>],
+    k: usize,
+    g: u32,
+    pol: i8,
+    own: bool,
+) -> Result<Option<RowMs2>> {
     let scan = &idx[k].scans[g as usize];
     let (prec, charge) = (scan.isolated_ion().unwrap_or(0.0), scan.charge);
     let window = scan.iso.filter(|w| {
@@ -191,8 +242,8 @@ fn write_acq(o: &mut Out, a: &Acq) {
     }
 }
 
-/// `{"file","prec","own"[,"window","charge"][,"acq"],"mz","y"}`, or `null`.
-pub(super) fn write(o: &mut Out, ms2: Option<RowMs2>, s: &[Sample]) {
+/// `{"file","prec","own"[,"window","charge"][,"acq"],"mz","y"[,"replicates"]}`, or `null`; `replicates` are the same of other files, from `others`.
+pub(super) fn write(o: &mut Out, ms2: Option<RowMs2>, others: &[RowMs2], s: &[Sample]) {
     let Some(m) = ms2 else {
         o.raw("null");
         return;
@@ -211,6 +262,23 @@ pub(super) fn write(o: &mut Out, ms2: Option<RowMs2>, s: &[Sample]) {
     list(o, &m.mz);
     o.raw(",\"y\":");
     list(o, &m.y);
+    if !others.is_empty() {
+        o.raw(",\"replicates\":[");
+        for (i, x) in others.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"file\":")
+                .str(&s[x.file].file)
+                .raw(",\"prec\":")
+                .num(x.prec);
+            write_acq(o, &x.acq);
+            o.raw(",\"mz\":");
+            list(o, &x.mz);
+            o.raw(",\"y\":");
+            list(o, &x.y);
+            o.raw("}");
+        }
+        o.raw("]");
+    }
     o.raw("}");
 }
 
