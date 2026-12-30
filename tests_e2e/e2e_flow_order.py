@@ -74,6 +74,25 @@ try:
                 pg.set_viewport_size({"width": w, "height": h})
                 pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth")
         step("the page fits the four sizes, the table scrolls in its box", sizes)
+        def pages():
+            got = pg.evaluate("""() => {
+                const order = window.QTOOLS.guided.grid.order();
+                const rows = Array.from({length: 150}, (_, i) => ({id: i, rt: i === 7 || i === 9 ? null : i % 70}));
+                const columns = [{key: "rt", head: "RT", num: true, value: r => r.rt, cell: () => ""}];
+                const table = document.body.appendChild(document.createElement("table")), seen = [];
+                const draw = () => { table.replaceChildren(); order.head(table.insertRow(), columns, () => {}); };
+                for (let press = 0; press < 3; press++) {
+                    draw(); table.querySelector("button").click();
+                    seen.push(order.apply(columns, rows).map(r => r.id));
+                }
+                table.remove();
+                return seen;
+            }""")
+            down, up, back = got
+            # every row is sorted before "Show more" cuts them: the ties keep their order, a row with no value is last both ways
+            assert down[:4] == [69, 139, 68, 138] and up[:4] == [0, 70, 140, 1], (down[:6], up[:6])
+            assert down[-2:] == up[-2:] == [7, 9] and back == list(range(150)), (down[-3:], back[:3])
+        step("a column sorts every row, past the first page, and a third press gives the order back", pages)
         def details():
             for w, h, theme in ((1440, 900, "light"), (820, 1180, "dark")):
                 pg.set_viewport_size({"width": w, "height": h})
