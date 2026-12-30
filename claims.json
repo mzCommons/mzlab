@@ -1,6 +1,7 @@
 {
   "C-LIB-ROWS-10039": {
     "branch": "codex/library-rows-10039",
+    "checkout": "b3049550a22649ca81e8115f3914e3ed",
     "created": 1798664885,
     "expires": 1798679285,
     "lease": 14400,
