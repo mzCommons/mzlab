@@ -48,6 +48,7 @@
   },
   "B9009-NOISE": {
     "branch": "codex/b-9009-noise",
+    "checkout": "94e04f2d929e44afbdfe9626e12d944f",
     "created": 1798646591,
     "expires": 1798660991,
     "lease": 14400,
