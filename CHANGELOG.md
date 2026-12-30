@@ -37,6 +37,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
 
 ### Changed
+- **One guided tour**: "Follow the story" is no longer in the example files. The example files and the guided tour are still there.
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 - **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
 
@@ -80,6 +81,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Feature table, high resolution: a strong peak is no longer lost when the slope after it has more points than its top; the row with the top stays (#9515).
 - Feature table: a row that has lost the top of its peak now says so in its warnings ("top of the peak not in the row"), so its area is not read as a whole peak (#9440).
 
+## [1.4.3] - 2026-12-30
+
+### Fixed
+- **Check again:** the kinetics and the runs in Flow when you set the roles (blank and time zero too) or the times of the files in the Flow page and the files were `.raw`, `.d` or `.wiff`, from 1.3.0 to 1.4.2. mzLab did not save them: the preview, the run and the kinetics did not use them, and nothing said so. Run the study again. The roles and the times typed in "Sample table" were right (#9644).
+- **Desktop app: the menus work again after a component update.** In 1.4.2 and earlier versions, when the app had installed new components, the commands of the menu bar on a Mac, and the same keyboard shortcuts on Windows and Linux, did nothing. An app that already has the problem works again as soon as it runs 1.4.3 (#9630).
+- **Flow packages with compressed members open.** Before, mzLab opened only the packages whose files were stored without compression (#9376).
+
 ## [1.4.2] - 2026-12-29
 
 ### Fixed
@@ -92,10 +100,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full (#9525).
 - **Desktop app: a folder of Thermo `.raw` files loads faster** from a USB disk. Each file is read once, in order, before its scans are decoded.
 - **Flow: the page no longer stays empty** when you remove files while it is reading them.
+- **Known problem:** roles and times typed in the Flow page for `.raw`, `.d` or `.wiff` files are not used by the run nor by the kinetics. Type them in "Sample table". Corrected in 1.4.3.
+- **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
+- **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 - **Known problem:** in Flow, when the treated samples have no time, the product table and the Products sheet of the Excel file have area 0 and height 0 for every product. The CSV file has the right areas. Corrected in 1.4.2.
 - **Known problem:** `quant targets` calls `ok` a peak cut by the limit of the detector, whose area is too small. Corrected in 1.4.2.
 - **Known problem:** on the page of a compound in Flow, "Sample to blank" shows the blank divided by the sample. The areas and the blank filter are right. Corrected in 1.4.2.

@@ -3,6 +3,7 @@
 //! from these defaults and compares its fingerprint with `Recipe::default()`. The identification chain is in `ident*.rs` (`attributio()`).
 
 mod background;
+mod chains;
 mod companions;
 mod detect;
 mod detect_presets;
@@ -97,6 +98,7 @@ pub fn registry() -> Vec<Step> {
         stats::trend(),
         stats::conditions(),
         pillars::pillars(),
+        chains::chains(),
         scheme::scheme(),
         stats::plausible(),
         detect::ms2_link(),

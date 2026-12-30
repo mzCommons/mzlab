@@ -86,6 +86,7 @@ mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
 pub mod flow_scheme;
+pub mod tp_chains;
 mod flow_scheme_react;
 mod flow_scheme_svg;
 mod flow_scheme_tree;
