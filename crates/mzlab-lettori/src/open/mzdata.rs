@@ -123,21 +123,7 @@ impl MzdataReader {
     fn arrays(&mut self, k: usize) -> Result<(Vec<f64>, Vec<f64>, bool)> {
         let byte = self.byte(k)?;
         let t = String::from_utf8_lossy(&byte);
-        let d = sc::desc(&t)?;
-        // both arrays are required: an empty spectrum writes them with no values
-        let get = |a: Option<(&str, &str)>| match a {
-            Some((g, b)) => sc::values(g, b, &self.limits),
-            None => {
-                Err(Error::new("err.file.xml").with("detail", "a spectrum lacks a <data> array"))
-            }
-        };
-        let (mz, _) = get(d.mz)?;
-        let (it, wide) = get(d.inten)?;
-        if mz.len() != it.len() {
-            return Err(Error::new("err.file.xml")
-                .with("detail", "the m/z and intensity arrays differ in length"));
-        }
-        Ok((mz, it, wide))
+        sc::arrays(&t, &self.limits)
     }
 
     fn sums(&mut self) -> Result<()> {

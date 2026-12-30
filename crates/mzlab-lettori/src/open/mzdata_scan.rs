@@ -231,3 +231,19 @@ pub(super) fn values(tag: Tag, body: &str, limits: &Limits) -> Result<(Vec<f64>,
     }
     Ok((out, width == 8))
 }
+
+/// The m/z and intensity arrays of one spectrum and whether the intensities are 64-bit.
+pub(super) fn arrays(t: &str, limits: &Limits) -> Result<(Vec<f64>, Vec<f64>, bool)> {
+    let d = desc(t)?;
+    // both arrays are required: an empty spectrum writes them with no values
+    let get = |a: Option<(&str, &str)>| match a {
+        Some((g, b)) => values(g, b, limits),
+        None => Err(xml("a spectrum lacks a <data> array")),
+    };
+    let (mz, _) = get(d.mz)?;
+    let (it, wide) = get(d.inten)?;
+    if mz.len() != it.len() {
+        return Err(xml("the m/z and intensity arrays differ in length"));
+    }
+    Ok((mz, it, wide))
+}
