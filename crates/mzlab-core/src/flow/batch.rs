@@ -262,7 +262,7 @@ impl Batch {
         match () {
             () if self.walks.is_empty() => 1,
             () if any("invalid") => 3,
-            () if any("stopped") => 9,
+            () if any("stopped") || self.pairing_stopped() => 9,
             () if any("failed") || any("partial") || unread || !self.unpaired.is_empty() => 1,
             () if matches!(&self.auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) => {
                 5

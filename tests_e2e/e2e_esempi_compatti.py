@@ -30,7 +30,7 @@ try:
             b = pg.locator("[data-demo=full]"); b.hover(); pg.wait_for_selector("#demo-tip-full:not([hidden])")
             t = pg.evaluate("(()=>{const t=document.getElementById('demo-tip-full').getBoundingClientRect(),r=document.querySelector('#demochoice [data-demo=full]').closest('.demo-row').getBoundingClientRect(),n=document.querySelector('#demochoice [data-demo=ms2]').getBoundingClientRect();const i=(a,c)=>a.left<c.right&&a.right>c.left&&a.top<c.bottom&&a.bottom>c.top;return {w:t.width,in:t.left>=0&&t.right<=innerWidth&&t.top>=0&&t.bottom<=innerHeight,row:i(t,r),next:i(t,n)}})()")
             assert t["w"] <= 281 and t["in"] and not t["row"] and not t["next"], t
-            assert "parent peak falls" in pg.text_content("#demo-tip-full")
+            assert "5 full scan files" in pg.text_content("#demo-tip-full")
             shot("1280-tip")
             box = pg.locator("#demo-tip-full").bounding_box(); pg.mouse.move(box["x"] + 10, box["y"] + 10); t0 = pg.evaluate("performance.now()"); wait_for_js(pg, f"performance.now() - {t0} > 450")
             assert pg.is_visible("#demo-tip-full"), "WCAG 1.4.13: stays open while the pointer is over the tooltip"

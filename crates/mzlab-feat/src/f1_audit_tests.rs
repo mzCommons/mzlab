@@ -111,3 +111,54 @@ fn warnings_retain_the_source_even_when_a_control_has_no_treatment_time() {
     cells.reverse();
     assert_eq!(result, compare(&cells, 0.05));
 }
+
+#[test]
+fn original_recipe_and_cell_scores_explain_each_stored_bit() {
+    let recipe = crate::quality::QParams {
+        min_shape: 0.75,
+        min_snr: 8.,
+        min_points: 9,
+        ..Default::default()
+    };
+    let mask = Q_SHAPE | Q_SNR | Q_POINTS | REASON_BROAD | 0x80;
+    let f = FileFeatures {
+        qreason: vec![0, mask],
+        shape: vec![1., 0.75],
+        snr: vec![12., 6.],
+        npts: vec![11, 0],
+        ..Default::default()
+    };
+    let details = explain(7, 3, &f, 1, &recipe).unwrap();
+    assert!(details
+        .iter()
+        .all(|d| (d.row, d.file, d.feature) == (7, 3, 1)));
+    assert_eq!(
+        details
+            .iter()
+            .map(|d| (d.reason, d.value, d.minimum))
+            .collect::<Vec<_>>(),
+        [
+            (Q_SHAPE, Some(0.75), Some(0.75)),
+            (Q_SNR, Some(6.), Some(8.)),
+            (Q_POINTS, Some(0.), Some(9.)),
+            (REASON_BROAD, None, None),
+            (0x80, None, None),
+        ]
+    );
+    assert_eq!(explain(7, 3, &f, 0, &recipe), Some(vec![]));
+    assert_eq!(explain(7, 3, &f, 2, &recipe), None);
+}
+
+#[test]
+fn missing_and_nonfinite_scores_keep_their_reasons() {
+    let f = FileFeatures {
+        qreason: vec![Q_SNR | Q_SHAPE],
+        snr: vec![f32::NAN],
+        ..Default::default()
+    };
+    let details = explain(0, 0, &f, 0, &Default::default()).unwrap();
+    assert_eq!(details.len(), 2);
+    assert!(details
+        .iter()
+        .all(|d| d.value.is_none() && d.minimum.is_some()));
+}

@@ -71,7 +71,7 @@ function draw(/** @type {any} */ p) {
   const rows = ROWS.flatMap(r => r.params.map(([spec, measured]) => ({ r, c: cell(z, r.step, /** @type {string} */ (spec), /** @type {boolean} */ (measured)) })));
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const W = F.runners.web, web = !!(W.available && W.available()) || !!(/** @type {any} */ (window).MZLAB_DESKTOP && F.desktopPost);   // «Variants»: the browser runner, or the native route of the app
-  const html = `<p class="mzft-d">${T("mapft.intro")}</p><p class="mzft-f"><b>${T("mapft.files", { n: files.length })}</b> ${esc(files.join(", "))}</p>` +
+  const html = `<p class="mzft-f"><b>${T("mapft.files", { n: files.length })}</b> ${esc(files.join(", "))}</p>` +
     `<p class="mzft-f"><b>${T("mapft.profile")}</b> ${T(z.unit ? "mapft.profile.unit" : "mapft.profile.hr")}</p>` +
     `<table class="mzft-t"><caption>${T("mapft.params")}</caption><thead><tr><th scope="col">${T("mapft.col.step")}</th><th scope="col">${T("mapft.col.param")}</th><th scope="col">${T("mapft.col.value")}</th><th scope="col">${T("mapft.col.origin")}</th></tr></thead><tbody>` +
     rows.map(({ r, c }, i) => `<tr><th scope="row">${esc(F.nameOf(r.step)[0])}</th><td>${esc(c.name)}</td><td><input data-i="${i}" type="number" step="any" value="${esc(c.value)}" placeholder="${T("mapft.recipe")}" aria-label="${esc(c.name)}"></td><td data-o="${c.origin}">${O[c.origin]}</td></tr>`).join("") +

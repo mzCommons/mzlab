@@ -19,7 +19,7 @@ import ci_pytest_aree as aree
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE_CRATES = ("mzlab-core", "mzlab-lettori", "mzlab-lib", "mzlab-mol", "mzlab-rawsynth")
-BUILD_INPUTS = r"Cargo\.|rust-toolchain\.toml$|vendor/|\.cargo/"
+BUILD_INPUTS = r"Cargo\.|rust-toolchain\.toml$|crates/vendor/|\.cargo/"
 RUST_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"
     r"|tools/(controlla_rust|ci_binari_test|ci_tests_ran|ci_cargo_mtime|ci_cache_fresca|ci_inputs|ci_pytest_aree|feat_mirato)\.py$|tools/clippy_base\.json$)"
@@ -67,7 +67,7 @@ def crate_inputs(crates: tuple[str, ...] = ()) -> tuple[frozenset[str], frozense
     names = tops()
     embedded: set[str] = set()
     reads: set[str] = set()
-    for c in crates or [p.name for p in sorted((ROOT / "crates").iterdir()) if p.is_dir()]:
+    for c in crates or [p.parent.name for p in sorted((ROOT / "crates").glob("*/Cargo.toml"))]:
         embedded |= aree.embedded(f"crates/{c}")
         for rs in (ROOT / "crates" / c).rglob("*.rs"):
             reads |= literal_paths(aree.read(rs), names)
@@ -77,7 +77,7 @@ def crate_inputs(crates: tuple[str, ...] = ()) -> tuple[frozenset[str], frozense
 def crates_reading(files: list[str]) -> set[str]:
     """Folder names of the crates that embed or read one of these files (what ci_crates_toccati.py adds to the crates whose own folder changed)."""
     out = set()
-    for c in (p.name for p in sorted((ROOT / "crates").iterdir()) if p.is_dir()):
+    for c in (p.parent.name for p in sorted((ROOT / "crates").glob("*/Cargo.toml"))):
         emb, reads = crate_inputs((c,))
         if any(hits(f, emb, reads) for f in files):
             out.add(c)

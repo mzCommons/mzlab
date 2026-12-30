@@ -1,6 +1,5 @@
 I18N.add("en", {
   "pfas.title": "PFAS: MD/C and diagnostic fragments",
-  "pfas.intro": "For every ion of the feature table it looks for a candidate formula with fluorine, computes the mass per carbon (m/C) and the mass defect per carbon (MD/C), and searches the MS2 for fragments and neutral losses typical of PFAS.",
   "pfas.ion": "Ion",
   "pfas.tol": "Formulas (ppm)",
   "pfas.ms2tol": "MS2 (ppm)",
@@ -20,9 +19,9 @@ I18N.add("en", {
   "pfas.col.evidence": "MS2 evidence",
   "pfas.sum": "{n} ions, {f} with a candidate formula, {e} with at least one piece of evidence in the MS2.",
   "pfas.capped": "The feature table has {m} ions: this view examines the {n} with the largest area. To examine the others, load a feature table with fewer rows and press «{go}» again.",
-  "pfas.plot.note": "Squares have at least one piece of evidence in the MS2, circles none; the color is the series of the Kendrick plot (gray = none). Click a point or a row: XIC and MS2 scan.",
+  "pfas.plot.note": "Squares: MS2 evidence; circles: none. Color: Kendrick series (gray: none).",
   "pfas.formulas.title": "Candidate formulas",
-  "pfas.formulas.note": "The formula with a small mass error and few rings and double bonds, among those with at least 3 F (C 1-30, H 0-10, O 0-6, N 0-1, S 0-1); «Candidates» is how many are left. At high resolution several formulas can fit. «Possible labeled standard»: the ion elutes with the same compound without 13C, or loses 13CO2 in the MS2.",
+  "pfas.formulas.note": "Smallest mass error and few RDB among formulas with ≥ 3 F (C 1-30, H 0-10, O 0-6, N 0-1, S 0-1); several can fit. «Possible labeled standard»: co-elutes with the unlabelled compound or loses 13CO2 in MS2.",
   "pfas.labelled": "Possible labeled standard",
   "pfas.labelled.f": "Possible labeled standard: {f}",
   "pfas.ev.title": "Fragments and losses in the MS2",

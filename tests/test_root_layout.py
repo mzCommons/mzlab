@@ -37,7 +37,6 @@ ROOT_DIRS = {
     "tests": "pytest tests",
     "tests_e2e": "browser tests; moves to tests/e2e with #6085",
     "tools": "scripts",
-    "vendor": "vendored crates",
 }
 
 # Where a new thing goes, by what it is (first match wins). Rust crates, web and Python modules,

@@ -34,7 +34,7 @@ try:
             rows = pg.evaluate(r"[...document.querySelectorAll('#flist tr')].slice(1).map(tr=>tr.children[1].textContent.replace(/\s*[+−±?]$/, '').trim())")
             assert rows == [f"B_FullMass-t{t}" for t in ("0", "5", "10", "15", "30 (2)", "45", "60")] + ["B_MS2-t15"] + [f"B_MRM-{t}" for t in ("STD_0_6ppm", "STD_7_2ppm", "STD_18ppm", "t0", "t15", "t60")], rows
         step("B-3 sample table: experiment types together, standards by concentration, samples by time", table)
-        pg.click("text=Back to work"); ready(pg)
+        pg.click("#backwork"); ready(pg)
         def fit720():
             c = pg.evaluate("(()=>{const f=[...document.querySelectorAll('#dpanels .pnl')].filter(e=>e.style.display!=='none').map(e=>e.getBoundingClientRect());return f.map(r=>[Math.round(r.top),Math.round(r.bottom)])})()")
             print("   panel rects at 1280x720:", c, "scrollY", pg.evaluate("scrollY"), "innerHeight", pg.evaluate("innerHeight"))

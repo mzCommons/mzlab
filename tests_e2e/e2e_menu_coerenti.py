@@ -74,6 +74,12 @@ try:
             assert kb and kb == ms, (kb, ms)
         step("chromatogram (Full Scan): Shift+F10 = right click at the same point", lambda: same("E.panels.find(q=>q.type==='chrom'&&q.tab==='full')", "full"))
         SP = "E.panels.find(q=>q.type==='spec'&&q.el&&q.el.offsetParent)"
+        def surface():
+            keyboard(SP)      # the graph menu wears the same surface and rows as the file menu
+            got = pg.evaluate("(()=>{const m=document.querySelector('#ctx'),row=m.querySelector('[data-azione]'),c=getComputedStyle(m),r=getComputedStyle(row);return [c.borderTopLeftRadius,c.paddingTop,r.borderTopLeftRadius,r.minHeight]})()")
+            close()
+            assert got == ["16px", "7px", "9px", "44px"] or got == ["16px", "7px", "9px", "39px"], got
+        step("spectrum menu: the shared menu surface and rows", surface)
         step("spectrum: Shift+F10 = right click at the same peak", lambda: same(SP, "full"))
         def spec_ids():
             pg.evaluate(f"(()=>{{const p={SP};p.zoom=null;p.zoomY=null;p.anns=[];draw(p)}})()")

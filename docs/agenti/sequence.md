@@ -13,7 +13,7 @@ CLI: `file method FILE --sequence X.sld` (key `run_order`), and `file sequence` 
 ## Layout (versions 63, 64, 66)
 - 1356-byte header as in a `.raw`: magic `01 A1`, `Finnigan`, version u32 at 36, two 112-byte audit tags, a 1028-byte UTF-16 tag.
 - Table: row count (u32), 96 bytes of column description (**not decoded**), five names (Study, Client, Laboratory, Company, Phone), sixteen table strings, the row count again (the two counts must agree), then the rows. The file ends with the last row.
-- Row = the `SeqRow` of the `.raw` (`vendor/opentfraw/src/seq_row.rs`): 3 u32 (the middle one is the row number; it is **not unique** in a file), a 12-byte UTF-16 vial, five f64 (injection volume, sample weight, sample volume, ISTD amount, dilution), 14 length-prefixed UTF-16 texts, two more texts, one u32, fifteen more texts.
+- Row = the `SeqRow` of the `.raw` (`crates/vendor/opentfraw/src/seq_row.rs`): 3 u32 (the middle one is the row number; it is **not unique** in a file), a 12-byte UTF-16 vial, five f64 (injection volume, sample weight, sample volume, ISTD amount, dilution), 14 length-prefixed UTF-16 texts, two more texts, one u32, fifteen more texts.
 - Texts by position: 2 sample id, 3 comment, 4 to 8 user labels, 9 instrument method, 10 processing method, 11 raw file, 12 data folder, 13 vial. The 12-byte vial holds six characters, so the text of slot 13 is the whole vial.
 
 ## Rules

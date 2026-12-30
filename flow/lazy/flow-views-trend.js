@@ -47,7 +47,7 @@
     const head = COLS.map(k => {
       const th = el("th", { scope: "col" });
       if (k.sort) {
-        th.append(el("button", { type: "button", class: "fl-b", title: T("flow.trend.sortTip"), "data-sort": k.key, text: T(k.label), onclick: () => {
+        th.append(el("button", { type: "button", class: "fl-b", "data-sort": k.key, text: T(k.label), onclick: () => {
           sort = !sort || sort.key !== k.key ? { key: k.key, dir: 1 } : sort.dir === 1 ? { key: k.key, dir: -1 } : null;
           draw();
         } }));

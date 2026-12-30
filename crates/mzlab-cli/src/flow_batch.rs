@@ -332,6 +332,10 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
 /// Pairs the tables of the groups that differ only by the polarity; a pairing that fails leaves the tables and is named in the answer.
 fn pair_polarities(ctx: &Ctx, batch: &mut Batch) {
     for t in batch.twins() {
+        if ctx.over() {
+            batch.twins_failed(&t.csv, "err.flow.cancelled");
+            continue;
+        }
         let side = |p: &str| std::fs::read(ctx.out.join(p)).map_err(|_| "err.pair.table");
         let made = side(&t.pos).and_then(|pos| {
             let neg = side(&t.neg)?;

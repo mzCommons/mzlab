@@ -18,7 +18,6 @@
   "flow.tps.why.site": "Reason: the reaction is known, but no part of the parent fits its rule.",
   "flow.tps.why.siteTip": "Tooltip of that reason.",
   "flow.tps.why.failed": "Reason: the calculation broke; the button “Try again” stands beside it.",
-  "flow.tps.why.failedTip": "Tooltip of that reason.",
   "flow.tps.why.busy": "Shown while the calculation runs again.",
   "flow.tps.scope": "End of the tooltip of the level: the drawings say which atoms are bound, not the stereochemistry."
 }

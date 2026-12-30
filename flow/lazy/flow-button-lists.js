@@ -69,7 +69,7 @@
       show() {
         tick.disabled = !!why;
         tick.checked = on && !why;
-        label.title = why || t("tip");
+        label.title = why || "";
       },
       forget() { known = null; },
       keep: () => on,

@@ -152,3 +152,63 @@ fn a_few_scans_of_the_other_polarity_are_not_a_group() {
     assert_eq!(groups(&doc).len(), 1);
     assert_eq!(tables(&d, "stray/g1"), tables(&d, "pos/g1"));
 }
+
+#[test]
+fn cancellation_before_and_between_pairs_preserves_completed_work() {
+    let root = dir("stop_pairs");
+    let mut inputs = Vec::new();
+    for (i, lc) in ["a", "b"].iter().enumerate() {
+        let name = format!("sample_{lc}.mzML");
+        let p = root.join(&name);
+        let text = switching(i, usize::MAX);
+        std::fs::write(&p, &text).unwrap();
+        let mut f = facts(&name, text.as_bytes());
+        f.lc = lc.to_string();
+        f.resolution = "hr".into();
+        f.polarity = vec![1, -1];
+        f.mixed = true;
+        inputs.push((p, f));
+    }
+    for (tag, trigger, done) in [
+        ("before", "g2/run/prov.json", 0),
+        ("between", "pairs/g1_g2.pair.json", 1),
+    ] {
+        let out = root.join(tag);
+        let mut a = args(&out, &["--max-runtime", "1s"]);
+        let marker = out.join(trigger);
+        a.start = 0.;
+        a.clock = std::sync::Arc::new(move || if marker.exists() { 2. } else { 0. });
+        let stale = out.join(if done == 0 {
+            "pairs/g1_g2.csv"
+        } else {
+            "pairs/g3_g4.csv"
+        });
+        std::fs::create_dir_all(stale.parent().unwrap()).unwrap();
+        std::fs::write(&stale, "previous").unwrap();
+        let stopped = run_with(a, inputs.clone(), vec![]);
+        assert_eq!(stopped.code, 9);
+        let doc = json::parse(&std::fs::read(out.join("batch.json")).unwrap()).unwrap();
+        assert_eq!(
+            groups(&doc)[2].get("state").unwrap().str(),
+            Some(if done == 0 { "stopped" } else { "complete" })
+        );
+        let pairs = doc.get("pairs").unwrap().arr();
+        let skipped = &pairs[done];
+        assert!(skipped.get("csv").unwrap().is_null());
+        assert!(skipped.get("pair").unwrap().is_null());
+        assert_eq!(
+            skipped.get("error_key").unwrap().str(),
+            Some("err.flow.cancelled")
+        );
+        assert_eq!(std::fs::read_to_string(&stale).unwrap(), "previous");
+        if done == 1 {
+            assert!(out
+                .join(pairs[0].get("csv").unwrap().str().unwrap())
+                .exists());
+        }
+        assert_eq!(run_with(args(&out, &[]), inputs.clone(), vec![]).code, 0);
+        assert!(out.join("pairs/g3_g4.pair.json").exists());
+        assert_ne!(std::fs::read_to_string(&stale).unwrap(), "previous");
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}

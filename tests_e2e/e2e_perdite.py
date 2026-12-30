@@ -38,7 +38,7 @@ try:
             pg.locator("#al-ctl [data-p='-1']").click(); pg.wait_for_timeout(200)
             g80 = pg.locator('#nl-list [data-f="g80"]'); assert g80.count() == 1 and "M+2" in g80.inner_text()
             assert pg.locator("#nl-list .nlr[data-f^=g]").count() == 4
-            assert "isotope pattern in the spectrum" in g80.inner_text() and "tab" not in g80.inner_text()
+            assert "Br: check M+2" in g80.inner_text() and "tab" not in g80.inner_text()
         step("4.3: same nominal mass on ONE line with the formulas side by side; 80 points to the isotope profile", groups)
         def radicals():
             d = pg.locator('#nl-list [data-f="CH3"] .nlrd'); assert d.count() == 1 and "radical" in d.get_attribute("aria-label") and d.get_attribute("title"), "dot with tooltip"
@@ -71,7 +71,7 @@ try:
             pg.click("#al-ctl [data-p='-1']"); pg.wait_for_timeout(200)
             row = pg.locator('#nl-list [data-f="Cl"]'); assert row.count() == 1, (row.count(), pg.evaluate("[...document.querySelectorAll('#nl-list .nlr')].map(r=>r.dataset.f)"), pg.is_visible("#sb-panel-losses"))
             assert row.locator(".nlm").inner_text() == "35" and "•Cl" in row.inner_text() and "aromatic chlorine" in row.inner_text()
-            pg.locator('#nl-list [data-d="Cl"]').click(); d = pg.inner_text('#nl-list [data-f="Cl"] .nldet'); assert "34.9689" not in d and "HCl (36)" in d and "37Cl" in d and "radical" in d, d
+            pg.locator('#nl-list [data-d="Cl"]').click(); d = pg.inner_text('#nl-list [data-f="Cl"] .nldet'); assert "34.9689" not in d and "HCl (Δm 36)" in d and "37Cl" in d and "radical" in d, d
             # the «?» is replaced by one short hint line
             assert not pg.is_visible("#sb-help") and pg.locator("#nl-hint").count() == 0
             pg.fill("#calcin", "62"); pg.wait_for_timeout(300); assert "H2O" in pg.inner_text("#nl-res").replace("H₂O", "H2O"); pg.fill("#calcin", ""); shut(pg, "#refx")

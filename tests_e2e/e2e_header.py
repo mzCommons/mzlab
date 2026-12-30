@@ -16,7 +16,7 @@ try:
             b.click(); pg.wait_for_timeout(300)
             assert pg.is_visible("#helppop") and pg.locator("#helppop .hp-t b").inner_text().strip() == "", "no title"
             assert pg.inner_text("#helppop .identity strong") == pg.evaluate("APP_NAME")
-            assert pg.inner_text("#helppop .hp-motto") == "Open tools for open science"
+            assert pg.locator("#helppop .hp-motto").count() == 0
             assert "processed locally" in pg.inner_text("#helppop .intro")
             build = pg.locator("#helppop .identity small")
             assert build.inner_text().startswith("Version ") and build.inner_text().count("·") == 1

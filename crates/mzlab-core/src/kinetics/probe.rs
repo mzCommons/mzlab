@@ -1,5 +1,6 @@
 //! Initial disappearance rate of a probe with a known starting concentration.
 
+pub mod contrast;
 pub mod curve;
 
 use super::{at_slowest, fit_decay, rate_grid, Value};

@@ -49,7 +49,7 @@
 
   /** The columns of the table that have something to say. @param {any[]} rows @param {(row: any) => any} of `found` @returns {{ head: HTMLElement, cell: (row: any) => HTMLElement }[]} */
   function columns(rows, of) {
-    const head = (/** @type {string} */ key) => Object.assign(node("th", t(key)), { title: t(key + ".tip") }), all = [];
+    const head = (/** @type {string} */ key) => node("th", t(key)), all = [];
     if (rows.some(r => of(r).course)) all.push({ head: head("title"), cell: (/** @type {any} */ r) => node("td", of(r).course ? t(of(r).course) : "") });
     if (rows.some(r => of(r).link.length)) all.push({
       head: head("link"),

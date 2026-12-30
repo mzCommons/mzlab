@@ -45,10 +45,9 @@ const fields = [
 ];
 
 function markup(t, stand) {
-  const hint = stand ? "" : I18N.t("bn.l.click");
   const label = I18N.t("load.cols.head");
-  return h`<div class="hri-list" ${raw(stand ? "" : 'id="hri-list"')} title="${hint}" tabindex="-1">
-    <table role="grid" tabindex="0" aria-label="${I18N.t("bn.scan.list")}" aria-rowcount="${t.n + 1}" aria-description="${hint}">
+  return h`<div class="hri-list" ${raw(stand ? "" : 'id="hri-list"')} tabindex="-1">
+    <table role="grid" tabindex="0" aria-label="${I18N.t("bn.scan.list")}" aria-rowcount="${t.n + 1}">
     <thead><tr class="hd">${fields.map(c => raw(h`<th scope="col"><button type="button" aria-description="${I18N.t("slist.sort")}"><span data-c="${c.key}">${c.title}</span><i aria-hidden="true"></i></button></th>`))}</tr></thead>
     <tbody></tbody></table></div>
     <div class="hri-foot"><dl></dl><details><summary aria-label="${label}" title="${label}"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M8 3v14m5-14v14"/></svg></summary>

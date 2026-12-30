@@ -124,7 +124,7 @@ jobs:
             ~/.cargo/bin/wasm-bindgen
             ~/.cargo/bin/cargo-machete
             target
-          key: rust-v3-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           restore-keys: |
             rust-v3-${{ runner.os }}-lint-
       - name: Clippy, and every target compiles with its tests (also for WASI)

@@ -44,7 +44,6 @@ button.imp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var
 #helppop.newinfo{padding:0;width:min(374px,calc(100vw - 20px));max-height:calc(100dvh - 76px);overflow:auto;border-radius:10px;border:1px solid var(--line);font-size:calc(13.5px * var(--tz,1.12));line-height:1.4;background:var(--panel);box-shadow:0 10px 32px rgb(22 40 77 / .15),0 2px 6px rgb(22 40 77 / .08)}
 #helppop.newinfo:after{display:none}
 .newinfo .identity{display:flex;align-items:center;gap:12px;padding:18px 20px 0}
-.newinfo .hp-motto{font-size:calc(12.5px * var(--tz,1.12));color:var(--accent);font-weight:500}
 .newinfo .identity strong{font-size:calc(18.75px * var(--tz,1.12));letter-spacing:-.4px;line-height:1.2}
 .newinfo small{display:block;color:var(--muted);font-size:calc(11.61px * var(--tz,1.12));font-weight:400;margin-top:1px}
 #helppop.newinfo .hp-t{top:12px;right:12px}
