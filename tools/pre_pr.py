@@ -33,7 +33,7 @@ import verifica_aree  # noqa: E402
 
 
 # the paths that switch on the Rust jobs in .github/workflows/rust.yml
-RUST = ["crates/", "vendor/", "Cargo.*", "rust-toolchain.toml", ".cargo/", "tools/controlla_rust.py", "tools/clippy_base.json"]
+RUST = ["crates/", "Cargo.*", "rust-toolchain.toml", ".cargo/", "tools/controlla_rust.py", "tools/clippy_base.json"]
 JS_SYNTAX = [PY, "-c", "import sys; sys.path.insert(0, 'tools'); import verifica as v; v.LOG.mkdir(parents=True, exist_ok=True); r = []; v.js_syntax(r); "
              "print(r[0][3]); sys.exit(r[0][1] == 'FAIL')"]
 
@@ -148,8 +148,8 @@ def steps(con_e2e: bool, veloce: bool = False, ui: list[str] | None = None) -> l
               ("UI Chromium", [PY, "tools/verifica.py", "--browser", "chromium", "--only", ",".join(ui), "--show-ok"])]
         return p
     p.append(("quick tests (pytest, no Rust build)", [PY, "tools/ci_quick_tests.py", "--run"]))
-    if shutil.which("cargo") and changed("vendor/opentfraw/"):  # the crate is out of the workspace: no CI job runs its own tests
-        p.append(("opentfraw lib tests", ["cargo", "test", "-q", "--manifest-path", "vendor/opentfraw/Cargo.toml", "--lib"]))
+    if shutil.which("cargo") and changed("crates/vendor/opentfraw/"):  # the crate is out of the workspace: no CI job runs its own tests
+        p.append(("opentfraw lib tests", ["cargo", "test", "-q", "--manifest-path", "crates/vendor/opentfraw/Cargo.toml", "--lib"]))
     if veloce:
         p.append(("hash CSP", [PY, "tools/csp_hash.py", "--check"]))
         if changed(*RUST):

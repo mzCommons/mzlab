@@ -1,6 +1,6 @@
 # Rust engine (crates/): tests, WASM build and a check of the dependencies in the WASM graph.
 # The only check of the protected main branch for the Rust engine is the always-on job `rust-ok`. fmt, clippy and deny block this workflow (clippy and fmt against tools/clippy_base.json, which can only shrink).
-# Cache: every run restores the newest one; runs on main save a new one when the Rust sources changed (key on crates/, vendor/, Cargo.lock) and the newest one of main is older than 6 h (tools/ci_cache_fresca.py), a pull request never saves: a cache saved on a pull request is not visible to the other pull requests and would only push the ones of main out of the 10 GB of the repository.
+# Cache: every run restores the newest one; runs on main save a new one when the Rust sources changed (key on crates/, Cargo.lock) and the newest one of main is older than 6 h (tools/ci_cache_fresca.py), a pull request never saves: a cache saved on a pull request is not visible to the other pull requests and would only push the ones of main out of the 10 GB of the repository.
 name: rust
 
 on:
@@ -72,8 +72,8 @@ jobs:
           echo "affected crates: $aff"
           if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(attributio-wasm|chem|chem-wasm|llm|llm-wasm) '; then echo "misca=true" >> "$GITHUB_OUTPUT"; else echo "misca=false" >> "$GITHUB_OUTPUT"; fi
           echo "wasm=$PRW" >> "$GITHUB_OUTPUT"
-          # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, .cargo/deny.toml, vendor/ or this workflow changed
-          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^\.cargo/deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
+          # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, .cargo/deny.toml, crates/vendor/ or this workflow changed
+          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^\.cargo/deny\.toml$|^crates/vendor/|^\.github/workflows/rust\.yml$'; then
             echo "deny=true" >> "$GITHUB_OUTPUT"
           else
             echo "deny=false" >> "$GITHUB_OUTPUT"
@@ -128,7 +128,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-wasm-
@@ -194,7 +194,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testfeat-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testfeat-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testfeat-
@@ -264,7 +264,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testcore-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testcore-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testcore-
@@ -337,7 +337,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testmisca-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testmisca-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testmisca-
@@ -406,7 +406,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testmiscb-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testmiscb-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testmiscb-
