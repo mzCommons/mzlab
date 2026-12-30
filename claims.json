@@ -1,6 +1,7 @@
 {
   "CLI-PAIR-9699": {
     "branch": "claude/cli-choice-examples",
+    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
     "created": 1798661873,
     "expires": 1798683473,
     "lease": 21600,
