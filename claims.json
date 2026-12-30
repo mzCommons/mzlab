@@ -76,6 +76,7 @@
     "owner": "Codex",
     "paths": [
       "mzlab/web/app-flow-grid.css",
+      "mzlab/web/app-side-panels.css",
       "tests_e2e/e2e_flow_find.py"
     ],
     "seen": 1798670110
