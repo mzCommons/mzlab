@@ -90,6 +90,7 @@
   },
   "FLOW-8985-PURITY": {
     "branch": "codex/b-8985-purity",
+    "checkout": "8609cb3b75b64713855cb604efcc5f3f",
     "created": 1798646687,
     "expires": 1798661087,
     "lease": 14400,
