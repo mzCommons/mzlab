@@ -239,6 +239,12 @@
       <key>UTTypeConformsTo</key><array><string>public.data</string></array>
       <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>datx</string></array></dict>
     </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>io.github.freeesta.mzlab.iarc</string>
+      <key>UTTypeDescription</key><string>Elementar isotope-ratio mass spectrometry data</string>
+      <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+      <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>iarc</string></array></dict>
+    </dict>
   </array>
 </dict>
 </plist>
