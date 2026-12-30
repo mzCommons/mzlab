@@ -310,35 +310,5 @@
       "tools/moduli/molkit.toml"
     ],
     "seen": 1798652430
-  },
-  "WIFF-DAMAGED-ROWS": {
-    "branch": "claude/project-thread-nyswtk",
-    "checkout": "91e0dad832f84c80b77bc88459524cdd",
-    "created": 1798652501,
-    "expires": 1798681301,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert_tests.rs",
-      "crates/mzlab-core/src/wiff/chromatograms.rs",
-      "crates/mzlab-core/src/wiff/idx.rs",
-      "crates/mzlab-core/src/wiff/idx_tests.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/modes.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "crates/mzlab-core/tests/wiff_inventory.rs",
-      "crates/mzlab-core/tests/wiff_modes.rs",
-      "crates/mzlab-core/tests/wiff_refused_listing.rs",
-      "crates/mzlab-desktop/src/natives_tests.rs",
-      "docs/agenti/wiff-variants.md",
-      "docs/agenti/wiff.md",
-      "tests/test_parziali_parita.py",
-      "tests/test_wiff_inventory_wasm.py",
-      "tests_e2e/e2e_wiff.py",
-      "tools/wiff_embedded.py",
-      "tools/wiff_modes.py",
-      "tools/wiff_riferimento.py"
-    ],
-    "seen": 1798652501
   }
 }
