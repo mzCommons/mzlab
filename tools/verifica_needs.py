@@ -1,7 +1,8 @@
 """What each e2e needs besides a browser, read by tools/verifica.py. One entry a line, in alphabetical order: add yours in its place (default: no needs).
 
 "veri" = the asserts depend on the real lab data (skipped with synthetic data); "dam" = needs a .dam method file (QQQ_DAM); "sito" = builds the static site (no network);
-"wasm" = needs a .wasm the CI builds in its own jobs (never skipped here, left out of `e2e-cambiati`).
+"wasm" = needs a .wasm the CI builds in its own jobs (never skipped here, left out of `e2e-cambiati`;
+`sito-e2e` of sito-rust.yml runs the `sito` and `wasm` ones a pull request names).
 - The Flow tests of «This browser» (`sito`) build every mzFinder .wasm when site/static has none (lib.build_feat): they run where the CI builds it.
 - The Flow, feature-finder, cut-line and llm tests (`wasm`) need modules built with cargo, over 600 s on a cold runner.
 - The drawing tests (`wasm`: Ketcher and the drawing engine) are green in the nightly, which has the CI-built .wasm, and red in `e2e-cambiati`, which builds the site alone.
