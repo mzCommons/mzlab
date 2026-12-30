@@ -322,7 +322,16 @@ const BARRA = (() => {
       const on = drawing ? !!dv && !dv.classList.contains("noside") : shown;
       tg.setAttribute("aria-pressed", on ? "true" : "false");
       tg.classList.toggle("on", on);
-      const tl = tg.querySelector(".tl"); if (tl) { if (narrower(SHEET)) tg.removeAttribute("aria-label"); else tg.setAttribute("aria-label", tl.textContent || tg.title); }      // icon only on a wide window: the name is the label; as a sheet the visible text is the name (WCAG 2.5.3) if (drawing) { if (tl) { tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); } } else if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) { tl.dataset.i18n = shown ? "cmd.panel.hide" : "cmd.panel.show"; tl.textContent = I18N.t(tl.dataset.i18n); }
+      const tl = /** @type {HTMLElement | null} */ (tg.querySelector(".tl"));
+      if (tl) {
+        if (!(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) {
+          tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show";
+          tl.textContent = I18N.t(tl.dataset.i18n);
+        }
+        // On narrow screens the visible text names the button. Copy the updated label for the wide icon.
+        if (narrower(SHEET)) tg.removeAttribute("aria-label");
+        else tg.setAttribute("aria-label", tl.textContent || tg.title);
+      }
     }
     const h = Q1("#sidebar-resize-handle"), w = change ? _namesW : applyWidth();
     if (h) { h.setAttribute("aria-valuemin", String(MIN_W)); h.setAttribute("aria-valuemax", String(maxW())); h.setAttribute("aria-valuenow", String(w || effW())); }
