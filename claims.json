@@ -48,31 +48,6 @@
     ],
     "seen": 1798670547
   },
-  "SITE-PARTIAL-COUNT": {
-    "branch": "claude/project-thread-75m9kn",
-    "checkout": "8e613ede608745419449be4005f527b0",
-    "created": 1798672257,
-    "expires": 1798686657,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzidx.rs",
-      "crates/mzlab-core/src/mzidx/after.rs",
-      "crates/mzlab-core/src/readers/shown.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-desktop/src/kept.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-wasm/src/natives.rs",
-      "mzlab/web/conversione.js",
-      "mzlab/web/lettori-modulo.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/rust-index-ahead.js",
-      "mzlab/web/rust-worker.js",
-      "tests_e2e/e2e_exchange.py"
-    ],
-    "seen": 1798672257
-  },
   "UI-MAP-FILE-KEYS": {
     "branch": "codex/map-file-keys-10126",
     "checkout": "5387c764249a4a74a085752598d43d10",
