@@ -46,6 +46,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),
     r("file mzpeak", "write mzpeak parquet zip archive open format hupo psi draft successor of mzml smaller faster to read from python export convert", &["file convert", "file validate", "file info"])
         .ex("mzlab-cli file mzpeak run.mzML --out mzpeak/ --json"),
+    r("file mgf", "write mgf mascot generic format ms/ms ms2 peak list msconvert gnps sirius export convert whole run", &["file convert", "spectrum export", "spectra.ms2"])
+        .ex("mzlab-cli file mgf run.mzML --out mgf/ --json"),
     r("sample list", "sample names wiff", &["sample select", "file convert", "file method"]),
     r("sample table", "roles blank qc standard control dark time point names which file is which identify role of each file samples.json tp.dig_lr tp.link not recognised lab words naming", &["sample import", "sample pair", "sample design propose", "tp.dig_lr"]),
     r("sample import", "metadata csv tsv sample names roles group blank dark wash qc standard from a spreadsheet unmatched duplicate samples.json tp.dig_lr", &["sample table", "sample pair", "tp.dig_lr"]),

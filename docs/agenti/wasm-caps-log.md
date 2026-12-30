@@ -108,3 +108,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `flowtab` 1,708,032 -> 1,826,816 B (TP-POLYMER-TABLE, #9538, 29 Dec 2026): the new step `tp.chains`; local build 1,762,728 (main) -> 1,804,321 B (+2.4 %).
 - `flowtab` 1,826,816 -> 1,880,064 B (FLOW-RESULTS-TABLE, #9459, 30 Dec 2026): `flow results`; local build 1,804,321 (main) -> 1,857,394 B (+2.9 %).
 - `flowtab` 1,880,064 -> 1,941,504 B (#8907): `flow_study`; details in `tools/moduli/flowtab.toml`.
+- Compact command listing (`commands --json`) 32,000 -> 32,200 B (MGF-RUN-EXPORT, #9894, 30 Dec 2026): the new command `file mgf` (+144 B; 33,743 B measured, limit 33,810).

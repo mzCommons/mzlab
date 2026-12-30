@@ -43,6 +43,8 @@ pub mod hdf5;
 pub mod mbi;
 #[cfg(any(feature = "mea", feature = "tutte"))]
 pub mod mea;
+#[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
+pub mod mgf_write;
 #[cfg(any(feature = "mzdb", feature = "tutte"))]
 pub mod mzdb;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]

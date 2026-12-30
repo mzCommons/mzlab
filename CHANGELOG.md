@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **A whole run as MGF**: the MS/MS spectra of any file mzLab opens can be saved as one MGF, from the download menu, from the menu of an mzML file and with `file mgf` (#9894).
 - **JEOL `.jsp`**: the spectra that MassCenter of JEOL saves as `.jsp` open like its `.jpf`, on the site, in the app and in the CLI (#9513).
 - **N-glycopeptides** in the "Peptide search" window (site and app) and `search glyco`: the peptide, the glycan composition and the site each have their own evidence. A site that only the N-X-S/T rule gives says so, and one the spectrum does not choose stays open with all its places (#8906).
 - **Order of the runs**: the sample table has an «Order» column, sortable: the row of each run in the Thermo sequence (.sld) loaded with it, or the order of acquisition. The «Sequence» button and its window are gone.
