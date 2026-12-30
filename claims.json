@@ -1,4 +1,16 @@
 {
+  "CLI-REQUIRED-CHOICES": {
+    "branch": "codex/peak-window-9797",
+    "created": 1798636095,
+    "expires": 1798650495,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/peak_window_cmd_tests.rs"
+    ],
+    "seen": 1798636095
+  },
   "FLOW-9802": {
     "branch": "codex/web-pair-cancel-9802",
     "checkout": "7958e2efd6e84a08890324db50062aa6",
