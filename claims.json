@@ -11,24 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "CELL-ARROW-KEYS": {
-    "branch": "claude/project-thread-03529q",
-    "checkout": "6313b1da8bc64131a947fb8ca83601fe",
-    "created": 1798597552,
-    "expires": 1798611952,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "flow/lazy/flow-button-conditions.js",
-      "flow/lazy/flow-button-roles.js",
-      "mzlab/web/campi.js",
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_cell_keys.py",
-      "tests_e2e/e2e_sample_sort_time.py"
-    ],
-    "seen": 1798597552
-  },
   "WIFF-DIA-INDEX-SIZE": {
     "branch": "claude/wiff-swath-index-179858825626373",
     "checkout": "d3416d030f71441bab55186e26688b8f",
