@@ -22,6 +22,27 @@
     return box;
   }
 
+  /** Every injection has one cell per row, including absent signals. Join by UID, not position.
+   * @param {any} inputs */
+  function validFileRefs(inputs) {
+    const ids = new Set();
+    for (const file of inputs.files) {
+      const id = file?.file_uid;
+      if (typeof id !== "string" || !id.trim() || ids.has(id)) return false;
+      ids.add(id);
+    }
+    for (const row of inputs.rows) {
+      if (row.cells.length !== ids.size) return false;
+      const seen = new Set();
+      for (const cell of row.cells) {
+        const id = cell?.file_uid;
+        if (!ids.has(id) || seen.has(id)) return false;
+        seen.add(id);
+      }
+    }
+    return true;
+  }
+
   /** A report saved with "Full report JSON" shows again as it was, without the run: nothing is computed. @param {HTMLElement} output */
   function saved(output) {
     const label = node("label", t("reopen")), pick = document.createElement("input"), status = node("p");
@@ -40,6 +61,7 @@
       if (current !== revision) return;
       if (!savedReport(doc)) { status.textContent = t("notReport"); return; }
       const { places, ...result } = doc;
+      if (!validFileRefs(result.inputs)) { status.textContent = t("notReport"); return; }
       show(output, result, null, null, { doc: { rows: Array.isArray(places) ? places : [] } });
       status.textContent = t("reopened") + file.name;
     };
