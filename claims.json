@@ -1,4 +1,17 @@
 {
+  "AG-CHROM-EXPORT-SPEED": {
+    "branch": "ag/chrom-export-speed",
+    "created": 1798639488,
+    "expires": 1798653888,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/trace_cmd.rs",
+      "crates/mzlab-cli/src/trace_render.rs",
+      "crates/mzlab-cli/src/trace_xic_doc.rs"
+    ],
+    "seen": 1798639488
+  },
   "B9813-LINT": {
     "branch": "codex/b-9732-flow-import",
     "checkout": "a8358dc870c9484986e13caa674d1bba",
