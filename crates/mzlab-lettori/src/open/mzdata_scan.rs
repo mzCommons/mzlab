@@ -211,6 +211,9 @@ pub(super) fn values(tag: Tag, body: &str, limits: &Limits) -> Result<(Vec<f64>,
     let raw = mzlab_core::numarray::BASE64
         .decode(&clean)
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
+    if !raw.len().is_multiple_of(width) {
+        return Err(xml("<data> ends inside a value"));
+    }
     let n = raw.len() / width;
     if let Some(d) = declared.filter(|&d| d != n) {
         return Err(xml(&format!("<data> declares {d} values and holds {n}")));
