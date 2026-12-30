@@ -12,20 +12,6 @@
     ],
     "seen": 1798661717
   },
-  "B10023": {
-    "branch": "codex/b-10023-export-space",
-    "checkout": "c722295c3557427b9f99282f8bf07a4c",
-    "created": 1798661680,
-    "expires": 1798676080,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-export.js",
-      "mzlab/web/lang/en/flow-button.js",
-      "tests_e2e/e2e_flow_export_space.py"
-    ],
-    "seen": 1798661680
-  },
   "SHIMADZU-9971M": {
     "branch": "claude/project-thread-i3hdpv",
     "created": 1798661647,
