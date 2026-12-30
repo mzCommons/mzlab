@@ -73,7 +73,7 @@
     ["tabp", ["spec"], "tp", "tabp.btn.title", "=", IC_TAB, "bt tpb", { pop: 1, at: B + P, run: c => TABPICCHI.open(c.p) }],
     ["imob", ["spec"], "tp", "ims.btn", "=", IC_IMS, "bt", { pop: 1, at: B + P, needs: c => uv(c) ? "" : "ims", available: c => !uv(c) && [1, 2].includes(c.p.level) && c.p.r0 != null, run: async c => { (await imsMap()).open(c.p); } }],      // m/z against ion mobility for the window of the spectrum (ims-map.js, lazy)
     ["more", ALL, "e", "panel.more.title", "=", () => typeof AZIONI_ICONE === "undefined" ? "⋯" : AZIONI_ICONE.svg("gear"), "bt hmb", { at: B + ' hidden aria-expanded="false"', after: () => h`<span class="hmore" hidden role="group" aria-label="${T("panel.more.title")}"></span>` }],
-    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { at: B + ' aria-haspopup="menu"', run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
+    ["dl", ALL, "e", "panel.dl.title", "=", () => IC_DL.replace(";margin-right:4px", ""), "bt", { sp: 1, at: B + ' aria-haspopup="menu"', run: c => dlMenu(c.p, c.e) }],      // in the panel header, just left of «maximise» (owner, 8 Dec)
     ["max", ALL, "e", "panel.max.title", "=", c => full(c) ? IC_FSX : IC_FS, "bt fsb", { tip: c => T(full(c) ? "panel.max.exit" : "panel.max.title"), run: c => c.p._setMax(!c.p.el.classList.contains("max")) }],
     ["close", ALL, "e", "panel.close", "=", "&times;", "x", { nodata: 1, run: c => closePanelWithUndo(c.p) }],
   ];

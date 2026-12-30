@@ -638,7 +638,8 @@ function corrInfoWire(/** @type {Pannello} */ p, /** @type {HTMLElement} */ b) {
 const ms2Scans = (/** @type {MzFile} */ x, /** @type {number} */ v) => (x.ms2_exps || []).filter((/** @type {Bag} */ e) => e.prec != null && Math.abs(e.prec - v) < 0.6).reduce((/** @type {number} */ t, /** @type {Bag} */ e) => t + e.n, 0);
 function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
   e.stopPropagation();  // else the click reaches the document and closes the menu at once
-  menu(e, [
+  const anchor = e.detail === 0 && e.target instanceof Element && e.target.closest('[data-a="dl"]')?.getBoundingClientRect();
+  menu(anchor ? { preventDefault: () => e.preventDefault(), clientX: anchor.left, clientY: anchor.bottom, kbd: true } : e, [
     { label: I18N.t("panel.dl.png"), icon: IC_DL, fn: async () => {
       let cvs, name, metadata;
       const previous = p._a;
