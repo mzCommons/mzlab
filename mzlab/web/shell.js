@@ -334,17 +334,17 @@ function reportLoad(/** @type {CaricaRep} */ rep){
     for(const {x,n} of Object.values(by))L.push(`<p><b>${T(x.st==="read"?(n===1?"unopen.known.conv.one":"unopen.known.conv"):(n===1?"unopen.known.no.one":"unopen.known.no"),{n,label:esc(x.label)})}</b></p>`);
     L.push(`<details class="unopen-names"><summary>${T("unopen.names")}</summary><ul>${names.slice(0,5).map(x=>`<li>${esc(x)}</li>`).join("")}${names.length>5?`<li class="muted">${T("unopen.more",{n:names.length-5})}</li>`:""}</ul></details>`)}
   if(rep.other.length)L.push(`<p>${T("unopen.other",{n:rep.other.length,names:namesCut(rep.other,3)})}</p>`);
-  const DG=/** @type {unknown[]} */ ([]);
+  const DG=/** @type {unknown[]} */ ([]), failures=/** @type {LoadFailure[]} */ ([]);
   if(rep.quota&&rep.quota.left.length)L.push(QUOTALOTTO.nota(rep,esc));
   for(const [msg,names] of Object.entries(rep.errs)){const d=(rep.diag||{})[msg],why=d&&d.causa!=="unknown"&&d.codice!=="error.memoryBudget"?` ${I18N.t(`diag.cause.${d.causa}`)}`:"";if(d)DG.push(d);
-    L.push(`<div class="fail"><p>${names.length===1?(msg.includes(names[0])?esc(msg):T("unopen.err.one",{name:esc(names[0]),message:esc(msg)})):T("unopen.err.many",{n:names.length,names:namesCut(names,3),message:esc(msg)})}${esc(why)}</p>${d?DIAG.html(d,esc,T):""}</div>`)}
+    failures.push({msg,names,why});L.push(`<div class="fail"><p></p>${d?DIAG.html(d,esc,T):""}</div>`)}
   if(rep.methods.length)L.push(`<p>${T("load.note.method",{name:namesCut(rep.methods,3)})}</p>`);
   for(const n of rep.notes||[])L.push(`<p>${esc(n)}</p>`);
   if(rep.logs&&rep.logs.length)L.push(`<p class="muted">${T(rep.logs.length===1?"load.note.logs.one":"load.note.logs",{n:rep.logs.length,names:namesCut(rep.logs,3)})}</p>`);   // msconvert logs (*.wiff.log): known by-products, not data
   if(!L.length)return;
   const needHelp=rep.unopen.length||rep.other.length;
   u.innerHTML=L.join("")+`<div class="row">${needHelp?`<button type="button" class="sec" data-help="convert">${T("unopen.how")}</button>`:""}<button type="button" class="sec" data-a="close">${T("common.close")}</button></div>`;
-  u.hidden=false;
+  bindLoadFailures(u,failures);u.hidden=false;
   u.querySelector('[data-a=close]').onclick=closeUnopen;if(rep.quota)QUOTALOTTO.wire(u);
   u.querySelectorAll(".diag").forEach((/** @type {HTMLElement} */ el,/** @type {number} */ i)=>DIAG.cabla(el,DG[i],window.MZLAB_VERSION,T));}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!window.CLOSABLE?.top()&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});   // one Esc, one surface: an open help box («How to convert») goes first
@@ -430,7 +430,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
     try{const j=await sendFile("api/upload?name="+encodeURIComponent(f.name),f,(/** @type {number} */ a,/** @type {number} */ b)=>{const pc=Math.min(99,mono());CONVROWS.set(f.name,"index",pc);if(pn)pn.index(f.name,pc)});
       if(j.error)throw I18N.err(j);if(removedWhileLoading(f))return await unload(f.name);FOLDERS.note(f);const x=(j.files||[]).find((/** @type {FileRiga} */ y)=>y.name===f.name);const rejectedEmpty=x?.kind==="empty"&&!WHY.has(f.name);    // A usable chromatogram may also have zero scans. Empty WIFF samples have their own explanation.
       if(rejectedEmpty){const m=I18N.t("files.drop.nothing");loadFailed(m);(rep.errs[m]=rep.errs[m]||[]).push(f.name);CONVROWS.drop(f.name)}
-      else if(f.mzlabNat||x){CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);
+      else if(f.mzlabNat||x){if(x)clearLoadFailure(f.name);CONVROWS.finish(f.name,"done",{scans:x?x.n_spectra||x.scans||0:0,kind:x?(x.mixed||[]).length>1?"mixed":x.kind:"",missing:(/** @type {any} */ (window).MZLAB_LR?.missing?.get(f.name))||0,note:(/** @type {any} */ (window).MZLAB_LR?.noteKey?.(f.name))||""})}else CONVROWS.drop(f.name);
       if(pn)pn.index(f.name,100);mergeFiles(withLoaded(j.files),true);ST.methods=j.methods||ST.methods;renderMethods();if(isDam){rep.methods.push(f.name);if(typeof methodWarn==="function")methodWarn()}if(!isDam)OPENNOW.add(f.name);CONV.settle(f.name);if(!rejectedEmpty)rep.ok=(rep.ok||0)+1}
     catch(e_){const e=/** @type {Lanciato} */(e_);if(removedWhileLoading(f))return;if(e.key==="err.load.cancelled"){CONVROWS.finish(f.name,"cancel");return}loadFailed(e.message);
       // no room in the browser: no error of its own, it counts in the one message of the batch

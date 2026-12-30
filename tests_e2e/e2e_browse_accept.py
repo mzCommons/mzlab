@@ -42,6 +42,18 @@ try:
             line = pg.evaluate("document.querySelector('#unopen .fail p').textContent")
             assert line.count("empty.mzML") == 1, line
         step("the notice names an unreadable file once", once)
+        def retry():
+            # A different successful import must not dismiss the first file's error.
+            synth.write_full(D / "other.mzML", 8, seed=3)
+            pg.set_input_files("#pick", str(D / "other.mzML"))
+            loaded(pg)
+            assert pg.is_visible("#unopen") and "empty.mzML" in pg.inner_text("#unopen")
+            synth.write_full(D / "empty.mzML", 7, seed=2)
+            pg.set_input_files("#pick", str(D / "empty.mzML"))
+            loaded(pg)
+            assert pg.evaluate('ST.files.some(f => f.name === "empty.mzML")')
+            assert not pg.is_visible("#unopen"), pg.inner_text("#unopen")
+        step("only a successful retry clears the old error", retry)
         r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
