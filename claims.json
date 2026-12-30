@@ -102,6 +102,7 @@
     "lease": 14400,
     "owner": "Codex",
     "paths": [
+      "mzlab/web/mappa-vicino.js",
       "mzlab/web/mappa.js",
       "tests_e2e/e2e_mappa_frecce.py"
     ],
