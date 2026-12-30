@@ -91,6 +91,7 @@ CASES = {
     "file figure": "scene.json --format svg",
     "table long": "RUN/../saved.mzflow --kind areas",
     "flow report": "RUN",
+    "flow results": "RUN",
     "flow record": "RUN --roles RUN/../samples.json",
     "flow bp4nta": "RUN/../record.json",
     "flow import": f"{ROOT}/tests/data/untargeted/msdial/allineamento.txt --polarity positive",

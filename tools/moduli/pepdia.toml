@@ -1,0 +1,8 @@
+uscita = "wasm-feat/pepdia"
+pacchetto = "mzlab-pepdia-wasm"
+chiavi = { pepdia = 44 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 765952
+misura = 705424
+nota = "quant dia: the peptides of a spectral library or of a FASTA file in DIA runs, with error rates and areas; loaded by the worker of the peptide search at the first extraction and gone with it (PRO-DIA-QUANT). In `pepsearch` (437,257 B) it would exceed the 10 % a cap may grow, and who searches DDA runs would load it; 705,424 B; cap = measurement x 1.10 rounded to 4 KiB"

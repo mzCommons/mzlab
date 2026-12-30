@@ -1,4 +1,4 @@
-"""Adding and removing data in the single landing: «+» reopens the landing with «Back to work!» (Esc and the button give the work back as it was), the X of the toolbar
+"""Adding and removing data in the single landing: «+» reopens the landing with «Back» (Esc and the button give the work back as it was), the X of the toolbar
 leaves the landing (a click on a file brings its panel back), removing every file shows the landing and Undo brings files and panels back, and a reload after
 remove + Undo still shows the file (loading stability, F8)."""
 # covers: mzlab/web/lista-file.js
@@ -21,8 +21,8 @@ try:
         def plus_and_back(leave):
             def go():
                 n = panels(); pg.evaluate("document.querySelector('#addf').click()"); wait_for_js(pg, f"{WORK} === 'add'")
-                assert pg.is_visible("#drop") and pg.is_visible("#backwork"), "the landing with its drop area and «Back to work!»"
-                assert pg.inner_text("#backwork").strip() in ("Back to work!", "Back to work!"), pg.inner_text("#backwork")
+                assert pg.is_visible("#drop") and pg.is_visible("#backwork"), "the landing with its drop area and «Back»"
+                assert pg.inner_text("#backwork").strip() in ("Back",), pg.inner_text("#backwork")
                 assert pg.locator("#loaded, #cancadd, #backdata, #clearall").count() == 0, "no second landing"
                 assert pg.locator("#start:visible").count() == 1
                 if leave == "esc": pg.keyboard.press("Escape")
@@ -30,7 +30,7 @@ try:
                 wait_for_js(pg, f"{WORK} === 'panels'"); assert panels() == n, "the panels are as they were"
                 assert not pg.is_visible("#drop")
             return go
-        step("«+» reopens the single landing; «Back to work!» returns", plus_and_back("button"))
+        step("«+» reopens the single landing; «Back» returns", plus_and_back("button"))
         step("«+» then Esc returns", plus_and_back("esc"))
         def upload_view_layout():
             pg.evaluate("document.querySelector('#addf').click()"); wait_for_js(pg, f"{WORK} === 'add'")
@@ -39,7 +39,7 @@ try:
             assert pg.locator("#flst .fl").count() >= 2 and pg.is_visible("#flst .fl >> nth=0"), "the files are listed in the side panel"
             assert pg.locator("#drop .leaf, #drop .leaf-fall").count() == 0, "no leaf in the drop area"
             gap = pg.evaluate("document.querySelector('#drop').getBoundingClientRect().top - document.querySelector('#backwork').getBoundingClientRect().bottom")
-            assert gap >= 8, f"«Back to work!» keeps a gap from the drop area: {gap}"
+            assert gap >= 8, f"«Back» keeps a gap from the drop area: {gap}"
             assert pg.evaluate("[...document.querySelectorAll('#v-data .card')].every(c => c.hidden || c.getBoundingClientRect().height === 0 || c.textContent.trim() !== '' || c.querySelector('canvas,svg,table'))"), "no empty bar"
             pg.click("#backwork"); wait_for_js(pg, f"{WORK} === 'panels'")
             close_side(pg); wait_for_js(pg, "!document.querySelector('#v-data').classList.contains('sb-open')")
@@ -47,7 +47,7 @@ try:
             assert not vis(), "the user's own collapse of the side panel is kept"
             pg.click("#backwork"); wait_for_js(pg, f"{WORK} === 'panels'")
             pg.click("#sb-toggle"); wait_for_js(pg, "document.querySelector('#v-data').classList.contains('sb-open')")
-        step("the upload view keeps the side panel with the files, no leaf, a gap under «Back to work!», no empty bar", upload_view_layout)
+        step("the upload view keeps the side panel with the files, no leaf, a gap under «Back», no empty bar", upload_view_layout)
         def add_then_upload():
             pg.evaluate("document.querySelector('#addf').click()"); wait_for_js(pg, f"{WORK} === 'add'")
             pg.set_input_files("#pick", [str(EX / "FullScan-10min.mzML")] if (EX / "FullScan-10min.mzML").exists() else FILES[:1])
@@ -56,11 +56,11 @@ try:
         step("a file added from the landing leaves it and the panels stay", add_then_upload)
         def x_landing():
             pg.click("#np-closeall"); wait_for_js(pg, f"{WORK} === 'landing'")
-            assert pg.is_visible("#drop") and pg.is_visible("#backwork") and pg.locator("#flst .fl").count() >= 2, "drop area, «Back to work!», files in the list"
+            assert pg.is_visible("#drop") and pg.is_visible("#backwork") and pg.locator("#flst .fl").count() >= 2, "drop area, «Back», files in the list"
             pg.click("#flst .fl .nm >> nth=0"); pg.wait_for_selector(".pnl canvas", timeout=30000); wait_for_js(pg, f"{WORK} === 'panels'")
             assert not pg.is_visible("#drop")
             pg.click("#np-closeall"); wait_for_js(pg, f"{WORK} === 'landing'"); pg.click("#backwork"); wait_for_js(pg, f"{WORK} === 'panels'"); assert panels() >= 1
-        step("closing every panel shows the landing; a file or «Back to work!» brings the panel back", x_landing)
+        step("closing every panel shows the landing; a file or «Back» brings the panel back", x_landing)
         def remove_all():
             n = panels(); k = pg.evaluate("E.files.filter(f => !f.gone).length")
             pg.evaluate("removeAllFiles()"); wait_for_js(pg, f"{WORK} === 'landing'")

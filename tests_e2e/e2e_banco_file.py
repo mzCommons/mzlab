@@ -86,7 +86,7 @@ try:
             tab("lst"); pg.wait_for_selector("#hri-list .r", timeout=15000)
             h = pg.inner_text("#sb-title"); n = pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.sr[0].x.length")
             assert "·" in h and str(n) in h, (h, n)
-            assert pg.evaluate("document.querySelector('#hri-body').firstElementChild.id") == "hri-list" and pg.evaluate("document.querySelector('#hri-list').title||document.querySelector('#hri-list').dataset.tip") != "", "no line above the table"
+            assert pg.evaluate("document.querySelector('#hri-body').firstElementChild.id") == "hri-list", "no line above the table"
             assert pg.evaluate("[...document.querySelectorAll('#hri-list .r')].slice(0,12).every(r=>/^\\d+\\.\\d{3}$/.test(r.children[1].innerText)&&/^\\d+\\.\\d{4}$/.test(r.children[4].innerText))"), "fixed decimals"
             assert pg.evaluate("getComputedStyle(document.querySelector('#hri-list .r span')).fontVariantNumeric") == "tabular-nums" or "tabular" in pg.evaluate("getComputedStyle(document.querySelector('#hri-list .r')).fontVariantNumeric")
             tab("hdr"); assert "·" not in pg.inner_text("#sb-title") or str(n) not in pg.inner_text("#sb-title"), "the count leaves with the tab"

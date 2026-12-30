@@ -70,7 +70,7 @@
         input.type = "text";
         input.autocomplete = "off";
         input.hidden = true;
-        input.className = "flow-condition";
+        input.className = input.dataset.col = "flow-condition";      // `col`: walked like a column (campi.js)
         input.placeholder = t("field");
         input.setAttribute("aria-label", t("of", { file }));
         input.onchange = write;
@@ -148,7 +148,7 @@
   /** The column of the table. @param {any} all of `found` @returns {{ head: HTMLElement, cell: (row: any) => HTMLElement }[]} */
   function columns(all) {
     if (!all.doc) return [];
-    return [{ head: Object.assign(node("th", t("title")), { title: I18N.t("flow.conditions.title.tip") }), cell: row => {
+    return [{ head: node("th", t("title")), cell: row => {
       const cell = node("td"), x = all.of(row);
       if (!x) return cell;
       const on = here(x);

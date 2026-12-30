@@ -1,5 +1,19 @@
 # Read the twelve Flow reports
 
+## Check which files enter the run
+
+In **Data**, choose **Try example files** and then **Full Scan**. Wait for all five files to load. Open **Flow**, choose **Identify** and select **All signals** under **What to look for** to compare the samples without specifying a parent molecule.
+
+In **Identify**, find **Installed libraries**. Choose **Libraries** to see which libraries are available. Press **Esc** to return to **Identify**. The Full Scan examples have no MS2 spectra to compare with a library, so you can continue without installing one.
+
+Return to **Files**. Hiding a trace in Data leaves the file in the run. To exclude it, clear the tick beside **FullScan-5min.mzML** in Flow. The summary changes to **4 of 5 open files**. Select the file again to restore all five.
+
+![Flow shows All 5 open files with the five Full Scan examples selected.](../img/flow-start.png)
+
+Open **Sample table** to check times and roles in **Data**. Choose **Flow** to return to the run settings, then choose **Export** and expand **Optional reports**. Select **Blanks and carry-over** to read what it compares. On narrow screens, look below the selected report. This comparison requires a blank. After the run, check the report for missing inputs.
+
+## Read the results
+
 Check roles, units, methods and exclusions in the attribution table. Readiness lists missing inputs. Quote only calculated results. Missing values differ from zero.
 
 | Report | Example with invented data | Check |

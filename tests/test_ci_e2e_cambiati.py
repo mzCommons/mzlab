@@ -232,3 +232,31 @@ def test_an_e2e_that_runs_a_module_the_site_does_not_build_is_marked_wasm():
             text = p.read_text(encoding="utf-8")
             if token in text and "build_feat" not in text and "add_wasm" not in text:
                 assert "wasm" in verifica.NEEDS.get(p.stem, set()), f'{p.stem} uses {token} (wasm-feat/{key}): add "{p.stem}": {{"wasm"}} to NEEDS in tools/verifica.py'
+
+
+def test_built_picks_the_wasm_tests_the_changed_files_name_and_lists_the_rest(monkeypatch):
+    edited = "tests_e2e/e2e_flow_compound.py"
+    run, left = ci.built({edited, "mzlab/web/explore.js"}, set())
+    assert run[0] == "e2e_flow_compound" and len(run) <= ci.BUILT_MAX
+    assert all(ci.needs(n) & {"sito", "wasm"} and not ci.needs(n) & {"dam", "veri"} for n in run)
+    assert not set(run) & set(left)
+    assert "e2e_flow_compound" not in ci.built({edited}, {"e2e_flow_compound"})[0]
+    monkeypatch.setattr(ci, "BUILT_MAX", 1)
+    one, rest = ci.built({edited, "mzlab/web/explore.js"}, set())
+    assert one == ["e2e_flow_compound"] and set(run[1:]) <= set(rest)
+
+
+def test_built_writes_the_output_and_the_summary(tmp_path, monkeypatch):
+    out, summary = tmp_path / "out", tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setattr(ci, "changed", lambda base: {"tests_e2e/e2e_flow_compound.py"})
+    assert ci.main(["--built", "base", "--done", "e2e13"]) == 0
+    assert out.read_text(encoding="utf-8") == "e2e=e2e_flow_compound\n"
+    assert "e2e_flow_compound" in summary.read_text(encoding="utf-8")
+
+
+def test_sito_rust_runs_the_built_tests_on_pull_requests():
+    wf = (ROOT / ".github/workflows/sito-rust.yml").read_text(encoding="utf-8")
+    job = wf.split("\n  sito-e2e:\n")[1].split("\n  sito-wasm:\n")[0]
+    assert "fetch-depth: 2" in job and '--built HEAD^1 --done "$SOLO"' in job and "--site-ready" in job

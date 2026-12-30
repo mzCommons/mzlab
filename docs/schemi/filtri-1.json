@@ -9,7 +9,7 @@
   "schema": {"const": "filtri/1"},
   "stages": {
    "type": "array",
-   "description": "F1 Peak quality, F2 Same molecule (an isotopologue of another row), F3 Formed by the treatment, F4 Not an in-source fragment, F5 Mass error (against the per-file calibration, tolerance max(3 ppm, 2 MAD), at most 5 ppm)",
+   "description": "F1 Peak quality, F2 Isotopologue (of another row), F3 Control level, F4 In-source fragment or adduct, F5 Mass error (against the per-file calibration, tolerance max(3 ppm, 2 MAD), at most 5 ppm)",
    "items": {
     "type": "object",
     "required": ["id", "name", "hidden", "ids", "why"],

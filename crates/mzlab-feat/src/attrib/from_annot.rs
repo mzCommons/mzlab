@@ -38,6 +38,25 @@ fn rivals_of(row: &Value) -> Vec<Rival> {
         .collect()
 }
 
+fn identity(r: &Value) -> Ident {
+    let rivals = rivals_of(r);
+    let mut alternatives: Vec<_> = rivals.iter().map(|v| v.name.clone()).collect();
+    let mut name = text(r, "name");
+    let label = text(r, "common_label");
+    if !label.is_empty() && label != name && !name.is_empty() {
+        alternatives.retain(|v| v != &name && v != &label);
+        alternatives.insert(0, name);
+        name = label;
+    }
+    Ident {
+        level: text(r, "level"),
+        name,
+        alternatives,
+        rivals,
+        ..Ident::default()
+    }
+}
+
 /// The identities of an `annot/1` text, and the alternatives of a `candidates/1` text (`""` for none). A query that is not a row id is skipped.
 pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident)>> {
     let bad = || Error::new("err.attrib.read");
@@ -46,18 +65,7 @@ pub(crate) fn identities_from(annot: &str, hits: &str) -> Result<Vec<(u32, Ident
         let doc = parse(annot.as_bytes()).map_err(|_| bad())?;
         for r in doc.get("rows").map_or(&[][..], Value::arr) {
             if let Some(id) = id_of(&text(r, "id")) {
-                let rivals = rivals_of(r);
-                let alternatives = rivals.iter().map(|v| v.name.clone()).collect();
-                out.push((
-                    id,
-                    Ident {
-                        level: text(r, "level"),
-                        name: text(r, "name"),
-                        alternatives,
-                        rivals,
-                        ..Ident::default()
-                    },
-                ));
+                out.push((id, identity(r)));
             }
         }
     }
@@ -107,6 +115,14 @@ mod tests {
         assert_eq!(v[0].1.rivals[0].failed, vec!["mass".to_string()]);
         assert_eq!((v[1].0, v[1].1.name.as_str()), (3, ""));
         assert_eq!(v[1].1.alternatives, vec!["Delta".to_string()]);
+    }
+
+    #[test]
+    fn summary_retains_the_original_hit_without_a_separate_hits_file() {
+        let annot = r#"{"rows":[{"id":"1","name":"PC 16:0/18:1","common_label":"PC 16:0_18:1","rivals":[{"name":"PC 18:1/16:0"}]}]}"#;
+        let v = identities_from(annot, "").unwrap();
+        assert_eq!(v[0].1.name, "PC 16:0_18:1");
+        assert_eq!(v[0].1.alternatives, ["PC 16:0/18:1", "PC 18:1/16:0"]);
     }
 
     #[test]

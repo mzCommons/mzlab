@@ -7,7 +7,7 @@
 //! (units `s sec secs second(s)`, `min mins minute(s)`, `h hr hrs hour(s) ore`, `d day(s) gg giorno giorni`; `m` only after a `t`), `t=3h`, a day written
 //! before its number `d1` (only when the name has no other time) and hours with minutes `1 h 30`, `1h30`, `1h 30min`. The LAST one wins (`Smp_01_30h_2` is 30 h).
 //! A concentration with a reaction time or reagent suggests a dose. The marker `C0__` alone suggests time zero.
-//! A series `C0` `C2` `C5` is read from the whole set (`letter_times.rs`). A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
+//! A series of bare numbers (`C0` `C2` `C5`) is read from the whole set (`letter_times.rs`). A bare number alone (`Run_5`, `80-20`) is never a time; what is not one of these is no time. The user edits every proposed time.
 
 use super::blank_words::is_blank_name;
 use super::json::role_alias;
@@ -95,6 +95,13 @@ pub(super) fn lone_d(stem: &[char]) -> Option<(usize, usize)> {
         (prev, i) = (tok, e);
     }
     None
+}
+
+/// Suggest a baseline from the file alone. Never infer a clock or confirmation.
+fn suggest_phase(c: &mut Sample, low: &str) {
+    if has_any(crate::runname::base(low), &["cads"]) {
+        c.phase = "adsorbed".into();
+    }
 }
 
 /// A word of the name with its folders (letters and digits) equal to one of `words`, or one followed by digits only (one pass over the name).
@@ -446,6 +453,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             rest
         });
         let mut c = Sample::new(name, sha, 0);
+        suggest_phase(&mut c, &low);
         if let Some(t) = &time {
             c.set_time(Some(t.value), t.unit);
         }

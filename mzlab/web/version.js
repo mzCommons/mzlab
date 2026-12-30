@@ -1,8 +1,8 @@
 // @ts-check
 // @ts-strict
 // Program version and git commit hash (updated during build_site.py).
-window.MZLAB_VERSION = "1.4.2";
-window.MZLAB_BUILD = "1.4.2+dev";
+window.MZLAB_VERSION = "1.4.3";
+window.MZLAB_BUILD = "1.4.3+dev";
 window.MZLAB_COMMIT = "dev";
 window.MZLAB_DATE = "";
 window.MZLAB_DOI = "";

@@ -1,0 +1,1442 @@
+[
+{
+"sequence": "FTNYDQHK",
+"protein": "INV01",
+"rt": 5.71689779151693,
+"height": 40827.13257044421
+},
+{
+"sequence": "AGNTETSVK",
+"protein": "INV01",
+"rt": 5.207877002152291,
+"height": 51047.31480069898
+},
+{
+"sequence": "QGVPHSTPAVGHDR",
+"protein": "INV01",
+"rt": 1.2420074840488922,
+"height": 2922.4727945376158
+},
+{
+"sequence": "ALVDGSTFGLK",
+"protein": "INV01",
+"rt": 3.8882659804258894,
+"height": 3353.57257046051
+},
+{
+"sequence": "TGLAQVIDLGLK",
+"protein": "INV01",
+"rt": 5.448509118259163,
+"height": 10040.157193637338
+},
+{
+"sequence": "LASQFLEYSTK",
+"protein": "INV01",
+"rt": 3.8561415611423038,
+"height": 11070.677842018373
+},
+{
+"sequence": "QPAIGEPLQK",
+"protein": "INV02",
+"rt": 0.7840282964294584,
+"height": 8459.218398164892
+},
+{
+"sequence": "SPSIYSINQTK",
+"protein": "INV02",
+"rt": 4.949907819439004,
+"height": 62548.68409335594
+},
+{
+"sequence": "AGSTASAVESAR",
+"protein": "INV02",
+"rt": 1.9905242808146748,
+"height": 16440.719344064226
+},
+{
+"sequence": "ASDVLAIDNAK",
+"protein": "INV02",
+"rt": 3.25261384760745,
+"height": 3757.144956971876
+},
+{
+"sequence": "TLQAIGGSEGFLEK",
+"protein": "INV02",
+"rt": 3.34931872403105,
+"height": 11306.03217484114
+},
+{
+"sequence": "DPTATLEIAGR",
+"protein": "INV02",
+"rt": 1.1427593987081086,
+"height": 37205.280387727864
+},
+{
+"sequence": "ETYHGAQNK",
+"protein": "INV03",
+"rt": 2.889862707881942,
+"height": 48418.56314724177
+},
+{
+"sequence": "AVVSTSASDTSPDR",
+"protein": "INV03",
+"rt": 1.224070448381237,
+"height": 2898.174140465381
+},
+{
+"sequence": "SYEENESFK",
+"protein": "INV03",
+"rt": 5.938454153304727,
+"height": 2595.90382298319
+},
+{
+"sequence": "EDPLFLVAETPLK",
+"protein": "INV03",
+"rt": 3.5363155733589893,
+"height": 25766.095082592004
+},
+{
+"sequence": "IDVDYATASNK",
+"protein": "INV03",
+"rt": 6.137441965043663,
+"height": 7194.002505971986
+},
+{
+"sequence": "ATGTVAYESLK",
+"protein": "INV03",
+"rt": 4.24573038603789,
+"height": 90221.64322463816
+},
+{
+"sequence": "STESVGTPETQAK",
+"protein": "INV04",
+"rt": 1.7659656180151373,
+"height": 72050.76926526753
+},
+{
+"sequence": "NAEESGYVVSEK",
+"protein": "INV04",
+"rt": 1.1214509574625384,
+"height": 51198.54857788571
+},
+{
+"sequence": "DTQQEINSK",
+"protein": "INV04",
+"rt": 2.2881306891308792,
+"height": 28082.707443899435
+},
+{
+"sequence": "VGTVSPPHQEHR",
+"protein": "INV04",
+"rt": 1.9693579685220817,
+"height": 6312.70755222079
+},
+{
+"sequence": "YLTNYESLR",
+"protein": "INV04",
+"rt": 3.4935469157374426,
+"height": 24357.88744505804
+},
+{
+"sequence": "DSSQEVLR",
+"protein": "INV04",
+"rt": 2.7612082769219572,
+"height": 4954.494704872293
+},
+{
+"sequence": "EDQILSER",
+"protein": "INV05",
+"rt": 2.7152017492608618,
+"height": 40561.00512842776
+},
+{
+"sequence": "SNHAEGGSSGEEK",
+"protein": "INV05",
+"rt": 2.831758433119678,
+"height": 8897.678763325734
+},
+{
+"sequence": "YHNVNGFLVEPK",
+"protein": "INV05",
+"rt": 2.2408944946226765,
+"height": 22854.48079439718
+},
+{
+"sequence": "VLLGHAEFK",
+"protein": "INV05",
+"rt": 0.7381764244510468,
+"height": 3588.1088830573294
+},
+{
+"sequence": "EDEVPQDLTK",
+"protein": "INV05",
+"rt": 4.855843219462281,
+"height": 9443.42265293249
+},
+{
+"sequence": "ELVGVSALYR",
+"protein": "INV05",
+"rt": 1.5730786476673104,
+"height": 21613.222728597953
+},
+{
+"sequence": "EPSAIQLIQFHK",
+"protein": "INV06",
+"rt": 3.055225899747249,
+"height": 9335.705884525047
+},
+{
+"sequence": "GLELANDHVDFR",
+"protein": "INV06",
+"rt": 1.40468413931087,
+"height": 2571.880523809325
+},
+{
+"sequence": "HIYHSSVPLSDK",
+"protein": "INV06",
+"rt": 4.227989864945164,
+"height": 14853.187280075814
+},
+{
+"sequence": "NESVGSSDGPK",
+"protein": "INV06",
+"rt": 1.6749052050660476,
+"height": 16318.153679934168
+},
+{
+"sequence": "YSYAIQDTK",
+"protein": "INV06",
+"rt": 0.9382892166219317,
+"height": 13783.991836813953
+},
+{
+"sequence": "DTGDETTTVESR",
+"protein": "INV06",
+"rt": 4.810014199638087,
+"height": 2758.56827351949
+},
+{
+"sequence": "YDDAALLHK",
+"protein": "INV07",
+"rt": 3.4492864666753063,
+"height": 16104.784764942284
+},
+{
+"sequence": "LVQGSHVSK",
+"protein": "INV07",
+"rt": 6.060810097172197,
+"height": 12344.440659423253
+},
+{
+"sequence": "LSQGSPPTYANR",
+"protein": "INV07",
+"rt": 2.7149327627214395,
+"height": 83889.89279175673
+},
+{
+"sequence": "FHTTVAYSHGNK",
+"protein": "INV07",
+"rt": 1.013514842932173,
+"height": 14310.26388362718
+},
+{
+"sequence": "IPLLFTIYER",
+"protein": "INV07",
+"rt": 4.8521060068313515,
+"height": 64000.64664617694
+},
+{
+"sequence": "TGTPPGLHGDTNGR",
+"protein": "INV07",
+"rt": 4.899021917478769,
+"height": 2820.18378276778
+},
+{
+"sequence": "LAIYSPTYDFTK",
+"protein": "INV08",
+"rt": 3.204354450232816,
+"height": 3724.700008908384
+},
+{
+"sequence": "GGHTQVSVLGEVR",
+"protein": "INV08",
+"rt": 2.0888210626303763,
+"height": 23725.392548726
+},
+{
+"sequence": "GGESANQTINHTPK",
+"protein": "INV08",
+"rt": 5.588880573623777,
+"height": 10892.249501369137
+},
+{
+"sequence": "LEENNENQR",
+"protein": "INV08",
+"rt": 5.863335147718528,
+"height": 24424.202244389497
+},
+{
+"sequence": "VTFVDLPGGSSAK",
+"protein": "INV08",
+"rt": 2.2296086399806487,
+"height": 28838.970752823483
+},
+{
+"sequence": "GLPVQTVQVSQR",
+"protein": "INV08",
+"rt": 3.830417924175716,
+"height": 16753.633228404473
+},
+{
+"sequence": "SVLYEPSVHTR",
+"protein": "INV09",
+"rt": 3.235778173075528,
+"height": 9499.748763977226
+},
+{
+"sequence": "SEYNIAGVR",
+"protein": "INV09",
+"rt": 2.4860320409507812,
+"height": 4776.159210170727
+},
+{
+"sequence": "SVVQHTYSHK",
+"protein": "INV09",
+"rt": 0.736397791095458,
+"height": 30278.84937719117
+},
+{
+"sequence": "YPVNGSQTETLR",
+"protein": "INV09",
+"rt": 4.232764654461496,
+"height": 6906.859392528453
+},
+{
+"sequence": "EVLETHEDR",
+"protein": "INV09",
+"rt": 5.554398135065656,
+"height": 7062.808998488468
+},
+{
+"sequence": "GDVQENSSGGR",
+"protein": "INV09",
+"rt": 1.6335975247036636,
+"height": 22164.757523509255
+},
+{
+"sequence": "TSVLSPDSVK",
+"protein": "INV10",
+"rt": 4.798163013822002,
+"height": 4176.562222656033
+},
+{
+"sequence": "TYTDLGALFHGK",
+"protein": "INV10",
+"rt": 1.0279267366799674,
+"height": 3172.6477381915174
+},
+{
+"sequence": "LGVPFNSPVYQSK",
+"protein": "INV10",
+"rt": 5.698585735861997,
+"height": 10628.845178326725
+},
+{
+"sequence": "SGIHTYIAPK",
+"protein": "INV10",
+"rt": 1.234030257789743,
+"height": 6665.701565490773
+},
+{
+"sequence": "FPSEPEAIVVQR",
+"protein": "INV10",
+"rt": 1.3780259005764446,
+"height": 49294.53496883172
+},
+{
+"sequence": "VTSHILGLAQSEK",
+"protein": "INV10",
+"rt": 5.2917088853654075,
+"height": 19519.34979982029
+},
+{
+"sequence": "HQESSFDAK",
+"protein": "INV11",
+"rt": 6.007929654760208,
+"height": 3253.7673139109934
+},
+{
+"sequence": "ITNSEFPPELK",
+"protein": "INV11",
+"rt": 4.892667265447035,
+"height": 67243.85305635502
+},
+{
+"sequence": "YDSNHSLAGHEGR",
+"protein": "INV11",
+"rt": 4.722639148817182,
+"height": 7494.882054293884
+},
+{
+"sequence": "DNYETISAQR",
+"protein": "INV11",
+"rt": 0.9970309541773787,
+"height": 28627.235525496144
+},
+{
+"sequence": "QNTPTYDETR",
+"protein": "INV11",
+"rt": 5.584490601193476,
+"height": 7205.205793562462
+},
+{
+"sequence": "QHGEQAHNLSPR",
+"protein": "INV11",
+"rt": 4.647424883899229,
+"height": 69352.70446610649
+},
+{
+"sequence": "GHVEATSDTK",
+"protein": "INV12",
+"rt": 1.2140639393708494,
+"height": 4466.020499557549
+},
+{
+"sequence": "TFYQYHAR",
+"protein": "INV12",
+"rt": 4.861092837205757,
+"height": 74538.07513775973
+},
+{
+"sequence": "EEGVHVVVQLPGGR",
+"protein": "INV12",
+"rt": 2.533395298177302,
+"height": 4049.3362819761405
+},
+{
+"sequence": "HTLPGSGGQR",
+"protein": "INV12",
+"rt": 1.4553943929109678,
+"height": 60582.687335677874
+},
+{
+"sequence": "DLDVAVAGFELPK",
+"protein": "INV12",
+"rt": 4.662107403201307,
+"height": 20040.5672512126
+},
+{
+"sequence": "TLGVTHTQGSQK",
+"protein": "INV12",
+"rt": 2.8541758022609915,
+"height": 36059.958936625575
+},
+{
+"sequence": "DETLTGSVLLIQR",
+"protein": "INV13",
+"rt": 0.609718511566513,
+"height": 16863.367017678756
+},
+{
+"sequence": "SFTESNEELSSK",
+"protein": "INV13",
+"rt": 4.0737715039753315,
+"height": 4600.021966402003
+},
+{
+"sequence": "DTTGPGQYFR",
+"protein": "INV13",
+"rt": 4.257100926884351,
+"height": 70284.9451734438
+},
+{
+"sequence": "LGYLYLPEQFGR",
+"protein": "INV13",
+"rt": 5.895235032748381,
+"height": 3189.681911000148
+},
+{
+"sequence": "DGEEGFGDIHSK",
+"protein": "INV13",
+"rt": 2.2640462596703643,
+"height": 4475.27127076368
+},
+{
+"sequence": "HHAVSSYTVK",
+"protein": "INV13",
+"rt": 5.591084691520158,
+"height": 40597.69475247245
+},
+{
+"sequence": "AVANILPAYNVGGR",
+"protein": "INV14",
+"rt": 1.5723205947432959,
+"height": 32178.138083975537
+},
+{
+"sequence": "IPHTEITFSNEK",
+"protein": "INV14",
+"rt": 1.118514320852539,
+"height": 13506.07219969356
+},
+{
+"sequence": "DGLTFVAQR",
+"protein": "INV14",
+"rt": 3.4710896657362125,
+"height": 68402.4100619246
+},
+{
+"sequence": "HGGVLTYILSR",
+"protein": "INV14",
+"rt": 2.4487108654356646,
+"height": 5258.236845617258
+},
+{
+"sequence": "QLEGGAPTGQLLR",
+"protein": "INV14",
+"rt": 5.413777920669222,
+"height": 19248.29382434035
+},
+{
+"sequence": "HLVGNPLTSGER",
+"protein": "INV14",
+"rt": 2.0133369765679463,
+"height": 35446.110689784495
+},
+{
+"sequence": "VFGSTVAEDYR",
+"protein": "INV15",
+"rt": 2.5153240638626664,
+"height": 49827.05055410429
+},
+{
+"sequence": "AVLIPNAVGR",
+"protein": "INV15",
+"rt": 5.233736497052372,
+"height": 14513.890940653673
+},
+{
+"sequence": "ELHLHYQK",
+"protein": "INV15",
+"rt": 1.0563566959780688,
+"height": 75307.2514731649
+},
+{
+"sequence": "IQLASGALR",
+"protein": "INV15",
+"rt": 1.551796854448929,
+"height": 17777.628809157744
+},
+{
+"sequence": "DSLFQFSSVSR",
+"protein": "INV15",
+"rt": 4.032525574463329,
+"height": 18622.80393349739
+},
+{
+"sequence": "GIEVDLALER",
+"protein": "INV15",
+"rt": 0.6188927108638561,
+"height": 96480.33205143748
+},
+{
+"sequence": "QQSFFLDSDALR",
+"protein": "INV16",
+"rt": 2.4710027320040906,
+"height": 6336.086445408597
+},
+{
+"sequence": "LGVNQLPQK",
+"protein": "INV16",
+"rt": 1.2449920594141914,
+"height": 11808.883423331918
+},
+{
+"sequence": "LHGGQSNSESDGR",
+"protein": "INV16",
+"rt": 4.481454624650888,
+"height": 3783.450789310361
+},
+{
+"sequence": "SPYDHVAK",
+"protein": "INV16",
+"rt": 5.799181587235401,
+"height": 82973.41369330241
+},
+{
+"sequence": "TFGEAENTTHIK",
+"protein": "INV16",
+"rt": 1.8042689356595565,
+"height": 15019.921496881385
+},
+{
+"sequence": "EYYGGVTQK",
+"protein": "INV16",
+"rt": 5.8676299452983995,
+"height": 19807.567904051677
+},
+{
+"sequence": "VYNSGHLSGK",
+"protein": "INV17",
+"rt": 3.1693948225989583,
+"height": 24364.276212539644
+},
+{
+"sequence": "LTVAAVFGK",
+"protein": "INV17",
+"rt": 3.4668383954432445,
+"height": 97967.82236311103
+},
+{
+"sequence": "SAEQEGAVPR",
+"protein": "INV17",
+"rt": 3.3491191826583235,
+"height": 67372.14484582817
+},
+{
+"sequence": "YSAYNQTELLR",
+"protein": "INV17",
+"rt": 0.9974182896458521,
+"height": 33573.98862032748
+},
+{
+"sequence": "GPEEFNGQIGGAVR",
+"protein": "INV17",
+"rt": 0.6216303140096773,
+"height": 98409.85600099551
+},
+{
+"sequence": "LAELLVEEFGIK",
+"protein": "INV17",
+"rt": 2.9745658088120583,
+"height": 3304.9783462483338
+},
+{
+"sequence": "INDPVELGYDNR",
+"protein": "INV18",
+"rt": 1.4401592414787974,
+"height": 55363.257605557716
+},
+{
+"sequence": "ENFAALSSEGLR",
+"protein": "INV18",
+"rt": 4.278575626390928,
+"height": 9559.51966150765
+},
+{
+"sequence": "VLYSYIGK",
+"protein": "INV18",
+"rt": 3.3559065308812905,
+"height": 31065.69043079813
+},
+{
+"sequence": "GFDNIGGLR",
+"protein": "INV18",
+"rt": 5.319591355786901,
+"height": 15345.544796512571
+},
+{
+"sequence": "FFTGLTIHK",
+"protein": "INV18",
+"rt": 2.4214397833184784,
+"height": 7935.2707771429305
+},
+{
+"sequence": "SLAHVQSTVTR",
+"protein": "INV18",
+"rt": 3.859756984341517,
+"height": 95116.74742436972
+},
+{
+"sequence": "FFHVIYLTVK",
+"protein": "INV19",
+"rt": 4.506908028729423,
+"height": 94683.56458927116
+},
+{
+"sequence": "LEIQTHGR",
+"protein": "INV19",
+"rt": 1.2702046430876766,
+"height": 47853.760611789374
+},
+{
+"sequence": "ELAAYNNSSAR",
+"protein": "INV19",
+"rt": 4.3953773147202275,
+"height": 24828.35436702474
+},
+{
+"sequence": "GFHELEFFVAVK",
+"protein": "INV19",
+"rt": 0.9325751496911159,
+"height": 25807.736626598355
+},
+{
+"sequence": "SDIFVSGGVYLER",
+"protein": "INV19",
+"rt": 3.318563299963338,
+"height": 56417.123530936595
+},
+{
+"sequence": "IETTDATDAHFAK",
+"protein": "INV19",
+"rt": 2.135907892768869,
+"height": 10784.984748030542
+},
+{
+"sequence": "SVPDGGSASANK",
+"protein": "INV20",
+"rt": 4.945487078562183,
+"height": 44296.97434948139
+},
+{
+"sequence": "GTHYATQLTETTK",
+"protein": "INV20",
+"rt": 6.154321265803481,
+"height": 51380.73555972752
+},
+{
+"sequence": "YNPSTILIVR",
+"protein": "INV20",
+"rt": 2.6099208667495852,
+"height": 75698.50570050384
+},
+{
+"sequence": "GDVVDFVLDDTR",
+"protein": "INV20",
+"rt": 1.8594383275366453,
+"height": 30808.396273078866
+},
+{
+"sequence": "ALSDHLFLK",
+"protein": "INV20",
+"rt": 2.9664691099622935,
+"height": 9642.56379439973
+},
+{
+"sequence": "TGFVHGSSQVYK",
+"protein": "INV20",
+"rt": 3.649178454035291,
+"height": 34446.24699764391
+},
+{
+"sequence": "EDTNAIAPNTAR",
+"protein": "INV21",
+"rt": 3.470287022295998,
+"height": 22967.136233571462
+},
+{
+"sequence": "TQIFGSYTAK",
+"protein": "INV21",
+"rt": 5.588571837482697,
+"height": 4309.961925740861
+},
+{
+"sequence": "DVTSGIVTINLIK",
+"protein": "INV21",
+"rt": 5.984139917074205,
+"height": 60431.375366833556
+},
+{
+"sequence": "AGNGIFEFQAGR",
+"protein": "INV21",
+"rt": 5.834280454502482,
+"height": 79468.23682504229
+},
+{
+"sequence": "ESENAPNVR",
+"protein": "INV21",
+"rt": 2.1810183530697045,
+"height": 42122.767825111776
+},
+{
+"sequence": "ENLLPLHPAR",
+"protein": "INV21",
+"rt": 5.022334058946566,
+"height": 38684.36574009531
+},
+{
+"sequence": "LQGANFLAR",
+"protein": "INV22",
+"rt": 3.1738871312202113,
+"height": 10209.828247150213
+},
+{
+"sequence": "EFLNHGHVK",
+"protein": "INV22",
+"rt": 1.2685398166175954,
+"height": 5339.807830429645
+},
+{
+"sequence": "SSSLHVGQYK",
+"protein": "INV22",
+"rt": 2.684511583025709,
+"height": 74424.9132442719
+},
+{
+"sequence": "LYDSSHYGYAR",
+"protein": "INV22",
+"rt": 2.775268005300578,
+"height": 16737.26140179828
+},
+{
+"sequence": "AVQELSGETALR",
+"protein": "INV22",
+"rt": 5.719063725454777,
+"height": 3215.361504360046
+},
+{
+"sequence": "ILTGYVTAETR",
+"protein": "INV22",
+"rt": 2.897682572246635,
+"height": 35761.846282918545
+},
+{
+"sequence": "SLEDTAFVGENIR",
+"protein": "INV23",
+"rt": 5.969189342674949,
+"height": 34783.73103250256
+},
+{
+"sequence": "GGLAAPGGPVLIAK",
+"protein": "INV23",
+"rt": 0.8442870546381055,
+"height": 14716.34916545568
+},
+{
+"sequence": "FATLLELYISER",
+"protein": "INV23",
+"rt": 4.475242089774491,
+"height": 41791.13783917206
+},
+{
+"sequence": "TPSYGQIR",
+"protein": "INV23",
+"rt": 3.5640699637588527,
+"height": 17643.674657019605
+},
+{
+"sequence": "SHVGLTVVSK",
+"protein": "INV23",
+"rt": 4.034619685437221,
+"height": 9530.407644387742
+},
+{
+"sequence": "SVEEGNSGTLAYGK",
+"protein": "INV23",
+"rt": 3.2113800288219876,
+"height": 21037.79786903225
+},
+{
+"sequence": "ATVDLSGIHK",
+"protein": "INV24",
+"rt": 4.061114947005869,
+"height": 10881.490276851015
+},
+{
+"sequence": "YTDGANNGLVK",
+"protein": "INV24",
+"rt": 2.8113242669849106,
+"height": 57843.97151337521
+},
+{
+"sequence": "YQLSEYEEPPSK",
+"protein": "INV24",
+"rt": 3.032383063752849,
+"height": 10344.52111022325
+},
+{
+"sequence": "AHLIAAFTGSK",
+"protein": "INV24",
+"rt": 3.458453440220805,
+"height": 32035.36900445737
+},
+{
+"sequence": "YTTNLVVPLSHIK",
+"protein": "INV24",
+"rt": 2.848185789346506,
+"height": 5371.562016759114
+},
+{
+"sequence": "ASTLQANTPK",
+"protein": "INV24",
+"rt": 4.326504188868043,
+"height": 5810.786715326959
+},
+{
+"sequence": "EEDAYIIPHK",
+"protein": "INV25",
+"rt": 5.175794971291618,
+"height": 3476.9097209820347
+},
+{
+"sequence": "QTPSITTLLYK",
+"protein": "INV25",
+"rt": 1.882102642321259,
+"height": 4920.933884451156
+},
+{
+"sequence": "TAEQVEQYASLTR",
+"protein": "INV25",
+"rt": 5.983843896638342,
+"height": 80561.41631700995
+},
+{
+"sequence": "VSFNNFEYTDR",
+"protein": "INV25",
+"rt": 0.9192630763671374,
+"height": 27532.25847118246
+},
+{
+"sequence": "YIVPEGEK",
+"protein": "INV25",
+"rt": 3.035919096748691,
+"height": 10949.912484035272
+},
+{
+"sequence": "GNTGAAPNALFTK",
+"protein": "INV25",
+"rt": 6.1313941116559585,
+"height": 24076.835895404805
+},
+{
+"sequence": "DSHSIEEAIAR",
+"protein": "INV26",
+"rt": 2.795408112457749,
+"height": 26527.104992697507
+},
+{
+"sequence": "LSTPVVTGIQLTR",
+"protein": "INV26",
+"rt": 4.629007580367151,
+"height": 4235.5488125249085
+},
+{
+"sequence": "SGPASLSPFHFR",
+"protein": "INV26",
+"rt": 2.0647541536774465,
+"height": 20038.903143391144
+},
+{
+"sequence": "HEYTSNAGATVR",
+"protein": "INV26",
+"rt": 3.3157675309063697,
+"height": 5598.212477465807
+},
+{
+"sequence": "GGAYSQGDVK",
+"protein": "INV26",
+"rt": 4.525300091694174,
+"height": 10250.859766573203
+},
+{
+"sequence": "TSESTHDASEGIGR",
+"protein": "INV26",
+"rt": 4.227765028451761,
+"height": 73346.79345303393
+},
+{
+"sequence": "DNEEYAVGK",
+"protein": "INV27",
+"rt": 3.296762697375794,
+"height": 52347.865080112686
+},
+{
+"sequence": "TVHQGAANK",
+"protein": "INV27",
+"rt": 6.142622860799722,
+"height": 8837.74015907341
+},
+{
+"sequence": "VSHLASVFR",
+"protein": "INV27",
+"rt": 2.6709875930679488,
+"height": 4164.8235928692675
+},
+{
+"sequence": "NGDATTFLSVASK",
+"protein": "INV27",
+"rt": 5.659330125537452,
+"height": 5428.526398964175
+},
+{
+"sequence": "VAINPYGQSR",
+"protein": "INV27",
+"rt": 5.369821994212268,
+"height": 26849.889678469546
+},
+{
+"sequence": "LTQAGVFHYATK",
+"protein": "INV27",
+"rt": 2.479414800474915,
+"height": 19098.923770309688
+},
+{
+"sequence": "LSEAYLASYR",
+"protein": "INV28",
+"rt": 0.6589410615428279,
+"height": 2668.532049717816
+},
+{
+"sequence": "LVEDSFQGSPLK",
+"protein": "INV28",
+"rt": 2.1311376008573917,
+"height": 49986.17855967157
+},
+{
+"sequence": "VYQDGIEPFAIR",
+"protein": "INV28",
+"rt": 1.4066856664513048,
+"height": 30922.792011373305
+},
+{
+"sequence": "HPSTPEHLADK",
+"protein": "INV28",
+"rt": 5.197097192197068,
+"height": 20606.62040055924
+},
+{
+"sequence": "TLYAEAQGTLK",
+"protein": "INV28",
+"rt": 5.02377600132507,
+"height": 82180.5292707947
+},
+{
+"sequence": "GLETNAFASAR",
+"protein": "INV28",
+"rt": 4.016207744133206,
+"height": 54015.71271493436
+},
+{
+"sequence": "ALLEVAPNLQR",
+"protein": "INV29",
+"rt": 0.8256021937631955,
+"height": 4215.536552822379
+},
+{
+"sequence": "GSNQNSVAQVSR",
+"protein": "INV29",
+"rt": 1.454403279931161,
+"height": 76303.61484543685
+},
+{
+"sequence": "TLQEDVLAHDSK",
+"protein": "INV29",
+"rt": 4.284757217175176,
+"height": 85990.48538418222
+},
+{
+"sequence": "GFAYQGNYR",
+"protein": "INV29",
+"rt": 4.31093414749966,
+"height": 12099.611051172436
+},
+{
+"sequence": "HEAGASVTER",
+"protein": "INV29",
+"rt": 1.85668577958181,
+"height": 3361.857599210453
+},
+{
+"sequence": "NFDATYVVR",
+"protein": "INV29",
+"rt": 5.4833086525096,
+"height": 7089.8005764443415
+},
+{
+"sequence": "NFVNQFESR",
+"protein": "INV30",
+"rt": 4.448478294326906,
+"height": 36009.69572628387
+},
+{
+"sequence": "TSTSVVNSLGAGTK",
+"protein": "INV30",
+"rt": 1.9593769250445137,
+"height": 48896.06267870397
+},
+{
+"sequence": "AQAEAETYK",
+"protein": "INV30",
+"rt": 2.2644446471348454,
+"height": 4196.83414473339
+},
+{
+"sequence": "HATDSQPYAR",
+"protein": "INV30",
+"rt": 2.446805288634686,
+"height": 3500.8537210461686
+},
+{
+"sequence": "AEFETEYR",
+"protein": "INV30",
+"rt": 5.365531769878512,
+"height": 15967.984544891442
+},
+{
+"sequence": "LTGQSHHSAR",
+"protein": "INV30",
+"rt": 0.7254228593517131,
+"height": 11514.80651848926
+},
+{
+"sequence": "HAELAIVASNK",
+"protein": "INV31",
+"rt": 2.710558470306284,
+"height": 44891.75788721919
+},
+{
+"sequence": "EGPPPLSAGTESEK",
+"protein": "INV31",
+"rt": 5.048383872302585,
+"height": 8099.289623059357
+},
+{
+"sequence": "YQIDTLQGHFK",
+"protein": "INV31",
+"rt": 5.636539232569286,
+"height": 88488.84072923352
+},
+{
+"sequence": "TIDSPNYAVVR",
+"protein": "INV31",
+"rt": 1.0275875243957342,
+"height": 95252.61163660948
+},
+{
+"sequence": "QDYGFSSVVSVK",
+"protein": "INV31",
+"rt": 2.0511792190959404,
+"height": 61193.50198844935
+},
+{
+"sequence": "QGALAYQQQVVLK",
+"protein": "INV31",
+"rt": 5.330837894650081,
+"height": 9057.36767110161
+},
+{
+"sequence": "LSSLVSAFTVVVPR",
+"protein": "INV32",
+"rt": 3.4445650948495596,
+"height": 40136.01714171629
+},
+{
+"sequence": "SLIFTAEYK",
+"protein": "INV32",
+"rt": 1.465926761783687,
+"height": 33407.07639035308
+},
+{
+"sequence": "DFQHYLGLR",
+"protein": "INV32",
+"rt": 4.694218037165875,
+"height": 7740.293057372746
+},
+{
+"sequence": "TLQGQVIR",
+"protein": "INV32",
+"rt": 5.509277286655984,
+"height": 9518.603180146718
+},
+{
+"sequence": "GYHIVPVK",
+"protein": "INV32",
+"rt": 3.6747830769106105,
+"height": 21889.416943420183
+},
+{
+"sequence": "ATGTELTLVR",
+"protein": "INV32",
+"rt": 5.327000891573015,
+"height": 35694.73338316901
+},
+{
+"sequence": "QAEEEDAPVK",
+"protein": "INV33",
+"rt": 5.069791430184312,
+"height": 10805.414884896301
+},
+{
+"sequence": "YGTLGYVR",
+"protein": "INV33",
+"rt": 2.183347941716498,
+"height": 7462.738163443603
+},
+{
+"sequence": "TLVNLGHDNPPR",
+"protein": "INV33",
+"rt": 3.0586588010567053,
+"height": 82760.32504814421
+},
+{
+"sequence": "GNIGVPLHVFASR",
+"protein": "INV33",
+"rt": 2.8746455190121014,
+"height": 24285.385451949754
+},
+{
+"sequence": "FVGVQPER",
+"protein": "INV33",
+"rt": 5.043562281587294,
+"height": 16707.952963121938
+},
+{
+"sequence": "TQEYPIENK",
+"protein": "INV33",
+"rt": 0.6214352119473291,
+"height": 45994.78168441621
+},
+{
+"sequence": "SVPEGEGEGGVK",
+"protein": "INV34",
+"rt": 5.473784048145279,
+"height": 13939.35237692172
+},
+{
+"sequence": "VEASGTQESLVEIK",
+"protein": "INV34",
+"rt": 4.32734691525726,
+"height": 50668.53899851101
+},
+{
+"sequence": "SPGGVISAVGGAEK",
+"protein": "INV34",
+"rt": 2.621143484204124,
+"height": 47609.18804735586
+},
+{
+"sequence": "YLPFAHLLGEK",
+"protein": "INV34",
+"rt": 0.7509357204095678,
+"height": 4613.926226030501
+},
+{
+"sequence": "DFGSQAIFAEVDR",
+"protein": "INV34",
+"rt": 4.697039372013185,
+"height": 2774.0701744539965
+},
+{
+"sequence": "QTPLNVLHAGR",
+"protein": "INV34",
+"rt": 2.3424700230326265,
+"height": 68768.38935844615
+},
+{
+"sequence": "LIQANAVTQK",
+"protein": "INV35",
+"rt": 4.750753670837123,
+"height": 4398.85376073282
+},
+{
+"sequence": "LSSEFEEK",
+"protein": "INV35",
+"rt": 1.057036917232025,
+"height": 7488.140070187122
+},
+{
+"sequence": "LGLFDSFK",
+"protein": "INV35",
+"rt": 6.1793213813251215,
+"height": 15820.40334480514
+},
+{
+"sequence": "YLAPTNEIITR",
+"protein": "INV35",
+"rt": 1.8211998669532359,
+"height": 29010.44390741332
+},
+{
+"sequence": "LEEIAIDLAK",
+"protein": "INV35",
+"rt": 3.72829008200894,
+"height": 2975.6992182313716
+},
+{
+"sequence": "SLLPGPADGESK",
+"protein": "INV35",
+"rt": 5.739632408996384,
+"height": 68481.19942817974
+},
+{
+"sequence": "IPDQLPGLINR",
+"protein": "INV36",
+"rt": 3.8202992639775184,
+"height": 4528.426965407992
+},
+{
+"sequence": "YYFIHLGTTK",
+"protein": "INV36",
+"rt": 2.3450905247565315,
+"height": 36422.04218248402
+},
+{
+"sequence": "GFLHEYTVGGR",
+"protein": "INV36",
+"rt": 1.7452417503346194,
+"height": 37887.626778887476
+},
+{
+"sequence": "YPIHTAPIQVTR",
+"protein": "INV36",
+"rt": 1.9894958293434803,
+"height": 39179.25276197332
+},
+{
+"sequence": "FVNASGYLIQPHK",
+"protein": "INV36",
+"rt": 1.6133565702636936,
+"height": 74309.73173421583
+},
+{
+"sequence": "VHIGPGALVPSNSR",
+"protein": "INV36",
+"rt": 2.1455922297571948,
+"height": 3560.7196605960853
+},
+{
+"sequence": "TGDEGVTHLLSIR",
+"protein": "INV37",
+"rt": 3.250610972433277,
+"height": 52411.26332643678
+},
+{
+"sequence": "VAYADQHR",
+"protein": "INV37",
+"rt": 3.6443383063092076,
+"height": 3182.401635555031
+},
+{
+"sequence": "TDSYGTVLGDK",
+"protein": "INV37",
+"rt": 1.8458690552465447,
+"height": 8749.413309478497
+},
+{
+"sequence": "GGFNSITEDK",
+"protein": "INV37",
+"rt": 0.9578577184547004,
+"height": 88480.31461005965
+},
+{
+"sequence": "IHVNTELK",
+"protein": "INV37",
+"rt": 1.0831157233656212,
+"height": 66625.65703236977
+},
+{
+"sequence": "SVGATELETLK",
+"protein": "INV37",
+"rt": 5.035960131569166,
+"height": 7313.197528108399
+},
+{
+"sequence": "FAQFHFHK",
+"protein": "INV38",
+"rt": 4.159855769313768,
+"height": 26362.357168981143
+},
+{
+"sequence": "SHGIGVSSYDR",
+"protein": "INV38",
+"rt": 5.538269191563402,
+"height": 3042.4935158332883
+},
+{
+"sequence": "AHTVNQTPIAER",
+"protein": "INV38",
+"rt": 4.64902311140164,
+"height": 43098.552501273036
+},
+{
+"sequence": "IPAVVDQYR",
+"protein": "INV38",
+"rt": 5.1473699419435865,
+"height": 53330.92388023768
+},
+{
+"sequence": "VLTSLLATHK",
+"protein": "INV38",
+"rt": 3.8423605702212136,
+"height": 28488.61921036634
+},
+{
+"sequence": "GDGIVDLDFQNGK",
+"protein": "INV38",
+"rt": 5.741499244759343,
+"height": 45936.9585892817
+},
+{
+"sequence": "GVQISETAPENAIK",
+"protein": "INV39",
+"rt": 3.581729306792649,
+"height": 3730.4558093263654
+},
+{
+"sequence": "EAQQASVVK",
+"protein": "INV39",
+"rt": 5.4232205374848546,
+"height": 45909.41687950079
+},
+{
+"sequence": "EASILNNR",
+"protein": "INV39",
+"rt": 5.105240502068234,
+"height": 83533.62061329803
+},
+{
+"sequence": "TTAEILGNSLPTIR",
+"protein": "INV39",
+"rt": 3.6308565864365905,
+"height": 9755.131948542805
+},
+{
+"sequence": "TFAEAGTELANTQK",
+"protein": "INV39",
+"rt": 5.582096643305099,
+"height": 21430.666832688123
+},
+{
+"sequence": "LPGTAGEETSSLK",
+"protein": "INV39",
+"rt": 1.7176454479022154,
+"height": 44170.69533078507
+},
+{
+"sequence": "QDHGQSGEK",
+"protein": "INV40",
+"rt": 2.2240751560663243,
+"height": 51821.16424989058
+},
+{
+"sequence": "LTYLQGLFK",
+"protein": "INV40",
+"rt": 5.324977542880759,
+"height": 18085.298144401197
+},
+{
+"sequence": "VALFSEAELR",
+"protein": "INV40",
+"rt": 3.441785228532905,
+"height": 14789.998588077195
+},
+{
+"sequence": "ISQIGGTANK",
+"protein": "INV40",
+"rt": 1.8551162278910862,
+"height": 60855.271156269824
+},
+{
+"sequence": "QGGTFLTLPVGTLK",
+"protein": "INV40",
+"rt": 2.109882378607249,
+"height": 28357.230817594413
+},
+{
+"sequence": "ETSVVDYGGFGK",
+"protein": "INV40",
+"rt": 3.91837639337611,
+"height": 6008.65940108604
+}
+]

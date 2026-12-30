@@ -31,6 +31,44 @@ fn unordered(parent: &Mol, product: &Formula) -> bool {
     NO_ORDER.iter().any(|d| is(d))
 }
 
+/// Why the zones are not put in order when the spectra do not decide: no MS2 of the product, a change whose order was no better than chance, or no
+/// peak that sets the structures kept apart. `None`: the zones are ordered.
+pub(super) fn no_order(
+    parent: &Mol,
+    r: &Reading,
+    a: &Answer,
+    product: &Formula,
+) -> Option<&'static str> {
+    if r.own == 0 {
+        Some("no_ms2")
+    } else if unordered(parent, product) {
+        Some("change_not_ordered")
+    } else if r.spread(&a.kept) < LEAST {
+        Some("nothing_separates")
+    } else {
+        None
+    }
+}
+
+/// The zones the change could sit in that rank first (several when they tie), or none when no order is told; used by `tp_detail`.
+pub(super) fn leading_zones(
+    list: &[Product],
+    parent: &Mol,
+    r: &Reading,
+    a: &Answer,
+) -> Vec<Vec<usize>> {
+    let found = gather(list, &zones(parent, list), r, a, true);
+    // the same rule as the ranks written above: a zone ties with the one before it
+    let mut first = vec![];
+    for (n, f) in found.iter().enumerate() {
+        if n > 0 && f.mass < found[n - 1].mass * TIE {
+            break;
+        }
+        first.push(f.atoms.clone());
+    }
+    first
+}
+
 /// A zone of the parent that holds structures kept, with its structures from the most to the least probable.
 struct Zone {
     atoms: Vec<usize>,
@@ -56,15 +94,7 @@ pub fn write_hypothesis(
         return;
     }
     let zone_of = zones(parent, list);
-    let why = if r.own == 0 {
-        Some("no_ms2")
-    } else if unordered(parent, product) {
-        Some("change_not_ordered")
-    } else if r.spread(&a.kept) < LEAST {
-        Some("nothing_separates")
-    } else {
-        None
-    };
+    let why = no_order(parent, r, a, product);
     let found = gather(list, &zone_of, r, a, why.is_none());
     o.str(if why.is_none() { "hypothesis" } else { "none" });
     if let Some(w) = why {

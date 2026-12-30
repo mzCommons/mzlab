@@ -317,6 +317,24 @@ fn parse<'a>(name: &'a str, level: &str) -> Option<Description<'a>> {
     Some(d)
 }
 
+/// Common shorthand of candidate labels, never evidence for a particular position.
+/// Keep the alternatives intact and use at most unordered chains for a tie.
+pub(crate) fn common_label(names: &[&str]) -> Option<String> {
+    let (first, others) = names.split_first()?;
+    for cap in ["molecular", "species", "class"] {
+        let Some(label) = parse(first, cap)?.shorthand else {
+            continue;
+        };
+        if others
+            .iter()
+            .all(|n| parse(n, cap).and_then(|d| d.shorthand).as_ref() == Some(&label))
+        {
+            return Some(label);
+        }
+    }
+    None
+}
+
 fn ceiling(level: &str) -> Option<u8> {
     let level = level.to_ascii_lowercase().replace([' ', '-'], "_");
     Some(match level.strip_suffix("_level").unwrap_or(&level) {

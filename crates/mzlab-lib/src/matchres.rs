@@ -11,8 +11,10 @@ use crate::libinfo::Kind;
 use crate::libset::LibSet;
 use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Measured, Query, Tol};
 use crate::spec::Meta;
+mod chains;
 mod specific;
 use analog::analog_match;
+pub use chains::ChainEvidence;
 use group::{analog_hits, group_by_compound, identity_hits};
 use mzlab_picchi::sortc::SortC;
 
@@ -68,6 +70,8 @@ pub struct FragmentEvidence {
     pub library_polarity: i8,
     pub supporting_pairs: Vec<usize>,
     pub contradictory_absent: Vec<usize>,
+    /// The fatty acyl chains the name declares, each with its carboxylate (`chains.rs`); empty outside negative glycerophospholipids.
+    pub chains: Vec<ChainEvidence>,
 }
 
 /// One library spectrum matched to the query. `delta_mz` is query minus library precursor (the modification of an analogue), `delta_ppm` that over the
@@ -352,6 +356,7 @@ fn identity_match(q: &Query, h: &Hit, frag: FragTol, mut m: SpectrumMatch) -> Sp
         library_polarity: h.pol,
         supporting_pairs: (0..m.pairs.len()).collect(),
         contradictory_absent: compare::absent(&m, &query.mz, frag),
+        chains: chains::evidence(&m.name, &m, &query.mz, &query.it, h.pol, frag),
     });
     m
 }

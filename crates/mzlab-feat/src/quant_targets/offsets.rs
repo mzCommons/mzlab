@@ -30,7 +30,8 @@ pub(super) fn groups(targets: &[Target]) -> Vec<Option<i8>> {
 
 /// The reference row `offset = auto` measures a group on: the first of that polarity, else the first without one.
 pub(super) fn reference(targets: &[Target], pol: Option<i8>) -> Option<&Target> {
-    let refs = || targets.iter().filter(|t| t.role == Role::Reference);
+    // a product ion is not in the survey scans, where the offset is measured
+    let refs = || (targets.iter()).filter(|t| t.role == Role::Reference && t.precursor.is_none());
     refs()
         .find(|t| t.polarity == pol)
         .or_else(|| refs().find(|t| t.polarity.is_none()))

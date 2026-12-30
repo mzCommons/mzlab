@@ -18,7 +18,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Peptide** (site, app and `ion peptide`): masses, isotopes and expected fragments of a peptide written in ProForma, with 41 modifications by name and any other by mass or formula. When the site of a modification is unknown, it lists every form and the fragments that tell them apart.
 - **Peptide panel** (site, app and `quant peptides`): the peptides of a transition list measured in SRM and PRM runs, with the ratio to a labelled standard, an optional calibration, and a mark on every value with a doubt. A weak peak gets a mark on its shape or its shares only when the difference is larger than its number of ions explains (#8900).
 - **Peptide search** (site, app and `search peptides`): the peptides of a FASTA file in the MS2 spectra of a data-dependent run. Spectra and peptides each have their error rate, measured with decoys, and each variable modification has the probability of its sites. The answer keeps the settings and the SHA-256 of the files (#8901).
-- **Proteins** (site, app and `quant proteins`): the protein groups of several data-dependent runs and their amount in each one, without labels. Proteins with the same peptides are one group, the error rate is that of the groups, and what was not measured stays empty. Saved as CSV, JSON, mzIdentML 1.2 and mzTab 1.0 for proteomics (#8902).
+- **Protein amounts** (site, app and `quant proteins`): the protein groups of several data-dependent runs and their amount in each one, without labels. Proteins with the same peptides are one group, the error rate is that of the groups (counted apart for the groups that one peptide alone proves), and what was not measured stays empty. Saved as CSV, JSON, mzIdentML 1.2 and mzTab 1.0 for proteomics (#8902).
+- **Labelled samples in "Protein amounts"** (site, app and `quant proteins --label`): the amounts of proteins in TMT 6 to 18, iTRAQ 4 and 8 and SILAC mixtures. Reporters are read in MS3 or MS2, corrected for the impurities of the reagents, and left out when too much of the signal comes from other peptides. Several mixtures are compared through a bridge channel (#8903).
+- **DIA peptides** (site, app and `quant dia`): the peptides of a spectral library, or of a FASTA file, in data-independent runs (DIA, SWATH), with their error rate, the area of every fragment and one quantity for each run. The peptides found can be saved as a library for other runs (#8904).
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
@@ -35,6 +37,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
 
 ### Changed
+- **One guided tour**: "Follow the story" is no longer in the example files. The example files and the guided tour are still there.
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 - **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
 
@@ -42,6 +45,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- **Very large SCIEX profile runs (SWATH, DIA)**: a `.wiff` whose index would be above 4 GB is read as centroids, so its index is several times smaller and no longer fills the disk. The row of the file says it, and an mzML made from the run keeps the profile. If the index still has no room, mzLab says how much it needs before it starts (#9661).
 - **Desktop app, loading many files**: the mzML copies made in the background now start when all the files are loaded and open. Before, they read the disk while the last files were opening, which could add several seconds.
 - **× on a file that is still loading** takes it out of the list at once, also while it is being read; the other files go on, the removed one does not come back and can be given again. A file cancelled while others load no longer stays as «Cancelled».
 - **SMILES of nitro compounds and N-oxides** are read as the parent of a Flow products search, in the search box and in suspect lists. A SMILES with charges that cancel out was refused before; an ion alone still is (#9544).
@@ -78,6 +82,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Feature table, high resolution: a strong peak is no longer lost when the slope after it has more points than its top; the row with the top stays (#9515).
 - Feature table: a row that has lost the top of its peak now says so in its warnings ("top of the peak not in the row"), so its area is not read as a whole peak (#9440).
 
+## [1.4.3] - 2026-12-30
+
+### Fixed
+- **Check again:** the kinetics and the runs in Flow when you set the roles (blank and time zero too) or the times of the files in the Flow page and the files were `.raw`, `.d` or `.wiff`, from 1.3.0 to 1.4.2. mzLab did not save them: the preview, the run and the kinetics did not use them, and nothing said so. Run the study again. The roles and the times typed in "Sample table" were right (#9644).
+- **Desktop app: the menus work again after a component update.** In 1.4.2 and earlier versions, when the app had installed new components, the commands of the menu bar on a Mac, and the same keyboard shortcuts on Windows and Linux, did nothing. An app that already has the problem works again as soon as it runs 1.4.3 (#9630).
+- **Flow packages with compressed members open.** Before, mzLab opened only the packages whose files were stored without compression (#9376).
+
 ## [1.4.2] - 2026-12-29
 
 ### Fixed
@@ -90,10 +101,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Desktop app: converted files no longer fill the disk**: the mzML copies the app makes of instrument files are now deleted when you remove the file or choose «Delete everything», at most 4 GB stay from one run to the next, and a file is not converted when the disk is nearly full (#9525).
 - **Desktop app: a folder of Thermo `.raw` files loads faster** from a USB disk. Each file is read once, in order, before its scans are decoded.
 - **Flow: the page no longer stays empty** when you remove files while it is reading them.
+- **Known problem:** roles and times typed in the Flow page for `.raw`, `.d` or `.wiff` files are not used by the run nor by the kinetics. Type them in "Sample table". Corrected in 1.4.3.
+- **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 
 ## [1.4.1] - 2026-12-28
 
 ### Fixed
+- **Known problem:** in the desktop app, after a component update, the commands of the menu bar and their keyboard shortcuts do nothing. Corrected in 1.4.3.
 - **Known problem:** in Flow, when the treated samples have no time, the product table and the Products sheet of the Excel file have area 0 and height 0 for every product. The CSV file has the right areas. Corrected in 1.4.2.
 - **Known problem:** `quant targets` calls `ok` a peak cut by the limit of the detector, whose area is too small. Corrected in 1.4.2.
 - **Known problem:** on the page of a compound in Flow, "Sample to blank" shows the blank divided by the sample. The areas and the blank filter are right. Corrected in 1.4.2.

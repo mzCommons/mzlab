@@ -286,7 +286,7 @@
     name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
   }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
-   * @param {any} find the search by mass in the table @param {any} about what the page of a row needs of the run @param {string} samples the text of samples/1 */
+   * @param {any} find the search by mass in the table @param {any} about what the page of a row needs of the run, and the bar of the filters (flow-button-find.js) @param {string} samples the text of samples/1 */
   function table(host, doc, annot, digits, other, find, about, samples) {
     const byId = matches(doc, annot);
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
@@ -304,9 +304,9 @@
     /** @param {any} r */
     const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x)), mass: (/** @type {any} */ x) => massOf(x, digits),
       info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
-    host.append(U.conditions.about(about.conditions), filters, view);
-    /** @param {any[]} rows */
-    function draw(rows, extra = /** @type {any[]} */ ([]), tp = false) {
+    host.append(U.conditions.about(about.conditions), about.finder?.box || "", filters, view);
+    function draw(/** @type {any[]} */ every, extra = /** @type {any[]} */ ([]), tp = false) {
+      const rows = about.finder ? about.finder.keep(every, doc.rows.length, () => draw(every, extra, tp)) : every;
       const grid = document.createElement("table"), head = grid.createTHead().insertRow(), cols = [...course, ...extra];
       for (const h of [...heads(levels, trend?.head), ...cols.map(c => c.head)]) {
         h.scope = "col";
@@ -429,7 +429,7 @@
     // a new run with the same choices, and Advanced on the setting (flow-button-canvas.js); null when the files of this result are not open
     const open = F.dataFiles?.() || [], change = open.length && g.files?.every((/** @type {any} */ f) => open.includes(f.file) || open.includes(F.diskOf(f.file))) ? (/** @type {any} */ set) => { U.goal = { group: g.group, ...set }; newRun(host, "find"); } : null;
     const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
-    const about = { previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
@@ -459,7 +459,7 @@
     const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
     view.box.classList.add("flow-complete");
     host.append(view.box);
-    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js", "flow-button-pairs.js");
+    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-find.js", "flow-button-methods.js", "flow-button-pairs.js");
     const both = await U.pairs.read(F, result.doc);
     U.words.signs(result.doc, plans);
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");

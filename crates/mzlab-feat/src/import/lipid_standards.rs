@@ -14,8 +14,10 @@ pub(super) fn bad(detail: impl Into<String>) -> Error {
 /// One line of the file.
 #[derive(Clone, Debug)]
 pub(super) struct Standard {
-    /// The id the other program gave to the row.
+    /// The id the other program gave to the row, or several with `|` between (two peaks or two transitions of one standard), as written.
     pub id: String,
+    /// The sum composition of the standard (`PC 33:1`), empty when the file does not say.
+    pub composition: String,
     pub class: String,
     /// The classes it is used for, its own when the file names none.
     pub used_for: Vec<String>,
@@ -24,6 +26,8 @@ pub(super) struct Standard {
     /// (area per concentration of a lipid) / (area per concentration of the standard).
     pub response: f64,
     pub dilution: f64,
+    /// Relative standard uncertainty of `conc` and `response` together, percent, as the user states it.
+    pub rsd: Option<f64>,
     /// The one sample the line is about, empty for all.
     pub sample: String,
 }
@@ -40,7 +44,7 @@ pub(super) fn known(unit: &str) -> bool {
 }
 
 const NEEDED: [&str; 4] = ["id", "class", "conc", "unit"];
-const COLUMNS: [&str; 8] = [
+const COLUMNS: [&str; 10] = [
     "id",
     "class",
     "conc",
@@ -49,9 +53,26 @@ const COLUMNS: [&str; 8] = [
     "response_factor",
     "dilution",
     "sample",
+    "rsd",
+    "composition",
 ];
 
-/// `id,class,conc,unit[,used_for][,response_factor][,dilution][,sample]`, in any order; other columns are ignored.
+/// The composition is of the standard, so of its class; `33:1` alone takes the class of the line.
+fn composition(cell: &str, class: &str) -> Option<String> {
+    if cell.is_empty() {
+        return Some(String::new());
+    }
+    let full = if cell.contains(' ') {
+        cell.to_string()
+    } else {
+        format!("{class} {cell}")
+    };
+    (full.split(' ').next() == Some(class)
+        && super::lipid_amounts::isotope::formula(&full).is_some())
+    .then_some(full)
+}
+
+/// `id,class,conc,unit[,used_for][,response_factor][,dilution][,sample][,rsd][,composition]`, in any order; other columns are ignored.
 pub(super) fn read(bytes: &[u8]) -> Result<Vec<Standard>> {
     let text = mzlab_core::csv_safe::decoded(bytes);
     let text = mzlab_core::csv_safe::table_rows(&text);
@@ -101,8 +122,10 @@ pub(super) fn read(bytes: &[u8]) -> Result<Vec<Standard>> {
         if used_for.is_empty() {
             used_for.push(cell(1).into());
         }
+        let composition = composition(cell(9), cell(1)).ok_or_else(|| wrong(9))?;
         let s = Standard {
             id: cell(0).into(),
+            composition,
             class: cell(1).into(),
             used_for,
             conc: number(2)?,
@@ -110,6 +133,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<Vec<Standard>> {
             response: or_one(5)?,
             dilution: or_one(6)?,
             sample: super::strip_mzml(cell(7)),
+            rsd: (!cell(8).is_empty()).then(|| number(8)).transpose()?,
         };
         // Two standards for one class of one sample would leave the choice to the order of the lines.
         if let Some(c) = s.used_for.iter().find(|c| {

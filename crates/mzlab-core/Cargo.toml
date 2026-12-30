@@ -63,7 +63,7 @@ base64 = "0.23"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # the inflate of the entries of a `.zip` (`zipread.rs`); already in the lock behind flate2, linked only where a `.zip` is read
 miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
-opentfraw = { path = "../../vendor/opentfraw", optional = true }
+opentfraw = { path = "../vendor/opentfraw", optional = true }
 sha1 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
 # exp and ln with the same bits in the .wasm and in a native build (the system library differs in the last bit)

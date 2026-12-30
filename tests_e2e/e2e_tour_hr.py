@@ -35,7 +35,7 @@ try:
         seen = ["Your high-resolution file"]
         while not pg.is_visible("#tour-btn-fine"):
             ttl = pg.inner_text("#tour-dialog h3")
-            if ttl == "Pick a moment":
+            if ttl == "Spectrum at a time":
                 b = pg.locator(".pnl.chrom canvas").first.bounding_box()
                 pg.mouse.click(b["x"] + b["width"] * 0.3, b["y"] + b["height"] * 0.5)
             elif ttl.startswith("Extract one ion"):
@@ -49,7 +49,7 @@ try:
             pg.wait_for_function("document.querySelector('#tour-dialog h3')?.innerText !== %r" % ttl, timeout=10000)
             seen.append(pg.inner_text("#tour-dialog h3"))
         assert seen[-1] == "Tour and help" and "Fragmentation spectra (MS²)" in seen and len(seen) == total, (seen, total)
-        assert "The XIC panel" in seen and "Pick a moment" in seen, seen
+        assert "The XIC panel" in seen and "Spectrum at a time" in seen, seen
         pg.wait_for_function("""() => {
             const spot = document.querySelector('#tour-spotlight').getBoundingClientRect();
             const info = document.querySelector('button.hq[data-help=header]').getBoundingClientRect();

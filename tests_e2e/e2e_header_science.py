@@ -48,7 +48,7 @@ try:
         trigger = pg.locator('#stbar [data-cmd=chemistry]')
         trigger.tap()
         items = pg.locator("#stmenu [data-cmd]")
-        assert items.evaluate_all("bs => bs.map(b => b.dataset.cmd)") == ["addloss", "ptable", "cmp", "iso", "pep", "psea", "prot"]
+        assert items.evaluate_all("bs => bs.map(b => b.dataset.cmd)") == ["addloss", "ptable", "cmp", "iso", "pep", "psea", "prot", "pdia"]
         pg.keyboard.press("Escape")
         assert trigger.evaluate("b => document.activeElement === b")
         assert set(pg.evaluate("BARRA.notInBar().map(c => c.id)")) == {"addloss", "ptable", "cmp", "iso"}

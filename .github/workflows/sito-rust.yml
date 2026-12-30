@@ -103,7 +103,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: sito-v2-core-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: sito-v2-core-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # pages.yml saves this build on every push to main (the caches of this workflow, saved once a night, are evicted within the hour)
           restore-keys: |
             pages-core-${{ runner.os }}-
@@ -183,7 +183,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: sito-v2-feat-a-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: sito-v2-feat-a-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # pages.yml saves this build on every push to main (the caches of this workflow, saved once a night, are evicted within the hour)
           restore-keys: |
             pages-feat-a-${{ runner.os }}-
@@ -254,7 +254,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: sito-v2-feat-b-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: sito-v2-feat-b-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # pages.yml saves this build on every push to main (the caches of this workflow, saved once a night, are evicted within the hour)
           restore-keys: |
             pages-feat-b-${{ runner.os }}-
@@ -308,8 +308,11 @@ jobs:
     # pages.yml's `native-e2e` runs the same native builds and saves their cache on every Rust change of main: its records count here (tools/ci_cargo_mtime.py)
     env:
       MZLAB_CACHE_JOB: native-e2e
+      SOLO: ${{ inputs.solo || 'e2e13,e2e_avvio,e2e_mzidx,e2e_infusione_grafo,e2e_indice_parallelo,e2e_rust,e2e_lr,e2e_wiff,e2e_agilent,e2e_lettori_modulo,e2e_zero_egress,e2e_metodo,e2e_picchi_qualita,e2e_progressivo,e2e_libreria_wasm,e2e_libreria_cartella,e2e_libreria_scarica,e2e_untarget,e2e_identita,e2e_pipeline,e2e_pipeline_nominal,e2e_flow_motore,e2e_flow_msn,e2e_msn_un_clic,e2e_flow_live,e2e_flow_web_plausible,e2e_flow_web_rtpredict,e2e_flow_web_lookup,e2e_flow_web_quant,e2e_flow_web_uv,e2e_llm,e2e_name_by' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # a pull request: HEAD^1 is its base, for the e2e of the changed files
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -343,7 +346,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           restore-keys: |
             pages-e2e-${{ runner.os }}-
             sito-v2-e2e-${{ runner.os }}-
@@ -392,11 +395,19 @@ jobs:
           tools/build_feat_wasm.sh site/static manifest
           python3 tools/build_site.py --build-json      # the service worker's manifest must list the .wasm now in place
       - name: e2e on the built site
-        env:
-          SOLO: ${{ inputs.solo || 'e2e13,e2e_avvio,e2e_mzidx,e2e_infusione_grafo,e2e_indice_parallelo,e2e_rust,e2e_lr,e2e_wiff,e2e_agilent,e2e_lettori_modulo,e2e_zero_egress,e2e_metodo,e2e_picchi_qualita,e2e_progressivo,e2e_libreria_wasm,e2e_libreria_cartella,e2e_libreria_scarica,e2e_untarget,e2e_identita,e2e_pipeline,e2e_pipeline_nominal,e2e_flow_motore,e2e_flow_msn,e2e_msn_un_clic,e2e_flow_live,e2e_flow_web_plausible,e2e_flow_web_rtpredict,e2e_flow_web_lookup,e2e_flow_web_quant,e2e_flow_web_uv,e2e_llm,e2e_name_by' }}
         run: |
           ls -l site/static/wasm/*.wasm | awk '{print "motore .wasm:", $5, "bytes"}'
           python tools/verifica.py --smoke --browser chromium --only "$SOLO"
+      # the e2e of the changed files that `e2e-cambiati` of test.yml leaves out (they need the site build or a .wasm): run here, where both are in place, so nothing compiles twice
+      - name: Pick the e2e of the changed files that need the built site
+        id: built
+        if: github.event_name == 'pull_request'
+        run: python3 tools/ci_e2e_cambiati.py --built HEAD^1 --done "$SOLO"
+      - name: e2e of the changed files that need the built site
+        if: steps.built.outputs.e2e
+        env:
+          E2E: ${{ steps.built.outputs.e2e }}
+        run: python tools/verifica.py --site-ready --browser chromium --timeout 300 --only "$E2E"
       # a service worker that Chromium accepts can leave the first visit of Firefox loading for ever (#7894): seen only by the nightly run, after the site was published
       - name: The page opens in Firefox (service worker or start-up files changed)
         if: ${{ !cancelled() && needs.sito-changes.outputs.start == 'true' && !inputs.solo }}

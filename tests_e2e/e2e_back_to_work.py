@@ -1,10 +1,11 @@
-"""«Back to work!» after «Sample table» gives the panels back once, in their final size and place (motion on, Chromium, 1400 and 390 px, synthetic files).
+"""«Back» after «Sample table» gives the panels back once, in their final size and place (motion on, Chromium, 1400 and 390 px, synthetic files).
 Measured from the click to 700 ms later (the entry animations last 200 ms), in the page, one sample per animation frame:
   - draws: every panel canvas is cleared by exactly one draw (CanvasRenderingContext2D.clearRect on the canvases of #dpanels), also not before the click's own frame;
   - layout shift: the sum of the 'layout-shift' entries (PerformanceObserver, input-excluded) is below 0.001;
   - geometry: from the first frame in which every panel has a size, left/top/width/height (getBoundingClientRect, viewport coordinates) move by at most 0.5 px;
   - scroll: scrollY is the one the page had before «Sample table» in the first frame already and never changes (the old code painted one frame at the top first);
-  - no second entry: no «tr-drop» animation starts on a panel and the opacity of every panel stays 1 (the old code replayed the fade and the 6 px drop when the class opn-rev left)."""
+  - no second entry: no «tr-drop» animation starts on a panel and the opacity of every panel stays 1 (the old code replayed the fade and the 6 px drop when the class opn-rev left).
+Opened from Flow, the same page gives Flow back («Back to work!», Esc), as it was left; a tab or the browser's Back ends the visit."""
 # covers: mzlab/web/grafici.js, mzlab/web/area-lavoro.js, mzlab/web/apertura-area.js, mzlab/web/transizioni.css, mzlab/web/eventi.js, mzlab/web/shell.js
 import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -18,7 +19,7 @@ FILES = []
 for k, n in enumerate(["S_t000min", "S_t010min", "S_t030min"]):
     p = tmp / f"{n}.mzML"; synth.write_full(p, 10 * k, seed=k + 1); FILES.append(str(p))
 
-# installed once the panels are up; run(ms) clicks «Back to work!» and samples every frame for ms
+# installed once the panels are up; run(ms) clicks «Back» and samples every frame for ms
 MEASURE = r"""(() => {
   const L = window.__bw = {draws: new Map(), shifts: 0, anim: 0};
   const clear = CanvasRenderingContext2D.prototype.clearRect;
@@ -70,7 +71,7 @@ def measure(width, height, wide=False):
             # «+» must land the table at the same height as the «Sample table» button (one shared opening path): read here, while the button's table is still open
             top = "(() => Math.round(document.querySelector('#wtable').getBoundingClientRect().top))()"
             t_btn = pg.evaluate(top)
-            m = pg.evaluate("window.__bwRun(700)")                              # it clicks «Back to work» itself
+            m = pg.evaluate("window.__bwRun(700)")                              # it clicks «Back» itself
             frames(pg, 6); ready(pg)
             if width < 900: pg.click("#sb-toggle"); frames(pg, 6)
             pg.evaluate("document.querySelector('#addf').click()"); pg.wait_for_selector("#wtable .samphead", state="visible", timeout=10000); ready(pg)
@@ -100,6 +101,49 @@ def check(width, height, wide=False):
             assert max(v) - min(v) <= 0.5, f"panel {i} {k} moved {max(v) - min(v):.1f} px between frames"
     print(f"  {width} px: draws {m['draws']}, layout shift {m['shifts']:.5f}, {len(fr)} frames, scrollY {y}")
 
+VIEW = "S.view + ' ' + location.hash + ' ' + document.querySelector('#v-workspace').dataset.work"
+
+def from_flow():
+    r = Run(port=8976, wd="/tmp/wd_back_to_work_flow")
+    try:
+        with sync_playwright() as p:
+            pg = r.page(p, viewport={"width": 1400, "height": 800})
+            pg.wait_for_selector("#drop", state="attached")
+            wait_for_js(pg, "window.qqReady === true", 60000)
+            pg.set_input_files("#pick", FILES)
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => !f.gone).length === 3", 60000)
+            pg.wait_for_selector("#dpanels .pnl.chrom canvas", timeout=60000)
+            pg.locator("#nav [data-v=flow]").click()
+            pg.wait_for_selector("#flow-page", state="visible", timeout=60000)
+            # the settings of Flow need .wasm this job does not build: the mark tells that the same page comes back, not a new one
+            pg.evaluate("document.querySelector('#flow-page').dataset.mark = 'left'")
+            def visit(button, leave):
+                pg.click(button); pg.wait_for_selector("#backwork", state="visible", timeout=10000); ready(pg)
+                leave(); frames(pg, 3); ready(pg)
+            for button in ("#samptab", "#addf"):
+                for leave in (lambda: pg.click("#backwork"), lambda: pg.keyboard.press("Escape")):
+                    pg.evaluate("document.activeElement.blur()")
+                    visit(button, leave)
+                    now = pg.evaluate(VIEW)
+                    assert now.startswith("flow #/flow "), f"after {button}: {now}"
+                    assert pg.is_visible('#flow-page[data-mark="left"]'), f"the Flow page after {button}"
+            # the browser's Back and the Data tab end the visit: Data then shows the panels, and its own visit stays in Data
+            for leave in (lambda: pg.go_back(), lambda: pg.locator("#nav [data-v=flow]").click()):
+                visit("#samptab", leave)
+                assert pg.evaluate(VIEW).startswith("flow #/flow "), pg.evaluate(VIEW)
+                pg.locator("#nav [data-v=data]").click(); frames(pg, 3); ready(pg)
+                assert pg.evaluate(VIEW) == "data #/data panels", pg.evaluate(VIEW)
+                visit("#samptab", lambda: pg.click("#backwork"))
+                assert pg.evaluate(VIEW) == "data #/data panels", pg.evaluate(VIEW)
+                pg.locator("#nav [data-v=flow]").click(); frames(pg, 3)
+            # Drawing has no door to that page
+            pg.locator("#nav [data-v=draw]").click(); frames(pg, 3)
+            assert not pg.is_visible("#samptab") and not pg.is_visible("#addf") and not pg.is_visible("#backwork")
+            assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+    finally:
+        r.close()
+
+step("from Flow: «Back to work!» and Esc give Flow back, a tab or the browser's Back end the visit", from_flow)
 step("1400 px: the panels come back once, in place (draws, layout shift, scroll, no second fade)", lambda: check(1400, 700))
 step("390 px: the panels come back once, in place (draws, layout shift, scroll, no second fade)", lambda: check(390, 700))
 step("390 px, wide axis numbers: a draw that ends while the panels are hidden leaves the shared margin alone (one draw per panel on the way back)", lambda: check(390, 700, wide=True))

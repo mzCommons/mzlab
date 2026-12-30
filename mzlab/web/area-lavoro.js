@@ -1,7 +1,7 @@
 // @ts-check
 // Work area of the Dati view, decided from the state: the panels (a file shown or a panel open) or ONE page, the drop area with the sample table under it
 // (files being read keep their progress in the side list). That page is the landing (first visit, all files removed, every panel closed) or «+» / «Sample table»
-// (S.adding); «Sample table» only scrolls to the table, «Back to work!» (shell.js) leaves the page and gives back the scroll.
+// (S.adding); «Sample table» only scrolls to the table, «Back» (shell.js) leaves the page and gives back the scroll (and Flow, if it was opened from there).
 // Called by applyView, renderFiles and upload (shell.js) and by every refit of the panels (syncWorkEmpty, lista-file.js).
 "use strict";
 
@@ -146,10 +146,26 @@ function tableToView(opened = false) {
   t.scrollIntoView({ behavior: fresh ? "auto" : FRAME.behavior(), block: "start" });
   h.focus({ preventScroll: true });
 }
-workQ("#samptab").onclick = () => { if (S.view === "flow") setView("data"); tableToView(); };
+// The page opened from Flow gives Flow back: the page that adds files lives in Data, so the view and scroll to return to are kept until it is left.
+let _fromFlow = /** @type {number | null} */ (null);
+function leaveFlow() {
+  if (S.view !== "flow") return;
+  const y = window.scrollY;
+  setView("data");
+  _fromFlow = y;
+}
+document.addEventListener("stato:cambiato", (/** @type {any} */ e) => {
+  const d = e.detail, y = _fromFlow;
+  if (y === null) return;
+  if (d.motivo === "back-to-work") queueMicrotask(() => { setView("flow"); window.scrollTo(0, y); });      // after backToWork (shell.js) has put Data back
+  else if (d.vista && d.vista !== "data") { _fromFlow = null; if (S.adding) STATO.aggiunta(false, "left-page"); return; }      // a tab or the browser's Back: the visit is over
+  else if (d.aggiunta !== false) return;
+  _fromFlow = null;
+});
+workQ("#samptab").onclick = () => { leaveFlow(); tableToView(); };
 // «+» opens the same page the same way: one path, so both land at the same height, in the same turn as the click; the list of the methods comes after
 workQ("#addf").onclick = async () => {
-  if (S.view === "flow") setView("data");      // the page that adds files is in Data
+  leaveFlow();      // the page that adds files is in Data
   if (!S.sess) { workQ("#drop").click(); return; }
   const fresh = workState() === "panels";
   STATO.aggiunta(true, "add-files"); applyView(); tableToView(fresh);

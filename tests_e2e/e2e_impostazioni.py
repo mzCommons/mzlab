@@ -35,7 +35,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         def invite():
             pg.wait_for_selector("#tour-invito", timeout=8000); pg.mouse.move(700, 100)
-            t = pg.inner_text("#tour-invito"); assert "First time?" in t and "minut" not in t, t
+            t = pg.inner_text("#tour-invito"); assert "Guided tour" in t and "minut" not in t, t
             assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.tour.lr')).state") == "invited"
             pg.reload(); ready(pg); pg.wait_for_timeout(1500); assert not pg.is_visible("#tour-invito"), "does not come back on reload"
             # fake timers (still running in real time) only now: installed earlier they stall the loading, and a reload on them breaks the page; the invitation opens again on them
@@ -61,7 +61,7 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset")
             t = pg.inner_text("#uipset")
             for bad in ("Storage in the browser", "Remove files and indexes", "Free the derived files"): assert bad not in t, bad
-            assert pg.locator("#uip-arch-all").count() == 0 and "Delete everything" not in t
+            assert pg.locator("#uip-arch-all").count() == 0 and "Forget everything" not in t
             assert pg.locator("#uip-arch-rm").count() == 0 and pg.locator("#uip-arch-der").count() == 0
             assert pg.evaluate("document.querySelectorAll('#uipset details').length") == 0 and pg.is_visible("#uip-hc"), "readability controls are flat: no fold"
             assert pg.evaluate("[...document.querySelectorAll('#uip-list input[name=uip-font], #uip-list #uip-hc, #uip-list #uip-pal')].length") == 5

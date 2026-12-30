@@ -17,6 +17,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["estimate", "/nonexistent/x.mzML"],
     &["table", "qc", "/nonexistent/t.mzfeat"],
     &["flow", "missing", "/nonexistent/run", "--mz", "100"],
+    &["flow", "results", "/nonexistent/run"],
     &["flow", "preview", "signal", "/no/x.mzML"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
@@ -123,6 +124,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
         "2",
     ],
     &["dad", "spectrum", "/nonexistent/x.mzML", "--rt", "1"],
+    &["sample", "removal", "/nonexistent/reactor.json"],
     &["sample", "roles", "--names", "/nonexistent/n.txt"],
     &["sample", "preview", "--names", "/nonexistent/n.txt"],
     &["sample", "list", "/nonexistent/x.mzML"],
@@ -314,6 +316,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["serve", "/nonexistent/site"],
     &["search", "peptides", "/nonexistent/r", "--fasta", "/x"],
     &["search", "glyco", "/nonexistent/r", "--fasta", "/x"],
+    &["quant", "dia", "/nonexistent/r", "--fasta", "/x"],
     &["quant", "proteins", "/nonexistent/r", "--fasta", "/x"],
     &["mol", "fukui", "/nonexistent/r.json"],
 ];

@@ -29,6 +29,7 @@ fn file(peaks: &[(f64, f32)], ms2: &[(usize, &[usize])]) -> (FileFeatures, Famil
     let spec = |rows: &[usize]| Spec {
         mz: rows.iter().map(|&r| peaks[r].0).collect(),
         it: vec![100.0; rows.len()],
+        wide: false,
     };
     let parts = ms2.iter().map(|&(row, held)| (row, spec(held))).collect();
     let mut pairs: Vec<(u32, u32, f32)> = ms2

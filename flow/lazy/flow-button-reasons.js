@@ -14,7 +14,7 @@
     const line = node("b");
     if (said.why === "failed" && refused(said.error)) { line.textContent = U.reason(said.error); return line; }
     chem(line, t(said.why, { ion: r.adduct || "" }), { ions: [r.adduct].filter(Boolean) });
-    line.title = t(said.why + "Tip");
+    if (said.why !== "failed") line.title = t(said.why + "Tip");
     return line;
   }
 

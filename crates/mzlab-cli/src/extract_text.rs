@@ -4,11 +4,32 @@
 use mzlab_core::json::Out;
 pub(crate) use mzlab_core::json::{number as jnum, quoted as jstr};
 
+/// The raw body inside `"key":[...]` of a flat JSON text, with no heap allocation.
+pub(crate) fn array_body<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    let bytes = text.as_bytes();
+    let kb = key.as_bytes();
+    let mut from = 0;
+    while from < bytes.len() {
+        let rel = text[from..].find('"')?;
+        let q = from + rel;
+        let kstart = q + 1;
+        let kend = kstart + kb.len();
+        if kend + 3 <= bytes.len()
+            && &bytes[kstart..kend] == kb
+            && &bytes[kend..kend + 3] == b"\":["
+        {
+            let at = kend + 3;
+            let end = at + text[at..].find(']')?;
+            return Some(&text[at..end]);
+        }
+        from = kstart;
+    }
+    None
+}
+
 /// The tokens of the array `"key":[...]` of a flat JSON text, exactly as written.
 pub(crate) fn tokens<'a>(text: &'a str, key: &str) -> Option<Vec<&'a str>> {
-    let at = text.find(&format!("\"{key}\":["))? + key.len() + 4;
-    let end = at + text[at..].find(']')?;
-    let body = &text[at..end];
+    let body = array_body(text, key)?;
     Some(if body.is_empty() {
         Vec::new()
     } else {
@@ -33,17 +54,22 @@ pub(crate) fn pairs<'a>(
 
 /// `{"schema":..,<head>,"points":[[x,y],...],<tail>}`: the head and the tail are JSON members already written (no leading comma).
 pub(crate) fn points_doc(schema: &str, head: &str, pts: &[(&str, &str)], tail: &str) -> String {
-    let mut o = Out::default();
+    let data_bytes: usize = pts.iter().map(|(a, b)| a.len() + b.len() + 4).sum();
+    let mut o = Out(String::with_capacity(
+        schema.len() + head.len() + tail.len() + data_bytes + 64,
+    ));
     o.raw("{\"schema\":").str(schema).raw(",").raw(head);
     o.raw(",\"n_points\":").int(pts.len() as i64);
     o.raw(",\"points\":[");
     for (i, (a, b)) in pts.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("[")
-            .raw(a)
-            .raw(",")
-            .raw(b)
-            .raw("]");
+        if i > 0 {
+            o.0.push(',');
+        }
+        o.0.push('[');
+        o.0.push_str(a);
+        o.0.push(',');
+        o.0.push_str(b);
+        o.0.push(']');
     }
     o.raw("]");
     if !tail.is_empty() {
@@ -55,9 +81,17 @@ pub(crate) fn points_doc(schema: &str, head: &str, pts: &[(&str, &str)], tail: &
 
 /// The 2-column CSV of `pts` under the header `hx,hy`.
 pub(crate) fn points_csv(hx: &str, hy: &str, pts: &[(&str, &str)]) -> String {
-    let mut s = format!("{hx},{hy}\n");
+    let data_bytes: usize = pts.iter().map(|(a, b)| a.len() + b.len() + 2).sum();
+    let mut s = String::with_capacity(hx.len() + hy.len() + 2 + data_bytes);
+    s.push_str(hx);
+    s.push(',');
+    s.push_str(hy);
+    s.push('\n');
     for (a, b) in pts {
-        s += &format!("{a},{b}\n");
+        s.push_str(a);
+        s.push(',');
+        s.push_str(b);
+        s.push('\n');
     }
     s
 }

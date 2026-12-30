@@ -23,7 +23,7 @@ from ci_metrics_day import COO_COLUMNS, daily, coo_rows  # noqa: F401
 
 SLOW_S = 5
 AREAS = [("workflow", r"^\.github/"), ("docs", r"^(docs/|CLAUDE\.md|.*\.md$)"), ("generati", r"(schemi/.*\.json|globali.*\.d\.ts|stretto(-worker)?\.json|mappa\.md|manifest)"),
-        ("rust", r"^(crates/|Cargo\.|vendor/)"), ("test", r"^tests(_e2e)?/"), ("tools", r"^tools/"), ("web", r"^mzlab/web/"), ("python", r"\.py$")]
+        ("rust", r"^(crates/|Cargo\.)"), ("test", r"^tests(_e2e)?/"), ("tools", r"^tools/"), ("web", r"^mzlab/web/"), ("python", r"\.py$")]
 # Workflows the poll measures, and those that make up the critical path of a PR (the required checks: sito-e2e of `sito-rust` is the slowest).
 WORKFLOW_MISURATI = ("test", "rust", "sito-rust", "desktop", "pages")
 WORKFLOW_CRITICI = ("test", "rust", "sito-rust", "desktop")

@@ -1,7 +1,7 @@
-//! The entry points of the fuzz targets of the files that are not spectra (`fuzz/ingressi_text.rs`) in the ordinary tests: small invented files, the same
-//! files cut and with changed bytes, and the stored crashes (`fuzz/regressioni/<target>/*`) must return, never panic.
+//! The entry points of the fuzz targets of the files that are not spectra (`tests/fuzz/ingressi_text.rs`) in the ordinary tests: small invented files, the same
+//! files cut and with changed bytes, and the stored crashes (`tests/fuzz/regressioni/<target>/*`) must return, never panic.
 
-#[path = "../../../fuzz/ingressi_text.rs"]
+#[path = "../../../tests/fuzz/ingressi_text.rs"]
 mod ingressi_text;
 
 use std::path::Path;
@@ -58,7 +58,7 @@ fn every_entry_point_survives_the_seeds_and_degenerate_inputs() {
 
 #[test]
 fn the_stored_crashes_no_longer_crash() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/regressioni");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fuzz/regressioni");
     for (name, f) in ENTRIES {
         let Ok(dir) = std::fs::read_dir(root.join(name)) else {
             continue;

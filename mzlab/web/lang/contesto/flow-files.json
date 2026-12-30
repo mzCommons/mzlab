@@ -5,5 +5,8 @@
   "flow.files.tick.group": "The same for the box of a group of files.",
   "flow.files.ready": "Flow page while files are opening, before the settings appear; {k} = files ready, {n} = all the files.",
   "flow.files.now": "Button under flow.files.ready: open the settings with the files that are ready; {k} = how many.",
-  "flow.files.more": "Beside Start when files are added while the settings are open; {n} = files not in this run yet."
+  "flow.files.more": "Beside Start when files are added while the settings are open; {n} = files not in this run yet.",
+  "flow.find.count": "Beside the filters of the results table, when a filter is set; {n} = rows that pass, {all} = rows of the tab.",
+  "flow.find.rowsShown": "Choice in Download table: only the rows on screen; {n} = how many.",
+  "flow.find.rowsAll": "Choice in Download table: every row of the results; {n} = how many."
 }

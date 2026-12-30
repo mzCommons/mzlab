@@ -9,14 +9,14 @@ import re
 import subprocess
 import sys
 
-SKIP = ("docs/studies/", "tests/data/", "vendor/", "mzlab/web/vendor")
+SKIP = ("docs/studies/", "tests/data/", "crates/vendor/", "mzlab/web/vendor")
 # produced by a tool and not tracked (tools/indice.py)
 GENERATED = {"docs/agenti/mappa.md"}
-TICK = re.compile(r"`((?:docs|tools|crates|mzlab|tests|tests_e2e|TP_Mine|flow|fuzz|esperimenti|\.github|\.claude)/[A-Za-z0-9_./\-]+)`")
+TICK = re.compile(r"`((?:docs|tools|crates|mzlab|tests|tests_e2e|TP_Mine|flow|esperimenti|\.github|\.claude)/[A-Za-z0-9_./\-]+)`")
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 # paths typed inside fenced code blocks (commands) and bare e2e test names such as `e2e_x.py`
 FENCE = re.compile(r"```.*?```", re.S)
-BLOCK_PATH = re.compile(r"(?<![\w./\-])((?:docs|tools|crates|mzlab|tests|tests_e2e|TP_Mine|flow|fuzz|esperimenti)/[A-Za-z0-9_./\-]+)")
+BLOCK_PATH = re.compile(r"(?<![\w./\-])((?:docs|tools|crates|mzlab|tests|tests_e2e|TP_Mine|flow|esperimenti)/[A-Za-z0-9_./\-]+)")
 BARE = re.compile(r"(?<![\w/.\-])(e2e_[a-z0-9_]+\.py)\b")
 EXT = re.compile(r"\.[a-z0-9]{1,5}$")
 

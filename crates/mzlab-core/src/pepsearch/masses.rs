@@ -7,7 +7,7 @@ use crate::peptide::{FragmentOpts, Peptide, Series};
 
 /// What the ions of a series have beyond the residues on their side.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Ends {
+pub(crate) struct Ends {
     /// The side of the first residue.
     pub first: bool,
     /// Neutral mass beyond the residues.
@@ -20,7 +20,7 @@ pub(super) struct Ends {
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct Masses {
+pub(crate) struct Masses {
     /// By letter; none for B, X, Z and what is not a residue.
     residue: [Option<f64>; 256],
     pub water: f64,

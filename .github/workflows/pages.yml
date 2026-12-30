@@ -58,7 +58,7 @@ jobs:
       # the identity of the build for option_env! (prov/1, run-report/2): rustc, SHA-256 of Cargo.lock, target; never the commit, so the .wasm bytes do not change at every commit
       - name: Build identity of the WASM modules
         run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
-      # every run restores the newest cache of its kind; a new one is saved only when the Rust sources (crates/, vendor/, Cargo.lock) changed: the 10 GB of caches of the repository are not filled by copies of the same build
+      # every run restores the newest cache of its kind; a new one is saved only when the Rust sources (crates/, Cargo.lock) changed: the 10 GB of caches of the repository are not filled by copies of the same build
       - id: rcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -67,7 +67,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: pages-core-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-core-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # the cache of this kind first, then the older single cache, so the first run is not cold
           restore-keys: |
             pages-core-${{ runner.os }}-
@@ -136,7 +136,7 @@ jobs:
       # the identity of the build for option_env! (prov/1, run-report/2): rustc, SHA-256 of Cargo.lock, target; never the commit, so the .wasm bytes do not change at every commit
       - name: Build identity of the WASM modules
         run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
-      # every run restores the newest cache of its kind; a new one is saved only when the Rust sources (crates/, vendor/, Cargo.lock) changed: the 10 GB of caches of the repository are not filled by copies of the same build
+      # every run restores the newest cache of its kind; a new one is saved only when the Rust sources (crates/, Cargo.lock) changed: the 10 GB of caches of the repository are not filled by copies of the same build
       - id: rcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -145,7 +145,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: pages-feat-a-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-feat-a-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # the cache of this kind first, then the older single cache, so the first run is not cold
           restore-keys: |
             pages-feat-a-${{ runner.os }}-
@@ -205,7 +205,7 @@ jobs:
       # the identity of the build for option_env! (prov/1, run-report/2): rustc, SHA-256 of Cargo.lock, target; never the commit, so the .wasm bytes do not change at every commit
       - name: Build identity of the WASM modules
         run: python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"{k}={v}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' >> "$GITHUB_ENV"
-      # every run restores the newest cache of its kind; a new one is saved only when the Rust sources (crates/, vendor/, Cargo.lock) changed: the 10 GB of caches of the repository are not filled by copies of the same build
+      # every run restores the newest cache of its kind; a new one is saved only when the Rust sources (crates/, Cargo.lock) changed: the 10 GB of caches of the repository are not filled by copies of the same build
       - id: rcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -214,7 +214,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: pages-feat-b-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-feat-b-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           # the cache of this kind first, then the older single cache, so the first run is not cold
           restore-keys: |
             pages-feat-b-${{ runner.os }}-
@@ -279,7 +279,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           restore-keys: |
             pages-e2e-${{ runner.os }}-
       - name: Reuse the compiled crates of the cache
@@ -289,7 +289,7 @@ jobs:
       - name: Fingerprint the package builder, inputs and locked dependencies
         id: bundle
         run: |
-          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_dimspec.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
+          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_dimspec.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'crates/vendor/**') }}"
           test -n "$key"
           # GNPS URLs are mutable. Refresh both the filtered sources and the finished bundle each ISO week.
           epoch=$(date -u +%G-W%V)
@@ -492,7 +492,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           restore-keys: |
             pages-e2e-${{ runner.os }}-
       - name: Reuse the compiled crates of the cache
@@ -585,7 +585,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}-m1
+          key: pages-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}-m1
           restore-keys: |
             pages-e2e-${{ runner.os }}-
             sito-v2-e2e-${{ runner.os }}-

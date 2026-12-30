@@ -209,6 +209,8 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 /* words and numbers stay whole: the table scrolls in its box when they do not fit; the evidence of a row keeps the width of the screen */
 #flow-review .flow-table{overflow-x:auto}
 #flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}
+/* a tablet held either way, or a narrow laptop: the headings take two lines before the table has to scroll */
+@media(max-width:1300px){#flow-review .flow-table thead :is(th,.num){white-space:normal}}
 #flow-review .flow-table td{overflow-wrap:break-word}
 #flow-review .flow-table td:first-child{min-width:7rem}
 #flow-review .flow-table tbody>tr>td{padding-block:.15rem}

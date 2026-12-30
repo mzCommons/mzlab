@@ -7,7 +7,7 @@
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const STEPS = ["spectra.centroid", "index.mzidx", "features.estimate", "features.detect", "features.align", "features.gapfill", "features.mrm", "features.group", "features.ms2_link", "table.match", "spectra.match", "annot.level", "spectra.ms2", "formula.ms1", "formula.ms2", "screen.suspects", "annot.regulatory", "table.halogen", "table.background", "export.annotations", "export.table_csv",
-    "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics",
+    "table.filter", "tp.generate", "tp.link", "tp.filter", "tp.network", "tp.scheme", "tp.chains", "tp.position", "tp.suspects", "tp.dig_lr", "features.union", "quant.targets", "quant.kinetics",
     "table.kinetic_class", "tp.pillars", "table.trend", "table.conditions", "table.plausible"];
   const OUT = "mzlab/flow/";
   // the states of a job in a run that has ended: what did not run after a failure (blocked, skipped) has no report; a stopped run has no record
@@ -60,15 +60,18 @@
     return { text: JSON.stringify(doc), sources };
   };
 
+  /** the question the facts worker is asked about a job (`meta`): the same text for the record and for `warm`, which asks it early @param {any} x @param {any} p @param {string} text the plan @param {any} inst @param {string[]} paths @param {string[]} [stored] */
+  const metaMsg = (x, p, text, inst, paths, stored) => ({ op: "meta", rotte: p.rotteWasm, paths, ...(stored ? { stored } : {}), plan: text, registry: JSON.stringify(x.registry), instance: inst.id, budgetMb: F.runners.web.kit.safeMb() });
+  /** an answer of the facts worker, asked once for the same question: what `warm` asked while the run went is what the record finds @param {any} x @param {(q: any) => Promise<any>} read @param {any} msg */
+  const askMeta = (x, read, msg) => { const k = JSON.stringify(msg), m = x.metas ||= new Map(); if (!m.has(k)) m.set(k, read(msg)); return /** @type {Promise<any>} */ (m.get(k)); };
+
   /** what reads the facts of the jobs of a run: `c` is the run (session `x`, pool `p`, plan text, `read` the facts worker, `told` the documents the report reads, `keep`) @param {any} c */
   const readers = c => {
     const { x, p, read, keep, told } = c, reg = x.S.reg, first = x.source(x.items[0]).path;
-    const budgetMb = F.runners.web.kit.safeMb(), registry = JSON.stringify(x.registry);
     /** the facts of a job from the indexes and the stored files it read @param {any} inst @param {string[]} paths @param {string[]} [stored] */
-    const metaOf = (inst, paths, stored) => read({ op: "meta", rotte: p.rotteWasm, paths, ...(stored ? { stored } : {}), plan: c.text, registry, instance: inst.id, budgetMb });
-    /** @type {Map<string, Promise<any>>} */ const shas = new Map();
-    /** SHA-256 and size of a file of OPFS, read once: the centroids and the index of a file are the same .mzidx @param {string} path */
-    const shaOf = path => { if (!shas.has(path)) shas.set(path, read({ op: "sha", paths: [path] })); return /** @type {Promise<any>} */ (shas.get(path)); };
+    const metaOf = (inst, paths, stored) => askMeta(x, read, metaMsg(x, p, c.text, inst, paths, stored));
+    /** SHA-256 and size of a file of OPFS, read once: the centroids and the index of a file are the same .mzidx; `warm` read the ones of the jobs that ended before the run did @param {string} path */
+    const shaOf = path => { const shas = x.shas ||= new Map(); if (!shas.has(path)) shas.set(path, read({ op: "sha", paths: [path] })); return /** @type {Promise<any>} */ (shas.get(path)); };
     /** what the centroids of a profile file were made with: the index keeps it (a maker's file, made in one decoding), or the key of the copy of a profile mzML (rust-flow-centroid.js); null for an index of an earlier version @param {string} path */
     const noteOf = async path => {
       const kept = (await read({ op: "source", paths: [path] })).centroids, mark = path.replace(/\.cen\.mzidx$/, ".cen.key");
@@ -177,6 +180,8 @@
     return tableOf(c, j, inst);
   };
 
+  /** a document can change `run-report/2` only if it holds one of the members or formats the report reads (`OUTPUT_KEYS` and the formats of `run_report.rs`); the others (a group table of 60 MB) are not sent to the engine, which would parse them to find nothing */
+  const READ_BY_REPORT = /"(?:roles|regulatory|suspect_files)"|(?:annot|screen|report)\/[12]/;
   /** the record of the run of the live session `x`, or null when the plan has a step the record does not cover, a job has not finished or a file has no hash here (the centroid mzML of a profile or vendor file is not kept in
    * the browser). A job that failed is recorded with its error and parameters (the steps after it are not started), as `flow run` records it.
    * Resolves with { prov, run_report, plan }, the texts of prov.json, report.json and plan.json
@@ -208,15 +213,40 @@
       if (reports.includes(null)) return null;
       c.told.sort((/** @type {any} */ a, /** @type {any} */ b) => a.at - b.at);
       const prov = await post("record_prov", { plan: c.text, registry: x.registry, jobs: reports, commit: G.MZLAB_COMMIT });
-      const runReport = await post("record_run_report", { prov, outputs: c.told.map((/** @type {any} */ t) => ({ name: t.name, text: t.text })) }), written = await post("record_plan", { plan: c.text });
+      const runReport = await post("record_run_report", { prov, outputs: c.told.filter((/** @type {any} */ t) => READ_BY_REPORT.test(t.text)).map((/** @type {any} */ t) => ({ name: t.name, text: t.text })) }), written = await post("record_plan", { plan: c.text });
       await p.fs.write(OUT + "prov.json", enc(prov));
       await p.fs.write(OUT + "report.json", enc(runReport));
       F.webProv.last = { prov, run_report: runReport, plan: written };
       return F.webProv.last;
-    } finally { if (c.alone) await p.fs.remove(c.alone).catch(() => {}); }
+    } finally { x.shas = x.metas = x.planMade = null; if (c.alone) await p.fs.remove(c.alone).catch(() => {}); }
+  };
+
+  /** the facts of a detection (`meta`), asked when the job ends: they need the plan with the hashes of every index, so they wait until the indexes are there (the plan is made once, from the first job that finds them) @param {any} x @param {any} inst @param {any} it */
+  const warmMeta = async (x, inst, it) => {
+    const p = await F.runners.web.kit.getPool(), read = F.runners.web.kit.ask;
+    let made = x.planMade; if (!made) x.planMade = made = planOf(x, p, read);
+    const done = await made;
+    if (!done) { if (x.planMade === made) x.planMade = null; return; }
+    const own = x.source(it).path;
+    askMeta(x, read, metaMsg(x, p, done.text, inst, [own, own])).catch(() => {});
+  };
+
+  /** a job of the run ended: the SHA-256 of the file it made is read now, by the workers of the facts, while the pool still works, and not after the last step (the record asks for it then). The path is the one `resultOf` reads;
+   * a job that writes the same path later asks again, so the last answer is of the file as it ended. Nothing here may fail the run @param {any} x @param {any} e the event of the job (instance, item, key) */
+  const warm = (x, e) => {
+    try {
+      const inst = x.inst(e.instance), id = base(inst), it = e.item ? x.item(e.item) : null, key = x.keys.get(x.jk(e)), D = F.liveJobs.DIR;
+      const path = id === "index.mzidx" || id === "spectra.centroid" ? it && x.source(it) && x.source(it).path
+        : id === "features.detect" ? key && D + key + ".mzfeatf" : id === "tp.link" ? key && D + key + ".tp.mzfeat" : null;
+      if (it && (id === "features.detect" || id === "features.estimate") && F.runners.web.kit.ask) warmMeta(x, inst, it).catch(() => {});      // the facts of the file, asked once for the same question
+      if (!path || !F.runners.web.kit.ask || (key && (x.shas || new Map()).has(path))) return;      // a path named by the key of the job holds the same bytes whenever it is asked
+      const asked = F.runners.web.kit.ask({ op: "sha", paths: [path] });
+      asked.catch(() => {});
+      (x.shas ||= new Map()).set(path, asked);
+    } catch (_) { /* the record reads it then */ }
   };
 
   /** @typedef {{ prov: string, run_report: string, plan: string }} Record */
-  /** @type {{ last: Record | null, record: (x: any, jobs: any[], keep?: (name: string, from: { text?: string, path?: string }) => Promise<void>) => Promise<Record | null> }} */
-  F.webProv = { last: null, record };
+  /** @type {{ last: Record | null, record: (x: any, jobs: any[], keep?: (name: string, from: { text?: string, path?: string }) => Promise<void>) => Promise<Record | null>, warm: (x: any, e: any) => void }} */
+  F.webProv = { last: null, record, warm };
 })();

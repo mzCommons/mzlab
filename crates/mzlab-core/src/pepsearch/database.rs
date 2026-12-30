@@ -5,11 +5,13 @@ use std::collections::HashSet;
 use super::digest::{at_start, digest};
 use super::fasta::{Fasta, Protein};
 use super::masses::Masses;
-use super::matching::Hit;
 use super::place::{loads, Load, Spot};
 use super::settings::{ModRule, Settings, Tolerance};
 use crate::error::{Error, Result};
 use crate::peptide::Site;
+
+mod forms;
+mod text;
 
 /// A peptide of the list. Leucine and isoleucine are one residue here: no fragment tells them apart.
 #[derive(Debug, Clone, Copy)]
@@ -24,6 +26,8 @@ struct Entry {
     shuffle: u8,
     /// Its first place in `Database::places`; the last is before the one of the next entry in `Database::ends`.
     places: (u32, u32),
+    /// 0 = plain, else the number of its labelled form in `Settings::labels`, from 1.
+    label: u8,
 }
 
 /// What the digestion could not use.
@@ -37,8 +41,8 @@ pub struct Left {
 
 pub struct Database {
     settings: Settings,
-    pub(super) masses: Masses,
-    pub(super) loads: Vec<Load>,
+    pub(crate) masses: Masses,
+    pub(crate) loads: Vec<Load>,
     proteins: Vec<Protein>,
     /// All the sequences one after the other, `*` between two.
     residues: Vec<u8>,
@@ -47,6 +51,8 @@ pub struct Database {
     entries: Vec<Entry>,
     /// Every place in `residues` of every peptide.
     places: Vec<u32>,
+    /// Of each entry, the plain form of the same peptide; empty without labels.
+    plain: Vec<u32>,
     pub left: Left,
 }
 
@@ -67,7 +73,7 @@ fn hash(bytes: impl Iterator<Item = u8>) -> u64 {
 }
 
 /// How many other orders are tried when the reversed peptide is a peptide of the list.
-const SHUFFLES: u8 = 30;
+pub(crate) const SHUFFLES: u8 = 30;
 
 /// For each residue of the decoy, the one of the peptide it is. The residue of the cut stays where it is, so a decoy looks like a product of the enzyme.
 fn order(length: usize, cut_first: bool, shuffle: u8, seed: u64) -> Vec<usize> {
@@ -96,6 +102,12 @@ fn order(length: usize, cut_first: bool, shuffle: u8, seed: u64) -> Vec<usize> {
     out
 }
 
+/// The order of the residues of a decoy for a chain that ends with the residue of the cut: 0 is reversed, else the number of a shuffle.
+pub(crate) fn shuffled(letters: &[u8], shuffle: u8) -> Vec<usize> {
+    let seed = hash(letters.iter().map(|b| alike(*b)));
+    order(letters.len(), false, shuffle, seed)
+}
+
 impl Database {
     pub fn new(fasta: Fasta, settings: &Settings) -> Result<Database> {
         settings.check()?;
@@ -108,6 +120,7 @@ impl Database {
             starts: vec![],
             entries: vec![],
             places: vec![],
+            plain: vec![],
             left: Left::default(),
         };
         for p in &db.proteins {
@@ -120,6 +133,7 @@ impl Database {
         }
         db.collect();
         db.pair();
+        db.label();
         if db.entries.is_empty() {
             return Err(Error::new("err.pepsearch.empty"));
         }
@@ -129,7 +143,9 @@ impl Database {
                 .total_cmp(&b.mass)
                 .then(a.start.cmp(&b.start))
                 .then(a.length.cmp(&b.length))
+                .then(a.label.cmp(&b.label))
         });
+        db.families();
         Ok(db)
     }
 
@@ -156,6 +172,7 @@ impl Database {
                 protein_start: same.iter().any(|f| self.opens(f.0)),
                 shuffle: 0,
                 places: (from, self.places.len() as u32),
+                label: 0,
             };
             if self.settings.motif.is_some() && self.motif_sites(&entry).is_empty() {
                 self.places.truncate(from as usize);
@@ -259,7 +276,7 @@ impl Database {
     fn parts(&self, e: &Entry) -> Option<Parts> {
         let sequence = self.sequence_of(e);
         let fixed = |site: Site| -> f64 {
-            let on = self.settings.fixed.iter();
+            let on = self.fixed_of(e);
             on.filter(|r| r.fits(site, sequence, e.protein_start))
                 .map(|r| r.modification.atoms.mass())
                 .sum()
@@ -287,12 +304,12 @@ impl Database {
     }
 
     /// The peptides from one mass to another.
-    pub(super) fn between(&self, from: f64, to: f64) -> std::ops::Range<usize> {
+    pub(crate) fn between(&self, from: f64, to: f64) -> std::ops::Range<usize> {
         let a = self.entries.partition_point(|e| e.mass < from);
         a..a + self.entries[a..].partition_point(|e| e.mass <= to)
     }
 
-    pub(super) fn candidate(&self, peptide: usize) -> Candidate<'_> {
+    pub(crate) fn candidate(&self, peptide: usize) -> Candidate<'_> {
         let e = &self.entries[peptide];
         let sequence = self.sequence_of(e);
         Candidate {
@@ -304,7 +321,7 @@ impl Database {
     }
 
     /// The sites of the rules `load` names; none when they are too few for it.
-    pub(super) fn sites_for(&self, peptide: usize, load: &Load) -> Option<Vec<Vec<Site>>> {
+    pub(crate) fn sites_for(&self, peptide: usize, load: &Load) -> Option<Vec<Vec<Site>>> {
         let e = &self.entries[peptide];
         let mut out = vec![vec![]; self.settings.variable.len()];
         for (k, rule) in load.rules.iter().enumerate() {
@@ -399,77 +416,18 @@ impl Database {
             (k as u32, (place - self.starts[k]) as usize)
         })
     }
-
-    /// The modifications of a target match: the site, the rule, and whether it is a fixed one.
-    pub(crate) fn modifications(&self, hit: &Hit) -> Vec<(Site, &ModRule, bool)> {
-        let e = &self.entries[hit.peptide];
-        let sequence = self.sequence_of(e);
-        let sites = std::iter::once(Site::NTerm)
-            .chain((0..sequence.len()).map(Site::Residue))
-            .chain(std::iter::once(Site::CTerm));
-        let mut out = vec![];
-        for site in sites {
-            let fixed = self.settings.fixed.iter();
-            let on = fixed.filter(|r| r.fits(site, sequence, e.protein_start));
-            out.extend(on.map(|r| (site, r, true)));
-            let spots = hit.spots.iter().filter(|s| s.site == site);
-            out.extend(spots.map(|s| (site, &self.settings.variable[s.rule], false)));
-        }
-        out
-    }
-
-    /// The matched peptide in the notation of `peptide`, every modification on its site.
-    pub fn text(&self, hit: &Hit) -> String {
-        self.written(hit.peptide, hit.decoy, &hit.spots)
-    }
-
-    pub(super) fn written(&self, peptide: usize, decoy: bool, spots: &[Spot]) -> String {
-        let e = &self.entries[peptide];
-        let sequence = self.sequence(peptide, decoy);
-        let own = self.sequence_of(e);
-        let turned = decoy.then(|| self.decoy_order(e));
-        let written = |site: Site| -> String {
-            // a fixed modification follows its residue in the decoy
-            let from = match (site, &turned) {
-                (Site::Residue(i), Some(o)) => Site::Residue(o[i]),
-                _ => site,
-            };
-            let fixed = self.settings.fixed.iter();
-            let fixed = fixed.filter(|r| r.fits(from, own, e.protein_start));
-            let on = |s: &&Spot| s.site == site;
-            let variable = spots.iter().filter(on);
-            fixed
-                .chain(variable.map(|s| &self.settings.variable[s.rule]))
-                .map(|r| format!("[{}]", r.modification.tags.join("|")))
-                .collect()
-        };
-        let mut out = written(Site::NTerm);
-        if !out.is_empty() {
-            out.push('-');
-        }
-        for (i, r) in sequence.chars().enumerate() {
-            out.push(r);
-            out.push_str(&written(Site::Residue(i)));
-        }
-        let last = written(Site::CTerm);
-        if !last.is_empty() {
-            out.push('-');
-            out.push_str(&last);
-        }
-        out
-    }
 }
 
 /// The masses along a chain.
 #[derive(Debug, Clone, Default)]
-pub(super) struct Parts {
+pub(crate) struct Parts {
     pub first: f64,
     pub residues: Vec<f64>,
     pub last: f64,
 }
 
 /// A peptide as the matching needs it.
-pub(super) struct Candidate<'a> {
+pub(crate) struct Candidate<'a> {
     pub sequence: &'a [u8],
     pub mass: f64,
     pub parts: Parts,

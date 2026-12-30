@@ -154,6 +154,8 @@ pub struct SampleInfo {
     pub class: String,
     pub kind: String,
     pub order: Option<f64>,
+    /// The sample it is an injection of, when the program says it (mzTab-M).
+    pub sample: String,
 }
 
 /// `keyOf`: «POS:12», «NEG:12» or «UNK:12».

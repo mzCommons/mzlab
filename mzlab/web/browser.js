@@ -5,6 +5,8 @@
 // This script is injected into index.html by tools/build_site.py (site) and by crates/mzlab-desktop/src/update.rs (app).
 (() => {
   window.MZLAB_BROWSER = true;
+  // older desktop apps save a downloaded index.html without desktop-menu.js, so the menu bar is dead after an update (#9630): load the one inside the program
+  if (window.__TAURI__ && !document.querySelector('script[src$="desktop-menu.js"]')) document.head.append(Object.assign(document.createElement("script"), { src: "static/desktop-menu.js" }));
   const SRC = /** @type {HTMLScriptElement} */ (document.currentScript).src;
   // an old browser cannot run the engine: say it clearly instead of staying blank
   // OPFS keeps the files and their indexes
@@ -49,7 +51,7 @@
   const perfMark = t => { if (window.PERF) PERF.mark(t); else if (/[?&]perf\b/.test(location.search)) (window.PERF_EARLY = window.PERF_EARLY || []).push([performance.now(), t]); };
   const step = t => { window.qqStep = t; console.debug("[mzLab]", t); perfMark(t); };
   const phase = m => { window.qqPhaseCur = m ? { key: m.key, pct: m.pct, params: m.params } : null; if (m) step(m.key); if (window.ldRefresh && window.I18N) ldRefresh(); if (typeof AVVIO !== "undefined" && AVVIO.renderFase) AVVIO.renderFase(); };
-  // the ONE clean slate («New session», «Start from scratch», the start banner and the 10-second button): the same wipe as the dialog's «Delete everything» (reset.js),
+  // the ONE clean slate («New session», «Start from scratch», the start banner and the 10-second button): the same wipe as the dialog's «Forget everything» (reset.js),
   // which removes everything by name and reloads with ?riparti=1. A second call while it runs is ignored. Without reset.js the page just reloads.
   window.qqHardReset = () => {
     if (window.QQ_RESETTING) return Promise.resolve();
@@ -57,7 +59,7 @@
     return window.QQRESET.run("all");
   };
   window.mzlabHardReset = window.qqHardReset;
-  // the failure goes to the banner of AVVIO (avvio-progressivo.js: fixed, role=alert, «Copy details», «Delete everything»); the page stays visible. If AVVIO is not loaded yet it picks window.qqFailInfo up
+  // the failure goes to the banner of AVVIO (avvio-progressivo.js: fixed, role=alert, «Copy details», «Forget everything»); the page stays visible. If AVVIO is not loaded yet it picks window.qqFailInfo up
   const fail = (key, params) => { window.qqFailed = key; window.qqPhaseCur = null; window.qqFailInfo = { key, params }; if (typeof AVVIO !== "undefined") AVVIO.segnaFallito(window.qqFailInfo); };
   document.addEventListener("DOMContentLoaded", () => { step(window.qqStep); if (window.qqPhaseCur) ldRefresh(); });
 

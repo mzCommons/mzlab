@@ -405,19 +405,26 @@ fn fill_threads<R: ReadAt>(
     Ok(filled)
 }
 
-/// Weak tier, map of RT and gap filling on the aligned table of the strong peaks. `strong(k)` gives the table of file `k` (only its m/z and RT are read).
+/// The aligned table ready for its gap filling: weak rows added, rows outside `rt_range` dropped, the map of RT and whether the series is one polarity.
+pub(crate) struct Prefill {
+    pub(crate) table: Aligned,
+    /// Only a usable map.
+    pub(crate) map: Option<RtMap>,
+    pub(crate) one_pol: bool,
+}
+
+/// What `finish` does before the gap filling: the weak tier and the map of RT.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn finish<R: ReadAt>(
+pub(crate) fn before_fill<R: ReadAt>(
     mut table: Aligned,
     strong: &mut dyn FnMut(usize) -> Result<StrongFile>,
     n: usize,
     r: &Recipe,
     budget: Option<&MemBudget>,
     spill: Option<&mut dyn Spill>,
-    mut open: impl FnMut(usize) -> Result<Index<R>>,
-    par_open: Option<&FillOpen<R>>,
+    mut open: &mut dyn FnMut(usize) -> Result<Index<R>>,
     prog: &mut Prog,
-) -> Result<(Aligned, usize)> {
+) -> Result<Prefill> {
     if r.weak_files > 0 {
         let mut weak = Weak::new(spill);
         for k in 0..n {
@@ -442,11 +449,43 @@ pub(crate) fn finish<R: ReadAt>(
     let map: RtMap = build(&table, &r.series_rt());
     let (state, why) = map.evidence();
     crate::lrscreen::choose(r, "rt_map", state, why);
-    let map = map.ok().then_some(&map);
+    let map = map.ok().then_some(map);
     if let Some((lo, hi)) = r.rt_range {
         table.retain_rt(lo, hi);
     }
     let one_pol = crate::lrscreen_dedup::one_polarity(n, r, &mut open);
+    Ok(Prefill {
+        table,
+        map,
+        one_pol,
+    })
+}
+
+/// What `finish` does once the cells are filled.
+pub(crate) fn after_fill(table: &mut Aligned, r: &Recipe, one_pol: bool) {
+    crate::lrscreen_dedup::merge(table, r, one_pol);
+    table.sort_rows();
+}
+
+/// Weak tier, map of RT and gap filling on the aligned table of the strong peaks. `strong(k)` gives the table of file `k` (only its m/z and RT are read).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn finish<R: ReadAt>(
+    table: Aligned,
+    strong: &mut dyn FnMut(usize) -> Result<StrongFile>,
+    n: usize,
+    r: &Recipe,
+    budget: Option<&MemBudget>,
+    spill: Option<&mut dyn Spill>,
+    mut open: impl FnMut(usize) -> Result<Index<R>>,
+    par_open: Option<&FillOpen<R>>,
+    prog: &mut Prog,
+) -> Result<(Aligned, usize)> {
+    let Prefill {
+        mut table,
+        map,
+        one_pol,
+    } = before_fill(table, strong, n, r, budget, spill, &mut open, prog)?;
+    let map = map.as_ref();
     let mut filled = 0;
     if let (true, Some(f)) = (r.fill_gaps, &r.peak_finder) {
         filled = peak_finder(&mut table, n, r, f, &mut open, prog)?;
@@ -454,8 +493,7 @@ pub(crate) fn finish<R: ReadAt>(
         #[cfg(not(target_family = "wasm"))]
         if let Some(po) = par_open {
             let filled = fill_threads(&mut table, n, map, r, po, prog)?;
-            crate::lrscreen_dedup::merge(&mut table, r, one_pol);
-            table.sort_rows();
+            after_fill(&mut table, r, one_pol);
             return Ok((table, filled));
         }
         let shifts = crate::rtref_align::applied(n, r);
@@ -469,7 +507,6 @@ pub(crate) fn finish<R: ReadAt>(
             prog.tick(1);
         }
     }
-    crate::lrscreen_dedup::merge(&mut table, r, one_pol);
-    table.sort_rows();
+    after_fill(&mut table, r, one_pol);
     Ok((table, filled))
 }

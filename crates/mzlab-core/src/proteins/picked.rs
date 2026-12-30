@@ -1,5 +1,6 @@
 //! The error rate of the groups by competition of each one with its own decoy (picked groups: Savitski et al. 2015, 10.1074/mcp.M114.046995; The et al. 2022,
 //! 10.1016/j.mcpro.2022.100437). Without it a long list of spectra gives most proteins a decoy hit too, and the rate comes out far too high.
+//! The rate of what is left is counted apart for the groups with one peptide of their own and for the others.
 
 use std::collections::BTreeSet;
 
@@ -25,10 +26,15 @@ pub(super) fn pick(groups: &mut [Group]) {
         }
         first
     });
-    let pairs: Vec<(f64, bool)> = (order.iter())
-        .map(|k| (groups[*k].score, groups[*k].decoy))
-        .collect();
-    for (k, q) in order.into_iter().zip(q_values(&pairs)) {
-        groups[k].q = Some(q);
+    // the groups that one peptide alone proves are wrong far more often than the others: in one list with them, their errors hide among the many sure ones
+    let (one, more): (Vec<usize>, Vec<usize>) =
+        order.into_iter().partition(|k| groups[*k].own.len() == 1);
+    for class in [one, more] {
+        let pairs: Vec<(f64, bool)> = (class.iter())
+            .map(|k| (groups[*k].score, groups[*k].decoy))
+            .collect();
+        for (k, q) in class.into_iter().zip(q_values(&pairs)) {
+            groups[k].q = Some(q);
+        }
     }
 }

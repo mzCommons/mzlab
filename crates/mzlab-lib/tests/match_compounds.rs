@@ -285,6 +285,36 @@ fn fragment_evidence_stays_with_each_reference_and_polarity() {
 }
 
 #[test]
+fn a_negative_glycerophospholipid_says_which_chain_the_spectrum_holds() {
+    let mut r = rec("PE 16:0_18:1", 'A');
+    r.mode = "Negative";
+    r.adduct = "[M-H]-";
+    // Above the carboxylates: the cleaning drops the peaks at and over the precursor.
+    r.prec = 716.5;
+    let prec = r.prec;
+    r.peaks[0] = (255.233, 80.0);
+    r.peaks[1] = (281.2486, 90.0);
+    // The query holds palmitate and only a trace of oleate, under 1 % of the base peak.
+    let v = ask(
+        &[r],
+        prec,
+        json!({"pol": -1, "mz": [110.07, 255.2331, 281.2486], "it": [100.0, 50.0, 0.5]}),
+    );
+    let chains = &v["compounds"][0]["spectra"][0]["fragment_evidence"]["chains"];
+    assert_eq!(chains.as_array().unwrap().len(), 2, "{v}");
+    assert_eq!(chains[0]["chain"], "16:0");
+    assert_eq!(chains[0]["in_query"], true);
+    assert_eq!(chains[1]["chain"], "18:1");
+    assert_eq!(chains[1]["in_query"], false);
+    assert_eq!(chains[1]["in_library"], true);
+    assert!((chains[1]["mz"].as_f64().unwrap() - 281.2486).abs() < 1e-4);
+    // Positive mode, or another class: no entry rather than a guess.
+    let v = ask(&[rec("PE 16:0_18:1", 'A')], 201.1, json!({}));
+    let e = &v["compounds"][0]["spectra"][0]["fragment_evidence"];
+    assert!(e.get("chains").is_none(), "{e}");
+}
+
+#[test]
 fn an_extra_isolation_window_peak_is_not_a_contradiction() {
     let mut r = rec("Alpha", 'A');
     let prec = r.prec;

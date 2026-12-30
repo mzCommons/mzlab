@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::gunzip::{huge, most, Members};
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::readers::Member;
+use mzlab_core::readers::{Member, Reader};
 
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
@@ -100,6 +100,14 @@ pub fn room(dir: &Path, need: u64) -> Result<()> {
             ),
         )),
         _ => Ok(()),
+    }
+}
+
+/// `room` for the index of sample `c` as `l` gives it and the scratch file of its build, asked before a scan is decoded for them.
+pub fn index_room(l: &mut dyn Reader, c: usize, budget: usize, dir: &Path) -> Result<()> {
+    match mzlab_core::readers_heavy::disk_bytes(l, c, budget)? {
+        Some((index, scratch)) => room(dir, index + scratch),
+        None => Ok(()),
     }
 }
 
