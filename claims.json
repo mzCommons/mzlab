@@ -10,5 +10,21 @@
       "crates/mzlab-lib/src/build_parts/index.rs"
     ],
     "seen": 1798582686
+  },
+  "LIP-MS2-SCORE": {
+    "branch": "claude/lip-chain-evidence",
+    "created": 1798601293,
+    "expires": 1798622893,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/chains.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/match_compounds.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json"
+    ],
+    "seen": 1798601293
   }
 }
