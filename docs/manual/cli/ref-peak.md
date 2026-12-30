@@ -194,7 +194,7 @@ See also: [`peak table`](#peak-table).
 Dragged window end.
 
 ```
-mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
+mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)
 ```
 
 | Argument | Kind | Required |

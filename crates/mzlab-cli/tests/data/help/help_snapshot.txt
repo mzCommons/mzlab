@@ -98,9 +98,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -147,7 +147,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
@@ -329,9 +329,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -378,7 +378,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
@@ -560,9 +560,9 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
@@ -609,7 +609,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
-       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
+       mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
        mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
@@ -1257,9 +1257,9 @@ usage: mzlab-cli sample vars NAME...   names as variables
        mzlab-cli sample preview (NAME... | --names FILE|-)   name fields
        mzlab-cli sample removal INPUT.json [--json]   removal by reactor
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
-       mzlab-cli sample pair S.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
+       mzlab-cli sample pair S.json (FILE... | --table T.mzfeat) [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
-       mzlab-cli sample select FILE [--sample LIST]   LIST picks
+       mzlab-cli sample select FILE (--default | --sample LIST)   LIST picks
        mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose
        mzlab-cli sample design validate D.json [--samples S.json]   check
        mzlab-cli sample design canonical D.json [--out PATH]   canonical bytes
