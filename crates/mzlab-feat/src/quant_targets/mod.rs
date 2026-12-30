@@ -10,6 +10,7 @@ mod offsets;
 mod outcome;
 mod params;
 mod polarity;
+mod precursor;
 mod ratio;
 mod reach;
 mod rtref;
