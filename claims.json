@@ -1,4 +1,16 @@
 {
+  "B9992": {
+    "branch": "codex/b-9992-report-read",
+    "created": 1798655964,
+    "expires": 1798670364,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-reports.js",
+      "tests_e2e/e2e_flow_report_live.py"
+    ],
+    "seen": 1798655964
+  },
   "MZPEAK-STRING-ARRAY": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
