@@ -1,4 +1,16 @@
 {
+  "B10016": {
+    "branch": "codex/b-10016-partial-report",
+    "created": 1798659517,
+    "expires": 1798673917,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-reports.js",
+      "tests_e2e/e2e_flow_button_reports.py"
+    ],
+    "seen": 1798659517
+  },
   "FLOW-LAST-SNAPSHOT": {
     "branch": "codex/b-10015-last-snapshot",
     "checkout": "9b296a7a802845a6bfb5776976980688",
