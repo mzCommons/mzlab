@@ -114,6 +114,7 @@
   },
   "TP-CARD-HYPOTHESIS": {
     "branch": "codex/b-9429-card",
+    "checkout": "5e3ebf48644e416994464a94b6129920",
     "created": 1798643212,
     "expires": 1798657612,
     "lease": 14400,
