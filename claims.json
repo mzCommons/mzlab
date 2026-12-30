@@ -69,6 +69,7 @@
   },
   "UI-FLOW-TABLE-IPAD": {
     "branch": "codex/flow-table-ipad-10091",
+    "checkout": "0075650c74824ea1b6d2314cb7ca5d7f",
     "created": 1798670110,
     "expires": 1798684510,
     "lease": 14400,
