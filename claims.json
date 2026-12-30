@@ -11,6 +11,22 @@
     ],
     "seen": 1798582686
   },
+  "CI-CACHE-QUOTA": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798601802,
+    "expires": 1798616202,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/rust.yml",
+      ".github/workflows/test.yml",
+      "docs/agenti/ci-fast.md",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_cache_saves.py",
+      "tools/ci_cache_fresca.py"
+    ],
+    "seen": 1798601802
+  },
   "LIP-MS2-SCORE": {
     "branch": "claude/lip-chain-evidence",
     "checkout": "b36d817249024b1690f6e77f50b72f90",
