@@ -15,6 +15,7 @@ pub use compare::{
     StatsOut, Warning, FLOOR, NOISE_FACTOR,
 };
 pub use json::{kmd_json, pca_json, stats_json, write_stats};
+pub(crate) use special::t_two_sided;
 pub use kmd::{
     analyse, kendrick, spearman, unit_of, units, Ion, KmdOpts, KmdOut, KmdRow, Series, Unit,
 };

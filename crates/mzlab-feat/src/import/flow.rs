@@ -369,10 +369,15 @@ pub fn run_folder(files: &[(&str, &[u8])], pol: &str, agent: &Agent) -> Result<I
 }
 
 /// The route of the site and the app: `body` = the files packed as `zip::unpack` reads them; `op` `report` answers `flow-import/1` as text, `folder` the run
-/// folder packed the same way, the body of `save` of the package; `lipids` and `lipids.csv` the amounts by class from the member `STANDARDS`.
+/// folder packed the same way, the body of `save` of the package; `lipids` and `lipids.csv` the amounts by class from the member `STANDARDS`; `study.*` is
+/// `crate::study::route`, with its options in `pol`.
 pub fn route(op: &str, pol: &str, body: &[u8]) -> Result<Vec<u8>> {
     let bad = |detail: String| Error::new("err.run.input").with("detail", detail);
     let mut files = mzlab_core::zip::unpack(body).map_err(bad)?;
+    if let Some(op) = op.strip_prefix("study.") {
+        let files: Vec<(&str, &[u8])> = files.iter().map(|f| (&f.0[..], f.1)).collect();
+        return crate::study::route(op, pol, &files);
+    }
     if let "lipids" | "lipids.csv" = op {
         let at = files.iter().position(|f| f.0 == STANDARDS);
         let standards = files.remove(at.ok_or_else(|| bad("no standards file".into()))?);

@@ -20,6 +20,7 @@ mod method;
 mod msn;
 mod peak;
 mod quant;
+mod study;
 mod report;
 pub(crate) mod serve;
 #[cfg(test)]
@@ -86,6 +87,7 @@ pub(crate) fn pre(word: &str, mut rest: Vec<String>) -> Vec<String> {
 static FAMILIES: &[&[Entry]] = &[
     features::TABLE,
     quant::TABLE,
+    study::TABLE,
     campaign::TABLE,
     flow::TABLE,
     file::TABLE,

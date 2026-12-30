@@ -301,6 +301,9 @@ const CSV: &[&str] = &[
     "quant carryover",
     "quant lipids",
     "quant semi",
+    "study sheet",
+    "study join",
+    "study links",
 ];
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[
