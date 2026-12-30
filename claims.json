@@ -39,6 +39,7 @@
   },
   "ESTIMATE-BUDGET-SCHEMA": {
     "branch": "codex/estimate-budget-9739",
+    "checkout": "9523a10e7fb84a2a856fa6595fdf65f5",
     "created": 1798630786,
     "expires": 1798645186,
     "lease": 14400,
