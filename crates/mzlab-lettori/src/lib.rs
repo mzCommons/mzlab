@@ -391,8 +391,7 @@ fn of_traces() -> Vec<&'static ReaderEntry> {
     v
 }
 
-/// Leave SRM handling to the engine except for Thermo RAW and crate-only formats, where `SrmFromScans` supplies chromatograms.
-/// All readers pass through `finite::Finished`, which rejects NaN and infinity.
+/// SRM: the engine's, except Thermo RAW and crate-only formats (`SrmFromScans`). All readers pass through `finite::Finished` (no NaN, no infinity).
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, false, None)
 }
