@@ -39,6 +39,21 @@
     ],
     "seen": 1798640808
   },
+  "OUT-LONG-NAME": {
+    "branch": "claude/project-thread-n3b4lb",
+    "created": 1798641437,
+    "expires": 1798655837,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/emit.rs",
+      "crates/mzlab-cli/src/emit_tests.rs",
+      "crates/mzlab-cli/src/flow_lock.rs",
+      "crates/mzlab-cli/src/samples_import.rs",
+      "crates/mzlab-cli/src/samples_import_tests.rs"
+    ],
+    "seen": 1798641437
+  },
   "START-EXAMPLE-FOCUS": {
     "branch": "codex/example-focus-9837",
     "checkout": "6cf65caf223142d9bdf2bfb12dd60904",
