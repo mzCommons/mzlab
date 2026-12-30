@@ -14,7 +14,7 @@ I18N.add("en", {
   "load.phases.confirm": "Confirm phases",
   "load.blocked": "The saved files are locked by another {app} tab: close the other {app} tabs and this one will carry on by itself.",
   "load.err.resumeTimeout": "Reopening the saved files is not answering. Starting from scratch deletes the files saved in this browser, the notebook and the stored copies.",
-  "load.natInterrupted": "Loading of {name} was interrupted: load it again.",
+  "load.natInterrupted": "The copy of {name} kept in the browser is not complete: load it again.",
   "load.sulPosto": "{name} is read straight from your disk, without a copy in the browser (there is no room for one). Keep the file where it is; after reloading the page, load it again.",
   "load.sulRiapri": "{name} was read from your disk without a copy, so it is not kept after a reload. The file is still on your disk: load it again to go on.",
   "load.quota.browserAsks": "Your browser asks whether this site may keep more data. Allow it: without it, there may be no room for a file this large.",

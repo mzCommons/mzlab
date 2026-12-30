@@ -60,6 +60,7 @@
   "err.file.alreadyMzml": "A file given to convert or to the sample list is an mzML already, so there is nothing to convert. {name} = file name.",
   "err.file.notMzml": "{name} = file name.",
   "err.file.notDam": "{name} = file name.",
+  "err.file.cdfNoTimes": "A detector trace whose file gives no time for its points. No placeholder.",
   "err.file.cdfDamaged": "No placeholder in the text. The error carries {detail} (which part of the header does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.removedElsewhere": "{name} = name of the file removed in another tab or window.",
   "warn.file.mzmlFewer": "Calm partial-read warning from the mzML engine (Run.losses): the file closes but the spectrumList count is higher than the spectra present.",
