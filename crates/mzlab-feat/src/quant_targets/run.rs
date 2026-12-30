@@ -442,6 +442,7 @@ impl Job {
             }
         }
         let ratios = (self.pairs.as_ref()).map(|p| ratio::judge(&rows, p, &self.standard));
+        let pairs = self.pairs.clone().unwrap_or_default();
         // pointers to a switch the data suggest: stderr of the CLI, the card of the Flow step on the site; never in the table or the log
         let hints = hints(&self.p, &self.targets, &rows, &self.blank);
         Outcome {
@@ -452,7 +453,7 @@ impl Job {
                 &self.targets,
                 self.p.rt_ref != RtRef::Off,
                 self.p.ions,
-                ratios.as_deref(),
+                ratios.as_deref().map(|r| (r, &*pairs)),
             ),
             log: text::log(
                 &self.p,
@@ -469,7 +470,7 @@ impl Job {
             targets: self.targets.clone(),
             rt_on: self.p.rt_ref != RtRef::Off,
             ions_on: self.p.ions,
-            pairs: self.pairs.clone().unwrap_or_default(),
+            pairs,
             ratios,
         }
     }

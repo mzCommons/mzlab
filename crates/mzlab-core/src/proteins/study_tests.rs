@@ -12,21 +12,21 @@ use crate::pepsearch::route::Proteins;
 use crate::peptide::Peptide;
 use crate::routes::{Query, Routes};
 
-const PROTEINS: usize = 14;
+pub(super) const PROTEINS: usize = 14;
 const EACH: usize = 9;
 /// Of the runs: how much was injected.
 const INJECTED: [f64; 3] = [1.0, 0.5, 1.5];
 
 /// A peptide of the invented proteins: its residues, its proteins' number, its response, when it comes, min.
-struct One {
-    text: String,
-    protein: usize,
-    response: f64,
-    rt: f64,
+pub(super) struct One {
+    pub text: String,
+    pub protein: usize,
+    pub response: f64,
+    pub rt: f64,
 }
 
 /// Peptides with invented residues, always the same ones.
-fn peptides() -> Vec<One> {
+pub(super) fn peptides() -> Vec<One> {
     let mut seed = 7u64;
     let mut next = |n: usize| {
         seed = seed
@@ -60,7 +60,7 @@ fn amount(protein: usize, run: usize) -> f64 {
     }
 }
 
-fn fasta(all: &[One]) -> String {
+pub(super) fn fasta(all: &[One]) -> String {
     let mut out = String::new();
     for p in 0..PROTEINS {
         let of = all
@@ -159,7 +159,7 @@ fn run(all: &[One], run: usize) -> Vec<u8> {
     w.finish().unwrap()
 }
 
-fn routes(mzml: &[u8]) -> Routes<Vec<u8>> {
+pub(super) fn routes(mzml: &[u8]) -> Routes<Vec<u8>> {
     let size = mzml.len() as u64;
     let p = crate::upload::prepare(&mut mzml.to_vec(), size, "run.mzML").unwrap();
     let idx = crate::mzidx::build_mzml_to_vec(&p.table, mzml, 64 << 20)
@@ -189,16 +189,16 @@ fn study(q: &str, runs: &[usize]) -> Results {
     s.finish().unwrap()
 }
 
-fn at<'a>(v: &'a Value, path: &str) -> &'a Value {
+pub(super) fn at<'a>(v: &'a Value, path: &str) -> &'a Value {
     path.split('.').fold(v, |v, k| v.get(k).unwrap())
 }
 
-fn numbers(v: &Value) -> Vec<Option<f64>> {
+pub(super) fn numbers(v: &Value) -> Vec<Option<f64>> {
     v.arr().iter().map(Value::f64).collect()
 }
 
 /// The protein of the answer with this accession first.
-fn named<'a>(d: &'a Value, name: &str) -> &'a Value {
+pub(super) fn named<'a>(d: &'a Value, name: &str) -> &'a Value {
     let mut all = at(d, "proteins").arr().iter();
     all.find(|p| at(p, "accessions").arr()[0].str() == Some(name))
         .unwrap()

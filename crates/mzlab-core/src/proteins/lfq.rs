@@ -97,9 +97,8 @@ pub fn factors(ions: &[Areas], runs: usize) -> Vec<f64> {
     out
 }
 
-/// The profile of a protein from the ions that are its own.
-pub fn profile(ions: &[Areas], factors: &[f64], common: usize) -> Profile {
-    let runs = factors.len();
+/// The sums alone, without a profile.
+pub fn sums<'a>(ions: impl Iterator<Item = &'a Areas>, runs: usize) -> Profile {
     let mut p = Profile {
         sum: vec![None; runs],
         abundance: vec![None; runs],
@@ -113,6 +112,13 @@ pub fn profile(ions: &[Areas], factors: &[f64], common: usize) -> Profile {
             }
         }
     }
+    p
+}
+
+/// The profile of a protein from the ions that are its own.
+pub fn profile(ions: &[Areas], factors: &[f64], common: usize) -> Profile {
+    let runs = factors.len();
+    let mut p = sums(ions.iter(), runs);
     let level = |r: usize| p.sum[r].map_or(0.0, |s| s * factors[r]);
     let pairs = pairs(ions, runs, factors, common);
     let mut groups = joined(&pairs, runs);

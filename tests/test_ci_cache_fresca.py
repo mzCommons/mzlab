@@ -3,6 +3,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ci_cache_fresca as f  # noqa: E402
 
@@ -46,3 +48,14 @@ def test_main_writes_the_output(tmp_path, monkeypatch):
     monkeypatch.setattr(f, "newest", caches((P + "1", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))))
     assert f.main(["x", P]) == 0
     assert out.read_text() == "fresh=true\n"
+
+
+def test_every_big_target_save_waits_for_a_stale_cache():
+    """A save per commit of a cache of hundreds of MB evicts the others: each job that saves `target` asks the tool first."""
+    wf = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+    for name in ("test.yml", "rust.yml"):
+        for job, body in yaml.safe_load((wf / name).read_text(encoding="utf-8"))["jobs"].items():
+            for step in body.get("steps") or []:
+                paths = str((step.get("with") or {}).get("path", "")).split()
+                if str(step.get("uses", "")).startswith("actions/cache/save@") and "target" in paths:
+                    assert "steps.fresca.outputs.fresh != 'true'" in step["if"], f"{name}:{job}"

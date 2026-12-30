@@ -101,21 +101,22 @@ pub(super) fn assemble(
             Ok((d, trace_cmd::thinning_note(WHAT, j.thin, done)))
         }
         (n, false) => {
-            let mut docs = Vec::new();
+            let mut doc = format!(
+                "{{\"schema\":\"trace-set/1\",{},\"n_traces\":{n},\"traces\":[",
+                trace_cmd::tail(&s.name, s)
+            );
             let (mut kept, mut before) = (0, 0);
             for (k, (mz, a)) in answers.into_iter().enumerate() {
+                if k > 0 {
+                    doc.push(',');
+                }
                 let (d, done, b) =
                     trace_cmd::render_thin(a, s, j.win, false, &id(mz), ions_of(k), j.thin)?;
                 kept += done.map_or(b, |t| t.2);
                 before = before.max(b);
-                docs.push(d);
+                doc.push_str(&d);
             }
-            let doc = format!(
-                "{{\"schema\":\"trace-set/1\",{},\"n_traces\":{},\"traces\":[{}]}}",
-                trace_cmd::tail(&s.name, s),
-                docs.len(),
-                docs.join(",")
-            );
+            doc.push_str("]}");
             // one line for the set: the points of every trace together, or the hint when one trace is big
             let note = match j.thin.n() {
                 Some(t) if kept < before * n => format!(

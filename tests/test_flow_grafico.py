@@ -86,6 +86,10 @@ def test_the_tabui_views_read_their_files():
     assert node("flow_viste_tabui.js").strip() == "ok"
 
 
+def test_the_compound_page_draws_a_zone_only_where_the_engine_declared_one():
+    assert node("flow_pointed_zone.js").strip() == "ok"
+
+
 def test_the_review_view_queues_and_words_the_decisions():
     assert node("flow_review.js").strip() == "ok"
 

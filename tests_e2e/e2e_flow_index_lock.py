@@ -107,7 +107,7 @@ def run(browser):
     routes = {
         "/": ("text/html", "<title>Flow</title>"),
         "/pool.js": ("text/javascript", DELAY + WORKER.read_text(encoding="utf-8")),
-        **{f"/{n}": ("text/javascript", WORKER.with_name(n).read_text(encoding="utf-8")) for n in ("feat-write.js", "feat-known.js")},      # the modules it imports
+        **{f"/{n}": ("text/javascript", WORKER.with_name(n).read_text(encoding="utf-8")) for n in ("feat-write.js", "feat-known.js", "feat-align.js")},      # the modules it imports
         "/kernel.js": ("text/javascript", KERNEL),
         "/interp.bin": ("application/octet-stream", "stub"),
         "/proofs.bin": ("application/octet-stream", "stub"),

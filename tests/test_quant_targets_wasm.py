@@ -124,7 +124,7 @@ def test_ion_ratios_give_the_same_bytes_in_the_wasm_and_the_cli(work):
     assert got["csv"] == table
     assert got["log"] == log.read_text(encoding="utf-8")
     last = got["csv"].splitlines()[-1].split(",")
-    assert last[1] == "r" and last[-5] == last[-4] != "" and last[-2:] == ["pass", "pass"], last
+    assert last[1] == "r" and last[-6] == last[-5] != "" and last[-3:] == ["pass", "pass", "q"], last
 
 
 # --- retention times that drifted between batches: synthetic MS1 centroid files (an ion = m/z, apex RT in min, height, sigma in min) ---
