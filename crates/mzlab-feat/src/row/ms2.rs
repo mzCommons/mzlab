@@ -282,7 +282,7 @@ pub(super) fn write(o: &mut Out, ms2: Option<RowMs2>, others: &[RowMs2], s: &[Sa
     o.raw("}");
 }
 
-#[cfg(all(feature = "record", feature = "interp"))]
+#[cfg(feature = "interp")]
 impl RowMs2 {
     /// Only singly charged, owned spectra can support the structural reading.
     pub(super) fn owned_peaks(self) -> Vec<(f64, f64)> {

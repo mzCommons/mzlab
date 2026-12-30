@@ -78,14 +78,6 @@
   /** Use the same one-based labels as the drawing. @param {number[]} atoms */
   const atomText = atoms => t("atoms", { ids: atoms.map(i => i + 1).join(", ") });
 
-  /** A tie has several leading zones. Unranked lists are in atom order only. @param {any} h */
-  function tier(h) {
-    if (h?.tier === "answer" && h.zone?.length) return t("answer") + ", " + atomText(h.zone);
-    if (h?.tier !== "hypothesis" || !h.ordered) return t("noZone");
-    const first = h.zones.filter((/** @type {any} */ z) => z.rank === 1);
-    return first.length ? t("hypothesis") + ", " + first.map((/** @type {any} */ z) => atomText(z.atoms)).join(" / ") : t("noZone");
-  }
-
   /** What each peak is for structure `s`. @param {any} said @param {any} s */
   function marks(said, s) {
     const sides = [said.spectra.product, said.spectra.parent].map(list => list.map((/** @type {any} */ p) => ({ ...p, state: "none", says: 0 })));
@@ -388,5 +380,5 @@
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, tier, part, contrary, parentDrawing, bracket, marked };
+  U.structures = { answer, part, contrary, parentDrawing, bracket, marked };
 })();

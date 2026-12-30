@@ -139,6 +139,8 @@ struct Row {
     course: String,
     half_life: Option<f64>,
     notes: [String; 7],
+    /// Tier, atoms and rules of the location (`Docs::location`).
+    location: [String; 3],
     searched: String,
 }
 

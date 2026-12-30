@@ -74,6 +74,14 @@ pub fn tp_structures(request: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::chem::tp_structures::structures_json(request).map_err(js_err)
 }
 
+/// `tp-hypotheses/1` of a `tp-hypotheses-input/1` that the link of the products told (`mzlab_feat::chem::tp_structures::sidecar`, as `flow run`); empty when
+/// the parent has no usable structure.
+#[wasm_bindgen]
+pub fn tp_hypotheses(input: &str) -> std::result::Result<String, JsValue> {
+    let made = mzlab_feat::chem::tp_structures::sidecar(input).map_err(js_err)?;
+    Ok(made.unwrap_or_default())
+}
+
 /// `posiz/1` of a SMILES, a transformation («+O», «-CH2», «+O-2H», «+Cl-H», «+Br-H») and the MS2 of the product (`peaks_json` `[[mz,int],..]`): the classes of positions
 /// the spectrum supports, excludes or cannot tell apart (see `mzlab_feat::chem::positions::positions_json`). `tol` in Da (`ppm` false) or ppm; `positive` is the polarity.
 #[wasm_bindgen]

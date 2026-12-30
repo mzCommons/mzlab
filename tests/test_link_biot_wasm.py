@@ -1,5 +1,6 @@
 """tp.generate with BioTransformer lists, then tp.link@2 and tp.filter@2 on its registry, in the browser: the calls of the page (`tp_generate`, `tp_link_evidence`,
-`tp_link_interp`, `tp_refilter` of the hr and interp .wasm of mzlab-feat-wasm through Node, tests/link_biot_wasm_node.js) give the bytes (the `.mzfeat` and the `tp-pairing/1` notes) of `mzlab-cli flow run` (the engine of the app's
+`tp_link_interp`, `tp_refilter` of the hr and interp .wasm of mzlab-feat-wasm and `tp_hypotheses` of molkit through Node, tests/link_biot_wasm_node.js) give the bytes (the `.mzfeat`, the
+`tp-pairing/1` notes and the `tp-hypotheses/1`) of `mzlab-cli flow run` (the engine of the app's
 `flow/run` route) over the synthetic identity series with `tests/dati/biotransformer_output.csv` and a list that names one of its products. The native half and the
 provenance of the product row: crates/mzlab-cli/src/flow_link_biot_tests.rs. Skipped on a machine without cargo, wasm-bindgen or node, never in CI."""
 import json
@@ -41,11 +42,12 @@ def plan():
 
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
-    """The two modules of the page: the default build (the hr calls) and the `interp` one, as the prebuilt jobs make them."""
+    """The modules of the page: the default build of mzlab-feat-wasm (the hr calls), its `interp` one and `molkit`, as the prebuilt jobs make them."""
     d = tmp_path_factory.mktemp("wasm")
     for name, extra in [("hr", []), ("interp", ["--no-default-features", "--features", "interp"])]:
         wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", *extra, runner=run)
         run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / name), str(wasm))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "molkit"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-mol-wasm", runner=run)))
     return d
 
 
@@ -67,7 +69,7 @@ def bytes_of_both(pkg, tmp_path, parent):
     site = tmp_path / "site"
     site.mkdir()
     recipe = json.dumps({"layers": []})
-    run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(RULES), str(d), str(site), recipe, *NAMES)
+    run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(pkg / "molkit"), str(RULES), str(d), str(site), recipe, *NAMES)
     for name in ["gen.json", "lnk.mzfeat", "lnk.pairing.json", "flt.json"]:
         assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
     return site
@@ -86,3 +88,12 @@ def test_a_parent_inside_the_row_of_another_ion_gives_the_same_bytes(pkg, tmp_pa
     site = bytes_of_both(pkg, tmp_path, {"formula": "C21H29N3O3S"})
     # the parent is the reference ion of its own row, so the table needs no `parent_mz` of another ion
     assert b'"parent_mz"' not in (site / "lnk.mzfeat").read_bytes()
+
+
+def test_the_places_of_the_products_have_the_same_bytes(pkg, tmp_path):
+    """With a structure of the parent the run writes `tp-hypotheses.json` beside the table; the page makes the same file in `molkit`."""
+    site = bytes_of_both(pkg, tmp_path, {"formula": "C22H31N3O4S", "smiles": "CCCCCCOc1ccc(NC(=O)Nc2ccc(S(=O)(=O)NCCC)cc2)cc1", "rt": 1.0})
+    made = (site / "lnk.tp-hypotheses.json").read_bytes()
+    assert made == (tmp_path / "run" / "work" / "lnk.tp-hypotheses.json").read_bytes()
+    # this series has no MS2 of a product, so no row is assessed; the assessment itself is tested in `chem::tp_structures`
+    assert made.startswith(b'{"schema":"tp-hypotheses/1","rows":{')

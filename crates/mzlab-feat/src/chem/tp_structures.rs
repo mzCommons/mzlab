@@ -64,7 +64,7 @@ fn peaks(v: Option<&Value>) -> Result<Vec<(f64, f64)>> {
 
 #[path = "tp_group.rs"]
 mod group;
-pub use group::{GroupHypotheses, IonSpectrum};
+pub use group::{sidecar, GroupHypotheses, IonSpectrum};
 
 fn parse_parent(smiles: &str) -> Result<(Record, Mol)> {
     if smiles.is_empty() {
