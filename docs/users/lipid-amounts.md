@@ -15,7 +15,7 @@ it yet.
 
 | Column | Needed | Meaning |
 | --- | --- | --- |
-| `id` | yes | the row of the table that is the standard |
+| `id` | yes | the row of the table that is the standard, or several rows with a vertical bar |
 | `class` | yes | its class, for example `PC` or `TG` |
 | `conc` | yes | its concentration in the sample |
 | `unit` | yes | for example `nM`, `µmol/L` or `ng/mL` |
@@ -24,6 +24,7 @@ it yet.
 | `dilution` | no | dilution of the sample (1 if empty) |
 | `sample` | no | the sample the line is for (all if empty) |
 | `rsd` | no | uncertainty of the concentration and response factor you know, as a relative standard deviation in percent |
+| `composition` | no | sum composition of the standard, for example `PC 33:1` (if empty, the name of its row) |
 
 Use one line for each sample when the standard was not the same in all of them,
 for example in two batches.
@@ -34,6 +35,10 @@ id,class,conc,unit,sample
 2,TG,2,nM,batch1_sample1.mzML
 2,TG,4,nM,batch2_sample1.mzML
 ```
+
+A standard measured as two peaks, or as two transitions, takes both rows in one
+line: `3|4` as the id. mzLab adds their areas. A sample that lacks one of the
+rows has no value, because a part of the standard would read as more lipid.
 
 ## How to run it
 
@@ -62,7 +67,9 @@ A class is the sum of its lipids. mzLab applies these rules to the sum:
 - Two signals with the same lipid name at different times are added. They are
   taken as isomers. When they also have the same m/z and time (two transitions of
   one compound in a targeted export, for example), mzLab warns: keep one row if
-  they are the same signal. A standard takes one row only.
+  they are the same signal.
+- DG and TG measured by neutral loss give one row for each chain. All the rows
+  are added, so the class sum can count a molecule more than once.
 - A signal with names of two classes is left out. So is a name that mzLab
   cannot read. The result lists each signal left out, with the reason.
 
@@ -91,6 +98,20 @@ of the second area that can come from the first, in percent, and warns from 5 %.
 It does not correct the value: with enough resolving power the feature table
 already keeps the two apart, and the table does not say if it did.
 
+## Monoisotopic share
+
+A peak measures the molecules with no heavy isotope. Their share is smaller for
+a larger lipid. mzLab computes it from the class and the sum composition, for the
+lipid and for the standard, and gives a second value:
+
+corrected = value × share of the standard ÷ share of the lipid
+
+The value stays as it is, and the corrected one stands beside it. It holds for
+the area of the monoisotopic precursor. For a fragment transition it is only an
+approximation. A class total is corrected only when all its lipids are. There is
+no corrected value for an area alone, or when the composition of the standard is
+not known.
+
 ## Acyl chains
 
 When names declare the chains (`PC 16:0_18:1`), each class also has the amount
@@ -101,12 +122,16 @@ mass unit.
 ## Uncertainty
 
 The `rsd` of the standard is repeated on each result that used that standard. It
-is a lower bound: it does not include the noise of the peak areas.
+is a lower bound: alone, it does not include the noise of the peak areas.
+
+When the table says which samples are injections of one sample (mzTab-M,
+`assay[n]-sample_ref`), mzLab gives the spread of the values over those
+injections, as a relative standard deviation. It also gives that spread and the
+`rsd` of the standard combined. mzLab does not guess repeats from file names.
+mzMine and MS-DIAL tables do not say them.
 
 ## What is not checked
 
-- The isotope distribution of lipid and standard: an area of the first isotope
-  peak is taken as the whole signal.
 - The evidence for the names: mzLab takes those of the other program.
-- The uncertainty of the peak areas.
+- The uncertainty of the peak areas, with no repeated injection.
 - Differences of response between lipids of one class.
