@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import add_library  # noqa: E402
 from cli_cmd import cli_command
 
 step = steps = lib.Steps()
@@ -75,7 +76,7 @@ try:
             start = ran.locator("#flow-review").get_by_role("button", name="Start", exact=True)
             expect(start).to_be_enabled(timeout=120000); expect(ran.locator("#flow-last")).to_be_hidden()
             ran.get_by_role("tab", name="Identify").click()
-            ran.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": LIB})
+            add_library(ran, LIB)
             expect(ran.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(start).to_be_enabled(timeout=120000)
             start.click()
             made["rows"] = rows(ran); assert len(made["rows"]) > 5 and all(r[0] for r in made["rows"]), made["rows"][:3]
