@@ -58,19 +58,6 @@
     ],
     "seen": 1798672882
   },
-  "UI-SPECTRUM-NOTE-TARGET": {
-    "branch": "codex/spectrum-note-target-10142",
-    "checkout": "bac610971c3e4f0c9d806e5bcd1ff2e4",
-    "created": 1798673562,
-    "expires": 1798687962,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_spettro.py"
-    ],
-    "seen": 1798673562
-  },
   "WATERS-LOCKMASS": {
     "branch": "claude/project-thread-a7kvgs",
     "checkout": "e63c3d563c47448b90a5b3e4888bb273",
