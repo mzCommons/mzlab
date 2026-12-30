@@ -375,17 +375,23 @@
     await G.TPLAZY.load(...PARTS);
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
+    // the table draws its rows a page at a time: the button after it is its "Show more"
+    const more = /** @type {HTMLButtonElement | null} */ (from.closest("table")?.nextElementSibling ?? null);
+    let uid = "";
+    const rowButton = () => /** @type {HTMLElement | null} */ (host.querySelector(`tr[data-uid="${CSS.escape(uid)}"] button`));
     const back = () => {
       shown?.remove();
       host.classList.remove("flow-single");
       scroller.scrollTop = kept;
-      (from.isConnected ? from : host.querySelector("button"))?.focus();
+      while (!rowButton() && more && !more.hidden) more.click();      // the row reached with the arrows may not be drawn yet
+      (rowButton() || (from.isConnected ? from : host.querySelector("button")))?.focus();
     };
     const show = (/** @type {number} */ k, /** @type {number} */ by) => {
       const next = page(rows[k], known(rows[k]), { back, step: d => show(k + d, d), n: k, of: rows.length });
       if (shown) shown.replaceWith(next); else host.append(next);
       shown = next;
-      from = /** @type {HTMLElement} */ (host.querySelector(`tr[data-uid="${CSS.escape(rows[k].row_uid)}"] button`)) || from;
+      uid = rows[k].row_uid;
+      from = rowButton() || from;
       const go = /** @type {HTMLButtonElement | null} */ (by ? next.querySelector(`[data-go="${by}"]`) : null);
       (go && !go.disabled ? go : /** @type {HTMLElement} */ (next.querySelector("h2"))).focus({ preventScroll: true });
       next.onkeydown = e => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); back(); } };

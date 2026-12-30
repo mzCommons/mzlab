@@ -56,6 +56,7 @@
     const zone = said?.answer === "zone" ? said.zone : found?.zone, atoms = one ? one.change || [] : zone?.atoms.length ? zone.atoms : pointed(r, d);
     if (!one && !atoms.length) {
       if (found?.why) place.replaceChildren(U.reasons.part(found, r, () => structure(place, r, d, doc)));
+      else if (said) await undecided(place, r, d);
       return;
     }
     const drawing = await U.productPicture(one ? one.smiles : d.sites.parent, atoms);
@@ -65,6 +66,21 @@
     const probability = one ? one.probability : zone?.probability, key = one ? "flow.tps.one" : "flow.tps.zone";
     place.replaceChildren(el("div", "flow-card-structure", el("div", "flow-zone", drawing.svg),
       el("p", "", probability != null && el("b", "", I18N.t(key, { p: Math.round(probability * 100) + "%" })), node("span", t(one ? "cardProposed" : "cardRegion")))));
+  }
+
+  /** Not decided: the parent with no mark, the change and its m/z; the reason waits in the tooltip. @param {HTMLElement} place @param {any} r @param {any} d */
+  async function undecided(place, r, d) {
+    const { el } = U.compound.kit, p = r.proposal || {}, net = p.tentative || p.net === "\u2014" ? "" : p.net;
+    const shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    const drawing = await U.productPicture(d.sites.parent, []);
+    drawing.svg.setAttribute("role", "img");
+    drawing.svg.setAttribute("aria-label", I18N.t("flow.tps.original"));
+    drawing.svg.setAttribute("aria-description", I18N.t("flow.tps.open"));
+    const box = el("div", "flow-card-structure", el("div", "flow-zone", drawing.svg),
+      el("p", "", net && el("b", "", chem(node("span"), net, { formulas: net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) })),
+        shift != null && el("span", "", (shift < 0 ? "\u2212" : "+") + Math.abs(shift).toFixed(d.digits) + "\u00a0Da")));
+    box.title = I18N.t("flow.tps.open");
+    place.replaceChildren(box);
   }
 
   /** The figures that need the raw files. @param {any} at the places @param {any} r @param {any} d @param {any} m */
