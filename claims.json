@@ -83,19 +83,6 @@
     ],
     "seen": 1798631890
   },
-  "MGF-RT-EXPONENT": {
-    "branch": "codex/mgf-rt-exponent-9737",
-    "checkout": "0de47cb2d7e748c8aa9b6491be258d14",
-    "created": 1798631917,
-    "expires": 1798646317,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-lettori/src/peaktext/book.rs",
-      "crates/mzlab-lettori/tests/peak_text.rs"
-    ],
-    "seen": 1798631917
-  },
   "PEAK-CSV-ORDER": {
     "branch": "codex/peak-csv-order",
     "checkout": "93c01dbc9bd94c0695b3923099640155",
