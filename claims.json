@@ -182,6 +182,7 @@
   },
   "RAW-CUT-TRAILER-SILENT": {
     "branch": "claude/project-thread-16yoro",
+    "checkout": "33a3830993cb4a0cae3619050a73c2e3",
     "created": 1798655989,
     "expires": 1798670389,
     "lease": 14400,
