@@ -137,3 +137,20 @@ fn the_route_is_the_engine_and_wrong_input_is_named() {
         "err.study.layer"
     );
 }
+
+#[test]
+fn every_list_of_pairs_says_the_external_check_failed() {
+    let (_, doc) = pairs("adjust=batch");
+    assert_eq!(
+        doc["associations"]["external_validation"]["status"],
+        "not_passed"
+    );
+    let j = open(&files(), SAMPLES).unwrap();
+    let csv = links(&j, &LinkOpts::default()).unwrap().csv(&j);
+    assert!(csv
+        .lines()
+        .next()
+        .unwrap()
+        .ends_with(",external_validation"));
+    assert!(csv.lines().skip(1).all(|l| l.ends_with(",not_passed")));
+}

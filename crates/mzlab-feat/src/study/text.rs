@@ -34,6 +34,9 @@ const ABOUT: [&str; 22] = [
     "lipid",
 ];
 
+/// Said with every list of pairs, on the screen and in the files: the preregistered check on an outside study failed.
+const UNVALIDATED: &str = "the association step did not pass its check on an external public study: treat the pairs as hints to verify, not as results";
+
 /// What the join and the associations do not do.
 const LIMITS: [&str; 4] = [
     "samples are joined by the sample_id of the sheet only",
@@ -241,7 +244,9 @@ impl Links {
         .filter(|x| x.0)
         .map(|x| x.1.to_string())
         .collect();
-        o.raw(",\"associations\":{\"method\":\"spearman\",\"adjusted_for\":")
+        o.raw(",\"associations\":{\"external_validation\":{\"status\":\"not_passed\",\"note\":")
+            .str(UNVALIDATED);
+        o.raw("},\"method\":\"spearman\",\"adjusted_for\":")
             .strs(&adjust);
         o.raw(",\"alpha\":").num(self.opts.alpha);
         o.raw(",\"min_samples\":").int(self.opts.min_samples as i64);
@@ -285,14 +290,14 @@ impl Links {
 
     pub fn csv(&self, j: &Joined) -> String {
         let mut out = String::from(
-            "table_a,feature_a,name_a,confidence_a,table_b,feature_b,name_b,confidence_b,n,r,p,q\n",
+            "table_a,feature_a,name_a,confidence_a,table_b,feature_b,name_b,confidence_b,n,r,p,q,external_validation\n",
         );
         for l in &self.rows {
             for c in self.names(j, l.a).into_iter().chain(self.names(j, l.b)) {
                 cell(&mut out, c);
                 out.push(',');
             }
-            out.push_str(&format!("{},{},{},{}\n", l.n, l.r, l.p, l.q));
+            out.push_str(&format!("{},{},{},{},not_passed\n", l.n, l.r, l.p, l.q));
         }
         out
     }

@@ -42,6 +42,7 @@ I18N.add("en", {
   "flow.lipids.reason.competing_adducts": "different adducts",
   "flow.lipids.reason.other_adduct": "another adduct of the class",
   "flow.study.open": "Combine analyses…",
+  "flow.study.unvalidated": "Not validated: the check of these pairs on an outside public study failed. Treat them as hints to verify.",
   "flow.study.open.tip": "Join tables of several analyses of the same samples (metabolites, proteins)",
   "flow.study.title": "Combine analyses",
   "flow.study.what": "Join the tables of several analyses by sample. A sample sheet says which column is which sample.",

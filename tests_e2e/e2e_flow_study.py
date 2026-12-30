@@ -57,7 +57,7 @@ try:
             d.get_by_label("Filled sample sheet").set_input_files(str(SHEET))
             d.get_by_role("button", name="Combine", exact=True).press("Enter")
             expect(d).to_contain_text("24 samples, 23 in every table."); expect(d).to_contain_text("1 of 25 feature pairs")
-            expect(d).to_contain_text("m_planted")
+            expect(d).to_contain_text("m_planted"); expect(d).to_contain_text("Not validated")
             assert saved("Save the joined values (CSV)") == cli("join", *TABLES, "--samples", SHEET)
             assert saved("Save the pairs (CSV)") == cli("links", *TABLES, "--samples", SHEET)
         step("the join and the correlations are the bytes of the command line", combined)

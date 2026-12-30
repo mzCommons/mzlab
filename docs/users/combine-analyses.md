@@ -44,6 +44,10 @@ subject are compared. You need at least two samples of each subject.
 
 ## What it does not tell you
 
+The pairs are not validated. We checked the method on a public study that it had
+not seen, with a limit set beforehand, and the check failed. Use the pairs as
+hints and verify them. The screen, the CSV and the JSON say this too.
+
 A correlation is not a cause, and mzLab gives no biological reading. If each
 batch holds only one group, no method can separate the two. Replicates of one
 sample in one table are averaged. A table with several values of one feature in
