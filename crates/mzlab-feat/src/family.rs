@@ -7,6 +7,7 @@
 //! FWHM) with a step of the tables in `rel`; the isotopologues come from `isotopes`.
 //! - An **in-source fragment** is declared only with the proof of the MS2 of its parent (its m/z among the fragments of the co-eluting ion) and,
 //!   when the ratio over the samples is known (`Ratio`), a constant one. Otherwise the pair is «undetermined».
+//!   A step that no table names needs the MS2 of a narrow window: a DIA window holds the fragments of every ion in it.
 //! - The **alternative readings stay**: +17.0265 is `[M+NH4]+` or the loss of NH3, +46.0055 formate or HCOOH; `Families::alternatives` lists the
 //!   neutral masses of the readings with their proofs, `FileFeatures::alt` marks the rows.
 //! - A **family** (`family_id` = row of its `ROLE_M` + 1) is the unit that is aligned across files; the role of every member and the arc with its
