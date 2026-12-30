@@ -141,19 +141,6 @@
     ],
     "seen": 1798655085
   },
-  "LIB-LONG-NAMES": {
-    "branch": "codex/library-long-9985",
-    "checkout": "8a86a46fed7144ad905ad2521e15aa32",
-    "created": 1798654916,
-    "expires": 1798669316,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_batch.py"
-    ],
-    "seen": 1798654916
-  },
   "MAP3D-SLIDER-KEYS": {
     "branch": "codex/3d-slider-9986",
     "checkout": "dccdf8749bd94dc7b1d84599fa64752a",
