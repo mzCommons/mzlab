@@ -53,19 +53,6 @@
     ],
     "seen": 1798662521
   },
-  "FILE-ROTATE-FOCUS": {
-    "branch": "codex/file-rotate-focus-10035",
-    "checkout": "65a60aaeb1164ffe8d40b05ab1ad8056",
-    "created": 1798662571,
-    "expires": 1798676971,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_filelist_scale.py"
-    ],
-    "seen": 1798662571
-  },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
     "checkout": "9429016bb23c4280829caba55f6afd79",
