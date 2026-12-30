@@ -151,6 +151,25 @@
     ],
     "seen": 1798664749
   },
+  "RAW-PARENT-SCAN-MS1": {
+    "branch": "claude/project-thread-16yoro",
+    "created": 1798665400,
+    "expires": 1798679800,
+    "lease": 14400,
+    "owner": "claude-thermo-raw",
+    "paths": [
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/src/rawreader/header.rs",
+      "crates/mzlab-lettori/tests/thermo_parent_scan.rs",
+      "crates/vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "crates/vendor/opentfraw/src/mzml.rs",
+      "crates/vendor/opentfraw/src/scan_event.rs",
+      "crates/vendor/opentfraw/src/scan_filter.rs",
+      "crates/vendor/opentfraw/src/types.rs",
+      "docs/agenti/readers-thermo-precursors.md"
+    ],
+    "seen": 1798665400
+  },
   "TP-GEN-CAP": {
     "branch": "claude/project-thread-e1g9yr",
     "checkout": "20a34e64741d49f4a00217e2ea92e518",
