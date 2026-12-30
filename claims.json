@@ -1,6 +1,7 @@
 {
   "B9960": {
     "branch": "codex/b-9960-compound-retry",
+    "checkout": "087f66d1aecb4a779cdc7f0c292d69d6",
     "created": 1798652184,
     "expires": 1798666584,
     "lease": 14400,
