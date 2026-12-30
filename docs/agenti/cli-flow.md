@@ -34,7 +34,7 @@ The `flow` commands of `crates/mzlab-cli` and the rules of `flow run` (inputs, o
 - **`flow auto --tp MOLECULE`** (`auto_tp.rs`, FLOW-TP): searches the products of one molecule of the local catalog (`mol find`, exact name or synonym; no network).
   - Several records for a name are `ambiguous`, never guessed; a typed formula is a formula without structure. Ambiguous, unknown or impossible: exit 5, plans made without TP.
   - A typed **SMILES** (`drawn`) is a record without a name, so the rules with groups and the score of the products get the structure the catalog does not have. A text that reads as both (`C6Cl6`) stays a formula unless it has something no formula has: a bond, an aromatic atom, or no `H` and one element written three times or more. A `.` (salt or mixture) is not read: which part is the molecule is not guessed.
-  - HR groups: `tp.generate` (one generation, at most 100 formulas, `generation_log`), `tp.link`, `tp.filter`, then `tp.suspects`, `features.union`, `quant.targets` for the missing ones.
+  - HR groups: `tp.generate` (one generation, at most 200 formulas, `generation_log`), `tp.link`, `tp.filter`, then `tp.suspects`, `features.union`, `quant.targets` for the missing ones.
   - `--tp-adduct` other than [M+H]+ or [M-H]-: `tp.generate` gets `adduct`, `tp.link` reads it from the hypotheses. Unit resolution: only the parent takes it (`parent.json`).
   - **A polymer** (`--tp '*CC(Cl)*' --tp-n 3-8 [--tp-ends P] [--tp-loss M]`, #9298): the parent is a set of chains. Plan `tp.generate`, `tp.suspects`, `features.union`, `quant.targets`; no `tp.link`, no decay curve, no row of the parent needed. See `tp-polymer.md`.
   - Unit resolution: `tp.dig_lr` apart, areas untouched. MRM: no chain (a transition not in the method is "not acquired").

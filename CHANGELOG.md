@@ -37,6 +37,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Products that may carry a nitro group: the note of the product says when its MS2 loses HNO3, NO2, HNO2 or NO. It does not change the score (#9297).
 
 ### Changed
+
+- **Products of transformation, more known products explained**: the search for products no longer drops formulas in the alphabetical order of the reaction names. One generation keeps 200 formulas (before: 100), the best prediction level first, then the fewest steps. On eight development parents 56 of 61 reachable known products are now listed instead of 38; the rows shown on the development series do not change (#10032).
 - **One guided tour**: "Follow the story" is no longer in the example files. The example files and the guided tour are still there.
 - **Tints**: six instead of seven, easier to tell apart. Paper is now ochre, Sage a deeper green and Daylight a clearer teal. Sky was almost the same as Slate and is gone: who used it gets Slate. In the dark theme the dots are lighter, so Graphite can be seen.
 - **Reactions of the products of one molecule** (Flow): two choices, Degradation (the default) and Metabolism. Under Degradation, boxes for nitrate or nitrite, chlorine or bromide and ozone add their reactions to the same run, alone or together. Without a box the run is the run of before. In the CLI, `--tp-profile photocatalysis+chlorination` joins sets of reactions.
