@@ -11,19 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "FLOW-COMPOUND-RETURN": {
-    "branch": "claude/project-thread-dvwkx9",
-    "checkout": "6af3f83c3df54527aa6df9c2223f2805",
-    "created": 1798592132,
-    "expires": 1798599332,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-compound.js",
-      "tests_e2e/e2e_flow_compound.py"
-    ],
-    "seen": 1798592132
-  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-7feezn",
     "checkout": "b36d817249024b1690f6e77f50b72f90",
