@@ -38,6 +38,18 @@
     ],
     "seen": 1798625940
   },
+  "SAMPLES-DOWNLOAD-TAB": {
+    "branch": "codex/samples-download-tab",
+    "created": 1798626498,
+    "expires": 1798640898,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/conversione.js",
+      "tests_e2e/e2e_samples_table.py"
+    ],
+    "seen": 1798626498
+  },
   "WASM-WEEKLY-SORTS": {
     "branch": "claude/project-thread-bmrkll",
     "checkout": "f2d498a33a34423a998f9998c6f1b55e",
