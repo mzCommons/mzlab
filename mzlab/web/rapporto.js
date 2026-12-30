@@ -9,9 +9,11 @@
   // libreria.js calls this every time it assesses the candidates of one spectrum (and again after the chemist's decision)
   function note(lv, q) {
     if (!lv) return;
-    const b = lv.best || lv.nearest || lv.analog || null;
+    // an analogue, a suspect and a hit that failed the checks are never written as the candidate itself
+    const [b, as] = lv.why === "analogo" ? [lv.analog, "lib.an.name"] : lv.why === "suspect_fragments" ? [lv.suspect, "lv.cand.suspect"]
+      : lv.why === "none" || lv.why === "formula" ? [lv.nearest || lv.best, "lv.cand.rejected"] : [lv.best, ""];
     const key = (q && q.title || "") + "|" + (q && q.prec != null ? q.prec : "");
-    cands.set(key, { spectrum: q && q.title || "", precursor: q && q.prec != null ? q.prec : null, candidate: b ? (b.name || "") : "", library: b ? (b.lib || "") : "",
+    cands.set(key, { spectrum: q && q.title || "", precursor: q && q.prec != null ? q.prec : null, candidate: b && b.name ? (as ? `${t(as)}: ` : "") + b.name : "", library: b ? (b.lib || "") : "",
       proposed: lv.proposed, decided: lv.decided || null, level: lv.decided || lv.proposed, profile: lv.profile || "", evidence: (lv.lines || []).slice(), reason: lv.decisive || "" });
   }
   const candidates = () => [...cands.values()];
