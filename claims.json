@@ -12,6 +12,18 @@
     ],
     "seen": 1798662381
   },
+  "C-LIB-MIRROR-10036": {
+    "branch": "codex/library-mirror-10036",
+    "created": 1798662984,
+    "expires": 1798677384,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_library_mirror.py"
+    ],
+    "seen": 1798662984
+  },
   "C-RETRY-NOTICE-10026": {
     "branch": "codex/retry-notice-10026",
     "checkout": "d5a7ae522c2a46deaeb7de5c140ba227",
