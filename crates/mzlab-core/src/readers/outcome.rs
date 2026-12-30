@@ -29,6 +29,8 @@ pub struct Losses {
     pub detectors: usize,
     /// No scan of the file states a retention time (`warn.file.noTimes`): mzML does not require one, so the read is complete and the times are not shown.
     pub no_times: bool,
+    /// The profile scans were read as centroids because their index would fill the disk (`readers_heavy`, `PROFILE_REDUCED`): the read is complete.
+    pub reduced: bool,
 }
 
 impl Losses {
@@ -45,6 +47,7 @@ impl Losses {
             members: 0,
             detectors: 0,
             no_times: false,
+            reduced: false,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -61,6 +64,7 @@ impl Losses {
             members: 0,
             detectors: 0,
             no_times: false,
+            reduced: false,
         }
     }
     /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
@@ -310,8 +314,9 @@ impl Losses {
                 self.unit_word()
             )
         });
-        let lines: Vec<String> = [partial, self.width_notice(file), self.times_notice(file)]
+        let lines: Vec<String> = [partial]
             .into_iter()
+            .chain(self.notices(file))
             .flatten()
             .collect();
         (!lines.is_empty()).then(|| lines.join("\n"))
@@ -340,6 +345,9 @@ impl Losses {
         }
         if self.no_times {
             v.push(("no_times".into(), Value::Bool(true)));
+        }
+        if self.reduced {
+            v.push(("reduced".into(), Value::Bool(true)));
         }
         Value::Obj(v)
     }

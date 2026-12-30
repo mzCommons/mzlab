@@ -49,8 +49,8 @@ pub fn decodes_alone(f: Format) -> bool {
     matches!(f, Format::ThermoRaw | Format::AgilentD | Format::SciexWiff)
 }
 
-/// Per-worker centroid estimation can retain many full profile spectra beyond
-/// the decoder queue budget. Use one estimator until that workspace is bounded.
+/// A reader asked for centroids (`centroid`) estimates its parameters by itself, and one estimate per worker would keep many full profile spectra
+/// beyond the decoder queue budget: it stays serial. The readers of a too heavy run (`readers_heavy`) share one estimate (`Reader::share`).
 pub fn parallel_reader(format: Format, centroid: bool) -> bool {
     !centroid && decodes_alone(format)
 }

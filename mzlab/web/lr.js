@@ -111,6 +111,7 @@ const NOTE_KEYS = {
   "warn.file.noCalibration": "conv.row.noCalibration",
   "warn.shimadzu.profile": "conv.row.profileUnread",
   "warn.profile.noRoom": "conv.row.profileNoRoom",
+  "warn.profile.reduced": "conv.row.profileReduced",
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */

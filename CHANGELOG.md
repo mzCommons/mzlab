@@ -43,6 +43,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings; macOS 26.4 and later ask by themselves (#9271).
 
 ### Fixed
+- **Very large SCIEX profile runs (SWATH, DIA)**: a `.wiff` whose index would be above 4 GB is read as centroids, so its index is several times smaller and no longer fills the disk. The row of the file says it, and an mzML made from the run keeps the profile. If the index still has no room, mzLab says how much it needs before it starts (#9661).
 - **Desktop app, loading many files**: the mzML copies made in the background now start when all the files are loaded and open. Before, they read the disk while the last files were opening, which could add several seconds.
 - **× on a file that is still loading** takes it out of the list at once, also while it is being read; the other files go on, the removed one does not come back and can be given again. A file cancelled while others load no longer stays as «Cancelled».
 - **SMILES of nitro compounds and N-oxides** are read as the parent of a Flow products search, in the search box and in suspect lists. A SMILES with charges that cancel out was refused before; an ion alone still is (#9544).

@@ -23,10 +23,11 @@ impl IdxBuilder {
         let warm = Mutex::new(None);
         let st = self.write(name, |out, spill, stop| {
             let files = snapshot(nat, stop)?;
-            let opener = || open_nat(nat, files());
+            let shared = Default::default();
+            let opener = || open_with(nat, files(), &shared);
             let cap = mzlab_core::budget::MemBudget::mb(crate::ram::native_budget_mb());
             let mut turn = None;
-            let l = early_then_open(p, nat.c, files(), || {
+            let mut l = early_then_open(p, nat.c, files(), || {
                 turn = crate::read_ahead::ahead(&nat.members, cap.cap() as u64, stop)?;
                 opener()
             })?;
@@ -36,6 +37,8 @@ impl IdxBuilder {
                     decoders: mzidx_par::decoders(),
                 }
             });
+            let peaks = mzlab_core::budget_auto::native_index_budget();
+            mzlab_lettori::open::index_room(&mut *l, nat.c, peaks, &self.dir)?;
             // test aid: a wait at the first step of the scans (`early::test_index_pause`, none in the app)
             let mut waited = false;
             let mut step = |d: usize, t: usize| {
@@ -47,7 +50,6 @@ impl IdxBuilder {
             let mut pace = mzlab_core::pace::Pace::new(&mut step);
             let mut l = mzlab_cli::flow_pace::Scans::new(l, nat.c, &mut pace);
             // an index that would not fit the budget of this machine is refused in order before a scan is decoded (`error.memoryBudget`)
-            let peaks = mzlab_core::budget_auto::native_index_budget();
             mzlab_core::estimate::check_reader(&cap, &mut l, nat.c, peaks, 1)?;
             let _slot =
                 mzidx_par::fit_readers(&mut par, &mut l, nat.c, peaks, cap.cap(), Some(stop))?;
@@ -94,6 +96,17 @@ impl IdxBuilder {
         }
         Ok((st, cause))
     }
+}
+
+/// `open_nat` for one of the threads of a build, which share one estimate of the centroids of a too heavy run.
+fn open_with(
+    nat: &Nat,
+    files: mzlab_core::readers::FileSet,
+    shared: &std::sync::Arc<mzlab_core::readers_centroids::Shared>,
+) -> Result<Box<dyn Reader>, Error> {
+    let mut l = open_nat(nat, files)?;
+    l.share(shared);
+    Ok(l)
 }
 
 /// The chart of the page while the scans are decoded, as early as it can be: the TIC of a `.raw` from its scan head (`rawreader::early_tic`, the
