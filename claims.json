@@ -1,6 +1,7 @@
 {
   "RAW-LCQ-SOURCE-CHARGE": {
     "branch": "claude/project-thread-16yoro",
+    "checkout": "33a3830993cb4a0cae3619050a73c2e3",
     "created": 1798674347,
     "expires": 1798688747,
     "lease": 14400,
