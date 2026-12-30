@@ -441,3 +441,40 @@ fn invalid_polarity_and_zero_charge_do_not_define_matching_strata() {
         );
     }
 }
+
+#[test]
+fn invalid_search_tolerance_cannot_establish_diagnostic_absence() {
+    let source = meta("source", "HCD", EnergyUnit::Nce, Some(30.0));
+    let fragment = peak(source.precursor_mz.unwrap() / 2., 50., Some(1), None);
+    let parent = AcquiredSpectrum {
+        meta: source,
+        peaks: vec![fragment],
+    };
+    let mut product = parent.clone();
+    product.meta.scan_id = "product".into();
+    let exact = CompareParams {
+        tol_ppm: 0.,
+        ..Default::default()
+    };
+    assert_eq!(
+        compare_pair(&parent, &product, 0., &exact)
+            .counts
+            .retained_peaks,
+        1
+    );
+    for tol_ppm in [-1., f64::NAN, f64::INFINITY] {
+        let params = CompareParams {
+            tol_ppm,
+            ..Default::default()
+        };
+        let report = compare_pair(&parent, &product, 0., &params);
+        assert_eq!(report.counts.diagnostic_absent_peaks, 0);
+        assert!(matches!(
+            report.outcomes.as_slice(),
+            [FragmentOutcome::Unobserved {
+                cause: AbsenceCause::UnknownDetectability,
+                ..
+            }]
+        ));
+    }
+}

@@ -168,6 +168,7 @@ fn absence_cause(
     tp: &SpectrumMeta,
     comp: &Comparability,
     adduct_hits: usize,
+    tol_ppm: f64,
 ) -> AbsenceCause {
     if tp.missing_scan {
         return AbsenceCause::MissingScan;
@@ -188,6 +189,10 @@ fn absence_cause(
         Comparability::Incomparable(_) => return AbsenceCause::IncomparableAcquisition,
         Comparability::Unassessable(_) => return AbsenceCause::UnassessableAcquisition,
         Comparability::Comparable => {}
+    }
+    // A search that could not run is not evidence of a missing fragment.
+    if !tol_ppm.is_finite() || tol_ppm < 0.0 {
+        return AbsenceCause::UnknownDetectability;
     }
     if adduct_hits > 0 {
         return AbsenceCause::CompetingExplanation;
@@ -294,7 +299,7 @@ pub fn compare_pair(
             (None, None) => FragmentOutcome::Unobserved {
                 parent_mz: pk.mz,
                 parent_charge: pk.charge,
-                cause: absence_cause(pk, &tp.meta, &comparability, adduct_hits),
+                cause: absence_cause(pk, &tp.meta, &comparability, adduct_hits, params.tol_ppm),
                 corr_group: pk.corr_group,
             },
         };
