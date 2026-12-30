@@ -12,6 +12,8 @@ const TURN: u64 = 1 << 32;
 const BLOCK_MOST: u64 = 1 << 26;
 /// The table gives the position of the first record; the section starts 20 bytes before.
 const TABLE_LEAD: u64 = 20;
+/// No run lasts this long (ms, about 115 days): a time beyond it is damage, also in the last row, which no later one can contradict.
+const TIME_MOST: f64 = 1e10;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Entry {
@@ -81,8 +83,57 @@ pub fn parse(data: &[u8]) -> Vec<Entry> {
     out
 }
 
+/// The longest run of spans `(start, end)` in which every one starts where the one before it ends or later: `true` for its members.
+fn chain(spans: &[(f64, f64)]) -> Vec<bool> {
+    let mut keep = vec![false; spans.len()];
+    // `tails[n]`: the last span of the chain of `n + 1` spans with the lowest end; the ends rise with `n`.
+    let mut tails: Vec<usize> = Vec::new();
+    let mut before = vec![usize::MAX; spans.len()];
+    for (i, &(start, end)) in spans.iter().enumerate() {
+        let n = tails.partition_point(|&t| spans[t].1 <= start);
+        if n > 0 {
+            before[i] = tails[n - 1];
+        }
+        match tails.get(n) {
+            None => tails.push(i),
+            Some(&t) if end <= spans[t].1 => tails[n] = i,
+            Some(_) => {}
+        }
+    }
+    let mut at = tails.last().copied().unwrap_or(usize::MAX);
+    while let Some(k) = keep.get_mut(at) {
+        *k = true;
+        at = before[at];
+    }
+    keep
+}
+
+/// The rows that place a block. Blocks follow one another in the section and in time, so a row that overlaps its neighbours or goes back in time is
+/// damaged (a partly zeroed or overwritten row), as is one with a current and no block: it would read another scan's bytes and give them a wrong time. Zeroed rows place none either.
+fn sound(entries: &[Entry]) -> Vec<bool> {
+    let mut keep: Vec<bool> = entries
+        .iter()
+        // a row with no block holds no ion current
+        .map(|e| {
+            !e.zeroed() && (0.0..=TIME_MOST).contains(&e.time_ms) && (e.size > 0 || e.tic == 0.0)
+        })
+        .collect();
+    let pick = |keep: &mut Vec<bool>, span: &dyn Fn(&Entry) -> (f64, f64)| {
+        let at: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
+        let spans: Vec<_> = at.iter().map(|&i| span(&entries[i])).collect();
+        for (i, k) in at.into_iter().zip(chain(&spans)) {
+            keep[i] = k;
+        }
+    };
+    pick(&mut keep, &|e| {
+        (e.offset as f64, (e.offset + u64::from(e.size)) as f64)
+    });
+    pick(&mut keep, &|e| (e.time_ms, e.time_ms));
+    keep
+}
+
 /// The blocks the rows of a sample place in a section that starts at `section`: each runs to the start of the next placed row, the last to `scan_len`.
-/// A zeroed row places none, and no row of a sample without a section does; they are counted (`unplaced`, `warn.wiff.damaged`), except a zeroed first
+/// A zeroed or damaged row (`sound`) places none, and no row of a sample without a section does; they are counted (`unplaced`, `warn.wiff.damaged`), except a zeroed first
 /// row before a placed one (an empty first scan at time 0 holds nothing to lose).
 pub(super) fn place(
     entries: &[Entry],
@@ -95,10 +146,10 @@ pub(super) fn place(
         return (Vec::new(), entries.len());
     };
     let start = |e: &Entry| section + e.offset + super::scan::PAYLOAD_SKIP;
-    let (mut records, mut zeroed) = (Vec::<super::Record>::new(), 0);
-    for (k, e) in entries.iter().enumerate() {
-        if e.zeroed() {
-            zeroed += 1;
+    let (mut records, mut left_out) = (Vec::<super::Record>::new(), 0);
+    for ((k, e), keep) in entries.iter().enumerate().zip(sound(entries)) {
+        if !keep {
+            left_out += 1;
             continue;
         }
         if let Some(last) = records.last_mut() {
@@ -120,42 +171,9 @@ pub(super) fn place(
     }
     let empty_first =
         entries.first().is_some_and(Entry::zeroed) && entries.get(1).is_some_and(|e| !e.zeroed());
-    (records, zeroed - usize::from(empty_first))
+    (records, left_out - usize::from(empty_first))
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{parse, HEADER, ROW};
-
-    fn offsets(all: &[u32]) -> Vec<u64> {
-        let mut data = vec![0; HEADER];
-        for o in all {
-            let mut row = [0; ROW];
-            row[..4].copy_from_slice(&o.to_le_bytes());
-            data.extend(row);
-        }
-        parse(&data).iter().map(|e| e.offset).collect()
-    }
-
-    #[test]
-    fn a_section_of_more_than_4_gib_goes_on() {
-        // the zeroed row in the middle places no block and starts nothing again
-        let near = u32::MAX - 999;
-        let found = offsets(&[0, 3_000_000_000, near, 0, 5_000, 90_000]);
-        let turn = 1 << 32;
-        let near = u64::from(near);
-        assert_eq!(
-            found,
-            [0, 3_000_000_000, near, 0, turn + 5_000, turn + 90_000]
-        );
-    }
-
-    #[test]
-    fn a_damaged_offset_moves_no_other_row() {
-        assert_eq!(offsets(&[100, 7, 200]), [100, 7, 200]);
-        assert_eq!(
-            offsets(&[100, 3_000_000_000, 200]),
-            [100, 3_000_000_000, 200]
-        );
-    }
-}
+#[path = "idx_tests.rs"]
+mod tests;

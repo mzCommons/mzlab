@@ -208,9 +208,11 @@ impl Record {
         };
         !head && points && !(self.size == 0 && self.tic == 0.0)
     }
-    /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block.
+    /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block. A row with no length and no ion
+    /// current has no block: the bytes there are the next one's (a damaged skipped row would read them as its own scan).
     pub fn data_end(&self) -> u64 {
         match self.size {
+            0 if self.tic == 0.0 => self.at,
             0 => self.end,
             n => self.end.min(self.at.saturating_add(u64::from(n))),
         }

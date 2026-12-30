@@ -179,7 +179,8 @@ impl Wiff {
         }
         self.slot(r.cycle, r.experiment)
             .map(|d| d.precursor_mz)
-            .filter(|m| m.is_finite() && *m > 0.0)
+            // any other value is not a mass: a damaged `DDERealTimeData` slot, never a precursor
+            .filter(|m| (1.0..=1e5).contains(m))
     }
 
     /// The `DDERealTimeData` slot of an experiment of a cycle (both from 0).
