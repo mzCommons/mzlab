@@ -30,6 +30,18 @@
     ],
     "seen": 1798639910
   },
+  "DESKTOP-EARLY-DROP": {
+    "branch": "codex/early-drop-9835",
+    "created": 1798640260,
+    "expires": 1798654660,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/tests/e2e_shim_flow_drop.py"
+    ],
+    "seen": 1798640260
+  },
   "MANUAL-FLOW-9410": {
     "branch": "claude/project-thread-rohc9f",
     "checkout": "f79d93e5e57d4b728f65cfd5c9660a61",
