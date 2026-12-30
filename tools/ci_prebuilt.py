@@ -2,8 +2,7 @@
 Many tests build the same crates (mzlab-cli, the .wasm of the engine and of the libraries, the examples) in every shard. The `prebuilt` jobs build them once with
 `python3 tools/ci_prebuilt.py build GROUP OUT`, upload OUT, and each shard downloads it and sets MZLAB_PREBUILT=OUT: tests/cargo_util.py then installs the file of a
 build instead of running cargo (a build that is not listed here, or no variable, runs cargo exactly as before). `canon` turns the arguments of a cargo build
-into one key per package, so the tests and this list agree on what a build is. `strip GROUP` leaves only the third-party crates in the lane directories
-(the cache of the job, saved on main). `misses` prints the builds a shard ran itself."""
+into one key per package, so the tests and this list agree on what a build is. `misses` prints the builds a shard ran itself."""
 import hashlib
 import json
 import os
@@ -179,41 +178,6 @@ def build(group: str, out: Path) -> int:
     return max(rc for _, rc in done)
 
 
-def workspace_crates() -> set[str]:
-    """Package and crate names of every path package (workspace members and vendor/): the units a commit can change. --no-deps, because a full
-    offline resolve needs the manifest of every crate of every target, and a lane fetched only the crates of its own target."""
-    meta = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps", "--offline"], cwd=ROOT, check=True,
-                                     capture_output=True, encoding="utf-8").stdout)
-    names = {p["name"] for p in meta["packages"]} | {d["name"] for p in meta["packages"] for d in p["dependencies"] if d.get("path")}
-    return names | {n.replace("-", "_") for n in names}
-
-
-def strip(group: str, ours: set[str] | None = None) -> int:
-    """Leaves in the lane directories of GROUP only the third-party crates, the part of the build no commit of this repository changes (Cargo.lock,
-    toolchain and profile are in the key of the cache): deps, fingerprints and build-script outputs of the path packages, the examples, the final files
-    and the incremental data go. Cargo finds the rest fresh by version and features, not by mtime, so a fresh checkout reuses it. Prints the bytes kept."""
-    ours = workspace_crates() if ours is None else ours
-    kept = 0
-    for i in range(len(LANES[group])):
-        root = lane_dir(group, i)
-        for prof in [root / "release", *root.glob("*/release")]:
-            if not prof.is_dir():
-                continue
-            for sub in ("examples", "incremental"):
-                shutil.rmtree(prof / sub, ignore_errors=True)
-            for f in prof.iterdir():
-                if f.is_file():
-                    f.unlink()
-            for sub in ("deps", ".fingerprint", "build"):
-                for f in (prof / sub).glob("*"):
-                    name = f.name.removeprefix("lib")
-                    if name.rsplit("-", 1)[0] in ours or name.split(".")[0] in ours:
-                        shutil.rmtree(f) if f.is_dir() else f.unlink()
-        kept += sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
-    print(f"prebuilt: {group} keeps {kept} B of third-party crates", flush=True)
-    return 0
-
-
 def misses(path: Path) -> int:
     """Prints the keys a shard built itself (tests/cargo_util.py appends them to MZLAB_PREBUILT_MISSES), most frequent first."""
     lines = path.read_text(encoding="utf-8").split() if path.exists() else []
@@ -227,8 +191,6 @@ if __name__ == "__main__":
     cmd = sys.argv[1:2]
     if cmd == ["build"] and len(sys.argv) == 4 and sys.argv[2] in GROUPS:
         sys.exit(build(sys.argv[2], Path(sys.argv[3])))
-    if cmd == ["strip"] and len(sys.argv) == 3 and sys.argv[2] in GROUPS:
-        sys.exit(strip(sys.argv[2]))
     if cmd == ["misses"] and len(sys.argv) == 3:
         sys.exit(misses(Path(sys.argv[2])))
-    sys.exit("usage: ci_prebuilt.py build {%s} OUT | strip GROUP | misses FILE" % "|".join(GROUPS))
+    sys.exit("usage: ci_prebuilt.py build {%s} OUT | misses FILE" % "|".join(GROUPS))
