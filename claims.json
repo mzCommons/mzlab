@@ -88,6 +88,18 @@
     ],
     "seen": 1798646347
   },
+  "FLOW-9428": {
+    "branch": "codex/desktop-stage-9428",
+    "created": 1798646659,
+    "expires": 1798661059,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "flow/lazy/flow-batch-desktop.js",
+      "tests_e2e/e2e_flow_batch_desktop.py"
+    ],
+    "seen": 1798646659
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
