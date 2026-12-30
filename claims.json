@@ -14,6 +14,7 @@
   },
   "ARCHIVE-DRY-RUN-WORK": {
     "branch": "codex/archive-work-9810",
+    "checkout": "775ace9b41d848ac809aac673313a9bd",
     "created": 1798637732,
     "expires": 1798652132,
     "lease": 14400,
