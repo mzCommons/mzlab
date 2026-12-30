@@ -49,6 +49,43 @@ impl Default for Decoder {
 }
 
 impl Decoder {
+    /// The bytes of an array of texts: unpacked, with no width or count to check them against.
+    pub fn text(&mut self, src: &mut dyn ReadAt, p: &Place) -> Result<Vec<u8>> {
+        self.load(src, p)?;
+        match p.codec {
+            Codec::Plain => Ok(std::mem::take(&mut self.raw)),
+            Codec::Zstd(acc) => zstd_array::values(&self.raw, acc, 1, 0, MOST),
+            Codec::Zlib => self.inflated(self.raw.len().saturating_mul(1040)),
+            Codec::Numpress(..) => {
+                Err(Error::new("err.file.mzmlCompression").with("term", "MS:1002312"))
+            }
+        }
+    }
+
+    /// Reads the text of the array and, unless Numpress takes the base64 itself, decodes it into `raw`.
+    fn load(&mut self, src: &mut dyn ReadAt, p: &Place) -> Result<()> {
+        self.text.resize(p.bytes, 0);
+        src.read_at(p.at, &mut self.text)?;
+        self.text.retain(|c| !c.is_ascii_whitespace());
+        self.raw.clear();
+        if !matches!(p.codec, Codec::Numpress(..)) {
+            BASE64
+                .decode_vec(&self.text, &mut self.raw)
+                .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
+        }
+        Ok(())
+    }
+
+    /// `raw` inflated, in no more than `room` bytes.
+    fn inflated(&mut self, room: usize) -> Result<Vec<u8>> {
+        let mut o = Vec::with_capacity(room + 1);
+        self.inflate.reset(true);
+        self.inflate
+            .decompress_vec(&self.raw, &mut o, FlushDecompress::Finish)
+            .map_err(|e| Error::new("err.file.zlib").with("detail", e.to_string()))?;
+        Ok(o)
+    }
+
     /// The `n` values of the array at `p` as little-endian bytes of the type `to`.
     pub fn read(
         &mut self,
@@ -58,22 +95,13 @@ impl Decoder {
         n: usize,
         id: &str,
     ) -> Result<Vec<u8>> {
-        self.text.resize(p.bytes, 0);
-        src.read_at(p.at, &mut self.text)?;
-        self.text.retain(|c| !c.is_ascii_whitespace());
-        let zlib = |e: String| Error::new("err.file.zlib").with("detail", e);
+        self.load(src, p)?;
         let lengths = |m: usize| {
             Error::new("err.file.mzmlLengths")
                 .with("scan", id)
                 .with("a", n)
                 .with("b", m)
         };
-        self.raw.clear();
-        if !matches!(p.codec, Codec::Numpress(..)) {
-            BASE64
-                .decode_vec(&self.text, &mut self.raw)
-                .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
-        }
         let mut num = p.num;
         let bytes = match p.codec {
             Codec::Plain => std::mem::take(&mut self.raw),
@@ -84,15 +112,9 @@ impl Decoder {
                 v.iter().flat_map(|v| v.to_le_bytes()).collect()
             }
             Codec::Zstd(acc) => zstd_array::values(&self.raw, acc, num.width(), n, MOST)?,
+            // one byte more than the widest type needs, never more than a stream of this size can give
             Codec::Zlib => {
-                // one byte more than the widest type needs, never more than a stream of this size can give
-                let room = n.saturating_mul(8).min(self.raw.len().saturating_mul(1040));
-                let mut o = Vec::with_capacity(room + 1);
-                self.inflate.reset(true);
-                self.inflate
-                    .decompress_vec(&self.raw, &mut o, FlushDecompress::Finish)
-                    .map_err(|e| zlib(e.to_string()))?;
-                o
+                self.inflated(n.saturating_mul(8).min(self.raw.len().saturating_mul(1040)))?
             }
         };
         if bytes.len() != n * num.width() {
