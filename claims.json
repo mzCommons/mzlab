@@ -228,6 +228,17 @@
     ],
     "seen": 1798649605
   },
+  "TP-COMPARE-WIRE-8985": {
+    "branch": "claude/project-thread-l6x8hb",
+    "created": 1798651397,
+    "expires": 1798658597,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/tests/interp_comparability_wire.rs"
+    ],
+    "seen": 1798651397
+  },
   "UI-SIDEBAR-LABEL": {
     "branch": "codex/sidebar-label-9940",
     "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
