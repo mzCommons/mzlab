@@ -1,4 +1,16 @@
 {
+  "FLOW-LAST-SNAPSHOT": {
+    "branch": "codex/b-10015-last-snapshot",
+    "created": 1798659446,
+    "expires": 1798673846,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "flow/lazy/flow-button-package.js",
+      "tests_e2e/e2e_flow_run_lock.py"
+    ],
+    "seen": 1798659446
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
