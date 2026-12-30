@@ -26,19 +26,6 @@
     ],
     "seen": 1798640291
   },
-  "LIB-BATCH-ERROR": {
-    "branch": "codex/library-batch-9832",
-    "checkout": "e559d3cbb84f4566a2a8895f9618e8b8",
-    "created": 1798641252,
-    "expires": 1798655652,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_batch.py"
-    ],
-    "seen": 1798641252
-  },
   "MZDB-POINT-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
