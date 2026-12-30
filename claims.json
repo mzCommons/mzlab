@@ -127,6 +127,7 @@
   },
   "PUBLICATION-LEGAL": {
     "branch": "claude/project-thread-nvb45e",
+    "checkout": "7f798113db374e2cad71ce5825158811",
     "created": 1798648604,
     "expires": 1798663004,
     "lease": 14400,
