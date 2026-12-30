@@ -334,19 +334,6 @@
     ],
     "seen": 1798652430
   },
-  "UI-SIDEBAR-LABEL": {
-    "branch": "codex/sidebar-label-9940",
-    "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
-    "created": 1798650323,
-    "expires": 1798664723,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra.js",
-      "tests_e2e/e2e_sidebar_label.py"
-    ],
-    "seen": 1798650323
-  },
   "WIFF-DAMAGED-ROWS": {
     "branch": "claude/project-thread-nyswtk",
     "checkout": "91e0dad832f84c80b77bc88459524cdd",
