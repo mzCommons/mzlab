@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
+use super::design::Role;
 use super::lfq::Profile;
+use super::results::IonRow;
 use super::study::Run;
 use super::{Group, Results, MODEL};
 use crate::json::{round, Out};
@@ -45,6 +47,9 @@ const LOST: [(&str, &str, &[&str]); 2] = [
     ),
 ];
 
+/// A sample with less than this part of the usual signal of its mixture is probably an empty channel.
+const LOW: f64 = 0.1;
+
 impl Results {
     pub fn json(&self) -> String {
         let study = &self.study;
@@ -58,7 +63,13 @@ impl Results {
         let c = &study.choices;
         o.raw(",\"proteins_q\":").num(c.protein_q);
         o.raw(",\"normalized\":").raw(yes(c.normalize));
+        if let Some(text) = &c.reference {
+            let ions = self.ions.iter().filter(|i| self.is_reference(i)).count();
+            o.raw(",\"reference\":{\"text\":").str(text);
+            o.raw(",\"ions\":").int(count(ions)).raw("}");
+        }
         o.raw(",\"common\":").int(count(c.common));
+        self.label_json(&mut o);
         let matches = self.matches();
         let mut accepted = vec![0; study.runs.len()];
         matches.iter().for_each(|m| accepted[m.1 .0] += 1);
@@ -108,11 +119,60 @@ impl Results {
         }
         o.raw("},\"accepted\":").int(count(accepted));
         let ions = self.ions.iter().filter(|i| i.spectra[k] > 0).count();
-        let areas = self.ions.iter().filter(|i| i.areas[k].is_some()).count();
         o.raw(",\"ions\":").int(count(ions));
-        o.raw(",\"areas\":").int(count(areas));
         o.raw(",\"shift_ppm\":").num(round(run.shift, 3));
-        o.raw(",\"factor\":").num(round(factor, 5)).raw("}");
+        // with a label the areas and the factors are those of the samples
+        let Some(d) = &self.design else {
+            let areas = self.ions.iter().filter(|i| i.areas[k].is_some()).count();
+            o.raw(",\"areas\":").int(count(areas));
+            o.raw(",\"factor\":").num(round(factor, 5)).raw("}");
+            return;
+        };
+        o.raw(",\"plex\":").str(&d.plexes[d.of[k]]);
+        let least = self.study.choices.purity;
+        let impure = |i: &&IonRow| i.purity[k].is_some_and(|p| p < least);
+        let impure = self.ions.iter().filter(impure).count();
+        o.raw(",\"impure\":").int(count(impure));
+        if let Some((shift, ms3)) = run.reporters {
+            o.raw(",\"reporters\":{\"ms3\":").raw(yes(ms3));
+            o.raw(",\"shift\":").num(round(shift, 5)).raw("}");
+        }
+        o.raw("}");
+    }
+
+    /// The label and its samples: the columns of the amounts.
+    fn label_json(&self, o: &mut Out) {
+        let (study, Some(d)) = (&self.study, &self.design) else {
+            return;
+        };
+        let Some(label) = &study.label else { return };
+        o.raw(",\"label\":{\"name\":").str(&label.name);
+        o.raw(",\"corrected\":").raw(yes(study.shares.is_some()));
+        o.raw(",\"purity\":").num(study.choices.purity);
+        o.raw(",\"plexes\":").int(count(d.plexes.len()));
+        o.raw(",\"bridged\":").raw(yes(self.bridged())).raw("}");
+        let channels = label.channels();
+        o.raw(",\"samples\":");
+        let signal = |k: usize| -> f64 { self.ions.iter().filter_map(|i| i.areas[k]).sum() };
+        let signals: Vec<f64> = (0..d.samples.len()).map(signal).collect();
+        list(o, d.samples.iter().enumerate(), |o, (k, s)| {
+            let areas = self.ions.iter().filter(|i| i.areas[k].is_some()).count();
+            let beside = d.samples.iter().zip(&signals);
+            let beside = beside.filter(|(o, _)| o.plex == s.plex && o.role != Role::Blank);
+            let beside: Vec<f64> = beside.map(|(_, v)| *v).collect();
+            let usual = crate::signal::median_or(&beside, 0.0);
+            let low = s.role != Role::Blank && signals[k] < LOW * usual;
+            o.raw("{\"name\":").str(&s.name);
+            o.raw(",\"plex\":").str(&d.plexes[s.plex]);
+            o.raw(",\"channel\":").str(channels[s.channel]);
+            o.raw(",\"role\":").str(s.role.name());
+            o.raw(",\"areas\":").int(count(areas));
+            amount(o.raw(",\"signal\":"), Some(signals[k]));
+            o.raw(",\"low\":").raw(yes(low));
+            o.raw(",\"factor\":")
+                .num(round(self.factors[k], 5))
+                .raw("}");
+        });
     }
 
     /// What was accepted, and the decoys the rates were counted on.
@@ -230,6 +290,15 @@ impl Results {
         });
         counts(o, "spectra", &row.spectra);
         amounts(o, "area", &row.areas);
+        if self.design.is_some() {
+            o.raw(",\"purity\":");
+            list(o, &row.purity, |o, p| {
+                match p {
+                    Some(p) => o.num(round(*p, 3)),
+                    None => o.raw("null"),
+                };
+            });
+        }
         o.raw("}");
     }
 }

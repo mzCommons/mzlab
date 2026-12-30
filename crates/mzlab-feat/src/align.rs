@@ -13,7 +13,7 @@ use std::collections::BinaryHeap;
 use crate::rtmap::RtMap;
 use crate::table::{Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_FT_LOBE};
 
-/// Parameters of `align`. `Debug` is the text of the recipe (and so its fingerprint): `cell_snr` is written only when on, so the text of every default is unchanged.
+/// Parameters of `align`. `Debug` is the text of the recipe (and so its fingerprint): `cell_snr` and `cell_window` are written only when on, so the text of every default is unchanged.
 #[derive(Clone, Copy)]
 pub struct AlignParams {
     pub ppm: f64,
@@ -25,6 +25,8 @@ pub struct AlignParams {
     pub split_gap: Option<f64>,
     /// Keep the S/N of the peak behind each detected cell (`Aligned::snr`); off by default.
     pub cell_snr: bool,
+    /// Keep where the window of each detected cell starts (`Aligned::left`), to draw what was integrated; off by default.
+    pub cell_window: bool,
 }
 
 impl std::fmt::Debug for AlignParams {
@@ -38,6 +40,9 @@ impl std::fmt::Debug for AlignParams {
             .field("split_gap", &self.split_gap);
         if self.cell_snr {
             d.field("cell_snr", &true);
+        }
+        if self.cell_window {
+            d.field("cell_window", &true);
         }
         d.finish()
     }
@@ -53,6 +58,7 @@ impl Default for AlignParams {
             drop_artefacts: true,
             split_gap: None,
             cell_snr: false,
+            cell_window: false,
         }
     }
 }
@@ -250,6 +256,7 @@ pub(crate) fn push_group(
     out: &mut Aligned,
     adj: Option<&RtMap>,
     cell_snr: bool,
+    cell_window: bool,
 ) {
     let nf = out.n_files;
     let base = out.area.len();
@@ -260,6 +267,9 @@ pub(crate) fn push_group(
     out.height.resize(base + nf, 0.0);
     out.apex_rt.resize(base + nf, f32::NAN);
     out.width.resize(base + nf, f32::NAN);
+    if cell_window {
+        out.left.resize(base + nf, f32::NAN);
+    }
     out.state.resize(base + nf, CELL_ABSENT);
     let mut best: Vec<Option<u32>> = vec![None; nf];
     for &(k, i) in items {
@@ -277,6 +287,9 @@ pub(crate) fn push_group(
         let (f, b) = (files[k], b as usize);
         out.apex_rt[base + k] = f.rt[b];
         out.width[base + k] = f.right[b] - f.left[b];
+        if cell_window {
+            out.left[base + k] = f.left[b];
+        }
         out.state[base + k] = CELL_DETECTED;
         if cell_snr {
             out.snr[base + k] = f.snr.get(b).copied().unwrap_or(f32::NAN);
@@ -360,7 +373,7 @@ pub fn align_grouped(
                 out.group_of[k as usize][i as usize] = g;
             }
         }
-        push_group(files, items, &mut out.table, adj, p.cell_snr);
+        push_group(files, items, &mut out.table, adj, p.cell_snr, p.cell_window);
     };
     if keep {
         let mut at = 0;

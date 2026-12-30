@@ -14,9 +14,13 @@ pub(crate) const TABLE_ROW: usize = 28;
 /// Bytes of the S/N of a cell (`f32`), kept only with `cell_snr`.
 pub(crate) const SNR_CELL: usize = 4;
 
-/// Bytes of a cell of the aligned table of `r`: the S/N vector of the cells is counted when `cell_snr` is on.
+/// Bytes of the window start of a cell (`f32`), kept only with `cell_window`.
+pub(crate) const WINDOW_CELL: usize = 4;
+
+/// Bytes of a cell of the aligned table of `r`: the optional S/N and window-start vectors are counted when they are on.
 pub(crate) fn cell_bytes(r: &Recipe) -> usize {
-    CELL + if r.align.ion.cell_snr { SNR_CELL } else { 0 }
+    let ion = &r.align.ion;
+    CELL + if ion.cell_snr { SNR_CELL } else { 0 } + if ion.cell_window { WINDOW_CELL } else { 0 }
 }
 
 /// The way a series is aligned (the three ways of the module).

@@ -1,5 +1,5 @@
 // @ts-check
-// The three drawings of the Preview box of Flow (below): the height of the parent along the time, the total signal of each file and the map of
+// The three drawings of the Preview box of Flow (below): the height of the parent along the time or, without it, the total signal of each file, and the map of
 // the signals that are new or gone. Plain SVG and DOM; every number comes from the engine (`flowpreview/1`). One colour for each time, with the time written too.
 (() => {
   "use strict";
@@ -39,14 +39,21 @@
     for (const v of [0, 100, ...(top > 100 ? [top] : [])]) {
       s.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "flow-pv-grid" }), el("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end", class: "flow-pv-tick" }, v + "%"));
     }
-    const path = [];
+    const path = [], ends = [-Infinity, -Infinity];
+    /** A time under the axis; one that would run into its neighbour goes on a second line (5 and 7 in a series that ends at 120). @param {number} t */
+    const tick = t => {
+      const text = I18N.num(t), half = text.length * 3, row = ends.findIndex(end => x(t) - half > end + 2);
+      if (row < 0) return;
+      ends[row] = x(t) + half;
+      s.append(el("text", { x: x(t), y: H - 14 + row * 11, "text-anchor": "middle", class: "flow-pv-tick" }, text));
+    };
     times.forEach((t, i) => {
       if (t.time == null) return;
       const v = t.files.map((/** @type {any} */ f) => pct.get(f.name)).filter((/** @type {any} */ n) => n != null);
       if (!v.length) return;
       path.push(`${x(t.time)},${y(v.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0) / v.length)}`);
       for (const n of v) s.append(el("circle", { cx: x(t.time), cy: y(n), r: 4.5, fill: colorOf(i), class: "flow-pv-dot" }));
-      s.append(el("text", { x: x(t.time), y: H - 14, "text-anchor": "middle", class: "flow-pv-tick" }, I18N.num(t.time)));
+      tick(t.time);
     });
     if (path.length > 1) s.prepend(el("polyline", { points: path.join(" "), class: "flow-pv-line" }));
     data(s, I18N.t("flow.pv.parent"), [I18N.t("flow.pv.col.time"), I18N.t("flow.pv.col.file"), I18N.t("flow.pv.col.pct")],
@@ -147,8 +154,8 @@
   U.pvDraw = { colorOf, minutes, line, bars, map, NEW, GONE };
 })();
 
-// The Preview box of the Flow settings (issue FLOW-PREVIEW-CHANGES): before Start, how the parent goes along the time, the total signal of each file and the
-// signals that are new or gone between two times. Each piece asks the engine (`api/flowpreview`, mzlab_core::flowpreview) and appears when its answer comes; none
+// The Preview box of the Flow settings (issue FLOW-PREVIEW-CHANGES): before Start, how the parent goes along the time (the total signal of each file when there is
+// no parent curve) and the signals that are new or gone between two times. Each piece asks the engine (`api/flowpreview`, mzlab_core::flowpreview) and appears when its answer comes; none
 // of them holds the settings or Start. The page that owns the box calls `U.preview` after each check of the plan; a newer call cancels the older one. Docs: docs/agenti/flow-preview.md.
 (() => {
   "use strict";
@@ -162,7 +169,7 @@
 .flow-pv-key i{display:inline-block;width:9px;height:9px;margin-inline-end:4px;border-radius:50%;background:#c4500a}.flow-pv-key.gone i{background:#1c58b8;border-radius:0;transform:rotate(45deg) scale(.85)}
 .flow-pv-pt{opacity:.85}.flow-pv-on{stroke:var(--ink);stroke-width:2;opacity:1}.flow-pv-map svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.flow-pv-tip{position:absolute;z-index:2;padding:4px 8px;border-radius:4px;background:var(--ink);color:var(--bg);font-size:.8rem;pointer-events:none;white-space:nowrap}
 .flow-pv-wait{min-height:90px;display:grid;place-items:center;color:var(--muted);font-size:.85rem}
-@container (min-width:520px){.flow-pv-grid{grid-template-columns:1fr 1fr}.flow-pv-map{grid-column:1/-1}}@container (min-width:860px){.flow-pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,2fr)}.flow-pv-map{grid-column:auto}.flow-pv-two{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+@container (min-width:720px){.flow-pv-grid{grid-template-columns:minmax(0,260px) minmax(0,440px);column-gap:32px}}.flow-pv-parent svg{max-width:360px}
 @container (max-width:519px){.flow-pv-rows>div{grid-template-columns:4.5rem 1fr 2.5rem}}`;
   /** The names of the files and their slots in the engine, from the session of the page. */
   const slots = async () => {
@@ -197,7 +204,7 @@
     const mz = doc.groups.find((/** @type {any} */ x) => x.tp?.expected_mz)?.tp.expected_mz;
     return mz ? { mz } : null;
   }
-  let revision = 0, shown = "", box = /** @type {HTMLElement | null} */ (null);
+  let calls = 0, revision = 0, shown = "", box = /** @type {HTMLElement | null} */ (null);
   let style = /** @type {HTMLStyleElement | null} */ (null);
 
   /** The pieces of the box, in a grid that follows the width of the box itself. @param {HTMLElement} host @param {boolean} withParent */
@@ -215,7 +222,7 @@
     const parentBox = part("flow-pv-parent", "flow.pv.parent", I18N.t("flow.pv.parent.sub")), signal = part("flow-pv-signal", "flow.pv.signal", I18N.t("flow.pv.billions")), map = part("flow-pv-map", "flow.pv.map", "");
     const note = node("p"), pick = document.createElement("select"), legend = node("div");
     note.className = "flow-pv-note";
-    signal.s.append(note);
+    (withParent ? parentBox : signal).s.append(note);
     const cap = node("p", I18N.t("flow.pv.exposure"));
     cap.className = "flow-pv-cap";
     parentBox.s.append(cap);
@@ -227,49 +234,56 @@
     legend.append(heading, pick);
     const root = node("div"), grid = node("div");
     root.className = "flow-pv";
-    grid.className = "flow-pv-grid" + (withParent ? "" : " flow-pv-two");
+    grid.className = "flow-pv-grid";
     root.setAttribute("aria-busy", "true");
-    grid.append(...(withParent ? [parentBox.s] : []), signal.s, map.s);
+    grid.append(withParent ? parentBox.s : signal.s, map.s);
     root.append(grid);
     host.replaceChildren(root);
-    return { root, parent: parentBox.plot, signal: signal.plot, signalSub: signal.sub, note, map: map.plot, legend, pick };
+    /** No parent peak in any file: the signal per file takes the place of the curve. */
+    const noParent = () => { signal.s.append(note); parentBox.s.replaceWith(signal.s); };
+    return { root, parent: parentBox.plot, noParent, signal: signal.plot, signalSub: signal.sub, note, map: map.plot, legend, pick };
   }
 
   /** @param {HTMLElement} body @param {{ files: any[], request?: any, doc: any, plans: any[] }} what @returns {boolean | Promise<boolean>} whether there is something to show */
   U.preview = (body, { files, doc, plans }) => {
-    const turn = ++revision;
+    const call = ++calls;   // `revision` moves only when the pieces are drawn again: a check that changes nothing must not stop the run in progress
     return slots().then(async k => {
-      if (turn !== revision) return false;
+      if (call !== calls) return false;
       const times = series(files, doc, plans, k), all = times.flatMap(t => t.files);
-      if (times.length < 2) { shown = ""; return false; }
+      if (times.length < 2) { shown = ""; revision++; return false; }
       const par = parent(doc), key = JSON.stringify([times.map(t => [t.time, ids(t.files)]), par?.mz]);
       if (key === shown && box === body.firstElementChild) return true;
       shown = key;
-      const ui = layout(body, !!par);
+      const turn = ++revision, ui = layout(body, !!par);
       box = ui.root;
       run(turn, ui, times, all, par).catch(() => { /* a piece that fails stays empty: the settings do not depend on it */ }).finally(() => { if (turn === revision) ui.root.removeAttribute("aria-busy"); });
       return true;
     }).catch(() => false);
   };
 
-  /** The pieces, one after the other, each drawn when its answer arrives. @param {number} turn @param {any} ui @param {any[]} times @param {any[]} all @param {{ mz: number } | null} par */
+  /** The pieces, one after the other, each drawn when its answer arrives. The signal per file is shown only when there is no parent curve: with it the bars say
+   * the same thing twice. @param {number} turn @param {any} ui @param {any[]} times @param {any[]} all @param {{ mz: number } | null} par */
   async function run(turn, ui, times, all, par) {
     const D = U.pvDraw, live = () => turn === revision;
-    const signal = await ask(`kind=signal&k=${ids(all)}`);
-    if (!live()) return;
-    const sig = new Map(signal?.files?.map((/** @type {any} */ r, /** @type {number} */ i) => [all[i].name, r.signal]) || []);
-    if (sig.size) D.bars(ui.signal, times, sig, new Set()); else ui.signal.replaceChildren();
-    const n = times[0].files.length;
-    if (n > 1 && times.every(t => t.files.length === n)) ui.signalSub.textContent = I18N.t("flow.pv.replicates", { n });
-    let reference = all[0];
+    let reference = all[0], curve = false;
     if (par) {
       const p = await ask(`kind=parent&k=${ids(all)}&mz=${par.mz}`);
       if (!live()) return;
       const h = p?.files?.map((/** @type {any} */ r) => r.height) || [], top = Math.max(0, ...h), first = h.findIndex((/** @type {number} */ v) => v >= top * 0.1 && v > 0);
       if (first >= 0) {
+        curve = true;
         reference = all[first];
         D.line(ui.parent, times, new Map(all.map((f, i) => [f.name, h[i] / h[first] * 100])));
-      } else ui.parent.replaceChildren();
+      } else ui.noParent();
+    }
+    let sig = /** @type {Map<string, number> | null} */ (null);
+    if (!curve) {
+      const signal = await ask(`kind=signal&k=${ids(all)}`);
+      if (!live()) return;
+      sig = new Map(signal?.files?.map((/** @type {any} */ r, /** @type {number} */ i) => [all[i].name, r.signal]) || []);
+      if (sig.size) D.bars(ui.signal, times, sig, new Set()); else ui.signal.replaceChildren();
+      const n = times[0].files.length;
+      if (n > 1 && times.every(t => t.files.length === n)) ui.signalSub.textContent = I18N.t("flow.pv.replicates", { n });
     }
     await changes(turn, ui, times, reference);
     if (!live()) return;
@@ -308,7 +322,8 @@
     if (!found.length) ui.map.replaceChildren();
   }
 
-  /** Replicates of one time: the file that has far more changes against the others than they have among themselves is told under the bars. @param {number} turn @param {any} ui @param {any[]} times @param {Map<string, number>} sig */
+  /** Replicates of one time: the file that has far more changes against the others than they have among themselves is told under the curve or the bars.
+   * @param {number} turn @param {any} ui @param {any[]} times @param {Map<string, number> | null} sig the signal per file, when its bars are shown */
   async function replicates(turn, ui, times, sig) {
     const odd = new Set(), said = [];
     for (const t of times) {
@@ -318,7 +333,7 @@
       r?.files?.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.odd) { odd.add(t.files[i].name); said.push(I18N.t("flow.pv.differs", { time: U.pvDraw.minutes(t.time), n: i + 1 })); } });
     }
     if (!odd.size) return;
-    U.pvDraw.bars(ui.signal, times, sig, odd);
+    if (sig?.size) U.pvDraw.bars(ui.signal, times, sig, odd);
     ui.note.replaceChildren(...said.map(s => { const b = node("b", s); return b; }));
   }
 })();

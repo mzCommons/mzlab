@@ -278,7 +278,7 @@ try:
             assert pg.evaluate("document.querySelector('#stmenu [aria-checked=true]').innerText.trim()") == "List of the scans"
             pg.keyboard.press("Escape"); gone("#stmenu")
             pg.click("#stbar [data-cmd-car=form]"); pg.wait_for_selector("#stmenu")
-            items = pg.evaluate("[...document.querySelectorAll('#stmenu [role^=menuitem]')].map(b=>b.innerText.trim())"); assert items == ["Elemental composition", "Isotope simulation", "Peptide", "Peptide search", "Proteins, label-free", "DIA peptides"], items
+            items = pg.evaluate("[...document.querySelectorAll('#stmenu [role^=menuitem]')].map(b=>b.innerText.trim())"); assert items == ["Elemental composition", "Isotope simulation", "Peptide", "Peptide search", "Protein amounts", "DIA peptides"], items
             pg.click("#stmenu [role^=menuitem] >> nth=1"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'iso'")
             assert pg.evaluate("BARRA.curTab") == "iso" and pg.is_visible("#hrinfo")
             pg.click("#stbar [data-cmd=idn]"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'idn'"); assert pg.evaluate("BARRA.curTab") == "idn" and pg.is_visible("#hrinfo")
