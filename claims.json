@@ -26,6 +26,24 @@
     ],
     "seen": 1798586608
   },
+  "CI-CACHE-QUOTA": {
+    "branch": "claude/project-thread-i6ka2f",
+    "created": 1798589336,
+    "expires": 1798603736,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/notte.yml",
+      ".github/workflows/rust.yml",
+      ".github/workflows/test.yml",
+      "docs/agenti/ci-selection.md",
+      "tests/test_ci_cache_fresca.py",
+      "tests/test_ci_prebuilt.py",
+      "tools/ci_cache_fresca.py",
+      "tools/ci_prebuilt.py"
+    ],
+    "seen": 1798589336
+  },
   "FLOW-RESULTS-TABLE": {
     "branch": "claude/project-thread-1p7sdb",
     "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
