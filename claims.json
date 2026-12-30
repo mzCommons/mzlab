@@ -17,18 +17,6 @@
     ],
     "seen": 1798672109
   },
-  "C-UI-10123": {
-    "branch": "codex/feature-retry-10123",
-    "checkout": "62a2c790954f458682b88e19ce7015c0",
-    "created": 1798672793,
-    "expires": 1798687193,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/tabella.js"
-    ],
-    "seen": 1798672793
-  },
   "MZML-DUP-SPECTRUM-ID": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
