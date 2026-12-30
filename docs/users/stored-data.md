@@ -4,8 +4,9 @@ mzLab has no account and no server for your data. What it needs to remember stay
 
 **How to remove it**
 
-- "New session", then **Forget everything**: removes everything on this page.
+- **Settings** (the gear), then **Forget everything**: removes everything on this page, after a question.
 - Choose **New session**, then **Close the files** to remove the loaded samples and their indexes. Your drawings, lists, libraries and settings stay.
+- **New session**, then **Restart app**: removes what Close the files removes, and loads mzLab again from scratch.
 - The site data in your browser settings: same effect as Forget everything.
 
 "Until reset" below means until you use Forget everything or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full. Safari does it after seven days of use without a visit to the site. After your first sample or saved work, mzLab asks the browser to keep the data. Firefox shows you the question; the other browsers decide alone and can refuse. So this is not a backup: export the results you need. Files you exported, your originals and your browser history are outside mzLab and are not removed.
