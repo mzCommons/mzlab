@@ -25,19 +25,6 @@
     ],
     "seen": 1798660950
   },
-  "C-LIB-TOUCH-10025": {
-    "branch": "codex/library-touch-10025",
-    "checkout": "f7ca2feab888467395530dc2f37aefba",
-    "created": 1798661169,
-    "expires": 1798675569,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_libreria_hub.py"
-    ],
-    "seen": 1798661169
-  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
