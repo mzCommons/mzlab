@@ -83,52 +83,57 @@ pub fn parse(data: &[u8]) -> Vec<Entry> {
     out
 }
 
-/// The longest run of spans `(start, end)` in which every one starts where the one before it ends or later: `true` for its members.
-fn chain(spans: &[(f64, f64)]) -> Vec<bool> {
-    let mut keep = vec![false; spans.len()];
-    // `tails[n]`: the last span of the chain of `n + 1` spans with the lowest end; the ends rise with `n`.
-    let mut tails: Vec<usize> = Vec::new();
-    let mut before = vec![usize::MAX; spans.len()];
+/// The longest run of spans `(start, end)` in which every one starts where the one before it ends or later: the positions of its members, in order.
+fn chain(spans: &[(f64, f64)]) -> Vec<usize> {
+    // `tails[n]`: position and end of the last span of the chain of `n + 1` spans with the lowest end; the ends rise with `n`.
+    let mut tails: Vec<(usize, f64)> = Vec::new();
+    // For each span, the one before it in its chain.
+    let mut before: Vec<Option<usize>> = Vec::with_capacity(spans.len());
     for (i, &(start, end)) in spans.iter().enumerate() {
-        let n = tails.partition_point(|&t| spans[t].1 <= start);
-        if n > 0 {
-            before[i] = tails[n - 1];
-        }
-        match tails.get(n) {
-            None => tails.push(i),
-            Some(&t) if end <= spans[t].1 => tails[n] = i,
+        let n = tails.partition_point(|t| t.1 <= start);
+        before.push(n.checked_sub(1).and_then(|m| tails.get(m)).map(|t| t.0));
+        match tails.get_mut(n) {
+            None => tails.push((i, end)),
+            Some(t) if end <= t.1 => *t = (i, end),
             Some(_) => {}
         }
     }
-    let mut at = tails.last().copied().unwrap_or(usize::MAX);
-    while let Some(k) = keep.get_mut(at) {
-        *k = true;
-        at = before[at];
-    }
-    keep
+    let mut members: Vec<usize> = std::iter::successors(tails.last().map(|t| t.0), |&i| {
+        before.get(i).copied().flatten()
+    })
+    .collect();
+    members.reverse();
+    members
+}
+
+/// The rows of the longest chain of the spans that `span` gives.
+fn longest(rows: Vec<(usize, &Entry)>, span: fn(&Entry) -> (f64, f64)) -> Vec<(usize, &Entry)> {
+    let spans: Vec<_> = rows.iter().map(|r| span(r.1)).collect();
+    let kept = chain(&spans).into_iter();
+    kept.filter_map(|i| rows.get(i).copied()).collect()
 }
 
 /// The rows that place a block. Blocks follow one another in the section and in time, so a row that overlaps its neighbours or goes back in time is
 /// damaged (a partly zeroed or overwritten row), as is one with a current and no block: it would read another scan's bytes and give them a wrong time. Zeroed rows place none either.
 fn sound(entries: &[Entry]) -> Vec<bool> {
-    let mut keep: Vec<bool> = entries
+    let rows: Vec<(usize, &Entry)> = entries
         .iter()
+        .enumerate()
         // a row with no block holds no ion current
-        .map(|e| {
+        .filter(|(_, e)| {
             !e.zeroed() && (0.0..=TIME_MOST).contains(&e.time_ms) && (e.size > 0 || e.tic == 0.0)
         })
         .collect();
-    let pick = |keep: &mut Vec<bool>, span: &dyn Fn(&Entry) -> (f64, f64)| {
-        let at: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
-        let spans: Vec<_> = at.iter().map(|&i| span(&entries[i])).collect();
-        for (i, k) in at.into_iter().zip(chain(&spans)) {
-            keep[i] = k;
-        }
-    };
-    pick(&mut keep, &|e| {
+    let rows = longest(rows, |e| {
         (e.offset as f64, (e.offset + u64::from(e.size)) as f64)
     });
-    pick(&mut keep, &|e| (e.time_ms, e.time_ms));
+    let rows = longest(rows, |e| (e.time_ms, e.time_ms));
+    let mut keep = vec![false; entries.len()];
+    for (i, _) in rows {
+        if let Some(k) = keep.get_mut(i) {
+            *k = true;
+        }
+    }
     keep
 }
 
