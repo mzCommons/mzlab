@@ -10,17 +10,5 @@
       "crates/mzlab-lib/src/build_parts/index.rs"
     ],
     "seen": 1798582686
-  },
-  "FLOW-TABLE-WIDTH": {
-    "branch": "claude/flow-table-width",
-    "checkout": "6313b1da8bc64131a947fb8ca83601fe",
-    "created": 1798603842,
-    "expires": 1798618242,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "mzlab/web/app-phone.css"
-    ],
-    "seen": 1798603842
   }
 }
