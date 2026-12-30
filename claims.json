@@ -1,17 +1,4 @@
 {
-  "AG-FEATURE-ALIGN-SPEED": {
-    "branch": "ag/feature-align-speed",
-    "created": 1798661117,
-    "expires": 1798675517,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/centwave.rs",
-      "crates/mzlab-feat/src/rtwarp.rs",
-      "crates/mzlab-feat/src/untargeted/join.rs"
-    ],
-    "seen": 1798661117
-  },
   "FILE-COLOR-WIDTH": {
     "branch": "codex/file-color-width-10027",
     "checkout": "b86d82a85887435e88a6e2be57031d29",
