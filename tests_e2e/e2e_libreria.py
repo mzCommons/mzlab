@@ -60,8 +60,8 @@ try:
         def export():
             with pg.expect_download() as d: pg.click("#lr-xlsx")
             rows = xlsx_rows(d.value.path()); assert any("Entropy" in str(c) for c in rows[0]), rows[0]
-            assert [str(c) for c in rows[0][-2:]] == ["Structure supported", "Stereochemistry"], rows[0]
-            assert rows[1][-2], rows[1]
+            assert [c[1] for c in rows[0][-2:]] == ["Structure supported", "Stereochemistry"], rows[0]
+            assert rows[1][len(rows[0]) - 2][1], rows[1]
             pg.click("#lr-copy"); wait_for_js(pg, "(() => { const t = document.querySelector('#lr-msg').innerText; return t.includes('copied') || t.includes('does not allow'); })()"); assert "copied" in pg.inner_text("#lr-msg") or "does not allow" in pg.inner_text("#lr-msg")
         step("copy the table / Excel", export)
         def none():
