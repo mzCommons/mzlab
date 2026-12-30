@@ -29,6 +29,17 @@ pub(crate) struct Seen {
     drawing: bool,
 }
 
+/// The files were closed on purpose: there is no last session to offer any more.
+#[tauri::command]
+pub(crate) async fn session_forget(app: AppHandle) -> Result<(), String> {
+    blocking(move || {
+        app.state::<Arc<State>>()
+            .forget_last()
+            .map_err(|e| e.key.to_string())
+    })
+    .await?
+}
+
 /// Files of the last session still on the disk, and the names of those gone (the page lists the first, the tooltip of the button names the second).
 #[tauri::command]
 pub(crate) async fn session_last(app: AppHandle) -> Result<Seen, String> {
