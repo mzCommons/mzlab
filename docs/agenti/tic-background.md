@@ -8,6 +8,7 @@ Engine: `crates/mzlab-core/src/ticbg.rs` (algorithm, pure), `ticbg_base.rs` (rol
 - `action=subtract` (default) subtracts the baseline, so a real peak on a background m/z keeps its signal; `action=exclude` drops the whole ion.
 - `floor=1` (default, `mode=auto` only): the same baseline of the summed trace goes too (sparse chemical noise that no single ion explains).
 - `mode=quiet` (`rt0`, `rt1` in min): constant baseline = the ion's median in that window. `mode=blank` (`blank=K`): the blank's ions persistent in `persist` of its scans are the background, their median in the blank is subtracted.
+- A request with nothing to measure is refused, never answered with a zero background: a blank without a scan of the level (`err.ticbg.blankLevel`; a blank with scans and no persistent ion stays valid), a quiet window without a scan under `subtract` (`err.ticbg.quietEmpty`). A blank with `mode=auto` or `quiet` is refused too (`err.ticbg.blankUnused`). `rt0`, `rt1`, `ex` and `keep` must be finite.
 - `ex=MZ:TOL,...` (TOL in Da, default 0.5): manual windows, every peak inside leaves the trace. `keep=MZ,...`: detected ions left raw (the user put them back).
 - BPC: per scan the highest binned ion after subtraction (not the raw single centroid).
 - Sources (ideas only, no code copied): persistence of background ions (Windig 1996 CODA; Zhu 2009 BgS-NoRA), control/blank subtraction (Zhang & Yang 2008), local robust baselines best for peak areas on noisy traces (Niezen 2022), sigma clipping of the baseline (González-Fernández 2023 NECTAR).
@@ -15,7 +16,7 @@ Engine: `crates/mzlab-core/src/ticbg.rs` (algorithm, pure), `ticbg_base.rs` (rol
 ## Answer
 - `{"rt","y","raw","kind","ions":[{mz,lo,hi,persistence,cv,level,share,confidence}],"removed","windows","floor","params"}`: `y` cleaned, `raw` the trace of the index; `cv` = 1.4826 MAD / median where present; `confidence` = persistence / (1 + cv); `share`, `removed`, `windows`, `floor` = fractions of the raw TIC (sum over the run).
 - `params`: canonical text (keys sorted, every default written), the text a run record or audit log keeps; the same request replays the same bytes.
-- Errors: `err.request.badValue` with `name` (mode, action, res, persist, bin, ppm, block, window, rt0, ex, keep, floor, kind, blank); `filt` or `prec` = not served.
+- Errors: `err.request.badValue` with `name` (mode, action, res, persist, bin, ppm, block, window, rt0, ex, keep, floor, kind, blank), `err.ticbg.*` above; `filt` or `prec` = not served.
 
 ## Interface
 - `mzlab/web/tic-fondo-ui.js` (ES module, loaded by `rawSeries` of `grafici.js` on the first TIC/BPC drawing): ONE icon button in its own group of the chromatogram header, shown only on a whole TIC/BPC (no m/z range, precursor or filter); no text on screen, title = aria-label = a plain label (`ctl.ticbg.on/off`: remove background, raw trace); the controls of the options are labelled the same way. Click = `mode=auto`, click again = raw trace (`p.ticbg.on`).

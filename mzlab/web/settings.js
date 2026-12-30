@@ -132,7 +132,7 @@ async function centroidAll(btn, stop, st, refresh) {
   refresh();
 }
 
-// Bottom of the settings: the centroid command (browser only) and the full reset (with its own confirmation)
+// Bottom of the data group: the centroid command (browser only)
 function uipReset(d) {
   const cen = d.querySelector("#uip-cen");
   if (cen) cen.onclick = () => centroidAll(cen, d.querySelector("#uip-cen-x"), d.querySelector("#uip-cen-st"), () => {});
@@ -194,7 +194,7 @@ function uipOpen(btn) {
   d.innerHTML = `<div class="a-hd"><h2>${T("settings.title")}</h2><button type="button" class="x" id="uip-x" aria-label="${esc(T("settings.close"))}" title="${esc(T("settings.close.tip"))}"></button></div>`
     + list + flat("uip-g-data", "data", "settings.g.data", dataItems) + flat("uip-g-app", "app", "settings.g.app", appItems)
     + (prof === "research" && window.FEATURES && FEATURES.flow ? grp("uip-g-llm", "app", "llm.g", '<div id="uip-llm"></div>' + aiAppsRow(T, esc), false, "llm.g.tip") : "") + grp("uip-g-diag", "cont", "settings.g.diag", mem ? mem.html : "", false, "settings.g.diag.tip")
-    + `<div class="row"><button type="button" id="uip-reset" title="${esc(T("settings.reset.title"))}">${T("settings.reset")}</button></div>`;
+    + `<div class="row"><button type="button" id="uip-reset" title="${esc(T("settings.reset.title"))}">${T("settings.reset")}</button><button type="button" id="uip-wipe" title="${esc(T(window.MZLAB_DESKTOP ? "reset.all.tipApp" : "reset.all.tip"))}">${T("reset.all.btn")}</button></div>`;
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
   if (window.DESKUPD) DESKUPD.bind(d);
@@ -230,6 +230,7 @@ function uipOpen(btn) {
   on("#uip-ppm", "change", e => { uipDo(() => { UIP.hrPpm = Math.min(50, Math.max(1, numIt(e.target.value) || 5)); }); e.target.value = UIP.hrPpm; hrChanged(); });
   on("#uip-hdec", "change", e => { uipDo(() => { UIP.hrDec = Math.min(5, Math.max(3, Math.round(numIt(e.target.value) || 4))); }); e.target.value = UIP.hrDec; hrChanged(); });
   on("#uip-reset", "click", () => { uipRestore(); d.remove(); uipOpen(btn); });
+  on("#uip-wipe", "click", () => QQRESET.forgetAll());
   const close = () => { d.remove(); if (btn.isConnected) btn.focus(); };
   on("#uip-x", "click", close); window.CLOSABLE?.add(d, close, btn);
   if (uipEsc) document.removeEventListener("keydown", uipEsc);      // one at a time: with the mouse alone the listener of every closed window stayed, and the window with it

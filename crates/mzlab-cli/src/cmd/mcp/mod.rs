@@ -7,7 +7,7 @@ mod log;
 mod notes;
 mod own;
 mod paths;
-pub(crate) use paths::everyday;
+pub(crate) use paths::{everyday, user_path};
 mod plan;
 mod rpc;
 mod schema;

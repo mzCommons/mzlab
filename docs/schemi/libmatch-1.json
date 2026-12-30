@@ -195,7 +195,7 @@
          "additionalProperties": false,
          "required": ["supported_resolution", "stereochemistry", "basis"],
          "properties": {
-          "supported_resolution": {"enum": ["connectivity", "candidate", "analog"]},
+          "supported_resolution": {"enum": ["connectivity", "candidate", "analog"], "description": "a lipid shorthand with chains is at most candidate: MS/MS does not fix the positions its key states"},
           "stereochemistry": {"const": "unconfirmed"},
           "basis": {"enum": ["exact_ms2", "nominal_ms2", "in_silico_ms2", "analog_ms2", "ei"]}
          }
