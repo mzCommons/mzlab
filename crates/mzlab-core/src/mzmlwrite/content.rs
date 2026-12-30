@@ -138,3 +138,18 @@ pub(crate) fn file_content(
 #[cfg(test)]
 #[path = "content_tests.rs"]
 mod tests;
+
+/// The id to write: an mzML id must be unique, and vendor files repeat SRM names, so a repeat gets " (2)", " (3)". `seen` stays sorted.
+pub(super) fn unique_id(seen: &mut Vec<String>, id: &str) -> String {
+    let (mut name, mut n) = (id.to_string(), 1);
+    loop {
+        match seen.binary_search(&name) {
+            Ok(_) => n += 1,
+            Err(at) => {
+                seen.insert(at, name.clone());
+                return name;
+            }
+        }
+        name = format!("{id} ({n})");
+    }
+}

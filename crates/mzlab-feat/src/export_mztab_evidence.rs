@@ -42,8 +42,8 @@ pub(crate) struct Hit {
 pub(crate) struct Identity {
     /// Position of the best hit with this name in `Evidence::hits`.
     pub hit: usize,
-    /// The name of the standard of the user when the hit is another stereoisomer: the row then has no identifier or SMILES of the library.
-    pub standard: Option<String>,
+    /// A name that replaces the one of the hit (the standard of the user for another stereoisomer, or the shorthand common to tied lipids): the row then has no identifier or SMILES of the library.
+    pub name_only: Option<String>,
     pub reliability: &'static str,
 }
 
@@ -244,12 +244,15 @@ impl Evidence {
                 (Some(x), Some(y)) => by_standard && x.eq_ignore_ascii_case(y),
                 _ => false,
             };
+            let common = a.get("common_label").and_then(Value::str);
             let found = self.of_row[r].as_mut().and_then(|(range, identity)| {
                 let exact = range.clone().find(|&i| same(&self.hits[i]));
                 let hit = exact.or_else(|| range.clone().find(|&i| isomer(&self.hits[i])))?;
                 *identity = Some(Identity {
                     hit,
-                    standard: exact.is_none().then(|| name.clone()),
+                    name_only: common
+                        .map(str::to_string)
+                        .or_else(|| exact.is_none().then(|| name.clone())),
                     reliability,
                 });
                 Some(())
@@ -443,6 +446,7 @@ pub(crate) fn comments(e: Option<&Evidence>, out: &mut String) {
         return com(COMMENT.into());
     };
     com(COMMENT_EVIDENCE.into());
+    com(COMMENT_STEREO.into());
     if e.left_out > 0 {
         com(format!(
             "Candidates left out (an analogue, or no spectrum of these files): {}",
@@ -456,6 +460,10 @@ pub(crate) fn comments(e: Option<&Evidence>, out: &mut String) {
         ));
     }
 }
+
+/// What the names of a file with the evidence section do not say.
+const COMMENT_STEREO: &str =
+    "Stereochemistry is not established: chemical_name, smiles and database_identifier are those of the reference record.";
 
 /// The same line of a file with the evidence section.
 const COMMENT_EVIDENCE: &str =

@@ -1,4 +1,12 @@
 {
+  "flow.chain.tab": "Flow results: tab with the products of a polymer.",
+  "flow.chain.n": "Flow results table of a polymer: column, chain length.",
+  "flow.chain.ends": "Flow results table of a polymer: column, the two end groups.",
+  "flow.chain.loss": "Flow results table of a polymer: column, molecule the chain lost.",
+  "flow.chain.reaction": "Flow results table of a polymer: column, reaction of the product.",
+  "flow.chain.series": "Flow results table of a polymer: column, number of the series whose retention time follows the chain length.",
+  "flow.chain.rises": "Tooltip of a series number; {present}, {expected} = chain lengths found and asked.",
+  "flow.chain.falls": "Tooltip of a series number; {present}, {expected} = chain lengths found and asked.",
   "flow.goal.polymer": "Third answer of 'What to look for' on the first screen of Flow.",
   "flow.goal.polymer.tip": "Tooltip of the polymer answer of 'What to look for'.",
   "flow.goal.polymer.legend": "Flow, first screen: the form of a polymer in the choice of what to look for.",
