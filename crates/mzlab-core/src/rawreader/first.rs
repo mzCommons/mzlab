@@ -243,7 +243,8 @@ impl Warm {
 pub fn apex(rt: &[f64], tic: &[f64]) -> Option<f64> {
     let mut b = 0;
     for i in 1..tic.len() {
-        if tic[i] > tic[b] {
+        // a total the file does not state (NaN) is never the apex
+        if tic[i] > tic[b] || (tic[b].is_nan() && !tic[i].is_nan()) {
             b = i;
         }
     }
