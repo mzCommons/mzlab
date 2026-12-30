@@ -1,4 +1,16 @@
 {
+  "AG-SESSION-SPEED": {
+    "branch": "ag/session-speed",
+    "created": 1798627814,
+    "expires": 1798642214,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-desktop/src/session_last.rs",
+      "crates/mzlab-desktop/src/session_work.rs"
+    ],
+    "seen": 1798627814
+  },
   "DRAW-TURN-FOCUS": {
     "branch": "codex/draw-turn-focus",
     "checkout": "8ea0e8079a194bef966979614f320c80",
