@@ -64,6 +64,7 @@
   },
   "CI-CACHE-QUOTA": {
     "branch": "claude/project-thread-i6ka2f",
+    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
     "created": 1798648277,
     "expires": 1798662677,
     "lease": 14400,
