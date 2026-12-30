@@ -219,6 +219,21 @@ fn a_dx_takes_its_spectra_along() {
     assert_eq!(plan.files, all);
 }
 
+/// A Hiden MASsoft run is up to four files; a `.dat` of another maker goes alone.
+#[test]
+fn a_dat_takes_the_files_of_its_run_along() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    touch(d, &["a.dat", "a.scn", "a.EXP", "a.env", "b.dat", "b.env"]);
+    let all = ["a.dat", "a.scn", "a.EXP", "a.env", "b.dat"].map(|n| d.join(n));
+    let given = [d.join("a.dat"), d.join("b.dat")];
+    assert_eq!(
+        mzlab_desktop::opening::plan_from_paths(given.clone()).files,
+        all
+    );
+    assert_eq!(mzlab_desktop::opening::with_image_half(given.to_vec()), all);
+}
+
 #[test]
 fn scan_without_wiff_or_foreign_scan_is_refused_with_a_message() {
     let t = tempfile::tempdir().unwrap();

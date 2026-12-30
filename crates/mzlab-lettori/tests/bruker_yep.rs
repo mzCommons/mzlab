@@ -205,3 +205,15 @@ fn steps_that_leave_the_grid_are_refused() {
     assert_eq!(bad(&|s| s.unit = 0), key);
     assert_eq!(bad(&|s| s.precursors = vec![f32::NAN]), key);
 }
+
+#[test]
+fn an_overwritten_start_still_gives_the_spectra_and_says_so() {
+    let mut b = file(&run());
+    b[..10].fill(0);
+    let mut l = open(b.clone());
+    assert_eq!(l.index(0).unwrap().len(), 5);
+    let loss = l.losses(0).unwrap();
+    assert!(loss.partial());
+    assert_eq!(loss.cause, "warn.bruker.startDamaged");
+    via_session::loses_the_same(|| open(b.clone()));
+}

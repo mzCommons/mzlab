@@ -166,7 +166,7 @@ impl Losses {
             ..self
         }
     }
-    /// The same read with `n` spectra read at the width their bytes prove.
+    /// `n` spectra read at the width their bytes prove.
     pub fn with_rewidth(self, n: usize) -> Losses {
         Losses { rewidth: n, ..self }
     }
@@ -379,7 +379,6 @@ pub const DAMAGED: &str = "warn.wiff.damaged";
 
 /// Cause of the parts of a `.wiff` its own damaged directory hides (`Ole::damaged_entries`): traces, methods or samples that cannot be found.
 pub const WIFF_DIRECTORY: &str = "warn.wiff.directory";
-
 /// Cause of the MRM traces of a `.wiff` whose method is missing or damaged: read whole, with no Q1 and Q3.
 pub const WIFF_NO_MASSES: &str = "warn.wiff.noMasses";
 
@@ -458,6 +457,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PROFILE,
         AGILENT_MASS_CAL,
         super::shown::SETTINGS_CUT,
+        super::shown::START_DAMAGED,
         super::shown::TRAILER_LOST,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,

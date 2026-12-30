@@ -3,7 +3,7 @@
 `crates/mzlab-lettori/src/brukeryep/` (feature `brukeryep`; the site has it in the module `bruker`). Registry entry `bruker-yep`: esquire, HCT and amaZon (PSI-MS calls the format "Bruker/Agilent YEP": a trap sold by Agilent may write it too, none was seen). No open reader of this format was found: the layout below was worked out on public files and one reference of msconvert.
 
 ## File (`blocks.rs`)
-- The file starts with `Yellop`. Then a chain of blocks: marker `FA 0B DB DB`, eleven `u32` (compressed length, spare room, kind, number, two flags, five keys), zlib data. The tables that point at the blocks are not needed.
+- The file starts with `Yellop`; when those bytes are overwritten the blocks are still found by their marker and the read says `warn.bruker.startDamaged`. Then a chain of blocks: marker `FA 0B DB DB`, eleven `u32` (compressed length, spare room, kind, number, two flags, five keys), zlib data. The tables that point at the blocks are not needed.
 - Kinds read: `0x106` run and start date (UTC), `0x136` software and operator, `0x113` model and serial number, `0x115` instrument, `0x125` sample, `0x13B` spectra, `0x13D` the table written when the run ends. A file without that table is cut or still being written (`TRUNCATED`).
 - In a `0x13B` block the third key is the number of the spectrum, the fourth what it holds: 2010 the profile, 2000 the lines. Spectrum 0 holds the dictionary of the parameters (1010).
 
