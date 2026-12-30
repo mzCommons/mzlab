@@ -41,6 +41,7 @@
   },
   "OUT-LONG-NAME": {
     "branch": "claude/project-thread-n3b4lb",
+    "checkout": "3be0a103a8704a35a6555e9340437192",
     "created": 1798641437,
     "expires": 1798655837,
     "lease": 14400,
