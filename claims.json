@@ -119,38 +119,5 @@
       "tests_e2e/e2e_reset.py"
     ],
     "seen": 1798590487
-  },
-  "UI-LIBRARIES-DIRECT": {
-    "branch": "claude/project-thread-mixggu",
-    "checkout": "22adaba0c4c84a0ebd4d8f88e57407b7",
-    "created": 1798590432,
-    "expires": 1798604832,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-tools.md",
-      "docs/agenti/reference-lists.md",
-      "docs/manual/hr/libraries.md",
-      "docs/manual/start/questions.md",
-      "docs/manual/start/workspace.md",
-      "docs/manual/tools/contaminants.md",
-      "docs/users/download.md",
-      "mzlab/web/barra.js",
-      "mzlab/web/lang/contesto/commands.json",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-contaminanti.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/liste-panel.js",
-      "tests_e2e/e2e_barra_fit.py",
-      "tests_e2e/e2e_command_access.py",
-      "tests_e2e/e2e_inglese_hr.py",
-      "tests_e2e/e2e_libreria.py",
-      "tests_e2e/e2e_libreria_contaminanti.py",
-      "tests_e2e/e2e_pannello_vuoto.py",
-      "tests_e2e/e2e_strumenti.py",
-      "tests_e2e/lib.py"
-    ],
-    "seen": 1798590432
   }
 }
