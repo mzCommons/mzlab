@@ -33,7 +33,12 @@ fn kept(rules: &Rules, cap: usize, steps: u8) -> (BTreeSet<String>, Vec<(u8, u32
     let counts = reg
         .generations
         .as_ref()
-        .map(|g| g.counts.iter().map(|c| (c.generation, c.formed, c.cut)).collect())
+        .map(|g| {
+            g.counts
+                .iter()
+                .map(|c| (c.generation, c.formed, c.cut))
+                .collect()
+        })
         .unwrap_or_default();
     (reg.hyps.iter().map(|h| h.formula.clone()).collect(), counts)
 }
