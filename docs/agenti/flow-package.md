@@ -5,7 +5,7 @@ A Flow result saved as one file and opened again with nothing lost (FLOW-EXCHANG
 
 ## The package
 - A ZIP: `manifest.json`, then the members by path. Same members, same bytes, in any order given.
-- Members are deflated (level 6, `zip::zip_deflated`, `miniz_oxide`: same bytes on every build) unless that makes them no smaller. The reader also opens the stored packages of mzLab up to 1.4. An entry gives no more bytes than it declares, and all of them together no more than 2 GB (#9376). mzLab up to 1.4 cannot open a deflated package (`err.pack.flowRead`).
+- Members are deflated (level 6, `zip::zip_deflated`, `miniz_oxide`: same bytes on every build) unless that makes them no smaller. The reader also opens the stored packages of mzLab up to 1.4. An entry gives no more bytes than it declares, and all of them together no more than 2 GB (#9376). mzLab up to 1.4.2 cannot open a deflated package (`err.pack.flowRead`).
 
 | Role | Path | Checked |
 |---|---|---|
