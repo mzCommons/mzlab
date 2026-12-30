@@ -63,8 +63,8 @@
   function found(a) {
     const box = node("section");
     const number = (/** @type {number} */ v) => String(Number(v.toPrecision(3)));
-    const warning = node("p", t("unvalidated"));
-    warning.className = "flow-study-warning";
+    const warning = node("p");
+    warning.append(node("strong", t("unvalidated")));
     box.append(warning, node("p", t("found", { n: a.found, tests: a.tests, alpha: a.alpha })));
     if (a.shuffled_found.length) box.append(node("p", t("shuffled", { n: Math.max(...a.shuffled_found), k: a.shuffled_found.length })));
     const lines = a.listed.slice(0, SHOWN).map((/** @type {any} */ l) => [l.name_a || l.feature_a, l.table_a, l.name_b || l.feature_b, l.table_b, String(l.n), number(l.r), number(l.q)]);
