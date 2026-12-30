@@ -9,7 +9,7 @@ use mzlab_core::Error;
 use serde_json::{json, Map, Value};
 
 use crate::engine::State;
-use crate::session_last::{write_whole, FILE};
+use crate::session_last::{write_synced_with, write_whole, FILE};
 use crate::zip_back::{self, Zips};
 
 const FILES: &str = "files.json";
@@ -20,6 +20,43 @@ const LONE: &str = "drawing";
 const DRAWING: [&str; 7] = [
     "ket", "drawName", "drawIon", "labA", "labF", "labM", "labDec",
 ];
+
+/// Validates that JSON bytes hold a complete object without allocating a DOM tree.
+struct ObjectOnly;
+
+impl<'de> serde::Deserialize<'de> for ObjectOnly {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = ObjectOnly;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a JSON object")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut m: A,
+            ) -> Result<ObjectOnly, A::Error> {
+                while m
+                    .next_entry::<serde::de::IgnoredAny, serde::de::IgnoredAny>()?
+                    .is_some()
+                {}
+                Ok(ObjectOnly)
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+fn read_object_bytes(dir: &Path, name: &str) -> std::io::Result<Vec<u8>> {
+    match std::fs::read(dir.join(name)) {
+        Ok(bytes) => {
+            serde_json::from_slice::<ObjectOnly>(&bytes)?;
+            Ok(bytes)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(b"{}".to_vec()),
+        Err(e) => Err(e),
+    }
+}
 
 fn object(dir: &Path, name: &str) -> std::io::Result<Map<String, Value>> {
     match std::fs::read(dir.join(name)) {
@@ -37,22 +74,30 @@ fn stored(dir: &Path, name: &str) -> mzlab_core::Result<Map<String, Value>> {
     })
 }
 
-/// Writes the last session: its paths and, from the files of the store in `dir`, its work.
+/// Writes the last session: its paths and, from the files of the store in `dir`, its work (streamed without building DOM trees).
 pub(crate) fn keep(dir: &Path, paths: &[std::path::PathBuf]) -> std::io::Result<()> {
-    write_whole(
-        dir,
-        FILE,
-        &json!({
-            "paths": crate::path_text::texts(paths), "files": object(dir, FILES)?, "kv": object(dir, KV)?,
-            "zips": zip_back::read(dir),
-        }),
-    )
+    use std::io::Write;
+    let files = read_object_bytes(dir, FILES)?;
+    let kv = read_object_bytes(dir, KV)?;
+    let zips = zip_back::read(dir);
+    let texts = crate::path_text::texts(paths);
+    write_synced_with(dir, FILE, |w| {
+        w.write_all(b"{\"paths\":")?;
+        serde_json::to_writer(&mut *w, &texts).map_err(std::io::Error::other)?;
+        w.write_all(b",\"files\":")?;
+        w.write_all(&files)?;
+        w.write_all(b",\"kv\":")?;
+        w.write_all(&kv)?;
+        w.write_all(b",\"zips\":")?;
+        serde_json::to_writer(&mut *w, &zips).map_err(std::io::Error::other)?;
+        w.write_all(b"}")
+    })
 }
 
 /// Every path that the kept `files.json` names.
-fn paths_in(files: &Value) -> Vec<std::path::PathBuf> {
-    let entries = files.as_object().into_iter().flat_map(|m| m.values());
-    entries
+fn paths_in_map(files: &Map<String, Value>) -> Vec<std::path::PathBuf> {
+    files
+        .values()
         .flat_map(|e| {
             let members = e["nat"]["members"].as_array().into_iter().flatten();
             members.map(|m| &m[1]).chain([&e["path"]])
@@ -103,6 +148,7 @@ fn drawn(notebook: &Value) -> bool {
 }
 
 /// The later of the kept notebook and the copy the page of that run could not deliver before it closed (nb-pendiente.js), by its date.
+#[cfg(test)]
 fn later(kept: String, pending: &str) -> String {
     let t =
         |s: &str| serde_json::from_str::<Value>(s).map_or(0.0, |v| v["_t"].as_f64().unwrap_or(0.0));
@@ -113,11 +159,24 @@ fn later(kept: String, pending: &str) -> String {
     }
 }
 
-/// The kept notebook, with the drawing of `now` when there is one, dated `t` (a copy waiting in the page is older and does not win over it).
-fn notebook(kept: &str, now: &str, t: u64) -> String {
-    let Ok(Value::Object(mut out)) = serde_json::from_str(kept) else {
-        return if kept.is_empty() { now } else { kept }.to_string();
+/// Pick the later of `kept` and `pending` (parsing each at most once), then merge `now`'s drawing dated `t`.
+fn merge_notebook(kept: String, pending: &str, now: &str, t: u64) -> String {
+    let kept_val: Option<Value> = serde_json::from_str(&kept).ok();
+    let pend_val: Option<Value> = serde_json::from_str(pending).ok();
+    let ts = |v: &Option<Value>| v.as_ref().map_or(0.0, |v| v["_t"].as_f64().unwrap_or(0.0));
+    let (chosen, raw) = if ts(&pend_val) > ts(&kept_val) {
+        (pend_val, pending)
+    } else {
+        (kept_val, kept.as_str())
     };
+    let Some(Value::Object(mut out)) = chosen else {
+        return if raw.is_empty() { now } else { raw }.to_string();
+    };
+    apply_drawing(&mut out, now, t);
+    Value::Object(out).to_string()
+}
+
+fn apply_drawing(out: &mut Map<String, Value>, now: &str, t: u64) {
     let now: Value = serde_json::from_str(now).unwrap_or(Value::Null);
     if drawn(&now) {
         for k in DRAWING {
@@ -129,6 +188,15 @@ fn notebook(kept: &str, now: &str, t: u64) -> String {
     }
     out.remove("_f"); // the dates of the single fields: every field has the new one
     out.insert("_t".into(), json!(t));
+}
+
+/// The kept notebook, with the drawing of `now` when there is one, dated `t` (a copy waiting in the page is older and does not win over it).
+#[cfg(test)]
+fn notebook(kept: &str, now: &str, t: u64) -> String {
+    let Ok(Value::Object(mut out)) = serde_json::from_str(kept) else {
+        return if kept.is_empty() { now } else { kept }.to_string();
+    };
+    apply_drawing(&mut out, now, t);
     Value::Object(out).to_string()
 }
 
@@ -154,27 +222,26 @@ impl State {
     pub(crate) fn session_back(&self, pending: &str) -> mzlab_core::Result<String> {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let dir = st.data_dir()?;
-        let last = stored(&dir, FILE)?;
-        let (Some(files_v), Some(kv_v)) = (last.get("files"), last.get("kv")) else {
+        let mut last = stored(&dir, FILE)?;
+        let (Some(files_v), Some(kv_v)) = (last.remove("files"), last.remove("kv")) else {
             return Ok(json!({ "n": 0 }).to_string());
         };
-        let (Some(files_obj), Some(kv_obj)) = (files_v.as_object(), kv_v.as_object()) else {
+        let (Value::Object(mut files), Value::Object(mut kv)) = (files_v, kv_v) else {
             return Err(Error::new("err.store.read")
                 .with("name", FILE)
                 .with("detail", "files or kv is not an object"));
         };
         // the archives first: when one cannot be unpacked again the store stays as it is and the page tells it
-        let zips: Zips = match last.get("zips") {
+        let zips: Zips = match last.remove("zips") {
             None | Some(Value::Null) => Zips::new(),
-            Some(z) => serde_json::from_value(z.clone()).map_err(|e| {
+            Some(z) => serde_json::from_value(z).map_err(|e| {
                 Error::new("err.store.read")
                     .with("name", FILE)
                     .with("detail", e.to_string())
             })?,
         };
-        zip_back::unpack_again(&zips, &paths_in(files_v))?;
+        zip_back::unpack_again(&zips, &paths_in_map(&files))?;
         st.entries_kept(); // reads the store first: a damaged file is set aside, not replaced
-        let (mut files, mut kv) = (files_obj.clone(), kv_obj.clone());
         files.extend(stored(&dir, FILES)?);
         let mut now = stored(&dir, KV)?;
         let text = |v: Option<Value>| v.and_then(|v| v.as_str().map(String::from));
@@ -183,8 +250,12 @@ impl State {
         let t = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as u64);
-        let old = later(old.unwrap_or_default(), pending);
-        let nb = notebook(&old, &new.unwrap_or_default(), t);
+        let nb = merge_notebook(
+            old.unwrap_or_default(),
+            pending,
+            &new.unwrap_or_default(),
+            t,
+        );
         if !nb.is_empty() {
             kv.insert("notebook".into(), Value::String(nb));
         }
