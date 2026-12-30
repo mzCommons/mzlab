@@ -8,7 +8,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{activation_from_name, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Field, Format, Losses, Member, Reader, Sample, ScanEntry, INVALID_PEAK,
-    NO_CALIBRATION, TRUNCATED,
+    NO_CALIBRATION, TRUNCATED, UNREAD_LINES,
 };
 use mzlab_core::wiff::dad::DadData;
 
@@ -69,6 +69,8 @@ pub(crate) struct Scan {
     pub(crate) partial: bool,
     /// A peak row was discarded even though the spectrum may have a complete end.
     pub(crate) invalid_peak: bool,
+    /// A line or a header value of a text was not read; the file goes on after it.
+    pub(crate) unread_line: bool,
     /// What the file says of this spectrum alone: (name, value).
     pub(crate) fields: Vec<(String, String)>,
 }
@@ -391,11 +393,19 @@ impl Reader for Open {
         // Count each incomplete spectrum once. A cut file still needs its truncation warning.
         let mut incomplete = s.lost;
         let mut truncated = s.lost > 0;
+        let mut unread = false;
         for scan in &s.scans {
-            incomplete += usize::from(scan.partial || scan.invalid_peak);
+            incomplete += usize::from(scan.partial || scan.invalid_peak || scan.unread_line);
             truncated |= scan.partial;
+            unread |= scan.unread_line;
         }
-        let cause = if truncated { TRUNCATED } else { INVALID_PEAK };
+        let cause = if truncated {
+            TRUNCATED
+        } else if unread {
+            UNREAD_LINES
+        } else {
+            INVALID_PEAK
+        };
         Ok(Losses::of(all, all - incomplete, cause)
             .with_settings_cut(s.about.cut)
             .with_no_times(s.untimed()))

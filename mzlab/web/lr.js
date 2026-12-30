@@ -92,6 +92,8 @@ const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
   "warn.raw.damaged": "conv.row.damaged",
   "warn.file.damaged": "conv.row.damaged",
+  "warn.file.invalidPeak": "conv.row.unreadLines",
+  "warn.file.unreadLines": "conv.row.unreadLines",
   "warn.file.damagedTrace": "conv.row.damagedTrace",
   "warn.file.cutEnd": "conv.row.cutEnd",
   "warn.file.arrayWidth": "conv.row.arrayWidth",
