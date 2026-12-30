@@ -154,7 +154,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
@@ -390,7 +390,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs
@@ -626,7 +626,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]   one peak
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --step N)   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)
        mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [--summary] [...]   fragment graph
        mzlab-cli msn complete GRAPH.json ...   add nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs

@@ -16,5 +16,5 @@ pub(crate) static TABLE: &[Entry] = &[
             "mzlab-cli peak window trace.csv --end 1 --other 0 --at 2",
         ]),
     Entry::new("peak split", "mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   split at valleys", crate::plain::peak_split_cmd::run),
-    Entry::new("peak table", "mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files; --out x.xlsx: workbook", crate::manual_table_cmd::run).exits(&[0, 1, 2, 3, 4, 8]),
+    Entry::new("peak table", "mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json] [--out FILE]   peaks of many files (.xlsx)", crate::manual_table_cmd::run).exits(&[0, 1, 2, 3, 4, 8]),
 ];
