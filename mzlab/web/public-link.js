@@ -119,6 +119,7 @@ function tell(d, e) {
   part(d, "msg").textContent = j.error_key ? I18N.err(j).message : String(j.message || j);
   part(d, "msg").classList.add("bad");
   if (!doc) { part(d, "in").setAttribute("aria-invalid", "true"); part(d, "in").focus(); }
+  else if (document.activeElement === document.body && d.matches(":modal")) part(d, "go").focus();
 }
 
 /** the runs mzLab opens, a line each @param {Row[]} runs @param {(r: Row) => boolean} on which are ticked */
