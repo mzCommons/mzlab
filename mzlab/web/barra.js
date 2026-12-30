@@ -828,9 +828,16 @@ const BARRA = (() => {
   function bindResizer() {
     const handle = Q1("#sidebar-resize-handle");
     if (!handle) return;
-    let dragging = false;
-    const onMove = (/** @type {PointerEvent} */ e) => {
-      if (!dragging) return;
+    let pointer = -1;
+    handle.onpointerdown = (/** @type {PointerEvent} */ e) => {
+      if (e.button !== 0 || pointer !== -1) return;
+      handle.setPointerCapture(e.pointerId);
+      pointer = e.pointerId;
+      document.body.classList.add("sb-resizing");
+      e.preventDefault();
+    };
+    handle.onpointermove = (/** @type {PointerEvent} */ e) => {
+      if (e.pointerId !== pointer) return;
       const pane = Q1("#sb-pane");
       if (!pane) return;
       const rect = pane.getBoundingClientRect();
@@ -838,24 +845,13 @@ const BARRA = (() => {
       _w = Math.max(MIN_W, Math.min(maxW(), Math.round(_side === "right" ? rect.right - e.clientX : e.clientX - rect.left)));
       applyLayout();
     };
-    const onUp = (/** @type {PointerEvent} */ e) => {
-      if (!dragging) return;
-      dragging = false;
+    const finish = (/** @type {PointerEvent} */ e) => {
+      if (e.pointerId !== pointer) return;
+      pointer = -1;
       document.body.classList.remove("sb-resizing");
-      try { handle.releasePointerCapture(e.pointerId); } catch (_) { /* gone */ }
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
       saveState();
     };
-    handle.onpointerdown = (/** @type {PointerEvent} */ e) => {
-      if (e.button !== 0) return;
-      dragging = true;
-      document.body.classList.add("sb-resizing");
-      try { handle.setPointerCapture(e.pointerId); } catch (_) { /* none */ }
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      e.preventDefault();
-    };
+    handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = finish;
     handle.ondblclick = () => {
       _wUser = false; _hold = null; _w = defaultW();
       applyLayout();
