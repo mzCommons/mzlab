@@ -63,6 +63,7 @@
   },
   "B9435-PLAN": {
     "branch": "codex/b-9435-synthetic",
+    "checkout": "df04dce11b964319b1d7f8471fd8071d",
     "created": 1798619964,
     "expires": 1798634364,
     "lease": 14400,
