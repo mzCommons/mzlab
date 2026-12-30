@@ -125,17 +125,5 @@
       "crates/mzlab-cli/tests/table_check.rs"
     ],
     "seen": 1798619601
-  },
-  "UI-ROLLOUT-PARITY": {
-    "branch": "codex/a9092-browser",
-    "checkout": "fa29b55326604cffb6182785cd79436d",
-    "created": 1798619665,
-    "expires": 1798634065,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "tests_e2e/e2e_rollout_table_menu.py"
-    ],
-    "seen": 1798619665
   }
 }
