@@ -66,6 +66,22 @@
     ],
     "seen": 1798661969
   },
+  "LETTORI-PAUSA": {
+    "branch": "claude/project-thread-u478ec",
+    "created": 1798662347,
+    "expires": 1798676747,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/Info.plist",
+      "crates/mzlab-desktop/linux/mzlab-mime.xml",
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tests/assoc.rs",
+      "crates/mzlab-desktop/windows/associations.nsh"
+    ],
+    "seen": 1798662347
+  },
   "MZPEAK-STRING-ARRAY": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
