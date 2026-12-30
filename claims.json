@@ -48,6 +48,7 @@
   },
   "C-TABLE-CATALOG-9300": {
     "branch": "codex/table-cli-9300",
+    "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
     "created": 1798645854,
     "expires": 1798660254,
     "lease": 14400,
