@@ -116,5 +116,24 @@
       "tools/moduli/msngrafo.toml"
     ],
     "seen": 1798593539
+  },
+  "MET-TARGET-PANEL": {
+    "branch": "claude/project-thread-7feezn",
+    "created": 1798593819,
+    "expires": 1798615419,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/quant_targets_cmd.rs",
+      "crates/mzlab-core/src/rawms2_spec.rs",
+      "crates/mzlab-feat/src/quant_targets/mod.rs",
+      "crates/mzlab-feat/src/quant_targets/offsets.rs",
+      "crates/mzlab-feat/src/quant_targets/rtref.rs",
+      "crates/mzlab-feat/src/quant_targets/run.rs",
+      "crates/mzlab-feat/src/quant_targets/targets.rs",
+      "crates/mzlab-feat/src/quant_targets/text.rs",
+      "docs/agenti/quant-targets.md"
+    ],
+    "seen": 1798593819
   }
 }
