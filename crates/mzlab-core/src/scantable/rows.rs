@@ -454,7 +454,7 @@ impl Rows {
                 sh.rt_minutes()
             },
             polarity: sh.polarity(),
-            tic: t.float("MS:1000285").filter(|v| *v != 0.0).unwrap_or(0.0),
+            tic: crate::idxread::tic_cell(t.float("MS:1000285")),
             an: self.head.analyzer(filt, sh.ic_ref.as_deref()),
             kind: direct::kind_at(level, |acc| t.has(acc), filt).or_else(|| {
                 t.user(crate::wiff::modes::SCAN_TYPE_PARAM)

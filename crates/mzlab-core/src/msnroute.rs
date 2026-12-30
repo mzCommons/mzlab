@@ -79,6 +79,10 @@ impl<R: ReadAt> Routes<R> {
         if a.nodes.len() > MAX_NODES {
             return Err(Error::new("err.tree.tooMany").with("n", a.nodes.len()));
         }
+        let mut tics = vec![0.0; self.idx.scans.len()];
+        for (sid, t) in tics.iter_mut().enumerate() {
+            *t = self.idx.scan_tic(sid)?.map_or(0.0, |t| t.0);
+        }
         let scans = &self.idx.scans;
         let span = |ix: &mut dyn Iterator<Item = usize>| {
             ix.map(|i| scans[i].rt).fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), t| (a.min(t), b.max(t)))
@@ -88,7 +92,7 @@ impl<R: ReadAt> Routes<R> {
         let (t0, t1) = span(&mut a.ms1.iter().copied());
         o.raw(",\"rt0\":").opt(t0.is_finite().then(|| round(t0, 4))).raw(",\"rt1\":").opt(t1.is_finite().then(|| round(t1, 4)));
         // mean total ion current per scan of a group of scans
-        let mean_tic = |ix: &[usize]| if ix.is_empty() { 0.0 } else { ix.iter().map(|&i| scans[i].tic).sum::<f64>() / ix.len() as f64 };
+        let mean_tic = |ix: &[usize]| if ix.is_empty() { 0.0 } else { ix.iter().map(|&i| tics[i]).sum::<f64>() / ix.len() as f64 };
         o.raw(",\"tic\":").num(crate::smallint::rounded_one(mean_tic(&a.ms1)));
         let mut levels: Vec<u8> = a.nodes.iter().map(|n| n.level).collect();
         crate::sortc::slice_ord(&mut levels);

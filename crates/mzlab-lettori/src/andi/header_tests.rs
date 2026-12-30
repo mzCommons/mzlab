@@ -37,6 +37,7 @@ fn the_document_states_the_time_in_iso() {
         .document("run_1.cdf", 10, None)
     };
     assert!(doc("20190312141102+0100").contains(r#""acquired":"2019-03-12T14:11:02+01:00""#));
+    assert!(doc("19900130131300-700").contains(r#""acquired":"1990-01-30T13:13:00-07:00""#));
     assert!(doc("20190312141102").contains(r#""acquired":"2019-03-12T14:11:02""#));
     // a text that is no ANDI time is not lost
     assert!(doc("12 Mar 2019").contains(r#""acquired":"12 Mar 2019""#));

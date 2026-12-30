@@ -24,6 +24,8 @@
     pairMissing: "This sample ID has only one polarity", pairMismatch: "Positive and negative of this sample differ in time, role or condition", typeMismatch: "The value does not fit the column type",
     unknownCondition: "Unknown condition in the sample ID", noControls: "No t0, blank or dark control", noT0: "No t0", noBlank: "No blank", noDark: "No dark control", onePoint: "One time point only",
     replicates: "Replicates found", noTreated: "No treated sample", noInfusion: "No infusion file",
+    washBlankOnly: "Only a wash blank", mixedPolarity: "Scans of both polarities", dilutionInvalid: "Dilution is not a positive number", volumeInvalid: "Volume is not a positive number",
+    dilutionMixed: "Dilution missing in some samples", volumeMixed: "Volume missing in some samples",
   });
   const CELL_OF = /** @type {Record<string, string>} */ ({ timeMissing: "time", timeUnconfirmed: "time", t0WithTime: "time", duplicateKey: "file", pairMissing: "sample_id", pairMismatch: "sample_id" });
   const CSS = `.mg{display:flex;flex-direction:column;gap:6px;min-width:0}.mg-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mg-bar select,.mg-bar input{min-height:28px;font:inherit;max-width:100%}

@@ -18,7 +18,7 @@
       mz(i.parent_mz), t(i.outcome === "shifted" ? "shifted" : i.outcome),
       i.product_mz === undefined ? "" : mz(i.product_mz) + (i.ppm === undefined ? "" : " (" + (i.ppm < 0 ? "\u2212" : "+") + Math.abs(i.ppm).toFixed(1) + " ppm)"),
       i.outcome === "shifted" ? (i.shift < 0 ? "\u2212" : "+") + Math.abs(i.shift).toFixed(4) : "",
-      i.outcome === "unobserved" ? word("cause", i.cause) : i.competing ? t("competing", { n: i.competing }) : ""]);
+      i.outcome === "unobserved" ? [word("cause", i.cause), ["reproducibly_missing", "disagreement"].includes(i.consensus) ? word("consensus", i.consensus) : ""].filter(Boolean).join(", ") : i.competing ? t("competing", { n: i.competing }) : ""]);
     return { line, rows };
   }
 

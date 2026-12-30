@@ -41,7 +41,7 @@ fn a_plan_writes_the_table_and_the_figure_of_the_engine() {
     assert!(read("s.csv").contains(",rule+network,") && read("s.svg").contains("Level 2b"));
     assert_eq!(
         read("s.json"),
-        mzlab_feat::flow_scheme::evidence_json(&tp_file(true)).unwrap()
+        mzlab_feat::flow_scheme::evidence_json_structures(&tp_file(true)).unwrap()
     );
     assert!(prov.contains("s.evidence"), "{prov}");
     assert!(prov.contains("s.figure"), "{prov}");

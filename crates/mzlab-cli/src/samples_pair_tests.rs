@@ -192,3 +192,35 @@ fn the_failure_modes_have_distinct_pinned_codes() {
         4
     );
 }
+
+#[test]
+fn discovered_pair_example_runs_with_the_named_series() {
+    let (code, out, err) = run(&["commands", "--find", "sample", "table", "--json"]);
+    assert_eq!(code, 0, "{err}");
+    let doc: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let pair = doc["matches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["name"] == "sample pair")
+        .unwrap();
+    let sample = samples_file(&dir("example"), &["control.mzML", "sample.mzML"]);
+    let example = pair["example"].as_str().unwrap();
+    let args: Vec<_> = example
+        .strip_prefix("mzlab-cli ")
+        .unwrap()
+        .split_ascii_whitespace()
+        .map(|arg| {
+            if arg == "samples.json" {
+                sample.as_str()
+            } else {
+                arg
+            }
+        })
+        .collect();
+    let (code, out, err) = run(&args);
+    assert_eq!(code, 0, "{err}");
+    let result: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(result["schema"], "sample-pair/1");
+    assert_eq!(result["status"], "complete");
+}

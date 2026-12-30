@@ -13,6 +13,40 @@ pub struct Warning {
     pub series: String,
     /// The free column a finding is about (`missingValue`, `typeMismatch`); empty otherwise.
     pub column: String,
+    /// The experiment and the reactor a series finding is about; empty when the files do not name them.
+    pub experiment: String,
+    pub reactor: String,
+}
+
+/// The files a series check reads: one series of one experiment on one reactor. An empty key of a file is shared by every group.
+#[derive(Clone, PartialEq)]
+pub(super) struct Scope {
+    pub series: String,
+    pub experiment: String,
+    pub reactor: String,
+}
+
+impl Scope {
+    fn of(c: &Sample) -> Scope {
+        Scope {
+            series: c.series.clone(),
+            experiment: c.experiment_id.clone(),
+            reactor: c.reactor_id.clone(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.series.is_empty() && self.experiment.is_empty() && self.reactor.is_empty()
+    }
+
+    /// A file with an empty key is shared; an empty key of the group takes every file only when it is the one group.
+    pub(super) fn takes(&self, c: &Sample, alone: bool) -> bool {
+        let fits =
+            |group: &str, own: &str| own.is_empty() || own == group || (group.is_empty() && alone);
+        fits(&self.series, &c.series)
+            && fits(&self.experiment, &c.experiment_id)
+            && fits(&self.reactor, &c.reactor_id)
+    }
 }
 
 fn push(
@@ -28,6 +62,8 @@ fn push(
         file,
         series: series.to_string(),
         column: String::new(),
+        experiment: String::new(),
+        reactor: String::new(),
     });
 }
 
@@ -46,32 +82,59 @@ fn file_checks(out: &mut Vec<Warning>, i: usize, c: &Sample) {
     }
 }
 
-/// The checks of one series: the files of `series` and the ones of no series (shared by all).
-fn series_checks(out: &mut Vec<Warning>, cs: &[Sample], series: &str) {
-    let member = |c: &&Sample| series.is_empty() || c.series.is_empty() || c.series == series;
+/// A finding about one group of files.
+fn scoped(out: &mut Vec<Warning>, code: &'static str, severity: &'static str, g: &Scope) {
+    out.push(Warning {
+        code,
+        severity,
+        file: None,
+        series: g.series.clone(),
+        column: String::new(),
+        experiment: g.experiment.clone(),
+        reactor: g.reactor.clone(),
+    });
+}
+
+/// The checks of one group: its files and the ones that name no series, experiment or reactor (shared by all). `own[i]` is false for a
+/// re-injection that stands behind a first injection: it is no time point and no replicate.
+fn series_checks(out: &mut Vec<Warning>, cs: &[Sample], own: &[bool], g: &Scope, alone: bool) {
+    let member = |c: &&Sample| g.takes(c, alone);
     let has = |role: &str| cs.iter().filter(member).any(|c| c.role() == role);
     let treated: Vec<&Sample> = cs
         .iter()
-        .filter(member)
+        .zip(own)
+        .filter(|(c, o)| **o && member(c))
+        .map(|(c, _)| c)
         .filter(|c| c.role() == "sample" && c.time_min.is_some_and(|t| t > 0.0))
         .collect();
     let mut times: Vec<f64> = treated.iter().filter_map(|c| c.time_min).collect();
     super::keep_first(&mut times);
     if times.len() == 1 {
-        push(out, "onePoint", "warning", None, series);
+        scoped(out, "onePoint", "warning", g);
     }
-    let (t0, blank, dark) = (has("t0"), has("blank"), has("dark"));
-    if !t0 && !blank && !dark {
-        push(out, "noControls", "error", None, series);
+    // a wash only cleans the system: it is no reference to subtract
+    let reference = cs
+        .iter()
+        .filter(member)
+        .any(|c| c.role() == "blank" && c.blank_kind.as_deref() != Some("wash"));
+    let wash = cs.iter().filter(member).any(|c| c.role() == "blank");
+    let (t0, dark) = (has("t0"), has("dark"));
+    if !t0 && !reference && !dark {
+        scoped(out, "noControls", "error", g);
     } else {
         if !t0 {
-            push(out, "noT0", "warning", None, series);
+            scoped(out, "noT0", "warning", g);
         }
-        if !blank {
-            push(out, "noBlank", "warning", None, series);
+        if !reference {
+            scoped(
+                out,
+                if wash { "washBlankOnly" } else { "noBlank" },
+                "warning",
+                g,
+            );
         }
         if !dark {
-            push(out, "noDark", "info", None, series);
+            scoped(out, "noDark", "info", g);
         }
     }
     let level = |s: &Sample| (s.time_min, s.conc, s.conc_unit().map(String::from));
@@ -81,23 +144,36 @@ fn series_checks(out: &mut Vec<Warning>, cs: &[Sample], series: &str) {
         .enumerate()
         .any(|(i, a)| treated[..i].iter().any(|b| same(a, b)))
     {
-        push(out, "replicates", "info", None, series);
+        scoped(out, "replicates", "info", g);
     }
+    super::validate_design::group_checks(out, cs, g, alone);
 }
 
-/// The findings of a series of files, errors first per file, then per series, then for the whole set.
+/// The groups of the treated files: each series, experiment and reactor named by a sample, once, in the order of the files. The group that
+/// names nothing is left out when another exists.
+fn groups(cs: &[Sample]) -> Vec<Scope> {
+    let mut all: Vec<Scope> = Vec::new();
+    for c in cs.iter().filter(|c| c.role() == "sample") {
+        let g = Scope::of(c);
+        if !all.contains(&g) {
+            all.push(g);
+        }
+    }
+    if all.len() > 1 {
+        all.retain(|g| !g.is_empty());
+    }
+    all
+}
+
+/// The findings of a series of files, errors first per file, then per group, then for the whole set.
 pub fn validate(cs: &[Sample]) -> Vec<Warning> {
     let mut out = Vec::new();
     for (i, c) in cs.iter().enumerate() {
         file_checks(&mut out, i, c);
+        super::validate_design::file_checks(&mut out, i, c);
     }
-    let mut series: Vec<&str> = cs
-        .iter()
-        .filter(|c| c.role() == "sample")
-        .map(|c| c.series.as_str())
-        .collect();
-    super::keep_first(&mut series);
-    if series.is_empty() {
+    let groups = groups(cs);
+    if groups.is_empty() {
         push(&mut out, "noTreated", "error", None, "");
         if !cs
             .iter()
@@ -106,8 +182,21 @@ pub fn validate(cs: &[Sample]) -> Vec<Warning> {
             push(&mut out, "noControls", "error", None, "");
         }
     }
-    for s in series.iter().filter(|s| !s.is_empty() || series.len() == 1) {
-        series_checks(&mut out, cs, s);
+    let flags: Vec<(bool, Option<&str>)> = cs
+        .iter()
+        .map(|c| {
+            (
+                c.reinjection,
+                Some(c.sample_id.as_str()).filter(|s| !s.is_empty()),
+            )
+        })
+        .collect();
+    let own: Vec<bool> = super::injections(&flags)
+        .iter()
+        .map(|i| *i == super::Injection::Own)
+        .collect();
+    for g in &groups {
+        series_checks(&mut out, cs, &own, g, groups.len() == 1);
     }
     if !cs.iter().any(|c| c.kind == "infusion") {
         push(&mut out, "noInfusion", "info", None, "");
@@ -115,7 +204,7 @@ pub fn validate(cs: &[Sample]) -> Vec<Warning> {
     out
 }
 
-/// `{"warnings":[{"code","severity","file","series"[,"column"]}],"blocking"}`: `blocking` when one finding is an error (mzFinder does not start).
+/// `{"warnings":[{"code","severity","file","series"[,"column"][,"experiment"][,"reactor"]}],"blocking"}`: `blocking` when one finding is an error (mzFinder does not start).
 pub fn validate_json(a: &[Warning]) -> String {
     let mut j = Out::default();
     j.raw("{\"warnings\":[");
@@ -130,6 +219,12 @@ pub fn validate_json(a: &[Warning]) -> String {
         j.raw(",\"series\":").str(&x.series);
         if !x.column.is_empty() {
             j.raw(",\"column\":").str(&x.column);
+        }
+        if !x.experiment.is_empty() {
+            j.raw(",\"experiment\":").str(&x.experiment);
+        }
+        if !x.reactor.is_empty() {
+            j.raw(",\"reactor\":").str(&x.reactor);
         }
         j.raw("}");
     }

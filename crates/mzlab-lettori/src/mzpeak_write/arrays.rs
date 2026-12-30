@@ -19,6 +19,8 @@ use crate::zstd_array;
 
 const NAMED: &str = "MS:1000786";
 const TIME: &str = "MS:1000595";
+/// The data type of an array of names, one null-terminated text per item.
+const STRING: &str = "MS:1001479";
 /// Columns a member can have: past them an array goes with the metadata of its entity.
 const MAX_COLS: usize = 32;
 /// The column names the specification recommends (not the names of the vocabulary) and their terms.
@@ -50,6 +52,8 @@ pub struct Array {
     unit: String,
     len: usize,
     place: Place,
+    /// Its values are texts (`STRING`), not numbers: `place.num` says nothing.
+    string: bool,
     dp: String,
     /// The terms that say nothing of the above.
     more: Vec<Param>,
@@ -59,9 +63,12 @@ impl Array {
     /// The array `e` of the entity `id`, which has `len` values unless it says otherwise.
     pub fn of(e: &El, id: &str, len: usize, groups: &Groups, seen: &mut Seen) -> Result<Array> {
         let (mut num, mut codec, mut kind, mut more) = (None, Codec::Plain, None, Vec::new());
+        let mut string = false;
         for p in param::params(e, groups, seen) {
             if let Some(n) = Num::of_accession(&p.acc) {
                 num = Some(n);
+            } else if p.acc == STRING {
+                string = true;
             } else if let Some((np, z)) = numpress::of_accession(&p.acc) {
                 codec = Codec::Numpress(np, z);
             } else if p.acc == "MS:1000574" {
@@ -80,15 +87,16 @@ impl Array {
         let len = e.num("arrayLength").unwrap_or(len);
         let num = match num {
             Some(n) => n,
-            None if len == 0 => Num::F64,
+            None if len == 0 || string => Num::F64,
             None => return Err(Error::new("err.file.mzmlPrecision").with("scan", id)),
         };
-        seen.term(num_term(num));
+        seen.term(if string { STRING } else { num_term(num) });
         Ok(Array {
             name: if own { k.value } else { k.name },
             acc: k.acc,
             unit: k.unit,
             len,
+            string,
             place: Place {
                 at,
                 bytes,
@@ -109,6 +117,7 @@ impl Array {
     fn aux(&self, src: &mut dyn ReadAt, dec: &mut Decoder, id: &str) -> Result<Val> {
         let raw = match self.len {
             0 => Vec::new(),
+            _ if self.string => dec.text(src, &self.place)?,
             n => dec.read(src, &self.place, self.place.num, n, id)?,
         };
         let named = self.acc == NAMED && self.name != "non-standard data array";
@@ -119,7 +128,11 @@ impl Array {
         Ok(Val::Group(vec![
             Val::Bytes(raw),
             name.val(),
-            text(num_term(self.place.num)),
+            text(if self.string {
+                STRING
+            } else {
+                num_term(self.place.num)
+            }),
             text("MS:1000576"),
             Val::Int(self.len as i64),
             text(&self.unit),
@@ -250,7 +263,7 @@ impl Signal {
         };
         let (n, from) = (axis.len, self.places.len());
         for a in std::iter::once(axis).chain(arrays) {
-            let c = (a.len == n && a.more.is_empty() && a.dp.is_empty())
+            let c = (a.len == n && !a.string && a.more.is_empty() && a.dp.is_empty())
                 .then(|| self.column(&a))
                 .flatten()
                 .filter(|c| self.places[from..].iter().all(|p| p.0 != *c));

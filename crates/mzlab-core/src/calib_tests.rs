@@ -142,6 +142,7 @@ fn a_quadratic_without_a_real_root_gives_none() {
         r2: None,
         s_yx: None,
         s_w: None,
+        s_b: None,
     };
     // the vertex is at y = 1
     assert_eq!(f.inverse(1.5), None);
@@ -275,6 +276,7 @@ fn a_convex_curve_with_a_small_negative_slope_back_calculates_on_its_rising_bran
         r2: None,
         s_yx: None,
         s_w: None,
+        s_b: None,
     };
     for x in [1.0, 5.0, 10.0] {
         close(f.inverse_on(f.predict(x), 1.0, 10.0).unwrap(), x, 1e-12);
@@ -310,6 +312,7 @@ fn both_roots_are_reported_only_when_both_lie_in_the_calibrated_span() {
         r2: None,
         s_yx: None,
         s_w: None,
+        s_b: None,
     };
     let (x1, x2) = f.both_roots_in(1.25, 1.0, 4.0).unwrap();
     close(x1, 1.5, 1e-12);

@@ -78,3 +78,47 @@ fn next_to_a_readable_function_the_folder_still_opens() {
     let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).expect("opens");
     assert!(l.chromatograms(0).expect("channels").len() >= 2);
 }
+
+#[test]
+fn a_lost_function_list_is_made_again_from_the_method_text() {
+    for emptied in [true, false] {
+        let mut f = folder_file();
+        if emptied {
+            f.iter_mut()
+                .find(|(n, _)| n == "_FUNCTNS.INF")
+                .unwrap()
+                .1
+                .clear();
+        } else {
+            f.retain(|(n, _)| n != "_FUNCTNS.INF");
+        }
+        let text = "Function Parameters - Function 1 - TOF MS FUNCTION\r\nPolarity\tES+\r\n";
+        f.push(("_extern.inf".into(), text.as_bytes().to_vec()));
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).expect("opens");
+        assert_eq!(l.index(0).expect("index").len(), 3);
+        let s = l.scan(0, 0).expect("scan");
+        assert_eq!((s.level, s.polarity, s.mz.len()), (1, 1, 3));
+        // the MRM function 2 cannot be made again: its Q1 and Q3 stand in the lost file
+        assert_eq!(l.losses(0).expect("losses").lost(), 3);
+    }
+}
+
+/// The scans the acquisition stored already calibrated (mark 0x4C) need no line of `_HEADER.TXT`; the others are still left out.
+#[test]
+fn an_emptied_header_keeps_the_scans_stored_calibrated() {
+    let with_mark = |mark: u8| {
+        let mut f = folder_file();
+        for (n, b) in &mut f {
+            if n == "_HEADER.TXT" {
+                b.clear();
+            }
+            if n == "_FUNC001.IDX" {
+                b.chunks_exact_mut(22).for_each(|r| r[7] = mark);
+            }
+        }
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).expect("opens");
+        l.index(0).expect("index").len()
+    };
+    assert_eq!(with_mark(0x4C), 3);
+    assert_eq!(with_mark(0x18), 0);
+}

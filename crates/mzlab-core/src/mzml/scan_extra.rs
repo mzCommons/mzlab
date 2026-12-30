@@ -151,7 +151,7 @@ pub(super) fn of(h: &Head) -> ScanExtra {
         sim: t.has("MS:1000582"),
         observed: t.has("MS:1000528") && t.has("MS:1000527"),
         window: t.float("MS:1000501").zip(t.float("MS:1000500")),
-        tic: t.float("MS:1000285").filter(|v| *v > 0.0),
+        tic: t.float("MS:1000285").filter(|v| *v >= 0.0),
         base_peak: t
             .float("MS:1000504")
             .zip(t.float("MS:1000505"))

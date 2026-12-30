@@ -7,7 +7,7 @@ use crate::aligned::{Aligned, NO_FILE};
 use crate::attrib::Ident;
 use crate::export_write::columns;
 use crate::flow_results_docs::{text, Docs, Named};
-use crate::store::read_table;
+use crate::store::{origin_from_meta, read_table};
 use crate::tp_block::status_word;
 use mzlab_core::error::Result;
 use mzlab_core::json::{parse, Value};
@@ -140,6 +140,8 @@ fn role_word(status: &str) -> &'static str {
 /// What every row is read from.
 struct Run {
     t: Aligned,
+    /// The names and SHA-256 of the files of the table, one per column.
+    inputs: Vec<(String, String)>,
     docs: Docs,
     who: HashMap<u32, Ident>,
     proposed: HashMap<usize, Proposal>,
@@ -150,7 +152,7 @@ struct Run {
 
 impl Run {
     fn read(input: &Inputs) -> Result<Run> {
-        let (t, _) = read_table(input.table)?;
+        let (t, meta) = read_table(input.table)?;
         let docs = Docs::read(input.files);
         let who = idents(&docs.annot)?;
         let proposed = proposals(&docs, &t);
@@ -163,6 +165,7 @@ impl Run {
             parent_formula: word("formula"),
             parent_row: None,
             t,
+            inputs: origin_from_meta(&meta).inputs,
             docs,
             who,
             proposed,
@@ -272,10 +275,9 @@ pub fn rows(input: &Inputs, request: &Request) -> Result<Results> {
     let all: Vec<usize> = (0..t.len())
         .filter(|&r| left.as_ref().is_none_or(|k| k.contains(&t.id(r))))
         .collect();
-    let order: Vec<usize> = if request.ids.is_empty() {
-        all.clone()
-    } else {
-        request.ids.iter().filter_map(|&i| t.row_of_id(i)).collect()
+    let order: Vec<usize> = match &request.ids {
+        None => all.clone(),
+        Some(ids) => ids.iter().filter_map(|&i| t.row_of_id(i)).collect(),
     };
     let mut rows = Vec::new();
     let mut conditions = HashMap::new();
@@ -288,8 +290,16 @@ pub fn rows(input: &Inputs, request: &Request) -> Result<Results> {
             rows.push(row);
         }
     }
+    // without a sample sheet for every column (a run folder that has no `samples.json`), the table names its own files
+    let own;
+    let samples = if input.samples.len() != t.n_files && run.inputs.len() == t.n_files {
+        own = crate::samples::columns(&run.inputs, input.samples)?;
+        &own[..]
+    } else {
+        input.samples
+    };
     Ok(Results {
-        names: columns(input.samples).map(String::from).collect(),
+        names: columns(samples).map(String::from).collect(),
         rows,
         conditions,
         total: all.len(),

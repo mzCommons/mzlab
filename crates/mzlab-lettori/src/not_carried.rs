@@ -284,6 +284,18 @@ pub const ISODAT: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.iarc` files (docs/agenti/iarc.md).
+pub const IARC: &[(&str, &str)] = &[
+    (
+        "methods, tuning of the source, amplifier offsets, integration settings and messages of the run",
+        NOT_DECODED,
+    ),
+    (
+        "signals of the elemental analyser that the archive names without their points",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// ELEMENT `.dat` files (docs/agenti/element-dat.md).
 pub const ELEMENT: &[(&str, &str)] = &[
     (
@@ -370,6 +382,15 @@ pub const MIBI: &[(&str, &str)] = &[
     ("width and height of each pulse", OUT_OF_MODEL),
 ];
 
+/// `.raw` files of the TRIFT instruments.
+pub const TRIFT: &[(&str, &str)] = &[
+    (
+        "point of the surface of each ion: a spectrum is a pass over the whole surface",
+        NOT_DECODED,
+    ),
+    ("points of the calibration", OUT_OF_MODEL),
+];
+
 /// `.mcd` files of the imaging mass cytometers.
 pub const HYPERION: &[(&str, &str)] = &[
     (
@@ -439,8 +460,30 @@ pub const SHRIMP: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.icp` files of the ICP-MS ChemStation (docs/agenti/agilent-icp.md).
+pub const ICPCHEM: &[(&str, &str)] = &[
+    (
+        "a number for each mass in the table of the elements, not known",
+        NOT_DECODED,
+    ),
+    (
+        "steps of the tune (acqinfo.icp) and results of the quantitation (quant.01)",
+        NOT_DECODED,
+    ),
+];
+
 /// Quadera measurement files (docs/agenti/small-formats.md).
 pub const QMP: &[(&str, &str)] = &[
     ("instrument settings", NOT_DECODED),
     ("display layout", OUT_OF_MODEL),
+];
+
+/// Hiden MASsoft experiments (docs/agenti/small-formats.md).
+pub const HIDEN: &[(&str, &str)] = &[
+    (
+        "sweeps over a quantity that is not the mass: a trace has the sum of each",
+        OUT_OF_MODEL,
+    ),
+    ("ranges of the amplifier", NOT_DECODED),
+    ("notes and look of the plots (.ann)", NOT_DECODED),
 ];

@@ -108,5 +108,11 @@ I18N.add("en", {
   "qcal.xlsx.results": "Results",
   "qcal.xlsx.curves": "Lines",
   "qcal.xlsx.qc": "QC",
-  "qcal.xlsx.log": "Log"
+  "qcal.xlsx.log": "Log",
+  "qcal.note.matrix_standard": "in a matrix",
+  "qcal.me.matrix": "Matrix",
+  "qcal.me.pct": "Matrix effect (%)",
+  "qcal.me.u": "Standard uncertainty (%)",
+  "qcal.me.tip": "Slope in matrix over slope in solvent, minus 1. Needs two passing lines.",
+  "qcal.xlsx.me": "Matrix effect"
 });

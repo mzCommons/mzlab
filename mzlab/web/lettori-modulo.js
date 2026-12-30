@@ -95,7 +95,9 @@ const LETTORI_MOD = {
     const n = names.map(x => x.toLowerCase());
     const first = (/** @type {(f: { ext: string[], membri: string[] }, x: string) => boolean} */ is) => Object.keys(FAM).find(k => n.some(x => is(FAM[k], x)));
     // the members first: a `.dat` is a run of one maker, and also a part of the folder of another
-    return first((f, x) => f.membri.some(m => x.includes(m))) || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
+    const kept = first((f, x) => f.membri.some(m => x.includes(m)));
+    // and a `.dat` with the list of its scans or its cycles is a MASsoft run (imzml-pair.js)
+    return kept || (n.some(x => x.endsWith(".dat")) && n.some(x => /\.(scn|exp)$/.test(x)) ? "misc" : "") || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
   },
   /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken, then "x (2).mzML" (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {

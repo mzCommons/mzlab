@@ -27,6 +27,7 @@
     "export.table_csv": ["Save table as CSV", "output", "Writes the feature table to a file you can open in Excel."],
     "spectra.chimeric": ["Check mixed spectra", "process", "Flags fragmentation spectra that contain more than one compound."],
     "formula.ms1": ["Molecular formulas", "search", "Suggests chemical formulas that fit each mass and its isotope pattern."],
+    "formula.classes": ["Element classes", "search", "Counts and sums the features of each file by the elements of their formulas."],
     "formula.ms2": ["Formulas from fragments", "search", "Checks the suggested formulas against the fragments that were measured."],
     "spectra.match": ["Match to library", "search", "Compares your fragment spectra with a library of known compounds."],
     "spectra.insilico": ["Predicted fragments", "search", "Predicts how a candidate should break and compares it with the measured spectrum."],

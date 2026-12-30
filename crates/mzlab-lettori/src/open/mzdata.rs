@@ -123,18 +123,7 @@ impl MzdataReader {
     fn arrays(&mut self, k: usize) -> Result<(Vec<f64>, Vec<f64>, bool)> {
         let byte = self.byte(k)?;
         let t = String::from_utf8_lossy(&byte);
-        let d = sc::desc(&t)?;
-        let get = |a: Option<(&str, &str)>| match a {
-            Some((g, b)) => sc::values(g, b, &self.limits),
-            None => Ok((Vec::new(), false)),
-        };
-        let (mz, _) = get(d.mz)?;
-        let (it, wide) = get(d.inten)?;
-        if mz.len() != it.len() {
-            return Err(Error::new("err.file.xml")
-                .with("detail", "the m/z and intensity arrays differ in length"));
-        }
-        Ok((mz, it, wide))
+        sc::arrays(&t, &self.limits)
     }
 
     fn sums(&mut self) -> Result<()> {
@@ -142,7 +131,14 @@ impl MzdataReader {
             return Ok(());
         }
         for k in 0..self.indice.len() {
-            let (_, it, wide) = self.arrays(k)?;
+            let (_, it, wide) = match self.arrays(k) {
+                // a damaged spectrum has no sums: not a number, so that the guard of the readers counts it and never shows a 0
+                Err(e) if ["err.file.xml", "err.file.base64"].contains(&e.key) => {
+                    self.indice[k].tic = f64::NAN;
+                    continue;
+                }
+                a => a?,
+            };
             let y = |&x: &f64| if wide { x } else { f64::from(x as f32) };
             self.indice[k].tic = it.iter().map(y).sum();
             self.bpi[k] = it.iter().map(y).fold(0.0, f64::max);
@@ -335,11 +331,11 @@ impl Reader for MzdataReader {
             _ => return Err(Error::new("err.channel.unknown").with("id", id)),
         };
         self.sums()?;
-        let one: Vec<usize> = (0..self.indice.len())
-            .filter(|&k| self.indice[k].livello == 1)
-            .collect();
+        // a damaged spectrum (`sums`) gives no point
+        let whole = || (0..self.indice.len()).filter(|&k| !self.indice[k].tic.is_nan());
+        let one: Vec<usize> = whole().filter(|&k| self.indice[k].livello == 1).collect();
         let k = if one.is_empty() {
-            (0..self.indice.len()).collect()
+            whole().collect()
         } else {
             one
         };

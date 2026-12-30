@@ -213,3 +213,18 @@ fn a_start_time_without_its_offset_is_kept_and_comes_back() {
         assert!(!xml.contains("name=\"startTimeStamp\""), "{time}");
     }
 }
+
+/// An array of names (`null-terminated ASCII string`) has no number type: it goes with its spectrum as bytes and the file is written.
+#[test]
+fn an_array_of_texts_does_not_refuse_the_file() {
+    // "a\0b\0", one name for each point
+    let names = format!("<binaryDataArray arrayLength=\"2\" encodedLength=\"8\">{}{}{}<binary>YQBiAA==</binary></binaryDataArray>",
+        cv("MS:1001479", ""), cv("MS:1000576", ""), cv("MS:1000786", "names"));
+    let spectrum = scan(1, 1, &[]).replace(
+        "</binaryDataArrayList>",
+        &format!("{names}</binaryDataArrayList>"),
+    );
+    let b = packed(&file("", &[spectrum]));
+    let mut l = open(b);
+    assert_eq!(l.scan(0, 0).unwrap().mz, [80.5, 90.25]);
+}

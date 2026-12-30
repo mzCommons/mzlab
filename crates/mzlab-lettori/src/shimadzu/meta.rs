@@ -494,6 +494,12 @@ pub(super) fn header(id: (&str, u64, &str), fam: Fam, d: &Data, m: &Meta) -> Hea
         software(fam).to_string(),
         m.software.clone().unwrap_or_default(),
     ));
+    // the types of the triple-quadrupole scans that have a term of their own
+    for (acc, name) in d.products.iter().filter_map(|p| p.term()) {
+        if h.content.iter().all(|(a, _)| a != acc) {
+            h.content.push((acc.into(), name.into()));
+        }
+    }
     h.sample = m.campione.clone().map(|n| ("1".to_string(), n));
     h.run_params.push((
         method::USERPARAM.to_string(),

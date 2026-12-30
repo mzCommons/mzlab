@@ -183,7 +183,7 @@ impl State {
                 Some(r) => opt(mzlab_core::rawinfo::handle(r, s("path"), &q())?),
                 None => text(""),
             },
-            "scaninfo" => match eng.idx.get(&u("slot")) {
+            "scaninfo" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) if r.has_scans() => text(r.scaninfo(f("sid") as usize, &mut self.src_slot(&mut eng.nat, u("slot"), u("fid"))?.0)?),
                 _ => text(""),
             },

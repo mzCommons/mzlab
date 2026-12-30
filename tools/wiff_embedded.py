@@ -45,7 +45,7 @@ def tof(tokens=TOF, step=1):
     blocks = [b.ljust(-(-len(b) // 4) * 4, b"\0") for b in tokens]
     idx, off = bytearray(32), 0
     for k, b in enumerate(blocks):
-        idx += wr.idx_row(off, len(b), 1000.0 * (k + 1), 10.0, 2)
+        idx += wr.idx_row(off, len(b), 1000.0 * (k + 1), 10.0 if b else 0.0, 2)  # no block, no ion current, as in every real file
         off += len(b)
     ex = bytearray(60)
     struct.pack_into("<I", ex, 56, step)

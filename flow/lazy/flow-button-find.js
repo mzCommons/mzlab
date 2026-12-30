@@ -83,6 +83,10 @@
     }
     one.checked = true;
     inside.append(scope);
+    const presses = /** @type {HTMLButtonElement[]} */ ([]);
+    // no row shown: that choice saves nothing and is greyed; the whole table is saved only when «all» is picked
+    const ready = () => { for (const press of presses) press.disabled = !scope.hidden && one.checked && one.disabled; };
+    scope.onchange = ready;
     for (const [format, key] of [["csv", "csv"], ["xlsx", "excel"]]) {
       const press = button(t(key), async () => {
         // Disabling the focused button drops focus. Move it now so a later choice wins while the file is written.
@@ -93,14 +97,18 @@
           await write(format, !scope.hidden && one.checked);
           box.open = false;
         } catch (error) { said.textContent = U.reason(error); }
-        press.disabled = false;
+        ready();
       });
+      presses.push(press);
       inside.append(press);
     }
     const say = (/** @type {number} */ shown, /** @type {number} */ total) => {
       scope.hidden = shown === total;
       oneText.textContent = t("rowsShown", { n: shown });
       allText.textContent = t("rowsAll", { n: total });
+      one.disabled = !shown;
+      /** @type {HTMLElement} */ (one.parentElement).title = shown ? "" : t("rowsNone");
+      ready();
     };
     return { box, say };
   }

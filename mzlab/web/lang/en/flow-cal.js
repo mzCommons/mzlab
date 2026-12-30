@@ -108,5 +108,12 @@ I18N.add("en", {
 "flow.cal.why.blankHigh": "blank over 20% of the lowest standard",
 "flow.cal.why.ionRatio": "ion ratio outside ±40%",
 "flow.cal.why.noRecovery": "spike without a recovery",
-"flow.cal.why.spikeOutside": "spiked sample outside the range of the standards"
+"flow.cal.why.spikeOutside": "spiked sample outside the range of the standards",
+"flow.cal.why.matrixLine": "standards in a matrix have their own line",
+"flow.cal.why.noMatrixEffect": "matrix effect not computed",
+"flow.cal.matrix": "Matrix effect of {label}",
+"flow.cal.col.matrix": "Matrix",
+"flow.cal.col.batch": "Batch",
+"flow.cal.col.me": "Matrix effect (%)",
+"flow.cal.col.meu": "Standard uncertainty (%)"
 });
