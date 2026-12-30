@@ -114,6 +114,13 @@ impl Channel {
     }
 }
 
+/// The items of a list of channels: newer files write `<DII ID="..">`, older ones `<DII>`.
+fn items(list: &str) -> impl Iterator<Item = &str> {
+    list.split("<DII")
+        .skip(1)
+        .filter(|item| item.starts_with([' ', '>']))
+}
+
 /// The list of the channels and whether a copy of it is short of items. Its UTF-16 copy is the one read when it is
 /// whole, because the other holds the names in the code page of the computer (Japanese, Chinese).
 fn channel_list(wide: &[u8], narrow: &[u8]) -> (String, bool) {
@@ -126,8 +133,7 @@ fn channel_list(wide: &[u8], narrow: &[u8]) -> (String, bool) {
     let utf16 = String::from_utf16_lossy(&units);
     let other = String::from_utf8_lossy(narrow).into_owned();
     let whole = |list: &str| {
-        list.split("<DII ")
-            .skip(1)
+        items(list)
             .filter(|item| item.contains("</DII>"))
             .count()
     };
@@ -140,6 +146,11 @@ fn channel_list(wide: &[u8], narrow: &[u8]) -> (String, bool) {
 fn name(item: &str) -> String {
     let get = |t| tag(item, t).unwrap_or_default();
     let mut name = get("DN").to_string();
+    // older files have only the code page of the computer: a name lost to it is told by the module and the channel
+    let lost = name.chars().filter(|c| *c == char::REPLACEMENT_CHARACTER).count();
+    if lost > 1 && lost >= name.chars().filter(char::is_ascii_alphanumeric).count() {
+        return format!("{} channel {}", get("UDDSN"), get("CN")).trim().to_string();
+    }
     let more = [get("ADN"), get("UDDSN")];
     if let Some(m) = more.iter().find(|m| !m.is_empty())
         && !name.contains(m)
@@ -198,7 +209,7 @@ impl Lss {
             ));
         }
         let sums = get("LC Checksum V1");
-        for item in list.split("<DII ").skip(1) {
+        for item in items(&list) {
             let Some(channel) = Channel::of(item) else {
                 continue;
             };
