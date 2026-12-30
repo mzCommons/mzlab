@@ -171,6 +171,18 @@
     ],
     "seen": 1798665400
   },
+  "SWATH-NO-WIDTH": {
+    "branch": "claude/project-thread-xfax7q",
+    "created": 1798665458,
+    "expires": 1798679858,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/acquisition.rs",
+      "crates/mzlab-core/src/acquisition/tests.rs"
+    ],
+    "seen": 1798665458
+  },
   "TP-GEN-CAP": {
     "branch": "claude/project-thread-e1g9yr",
     "checkout": "20a34e64741d49f4a00217e2ea92e518",
