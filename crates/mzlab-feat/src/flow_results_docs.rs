@@ -349,3 +349,19 @@ impl Docs {
             .join("; ")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Docs;
+
+    #[test]
+    fn the_places_of_the_reaction_go_out_apart_from_those_of_the_spectrum() {
+        const HYP: &str = r#"{"schema":"tp-hypotheses/1","rows":{"2":{"tier":"hypothesis","zones":[{"rank":1,"atoms":[4,5]}],
+"rules":["n_demethylation"],"rule_atoms":[[0],[2,3]]}}}"#;
+        let docs = Docs::read(&[("tp-hypotheses.json", HYP)]);
+        assert_eq!(
+            docs.location(2),
+            ["hypothesis", "5 6", "n_demethylation", "1 / 3 4"]
+        );
+    }
+}
