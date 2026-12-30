@@ -151,6 +151,7 @@
   },
   "SHIMADZU-NAMES-UTF16": {
     "branch": "claude/project-thread-i3hdpv",
+    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
     "created": 1798646201,
     "expires": 1798660601,
     "lease": 14400,
