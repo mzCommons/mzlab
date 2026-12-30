@@ -226,14 +226,8 @@ pub struct LinkRun {
     pub parent: String,
     pub polarity: i8,
     pub infusion: Option<usize>,
-    /// The `parent_choice` member of the pairing document when several comparable rows of the parent mass existed (`parent_choice`), else None.
+    /// The `parent_choice` member of the pairing document (see `pairing_of`), else None.
     pub choice: Option<String>,
-}
-
-/// The `tp-pairing/1` document of a link: the notes of the samples, and `parent_choice` when the parent was one of several comparable rows (`LinkRun::choice`).
-/// The bytes `flow run` writes as the `pairing` output, in the site, the app and the CLI.
-pub fn pairing_of(notes: &[mzlab_core::samples::PairNote], choice: Option<&str>) -> String {
-    parent_choice::attach(mzlab_core::samples::pairing_doc(notes), choice)
 }
 
 /// The files of the series the link reads: the indexes, the stored peaks (twice: the hypotheses and the proofs each read them once), and a way to open an index.
@@ -282,14 +276,11 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
 mod parent_check;
 #[path = "parent_choice.rs"]
 mod parent_choice;
-#[cfg(test)]
-fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
-    let roles = TpRoles {
-        t0: t0.to_vec(),
-        ..TpRoles::default()
-    };
-    parent_check::resolve(table, mz, None, &roles).map(|c| c.rt)
-}
+pub use parent_choice::pairing_of;
+#[path = "run_tp_parts.rs"]
+mod parts;
+pub use parts::biot_text;
+use parts::link_polarity;
 
 /// The default parameters of `tp.generate` under the polarity and resolution of the recipe.
 pub fn base_params(r: &Recipe) -> HypoParams {
@@ -456,13 +447,7 @@ pub fn link_evidence<I: ReadAt>(
     lap: &mut dyn FnMut(&str),
 ) -> Result<LinkRun> {
     roles.check()?;
-    // a plan that does not write the polarity over a detection that took both: the files decide (`mzlab_feat::nature`, as `flow run`)
-    let open = mzlab_feat::nature::open_polarity(
-        recipe.detect.polarity,
-        &mzlab_feat::nature::of_indexes(series_of.indexes),
-    );
-    let polarity = polarity_of(given.or(open.map(f64::from)), recipe);
-    recipe.detect.polarity = Some(polarity);
+    let polarity = link_polarity(given, recipe, series_of.indexes);
     let (hp, imported) = registry_params(rules, p, hypotheses, recipe)
         .ok_or_else(|| Error::new("err.flow.link.hypotheses").with("parent", p.formula))?;
     let adduct = hp
@@ -489,45 +474,35 @@ pub fn link_evidence<I: ReadAt>(
         min_score: min_score.unwrap_or(mzlab_feat::tp::SCORE_MIN),
     };
     let ions = super::run_ions::family_ions(recipe, series_of.peaks, &mut *series_of.open, budget)?;
-    let mut with_tp = Vec::new();
-    run::evidence_sources_to(
-        &mut Slice(table),
-        table.len() as u64,
-        &hypo,
-        &roles.minutes,
-        Some(roles),
-        Some((mz, rt)),
-        recipe,
-        budget,
-        Some(RowSources {
+    // the proofs for the parent at the time `at`
+    let mut evidence = |at: f64, out: &mut Vec<u8>| {
+        let sources = RowSources {
             stored: series_of.peaks_again,
             open: series_of.open,
             ranking: Some(&ranking),
             ions: ions.as_ref(),
-        }),
-        &mut with_tp,
-    )?;
+        };
+        let t = (&mut Slice(table), table.len() as u64);
+        run::evidence_sources_to(
+            t.0,
+            t.1,
+            &hypo,
+            &roles.minutes,
+            Some(roles),
+            Some((mz, at)),
+            recipe,
+            budget,
+            Some(sources),
+            out,
+        )
+    };
+    let mut with_tp = Vec::new();
+    evidence(rt, &mut with_tp)?;
     lap("evidence");
     let main = parent_choice::products(&with_tp)?;
     let choice = parent_choice::of(&chosen, &main, |alt| {
         let mut out = Vec::new();
-        run::evidence_sources_to(
-            &mut Slice(table),
-            table.len() as u64,
-            &hypo,
-            &roles.minutes,
-            Some(roles),
-            Some((mz, alt)),
-            recipe,
-            budget,
-            Some(RowSources {
-                stored: series_of.peaks_again,
-                open: series_of.open,
-                ranking: Some(&ranking),
-                ions: ions.as_ref(),
-            }),
-            &mut out,
-        )?;
+        evidence(alt, &mut out)?;
         parent_choice::products(&out)
     })?;
     Ok(LinkRun {
@@ -538,17 +513,6 @@ pub fn link_evidence<I: ReadAt>(
         infusion: roles.infusion.first().copied(),
         choice,
     })
-}
-
-/// BioTransformer by file exchange, one request `{"parent": TEXT}` or `{"read": CSV}` (`hypo::biot`): the first gives the SMILES line the tool takes (of a
-/// parent file as `read_parent` reads it that holds a SMILES), the second the `imported/1` list of an output file, with the rows it left out.
-pub fn biot_text(request: &str) -> Result<String> {
-    let v = parse(request.as_bytes())?;
-    if let Some(csv) = v.get("read").and_then(Value::str) {
-        return Ok(biot::list_json(&biot::read_csv(csv)?));
-    }
-    let text = v.get("parent").and_then(Value::str).unwrap_or("");
-    biot::export_input(&read_parent(text.as_bytes()).smiles)
 }
 
 #[cfg(test)]

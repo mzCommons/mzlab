@@ -59,12 +59,7 @@ fn strongest(t: &Aligned, mz: f64, tol: f64, t0: &[usize]) -> Result<f64> {
         .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
 }
 
-pub(super) fn resolve(
-    table: &[u8],
-    ion: f64,
-    rt: Option<f64>,
-    roles: &TpRoles,
-) -> Result<Chosen> {
+pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) -> Result<Chosen> {
     let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
     let unit = meta
         .get("recipe")

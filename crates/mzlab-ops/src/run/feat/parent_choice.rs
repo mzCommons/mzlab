@@ -41,9 +41,11 @@ pub(super) fn of(
     let any = alts.iter().any(|a| a.1.is_some_and(|x| x.1));
     let mut o = Out::default();
     o.raw("{\"rt\":").num(chosen.rt);
-    o.raw(",\"by\":").str(if chosen.given { "given" } else { "area" });
+    o.raw(",\"by\":")
+        .str(if chosen.given { "given" } else { "area" });
     o.raw(",\"products\":").num(main.len() as f64);
-    o.raw(",\"differs\":").raw(if any { "true" } else { "false" });
+    o.raw(",\"differs\":")
+        .raw(if any { "true" } else { "false" });
     o.raw(",\"alternatives\":[");
     for (i, (rt, r)) in alts.iter().enumerate() {
         if i > 0 {
@@ -62,6 +64,12 @@ pub(super) fn of(
     }
     o.raw("]}");
     Ok(Some(o.0))
+}
+
+/// The `tp-pairing/1` document of a link: the notes of the samples, and `parent_choice` when the parent was one of several comparable rows (`LinkRun::choice`).
+/// The bytes `flow run` writes as the `pairing` output, in the site, the app and the CLI.
+pub fn pairing_of(notes: &[mzlab_core::samples::PairNote], choice: Option<&str>) -> String {
+    attach(mzlab_core::samples::pairing_doc(notes), choice)
 }
 
 /// `doc` (a JSON object) with the member `parent_choice` added at its end; the same text when the parent was the only candidate, so a run without a choice
@@ -87,14 +95,18 @@ mod tests {
 
     #[test]
     fn a_single_candidate_leaves_the_document_as_it_was() {
-        assert!(of(&chosen(&[], false), &[1, 2], |_| unreachable!()).unwrap().is_none());
+        assert!(of(&chosen(&[], false), &[1, 2], |_| unreachable!())
+            .unwrap()
+            .is_none());
         let doc = "{\"schema\":\"tp-pairing/1\",\"pairing\":[]}".to_string();
         assert_eq!(attach(doc.clone(), None), doc);
     }
 
     #[test]
     fn the_choice_names_the_times_and_says_if_the_products_change() {
-        let same = of(&chosen(&[9.2], false), &[1, 2], |_| Ok(vec![1, 2])).unwrap().unwrap();
+        let same = of(&chosen(&[9.2], false), &[1, 2], |_| Ok(vec![1, 2]))
+            .unwrap()
+            .unwrap();
         assert_eq!(
             same,
             "{\"rt\":5,\"by\":\"area\",\"products\":2,\"differs\":false,\"alternatives\":[{\"rt\":9.2,\"products\":2,\"differs\":false}]}"
@@ -109,7 +121,10 @@ mod tests {
         assert!(other.contains("{\"rt\":11,\"products\":2,\"differs\":false}"));
         // only the first two alternatives are worked out
         assert!(other.contains("{\"rt\":12.5,\"products\":null,\"differs\":null}"));
-        let doc = attach("{\"schema\":\"tp-pairing/1\",\"pairing\":[]}".into(), Some(&same));
+        let doc = attach(
+            "{\"schema\":\"tp-pairing/1\",\"pairing\":[]}".into(),
+            Some(&same),
+        );
         assert!(doc.ends_with(&format!(",\"parent_choice\":{same}}}")));
     }
 }
