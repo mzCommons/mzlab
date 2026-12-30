@@ -143,6 +143,22 @@
     ],
     "seen": 1798647242
   },
+  "WASM-CAPS-REMAINING": {
+    "branch": "claude/project-thread-glxh47",
+    "created": 1798648042,
+    "expires": 1798662442,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log.md",
+      "rust-toolchain.toml",
+      "tools/bench_lazy.js",
+      "tools/bench_lazy.py",
+      "tools/cargo_wasm.sh",
+      "tools/moduli/librerie.toml"
+    ],
+    "seen": 1798648042
+  },
   "WATERS-REBUILD": {
     "branch": "claude/project-thread-a7kvgs",
     "created": 1798645919,
