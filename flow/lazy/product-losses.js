@@ -41,7 +41,7 @@
     say.className = "tp-said tp-ions-status";   // not a verdict: the page tests count the verdict by `.tp-said:not(.tp-ions-status)`
     say.textContent = t("note");
     pick.append(new Option(t("choose"), ""), ...o.formulas.map(f => new Option(f, f)));
-    label.className = "tp-support";
+    label.className = "tp-pick";
     label.append(t("pick"), pick);
     out.setAttribute("role", "status");
     let shown = "", turn = 0;
