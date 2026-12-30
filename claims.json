@@ -81,6 +81,7 @@
   },
   "MULTI-STUDY": {
     "branch": "claude/project-thread-v6l5ep",
+    "checkout": "9429016bb23c4280829caba55f6afd79",
     "created": 1798645170,
     "expires": 1798652370,
     "lease": 7200,
