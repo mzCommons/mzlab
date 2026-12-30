@@ -31,7 +31,7 @@ function errOf(/** @type {any} */ e, /** @type {string} */ fam) {
   return { error_key: "err.file.wiffLoad", params: { family: fam, detail: String(e && e.message || e) } };
 }
 
-/** @param {{ op: string, id: number, fam: string, members: { name: string, blob: Blob }[], c?: number, dest?: string, cap?: number, dad?: boolean, compression?: string, dadDelay?: string, zstdTried?: boolean }} m */
+/** @param {{ op: string, id: number, fam: string, members: { name: string, blob: Blob }[], c?: number, dest?: string, cap?: number, dad?: boolean, compression?: string, dadDelay?: string, zstdTried?: boolean, fmt?: string }} m */
 async function run(m) {
   const post = (/** @type {any} */ x, /** @type {Transferable[]} */ t = []) => /** @type {any} */ (self).postMessage({ id: m.id, ...x }, t);
   let sink = null, read = /** @type {ReturnType<typeof reader> | null} */ (null);
