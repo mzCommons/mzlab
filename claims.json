@@ -11,30 +11,6 @@
     ],
     "seen": 1798582686
   },
-  "ION-SIMULATE-9420": {
-    "branch": "codex/ion-simulate-9420",
-    "checkout": "9e5f3338b20c4b608b182aaa150a2791",
-    "created": 1798615078,
-    "expires": 1798629478,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
-      "crates/mzlab-cli/src/cmd/ion.rs",
-      "crates/mzlab-cli/src/cmd/json_lists.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/ion_pattern_cmd.rs",
-      "crates/mzlab-cli/src/ion_simulate_cmd.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/cli/ref-ion.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/isotope-simulation-1.json"
-    ],
-    "seen": 1798615078
-  },
   "UI-TEXT-TRIM": {
     "branch": "claude/project-thread-d94c5x",
     "checkout": "039cbe4ce7ea437b87b6988846f3d2c4",
