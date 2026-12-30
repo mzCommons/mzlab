@@ -215,7 +215,7 @@ impl State {
                         idx += size;
                     } else if derived || p["free"].as_bool().unwrap_or(false) {
                         if let Some(slot) = eng.lr_slot.get(&name).copied() {
-                            eng.idx.remove(&slot);                                             // unmapped first: a mapped file cannot be deleted on Windows
+                            eng.idx.remove(&slot); eng.sources.remove(&slot); // unmapped first: a mapped file cannot be deleted on Windows
                         }
                         b.remove(&name);
                     } else {
@@ -227,7 +227,7 @@ impl State {
             }
             "lr_remove" => {
                 let name = s("name");
-                State::drop_slot(eng, name);
+                State::drop_slot(eng, name); eng.lr_slot.remove(name);
                 crate::heap_rest::soon();
                 self.forget_lr(name)?;
                 text("{}")
@@ -284,6 +284,7 @@ impl State {
     /// Empties the store. A cold start first keeps the files of the run that ends as the last session; `stay`: they could not be kept, nothing is cleared.
     fn clear_lr(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
         eng.idx.retain(|k, _| *k < LR_BASE);
+        eng.sources.retain(|k, _| *k < LR_BASE);
         eng.nat.clear();
         eng.lr_slot.clear();
         eng.labs.clear();
@@ -483,8 +484,7 @@ impl State {
             members.push((n.to_string(), self.picked(m["fid"].as_u64().unwrap_or(0) as u32)?.path));
         }
         if let Some(slot) = eng.lr_slot.get(name).copied() {
-            eng.idx.remove(&slot);
-            eng.nat.forget(slot);
+            State::drop_slot_maps(eng, slot);
         }
         crate::natives::warm::WARM.forget(&members); // the files may have been written again
         self.indexer()?.remove(name);

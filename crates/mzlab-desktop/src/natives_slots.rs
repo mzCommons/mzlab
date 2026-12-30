@@ -91,6 +91,22 @@ impl Nativi {
         }
     }
 
+    /// Inserts a shell while keeping total held shell bytes within `SHELLS` (FIFO eviction).
+    pub(crate) fn store_shell(&mut self, key: (String, usize), g: Arc<Vec<u8>>) {
+        if self.shells.contains_key(&key) {
+            return;
+        }
+        let mut held: usize = self.shells.values().map(|s| s.len()).sum();
+        while held + g.len() > SHELLS {
+            let Some(old) = self.order.pop_front() else {
+                break;
+            };
+            held -= self.shells.remove(&old).map_or(0, |s| s.len());
+        }
+        self.shells.insert(key.clone(), g);
+        self.order.push_back(key);
+    }
+
     /// The `guscio` and the reader its index build made ready for a sample of `ds` (`natives_warm.rs`).
     fn adopt_warm(&mut self, ds: &str) {
         let Some(d) = self.sets.get(ds) else {
@@ -99,14 +115,12 @@ impl Nativi {
         let Some((c, g, l)) = crate::natives::warm::WARM.take(&d.members, d.shape) else {
             return;
         };
-        let key = (ds.to_string(), c);
-        if !self.shells.contains_key(&key) {
-            self.shells.insert(key.clone(), g);
-            self.order.push_back(key);
-        }
+        self.store_shell((ds.to_string(), c), g);
         if l.is_some() {
+            self.clock += 1;
             self.make_room(ds);
             if let Some(d) = self.sets.get_mut(ds).filter(|d| d.l.is_none()) {
+                d.used = self.clock;
                 d.l = l;
             }
         }
@@ -123,20 +137,83 @@ impl Nativi {
             Some(g) => g.clone(),
             None => {
                 let g = Arc::new(readers_mzml::guscio(self.reader(&ds)?, c)?);
-                let mut held: usize = self.shells.values().map(|g| g.len()).sum();
-                while held + g.len() > SHELLS {
-                    let Some(old) = self.order.pop_front() else {
-                        break;
-                    };
-                    held -= self.shells.remove(&old).map_or(0, |g| g.len());
-                }
-                self.shells.insert(key.clone(), g.clone());
-                self.order.push_back(key);
+                self.store_shell(key, g.clone());
                 g
             }
         };
         let len = g.len() as u64;
         let l = self.reader(&ds)?;
         Ok(Some((Src::Nat { g, l, c }, len)))
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+    use crate::engine::State;
+    use crate::rpc::LR_BASE;
+    use serde_json::json;
+
+    #[test]
+    fn store_shell_enforces_shells_cap_fifo() {
+        let mut nat = Nativi::default();
+        let chunk = 5 << 20;
+        for i in 0..10 {
+            nat.store_shell((format!("ds{i}"), 0), Arc::new(vec![i as u8; chunk]));
+        }
+        let held: usize = nat.shells.values().map(|s| s.len()).sum();
+        assert!(held <= SHELLS, "held {held} > SHELLS {SHELLS}");
+        assert_eq!(nat.shells.len(), 6);
+        assert!(!nat.shells.contains_key(&("ds0".into(), 0)));
+        assert!(nat.shells.contains_key(&("ds9".into(), 0)));
+        // Re-inserting an existing key is a no-op and never duplicates `order`.
+        nat.store_shell(("ds9".into(), 0), Arc::new(vec![9u8; chunk]));
+        assert_eq!(nat.order.len(), nat.shells.len());
+    }
+
+    #[test]
+    fn close_reset_remove_and_clear_release_engine_maps() {
+        let st = State::new();
+        let dir = std::env::temp_dir().join(format!("mzlab-ag-mem-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        st.set_data_folder(dir.join("data"));
+        let _ = st.set_index_folder(dir.join("idx"));
+        {
+            let mut eng = st.eng.lock().unwrap();
+            eng.sources.insert(1, (10, (1, 1)));
+            eng.sources.insert(2, (11, (1, 1)));
+            eng.sources.insert(LR_BASE + 1, (20, (1, 1)));
+            eng.sources.insert(LR_BASE + 2, (21, (1, 1)));
+            eng.lr_slot.insert("a.mzML".into(), LR_BASE + 1);
+            eng.lr_slot.insert("b.mzML".into(), LR_BASE + 2);
+        }
+        st.rpc("close", &json!({"slot": 1}), &[]).unwrap();
+        assert!(!st.eng.lock().unwrap().sources.contains_key(&1));
+        assert!(st.eng.lock().unwrap().sources.contains_key(&2));
+
+        st.rpc("reset", &json!({}), &[]).unwrap();
+        {
+            let eng = st.eng.lock().unwrap();
+            assert!(!eng.sources.contains_key(&2));
+            assert!(eng.sources.contains_key(&(LR_BASE + 1)));
+        }
+
+        st.rpc("lr_remove", &json!({"name": "a.mzML"}), &[])
+            .unwrap();
+        {
+            let eng = st.eng.lock().unwrap();
+            assert!(!eng.lr_slot.contains_key("a.mzML"));
+            assert!(!eng.sources.contains_key(&(LR_BASE + 1)));
+            assert!(eng.sources.contains_key(&(LR_BASE + 2)));
+        }
+
+        st.rpc("lr_clear", &json!({}), &[]).unwrap();
+        {
+            let eng = st.eng.lock().unwrap();
+            assert!(eng.sources.is_empty());
+            assert!(eng.lr_slot.is_empty());
+            assert!(eng.wiff_docs.is_empty());
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

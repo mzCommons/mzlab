@@ -139,6 +139,7 @@ impl State {
         let mut eng = self.eng.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(slot) = eng.lr_slot.get(name).copied() {
             eng.idx.remove(&slot);
+            eng.sources.remove(&slot);
         }
     }
 
@@ -291,6 +292,7 @@ impl State {
             }
             "reset" => {
                 eng.idx.retain(|k, _| *k >= LR_BASE);
+                eng.sources.retain(|k, _| *k >= LR_BASE);
                 eng.nat.forget_below(LR_BASE);
                 text("{}")
             }
@@ -310,8 +312,10 @@ impl State {
                 _ => Ok(Answer::Bytes(Vec::new())),
             },
             "close" => {
-                eng.idx.remove(&u("slot"));
-                eng.nat.forget(u("slot"));
+                let slot = u("slot");
+                eng.idx.remove(&slot);
+                eng.sources.remove(&slot);
+                eng.nat.forget(slot);
                 text("{}")
             }
             _ => Err(Error::new("rpc.unknown")),
