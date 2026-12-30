@@ -174,5 +174,18 @@
       "mzlab/web/lang/en/errors-flow.js"
     ],
     "seen": 1798656352
+  },
+  "UNION-SHARED-TOTALS": {
+    "branch": "claude/union-shared-limits-trial",
+    "created": 1798656452,
+    "expires": 1798660052,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/union.yml",
+      "docs/agenti/agent-workflow.md",
+      "tests/test_ci_union.py"
+    ],
+    "seen": 1798656452
   }
 }
