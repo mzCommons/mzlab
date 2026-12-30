@@ -122,7 +122,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-core"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "base64",
  "flate2",
@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-picchi"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "libm",
 ]

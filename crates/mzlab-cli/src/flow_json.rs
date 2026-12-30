@@ -197,7 +197,12 @@ pub(crate) fn invalid(problems: &[Problem]) -> Outcome {
 }
 
 /// `flowdry/1`: the inputs where they were found and every instance in the order it runs, with its canonical parameters.
-pub(crate) fn dry_json(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBuf>) -> String {
+pub(crate) fn dry_json(
+    plan: &Plan,
+    reg: &[Step],
+    found: &HashMap<String, PathBuf>,
+    reuse: Option<(usize, usize)>,
+) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"flowdry/1\",\"inputs\":[");
     for (k, f) in plan.inputs.iter().enumerate() {
@@ -234,7 +239,14 @@ pub(crate) fn dry_json(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBu
             .str(&resolved.map_or(String::new(), |r| r.params_sha256()))
             .raw("}");
     }
-    o.raw("]}\n");
+    o.raw("]");
+    if let Some((reused, compute)) = reuse {
+        o.raw(",\"reused\":")
+            .int(reused as i64)
+            .raw(",\"compute\":")
+            .int(compute as i64);
+    }
+    o.raw("}\n");
     o.0
 }
 

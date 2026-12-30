@@ -137,7 +137,7 @@ pub(super) fn tallest(s: &Spectrum) -> Vec<(f64, f64)> {
 pub(super) const WINDOW: f64 = 100.0;
 
 /// ln of the probability to find `k` or more of `n` ions when each is found with probability `p`.
-pub(super) fn ln_tail(n: usize, k: usize, p: f64, factorials: &[f64]) -> f64 {
+pub(crate) fn ln_tail(n: usize, k: usize, p: f64, factorials: &[f64]) -> f64 {
     if k == 0 {
         return 0.0;
     }
@@ -163,7 +163,7 @@ pub(super) fn thinned(points: &[(f64, f64)], depth: usize) -> Vec<(f64, f64)> {
 }
 
 /// Every ion of a chain: which side and series, how many residues, and its m/z at each charge.
-pub(super) fn ions(
+pub(crate) fn ions(
     m: &Masses,
     (chain, letters): (&Parts, &[u8]),
     max_charge: i32,
@@ -192,12 +192,12 @@ pub(super) fn ions(
 /// Fragments keep up to one charge less than the precursor, and not more than this.
 const MAX_FRAGMENT_CHARGE: i32 = 2;
 
-pub(super) fn fragment_charge(precursor: i32) -> i32 {
+pub(crate) fn fragment_charge(precursor: i32) -> i32 {
     (precursor - 1).clamp(1, MAX_FRAGMENT_CHARGE)
 }
 
 /// ln(n!), for every count a chain can give.
-pub(super) fn ln_factorials(most: usize) -> Vec<f64> {
+pub(crate) fn ln_factorials(most: usize) -> Vec<f64> {
     let mut out = vec![0.0; most + 1];
     for n in 2..=most {
         out[n] = out[n - 1] + libm::log(n as f64);
@@ -367,7 +367,7 @@ pub(super) fn shared<T: Send>(
 
 impl Database {
     /// The mass each variable modification adds.
-    pub(super) fn added(&self) -> Vec<f64> {
+    pub(crate) fn added(&self) -> Vec<f64> {
         let v = self.settings().variable.iter();
         v.map(|r| r.modification.atoms.mass()).collect()
     }

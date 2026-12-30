@@ -1,5 +1,5 @@
 """Why a product has no structure from its MS2: each case has its own words and no structure, a calculation that broke can be asked again. The engine is a stand-in with invented answers."""
-# covers: flow/lazy/flow-button-reasons.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-ions.js, mzlab/web/lang/en/flow-tps-why.js, mzlab/web/lang/en/flow-ions.js, mzlab/web/app-flow-results.css
+# covers: flow/lazy/flow-button-reasons.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-ions.js, mzlab/web/lang/en/flow-tps-why.js, mzlab/web/lang/en/flow-ions.js, mzlab/web/lang/en/flow-detail.js, mzlab/web/app-flow-results.css
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     page.set_content('<div id="flow-review"><article class="flow-one"></article></div>')
     page.add_style_tag(path=WEB / "app-flow-results.css")
     page.evaluate(SETUP)
-    for name in ("flow-tps-why", "flow-ions", "flow-compound", "flow-button", "draw"):
+    for name in ("flow-tps-why", "flow-ions", "flow-detail", "flow-compound", "flow-button", "draw"):
         page.add_script_tag(path=WEB / f"lang/en/{name}.js")
     for module in ("structures", "reasons", "ions"):
         page.add_script_tag(path=LAZY / f"flow-button-{module}.js")
@@ -150,6 +150,30 @@ with sync_playwright() as pw:
     expect(ions.locator("tbody tr").nth(2)).to_contain_text("Measurement not assessable")
     ions.get_by_role("button", name="Copy fragments").click()
     assert page.evaluate("copied").startswith("Not assessable: method not given")
+    for width in (1440, 1024, 768, 390):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+    # the detail the evidence supports: the change, the formula and where it comes from, the level, and each structure with its reason; the copy carries the same lines
+    page.evaluate("""() => {
+      const d = {delta: 15.9949, composition: {formula: "C13H12N2O2", from: "change"}, level: "answer", reason: undefined, zone: [2, 3], structure: null, more: 2, alternatives: [
+        {smiles: "OC1", atoms: [3], status: "kept", reasons: ["not_separable"]},
+        {smiles: "OC2", atoms: [5], status: "excluded", reasons: ["contradicted_by_ion", "unstable_by_rule"], ion: {of: "product", mz: 121.0284}}]};
+      window.copied = null;
+      const copy = (name, text) => Object.assign(document.createElement("button"), {textContent: name, onclick: () => { window.copied = text()["text/plain"]; }});
+      document.querySelector("article").replaceChildren(QTOOLS.guided.ions.detail(d, copy));
+      window.unreadable = QTOOLS.guided.ions.detail({level: "answer"}, copy);
+    }""")
+    detail = one.locator("details.tp-detail")
+    assert page.evaluate("unreadable") is None
+    assert not detail.evaluate("d => d.open")
+    detail.locator("summary").press("Enter")
+    expect(detail.locator("li")).to_have_text([
+        "Observed change: +15.9949 Da", "Formula from the change named: C13H12N2O2", "Answer: Atoms 3, 4",
+        "OC1 \u2014 Kept \u2014 no ion sets it apart from the others kept",
+        "OC2 \u2014 Left out \u2014 the ion at m/z 121.0284 is not explained by it \u2014 unstable by a fixed rule, not measured", "2 more left out"])
+    detail.get_by_role("button", name="Copy detail").click()
+    assert page.evaluate("copied").splitlines()[0] == "Observed change: +15.9949 Da" and "Left out" in page.evaluate("copied")
     for width in (1440, 1024, 768, 390):
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width

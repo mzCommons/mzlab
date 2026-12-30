@@ -55,6 +55,13 @@ No structure is drawn without a usable MS2 of the signal (owner's choice). Try a
 - A hypothesis, never proof: no weight and no score, and the groups never raise or lower a structure. Water, ammonia and CO2 never name a group alone (`weak_only`). The compound page shows it in a closed part (`product-losses.js`): the user picks one of the formulas of the row and reads «if the formula is X». The ions of the card do not list groups.
 - The same engine, `basis` of `loss_report/groups.rs`, writes the `support` of `msn graph --loss-groups` and the Flow step parameter `loss_groups`. Reference of the numbers: `msn-interpret.md`.
 
+## What the evidence supports (`"detail"`, #8984)
+- `"detail": true` adds `detail`: one record per product, in this order, delta (change of neutral mass), composition (`from` the change named or the formula given), level, zone, a structure only when the answer is one, then every alternative. Without the key the output is the same bytes. `posiz/1` stays beside it as the earlier method and is not mapped onto these levels.
+- The level is the tier of `hypothesis` (`answer`, `hypothesis`, `none` with the same reasons), taken from the same code (`tp_hypothesis::no_order`). Under `hypothesis` the zones that tie for first place are all listed: nothing is put above another.
+- Reasons are written only when the engine computes them: `contradicted_by_ion` (a peak of the product that says against the structure, that a piece of the structure kept first explains and no piece of this one does; the ion is named), `no_separating_ion` (below the answer), `not_separable` (kept), `unstable_by_rule` (a fixed prior, not a measure).
+- Never a reason: the absence of an ion (#8985), a word of probability, the loss of water, ammonia or carbon dioxide (#8986). No structure is `leading` unless the answer is one.
+- The page shows it closed under the spectra (`flow-button-ions.js`; copy carries the same lines). CLI, MCP, site and app read the same request key, so the bytes are the same.
+
 ## Limits
 - Weights fitted on one kind of instrument alone exclude the true structure more often on another kind: the weights in use come from Orbitrap and Q-TOF together, other analyzers were not measured.
 - One change at a time, [M+H]+ or [M-H]- only, parents up to 128 heavy atoms, no stereochemistry.

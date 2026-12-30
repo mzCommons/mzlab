@@ -215,6 +215,27 @@ def test_the_alignment_tells_the_page_the_same_steps_native_and_in_node(built):
     _, steps, done, total = got[0]
     assert total > 1 and done == total and 1 < steps <= 102, got[0][1:]
 
+SPLIT = [("ion", '{"mode":"ion"}', 192), ("slabs", '{"mode":"family"}', 1.5), ("offset", '{"fill": true, "layers": [{"step": "features.align", "params": {"mz_offset": "0.001"}}]}', 192)]
+
+
+@pytest.mark.parametrize("name,recipe,mb", SPLIT, ids=[s[0] for s in SPLIT])
+def test_the_gap_filling_split_over_workers_gives_the_same_mzfeat_bytes(built, name, recipe, mb):
+    """`align_series_begin`, `align_fill_cells` of each file from the context alone and `AlignHeld.finish` (the workers of the page) write the bytes of
+    the alignment in one call, which are the native ones; in memory and in slabs, and with an m/z offset to put back in the windows."""
+    root, idx, pkg = built
+    args = ("--recipe", recipe, "--budget-mb", str(mb))
+    ref, ref_dir = native(root, idx, f"ref-split-{name}", *args)
+    out = root / f"split-{name}"
+    out.mkdir(exist_ok=True)
+    p = subprocess.run(["node", str(ROOT / "tests" / "feat_wasm_node.js"), str(pkg), str(out), *idx, *PARENT, *args, "--split", "1"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert p.returncode == 0, p.stderr
+    assert "align split 1" in p.stderr, "the alignment was not split: the test proves nothing"
+    # `series_evid.mzfeat` is left out for the recipe with layers: the reason given in the test of `adap_localmin`
+    table = lambda text: [line for line in text.splitlines() if not line.startswith("series_evid")]
+    assert table(p.stdout) == table(ref)
+    assert (out / "series.mzfeat").read_bytes() == (ref_dir / "series.mzfeat").read_bytes()
+
+
 @pytest.fixture(scope="module")
 def weak(built):
     """The series `debole` (tools/feat_mirato.py: `piccolo` plus thousands of weak features in every file) and the bytes of the native engine in memory."""

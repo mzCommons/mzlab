@@ -590,6 +590,124 @@
         }
       }
     },
+    "detail": {
+      "type": "object",
+      "description": "Only with `detail` in the request (#8984). What the evidence supports for this product and nothing more: `delta` (change of neutral mass, Da), `composition` (`from`: the change named or the formula given), `level` (`answer`: the spectra decide, with `zone`, and `structure` when they decide one; `hypothesis`: `zone` lists the zones that tie for first place, never a result; `none`: `reason` says why), and every structure considered in `alternatives` with its `status` and `reasons`. No structure is `leading` unless the answer is one. No probability is written. Same level and reason as `hypothesis.tier` and `hypothesis.reason`.",
+      "required": [
+        "delta",
+        "composition",
+        "level",
+        "zone",
+        "structure",
+        "alternatives",
+        "more"
+      ],
+      "properties": {
+        "delta": {
+          "type": "number"
+        },
+        "composition": {
+          "type": "object",
+          "required": [
+            "formula",
+            "from"
+          ],
+          "properties": {
+            "formula": {
+              "type": "string"
+            },
+            "from": {
+              "enum": [
+                "change",
+                "formula"
+              ]
+            }
+          }
+        },
+        "level": {
+          "enum": [
+            "answer",
+            "hypothesis",
+            "none"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "With level none: no_ms2, nothing_separates, change_not_ordered, change (no rule for this change) or site (no place for it in this parent)"
+        },
+        "zone": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Atoms (answer: one list) or lists of atoms (hypothesis); null for none"
+        },
+        "structure": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SMILES, only when the answer is one structure"
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "smiles",
+              "atoms",
+              "status",
+              "reasons"
+            ],
+            "properties": {
+              "smiles": {
+                "type": "string"
+              },
+              "atoms": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "status": {
+                "enum": [
+                  "leading",
+                  "kept",
+                  "excluded"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "not_separable",
+                    "contradicted_by_ion",
+                    "no_separating_ion",
+                    "unstable_by_rule"
+                  ]
+                }
+              },
+              "ion": {
+                "type": "object",
+                "description": "With contradicted_by_ion: an ion of the product that a structure kept explains and this one does not",
+                "properties": {
+                  "of": {
+                    "const": "product"
+                  },
+                  "mz": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "more": {
+          "type": "integer",
+          "description": "Structures left out that are not listed"
+        }
+      }
+    },
     "loss_groups": {
       "type": "object",
       "description": "Only with `loss_groups` in the request (true). What the rules of `fragrules/1` say about the losses of the product MS2 if its formula is the one named in `product`: an assumption of the user, never a result, with no score and no weight. `basis` is `assumed_formula`; `if_formula` repeats it and `adduct` is the ion read (a plain [M+H]+ or [M-H]-). The formula is the root of the reading: the groups come from the loss and the cited rules, never from the structure of the parent. Each arc is a peak below the product ion with `report` (the `gas-loss/1` of its loss: the competing cited rules and the groups each needs) and `support`: for each group of those rules, its `own_rules`, whether it rests on water, ammonia or CO2 alone (`weak_only`), and the other arcs of the same spectrum whose rules need it (`ions`, each ion once). A weak loss never names a group by itself. `skipped`: `unit` (unit resolution), `no_ms2` (no spectrum) or `no_root` (no ion fits the formula); `arcs` is then empty.",

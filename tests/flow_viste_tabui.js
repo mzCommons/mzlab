@@ -6,6 +6,8 @@ const ctx = vm.createContext({});
 for (const f of ["registry", "results", "views-attributio", "views-tabui", "views-tptab"]) vm.runInContext(fs.readFileSync(path.join(root, "flow/lazy/flow-" + f + ".js"), "utf8"), ctx);
 const F = ctx.FLOW;
 // the Tabui views: the product table words the status bytes, the conditions give a matrix per product, the reading of a row lists what it found
+const background = F.readTptab({ rows: [{ row: 1, status: 3, via: 129 }] }).rows[0];
+eq([background[4], background[6]], ["Not promoted: no local prominence", "rule"]);
 const tp = F.readTptab({ rows: [{ row: 3, id: 7, mz: 200.1, rt: 4.5, status: 0, kinship: 3, via: 9, n_det: 4, max_area: 1500.4, tmax: 30, in_t0: false, in_blank: true, blank_ratio: 0.25 }] });
 eq(tp.rows[0], ["3", "7", "200.1", "4.5", "Product", "Probable", "rule, MS2", "4", "1500", "30", "no", "yes (×0.25)"]);
 // a control whose files all end before the product did not see it: neither "yes" nor "no"
@@ -24,6 +26,12 @@ eq([gr.matrix.head.slice(4), gr.matrix.rows[0].slice(4), gr.sets.rows, gr.parent
 const ip = F.readInterp({ id: 5, change: { delta: "+O", ion_formula: "C8H10O", ppm: 1.234 }, ms2: { scans: [{ chimeric: true }, {}], files_with_ms2: 1 }, vs_parent: { cos_mod: 0.81234 }, site: { transform: "+O", classes: [{ id: 1, kind: "ring", status: "open", support: 0.6 }] } });
 eq(ip.summary.rows.filter(r => ["Change", "MS2 scans", "Mixed spectra left out", "Modified cosine to the parent"].includes(r[0])), [["Change", "+O"], ["MS2 scans", "2"], ["Mixed spectra left out", "1"], ["Modified cosine to the parent", "0.812"]]);
 eq(ip.classes.rows, [["1", "ring", "open", "", "0.6", "", ""]]);
+// #8984: a position the engine could not give says why, and a zone is named; the excluded class and the counts against stay in the table
+const ipSite = site => F.readInterp({ id: 6, site }).summary.rows.filter(r => r[0].startsWith("Site:"));
+eq(ipSite({ transform: "+O", confidence: "cannot_say", reasons: ["no_ms2", "no_reference"], classes: [] }).map(r => r.join("=")), ["Site: change=+O", "Site: confidence=cannot_say", "Site: reasons=no_ms2, no_reference"]);
+eq(ipSite({ transform: "+O", confidence: "region", reasons: [], region: { name: "ring A", atoms: [2, 3] } }).map(r => r.join("=")), ["Site: change=+O", "Site: confidence=region", "Site: zone=ring A"]);
+eq(F.readInterp({ id: 6, site: { classes: [{ id: 1, kind: "ring", status: "supported", n_support: 2, n_against: 1, support: 0.7 }, { id: 2, kind: "chain", status: "excluded", n_support: 0, n_against: 3, support: 0 }] } }).classes.rows,
+  [["1", "ring", "supported", "", "0.7", "2", "1"], ["2", "chain", "excluded", "", "0", "0", "3"]]);
 eq(F.readReatt({ atoms: [{ i: 0, el: 6, heavy_index: 0, q: -0.1234, f_minus: 0.3333 }] }).rows[0], ["0", "6", "0", "-0.123", "", "", "0.333", ""]);
 // the detail: kinetics by time, the notes in words, the best formula candidates, the conditions where the product is present
 const dt = F.readTptabDetail({ times: [5, 10], rows: [{ row: 3, series: [10.4, 200], notes: 17, fit_candidates: [{ neutral_formula: "C8H9NO", ppm: 1.234, total: 0.912 }] }], groups: { conditions: [{ id: "O2" }, { id: "N2" }], rows: [{ row: 3, cond: [{ present: true }, { present: false }] }] } });

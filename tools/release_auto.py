@@ -47,7 +47,7 @@ START_AGAIN_MIN = 20            # a check that never started is started again af
 # the draft and compares the readers with the last version; the first three carry the required checks of main, so the pull request back needs no other run
 CHECKS = ("test.yml", "rust.yml", "sito-rust.yml", "desktop.yml", "release.yml")
 # paths that never reach a user: a later commit that differs from a tested one only here is as tested as that one
-NOT_PRODUCT = re.compile(r"^(tests|tests_e2e|fuzz|\.claude|docs/(agenti|adr|release|inventories))/|^crates/[^/]+/tests/|^crates/.*_tests\.rs$|^(AGENTS|CLAUDE|CHANGELOG)\.md$|^tools/verifica\.py$")
+NOT_PRODUCT = re.compile(r"^(tests|tests_e2e|\.claude|docs/(agenti|adr|release|inventories))/|^crates/[^/]+/tests/|^crates/.*_tests\.rs$|^(AGENTS|CLAUDE|CHANGELOG)\.md$|^tools/verifica\.py$")
 COMPARE_MAX = 300               # the comparison of GitHub lists no more files than this
 BRANCH = re.compile(r"^release/(\d+\.\d+\.\d+)$")
 

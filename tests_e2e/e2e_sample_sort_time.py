@@ -28,6 +28,15 @@ try:
         stage(pg, paths)
         pg.wait_for_function("RUOLI.busy() === 0 && ST.files.every(f => f.prop) && window.GROUPSTAB && window.COLS")
         show_table(pg)
+        saved = snapshot(pg)
+        pg.set_viewport_size({"width": 820, "height": 1180})
+        pg.locator("#backwork").click()
+        expect(pg.locator("#wtable")).to_be_hidden()
+        expect(pg.locator("#samptab")).to_be_hidden()
+        show_table(pg)
+        expect(pg.locator('#flist [data-colsort="time"]')).to_be_visible()
+        assert snapshot(pg) == saved
+        pg.set_viewport_size({"width": 1280, "height": 900})
         pg.evaluate("""() => {
           E.ugOrder = ['First', 'Second'];
           for (const f of ST.files) {
