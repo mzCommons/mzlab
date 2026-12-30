@@ -49,7 +49,6 @@
   U.reportViews.follow_up = (/** @type {HTMLElement} */ host, /** @type {any} */ payload, /** @type {any} */ c) => {
     const asked = (/** @type {any[]} */ qs) => qs.map(q => `${signal(c, q.row_uid)}: ${q.question}`).join("; ");
     const ms2 = payload.ranked.filter((/** @type {any} */ a) => a.targets);
-    host.append(node("p", t("followNote")));
     table(host, { id: "ranked", c, lines: payload.ranked.map((/** @type {any} */ a) => ({ row: a.id, cells: [a.id, kind(a.action), a.stock, a.cost, asked(a.new_questions), a.remaining] })),
       head: ["action", "kind", "stock", "cost", "questions", "remaining"] });
     if (payload.rejected.length) table(host, { id: "notRanked", c, lines: payload.rejected.map((/** @type {any} */ r) => ({ row: r.id, cells: [r.id, why(r.reason)] })), head: ["action", "reasons"] });

@@ -29,8 +29,8 @@ try:
         blank = asks.get_by_label("Blanks and carry-over")
         expect(more.locator("summary")).to_have_text("More reports (12)", timeout=60000)
         expect(asks).to_contain_text("Every report needs more data")
-        expect(more).to_contain_text("Library changes. Needs a library search")      # no MS2 in these files
-        expect(more).to_contain_text("Blanks and carry-over. Needs a blank")
+        expect(more.locator("label").filter(has_text="Library changes").locator("small")).to_have_text("Needs a library search")      # no MS2 in these files
+        expect(more.locator("label").filter(has_text="Blanks and carry-over").locator("small")).to_contain_text("Needs a blank")
         blank.focus()
         more.locator("summary").press("Enter")
         expect(blank).to_be_hidden()
@@ -49,7 +49,7 @@ try:
             side.get_by_role("button", name="Add report inputs (JSON)").click()
         chooser.value.set_files({"name": "inputs.json", "mimeType": "application/json", "buffer": json.dumps(inputs).encode()})
         expect(more).not_to_contain_text("candidate injections")
-        expect(more).to_contain_text("Follow-up. Needs sample IDs")
+        expect(more.locator("label").filter(has_text="Follow-up").locator("small")).to_have_text("Needs sample IDs")
         follow.press(" ")
         expect(follow).not_to_be_checked()      # grey: without sample IDs the engine has nothing to rank
         blank.check()                           # one input of two: it runs with what there is
