@@ -73,6 +73,38 @@
     ],
     "seen": 1798652578
   },
+  "FORMULA-CLASSES": {
+    "branch": "claude/formula-classes-9288",
+    "created": 1798653087,
+    "expires": 1798667487,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_formula_classes.rs",
+      "crates/mzlab-cli/src/flow_formula_classes_tests.rs",
+      "crates/mzlab-cli/src/flow_plausible.rs",
+      "crates/mzlab-feat-wasm/src/run_formula.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/export.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/limits.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/points.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/points/tests.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/step.rs",
+      "crates/mzlab-feat/src/flow_formula_ms1/classes/tests.rs",
+      "crates/mzlab-feat/src/methods/templates.rs",
+      "crates/mzlab-feat/src/steps/ident.rs",
+      "crates/mzlab-feat/src/steps/ident_formula.rs",
+      "crates/mzlab-feat/tests/steps_attributio.rs",
+      "docs/schemi/steps-attributio-1.json",
+      "docs/schemi/tools-1.json",
+      "flow/lazy/flow-check.js",
+      "flow/lazy/flow-names.js",
+      "flow/lazy/flow-web-ident.js",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/test_step_identificazione.py"
+    ],
+    "seen": 1798653087
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
