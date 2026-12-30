@@ -25,6 +25,19 @@
     ],
     "seen": 1798636840
   },
+  "CLI-PAIR-9699": {
+    "branch": "codex/pair-example-9699",
+    "created": 1798637607,
+    "expires": 1798652007,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/file.rs",
+      "crates/mzlab-cli/src/samples_pair_tests.rs",
+      "docs/manual/cli/ref-sample.md"
+    ],
+    "seen": 1798637607
+  },
   "FLOW-CSV-RETURN": {
     "branch": "codex/flow-csv-focus-9794",
     "checkout": "3e24c26e078b409e8c6517d8dcc8afd0",
