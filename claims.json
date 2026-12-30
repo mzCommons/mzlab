@@ -10,6 +10,18 @@
     ],
     "seen": 1798631420
   },
+  "CLI-LAYOUT-RENDER-JSON": {
+    "branch": "codex/layout-json-9729",
+    "created": 1798632224,
+    "expires": 1798646624,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "docs/agenti/cli-agenti.md",
+      "docs/manual/cli/ref-layout.md"
+    ],
+    "seen": 1798632224
+  },
   "FLOW-REPORT-ACTION-FOCUS": {
     "branch": "codex/flow-report-actions-9766",
     "checkout": "68243edc26274357a1e9474ac5fd5492",
