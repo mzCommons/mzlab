@@ -296,7 +296,7 @@
     const trend = trends(doc.files, samples);
     /** @param {any} r */
     const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
-    const course = [...U.course.columns(doc.rows, about.course), ...U.conditions.columns(about.conditions)];
+    const course = [...U.chains.columns(doc.rows, about.chains), ...U.course.columns(doc.rows, about.course), ...U.conditions.columns(about.conditions)];
     const levels = doc.rows.some(levelOf), delta = (/** @type {any} */ r) => !isTp(r) || !about.parent ? null : r.mz - about.parent.mz, statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
     /** @param {any} r */
     const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x), digits), mass: (/** @type {any} */ x) => massOf(x, digits),
@@ -360,7 +360,7 @@
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
     for (const [word, of] of [["flow.both.tab", about.others], ["flow.lists.tab", about.lists], ["flow.suspects.tab", about.suspects]]) if (doc.rows.some((/** @type {any} */ r) => of(r).length)) tab(I18N.t(word), r => of(r).length > 0);
-    for (const [tabs, of] of [[U.traits.TABS, about.traits], [about.courses, about.course], [U.conditions.TABS, about.conditions.of]]) for (const [word, has] of tabs) if (doc.rows.some((/** @type {any} */ r) => has(of(r)))) tab(word, r => has(of(r)));
+    for (const [tabs, of] of [[U.traits.TABS, about.traits], [about.courses, about.course], [U.conditions.TABS, about.conditions.of], [U.chains.TABS, about.chains.of]]) for (const [word, has] of tabs) if (doc.rows.some((/** @type {any} */ r) => has(of(r)))) tab(word, r => has(of(r)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
     start();
@@ -424,7 +424,7 @@
     // a new run with the same choices, and Advanced on the setting (flow-button-canvas.js); null when the files of this result are not open
     const open = F.dataFiles?.() || [], change = open.length && g.files?.every((/** @type {any} */ f) => open.includes(f.file) || open.includes(F.diskOf(f.file))) ? (/** @type {any} */ set) => { U.goal = { group: g.group, ...set }; newRun(host, "find"); } : null;
     const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
-    const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), chains: U.chains.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
@@ -454,7 +454,7 @@
     const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
     view.box.classList.add("flow-complete");
     host.append(view.box);
-    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-find.js", "flow-button-split.js", "flow-button-grid.js", "flow-button-methods.js", "flow-button-pairs.js");
+    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-find.js", "flow-button-split.js", "flow-button-grid.js", "flow-button-chains.js", "flow-button-methods.js", "flow-button-pairs.js");
     const both = await U.pairs.read(F, result.doc);
     U.words.signs(result.doc, plans);
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");

@@ -54,6 +54,8 @@ struct Row {
     state: &'static str,
     rt: Option<f64>,
     series: usize,
+    /// The row of the feature table with this signal, when the table has one.
+    feature: Option<String>,
 }
 
 type Family = (String, String, (String, u32), String);
@@ -90,10 +92,11 @@ pub fn chains_of(
     };
     let (min_sn, min_points) = (limit("min_sn", MIN_SN), limit("min_points", MIN_POINTS));
     let measured = read_areas(areas, min_sn, min_points)?;
-    let targets = targets_of(union)?;
+    let (targets, features) = targets_of(union)?;
     let mut rows = rows_of(hypotheses, &targets)?;
     for r in &mut rows {
         (r.state, r.rt) = judge(&measured, &r.target);
+        r.feature = r.rt.and_then(|rt| features.row(r.mz, rt));
     }
     let series = series_of(&mut rows);
     crate::sortc::any_by(&mut rows, |a, b| {
@@ -167,28 +170,59 @@ fn read_areas(text: &[u8], min_sn: f64, min_points: f64) -> Result<Areas> {
     Ok(out)
 }
 
-/// The m/z and target id of every row the first series (the suspects table) gave to `features.union`.
-fn targets_of(union: &[u8]) -> Result<Vec<(f64, String)>> {
+/// The rows of the feature table (the other series of the union), with the tolerances the union joined rows by. Its targets cannot say which of
+/// them a chain is: the registry has no retention time, so the peak `quant.targets` measured picks the row.
+struct Features {
+    da: f64,
+    rt_tol: f64,
+    /// m/z, RT and row id.
+    rows: Vec<(f64, f64, String)>,
+}
+
+impl Features {
+    /// The row nearest in time among those within both tolerances.
+    fn row(&self, mz: f64, rt: f64) -> Option<String> {
+        let mut best: Option<(f64, &String)> = None;
+        for (m, t, id) in &self.rows {
+            let off = (t - rt).abs();
+            if (m - mz).abs() <= self.da && off <= self.rt_tol && best.is_none_or(|b| off < b.0) {
+                best = Some((off, id));
+            }
+        }
+        best.map(|b| b.1.clone())
+    }
+}
+
+/// The m/z and target id of every row the first series (the suspects table) gave to `features.union`, and the rows of the other series.
+fn targets_of(union: &[u8]) -> Result<(Vec<(f64, String)>, Features)> {
     let v = json::parse(union)?;
     let list = |v: &Value, k: &str| v.get(k).map(|a| a.arr().to_vec()).unwrap_or_default();
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).map(String::from);
+    let param = |k: &str| v.get("params").and_then(|p| p.get(k)).and_then(Value::f64);
     let first = list(&v, "series")
         .first()
         .and_then(|s| text(s, "name"))
         .ok_or_else(|| input("union"))?;
     let mut out = Vec::new();
+    let mut features = Features {
+        da: param("da").ok_or_else(|| input("union"))?,
+        rt_tol: param("rt_tol").ok_or_else(|| input("union"))?,
+        rows: Vec::new(),
+    };
     for t in list(&v, "targets") {
         let id = text(&t, "id").ok_or_else(|| input("union"))?;
         for m in list(&t, "members") {
-            if text(&m, "series").as_deref() == Some(first.as_str())
-                && let Some(mz) = m.get("mz").and_then(Value::f64)
-            {
+            let number = |k: &str| m.get(k).and_then(Value::f64);
+            let Some(mz) = number("mz") else { continue };
+            if text(&m, "series").as_deref() == Some(first.as_str()) {
                 out.push((mz, id.clone()));
+            } else if let (Some(rt), Some(row)) = (number("rt"), text(&m, "id")) {
+                features.rows.push((mz, rt, row));
             }
         }
     }
     crate::sortc::any_by(&mut out, |a, b| a.0.total_cmp(&b.0));
-    Ok(out)
+    Ok((out, features))
 }
 
 /// One row for every chain name a hypothesis has: its label and the names in `alternatives` (`FORMULA (label)`).
@@ -232,6 +266,7 @@ fn rows_of(hypotheses: &[u8], targets: &[(f64, String)]) -> Result<Vec<Row>> {
                 state: "absent",
                 rt: None,
                 series: 0,
+                feature: None,
             });
         }
     }
@@ -480,8 +515,11 @@ fn write_row(o: &mut Out, r: &Row, a: &Areas) {
     o.raw(",\"shared\":")
         .int(r.shared as i64)
         .raw(",\"target\":")
-        .str(&r.target)
-        .raw(",\"files\":[");
+        .str(&r.target);
+    if let Some(row) = &r.feature {
+        o.raw(",\"feature\":").str(row);
+    }
+    o.raw(",\"files\":[");
     for f in 0..a.files.len() {
         let cell = a.cells.get(&(f, r.target.clone())).cloned();
         let cell = cell.unwrap_or_default();
