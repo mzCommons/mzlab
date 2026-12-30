@@ -280,6 +280,34 @@
     ],
     "seen": 1798652394
   },
+  "TP-COMPARE-WIRE-8985": {
+    "branch": "claude/project-thread-l6x8hb",
+    "created": 1798653749,
+    "expires": 1798664549,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/mol_product_cmd.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
+      "crates/mzlab-feat/src/chem/tp_ion_evidence_tests.rs",
+      "crates/mzlab-feat/src/interp/comparability.rs",
+      "crates/mzlab-feat/src/interp/comparability_iso.rs",
+      "crates/mzlab-feat/src/interp/comparability_types.rs",
+      "crates/mzlab-feat/src/row.rs",
+      "crates/mzlab-feat/src/row/ms2.rs",
+      "crates/mzlab-feat/tests/interp_comparability_wire.rs",
+      "crates/mzlab-feat/tests/row.rs",
+      "docs/agenti/tp-structures.md",
+      "docs/schemi/row_traces-2.json",
+      "docs/schemi/tp-structures-1.json",
+      "flow/lazy/flow-button-ions.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-ions.json",
+      "mzlab/web/lang/en/flow-ions.js",
+      "tests/data/tp_structures/cases.json"
+    ],
+    "seen": 1798653749
+  },
   "TP-STRUCTURE-ROWS-8984": {
     "branch": "claude/project-thread-2jy2l0",
     "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
