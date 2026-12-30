@@ -23,9 +23,9 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
 | `--blank-pattern` | string | blank globs |
-| `--standards` | string | CSV id,conc or names |
+| `--standards` | string | id,conc CSV or names |
 | `--rt-ref` | string | rt-ref |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--log` | path | log |
 | `--format` | csv\|json | format |
@@ -91,7 +91,7 @@ mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol M
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | string | CSV id,conc or names |
+| `--standards` | string | id,conc CSV or names |
 | `--targets` | list | CSV or JSON |
 | `--rt-tol` | string | window, min |
 | `--out` | path | output |
@@ -114,7 +114,7 @@ mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out P
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc or names |
+| `--standards` | path | id,conc CSV or names |
 | `--polarity` | string | polarity |
 | `--out` | path | output |
 
@@ -136,7 +136,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc or names |
+| `--standards` | path | id,conc CSV or names |
 | `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -161,9 +161,9 @@ mzlab-cli quant dia FILE... (--library L | --fasta F) ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--library` | string | transitions |
-| `--fasta` | string | proteins |
+| `--fasta` | string | fasta |
 | `--set` | set | NAME=VALUE |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--threads` | int | threads |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
@@ -190,8 +190,8 @@ mzlab-cli quant peptides --targets LIST FILE... ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--targets` | list | CSV or JSON |
-| `--standards` | list | CSV id,conc or names |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--standards` | list | id,conc CSV or names |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
@@ -217,12 +217,12 @@ mzlab-cli quant proteins FILE... --fasta F ...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--fasta` | string | proteins |
+| `--fasta` | string | fasta |
 | `--set` | set | NAME=VALUE |
-| `--label` | string | a name, or tmt6, itraq8, silac:K8+R10 |
-| `--design` | string | channels and samples, CSV |
-| `--impurities` | string | reagent lot, CSV |
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--label` | string | tmt6, itraq8, silac:K8+R10, name |
+| `--design` | string | channel/sample CSV |
+| `--impurities` | string | reagent CSV |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--threads` | int | threads |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
