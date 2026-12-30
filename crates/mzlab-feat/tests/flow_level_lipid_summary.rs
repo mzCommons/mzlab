@@ -42,14 +42,40 @@ fn a_fifth_hit_counts_before_truncation() {
 }
 
 #[test]
-fn lower_scores_failed_gates_duplicates_and_unrelated_names_do_not_make_a_label() {
+fn lower_scores_failed_gates_duplicates_and_other_classes_do_not_broaden_the_label() {
+    // Only the best hit counts: its chains, never the sum composition or the other class.
     for (names, last) in [
         ([A, B], (0.97999, 8)),
         ([A, B], (0.98, 1)),
         ([A, A], (0.98, 8)),
         ([A, "PE 16:0/18:1"], (0.98, 8)),
-        (["alpha", "beta"], (0.98, 8)),
     ] {
-        assert!(row(&names, last).get("common_label").is_none());
+        let r = row(&names, last);
+        assert_eq!(
+            r.get("common_label").and_then(Value::str),
+            Some("PC 16:0_18:1")
+        );
+    }
+    assert!(row(&["alpha", "beta"], (0.98, 8))
+        .get("common_label")
+        .is_none());
+}
+
+#[test]
+fn one_match_alone_does_not_give_positions_or_geometry() {
+    let one = row(&["PC 16:0/18:1(9Z)"], (0.98, 8));
+    for (key, want) in [
+        ("common_label", "PC 16:0_18:1"),
+        ("name", "PC 16:0/18:1(9Z)"),
+    ] {
+        assert_eq!(one.get(key).and_then(Value::str), Some(want), "{key}");
+    }
+    for says_no_more in ["PC 16:0_18:1", "PC 34:1", "alpha"] {
+        assert!(
+            row(&[says_no_more], (0.98, 8))
+                .get("common_label")
+                .is_none(),
+            "{says_no_more}"
+        );
     }
 }
