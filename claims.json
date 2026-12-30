@@ -1,4 +1,17 @@
 {
+  "C-LIB-KEYS-10040": {
+    "branch": "codex/library-keys-10040",
+    "created": 1798666421,
+    "expires": 1798680821,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-righe.js",
+      "tests_e2e/e2e_library_keys.py"
+    ],
+    "seen": 1798666421
+  },
   "CDF-DELAY": {
     "branch": "claude/project-thread-gw0ckf",
     "checkout": "40522269f6434d15854959e5b3112c98",
