@@ -1,6 +1,7 @@
 {
   "C-UI-10075": {
     "branch": "codex/link-focus-10075",
+    "checkout": "3e53ea653c424e50a72d922e9ba1e13d",
     "created": 1798668301,
     "expires": 1798682701,
     "lease": 14400,
