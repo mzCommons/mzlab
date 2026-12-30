@@ -102,11 +102,12 @@ impl LibInfo {
                 .map_or(0, |n| u32::try_from(n).unwrap_or(u32::MAX))
         };
         let pol = v.get("pol").cloned().unwrap_or(Value::Null);
-        let analyzers = v
-            .get("analyzers")
-            .and_then(Value::as_object)
-            .map(|o| o.iter().map(|(k, n)| (k.clone(), num(Some(n)))).collect())
-            .unwrap_or_default();
+        let mut analyzers = BTreeMap::new();
+        if let Some(o) = v.get("analyzers").and_then(Value::as_object) {
+            for (k, n) in o {
+                analyzers.insert(k.clone(), num(Some(n)));
+            }
+        }
         Ok(LibInfo {
             kind: v.get("kind").and_then(Value::as_str).and_then(Kind::parse),
             tech: v.get("tech").and_then(Value::as_str).and_then(Tech::parse),

@@ -121,11 +121,10 @@ fn level_blocks(
 ) -> (Vec<Pairs>, Vec<Pairs>, Vec<Pairs>) {
     let at: Vec<&IdentityRow> = ids.iter().filter(|i| i.best_level == level).collect();
     let dropped = |g: &str| g == "ambiguous" || g == "lab_artifact";
-    let included: BTreeMap<&str, &IdentityRow> = at
-        .iter()
-        .filter(|i| !dropped(&i.group))
-        .map(|i| (i.identity.as_str(), *i))
-        .collect();
+    let mut included: BTreeMap<&str, &IdentityRow> = BTreeMap::new();
+    for i in at.iter().filter(|i| !dropped(&i.group)) {
+        included.insert(i.identity.as_str(), *i);
+    }
     let mut by: BTreeMap<&str, Vec<&FRow>> = BTreeMap::new();
     let mut feat_lvl: Vec<&FRow> = Vec::new();
     for r in rows.iter().filter(|r| r.f.level == level) {
