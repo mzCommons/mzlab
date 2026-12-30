@@ -65,18 +65,6 @@
     ],
     "seen": 1798623359
   },
-  "FLOW-CADS": {
-    "branch": "codex/b-9067-cads",
-    "checkout": "e283d2b8fdff406ca10eacd6adb62563",
-    "created": 1798619644,
-    "expires": 1798634044,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/samples/photocatalysis_tests.rs"
-    ],
-    "seen": 1798619644
-  },
   "FLOW-RESULT-HEADINGS": {
     "branch": "codex/compact-headings-9703",
     "checkout": "0119a39104a04da9887899a3dba8ebeb",
