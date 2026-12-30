@@ -75,6 +75,7 @@
   },
   "DATA-CANCEL-FOCUS": {
     "branch": "codex/data-cancel-focus",
+    "checkout": "a4987630be8044e99fe0c13e377e82c8",
     "created": 1798621903,
     "expires": 1798636303,
     "lease": 14400,
