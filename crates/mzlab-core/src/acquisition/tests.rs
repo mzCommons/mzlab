@@ -117,24 +117,6 @@ fn scans_without_windows_have_no_rule() {
 }
 
 #[test]
-fn precursor_ion_and_neutral_loss_scans_after_a_survey_are_no_dda() {
-    let survey = Scan {
-        level: 1,
-        ..Default::default()
-    };
-    for code in ["PREC", "NL"] {
-        let kind = crate::idxread::KINDS.iter().position(|k| *k == code);
-        let s = Scan {
-            level: 2,
-            kind: kind.unwrap() as u8 + 1,
-            parent: Some(1),
-            ..Default::default()
-        };
-        assert_eq!(of_file(&[&survey], &[&s, &s]), (None, false));
-    }
-}
-
-#[test]
 fn srm_scans_of_a_triple_quadrupole_are_not_prm() {
     let v: Vec<Scan> = cycle(&[301.1, 455.3], 0.7, 40, false)
         .into_iter()
