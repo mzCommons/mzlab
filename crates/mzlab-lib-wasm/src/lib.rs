@@ -250,7 +250,7 @@ fn answer(q: &Query, mut doc: Value) -> String {
 
 fn scope_json(lib: &Library<JsIo>, i: u32, analog: bool, tol: Tol) -> Value {
     let m = lib.meta(i).unwrap_or_default();
-    let s = mzlab_lib::evidence_scope::Scope::ms2(&m.inchikey, analog, lib.info().kind, tol);
+    let s = mzlab_lib::evidence_scope::Scope::ms2(&m.name, &m.inchikey, analog, lib.info().kind, tol);
     json!({"supported_resolution": s.resolution, "stereochemistry": mzlab_lib::evidence_scope::STEREO, "basis": s.basis})
 }
 

@@ -149,6 +149,14 @@ fn check_keys(v: &Value) -> Result<()> {
     }
 }
 
+/// A SMILES with `*` is the repeat unit of a polymer: the card is of one molecule, so the error says where a polymer is searched.
+fn open_ends(e: Error, spec: &str) -> Error {
+    if e.key == "err.mol.draw.smiles" && spec.contains('*') {
+        return Error::new("err.mol.parent.polymer");
+    }
+    e
+}
+
 /// The request of `mol draw` for the spec (and the molecules database, if any).
 fn draw_request(spec: &str, db: Option<&str>) -> String {
     let mut req = Out::default();
@@ -238,7 +246,7 @@ pub fn parent_json(request: &str) -> Result<String> {
     if let Some(a) = adduct.filter(|a| elements::ion_mz(0.0, a).is_none()) {
         return Err(Error::new("err.parent.adduct").with("adduct", a));
     }
-    let (drawn, _) = draw(&draw_request(spec, text("db")))?;
+    let (drawn, _) = draw(&draw_request(spec, text("db"))).map_err(|e| open_ends(e, spec))?;
     let d = json::parse(descriptors_of(&drawn.mol)?.as_bytes())?;
     let st = d.get("analysis").and_then(|a| a.get("structure"));
     let field = |k: &str| st.and_then(|s| s.get(k));
