@@ -11,19 +11,6 @@
     ],
     "seen": 1798640291
   },
-  "FLOW-COLUMNS-FOCUS": {
-    "branch": "codex/b-9829-flow",
-    "checkout": "08a150419c9349318f7af85091168bc2",
-    "created": 1798640328,
-    "expires": 1798654728,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-button-grid.js",
-      "tests_e2e/e2e_flow_columns_focus.py"
-    ],
-    "seen": 1798640328
-  },
   "MZDB-POINT-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
