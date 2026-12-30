@@ -50,7 +50,7 @@ fn the_answer_of_the_fixture_is_the_stored_one() {
 }
 
 /// 2-Butyne tells the system maths from `libm` on Linux too: with the sine of glibc in the embedding its atoms move by up to 0.009 Å
-/// (`vendor/sci-form-embed`; the pentenol above moves only with the sine of macOS).
+/// (`crates/vendor/sci-form-embed`; the pentenol above moves only with the sine of macOS).
 #[test]
 fn the_answer_does_not_depend_on_the_maths_of_the_system() {
     let f: Value =
