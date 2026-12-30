@@ -39,31 +39,6 @@
     ],
     "seen": 1798592132
   },
-  "FLOW-LIBS-BUTTON": {
-    "branch": "claude/project-thread-ph1ad3",
-    "checkout": "8fc17227f0834a10bcf632555df95b03",
-    "created": 1798593607,
-    "expires": 1798608007,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/start/workspace.md",
-      "docs/users/flow-button.md",
-      "flow/lazy/flow-button-dialog.js",
-      "flow/lazy/flow-button-libraries.js",
-      "flow/lazy/flow-button-suspects.js",
-      "mzlab/web/lang/contesto/flow-suspects.json",
-      "mzlab/web/lang/en/flow-button.js",
-      "mzlab/web/lang/en/flow-suspects.js",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_library_revision.py",
-      "tests_e2e/e2e_flow_lists_polarity.py",
-      "tests_e2e/e2e_flow_row_evidence.py",
-      "tests_e2e/e2e_flow_save_open.py",
-      "tests_e2e/lib_flow.py"
-    ],
-    "seen": 1798593607
-  },
   "LOSS-GROUPS-8986": {
     "branch": "claude/project-thread-2wsx4o",
     "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
