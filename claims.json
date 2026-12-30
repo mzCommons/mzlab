@@ -53,20 +53,5 @@
       "docs/agenti/peak-text.md"
     ],
     "seen": 1798647640
-  },
-  "SESSION-SHORT-MEMBER": {
-    "branch": "claude/project-thread-bmqlhw",
-    "checkout": "cd63b310f6674d439d639a3a38c359d8",
-    "created": 1798645109,
-    "expires": 1798659509,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/rust-nativo.js",
-      "tests_e2e/e2e_stored_member_cut.py"
-    ],
-    "seen": 1798645109
   }
 }
