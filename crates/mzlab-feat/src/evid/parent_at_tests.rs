@@ -16,6 +16,8 @@ fn table(rows: &[Row]) -> Aligned {
         t.mz.push(members[0].0);
         t.rt.push(members[0].1);
         t.state.extend(state);
+        t.area
+            .extend(state.map(|s| if s == CELL_ABSENT { 0. } else { 1. }));
         for m in *members {
             t.member_mz.push(m.0);
             t.member_rt.push(m.1 as f32);
@@ -73,6 +75,25 @@ fn a_row_with_a_peak_in_the_t0_comes_first() {
     // without a t0, or with no row in it, every reference ion stays
     assert_eq!(rows(&table(&[late, own]), None, &[]), [0, 1]);
     assert_eq!(rows(&table(&[late, filled]), None, &[0]), [0, 1]);
+}
+
+#[test]
+fn an_unusable_baseline_cannot_hide_a_detected_family_member() {
+    let ion = f64::from(u8::MAX);
+    let own: Row = (&[(ion, 5., ROLE_M)], SEEN);
+    let family: Row = (&[(ion / 2., 5., ROLE_ISF), (ion, 5., ROLE_M)], SEEN);
+    for (order, reference) in [([own, family], 0), ([family, own], 1)] {
+        let mut t = table(&order);
+        for area in [0., -1., f64::NAN, f64::INFINITY] {
+            t.area[reference * t.n_files] = area;
+            let found = places(&t, ion, 0., None, &[0]);
+            assert_eq!(found.len(), 1);
+            assert_eq!(found[0].row, 1 - reference);
+            assert_eq!(found[0].member_mz, Some(ion));
+            // A second observed baseline restores the reference ion's priority.
+            assert_eq!(places(&t, ion, 0., None, &[0, 1])[0].row, reference);
+        }
+    }
 }
 
 #[test]
