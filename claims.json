@@ -139,5 +139,20 @@
       "tests_e2e/e2e_report_infusion.py"
     ],
     "seen": 1798631447
+  },
+  "SCAN-PRECURSOR-NONFINITE": {
+    "branch": "codex/b-9771-flow",
+    "created": 1798632513,
+    "expires": 1798646913,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/extract.rs",
+      "crates/mzlab-cli/src/spectrum_unread_tests.rs",
+      "crates/mzlab-core/src/idxread.rs",
+      "crates/mzlab-core/src/scanrow.rs",
+      "crates/mzlab-core/src/scanrow/tests.rs"
+    ],
+    "seen": 1798632513
   }
 }
