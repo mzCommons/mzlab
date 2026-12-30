@@ -401,7 +401,13 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
             Badge::Exact
         };
         let mut base = spectrum_of(lib, index, libs, &meta);
-        base.scope = Scope::ms2(&meta.name, &meta.inchikey, analog, Some(lib_kind(set, lib)), p.exact);
+        base.scope = Scope::ms2(
+            &meta.name,
+            &meta.inchikey,
+            analog,
+            Some(lib_kind(set, lib)),
+            p.exact,
+        );
         base.drt = rthint::delta(set, p, &hints, lib, index);
         found.push((badge, f(base), meta));
         Ok(())
