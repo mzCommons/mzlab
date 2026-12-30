@@ -68,7 +68,12 @@ impl<W: Write> MzmlWriter<W> {
             let outcome = (|| -> Result<()> {
                 loop {
                     while !finished && lotti - scritti < window {
-                        let block = read_block(&mut it, &mut self.spectrum_ids, &mut finished, &mut read_error);
+                        let block = read_block(
+                            &mut it,
+                            &mut self.spectrum_ids,
+                            &mut finished,
+                            &mut read_error,
+                        );
                         if block.is_empty() {
                             continue;
                         }
@@ -162,7 +167,12 @@ where
 
 /// The next block of spectra from `it`: up to `BLOCK_SPECTRA` of them or `BLOCK_POINTS` points. The end of the input or the reader's error stops it and is
 /// recorded in `finito` / `read_error`, to be handled after the spectra before it.
-fn read_block<I>(it: &mut I, seen: &mut HashSet<u64>, finished: &mut bool, read_error: &mut Option<Error>) -> Vec<Entry>
+fn read_block<I>(
+    it: &mut I,
+    seen: &mut HashSet<u64>,
+    finished: &mut bool,
+    read_error: &mut Option<Error>,
+) -> Vec<Entry>
 where
     I: Iterator<Item = Result<Entry>>,
 {
