@@ -29,6 +29,7 @@
   },
   "FEAT-SPARSE-MS1-PEAK": {
     "branch": "claude/sparse-ms1-peaks",
+    "checkout": "ef8c79814f91457cb5d31b3110416554",
     "created": 1798593379,
     "expires": 1798600579,
     "lease": 7200,
