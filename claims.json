@@ -123,6 +123,7 @@
   },
   "PACK-TEMP-COLLISION": {
     "branch": "codex/unpack-temp-9812",
+    "checkout": "3783f92306d142e895336e154fa40429",
     "created": 1798637817,
     "expires": 1798652217,
     "lease": 14400,
