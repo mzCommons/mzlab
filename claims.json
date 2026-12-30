@@ -133,6 +133,7 @@
   },
   "WIN-PATHS-NIGHT": {
     "branch": "claude/project-thread-n3b4lb",
+    "checkout": "3be0a103a8704a35a6555e9340437192",
     "created": 1798644590,
     "expires": 1798658990,
     "lease": 14400,
