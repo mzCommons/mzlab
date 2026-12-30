@@ -57,7 +57,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --fresh          compute every step again
   --dry-run        the plans, their check and the memory budget, no file written
   --json           the flowbatch/1 document on stdout; without it, one line per group and one per file that failed
-  --progress jsonl one JSON line per job on stderr instead of `[3/9] ...`, as `flow run`; a finished step that makes a table to read while the batch
+  --progress jsonl  one JSON line per job on stderr, as `flow run`; a finished step that makes a table to read while the batch
                    runs has `partial`: {\"stage\": groups, products or dig, \"file\": its path, under --out}. Partial rows are not the final result
 
 A file whose job fails (an unreadable or corrupt file) is named with its step and the key of the error, and the group goes on without it: state `partial`, with
