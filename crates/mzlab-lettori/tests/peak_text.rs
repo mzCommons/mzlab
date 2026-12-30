@@ -221,3 +221,19 @@ fn every_file_reads_the_same_after_its_line_ends_change() {
         assert_eq!(read(&format!("\u{feff}{t}")), unix, "{name}");
     }
 }
+
+#[test]
+fn malformed_pkl_charge_cannot_merge_two_spectra() {
+    let mut clean = open("control.pkl", PKL).unwrap();
+    let first = points(&mut *clean, 0);
+    let second = points(&mut *clean, 1);
+    assert_eq!(losses(&mut *clean), (2, 2, ""));
+    for charge in ["NaN", "bad", "Inf"] {
+        let (head, tail) = PKL.split_once(" 3\n").unwrap();
+        let input = format!("{head} {charge}\n{tail}");
+        let mut reader = open("damaged.pkl", &input).unwrap();
+        assert_eq!(points(&mut *reader, 0), first);
+        assert_eq!(points(&mut *reader, 1), second);
+        assert_eq!(losses(&mut *reader), (2, 1, TRUNCATED));
+    }
+}
