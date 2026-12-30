@@ -211,6 +211,7 @@
   },
   "UI-SIDEBAR-LABEL": {
     "branch": "codex/sidebar-label-9940",
+    "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
     "created": 1798656612,
     "expires": 1798671012,
     "lease": 14400,
