@@ -3,8 +3,8 @@
 // a known format we cannot open from an unknown file with it. Lazy (loadScript), shared by the site and the desktop; checked against order.rs and
 // converti.py by tests/test_formati_noti.py. Facts per format: docs/agenti/native-reading.md.
 
-/** st: "read" = a reader opens it (the notice appears only where that reader could not run), "unsupported" = recognised, no reader and no converter yet; `why` = the error that says what to do in place of it; `why` = the error that says what to do instead.
- * @typedef {{ re: RegExp, ext: string, vendors: string[], fmt: string, st: "read" | "unsupported", why?: string, why?: string }} Formato */
+/** st: "read" = a reader opens it (the notice appears only where that reader could not run), "unsupported" = recognised, no reader and no converter yet; `why` = the error that says what to do in place of it.
+ * @typedef {{ re: RegExp, ext: string, vendors: string[], fmt: string, st: "read" | "unsupported", why?: string }} Formato */
 /** @type {Formato[]} */
 export const FORMATI = [
   { re: /\.raw$/i, ext: ".raw", vendors: ["Thermo", "Waters"], fmt: ".raw", st: "read" },
