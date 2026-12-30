@@ -13,6 +13,7 @@
   },
   "B9732-AREA": {
     "branch": "codex/b-9732-area",
+    "checkout": "372377384005421090572cee649f89cf",
     "created": 1798628616,
     "expires": 1798643016,
     "lease": 14400,
