@@ -12,18 +12,6 @@
     ],
     "seen": 1798656870
   },
-  "C-TABLE-JSON-9300": {
-    "branch": "codex/table-cli-9300",
-    "checkout": "10a9bb73f8b2455fb209a0381b71aa1c",
-    "created": 1798657410,
-    "expires": 1798671810,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "docs/agenti/cli-agenti.md"
-    ],
-    "seen": 1798657410
-  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
