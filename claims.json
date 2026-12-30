@@ -1,1 +1,14 @@
-{}
+{
+  "LIB-REMOVE-FOCUS": {
+    "branch": "codex/library-remove-9833",
+    "created": 1798643175,
+    "expires": 1798657575,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_library_remove.py"
+    ],
+    "seen": 1798643175
+  }
+}
