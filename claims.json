@@ -23,6 +23,22 @@
     ],
     "seen": 1798632224
   },
+  "FLOW-BATCH-SIGINT": {
+    "branch": "codex/interrupt-9752",
+    "created": 1798632393,
+    "expires": 1798646793,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "Cargo.lock",
+      "crates/mzlab-cli/Cargo.toml",
+      "crates/mzlab-cli/src/batch_interrupt.rs",
+      "crates/mzlab-cli/src/entry.rs",
+      "crates/mzlab-cli/src/flow_batch.rs",
+      "crates/mzlab-cli/tests/flow_batch_interrupt.rs"
+    ],
+    "seen": 1798632393
+  },
   "FLOW-REPORT-ACTION-FOCUS": {
     "branch": "codex/flow-report-actions-9766",
     "checkout": "68243edc26274357a1e9474ac5fd5492",
