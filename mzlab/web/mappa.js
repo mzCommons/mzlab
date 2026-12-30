@@ -602,6 +602,13 @@ window.MAPPA = (() => {
     // X / Y latch the axis of the gestures, Esc frees it
     if (ASSE.key(e)) { done(); overlay(p); return; }
     if (s.ex && window.MAPEX && MAPEX.key(p, e)) { done(); return; }
+    // Use the map's file controls so the zoom and difference reference stay in place.
+    if (e.altKey && !e.shiftKey && (k === "ArrowLeft" || k === "ArrowRight")) {
+      done();
+      const dir = k === "ArrowRight" ? 1 : -1;
+      /** @type {HTMLButtonElement | null} */ (p.el.querySelector(`button[data-a="mapnav"][data-d="${dir}"]`))?.click();
+      return;
+    }
     if (k === "m" || k === "M") { done(); s.mir = !mirOn(p); layout(p); draw(p); return; }
     if (k === "l" || k === "L") { done(); ad2(p, null).toggleLock(); return; }
     if (k === "Escape") { if (s.lock) { done(); unlock(p); } return; }       // Esc: unlock
