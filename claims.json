@@ -48,5 +48,19 @@
       "tests_e2e/e2e_flow_report_actions.py"
     ],
     "seen": 1798631691
+  },
+  "LIB-ERROR-DETAIL": {
+    "branch": "codex/library-error-9780",
+    "created": 1798634403,
+    "expires": 1798648803,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/lang/contesto/libraries.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-trova.js",
+      "tests_e2e/e2e_library_find.py"
+    ],
+    "seen": 1798634403
   }
 }
