@@ -36,6 +36,23 @@
     ],
     "seen": 1798647614
   },
+  "MGF-DIALECTS": {
+    "branch": "claude/project-thread-v7yxvm",
+    "created": 1798647640,
+    "expires": 1798662040,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/peaktext/book.rs",
+      "crates/mzlab-lettori/src/peaktext/book/mgf.rs",
+      "crates/mzlab-lettori/src/peaktext/kind.rs",
+      "crates/mzlab-lettori/tests/peak_text_mgf.rs",
+      "crates/mzlab-lib/src/parse.rs",
+      "docs/agenti/peak-text.md"
+    ],
+    "seen": 1798647640
+  },
   "SESSION-SHORT-MEMBER": {
     "branch": "claude/project-thread-bmqlhw",
     "checkout": "cd63b310f6674d439d639a3a38c359d8",
