@@ -336,13 +336,7 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
     "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table",
     run,
-), Entry::new(
-    "table check",
-    "mzlab-cli table check FILE|- [--ppm P] [--out PATH]   check handwritten assignments",
-    crate::plain::table_check_cmd::run,
-)
-.exits(&[0, 1, 2, 4, 6]),
-Entry::new(
+), crate::plain::table_check_cmd::ENTRY, Entry::new(
     "table compare",
     "mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   vs reference",
     crate::table_compare_cmd::run,

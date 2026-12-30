@@ -19,7 +19,14 @@ The report preserves the header and original cells. Inspect rows[].findings for 
 Exit 0 means the check ran, even with findings. Exit 1 means invalid table columns,
 2 invalid arguments, 4 unreadable input and 6 an output write failure.";
 
-pub(crate) fn run(args: Vec<String>) -> Outcome {
+pub(crate) const ENTRY: crate::cmd::Entry = crate::cmd::Entry::new(
+    "table check",
+    "mzlab-cli table check FILE|- [--ppm P] [--out PATH]   check handwritten assignments",
+    run,
+)
+.exits(&[0, 1, 2, 4, 6]);
+
+fn run(args: Vec<String>) -> Outcome {
     let a = match argv::split(args, HELP, &[("--ppm", "a tolerance")]) {
         Ok(a) => a,
         Err(o) => return o,
