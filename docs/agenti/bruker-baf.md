@@ -6,7 +6,7 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 
 ## File
 - A chain of records: `u32` length (whole record), `u32` tag `0xBFA0xxxx`, payload; several hold a chain of the same kind (`records.rs`). The first record points at the summary table (sum and maximum of the lines of each spectrum: the TIC and the base peak, as the maker gives them) and at the trailer index (`offsets.rs`).
-- No trailer (an unfinished run, a copy cut short): the chain is walked. Spectra before the cut are read; the rest is counted as lost (`TRUNCATED`). A spectrum record that does not add up is counted (`SPECTRUM_DAMAGED`); damaged points are an error of that spectrum, never an empty one.
+- No trailer (an unfinished run, a copy cut short): the chain is walked. Spectra before the cut are read; the rest is counted as lost (`TRUNCATED`). How many there were comes from `analysis.baf_idx`, a file of its own that lists every record (`offsets::listed`): the summary table is near the end of `analysis.baf` and is lost with it. Without the index the number lost is not known and only one is counted (#9908). A spectrum record that does not add up is counted (`SPECTRUM_DAMAGED`); damaged points are an error of that spectrum, never an empty one.
 - The acquisition header holds the start time with its offset, the strings (instrument, software, method, sample) and the definitions of the variables (name, words, unit); each segment and each spectrum hold values by variable id.
 
 ## Points (`blocks.rs`)

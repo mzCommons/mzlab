@@ -242,6 +242,8 @@ I18N.add("en", {
   "lib.what.libsN": "{n} libraries",
   "lib.col.reverse": "Reverse",
   "lib.col.explained": "Explained intensity",
+  "lib.col.supports": "Structure supported",
+  "lib.col.stereo": "Stereochemistry",
   "lib.col.pol": "Polarity",
   "lib.col.license": "License",
   "lib.what.nl": "Shared neutral losses: {list}",
