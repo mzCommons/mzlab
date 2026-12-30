@@ -177,6 +177,7 @@
   },
   "UNION-SHARED-TOTALS": {
     "branch": "claude/union-shared-limits-trial",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798656452,
     "expires": 1798660052,
     "lease": 3600,
