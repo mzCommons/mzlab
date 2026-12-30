@@ -180,10 +180,14 @@
     place.replaceWith(whole);
     return true;
   }
-  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own. @param {any} r @param {any} d @returns {number[]} */
+  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own, and only where the engine declared a position (`site`: its supported class, `region`: its zone).
+   * `uncertain` and `cannot_say` point nowhere, whatever the classes say: the alternatives stay in the inspector and in `tp-evidence/1`, none is drawn as the answer (#8984).
+   * @param {any} r @param {any} d @returns {number[]} */
   function pointed(r, d) {
     const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site;
-    return [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+    if (site?.confidence === "region") return [...new Set(site.region?.atoms || [])];
+    if (site?.confidence !== "site") return [];
+    return [...new Set((site.classes || []).filter((/** @type {any} */ c) => c.status === "supported" && !c.n_against).flatMap((/** @type {any} */ c) => c.atoms))];
   }
   /** Where the molecule changed. @param {any} r @param {any} d @param {{ atoms: number[], probability: number } | null} [said] what the engine of the structures says, at unit resolution */
   function zone(r, d, said) {
@@ -304,7 +308,7 @@
       if (!at.signal.isConnected) return;
       if (got.away) { at.zone(); at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
-      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
+      const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [], lo: x?.rt_lo, hi: x?.rt_hi }; });
       const scan = U.scan.create(traces.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, file: m.files[i].file, area: m.cells[m.files[i].i]?.area ?? 0 })), r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);
