@@ -197,28 +197,26 @@ pub fn sirius(c: &Ctx, spectra: &[Option<Ms2>]) -> String {
 
 /// `sirius` in pieces through `emit`.
 pub fn sirius_to(c: &Ctx, spectra: &[Option<Ms2>], emit: &mut dyn FnMut(&str)) {
-    let mut out = Lines::new(emit);
+    let mut out = Lines {
+        buf: String::new(),
+        emit,
+    };
     out.push(mzlab_core::specwrite::SIRIUS_HEADER);
     out.many(c.header());
-    let mut peaks_buf: Vec<(f64, f64)> = Vec::new();
-    let mut name_buf = String::new();
     for (&r, s) in c.rows().iter().zip(spectra) {
         let Some(s) = s.as_ref().filter(|s| !s.mz.is_empty()) else {
             continue;
         };
-        peaks_buf.clear();
-        peaks_buf.extend(s.mz.iter().copied().zip(s.it.iter().copied()));
-        name_buf.clear();
-        let _ = write!(name_buf, "feature_{}", c.table.id(r));
+        let peaks: Vec<(f64, f64)> = s.mz.iter().copied().zip(s.it.iter().copied()).collect();
         sirius_feature(
             &mut out.buf,
             &SiriusFeature {
-                name: &name_buf,
+                name: &format!("feature_{}", c.table.id(r)),
                 mass: c.table.mz[r],
                 ion: &proton_ion(c.polarity < 0, charge(c, r, s)),
                 rt_min: Some(c.table.rt[r]),
                 ms1: &[],
-                ms2: &peaks_buf,
+                ms2: &peaks,
             },
         );
         out.flush();
