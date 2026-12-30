@@ -1,6 +1,7 @@
 {
   "C-UI-10076": {
     "branch": "codex/link-progress-10076",
+    "checkout": "d57c1a182c344f0b93fd6a9011ef877a",
     "created": 1798668482,
     "expires": 1798682882,
     "lease": 14400,
