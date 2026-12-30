@@ -1,9 +1,10 @@
 //! Files as other programs write them: ProteoWizard hashes the prefix without the `>` of `<fileChecksum>`, points
 //! `indexListOffset` at the start of the line before `<indexList`, and gives the intensity array of a chromatogram
 //! that is not of ions its own unit. None of the three makes a file invalid; a wrong checksum or offset still does.
-use super::elements::{cv_param, Attrs};
+use super::elements::{cv_param, required_terms, Attrs};
 use super::tests::{errors, report, show_all, written};
-use crate::mzmlwrite::Options;
+use crate::mzml::{ChromKind, Chromatogram};
+use crate::mzmlwrite::{Header, MzmlWriter, Options};
 use quick_xml::events::BytesStart;
 use sha1::{Digest as _, Sha1};
 use std::collections::HashSet;
@@ -120,5 +121,78 @@ fn the_same_unit_on_a_spectrum_is_an_error() {
             "/mzML/run/spectrumList/spectrum[1]/binaryDataArrayList/binaryDataArray"
         ),
         [("unit.notAllowed", true)]
+    );
+}
+
+#[test]
+fn a_former_name_of_a_term_is_only_a_warning() {
+    let tag = BytesStart::from_content(
+        r#"cvParam cvRef="MS" accession="MS:1000016" name="scan time""#,
+        "cvParam".len(),
+    );
+    let cvs: HashSet<String> = ["MS"].iter().map(|s| (*s).to_string()).collect();
+    let mut out = Vec::new();
+    cv_param(&Attrs::of(&tag), &cvs, "/x", &mut out);
+    assert_eq!(
+        out.iter()
+            .map(|p| (p.code, p.severity == super::Severity::Error))
+            .collect::<Vec<_>>(),
+        [("name", false)]
+    );
+}
+
+#[test]
+fn every_former_name_belongs_to_a_term_that_has_another_name_today() {
+    let mut rows = 0;
+    for (accession, former) in super::names::former() {
+        let (name, _) = super::cv::get().term(accession).unwrap();
+        assert_ne!(name, former, "{accession}");
+        rows += 1;
+    }
+    assert!(rows > 20, "{rows}");
+}
+
+#[test]
+fn an_optical_spectrum_needs_neither_profile_nor_centroid() {
+    let terms = ["MS:1000804".to_string()];
+    let mut out = Vec::new();
+    required_terms("spectrum", &terms, "/x", &mut out);
+    assert!(
+        out.iter().all(|p| !p.message.contains("centroid")),
+        "{out:?}"
+    );
+}
+
+/// Two SRM traces with one name, as some vendor files have them: the writer keeps both and tells them apart.
+#[test]
+fn chromatograms_with_the_same_name_are_written_with_different_ids() {
+    let mut w =
+        MzmlWriter::indicizzato(Vec::new(), &Header::default(), Options::default()).unwrap();
+    let c = Chromatogram {
+        index: 0,
+        id: "SRM SIC 445.1,150.2".into(),
+        kind: ChromKind::Srm,
+        q1: Some(445.1),
+        q3: Some(150.2),
+        unit: "number of detector counts".into(),
+        time: vec![0.5, 1.5],
+        intensity: vec![30.0, 31.0],
+    };
+    w.open_chromatograms(3).unwrap();
+    for _ in 0..3 {
+        w.chromatogram(&c).unwrap();
+    }
+    w.close_chromatograms().unwrap();
+    let text = String::from_utf8(w.finish().unwrap()).unwrap();
+    for id in ["150.2\"", "150.2 (2)\"", "150.2 (3)\""] {
+        assert!(text.contains(id), "{id}");
+    }
+    let r = report(text.as_bytes());
+    assert!(
+        !errors(&r)
+            .iter()
+            .any(|c| *c == "duplicateId" || c.starts_with("index")),
+        "{}",
+        show_all(&r)
     );
 }

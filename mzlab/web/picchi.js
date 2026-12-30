@@ -298,7 +298,6 @@ function spectrumRequests(/** @type {Bag[]} */ files, /** @type {Bag} */ p) {
   });
   return reqs;
 }
-
 // Centroid sticks for both the index and the first scan. Keep only the tallest stick per pixel on dense traces.
 drawSpec.sticks = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ d, /** @type {Bag} */ view) => {
   const { X, Y, W, x0, x1, color, hid, vis0, vis1 } = view;
@@ -482,10 +481,15 @@ async function drawSpec(p, snapped) {
   if (p.corrbar) p.corrbar.innerHTML = "";
   if (window.SUBREF && p.bg !== "w") SUBREF.chip(p);
   const showLabel = data.length > 1 || scanFiles(tabFiles(p.tab)).length > 1;
-  if (p.leg2) p.leg2.innerHTML = (showLabel ? data.map(x => {
-    const lab = x.f.label.length > 25 ? x.f.label.slice(0, 24) + "…" : x.f.label;
-    const color = specColor(x);
-    return `<span><i style="background:${color}"></i>${EH(lab)}${legPol(x.f)}${x.multi ? ` (prec. ${x.prec})` : ""}${x.d.scans === 0 ? " " + I18N.t("spec.noScan.leg") : ""}</span>`;
+  const compact = (/** @type {string} */ label, id = "") => {
+    const name = [...label]; return name.length > 25 ? id + name.slice(0, 8 - id.length).join("") + "…" + name.slice(-16).join("") : label;
+  };
+  const labels = data.map(x => compact(x.f.label)), counts = new Map();
+  for (const label of labels) counts.set(label, (counts.get(label) || 0) + 1);
+  if (p.leg2) p.leg2.innerHTML = (showLabel ? data.map((x, i) => {
+    const cut = labels[i] !== x.f.label, lab = cut && counts.get(labels[i]) > 1 ? compact(x.f.label, `${x.f.k + 1} · `) : labels[i];
+    const tip = cut ? ` tabindex="0" data-tip="${EH(x.f.label)}" aria-description="${EH(x.f.label)}"` : "";
+    return `<span${tip}><i style="background:${specColor(x)}"></i>${EH(lab)}${legPol(x.f)}${x.multi ? ` (prec. ${x.prec})` : ""}${x.d.scans === 0 ? " " + I18N.t("spec.noScan.leg") : ""}</span>`;
   }).join("") : "") + isoNote;
   contLegend(p);
   if (/** @type {any} */ (window).ISOTAB) /** @type {any} */ (window).ISOTAB.sync(p);   // the open comparison table follows the pattern
@@ -547,4 +551,3 @@ function contLegend(/** @type {Bag} */ p) {
     menu(ev, rows.length ? rows.slice(0, 15).map(r => ({ label: `m/z ${r.m.toFixed(a.dec ?? 4)} · ${r.s.vis[0].name}`, fn: () => setTimeout(() => contMenu(p, ev, { s: r.s }), 0) })) : [{ label: I18N.t("cont.none"), dim: true }]);
   };
 }
-

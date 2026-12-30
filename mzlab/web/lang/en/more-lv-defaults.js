@@ -324,6 +324,8 @@ I18N.add("en", {
   "lv.refuse.unknown": "Level not recognized",
   "lv.refuse.2b": "Level L2b is written only by the chemist, from L2a, L3a, L3b or L4 (the proposed level here is {lv}): it needs a candidate with diagnostic fragments, in-silico spectra or an unambiguous chemical context",
   "lv.refuse.1": "Level L1 needs a standard marked by you",
+  "lv.cand.rejected": "Not accepted",
+  "lv.cand.suspect": "Suspect",
   "lv.proposed": "Proposed level",
   "lv.decided": "Decided level",
   "lv.decided.none": "— (up to you)",
