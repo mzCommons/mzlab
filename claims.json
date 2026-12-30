@@ -12,19 +12,6 @@
     ],
     "seen": 1798661117
   },
-  "B10022": {
-    "branch": "codex/b-10022-report-file-refs",
-    "checkout": "2e08825b0cac4ea78fe6ae0f08a9fab1",
-    "created": 1798660950,
-    "expires": 1798675350,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-reports.js",
-      "tests_e2e/e2e_flow_report_file_refs.py"
-    ],
-    "seen": 1798660950
-  },
   "FILE-COLOR-WIDTH": {
     "branch": "codex/file-color-width-10027",
     "checkout": "b86d82a85887435e88a6e2be57031d29",
