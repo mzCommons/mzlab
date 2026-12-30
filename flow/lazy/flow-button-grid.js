@@ -118,7 +118,12 @@
   function change(dm, p) {
     const td = node("td", dm == null ? "—" : (dm < 0 ? "\u2212" : "+") + Math.abs(dm).toFixed(4));
     td.className = "num";
-    const net = dm == null || p?.tentative || !p?.net || p.net === "—" ? "" : p.net;
+    // The engine returns an empty string for unavailable formulas and a dash for equal compositions.
+    const net = p?.formula && !p.tentative ? p.net : "";
+    if (net === "—") {
+      td.append(" Δ" + I18N.t("flow.grid.formula") + " = 0");
+      return td;
+    }
     if (net) td.append(" ", U.chem(node("span"), net, { formulas: net.split(/(?=[+−])/).map((/** @type {string} */ x) => x.slice(1).trim()) }));
     return td;
   }
@@ -130,7 +135,7 @@
     const pair = d.rows.map(d.pair).find(x => x), side = pair && d.side(d.rows.find(d.pair));
     return [
       { key: "mz", head: "m/z", num: true, fixed: true, value: r => r.mz, cell: r => Object.assign(number(d.mass(r), [r.mz, r.q3].filter(x => x).join(" → ")), { className: "num flow-still" }) },
-      ...(d.rows.some(r => d.delta(r) != null) ? [{ key: "change", head: t("flow.grid.change"), num: true, value: d.delta, cell: (/** @type {any} */ r) => change(d.delta(r), r.proposal) }] : []),
+      ...(d.rows.some(r => d.delta(r) != null || (formula(r) && r.proposal.net)) ? [{ key: "change", head: t("flow.grid.change"), num: true, value: d.delta, cell: (/** @type {any} */ r) => change(d.delta(r), r.proposal) }] : []),
       { key: "formula", head: t("flow.grid.formula"), off: !d.rows.some(formula), value: formula, cell: r => { const td = node("td"); if (formula(r)) td.append(U.chem(node("span"), formula(r), { formulas: [formula(r)] })); return td; } },
       ...(d.levels ? [{ key: "level", head: t("flow.start.level"), value: d.level, cell: (/** @type {any} */ r) => node("td", d.level(r) ?? "—") }] : []),
       { key: "rt", head: t("flow.start.retention.time"), num: true, value: r => r.rt, cell: r => number(r.rt?.toFixed(2), r.rt) },

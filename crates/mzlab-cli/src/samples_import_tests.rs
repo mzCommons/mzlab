@@ -277,3 +277,22 @@ fn a_folder_of_any_maker_is_matched_without_extensions() {
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("T6.qgd") && !out.contains("notes"), "{out}");
 }
+
+#[test]
+fn a_file_named_like_the_part_of_the_output_stays() {
+    let (d, meta) = set("part", "file,sample\nrun_a.mzML,S1\n");
+    let (out, other) = (d.join("s.json"), d.join("s.json.part"));
+    std::fs::write(&other, b"notes").unwrap();
+    let data = d.join("run_a.mzML");
+    let (code, _, err) = run(&[
+        "sample",
+        "import",
+        &meta,
+        data.to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.is_file());
+    assert_eq!(std::fs::read(&other).unwrap(), b"notes");
+}

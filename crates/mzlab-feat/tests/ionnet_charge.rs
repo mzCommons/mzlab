@@ -352,3 +352,98 @@ fn the_golden_text_is_the_engine_text() {
     assert_eq!(col("charge")[..24], [2; 24]);
     assert_eq!(col("iso")[..6], [0, 1, 2, 0, 1, 2]);
 }
+
+/// Only a doubly charged reading of the light row matches the adduct of twice the mass.
+fn check_adduct(positive: bool, reverse: bool, charge: u8, doubled: bool) {
+    let (mode, single, double, adduct) = if positive {
+        ("positive", "[M+H]+", "[M+2H]2+", "[M+K]+")
+    } else {
+        ("negative", "[M-H]-", "[M-2H]2-", "[M+Cl]-")
+    };
+    let args = [("polarity".to_string(), Value::Str(mode.into()))];
+    let p = params_of(&args, 0).unwrap().0;
+    let shift = |name: &str| p.ions.iter().find(|ion| ion.name == name).unwrap().shift;
+    let mass = Rng(9836).range(300., 500.);
+    let light = mass + shift(single);
+    let mut rows = vec![(light, 1.)];
+    if charge != 0 {
+        rows.push((light + if charge == 1 { 1.997_050 } else { C13 / 2. }, 0.24));
+    }
+    rows.push((mass * if doubled { 2. } else { 1. } + shift(adduct), 0.52));
+    if reverse {
+        rows.reverse();
+    }
+    let n = rows.len();
+    let mut t = Aligned::with_capacity(FILES, n);
+    for (mz, share) in rows {
+        t.mz.push(mz);
+        t.rt.push(3.);
+        for file in 1..=FILES {
+            let h = file as f64 * 1e5 * share;
+            t.area.push(h * 6.);
+            t.height.push(h as f32);
+            t.apex_rt.push(3.);
+            t.width.push(0.08);
+            t.state.push(CELL_DETECTED);
+        }
+    }
+    let origin = Origin {
+        inputs: (0..FILES)
+            .map(|k| (format!("g{k}.mzML"), format!("{k:02x}").repeat(32)))
+            .collect(),
+        ..Origin::default()
+    };
+    let bytes = write_table(&t, &Recipe::default(), &origin);
+    let result = group_text(&args, &bytes, &MemBudget::from_request(0.)).unwrap();
+    let v = parse(result.text.as_bytes()).unwrap();
+    let col = |key: &str| v.get(key).unwrap().arr();
+    let (a, b) = if reverse { (n - 1, 0) } else { (0, n - 1) };
+    assert_eq!(col("id").len(), n);
+    assert_eq!(col("charge")[a], Value::Num(charge.into()));
+    let edges = |kind: &str| {
+        col("edges")
+            .iter()
+            .filter(|e| e.get("EdgeType").unwrap().str() == Some(kind))
+            .collect::<Vec<_>>()
+    };
+    let isotopes = edges("MS1 isotope");
+    assert_eq!(isotopes.len(), usize::from(charge != 0));
+    if charge != 0 {
+        assert_eq!(col("group")[a], col("group")[1]);
+        assert_eq!(col("charge")[a], col("charge")[1]);
+        assert!(isotopes[0]
+            .get("Annotation")
+            .unwrap()
+            .str()
+            .unwrap()
+            .contains(if charge == 1 { "37Cl z=1" } else { "13C z=2" }));
+    }
+    let matched = charge != 1 || !doubled;
+    assert_eq!(edges("MS1 annotation").len(), usize::from(matched));
+    assert_eq!(col("group")[a] == col("group")[b], matched);
+    assert_eq!(
+        col("ion")[a].str(),
+        matched.then_some(if doubled { double } else { single })
+    );
+    assert_eq!(col("ion")[b].str(), matched.then_some(adduct));
+}
+
+#[test]
+fn single_charge_excludes_incompatible_adducts() {
+    for positive in [true, false] {
+        for reverse in [false, true] {
+            check_adduct(positive, reverse, 1, true);
+        }
+    }
+}
+
+#[test]
+fn compatible_and_unknown_charges_allow_adducts() {
+    for positive in [true, false] {
+        for reverse in [false, true] {
+            check_adduct(positive, reverse, 1, false);
+            check_adduct(positive, reverse, 2, true);
+            check_adduct(positive, reverse, 0, true);
+        }
+    }
+}

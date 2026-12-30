@@ -407,7 +407,16 @@
     [[".can-all", pickAll], [".can-none", pickNone]].forEach(([q, f]) => { const x = /** @type {HTMLElement | null} */ (pop.querySelector(/** @type {string} */ (q))); if (x) { x.onclick = () => /** @type {Function} */ (f)(p); x.onkeydown = e => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }; } });
     const place = () => { if (pop.hidden) return; const op = /** @type {HTMLElement} */ (pop.offsetParent || p.el), pr = op.getBoundingClientRect(), br = b.getBoundingClientRect(); const vw = document.documentElement.clientWidth, l = br.left - pr.left; /* then inside the screen too (phone): shift left, never past its left edge */ pop.style.left = Math.max(4 - pr.left, Math.min(l, vw - 4 - pop.offsetWidth - pr.left)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px"; };
     const rowsOf = () => [...pop.querySelectorAll(".can-row")].filter(x => /** @type {HTMLElement} */ (x).offsetParent);
-    const focusRow = (/** @type {Element | null | undefined} */ r) => { if (!r) return; pop.querySelectorAll(".can-row").forEach(x => x.setAttribute("tabindex", "-1")); r.setAttribute("tabindex", "0"); /** @type {HTMLElement} */ (r).focus({ preventScroll: true }); };
+    const focusRow = (/** @type {Element | null | undefined} */ r) => {
+      if (!r) return;
+      pop.querySelectorAll(".can-row").forEach(x => x.setAttribute("tabindex", "-1"));
+      r.setAttribute("tabindex", "0");
+      /** @type {HTMLElement} */ (r).focus({ preventScroll: true });
+      // Rebuilding the list resets its scroll. Reveal the row without moving the surrounding page.
+      const row = r.getBoundingClientRect(), top = pop.getBoundingClientRect().top + pop.clientTop, bottom = top + pop.clientHeight;
+      if (row.top < top) pop.scrollTop += Math.floor(row.top - top);
+      else if (row.bottom > bottom) pop.scrollTop += Math.ceil(row.bottom - bottom);
+    };
     const set = (/** @type {boolean} */ v) => { p._canOpen = v; pop.hidden = !v; b.setAttribute("aria-expanded", String(v)); if (v) { place(); focusRow(pop.querySelector(".can-row[aria-selected=true]") || pop.querySelector(".can-row")); } };
     b.onclick = () => set(!p._canOpen);
     b.onkeydown = e => { if (e.key === "ArrowDown" && !p._canOpen) { e.preventDefault(); set(true); } };
