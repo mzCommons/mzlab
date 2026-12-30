@@ -14,6 +14,7 @@
   },
   "C-UI-10088": {
     "branch": "codex/warning-focus-10088",
+    "checkout": "a9faa849fe894b5880adf29276a8a53d",
     "created": 1798668974,
     "expires": 1798683374,
     "lease": 14400,
