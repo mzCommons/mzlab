@@ -13,6 +13,7 @@
   },
   "CI-E2E-PR-GAP": {
     "branch": "claude/project-thread-i6ka2f",
+    "checkout": "2b795f10f018468e8c93abb6e7e9920a",
     "created": 1798593266,
     "expires": 1798607666,
     "lease": 14400,
