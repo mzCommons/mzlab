@@ -45,9 +45,18 @@
     };
     return { label, pick, status, invalidate };
   }
-  /** @param {any} doc */
-  const savedReport = doc => doc?.schema === "flow-reports/1" && Array.isArray(doc.nodes) && doc.nodes.every((/** @type {any} */ n) => n && names.includes(n.id))
-    && [doc.inputs?.rows, doc.inputs?.files].every(Array.isArray) && doc.inputs.rows.every((/** @type {any} */ r) => Array.isArray(r?.cells));
+  /** Check nested records before show replaces the previous evidence and its export.
+   * @param {any} doc */
+  function savedReport(doc) {
+    const records = (/** @type {any} */ list) => Array.isArray(list)
+      && list.every(item => item && typeof item === "object" && !Array.isArray(item));
+    return doc?.schema === "flow-reports/1" && records(doc.nodes)
+      && doc.nodes.every((/** @type {any} */ n) => names.includes(n.id)
+        && (n.missing == null || (Array.isArray(n.missing) && n.missing.every((/** @type {any} */ key) => typeof key === "string"))))
+      && (doc.places == null || records(doc.places))
+      && records(doc.inputs?.files) && records(doc.inputs?.rows)
+      && doc.inputs.rows.every((/** @type {any} */ r) => records(r.cells));
+  }
 
   /** A local supplement cannot replace the table or the run record. */
   function supplement() {
