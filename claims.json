@@ -95,6 +95,7 @@
   },
   "PEAKTEXT-CHARGE-WARNING": {
     "branch": "claude/project-thread-rj5q7k",
+    "checkout": "935113c236884fbabf45de03151c4846",
     "created": 1798639705,
     "expires": 1798654105,
     "lease": 14400,
