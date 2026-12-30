@@ -217,23 +217,29 @@ fn line(pts: &[(f64, f64)], w: &[f64]) -> (f64, f64) {
 }
 
 /// Local linear fit at `at` with the `q` nearest points, tricube weights times the robustness weights `rw`.
-fn local(pts: &[(f64, f64)], rw: &[f64], at: f64, q: usize) -> f64 {
-    let mut d: Vec<f64> = pts.iter().map(|p| (p.0 - at).abs()).collect();
-    sortc::by(&mut d, f64::total_cmp);
-    let h = d[q.min(d.len()) - 1].max(1e-9);
-    let w: Vec<f64> = pts
-        .iter()
-        .zip(rw)
-        .map(|(p, r)| {
-            let u = (p.0 - at).abs() / (h * 1.0000001);
-            if u < 1.0 {
-                (1.0 - u * u * u).powi(3) * r
-            } else {
-                0.0
-            }
-        })
-        .collect();
-    let (a, b) = line(pts, &w);
+fn local(
+    pts: &[(f64, f64)],
+    rw: &[f64],
+    at: f64,
+    q: usize,
+    d: &mut Vec<f64>,
+    w: &mut Vec<f64>,
+) -> f64 {
+    d.clear();
+    d.extend(pts.iter().map(|p| (p.0 - at).abs()));
+    let k = q.min(d.len()) - 1;
+    let h = (*d.select_nth_unstable_by(k, f64::total_cmp).1).max(1e-9);
+    let h_eps = h * 1.0000001;
+    w.clear();
+    w.extend(pts.iter().zip(rw).map(|(p, r)| {
+        let u = (p.0 - at).abs() / h_eps;
+        if u < 1.0 {
+            (1.0 - u * u * u).powi(3) * r
+        } else {
+            0.0
+        }
+    }));
+    let (a, b) = line(pts, w);
     a + b * at
 }
 
@@ -246,28 +252,32 @@ fn loess_curve(pts: &[(f64, f64)], grid: &[f64], span: f64) -> Vec<f64> {
     let thin: Vec<(f64, f64)> = pts.iter().copied().step_by(step).collect();
     let q = ((span.clamp(0.05, 1.0) * thin.len() as f64).ceil() as usize).max(3);
     let mut rw = vec![1.0; thin.len()];
+    let mut d = Vec::with_capacity(thin.len());
+    let mut w = Vec::with_capacity(thin.len());
+    let mut res = Vec::with_capacity(thin.len());
     for _ in 0..2 {
-        let res: Vec<f64> = thin
-            .iter()
-            .map(|p| p.1 - local(&thin, &rw, p.0, q))
-            .collect();
+        res.clear();
+        res.extend(
+            thin.iter()
+                .map(|p| p.1 - local(&thin, &rw, p.0, q, &mut d, &mut w)),
+        );
         let s = nanmedian(res.iter().map(|e| e.abs()));
         if s.is_nan() || s <= 1e-9 {
             break;
         }
-        rw = res
-            .iter()
-            .map(|e| {
-                let u = e / (6.0 * s);
-                if u.abs() < 1.0 {
-                    (1.0 - u * u).powi(2)
-                } else {
-                    0.0
-                }
-            })
-            .collect();
+        let scale = 6.0 * s;
+        for (ri, &e) in rw.iter_mut().zip(&res) {
+            let u = e / scale;
+            *ri = if u.abs() < 1.0 {
+                (1.0 - u * u).powi(2)
+            } else {
+                0.0
+            };
+        }
     }
-    grid.iter().map(|&x| local(&thin, &rw, x, q)).collect()
+    grid.iter()
+        .map(|&x| local(&thin, &rw, x, q, &mut d, &mut w))
+        .collect()
 }
 
 /// xorshift64: the samples of RANSAC come from a fixed seed, so a run is the same every time.

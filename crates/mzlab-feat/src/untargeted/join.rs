@@ -62,13 +62,17 @@ pub struct Rows {
 impl Row {
     /// Mean m/z and mean RT (as a `float`, like mzmine) of the features present; keeps the values when the row is empty.
     pub fn refresh(&mut self) {
-        let f: Vec<&Feature> = self.cells.iter().flatten().collect();
-        if f.is_empty() {
+        let (mut n, mut smz, mut srt) = (0usize, 0.0f64, 0.0f64);
+        for x in self.cells.iter().flatten() {
+            n += 1;
+            smz += x.mz;
+            srt += x.rt as f32 as f64;
+        }
+        if n == 0 {
             return;
         }
-        let n = f.len() as f64;
-        self.mz = f.iter().map(|x| x.mz).sum::<f64>() / n;
-        self.rt = (f.iter().map(|x| x.rt as f32 as f64).sum::<f64>() / n) as f32 as f64;
+        self.mz = smz / n as f64;
+        self.rt = (srt / n as f64) as f32 as f64;
     }
 
     /// The sort key of mzmine for m/z (`FeatureListRowSorter.MZ_ASCENDING`).
@@ -101,28 +105,6 @@ fn rt_range(rt: f64, tol: f64) -> (f32, f32) {
     (rt as f32 - tol as f32, rt as f32 + tol as f32)
 }
 
-/// `getAlignmentScore` of mzmine for a base row (`mz`, `rt`) against the ranges built around the feature to add (`x`).
-fn pair_score(x: &Feature, mz: f64, rt: f64, mz_tol: f64, p: &JoinParams) -> f64 {
-    let (mut score, mut scorers) = (0.0f64, 0.0f64);
-    if p.w_mz > 0.0 {
-        let half = mz_tol; // (hi - lo) / 2 of the closed range around x.mz
-        score += ((1.0 - (mz - x.mz).abs() / half) * p.w_mz).max(0.0);
-        scorers += p.w_mz.round();
-    }
-    if p.w_rt > 0.0 {
-        let (lo, hi) = rt_range(x.rt, p.rt_tol);
-        let (centre, len) = ((lo + hi) / 2.0, hi - lo);
-        let diff = (rt as f32 - centre).abs();
-        score += (1.0 - (diff / (len / 2.0)) * p.w_rt as f32).max(0.0) as f64;
-        scorers += p.w_rt.round();
-    }
-    if scorers == 0.0 {
-        0.0
-    } else {
-        score / scorers
-    }
-}
-
 /// Scores of every waiting feature against the base rows (sorted by m/z) that lie inside its ranges, best first.
 fn score_all(
     lists: &[Vec<Feature>],
@@ -131,27 +113,46 @@ fn score_all(
     p: &JoinParams,
 ) -> Vec<Score> {
     let keys: Vec<f64> = base.iter().map(Row::key_mz).collect();
+    let scorers = (if p.w_mz > 0.0 { p.w_mz.round() } else { 0.0 })
+        + (if p.w_rt > 0.0 { p.w_rt.round() } else { 0.0 });
+    let w_rt_f32 = p.w_rt as f32;
     let mut out = Vec::new();
     for (wait, w) in waiting.iter().enumerate() {
+        let list = &lists[w.file];
         for (pos, &fi) in w.feats.iter().enumerate() {
-            let x = &lists[w.file][fi];
+            let x = &list[fi];
             let mz_tol = p.tol_da.max(x.mz / 1e6 * p.tol_ppm);
             let (mz_lo, mz_hi) = if p.w_mz > 0.0 {
                 (x.mz - mz_tol, x.mz + mz_tol)
             } else {
                 (f64::MIN, f64::MAX)
             };
+            let (lo, hi) = rt_range(x.rt, p.rt_tol);
+            let (centre, half_rt) = ((lo + hi) / 2.0, (hi - lo) / 2.0);
             // The sort key adds RT / 1e7 to m/z: widen the search by far more than that and test the exact ranges below.
             let a = keys.partition_point(|&k| k < mz_lo - 1e-3);
             for (b, row) in base.iter().enumerate().skip(a) {
                 if keys[b] > mz_hi + 1e-3 {
                     break;
                 }
-                let (lo, hi) = rt_range(x.rt, p.rt_tol);
-                let rt_in = p.w_rt <= 0.0 || ((row.rt as f32) >= lo && (row.rt as f32) <= hi);
+                let rrt = row.rt as f32;
+                let rt_in = p.w_rt <= 0.0 || (rrt >= lo && rrt <= hi);
                 if row.mz >= mz_lo && row.mz <= mz_hi && rt_in {
+                    let score = if scorers == 0.0 {
+                        0.0
+                    } else {
+                        let mut s = 0.0f64;
+                        if p.w_mz > 0.0 {
+                            s += ((1.0 - (row.mz - x.mz).abs() / mz_tol) * p.w_mz).max(0.0);
+                        }
+                        if p.w_rt > 0.0 {
+                            s +=
+                                (1.0 - ((rrt - centre).abs() / half_rt) * w_rt_f32).max(0.0) as f64;
+                        }
+                        s / scorers
+                    };
                     out.push(Score {
-                        score: pair_score(x, row.mz, row.rt, mz_tol, p),
+                        score,
                         wait,
                         pos,
                         base: b,

@@ -67,24 +67,46 @@ fn zeroed<T: Clone + Default>(v: &mut Vec<T>, n: usize) -> Result<()> {
     Ok(())
 }
 
-/// Responses of the Ricker wavelet `w` over `y`, into `r`. Each response is one sequential sum in the order of the kernel.
+/// Responses of the Ricker wavelet `w` over `y`, into `r`. Each response sums taps left-to-right so bits match a per-point dot product.
 fn response(y: &[f64], w: &Wavelet, r: &mut Vec<f64>) -> Result<()> {
     let n = y.len();
     let (half, kernel, norm) = (w.half, &w.kernel, w.norm);
     r.clear();
     reserve(r, n)?;
-    for t in 0..n {
-        // the taps that fall inside the series, in the order of the kernel
+    let edge = |t: usize| -> f64 {
         let (i0, i1) = (
             (t as isize - half).max(0) as usize,
             (t + half as usize + 1).min(n),
         );
         let j0 = (i0 as isize - t as isize + half) as usize;
         let mut acc = 0.0;
-        for (v, w) in y[i0..i1].iter().zip(&kernel[j0..]) {
-            acc += v * w;
+        for (v, k) in y[i0..i1].iter().zip(&kernel[j0..]) {
+            acc += v * k;
         }
-        r.push(acc * norm);
+        acc * norm
+    };
+    let h = half as usize;
+    let (first, last) = (h.min(n), n.saturating_sub(h).max(h.min(n)));
+    for t in 0..first {
+        r.push(edge(t));
+    }
+    const BLOCK: usize = 256;
+    let mut acc = [0.0; BLOCK];
+    for lo in (first..last).step_by(BLOCK) {
+        let len = BLOCK.min(last - lo);
+        acc[..len].fill(0.0);
+        for (k, &ck) in kernel.iter().enumerate() {
+            let from = lo + k - h;
+            for (a, &v) in acc[..len].iter_mut().zip(&y[from..from + len]) {
+                *a += v * ck;
+            }
+        }
+        for &a in &acc[..len] {
+            r.push(a * norm);
+        }
+    }
+    for t in last..n {
+        r.push(edge(t));
     }
     Ok(())
 }
