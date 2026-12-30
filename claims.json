@@ -39,6 +39,19 @@
     ],
     "seen": 1798628944
   },
+  "FEAT-PREVIEW-SORT": {
+    "branch": "codex/feature-preview-sort-9747",
+    "created": 1798629337,
+    "expires": 1798643737,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-side-panels.css",
+      "mzlab/web/tabella.js",
+      "tests_e2e/e2e_feature_preview_sort.py"
+    ],
+    "seen": 1798629337
+  },
   "MULTI-STUDY": {
     "branch": "claude/project-thread-v6l5ep",
     "checkout": "9429016bb23c4280829caba55f6afd79",
