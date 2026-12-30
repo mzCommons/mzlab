@@ -116,24 +116,6 @@
     ],
     "seen": 1798646152
   },
-  "MZXML-VERSIONS": {
-    "branch": "claude/project-thread-xfax7q",
-    "checkout": "aa2250553f714a57b81cc2c1a0a55965",
-    "created": 1798646080,
-    "expires": 1798660480,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/open/mzml_gz.rs",
-      "crates/mzlab-lettori/src/open/mzxml.rs",
-      "crates/mzlab-lettori/src/open/mzxml_header.rs",
-      "crates/mzlab-lettori/src/open/mzxml_scan.rs",
-      "crates/mzlab-lettori/src/refusal.rs",
-      "crates/mzlab-lettori/tests/open_mzxml_versions.rs",
-      "docs/agenti/readers-open.md"
-    ],
-    "seen": 1798646080
-  },
   "RAW-HOLE-SILENT": {
     "branch": "claude/project-thread-16yoro",
     "checkout": "33a3830993cb4a0cae3619050a73c2e3",
