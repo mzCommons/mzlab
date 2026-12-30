@@ -241,6 +241,19 @@
     ],
     "seen": 1798643174
   },
+  "SHIMADZU-9971": {
+    "branch": "claude/project-thread-i3hdpv",
+    "created": 1798653771,
+    "expires": 1798664571,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/shimadzu/lss.rs",
+      "crates/mzlab-lettori/tests/shimadzu_signals.rs",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798653771
+  },
   "STUDY-DESIGN-ENGINE-9068": {
     "branch": "claude/project-thread-3eeyxh",
     "checkout": "98779c883ca24d5d927b325f72c564be",
