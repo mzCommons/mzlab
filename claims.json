@@ -293,20 +293,6 @@
     ],
     "seen": 1798653875
   },
-  "SHIMADZU-9971": {
-    "branch": "claude/project-thread-i3hdpv",
-    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
-    "created": 1798653771,
-    "expires": 1798664571,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu/lss.rs",
-      "crates/mzlab-lettori/tests/shimadzu_signals.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1798653771
-  },
   "UI-SIDEBAR-LABEL": {
     "branch": "codex/sidebar-label-9940",
     "checkout": "8e2b0351c6304a2e86566c91f0fb593b",
