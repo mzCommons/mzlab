@@ -11,7 +11,8 @@ globalThis.EH = s => String(s); globalThis.fmtFormula = s => s;
 globalThis.raw = s => s; globalThis.h = (s, ...v) => s.reduce((o, x, i) => o + x + (i < v.length ? v[i] : ""), "");
 globalThis.LIBALL = {fInt: v => String(v)}; globalThis.LIVELLI = {shown: () => 0, cls: () => "c", sentence: () => "s", tag: () => "t"};
 const tmp = path.join(os.tmpdir(), "ident-fold-" + process.pid + ".mjs");
-fs.copyFileSync("libreria-tutti-riga.js", tmp);
+const here = require("node:url").pathToFileURL(process.cwd() + "/").href;      // the copy is in the temporary folder, what it imports is not
+fs.writeFileSync(tmp, fs.readFileSync("libreria-tutti-riga.js", "utf8").replaceAll('from "./', 'from "' + here));
 import(require("node:url").pathToFileURL(tmp).href).then(({ foldRows, allRow }) => {
   const mk = (rt, name, ik) => ({ g: { rt, prec: 200.1, n: 1, best: { name, ik } }, v: {}, int: null });
   const rows = [mk(1, "Alpha [M+H]+", "AAAAAAAAAAAAAA-X"), mk(2, "Beta", ""), mk(3, "alpha", "AAAAAAAAAAAAAA-Y"), mk(4, "Alpha", ""), mk(5, "", "")];

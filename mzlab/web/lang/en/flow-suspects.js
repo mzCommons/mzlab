@@ -1,7 +1,9 @@
 I18N.add("en", {
   "flow.suspects.legend": "Suspect lists",
-  "flow.suspects.add": "Lists to search by mass (CSV or .mzsus)",
-  "flow.suspects.columns": "A CSV has a column inchikey or smiles, and one formula or mass (neutral). It can also have name, rt and fragments.",
+  "flow.suspects.add": "Add list…",
+  "flow.suspects.add.tip": "CSV or .mzsus. A CSV needs inchikey or smiles, and formula or mass.",
+  "flow.suspects.files": "Lists to search by mass",
+  "flow.suspects.example": "Example CSV",
   "flow.suspects.card": "suspects",
   "flow.suspects.tab": "Suspects",
   "flow.suspects.fits.one": "1 suspect",
@@ -10,5 +12,9 @@ I18N.add("en", {
   "flow.suspects.more": "and {n} more",
   "flow.suspects.rt": "RT {min} min from the list",
   "flow.suspects.fragments": "{n} of {all} fragments found",
-  "flow.suspects.formula": "formula supported by the isotopes"
+  "flow.suspects.formula": "formula supported by the isotopes",
+  "flow.suspects.series.rises": "in a series, n = {list}, later as n grows",
+  "flow.suspects.series.falls": "in a series, n = {list}, earlier as n grows",
+  "flow.suspects.blank": "{fold} times the blanks",
+  "flow.suspects.blank.none": "not in the blanks"
 });

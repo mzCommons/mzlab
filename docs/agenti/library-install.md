@@ -9,6 +9,7 @@ The steps are in `libraries.md` (slim packages, MZLT transport). This guide hold
 - Safari and Playwright's WebKit drop a click when the text or the button under the pointer is replaced between press and release, even by the same words. The window draws its list two or three times while it opens: write only what changed.
 
 ## Download, step by step (#7769, 23 Dec 2026)
+- The assistant and the window share `turn` of `libreria-prendi.js`: one download at a time (`llm-libraries.md`).
 - `libreria-rete.js` (page) and `download/pieces.rs` (app) bring the pieces. They count the bytes as they arrive. A line that drops, or gives nothing for 20 s,
   is asked again after 0.5, 1.5, 4 and 8 s with `Range`, from the byte it reached. A try that brought new bytes starts the waits again. 5xx and 429 count as a lost line.
 - One piece at a time below 2 MB/s, then four together. On the published site the four pieces of ESI+ took 1.0 s one by one and 0.3 s together.

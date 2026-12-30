@@ -12,7 +12,7 @@ Numbers are little endian.
 | the same, with o = 0 | a `.smp` of ChromaTOF 5: profiles, in the part that starts with `SATRFACT` |
 
 ## `.peg` (`peg.rs`)
-- `u32` at 12: start of the matrix. At 16: its end. At 24: the size of the file. The last 8 bytes are the date of the run (`f64`, days from 1899-12-30, local time).
+- `u32` at 12: start of the matrix. At 16: its end. At 24: the size of the file. The last 8 bytes are the date of the run (`f64`, days from 1899-12-30, local time). A date of zeros is the end of a copy that did not arrive: the run is told as cut, and the masses after the last byte that is not zero are left out.
 - The matrix has 4 bytes, then a row for each integer mass, with one `u16` for each spectrum. The highest 3 bits are a scale: value = low 13 bits × 8^scale.
 - After the rows each spectrum has a status: 4 bytes, 2 in the older files, 14 in one file. The file does not state the number of spectra: it is the whole number that fits the size and is nearest to time × rate.
 - `CItrSegment` in the header, 2 bytes later: start and end of the run (`f64`, s), first mass and number of masses (`u16`), spectra per second and detector voltage (`f64`). The `u16` 8 bytes before the name is the number of segments. More than one was never seen and is refused.

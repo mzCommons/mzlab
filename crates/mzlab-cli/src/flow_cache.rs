@@ -1,4 +1,4 @@
-//! The cache of a run folder: what each job made, under its `flow::cache_key` (inputs by SHA-256 and label, step, algorithm, canonical parameters) plus the
+//! The cache of a run folder: what each job made, under its `flow::cache_key` (inputs by type, SHA-256 and label, step, algorithm, canonical parameters) plus the
 //! instance and the version of the program (the file of an item is in its inputs). A job whose key is in `cache/index.json` and whose files are still there with the same SHA-256 is
 //! not run again: its outcome says `cached`. Used by the `FileRunner` of `flow.rs` (`flow run`, the route `flow/run` of the desktop app).
 
@@ -13,9 +13,24 @@ use mzlab_core::step::DataType;
 
 use crate::flow::{io, FileRunner, Lineage, Made};
 
+const INDEX_FORMAT: &str = "mzflow-cache/1";
+
+/// Keep input boundaries unambiguous even for labels containing commas or " of ".
+pub(crate) fn input_identity(port: &str, a: &Artifact, original: Option<&str>) -> String {
+    value_text(&Value::Arr(vec![
+        s(port),
+        s(a.ty.name()),
+        s(&a.sha256),
+        a.label.as_deref().map_or(Value::Null, s),
+        original.map_or(Value::Null, s),
+    ]))
+}
+
 /// One job as it was made: its output file and what the next steps need of it.
 #[derive(Clone)]
 struct Entry {
+    /// Empty for a link with no document. Older indices have no record and must rerun the link.
+    hypotheses_sha256: Option<String>,
     port: String,
     file: String,
     sha256: String,
@@ -90,7 +105,14 @@ impl Cache {
         let text = std::fs::read(index_path(work)).ok().filter(|_| !fresh);
         let mut note = None;
         let entries = text.and_then(|t| match parse(&t) {
-            Ok(v) => Some(v),
+            Ok(v) if v.get("format").and_then(Value::str) == Some(INDEX_FORMAT) => Some(v),
+            Ok(_) => {
+                note = Some(format!(
+                    "{} has an unsupported cache format; every step runs again",
+                    index_path(work).display()
+                ));
+                None
+            }
             Err(_) => {
                 note = Some(format!(
                     "{} cannot be read as JSON; the cache is ignored and every step runs again",
@@ -117,13 +139,7 @@ impl Cache {
     /// The key of `job`. An input counts with its label too: the samples of one `.wiff` (`NAME@ID`) share the SHA-256 of the file, and the name of what a
     /// job makes comes from that label. A copy counts with the SHA-256 of the file it was made from, which the detection writes beside its own.
     pub fn key(r: &FileRunner, job: &Job) -> String {
-        let one = |port: &str, a: &Artifact| {
-            let mut text = format!("{port}={} {}", a.sha256, a.label.as_deref().unwrap_or(""));
-            if let Some(original) = r.original_of(a) {
-                text = format!("{text} of {original}");
-            }
-            text
-        };
+        let one = |port: &str, a: &Artifact| input_identity(port, a, r.original_of(a).as_deref());
         let inputs: Vec<String> = (job.inputs.iter())
             .flat_map(|(port, v)| v.iter().map(move |a| one(port, a)))
             .collect();
@@ -150,6 +166,7 @@ impl Cache {
     /// What the cache holds for `key`, when its file is still the one it made; the file is registered in `r` with its lineage.
     pub fn take(&self, r: &FileRunner, job: &Job, key: &str) -> Option<Made> {
         let e = self.old.get(key)?;
+        crate::flow_link::verify_document(&self.work, job, e.hypotheses_sha256.as_deref())?;
         // Earlier schemes cached only the CSV and SVG.
         if job.step.id == "tp.scheme"
             && (!matches!(&e.extra, Some((port, ..)) if port == "figure")
@@ -157,7 +174,7 @@ impl Cache {
         {
             return None;
         }
-        let a: Artifact = r.keep(self.work.join(&e.file), e.ty).ok()?;
+        let a: Artifact = r.keep_again(job, &e.file, &e.sha256, e.ty).ok()?;
         if a.sha256 != e.sha256 {
             // the file is not the one the key was made for (changed by hand, or half written by a run that died): the step runs again
             crate::said::say(&format!(
@@ -227,6 +244,7 @@ impl Cache {
     pub fn put(&self, key: String, made: &Made, lineage: Option<Lineage>) {
         let file = made.artifact.label.clone().unwrap_or_default();
         let e = Entry {
+            hypotheses_sha256: crate::flow_link::record_document(&self.work, made, &file),
             port: made.port.to_string(),
             file,
             sha256: made.artifact.sha256.clone(),
@@ -306,7 +324,7 @@ impl Cache {
             .map(|(k, e)| write_entry(&self.work, k, e))
             .collect();
         let doc = Value::Obj(vec![
-            ("format".into(), s("mzflow-cache/1")),
+            ("format".into(), s(INDEX_FORMAT)),
             ("entries".into(), Value::Arr(entries)),
         ]);
         let path = index_path(&self.work);
@@ -393,7 +411,7 @@ fn write_entry(work: &Path, key: &str, e: &Entry) -> Value {
         .iter()
         .map(|(n, v, p)| Value::Arr(vec![s(n), v.clone(), p.clone()]))
         .collect();
-    Value::Obj(vec![
+    let mut fields = vec![
         ("key".into(), s(key)),
         ("port".into(), s(&e.port)),
         ("file".into(), s(&e.file)),
@@ -439,7 +457,11 @@ fn write_entry(work: &Path, key: &str, e: &Entry) -> Value {
                 .as_ref()
                 .map_or(Value::Null, |l| write_lineage(work, l)),
         ),
-    ])
+    ];
+    if let Some(sha) = &e.hypotheses_sha256 {
+        fields.push(("hypotheses_sha256".into(), s(sha)));
+    }
+    Value::Obj(fields)
 }
 
 fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
@@ -457,6 +479,7 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
         .filter(|l| !l.is_null())
         .map(|l| read_lineage(work, l));
     let e = Entry {
+        hypotheses_sha256: text("hypotheses_sha256"),
         port: text("port")?,
         file: text("file")?,
         sha256: text("sha256")?,
@@ -472,15 +495,10 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
         preset: text("preset"),
         said: v.get("file_info").filter(|f| !f.is_null()).cloned(),
         lineage,
-        extra: v.get("extra").filter(|x| !x.is_null()).and_then(|x| {
-            let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);
-            Some((
-                t("port")?,
-                t("file")?,
-                t("sha256")?,
-                DataType::from_name(&t("type")?)?,
-            ))
-        }),
+        extra: match v.get("extra") {
+            None | Some(Value::Null) => None,
+            Some(output) => Some(read_output(output)?),
+        },
         // all or nothing: an entry with a damaged further output is not restored, so the step makes every output again
         more: v
             .get("more")
@@ -489,16 +507,18 @@ fn read_entry(work: &Path, v: &Value) -> Option<(String, Entry)> {
                 _ => None,
             })?
             .iter()
-            .map(|x| {
-                let t = |k: &str| x.get(k).and_then(Value::str).map(str::to_string);
-                Some((
-                    t("port")?,
-                    t("file")?,
-                    t("sha256")?,
-                    DataType::from_name(&t("type")?)?,
-                ))
-            })
+            .map(read_output)
             .collect::<Option<Vec<_>>>()?,
     };
     Some((text("key")?, e))
+}
+
+fn read_output(x: &Value) -> Option<(String, String, String, DataType)> {
+    let text = |key: &str| x.get(key)?.str().map(str::to_string);
+    Some((
+        text("port")?,
+        text("file")?,
+        text("sha256")?,
+        DataType::from_name(x.get("type")?.str()?)?,
+    ))
 }

@@ -1,6 +1,5 @@
 // @ts-strict
-// Chart drawing: chromatograms (TIC, XIC, corrections), hover line, zoom, RT x m/z map. Split from explore.js: classic script, loaded after pannelli.js.
-// width (CSS px) of every trace line, a little stronger when thin or dense (decima.js hairline), and a quarter thicker on screens under 2 device pixels per CSS pixel (not in saved images)
+// After pannelli.js. Trace width in CSS pixels increases for dense lines and low-DPR screens (except on export).
 const TRACE_LW = 1.6, TRACE_LW_DENSE = 1.3, lwk = () => !EXPORTING && (window.devicePixelRatio || 1) < 2 ? 1.25 : 1;
 // ---- corrections (fondo.js): the difference with a reference, then ONE background on it; nothing is clipped. Internal blank: a stretch chosen by the student (say 0-2 min)
 // gives one level or a line (p.fondo.ib = { mode: "mean" | "median" | "line", a: [t0, t1], b: second stretch of a line }), subtracted from each trace on its own.
@@ -258,9 +257,10 @@ function ibkMenuItems(p) {
   if (ibOf(p)) it.push(...FONDOP.menu(p), { label: I18N.t("ibk.menu.off"), fn: () => setFondo(p, "") });
   return it;
 }
-// the background-of-a-stretch entries of the menu of a trace (registry actions/1): the rows of ibkMenuItems
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ibk", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],
   rows: c => ibkMenuItems(c.p).map(/** @param {any} i */ i => ({ name: i.label, run: i.fn })) });
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.opacity", scope: "panel", group: "view", views: ["chrom", "xic", "mrm"], iconKey: "sliders",
+  visible: c => !!window.PANELMENU?.editOpacity && !!c.p?._a?.sr?.length, name: () => I18N.t("ctx.panel.opacity"), run: c => PANELMENU.editOpacity(c) });
 function legend(p, all, note = "") {
   const sw = (c, w = 1) => `<i style="background:${c}${w === 1 ? "" : `;height:${Math.round(3 * w)}px`}"></i>`, off = h => (h ? " off" : "");
   const dsw = (c, _d, w) => sw(c, w);
@@ -386,7 +386,7 @@ async function drawLines(p) {
       g.lineTo(last, z); g.closePath(); g.fillStyle = EXPORTING ? lightTint(s.color) : ecss("--panel"); g.fill();
       baseLine(g, z, X(x0) + sx, X(x1) + sx);
       g.beginPath(); for (let i = 0; i < v.length; i += 2) if (i) g.lineTo(v[i], v[i + 1]); else g.moveTo(v[0], v[1]);
-      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.stroke();
+      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.globalAlpha = (window.PANELMENU?.opacity?.(p, s) ?? 1); g.stroke(); g.globalAlpha = 1;
       tags.push({ s, f, px: first, py: z });
     }
     g.restore(); g.save();                                       // time labels last (nothing draws over them), with a halo from --panel so they read on both themes
@@ -397,7 +397,7 @@ async function drawLines(p) {
     const V = (/** @type {number} */ val) => Y(U(s, val));
     const { v, thin } = p.smooth ? DC.smoothLine(s.x, s.ys, x0, x1, X, V, 1.5, !logy) : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed: one vertex per point, or the peak of each column when dense; raw: four vertices per pixel column, or the peak of each column when dense
     const lit = !EXPORTING && p._hl != null && sr.some(q => q.tk === p._hl || q.tf === p._hl), faded = lit && s.tk !== p._hl && s.tf !== p._hl;      // a row of a list under the mouse: the others fade (the line width never changes)
-    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.beginPath();
+    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = (window.PANELMENU?.opacity?.(p, s) ?? 1) * (faded ? 0.18 : 1); g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]); const dot = w.length > 0 && w.every((c, i) => c === w[i & 1]); if (dot) { g.moveTo(w[0] + 2.5, w[1]); g.arc(w[0], w[1], 2.5, 0, 7); }      // one scan: a ring, a line of one point draws nothing
     if (eligible && !s.cb && !withFondo && !s.fit && !logy && !nrm && !yzf && !ymin && !so && !clipDraw && !amp && !ibOf(p) && !p.sel && !p.band && !faded && !s.dash?.length && !(window.SIMUI && SIMUI.area(p)) && !dot && w.length <= 131072)
       Object.assign(frame, { yticks, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } }), (frame.chromLines ||= []).push({ v:w, width:g.lineWidth, color:g.strokeStyle });
@@ -444,20 +444,20 @@ async function drawLines(p) {
   if (eligible && p._a === frame && plainChrom(p, frame)) frame.chromFigure = () => p._chromDraw === ticket && plainChrom(p, frame) &&
     sr.every((/** @type {Bag} */ t) => { const f = E.files[t.k]; return t.key === `c|${t.k}|${p.kind}` && f && !f.gone && (sr.length > 1 || t.name === f.label); }) && sr.map((/** @type {Bag} */ t) => E.files[t.k]);
   p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), rows = sr.map(s => { const i = sampleAt(s.x, x); return { s, i, v: i < 0 ? null : s.ym[i], raw: s.yraw && i >= 0 ? s.yraw[i] : null }; }).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line
-    return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? reading(rows[0].s, rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: sr.length === 1 && one1 && !oneFile() && !p.overlay && rows[0].raw == null ? `<span class="tip1"><b>${I18N.t("hov.time", { v: x.toFixed(2) })}</b> <span>${EH(reading(rows[0].s, rows[0].v))}</span>${bpm(rows[0].s, rows[0].i) ? ` <span class="sm">${bpm(rows[0].s, rows[0].i)}</span>` : ""}</span>` : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${EH(reading(r.s, r.v))}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: EH(reading(r.s, r.raw)) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
+    return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? reading(rows[0].s, rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: new Set(sr.map(s => s.k)).size === sr.length ? hovTime(p, x, rows, nm) + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${EH(reading(r.s, r.v))}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: EH(reading(r.s, r.raw)) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
   legend(p, all, (p.type === "chrom" && !isAnalog(p.kind) && p.kind !== "pda" && (p.mz0 != null || p.mz1 != null) ? I18N.t("leg.note.mz", { lo: p.mz0 ?? "min", hi: p.mz1 ?? "max" }) : "") + (p.type === "chrom" && p.kind !== "pda" && p.prec && shown().some(f => f.kind === "ms2") ? I18N.t(shown().some(f => window.TITOLI?.fixedScan(f) === "PREC" && (f.precursors || []).some(v => Math.abs(v - p.prec) < 0.6)) ? "leg.note.prod" : "leg.note.prec", { prec: p.prec }) : "") + fondoCorrNote(all) + (stk ? (p.norm100 ? I18N.t("leg.note.rowNorm") : I18N.t("leg.note.rowScale", { h: fmt(G / 0.92) })) : ""));
 }
 // ---- mouse over the chart: vertical line + box with the values; the line also shows in the other panels with an RT axis
 const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }, hovName = (/** @type {Bag} */ s, /** @type {number} */ n, /** @type {boolean} */ one1 = oneFile()) => one1 ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
-  if (p.tip) { p.tip.hidden = true; p.tip.style.minWidth = ""; p._tw = 0; }  if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null);
+  if (p.tip) { p.tip.hidden = true; p.tip.style.minWidth = ""; p._tw = 0; }  if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null); if (window.TICION) TICION.leave(p);
   if (window.PBAR) PBAR.read(p, null);      // the bar goes back to the cursor reading (or empties)
   E.panels.forEach(q => { if (q.vl && q !== p) q.vl.hidden = true; });
 }
 function showHover(p, px, py) {
   const a = p._a; if (!a || !a.hov || a.cas || px < M.l || px > a.W - M.r || py < M.t || py > a.H - M.b) return hideHover(p);
-  const h = a.hov(px, py); if (!h) return hideHover(p); putHover(p, h, px, py);
+  const h = a.hov(px, py); if (!h) return hideHover(p); putHover(p, h, px, py); if (p.type === "chrom" && h.rt != null) window.TICION ? TICION.move(p, h.rt, py) : loadScript("tic-ion.js");      // the ion under the TIC
 }
 function putHover(p, h, px, py) {
   const a = p._a, cv = p.cv, at = (v, l, t, H) => { v.style.left = l + "px"; v.style.top = t + M.t + "px"; v.style.height = H - M.t - M.b + "px"; };

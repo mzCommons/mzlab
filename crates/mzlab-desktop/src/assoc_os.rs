@@ -1,16 +1,17 @@
-//! «Open these files with mzLab» for each system: what Yes does and how to tell whether it is already so. Linux: user files (`assoc.rs`). macOS: Launch Services
-//! for the types nobody else declares (`assoc_mac.rs`). Windows: the system forbids a program to set itself, so the Settings page of default apps is opened
-//! and the user confirms there.
+//! «Open data files with mzLab» on the system the app runs on: who opens each kind now, turning kinds on and off, the Settings page of Windows.
+//! The work is in `assoc_linux.rs`, `assoc_mac.rs` and `assoc_win.rs`.
 
-use crate::assoc::{Applied, Standing};
+use crate::assoc::{Kind, Seen, KINDS};
+use std::collections::BTreeMap;
 
-#[cfg(target_os = "linux")]
-pub fn apply(_app_id: &str) -> Applied {
-    let Some(d) = crate::assoc::Dirs::from_env() else {
-        return Applied::steps("no home folder");
-    };
-    crate::assoc::apply_linux(&d, appimage().as_deref())
-}
+/// The name the page uses for its texts.
+pub const SYSTEM: &str = if cfg!(windows) {
+    "win"
+} else if cfg!(target_os = "macos") {
+    "mac"
+} else {
+    "linux"
+};
 
 /// The AppImage this program runs from (set by its runtime), none for a package or a plain binary.
 #[cfg(target_os = "linux")]
@@ -18,84 +19,73 @@ fn appimage() -> Option<std::path::PathBuf> {
     std::env::var_os("APPIMAGE").map(std::path::PathBuf::from)
 }
 
-/// At a start after Yes: the `.desktop` of an AppImage that is gone follows the one now running.
+/// At a start after a choice: the `.desktop` of an AppImage that is gone follows the one now running.
 pub fn follow() {
     #[cfg(target_os = "linux")]
-    if let (Some(d), Some(image)) = (crate::assoc::Dirs::from_env(), appimage()) {
-        crate::assoc::follow_appimage(&d, &image);
+    if let (Some(d), Some(image)) = (crate::assoc_linux::Dirs::from_env(), appimage()) {
+        crate::assoc_linux::follow_appimage(&d, &image);
     }
 }
 
-#[cfg(target_os = "linux")]
-pub fn standing(_app_id: &str) -> Standing {
-    crate::assoc::Dirs::from_env().map_or(Standing::Unknown, |d| {
-        crate::assoc::standing_linux(&d, appimage().as_deref())
-    })
+/// Who opens each of `KINDS` now; an error when this copy cannot be the program of a type.
+#[allow(unused_variables)]
+pub fn seen(app_id: &str) -> Result<Vec<Seen>, String> {
+    #[cfg(target_os = "linux")]
+    return crate::assoc_linux::seen(
+        &crate::assoc_linux::Dirs::from_env().ok_or("no home folder")?,
+        appimage().as_deref(),
+    );
+    #[cfg(target_os = "macos")]
+    return Ok(crate::assoc_mac::seen(app_id));
+    #[cfg(windows)]
+    return crate::assoc_win::seen();
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    Err("this system has no supported way".into())
 }
 
-#[cfg(target_os = "macos")]
-pub fn apply(app_id: &str) -> Applied {
-    use crate::assoc::KINDS;
-    let mut a = Applied::default();
-    for k in &KINDS {
-        let set = crate::assoc_mac::uti_of(k.ext)
-            .is_some_and(|u| u.starts_with("dyn.") && crate::assoc_mac::set_handler(&u, app_id));
-        if set { &mut a.done } else { &mut a.skipped }.push(k.label.to_string());
-    }
-    a.outcome = match (a.done.is_empty(), a.skipped.is_empty()) {
-        (false, true) => "done",
-        (false, false) => "partial",
-        _ => "steps",
-    };
-    a
-}
-
-/// Only the kinds nobody else declares count: when mzLab holds all of them it is the default; when every kind is claimed by another program there is nothing to ask.
-#[cfg(target_os = "macos")]
-pub fn standing(app_id: &str) -> Standing {
-    let mine: Vec<Option<String>> = crate::assoc::KINDS
+/// Turns `kinds` on or off; a kind that is already so is left alone. `before` (kept in `config.json`): the programs that had the types; Windows keeps them in its registry.
+#[allow(unused_variables)]
+pub fn set(
+    app_id: &str,
+    kinds: &[&Kind],
+    on: bool,
+    before: &mut BTreeMap<String, String>,
+) -> Result<(), String> {
+    let now = seen(app_id)?;
+    let change: Vec<&Kind> = kinds
         .iter()
-        .filter_map(|k| crate::assoc_mac::uti_of(k.ext))
-        .filter(|u| u.starts_with("dyn."))
-        .map(|u| crate::assoc_mac::handler_of(&u))
+        .filter(|k| {
+            KINDS
+                .iter()
+                .zip(&now)
+                .any(|(a, s)| a == **k && s.ours != on)
+        })
+        .copied()
         .collect();
-    if mine.is_empty() {
-        Standing::Unknown
-    } else if mine
-        .iter()
-        .all(|h| h.as_deref().is_some_and(|h| h.eq_ignore_ascii_case(app_id)))
+    let kinds = change.as_slice();
+    #[cfg(target_os = "linux")]
+    return crate::assoc_linux::set(
+        &crate::assoc_linux::Dirs::from_env().ok_or("no home folder")?,
+        appimage().as_deref(),
+        kinds,
+        on,
+        before,
+    );
+    #[cfg(target_os = "macos")]
     {
-        Standing::Default
-    } else {
-        Standing::Other
+        crate::assoc_mac::set(app_id, kinds, on, before);
+        Ok(())
     }
+    #[cfg(windows)]
+    return crate::assoc_win::set(kinds, on);
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    Err("this system has no supported way".into())
 }
 
-#[cfg(windows)]
-pub fn apply(_app_id: &str) -> Applied {
-    match std::process::Command::new("explorer.exe")
-        .arg("ms-settings:defaultapps")
-        .spawn()
-    {
-        Ok(_) => Applied {
-            outcome: "settings",
-            ..Default::default()
-        },
-        Err(e) => Applied::steps(e.to_string()),
-    }
-}
-
-#[cfg(windows)]
-pub fn standing(_app_id: &str) -> Standing {
-    Standing::Unknown
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-pub fn apply(_app_id: &str) -> Applied {
-    Applied::steps("this system has no supported way")
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-pub fn standing(_app_id: &str) -> Standing {
-    Standing::Unknown
+/// Windows: the page of mzLab in the default apps. The other systems need none.
+pub fn open_settings() -> Result<(), String> {
+    #[cfg(windows)]
+    return crate::assoc_win::open_settings();
+    #[cfg(not(windows))]
+    Ok(())
 }

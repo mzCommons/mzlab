@@ -253,7 +253,7 @@ pub fn pillars_text(
     }
     let n = tp.len() as u64;
     let interp = Rows::open(&mut Slice(tp), n)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
-    let rules = Rules::parse(rules)?;
+    let rules = Rules::parse_for(rules, interp.meta())?;
     let parent_ion = interp
         .meta()
         .get("parent")

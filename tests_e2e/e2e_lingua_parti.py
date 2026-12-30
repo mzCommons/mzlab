@@ -58,6 +58,8 @@ try:
                     views = pg.evaluate("[...document.querySelectorAll('#nav button[data-v]')].filter(b => b.offsetParent).map(b => b.dataset.v)")
                     for v in views:
                         pg.click(f'#nav button[data-v="{v}"]'); frames(pg, 3)
+                        if size == "phone" and v == "draw":      # narrow: Draw hides its side cards after its start, and the button then says so
+                            wait_for_js(pg, "document.querySelector('#side-toggle .tl').textContent === I18N.t('draw.side.show')", 120000)
                     late, bad = pg.evaluate("[...I18N.late]"), pg.evaluate(STATIC)
                     text = pg.evaluate("document.body.innerText")
                     raw = [k for k in keys if k in text][:10]

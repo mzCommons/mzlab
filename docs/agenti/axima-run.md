@@ -11,7 +11,7 @@
 32-bit integers, little endian. With the highest bit set, the rest says how many counts follow. Without it, the number is that of points at zero. The zero before and after each group stays in the spectrum, the others are left out. The file ends with a group of none (`00 00 00 80`). The counts of an Axima Performance have the same layout.
 
 ## Masses (`.cal`)
-- After `03 02 00 00 00 04 00 00 00` there are two blocks of 12 doubles. Each has a, b, c for m/z = a t² + b t + c, with t the number of the point, then the ends of the overlap of the two curves (650 and 750) and its range.
+- After `03 02 00 00 00 04 00 00 00` there are two blocks of 12 doubles. Each has a, b, c for m/z = a t² + b t + c, with t the number of the point, then the ends of the overlap of the two curves (650 and 750) and its range. The last number of the second is above zero in the 76 public files looked at (`Calibration::whole`): zero or missing, the end of the `.cal` did not arrive, the masses may be wrong and the spectrum counts as damaged.
 - The first curve is used up to the end of the overlap, the second from there. The m/z the maker's program writes on its labels (`.lbl`) are the same within 0.1 points.
 
 ## Settings (`.run`, version 13)

@@ -323,12 +323,14 @@ fn checks_prints_the_bytes_of_the_checks_route() {
         "5",
         "--formula",
         "C10H15N2O",
+        "--at",
+        "3.01",
     ]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     let out = String::from_utf8(o.stdout).unwrap();
     let route = page_routes(&f)
         .raw_checks_route(&Query::parse(
-            "precursor=250.3&rt=2.8,3.2&ppm=5&formula=C10H15N2O",
+            "precursor=250.3&rt=2.8,3.2&ppm=5&formula=C10H15N2O&at=3.01",
         ))
         .unwrap()
         .unwrap();

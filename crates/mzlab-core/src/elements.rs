@@ -5,6 +5,9 @@ use crate::error::{Error, Result};
 use crate::json::{round, Out};
 use crate::nominal::nominal_mass;
 
+mod half_up;
+pub use half_up::round_half_up;
+
 pub const MASS: [(&str, f64); 17] = [
     ("H", 1.00782503223),
     ("C", 12.0),
@@ -90,6 +93,7 @@ pub fn normalize_formula(s: &str) -> String {
 
 /// `normalize_formula` with another test for "these two letters are one element" (`formula_any`).
 pub(crate) fn normalize_with(s: &str, known: &dyn Fn(&str) -> bool) -> String {
+    let s = plain_counts(s);
     let c: Vec<char> = s.chars().filter(|c| !c.is_whitespace()).collect();
     let mut out = String::new();
     let mut i = 0;
@@ -126,22 +130,25 @@ pub(crate) fn normalize_with(s: &str, known: &dyn Fn(&str) -> bool) -> String {
     out
 }
 
-fn num_at(c: &[char], i: &mut usize) -> Option<u64> {
+fn num_at(c: &[char], i: &mut usize, formula: &str) -> Result<Option<u64>> {
     let a = *i;
     while *i < c.len() && c[*i].is_ascii_digit() {
         *i += 1;
     }
-    (*i > a).then(|| {
-        c[a..*i]
-            .iter()
-            .collect::<String>()
-            .parse()
-            .unwrap_or(u64::MAX / 4)
-    })
+    if *i == a {
+        return Ok(None);
+    }
+    let bad = || Error::new("err.formula.unreadable").with("formula", formula);
+    let n: u64 = c[a..*i]
+        .iter()
+        .collect::<String>()
+        .parse()
+        .map_err(|_| bad())?;
+    (n <= u64::MAX / 4).then_some(Some(n)).ok_or_else(bad)
 }
 
 use crate::formula_any::grammar;
-pub use crate::formula_any::parse_formula_lenient;
+pub use crate::formula_any::{parse_formula_lenient, plain_counts};
 
 /// A term of a delta: `parse_formula`, plus «2D» -> D2 (a count before deuterium only; «2O» stays unreadable, as in the Python reference).
 pub fn parse_term(s: &str) -> Result<Formula> {
@@ -181,7 +188,7 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
                 el.push(c[i]);
                 i += 1;
             }
-            let n = num_at(&c, &mut i).unwrap_or(1);
+            let n = num_at(&c, &mut i, &s)?.unwrap_or(1);
             if el == "Ac" && known(&el) {
                 grammar::acetyl(&mut stack, n);
                 continue;
@@ -201,12 +208,16 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
             i += 1;
         } else if ch == ')' {
             i += 1;
-            let k = num_at(&c, &mut i).unwrap_or(1);
+            let k = num_at(&c, &mut i, &s)?.unwrap_or(1);
             if stack.len() < 2 {
                 return Err(Error::new("err.formula.parens").with("formula", &s));
             }
             for (el, n) in stack.pop().unwrap() {
-                add(stack.last_mut().unwrap(), &el, n.saturating_mul(k));
+                let prod = n
+                    .checked_mul(k)
+                    .filter(|&v| v <= u64::MAX / 4)
+                    .ok_or_else(unreadable)?;
+                add(stack.last_mut().unwrap(), &el, prod);
             }
         } else {
             return Err(unreadable());
@@ -216,54 +227,6 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
         return Err(unreadable());
     }
     Ok(stack.pop().unwrap())
-}
-
-/// Round half up (not banker's rounding): 364.05 -> 364.1, 200.5 -> 201. Works on the decimal text of `round(x, 9)`, like `Decimal(repr(...))`.
-pub fn round_half_up(x: f64, digits: usize) -> f64 {
-    let r = round(x, 9);
-    let neg = r < 0.0;
-    let s = format!("{}", r.abs());
-    let (ip, fp) = s.split_once('.').unwrap_or((&s, ""));
-    let mut d: Vec<u8> = ip
-        .bytes()
-        .chain(fp.bytes().chain(std::iter::repeat(b'0')).take(digits + 1))
-        .map(|b| b - b'0')
-        .collect();
-    let keep = ip.len() + digits;
-    let up = d.get(keep).copied().unwrap_or(0) >= 5;
-    d.truncate(keep);
-    if up {
-        let mut i = d.len();
-        loop {
-            if i == 0 {
-                d.insert(0, 1);
-                break;
-            }
-            i -= 1;
-            if d[i] == 9 {
-                d[i] = 0;
-            } else {
-                d[i] += 1;
-                break;
-            }
-        }
-    }
-    let int_len = d.len() - digits;
-    let t: String = d[..int_len]
-        .iter()
-        .map(|v| (v + b'0') as char)
-        .collect::<String>()
-        + "."
-        + &d[int_len..]
-            .iter()
-            .map(|v| (v + b'0') as char)
-            .collect::<String>();
-    let v: f64 = t.parse().unwrap_or(0.0);
-    if neg {
-        -v
-    } else {
-        v
-    }
 }
 
 pub fn mass(f: &Formula) -> f64 {
@@ -308,6 +271,7 @@ pub fn fmt(f: &Formula) -> String {
 }
 
 pub fn ion_mz(neutral: f64, adduct: &str) -> Option<f64> {
+    let adduct = &*plain_counts(adduct);
     let hit = adducts().into_iter().find(|(a, _)| *a == adduct);
     hit.map(|(_, s)| neutral + s)
         .or_else(|| crate::adduct_table::bare_ion_mz(neutral, adduct))
@@ -318,7 +282,7 @@ pub const NO_ADDUCT: &str = "none";
 
 /// The adduct written inside the text of an ion (`C14H13F4N3O4S+H`, `C9H10Cl2N2O [M+Na]+`, `C9H8O4-H`): the formula without it and the adduct of the table, if any.
 pub(crate) fn embedded_adduct(text: &str) -> (String, Option<&'static str>) {
-    let t: String = text.split_whitespace().collect();
+    let t: String = plain_counts(text).split_whitespace().collect();
     let names: Vec<&'static str> = adducts().iter().map(|(a, _)| *a).collect();
     if let Some(i) = t.find("[M")
         && let Some(a) = names.iter().find(|a| t[i..] == ***a)
@@ -498,7 +462,7 @@ pub fn formula_mz(formula: &str, adduct: Option<&str>) -> Result<String> {
         row(&mut o, z, z - m);
     } else if let Some(a) = adduct {
         let z = ion_mz(m, a).ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", a))?;
-        o.raw(",\"adduct\":").str(a).raw(",");
+        o.raw(",\"adduct\":").str(&plain_counts(a)).raw(",");
         let z = real_ion(z + offset.unwrap_or(0.0))?;
         row(&mut o, z, z - m);
     }

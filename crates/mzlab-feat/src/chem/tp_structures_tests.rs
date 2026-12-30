@@ -1,6 +1,7 @@
 //! `tp-structures/1` on invented spectra: masses computed from the pieces of two small structures.
 
 use super::*;
+use crate::chem::tp_loss::loss_groups_json;
 
 const PARENT: &str = "O=C(c1ccccc1)NCc1ccncc1";
 const PARENT_MS2: &str = "[[105.0335,100],[93.0573,40],[77.0386,60],[92.0495,30]]";
@@ -209,4 +210,253 @@ fn a_peak_no_piece_explains_has_no_atoms() {
     let own: Vec<_> = list.iter().filter(of).collect();
     assert_eq!(own.len(), 1);
     assert_eq!(own[0].get("peak").and_then(Value::f64), Some(1.0));
+}
+
+#[test]
+fn an_ester_keeps_what_is_known_apart_from_what_has_no_rule() {
+    let of = |smiles: &str, change: &str| {
+        let t = structures_json(&format!(
+            "{{\"smiles\":\"{smiles}\",\"change\":\"{change}\"}}"
+        ));
+        json::parse(t.unwrap().as_bytes()).unwrap()
+    };
+    // the methyl ester gives its acid, and the stereocentre of the parent is not claimed for the product
+    let methyl = of("COC(=O)[C@H](F)c1ccccc1", "-CH2");
+    let all = methyl.get("structures").unwrap().arr();
+    assert!(!all.is_empty());
+    assert!(all.iter().all(|s| !text(s, "smiles").contains('@')));
+    // the propyl ester loses C3H6 as an isopropyl group would: a known change with no place here
+    let propyl = of("CCCOC(=O)c1ccccc1", "-C3H6");
+    assert_eq!(
+        (text(&propyl, "answer"), text(&propyl, "reason")),
+        ("none", "site")
+    );
+    // the loss of a benzyl group is not in the list
+    let benzyl = of("O=C(OCc1ccccc1)c1ccccc1", "-C7H6");
+    assert_eq!(
+        (text(&benzyl, "answer"), text(&benzyl, "reason")),
+        ("none", "change")
+    );
+}
+
+fn hypothesis(rest: &str) -> Value {
+    let a = ask(&format!("\"hypothesis\":true,{rest}"));
+    a.get("hypothesis").unwrap().clone()
+}
+
+#[test]
+fn the_hypothesis_only_adds_a_key() {
+    let rest = format!("\"change\":\"+O\",\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2}");
+    let plain = structures_json(&format!("{{\"smiles\":\"{PARENT}\",{rest}}}")).unwrap();
+    let with = structures_json(&format!(
+        "{{\"smiles\":\"{PARENT}\",\"hypothesis\":true,{rest}}}"
+    ))
+    .unwrap();
+    let at = with.find(",\"hypothesis\":").unwrap();
+    assert_eq!(format!("{}}}", &with[..at]), plain);
+    assert!(!plain.contains("hypothesis"));
+}
+
+#[test]
+fn a_decided_answer_is_the_answer_tier() {
+    let h = hypothesis(&format!(
+        "\"change\":\"+O\",\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2}"
+    ));
+    assert_eq!(text(&h, "tier"), "answer");
+    assert!(h.get("zones").is_none() && !h.get("zone").unwrap().arr().is_empty());
+}
+
+#[test]
+fn without_an_ms2_of_the_product_no_order_is_made_up() {
+    for rest in [
+        "\"change\":\"+O\"",
+        "\"change\":\"+O\",\"parent_ms2\":[[105.0335,100],[93.0573,40]]",
+    ] {
+        let h = hypothesis(rest);
+        assert_eq!(text(&h, "tier"), "none");
+        assert_eq!(text(&h, "reason"), "no_ms2");
+        assert_eq!(h.get("ordered").and_then(Value::bool), Some(false));
+        let zones = h.get("zones").unwrap().arr();
+        assert!(zones.len() > 1 && zones.iter().all(|z| z.get("rank").is_none()));
+    }
+}
+
+#[test]
+fn a_spectrum_that_parts_nothing_says_so() {
+    // a peak no piece of any structure gives: nothing sets the structures apart
+    let h = hypothesis("\"change\":\"+O\",\"ms2\":[[70.5,100]]");
+    assert_eq!(text(&h, "tier"), "none");
+    assert_eq!(text(&h, "reason"), "nothing_separates");
+    let zones = h.get("zones").unwrap().arr();
+    assert!(zones.len() > 1 && zones.iter().all(|z| z.get("rank").is_none()));
+    assert!(zones
+        .windows(2)
+        .all(|w| w[0].get("atoms").unwrap().arr()[0].f64()
+            < w[1].get("atoms").unwrap().arr()[0].f64()));
+}
+
+#[test]
+fn hydration_is_never_ordered() {
+    // the order of the probabilities was no better than chance for this change on the development pairs
+    let t = structures_json(
+        r#"{"smiles":"O=C1CCC(O1)c1ccc(cc1)C1CCC(=O)N1","change":"+H2O","ms2":[[70.5,100]],"hypothesis":true}"#,
+    );
+    let h = json::parse(t.unwrap().as_bytes()).unwrap();
+    let h = h.get("hypothesis").unwrap();
+    assert_eq!(text(h, "reason"), "change_not_ordered");
+    assert!(h
+        .get("zones")
+        .unwrap()
+        .arr()
+        .iter()
+        .all(|z| z.get("rank").is_none()));
+}
+
+#[test]
+fn an_open_answer_gets_zones_in_order_with_the_peaks_for_and_against() {
+    let rest =
+        "\"change\":\"+O\",\"ms2\":[[51.0229,100]],\"parent_ms2\":[[105.0335,100],[93.0573,40]]";
+    let a = ask(rest);
+    assert_eq!(text(&a, "answer"), "open");
+    let h = hypothesis(rest);
+    assert_eq!(text(&h, "tier"), "hypothesis");
+    let zones = h.get("zones").unwrap().arr();
+    let rank = |z: &Value| z.get("rank").and_then(Value::f64).unwrap();
+    assert_eq!(rank(&zones[0]), 1.0);
+    assert!(zones.windows(2).all(|w| rank(&w[0]) <= rank(&w[1])));
+    // every peak named is a peak of the answer's list, and no number of the tier is a probability
+    let peak = zones[0].get("for").unwrap().arr().first().unwrap();
+    assert!(peak.get("log_odds").and_then(Value::f64).unwrap() >= 0.1);
+    let mut o = mzlab_core::json::Out::default();
+    json::write_value(&mut o, &h);
+    assert!(!o.0.contains("probability"));
+}
+
+fn spectrum(peaks: &[(f64, f64)]) -> IonSpectrum<'_> {
+    IonSpectrum {
+        adduct: "[M+H]+",
+        own: true,
+        peaks,
+    }
+}
+
+fn pairs(s: &str) -> Vec<(f64, f64)> {
+    peaks(Some(&json::parse(s.as_bytes()).unwrap())).unwrap()
+}
+
+#[test]
+fn group_preserves_the_single_product_assessment_and_numeric_row_order() {
+    let parent = pairs(PARENT_MS2);
+    let mut group =
+        GroupHypotheses::new(PARENT, true, Resolution::High, Some(spectrum(&parent))).unwrap();
+    let moved = pairs(MOVED);
+    assert!(group.add(12, "C13H12N2O2", spectrum(&moved)).unwrap());
+    assert!(group.add(3, "C13H12N2O2", spectrum(&moved)).unwrap());
+    assert!(group.add(3, "C13H12N2O2", spectrum(&moved)).is_err());
+    let doc = json::parse(group.finish().as_bytes()).unwrap();
+    assert_eq!(text(&doc, "schema"), "tp-hypotheses/1");
+    let rows = doc.get("rows").unwrap();
+    assert_eq!(rows.entries()[0].0, "3");
+    let expected = hypothesis(&format!(
+        "\"change\":\"+O\",\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2}"
+    ));
+    for id in ["3", "12"] {
+        assert_eq!(rows.get(id), Some(&expected));
+    }
+}
+
+#[test]
+fn unavailable_rows_stay_absent_and_shared_parent_peaks_are_ignored() {
+    let parent = pairs(PARENT_MS2);
+    let shared = IonSpectrum {
+        own: false,
+        ..spectrum(&parent)
+    };
+    let mut group = GroupHypotheses::new(PARENT, true, Resolution::High, Some(shared)).unwrap();
+    let moved = pairs(MOVED);
+    for ion in [
+        spectrum(&[]),
+        IonSpectrum {
+            own: false,
+            ..spectrum(&moved)
+        },
+        IonSpectrum {
+            adduct: "[M+Na]+",
+            ..spectrum(&moved)
+        },
+    ] {
+        assert!(!group.add(4, "C13H12N2O2", ion).unwrap());
+    }
+    assert!(!group.add(5, "", spectrum(&moved)).unwrap());
+    assert!(group.add(6, "C13H12N2O2", spectrum(&moved)).unwrap());
+    let doc = json::parse(group.finish().as_bytes()).unwrap();
+    let rows = doc.get("rows").unwrap();
+    assert_eq!(rows.entries().len(), 1);
+    assert_eq!(
+        rows.get("6"),
+        Some(&hypothesis(&format!("\"change\":\"+O\",\"ms2\":{MOVED}")))
+    );
+}
+
+#[test]
+fn a_product_spectrum_tells_its_groups_only_if_the_formula_is_the_chosen_one() {
+    let ask = |extra: &str| {
+        let text = format!(
+            "{{\"smiles\":\"CC(O)C(=O)O\",\"product\":\"C3H6O3\",\"positive\":true,\"parent_ms2\":[],\"ms2\":[[91.0390,100],[73.0284,60],[45.0335,30]]{extra}}}"
+        );
+        json::parse(structures_json(&text).unwrap().as_bytes()).unwrap()
+    };
+    // not asked: the answer keeps its keys
+    assert!(ask("").get("loss_groups").is_none());
+    let said = ask(",\"loss_groups\":true");
+    let set = said.get("loss_groups").unwrap();
+    assert_eq!(set.get("basis").unwrap().str(), Some("assumed_formula"));
+    assert_eq!(set.get("if_formula").unwrap().str(), Some("C3H6O3"));
+    let arcs = set.get("arcs").unwrap().arr();
+    assert_eq!(arcs.len(), 2);
+    // the loss of formic acid is named by a cited rule and the water loss by two weak ones; each side lists the other ion once
+    let acid = arcs
+        .iter()
+        .find(|a| {
+            a.get("report").unwrap().get("direct").unwrap().arr()[0]
+                .get("rule")
+                .unwrap()
+                .get("loss")
+                .unwrap()
+                .str()
+                == Some("CH2O2")
+        })
+        .unwrap();
+    let carboxyl = acid
+        .get("support")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|g| g.get("group").unwrap().str() == Some("carboxylic_acid"))
+        .unwrap();
+    assert_eq!(carboxyl.get("weak_only").unwrap().bool(), Some(false));
+    assert!(carboxyl.get("ions").unwrap().arr().is_empty());
+    // unit resolution and an empty spectrum say why there is no list
+    let unit = ask(",\"loss_groups\":true,\"resolution\":\"unit\"");
+    assert_eq!(
+        unit.get("loss_groups")
+            .unwrap()
+            .get("skipped")
+            .unwrap()
+            .str(),
+        Some("unit")
+    );
+}
+
+#[test]
+fn the_groups_of_a_formula_alone_are_the_key_of_the_product_answer() {
+    // the `msngrafo` .wasm answers this request; the key of `mol product` must carry the same bytes
+    let ms2 = "[[91.0390,100],[73.0284,60],[45.0335,30]]";
+    let whole = structures_json(&format!(
+        "{{\"smiles\":\"CC(O)C(=O)O\",\"product\":\"C3H6O3\",\"ms2\":{ms2},\"loss_groups\":true}}"
+    ))
+    .unwrap();
+    let alone = loss_groups_json(&format!("{{\"product\":\"C3H6O3\",\"ms2\":{ms2}}}")).unwrap();
+    assert!(whole.ends_with(&format!(",\"loss_groups\":{alone}}}")));
+    assert!(loss_groups_json("{\"ms2\":[]}").is_err());
 }

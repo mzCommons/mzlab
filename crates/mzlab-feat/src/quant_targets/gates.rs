@@ -51,3 +51,20 @@ pub(crate) fn weakest(
         })
         .map(|(t, v)| (targets[t].id.clone(), v))
 }
+
+/// Whether the detector cut the top of `h`: three scans in a row or more at exactly the highest value of the peak. Few counts give equal
+/// values by chance, so the smallest step between two values of the trace must be under a thousandth of the top.
+pub(crate) fn saturated(rt: &[f64], y: &[f64], h: &Hit) -> bool {
+    let of = |t: f64| rt.partition_point(|&x| x < t);
+    let peak = &y[of(h.start_rt)..(of(h.end_rt) + 1).min(y.len())];
+    let top = peak.iter().copied().fold(0.0, f64::max);
+    if top <= 0.0 || !peak.windows(3).any(|w| w.iter().all(|&v| v == top)) {
+        return false;
+    }
+    let mut v = y.to_vec();
+    crate::sortc::by(&mut v, f64::total_cmp);
+    let step = (v.windows(2).map(|w| w[1] - w[0]))
+        .filter(|&d| d > 0.0)
+        .fold(f64::INFINITY, f64::min);
+    step * 1000.0 <= top
+}

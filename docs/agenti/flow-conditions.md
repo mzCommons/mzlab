@@ -1,0 +1,21 @@
+# Conditions of a study without times (`table.conditions@1`, `conditions/1`)
+For treated files against controls (materials, light with a catalyst, stress tests, doses) where no file has a time. It answers two questions for each row: in which conditions it is, and whether the controls of that condition show it too. Engine `mzlab_feat::flow_conditions`; native step `flow_tablecmp.rs` (`conditions_job`), browser `flow_conditions` and `flow_conditions_csv` of the `flowtab` `.wasm`, instance `cnd` of every preset.
+
+## Rules
+- **Found** = a detected or forced peak. A filled cell is never a find; its area still counts in the mean.
+- **Condition**: `NAME=file,file;NAME=file` (`conditions`, `*` and `?` allowed), else the `series` of `samples/1`, else one condition without a name. A treated file that no condition names is in the choice `no_condition`.
+- **Controls**: roles `t0`, `blank`, `dark` and the files of `controls`. For each role a condition uses its own, else the ones no condition owns. The ratio is mean area / control level: the mean of the blanks when the controls are all blanks (a blank without a peak counts as 0), else the largest control. With procedural blanks, the other blanks are not read.
+- **States**: `treated_only`, `present` (no control exists), `in_control`, `control_not_measured`, `absent`, `not_measured`. Not measured and absent are never the same.
+- Several times in one condition: the time with the largest mean among those where the row is found.
+- A plain ratio (`factor`, default 3), no pseudocount, no test, no probability. One file per condition is enough. Every row stays.
+
+## Plan
+`auto_conditions.rs` settles `cnd` (`"when": "conditions"` in `flow-presets-1.json`). A group with times has no `cnd` unless a `cnd.*` line asks, so its results keep the same bytes. Without times and without `series` the names of the files make a proposal: replicates join, the words all names share go, a control whose name starts the name of a condition belongs to it (`PE_dark` to `PE_light`). The plan then has `cnd.conditions`, `cnd.controls` (names such as `untreated`), `cnd.proposed=true` and a note.
+A `--set cnd.conditions=...` line is no proposal. A group without controls and without replicates has no step.
+One line goes to every group of a batch: each group keeps the names it has and a note lists the others. A file lost during the run leaves the conditions of a custom plan too (`batch_own.rs`).
+
+## Page
+`flow-button-conditions.js`: `U.conditionFields` (Files: a field per treated file, the list of conditions with their controls, Confirm) writes the `cnd.*` lines with `, ; = *` of a file name as `?`; `U.conditions` (results: a column with one mark per condition, area and ratio on demand with `U.course.inspect`, the tab Only in treated, a line in the page of a compound). Rows are matched by place, m/z and RT, else by m/z and RT, because `tp.link` numbers them again.
+
+## Tests
+`crates/mzlab-feat/tests/conditions.rs`, `auto_conditions_tests.rs`, `batch_own_tests.rs`, `flow_conditions_tests.rs`, `flow_auto_rows_tests.rs`, `tests/test_conditions_wasm.py` (site and command, same bytes), `tests_e2e/e2e_flow_conditions.py`.

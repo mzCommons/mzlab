@@ -156,22 +156,6 @@ fn align(a_ax: &[f64], b_ax: &[f64], shift: f64) -> (Axis, bool) {
     (kept, interp)
 }
 
-/// The factor of B: 1, the number given, or the ratio of the maxima, of the sums or of the least squares fit, on the overlap.
-fn scale_factor(s: Scale, av: &[f64], bv: &[f64]) -> f64 {
-    let ratio = |n: f64, d: f64| if d.abs() > 0.0 { n / d } else { 1.0 };
-    let top = |v: &[f64]| v.iter().fold(0.0f64, |m, x| m.max(x.abs()));
-    match s {
-        Scale::None => 1.0,
-        Scale::Factor(f) => f,
-        Scale::Max => ratio(top(av), top(bv)),
-        Scale::Tic => ratio(av.iter().sum(), bv.iter().sum()),
-        Scale::Fit => ratio(
-            av.iter().zip(bv).map(|(x, y)| x * y).sum(),
-            bv.iter().map(|y| y * y).sum(),
-        ),
-    }
-}
-
 impl SubReport {
     /// The warning codes the numbers of the report call for.
     fn derive_warnings(&self) -> Vec<&'static str> {
@@ -208,6 +192,46 @@ fn chosen_shift(a: &DadData, b: &DadData, o: &SubOpts) -> (f64, Option<Align>) {
     )
 }
 
+/// The factor of B computed directly on the overlap without allocating full-matrix `av`/`bv` buffers.
+fn scale_factor(s: Scale, a: &DadData, b: &DadData, rows: &Axis, cols: &Axis) -> f64 {
+    let ratio = |n: f64, d: f64| if d.abs() > 0.0 { n / d } else { 1.0 };
+    match s {
+        Scale::None => 1.0,
+        Scale::Factor(f) => f,
+        Scale::Max => {
+            let (mut ta, mut tb) = (0.0f64, 0.0f64);
+            for &(i, r) in rows {
+                for &(j, c) in cols {
+                    ta = ta.max(at(a, i, j).abs());
+                    tb = tb.max(sample(b, r, c).abs());
+                }
+            }
+            ratio(ta, tb)
+        }
+        Scale::Tic => {
+            let (mut sa, mut sb) = (0.0f64, 0.0f64);
+            for &(i, r) in rows {
+                for &(j, c) in cols {
+                    sa += at(a, i, j);
+                    sb += sample(b, r, c);
+                }
+            }
+            ratio(sa, sb)
+        }
+        Scale::Fit => {
+            let (mut dot, mut bb) = (0.0f64, 0.0f64);
+            for &(i, r) in rows {
+                for &(j, c) in cols {
+                    let (x, y) = (at(a, i, j), sample(b, r, c));
+                    dot += x * y;
+                    bb += y * y;
+                }
+            }
+            ratio(dot, bb)
+        }
+    }
+}
+
 /// `A - scale * B` on the grid of A restricted to the rows and channels that B covers. `Err("err.pda.nooverlap")` when nothing overlaps, `err.pda.none` for an empty matrix.
 #[allow(clippy::cast_possible_truncation)] // the matrix is f32
 pub fn dad_subtract(a: &DadData, b: &DadData, o: &SubOpts) -> Result<(DadData, SubReport)> {
@@ -225,25 +249,18 @@ pub fn dad_subtract(a: &DadData, b: &DadData, o: &SubOpts) -> Result<(DadData, S
     if rows.is_empty() || cols.is_empty() {
         return Err(Error::new("err.pda.nooverlap"));
     }
-    // B on the grid of A, then the scale on that overlap
-    let bv: Vec<f64> = rows
-        .iter()
-        .flat_map(|(_, r)| cols.iter().map(move |(_, c)| sample(b, *r, *c)))
-        .collect();
-    let av: Vec<f64> = rows
-        .iter()
-        .flat_map(|(i, _)| cols.iter().map(move |(j, _)| at(a, *i, *j)))
-        .collect();
-    let factor = scale_factor(o.scale, &av, &bv);
-    let matrix: Vec<f32> = av
-        .iter()
-        .zip(&bv)
-        .map(|(x, y)| (x - factor * y) as f32)
-        .collect();
-    let twc = matrix
-        .chunks(cols.len())
-        .map(|r| r.iter().map(|&v| f64::from(v)).sum())
-        .collect();
+    let factor = scale_factor(o.scale, a, b, &rows, &cols);
+    let mut matrix = Vec::with_capacity(rows.len() * cols.len());
+    let mut twc = Vec::with_capacity(rows.len());
+    for &(i, r) in &rows {
+        let mut s = 0.0f64;
+        for &(j, c) in &cols {
+            let v = (at(a, i, j) - factor * sample(b, r, c)) as f32;
+            matrix.push(v);
+            s += f64::from(v);
+        }
+        twc.push(s);
+    }
     let time_min: Vec<f64> = rows
         .iter()
         .filter_map(|(i, _)| a.time_min.get(*i).copied())

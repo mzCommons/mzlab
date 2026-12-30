@@ -1,0 +1,1 @@
+| peptide search: FASTA, digestion, decoys, spectrum matches, error rate (FDR, q-value), site localisation, entrapment checks; `search peptides`, `peptide-search/1`, the «Peptide search» window | `docs/agenti/peptide-search.md` |

@@ -9,6 +9,7 @@ mod fragments;
 mod mods;
 mod read;
 mod residues;
+pub mod route;
 mod write;
 
 pub use atoms::Atoms;
@@ -95,5 +96,7 @@ pub struct Peptide {
 
 #[cfg(test)]
 mod fragments_tests;
+#[cfg(test)]
+mod route_tests;
 #[cfg(test)]
 mod tests;

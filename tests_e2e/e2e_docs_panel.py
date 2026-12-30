@@ -18,13 +18,48 @@ def open_docs(page):
     page.locator("#helppop a[data-docs]").click()
 
 
+def check_about_offline(page, home, cancel):
+    page.goto(home)
+    page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
+    button = page.locator("button[data-help=header]")
+    held = []
+    pattern = "**/help-about.js*"
+    page.route(pattern, lambda r: held.append(r))
+    with page.expect_request(pattern):
+        button.focus()  # starts the preload
+        # Observe the actual load so the negative assertion waits for its rejection.
+        page.evaluate("""() => {
+            const load = window.sayLoading;
+            window.sayLoading = job => {
+                window.sayLoading = load;
+                window.aboutJob = job;
+                return load(job);
+            };
+        }""")
+        page.keyboard.press("Enter")
+    if cancel:
+        page.keyboard.press("Escape")
+    held[0].abort("internetdisconnected")
+    page.unroute(pattern)
+    assert page.evaluate("() => window.aboutJob.then(() => false, () => true)")
+    notice = page.locator("#askdlg")
+    if not cancel:
+        expect(notice).to_be_visible()
+        expect(notice.locator("#askok")).to_be_focused()
+        page.keyboard.press("Escape")
+    expect(notice).to_be_hidden()
+    expect(page.locator("#helppop")).to_be_hidden()
+    expect(button).to_be_focused()
+
+
 def check(page, home, width, height):
     page.set_viewport_size(dict(width=width, height=height))
     page.goto(home)
     page.wait_for_function("typeof S !== 'undefined' && !!S.view", timeout=60000)
     button = page.locator("button[data-help=header]")
     button.click()
-    expect(page.locator('a[href$="/tutorial-mrm.md"]')).to_have_count(1)
+    expect(page.locator('#helppop a[data-docs]')).to_have_count(1)
+    expect(page.locator('#helppop a[href$="/tutorial-mrm.md"]')).to_have_count(0)  # one guide among many: the manual links it
     page.locator("#helppop a[data-docs]").click()
     panel = page.locator("#docs-panel")
     expect(panel).to_be_visible()
@@ -94,5 +129,7 @@ if __name__ == "__main__":
             online = page.locator("#helppop a[data-docs]")
             expect(online).to_have_attribute("href", "https://mzcommons.github.io/mzlab/docs/")
             expect(online).to_have_attribute("target", "_blank")
+            check_about_offline(page, home, cancel=False)
+            check_about_offline(page, home, cancel=True)
     finally:
         server.close()

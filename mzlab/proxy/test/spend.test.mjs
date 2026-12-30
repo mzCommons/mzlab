@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CAPS } from "../assist-proxy.js";
-import { setup, post, drain, orchestratorBody, fakeProvider, sse } from "./helpers.mjs";
+import { setup, post, drain, orchestratorBody, fakeProvider, sse, OWNER } from "./helpers.mjs";
 
 const IP = "192.0.2.10";
 const counters = (s) => JSON.parse(s.state());
@@ -13,7 +13,7 @@ const DAY1 = Date.UTC(2026, 10, 3, 23, 59);
 /** The reservation of one orchestrator request (Rust `max_cost` of ceil(bytes / 3) prompt tokens and its max_tokens). */
 function worst(s) {
   const bytes = Buffer.byteLength(JSON.stringify(orchestratorBody()));
-  return s.rust.maxCost("claude-sonnet-5-5", Math.ceil(bytes / 3), 1500).value;
+  return s.rust.maxCost("claude-sonnet-5-6", Math.ceil(bytes / 3), 1500).value;
 }
 
 /** Public caps filled in after setup (the proxy reads the same object). */
@@ -101,9 +101,31 @@ test("our credit used up is 503 budget, our key refused is 503 off: the provider
   }
 });
 
-test("the monthly credit holds: a month of full days stays under 200 $", () => {
-  assert.ok(31 * CAPS.public.day < 200_000_000 && CAPS.public.month < 200_000_000);
+test("the trial costs at most 20 $ a month, the owner included, and one visitor never takes a whole day", () => {
+  assert.deepEqual([CAPS.public.month, CAPS.owner.month], [20_000_000, 20_000_000]);
   assert.ok(CAPS.public.ip < CAPS.public.day && CAPS.public.session <= CAPS.public.ip);
+});
+
+test("the month cap closes the assistant for everybody, the owner too, until the first of the next month (UTC)", async (t) => {
+  const caps = lateCaps();
+  let now = Date.UTC(2026, 10, 29, 12);
+  const s = await setup({ caps, now: () => now, provider: fakeProvider({ body: sse("truncated") }) });
+  if (!s) return t.skip("no wasm");
+  const w = worst(s);
+  Object.assign(caps.public, { session: 10 * w, ip: 10 * w, day: 10 * w, month: 2 * w });
+  Object.assign(caps.owner, { session: 10 * w, day: 10 * w, month: 2 * w });
+  const send = (session, owner) => s.handle(post(orchestratorBody(), { session, owner }), IP).then(drain);
+  assert.equal((await send("visitor-aaaa1")).status, 200);
+  assert.equal((await send("the-owner-001", OWNER)).status, 200);
+  now += 86_400_000;
+  for (const owner of [undefined, OWNER]) {
+    const r = await send("visitor-aaaa2", owner);
+    assert.equal(r.status, 503);
+    assert.deepEqual(JSON.parse(r.text), { error: "err.llm.proxy.budget", error_key: "err.llm.proxy.budget", params: { limit: "month" } });
+  }
+  assert.equal(s.provider.seen.length, 2, "nothing reaches the provider once the month is spent");
+  now = Date.UTC(2026, 11, 1, 0, 1);
+  assert.equal((await send("visitor-aaaa3")).status, 200);
 });
 
 test("the IP cap stops new sessions of one IP, the day cap stops everybody with 503 budget", async (t) => {

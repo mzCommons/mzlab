@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use mzlab_core::ccs::Curve;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, round, Out, Value};
 
@@ -220,10 +221,11 @@ pub(crate) fn by_file(n_files: usize, answers: &[Value]) -> Result<Answers> {
     Ok((got, missing))
 }
 
-/// What the files answered: the unit, `[gas, temp, ppm]`, why a file gave nothing and each row of an answer with its file.
+/// What the files answered: the unit, `[gas, temp, ppm]`, the CCS calibration of the files that have one, why a file gave nothing and each row of an answer with its file.
 pub(crate) struct Read<'a> {
     pub unit: String,
     pub set: [f64; 3],
+    pub curves: BTreeMap<usize, Curve>,
     pub missing: BTreeMap<usize, String>,
     pub rows: Vec<(usize, u32, Row, &'a [Value])>,
 }
@@ -239,12 +241,15 @@ pub(crate) fn read<'a>(got: &'a Got, mut missing: BTreeMap<usize, String>) -> Re
     };
     let unit = text(first, "unit");
     let set = ["gas", "temp", "ppm"].map(|k| first.get(k).and_then(Value::f64).unwrap_or(0.0));
-    let mut rows = Vec::new();
+    let (mut rows, mut curves) = (Vec::new(), BTreeMap::new());
     for (k, v) in got.iter().flat_map(|(k, g)| g.iter().map(move |v| (k, v))) {
         // a column has one unit: a file with the other one is said, not mixed in
         if text(v, "unit") != unit {
             missing.insert(*k, "unit".into());
             continue;
+        }
+        if let Some(c) = v.get("calibration").and_then(Curve::read) {
+            curves.insert(*k, c);
         }
         for r in v.get("rows").map_or(&[][..], Value::arr) {
             let c = r.arr();
@@ -260,6 +265,7 @@ pub(crate) fn read<'a>(got: &'a Got, mut missing: BTreeMap<usize, String>) -> Re
     Ok(Read {
         unit,
         set,
+        curves,
         missing,
         rows,
     })
@@ -269,7 +275,11 @@ pub(crate) fn read<'a>(got: &'a Got, mut missing: BTreeMap<usize, String>) -> Re
 fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<String> {
     let (got, missing) = by_file(t.n_files, answers)?;
     let a = read(&got, missing)?;
-    let found = a.rows.iter().map(|r| (r.1, r.2)).collect();
+    // Insert directly to avoid a temporary sorted copy in the table WASM.
+    let mut found = BTreeMap::new();
+    for row in &a.rows {
+        found.insert(row.1, row.2);
+    }
     Ok(document(t, samples, z0, &a, &found, ""))
 }
 
@@ -290,6 +300,14 @@ pub(crate) fn document(
     let set = [",\"gas\":", ",\"temp\":", ",\"ppm\":"];
     for (k, v) in set.iter().zip(a.set) {
         j.raw(k).num(v);
+    }
+    if !a.curves.is_empty() {
+        j.raw(",\"calibrations\":{");
+        for (n, (k, c)) in a.curves.iter().enumerate() {
+            j.raw(if n > 0 { ",\"" } else { "\"" }).raw(&k.to_string());
+            c.write(j.raw("\":"));
+        }
+        j.raw("}");
     }
     // the charge the user gave for the rows the table has none for: part of the result, so it is written
     j.raw(",\"z\":").int(i64::from(z0)).raw(",\"files\":[");
@@ -326,7 +344,7 @@ fn write_rows(j: &mut Out, t: &Aligned, z0: u32, found: &BTreeMap<u32, Row>) -> 
         j.raw(",\"z\":").int(i64::from(a.z));
         j.raw(",\"file\":").int(a.file as i64);
         if r.ccs.is_none() {
-            // why there is no CCS: nothing says the charge, or the mobility is a drift time
+            // why there is no CCS: nothing says the charge, or the mobility is a drift time without a calibration
             j.raw(",\"why\":")
                 .str(if a.z == 0 { "charge" } else { "unit" });
         }

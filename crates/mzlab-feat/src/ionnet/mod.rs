@@ -67,16 +67,26 @@ pub struct Grouping {
     pub charge: Vec<i8>,
     pub iso: Vec<u8>,
     pub edges: Vec<Edge>,
+    /// Correlating pairs that got no edge because the table has more than `MOST_CORR` of them.
+    pub left_out: usize,
 }
 
 /// The warning of a table with fewer files than `min_corr_samples`: no pair can be tested, so no correlation edge is written.
 pub const WARN_CORR_FILES: &str = "warn.flow.group.corrFiles";
 
+/// The warning of a table with more than `MOST_CORR` correlating pairs: the edges that only say "correlated" are left out and counted.
+pub const WARN_CORR_MANY: &str = "warn.flow.group.corrMany";
+
+/// The most correlating pairs whose edges are written (about 450 MB of text, close to the longest text a browser reads). The same on every computer.
+pub const MOST_CORR: usize = 5_000_000;
+
 /// Bytes the step holds per row (the columns of the result and of its text), per correlating pair (the pair and its sorted copy) and per
-/// correlation edge (the edge, its sorted copy and its text, about 90 characters); the estimate of the refusal `error.memoryBudget` (phase `group`).
+/// annotated edge (including its note, ordering and text) for the group memory estimate.
 const ROW: usize = 128;
 const PAIR: usize = 48;
 const EDGE: usize = 200;
+// Two decimal u32 IDs, a bounded correlation score, fixed keys and an empty note.
+const CORR_TEXT: usize = 112;
 
 /// The `ionnet/1` text and the warnings of the step.
 #[derive(Debug, Clone)]
@@ -92,53 +102,98 @@ pub fn corr_tested(t: &Aligned, p: &Params) -> bool {
 
 /// Groups the rows of `t` (any row count; a family-mode table is read by its reference ions).
 pub fn group(t: &Aligned, p: &Params) -> Grouping {
-    group_within(t, p, usize::MAX).unwrap_or_default()
+    group_within(t, p, usize::MAX, MOST_CORR).unwrap_or_default()
 }
 
-/// `group` under a cap on the correlating pairs; `Err(count)` past it.
-fn group_within(t: &Aligned, p: &Params, cap: usize) -> std::result::Result<Grouping, usize> {
+/// `group` under a cap on the pairs held in memory, `Err(count)` past it, with the correlation edges left out past `most` pairs.
+pub fn group_within(
+    t: &Aligned,
+    p: &Params,
+    cap: usize,
+    most: usize,
+) -> std::result::Result<Grouping, usize> {
+    let (mut g, plain) = group_parts(t, p, cap, most)?;
+    g.edges.extend(plain.into_iter().map(correlation));
+    sort_edges(&mut g.edges);
+    Ok(g)
+}
+
+fn correlation(c: pairs::Corr) -> Edge {
+    Edge {
+        a: c.a,
+        b: c.b,
+        kind: EdgeKind::Corr,
+        score: c.r,
+        note: String::new(),
+    }
+}
+
+fn sort_edges(edges: &mut Vec<Edge>) {
+    crate::sortc::any_by(edges, |x, y| {
+        x.a.cmp(&y.a).then(x.b.cmp(&y.b)).then(x.kind.cmp(&y.kind))
+    });
+}
+
+// Keep the sorted plain correlations compact until a caller actually needs Edge objects.
+fn group_parts(
+    t: &Aligned,
+    p: &Params,
+    cap: usize,
+    most: usize,
+) -> std::result::Result<(Grouping, Vec<pairs::Corr>), usize> {
     let n = t.len();
-    let corr = pairs::all(t, p, cap)?;
+    let (mut corr, corr_group, many) = match pairs::all(t, p, cap, most)? {
+        pairs::Pairs::All(v) => {
+            let g = net::components(n, v.iter().map(|c| (c.a, c.b)));
+            (v, g, 0)
+        }
+        pairs::Pairs::Many {
+            fits,
+            corr_group,
+            count,
+        } => (fits, corr_group, count),
+    };
     let (mut iso, mut charge) = (vec![0u8; n], vec![0i8; n]);
     let (iso_edges, left) = iso::isotopes(t, p, &corr, &mut iso, &mut charge);
     let (mut ion, mut neutral) = (vec![None; n], vec![f64::NAN; n]);
     let ion_edges = net::identities(t, p, &corr, &iso, &charge, &mut ion, &mut neutral);
     let group = net::components(n, iso_edges.iter().chain(&ion_edges).map(|e| (e.a, e.b)));
-    let corr_group = net::components(n, corr.iter().map(|c| (c.a, c.b)));
     let mut edges: Vec<Edge> = ion_edges.into_iter().chain(iso_edges).chain(left).collect();
     // the pairs already linked, sorted for a binary search: a scan of `edges` per pair grew as rows^4 (12 730 rows took minutes);
-    // `pairs::all` gives each pair once, so the correlation edges pushed below never need to join the list
+    // `pairs::all` gives each pair once, so plain correlations never need to join this list
     let mut linked: Vec<(usize, usize)> =
         edges.iter().map(|e| (e.a.min(e.b), e.a.max(e.b))).collect();
     crate::sortc::by(&mut linked, |x, y| x.cmp(y));
     // with fewer files than `min_corr_samples` no pair is tested: the pairs still lead the isotopes, ions and `corr_group`, but are no edge
-    let shown = if corr_tested(t, p) { &corr[..] } else { &[] };
-    for c in shown {
-        if linked.binary_search(&(c.a, c.b)).is_err() {
-            edges.push(Edge {
-                a: c.a,
-                b: c.b,
-                kind: EdgeKind::Corr,
-                score: c.r,
-                note: String::new(),
-            });
-        }
+    let tested = corr_tested(t, p);
+
+    linked.dedup();
+    let left_out = if tested {
+        many.saturating_sub(linked.len())
+    } else {
+        0
+    };
+    if tested && many == 0 {
+        corr.retain(|c| linked.binary_search(&(c.a, c.b)).is_err());
+    } else {
+        corr = Vec::new();
     }
     for e in &mut edges {
         (e.a, e.b) = (e.a.min(e.b), e.a.max(e.b));
     }
-    crate::sortc::any_by(&mut edges, |x, y| {
-        x.a.cmp(&y.a).then(x.b.cmp(&y.b)).then(x.kind.cmp(&y.kind))
-    });
-    Ok(Grouping {
-        group,
-        corr_group,
-        ion,
-        neutral,
-        charge,
-        iso,
-        edges,
-    })
+    Ok((
+        Grouping {
+            group,
+            corr_group,
+            ion,
+            neutral,
+            charge,
+            iso,
+            edges,
+            left_out,
+        },
+        corr,
+    ))
 }
 
 fn text<'a>(params: &'a [(String, Value)], k: &str) -> Option<&'a str> {
@@ -174,7 +229,7 @@ pub fn params_of(params: &[(String, Value)], file_polarity: i8) -> Result<(Param
 }
 
 /// The `ionnet/1` text of the `.mzfeat` `table` under the parameters of the step, within `budget`: past it the refusal `error.memoryBudget`
-/// (phase `group`) with the estimate of the whole step, counted without holding the pairs.
+/// (phase `group`) with the estimate of the whole step, counted without holding the pairs. Past `MOST_CORR` pairs only those with a mass relation count.
 pub fn group_text(params: &[(String, Value)], table: &[u8], budget: &MemBudget) -> Result<Grouped> {
     let (t, meta) = read_table(table)?;
     let pol: i64 = origin_from_meta(&meta)
@@ -184,24 +239,39 @@ pub fn group_text(params: &[(String, Value)], table: &[u8], budget: &MemBudget) 
         .sum();
     let (p, positive) = params_of(params, pol.signum() as i8)?;
     let tested = corr_tested(&t, &p);
-    let per_pair = PAIR + if tested { EDGE } else { 0 };
+    let per_pair = PAIR + if tested { CORR_TEXT } else { 0 };
     let rows = t.len().saturating_mul(ROW);
     let cap = budget.left().saturating_sub(rows) / per_pair;
-    let g = group_within(&t, &p, cap).map_err(|count| {
+    let (mut g, plain) = group_parts(&t, &p, cap, MOST_CORR).map_err(|count| {
         budget.refuse("group", rows.saturating_add(count.saturating_mul(per_pair)))
     })?;
+    if tested {
+        let needed = rows
+            .saturating_add(plain.len().saturating_mul(per_pair))
+            .saturating_add(g.edges.len().saturating_mul(PAIR + EDGE));
+        if needed > budget.left() {
+            return Err(budget.refuse("group", needed));
+        }
+    }
+    sort_edges(&mut g.edges);
+    let mut warnings = Vec::new();
+    if !tested {
+        warnings.push(WARN_CORR_FILES);
+    } else if g.left_out > 0 {
+        warnings.push(WARN_CORR_MANY);
+    }
     Ok(Grouped {
-        text: to_json(&t, &p, positive, &g),
-        warnings: if tested {
-            Vec::new()
-        } else {
-            vec![WARN_CORR_FILES]
-        },
+        text: report(&t, &p, positive, &g, &plain),
+        warnings,
     })
 }
 
 /// `ionnet/1`: columns of one value per row (row `id` of the table), then the edges with the column names of the GNPS supplementary pairs.
 pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String {
+    report(t, p, positive, g, &[])
+}
+
+fn report(t: &Aligned, p: &Params, positive: bool, g: &Grouping, plain: &[pairs::Corr]) -> String {
     let n = t.len();
     let groups = g.group.iter().copied().max().unwrap_or(0);
     let mut o = Out::default();
@@ -260,11 +330,25 @@ pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String 
         o.raw(if r > 0 { "," } else { "" });
         o.rounded_or_null(t.rt[r], 3);
     }
-    o.raw("],\"edges\":[");
-    for (k, e) in g.edges.iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" })
-            .raw("{\"ID1\":")
-            .int(i64::from(t.id(e.a)));
+    o.raw("]");
+    if g.left_out > 0 {
+        o.raw(",\"corr_left_out\":").int(g.left_out as i64);
+    }
+    o.raw(",\"edges\":[");
+    write_edges(&mut o, t, g, plain);
+    o.raw("]}");
+    o.0
+}
+
+fn write_edges(o: &mut Out, t: &Aligned, g: &Grouping, plain: &[pairs::Corr]) {
+    // Merge disjoint sorted runs directly into JSON, without sorting or copying plain edges.
+    if !plain.is_empty() {
+        let notes = g.edges.iter().map(|e| e.note.len()).sum::<usize>();
+        o.0.reserve_exact((plain.len() + g.edges.len()) * CORR_TEXT + notes + 2);
+    }
+    let mut sep = "";
+    let mut write = |e: &Edge| {
+        o.raw(sep).raw("{\"ID1\":").int(i64::from(t.id(e.a)));
         o.raw(",\"ID2\":")
             .int(i64::from(t.id(e.b)))
             .raw(",\"EdgeType\":")
@@ -272,7 +356,16 @@ pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String 
         o.raw(",\"Score\":");
         o.rounded_or_null(e.score, 4);
         o.raw(",\"Annotation\":").str(&e.note).raw("}");
+        sep = ",";
+    };
+    let mut rest = plain.iter().copied().peekable();
+    for edge in &g.edges {
+        while let Some(c) = rest.next_if(|c| (c.a, c.b) < (edge.a, edge.b)) {
+            write(&correlation(c));
+        }
+        write(edge);
     }
-    o.raw("]}");
-    o.0
+    for c in rest {
+        write(&correlation(c));
+    }
 }

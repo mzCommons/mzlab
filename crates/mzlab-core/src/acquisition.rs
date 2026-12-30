@@ -86,14 +86,17 @@ fn cut(v: &mut Vec<f64>) {
 }
 
 /// The scans grouped by `key` (m/z in tenths), as `(first time, last time, scans)`; a scan without a key is left out.
-type Seen = std::collections::BTreeMap<i64, (f64, f64, usize)>;
+type Seen = Vec<(i64, (f64, f64, usize))>;
 fn seen(sc2: &[&Scan], key: fn(&Scan) -> Option<f64>) -> Seen {
     let mut by = Seen::new();
     for s in sc2 {
         let Some(k) = key(s) else { continue };
-        let e = by
-            .entry((k * 10.0).round() as i64)
-            .or_insert((s.rt, s.rt, 0));
+        let cell = (k * 10.0).round() as i64;
+        let i = by.partition_point(|g| g.0 < cell);
+        if by.get(i).is_none_or(|g| g.0 != cell) {
+            by.insert(i, (cell, (s.rt, s.rt, 0)));
+        }
+        let e = &mut by[i].1;
         (e.0, e.1, e.2) = (e.0.min(s.rt), e.1.max(s.rt), e.2 + 1);
     }
     by
@@ -102,11 +105,12 @@ fn seen(sc2: &[&Scan], key: fn(&Scan) -> Option<f64>) -> Seen {
 /// Most of the groups are seen over at least half of the run: the method asks for them, an ion of the sample comes and goes.
 fn over_the_run(by: &Seen) -> bool {
     let (lo, hi) = by
-        .values()
+        .iter()
+        .map(|(_, g)| g)
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), g| {
             (a.min(g.0), b.max(g.1))
         });
-    let long = by.values().filter(|g| g.1 - g.0 >= PRM_SPAN * (hi - lo));
+    let long = by.iter().filter(|(_, g)| g.1 - g.0 >= PRM_SPAN * (hi - lo));
     long.count() * 2 > by.len()
 }
 

@@ -286,6 +286,7 @@ pub fn align_to_spilling<R: ReadAt, W: WriteAt>(
 
 mod par;
 pub use par::{align_to_par, align_to_par_progress};
+pub mod split;
 
 /// What the targeted pass leaves for the proofs: the registry of the hypotheses with their outcomes and the rows found.
 pub struct HypoRun {
@@ -330,6 +331,7 @@ fn hypotheses_setup(
     structure: &str,
     parent: &str,
     parent_rt: Option<f64>,
+    profile: Option<&str>,
     hp: &HypoParams,
     imported: &[mzlab_feat::hypo::Imported],
 ) -> Result<(Registry, TargetParams, Option<String>)> {
@@ -345,11 +347,9 @@ fn hypotheses_setup(
         fragments: &st.fragments,
         groups: st.groups.as_deref(),
     };
-    let registry = generate(
-        &Rules::parse_profile(rules, st.profile.as_deref())?,
-        &inp,
-        hp,
-    )?;
+    // the profile the parent file asks for wins: the structure text of a SMILES carries none
+    let profile = profile.map(str::to_string).or(st.profile);
+    let registry = generate(&Rules::parse_profile(rules, profile.as_deref())?, &inp, hp)?;
     let tp = TargetParams {
         polarity,
         parent_rt,
@@ -359,7 +359,7 @@ fn hypotheses_setup(
             TargetParams::default()
         }
     };
-    Ok((registry, tp, st.profile))
+    Ok((registry, tp, profile))
 }
 
 /// Hypotheses of the parent searched in every file. `parent_rt` narrows the windows of RT.
@@ -372,8 +372,15 @@ pub fn hypotheses<R: ReadAt>(
     parent_rt: Option<f64>,
     r: &Recipe,
 ) -> Result<HypoRun> {
-    let (mut registry, mut tp, profile) =
-        hypotheses_setup(rules, structure, parent, parent_rt, &base_params(r), &[])?;
+    let (mut registry, mut tp, profile) = hypotheses_setup(
+        rules,
+        structure,
+        parent,
+        parent_rt,
+        None,
+        &base_params(r),
+        &[],
+    )?;
     if r.align.ion.ppm < 0.0 {
         let own = Structure::parse(structure)?
             .ion_params(&base_params(r))?
@@ -401,10 +408,20 @@ pub fn hypotheses_stored<R: ReadAt>(
     r: &Recipe,
 ) -> Result<HypoRun> {
     let hp = base_params(r);
-    hypotheses_stored_with(indexes, src, rules, structure, parent, parent_rt, &hp, &[])
+    hypotheses_stored_with(
+        indexes,
+        src,
+        rules,
+        structure,
+        parent,
+        parent_rt,
+        None,
+        &hp,
+        &[],
+    )
 }
 
-/// `hypotheses_stored` under `hp` and the `imported` compounds (a `tp.generate` with steps, cap, log or lists set); `hp.nominal` is the unit resolution.
+/// `hypotheses_stored` under `hp` and the `imported` compounds (a `tp.generate` with steps, cap, log or lists set) and the `profile` of the parent file (`None` = the one of the structure text, else the default one); `hp.nominal` is the unit resolution.
 #[allow(clippy::too_many_arguments)]
 pub fn hypotheses_stored_with<R: ReadAt>(
     indexes: &mut [Index<R>],
@@ -413,11 +430,12 @@ pub fn hypotheses_stored_with<R: ReadAt>(
     structure: &str,
     parent: &str,
     parent_rt: Option<f64>,
+    profile: Option<&str>,
     hp: &HypoParams,
     imported: &[mzlab_feat::hypo::Imported],
 ) -> Result<HypoRun> {
     let (mut registry, mut tp, profile) =
-        hypotheses_setup(rules, structure, parent, parent_rt, hp, imported)?;
+        hypotheses_setup(rules, structure, parent, parent_rt, profile, hp, imported)?;
     let n = indexes.len().min(src.count());
     let mut load = |k: usize| Ok(read_file(&src.bytes(k)?)?.0);
     if hp.nominal {

@@ -76,7 +76,7 @@ const PCA = (() => {
       const o = gs.find(q => q.g === g); if (!o) return;
       const pts = Array.from({ length: 61 }, (_, i) => { const th = i / 60 * 2 * Math.PI, u = e.a * Math.cos(th), v = e.b * Math.sin(th);
         return [f.X(e.cx + u * Math.cos(e.angle) - v * Math.sin(e.angle)), f.Y(e.cy + u * Math.sin(e.angle) + v * Math.cos(e.angle))]; });
-      s += `<polygon points="${pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="${o.color}" fill-opacity=".12" stroke="${o.color}" stroke-width="1"><title>${eh(t("pca.ell", { g: g.replace(/\|/g, " ") }))}</title></polygon>`;
+      s += `<polygon points="${pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="${o.color}" fill-opacity=".12" stroke="${o.color}" stroke-width="1"><title>${eh(t("pca.ell", { g: SAMPLES.repLabel(g) }))}</title></polygon>`;
     });
     const cen = gs.filter(o => o.time != null).sort((a, b) => a.time - b.time).map(o => [f.X(o.rows.reduce((a, i) => a + xs[i], 0) / o.rows.length), f.Y(o.rows.reduce((a, i) => a + ys[i], 0) / o.rows.length), o]);
     if (cen.length > 1) s += `<polyline fill="none" stroke="var(--muted)" stroke-width="1.3" points="${cen.map(c => c[0].toFixed(1) + "," + c[1].toFixed(1)).join(" ")}"/>`;
@@ -133,8 +133,7 @@ const PCA = (() => {
   function paint(box) {
     const n = nSamples(), tb = TABELLA.table;
     if (n < MIN_SAMPLES) { box.innerHTML = `<p class="sm" role="status">${t("pca.off", { min: MIN_SAMPLES, n })}</p>`; res = null; return; }
-    box.innerHTML = `<p class="sm">${t("pca.intro")}</p>
-<form id="pca-form" class="qq-form"><label>${t("pca.min")} <input id="pca-min" data-num="0:" value="${st.min}" inputmode="decimal" size="7"></label><label>${t("pca.k")} <input id="pca-k" data-num="1: i" value="${st.k}" inputmode="numeric" size="3"></label>
+    box.innerHTML = `<form id="pca-form" class="qq-form"><label>${t("pca.min")} <input id="pca-min" data-num="0:" value="${st.min}" inputmode="decimal" size="7"></label><label>${t("pca.k")} <input id="pca-k" data-num="1: i" value="${st.k}" inputmode="numeric" size="3"></label>
 <label>${t("pca.transform")} <select id="pca-tr"><option value="log"${st.transform === "log" ? " selected" : ""}>${t("pca.tr.log")}</option><option value="none"${st.transform === "none" ? " selected" : ""}>${t("pca.tr.none")}</option></select></label>
 <label>${t("pca.scaling")} <select id="pca-sc"><option value="pareto"${st.scaling === "pareto" ? " selected" : ""}>${t("pca.sc.pareto")}</option><option value="auto"${st.scaling === "auto" ? " selected" : ""}>${t("pca.sc.auto")}</option><option value="none"${st.scaling === "none" ? " selected" : ""}>${t("pca.sc.none")}</option></select></label>
 <button type="submit" id="pca-go">${t("pca.go")}</button></form>
@@ -182,7 +181,7 @@ const PCA = (() => {
   }
   function xlsx() {
     const r = res.r, nc = r.explained.length;
-    const sc = r.samples.map((si, row) => { const f = res.files[si]; return [f.label || f.file, SAMPLES.roleName(res.roles[si]), f.time == null ? "" : timeShown(f.time, tunitGet()), res.groups[si].replace(/\|/g, " ")].concat(r.scores[row]); });
+    const sc = r.samples.map((si, row) => { const f = res.files[si]; return [f.label || f.file, SAMPLES.roleName(res.roles[si]), f.time == null ? "" : timeShown(f.time, tunitGet()), SAMPLES.repLabel(res.groups[si])].concat(r.scores[row]); });
     const ld = r.features.map((_, i) => [res.feats[i].id, res.feats[i].mz, res.feats[i].rt].concat(r.loadings[i], [r.stability[i]]));
     const pcs = Array.from({ length: nc }, (_, i) => "PC" + (i + 1));
     dlx("pca.xlsx", [{ name: "Scores", head: [t("qaqc.col.file"), t("qaqc.col.type"), t("meta.time"), t("meta.rep")].concat(pcs), rows: sc, widths: [28, 12, 10, 18] },

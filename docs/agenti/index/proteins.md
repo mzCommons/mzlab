@@ -1,0 +1,1 @@
+| proteins from peptides: groups (parsimony, shared peptides), error rate (picked FDR), label-free amounts (MaxLFQ), TMT, iTRAQ (reporters, impurities, bridge) and SILAC, MS1 areas, mzIdentML, proteomics mzTab; `protein-quant/1` | `docs/agenti/proteins.md` |

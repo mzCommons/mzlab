@@ -83,7 +83,7 @@ const prompt = (f) => readFileSync(join(ROOT, "crates/mzlab-llm/data/assist", f)
 /** A request of the orchestrator as the site sends it. */
 export function orchestratorBody(over = {}) {
   return {
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     max_tokens: 1500,
     stream: true,
     thinking: { type: "adaptive" },

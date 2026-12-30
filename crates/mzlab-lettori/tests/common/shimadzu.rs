@@ -197,7 +197,7 @@ pub fn qgd_mrm(n: usize) -> Vec<u8> {
         }
         raw.extend(r);
     }
-    let tic = vec![30u64; n];
+    let tic: Vec<u64> = (0..n as u64).map(|i| 30 + i).collect();
     ole(&[
         ("GCMS Raw Data/MS Raw Data", raw),
         ("GCMS Raw Data/Spectrum Index", u32s(&off)),
@@ -297,7 +297,10 @@ pub fn lcd_tlm_more(n: usize, more: &[(&str, Vec<u8>)]) -> Vec<u8> {
             "TLM Raw Data/Retention Time",
             u32s(&(0..n as u32).map(|i| 600 * i).collect::<Vec<_>>()),
         ),
-        ("TLM Raw Data/TIC Data", u64s(&vec![57u64; n])),
+        (
+            "TLM Raw Data/TIC Data",
+            u64s(&(0..n as u64).map(|i| 57 + i).collect::<Vec<_>>()),
+        ),
     ];
     streams.extend(more.iter().cloned());
     ole(&streams)
@@ -363,6 +366,7 @@ pub fn lcd_tlm_method(n: usize, events: &[(&str, &[(u32, i32)])]) -> Vec<u8> {
 fn lcd_tlm_with(n: usize, method: Option<Vec<u8>>) -> Vec<u8> {
     let mut raw = Vec::new();
     let mut idx = Vec::new();
+    let mut tic = Vec::new();
     for i in 0..n as u32 {
         let y = |k: u32| 1000 * k + i;
         let one = |k: u32| (30010, 15020, y(k));
@@ -371,6 +375,7 @@ fn lcd_tlm_with(n: usize, method: Option<Vec<u8>>) -> Vec<u8> {
             tlm_record(2, false, &[one(3)]),
             tlm_record(3, true, &[one(4)]),
         ];
+        tic.extend([y(1) + y(2), y(3), y(4)].map(u64::from));
         for r in cycle {
             idx.extend(u32s(&[0, i, raw.len() as u32, 0, 0, 0]));
             raw.extend(r);
@@ -384,7 +389,7 @@ fn lcd_tlm_with(n: usize, method: Option<Vec<u8>>) -> Vec<u8> {
             "TLM Raw Data/Retention Time",
             u32s(&(0..m as u32).map(|i| 200 * i).collect::<Vec<_>>()),
         ),
-        ("TLM Raw Data/TIC Data", u64s(&vec![9u64; m])),
+        ("TLM Raw Data/TIC Data", u64s(&tic)),
     ];
     if let Some(m) = method {
         members.push(("GUMM_Information/ShimadzuLCMS3030.1/GUM.METHOD", m));
@@ -449,18 +454,8 @@ pub fn lcd_tlm_product(n: usize, kind: u16) -> Vec<u8> {
             raw.extend(tlm_record(1, false, &[(17610, 15910, 50 + i)]));
             continue;
         }
-        let mut r = u32s(&[
-            0,
-            0,
-            2,
-            i / 2 + 1,
-            i,
-            0x1_0000 | u32::from(kind),
-            0,
-            0,
-            0,
-            1,
-        ]);
+        let how = 0x1_0000 | u32::from(kind);
+        let mut r = u32s(&[0, 0, 2, i / 2 + 1, i, how, 0, 0, 0, 1]);
         r.extend(u32s(&[10, 30050, 30050, 4900, 5000]));
         r.extend(u32s(&[0, 0, 3, 40 + i, 3, 0, 0, 0, 0, 0]));
         raw.extend(tlm_packed(&r));
@@ -475,7 +470,11 @@ pub fn lcd_tlm_product(n: usize, kind: u16) -> Vec<u8> {
         ),
         (
             "TLM Raw Data/TIC Data",
-            u64s(&(0..n).map(|i| u64::from(46 + i)).collect::<Vec<_>>()),
+            u64s(
+                &(0..n)
+                    .map(|i| u64::from(if i % 2 == 0 { 50 } else { 46 } + i))
+                    .collect::<Vec<_>>(),
+            ),
         ),
     ])
 }

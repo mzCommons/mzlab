@@ -58,7 +58,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } } };
   const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c] || c));
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
-  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont input[data-cont]{min-width:24px;min-height:24px}
+  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg #lib-space{margin-inline-start:8px}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont{min-width:0}#libdlg #lib-cont .liste-panel{padding:0;height:auto;overflow:visible}#libdlg #lst-table-wrap{max-height:max(14rem,calc(80vh - 24rem))}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
     #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
@@ -153,6 +153,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const stLabel = (/** @type {string} */ st) => ({ pronta: I18N.t("lib.st.pronta"), da_indicizzare: I18N.t("lib.st.da_indicizzare"), aggiornamento: I18N.t("lib.st.aggiornamento"), danneggiata: I18N.t("lib.st.danneggiata") })[st] || st;
   const sections = () => [["spectra", I18N.t("lib.tab.spectra"), I18N.t("lib.avail.intro")], ["cont", I18N.t("lib.tab.cont"), I18N.t("lib.cont.sub")], ["reg", I18N.t("lib.tab.reg"), I18N.t("lib.reg.sub")]];
   const tabs = () => sections().map(([id, label, tip], i) => `<button role="tab" title="${EHt(tip)}" id="lib-tab-${id}" aria-controls="lib-${id}-more" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${label}</button>`).join("");
+  // the Contaminants tab holds the list itself (liste.js), drawn when it is shown and emptied with the window: the side panel has the same controls
+  const contTab = (/** @type {any} */ d) => { const box = d.querySelector("#lib-cont"); if (d.querySelector("#lib-cont-more").hidden) return; import("./libreria-contaminanti.js").then(m => m.mount(box)).catch(e => { box.textContent = I18N.why(e); }); };
   function bindTabs(/** @type {HTMLElement} */ box) {
     const buttons = Array.from(box.querySelectorAll("button")).filter(b => b.getAttribute("role") === "tab");
     const panels = Array.from(box.querySelectorAll("[role=tabpanel]"));
@@ -163,6 +165,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         buttons[i].tabIndex = on ? 0 : -1;
         p.toggleAttribute("hidden", !on);
       });
+      contTab(box);
     }
     buttons.forEach((b, i) => {
       b.addEventListener("click", () => select(i));
@@ -201,7 +204,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.innerHTML = dlgHtml();
       bindTabs(d);
       d.querySelector("#lib-x").onclick = () => d.close();
-      d.addEventListener("close", () => { if (!busy) { queuedDone = false; /** @type {Bag} */ (window).LIB.pending = null; } });      // closed without a download: the waiting search is dropped
+      d.addEventListener("close", () => { d.querySelector("#lib-cont").textContent = ""; if (!busy) { queuedDone = false; /** @type {Bag} */ (window).LIB.pending = null; } });      // closed without a download: the waiting search is dropped
       const input = d.querySelector("#lib-file"), dirin = d.querySelector("#lib-dirin"), drop = d.querySelector("#lib-drop");
       d.querySelector("#lib-pick").onclick = () => input.click();
       d.querySelector("#lib-pickdir").onclick = () => dirin.click();
@@ -222,16 +225,15 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = I18N.why(e); });
     }
     if (!d.open) d.showModal();
-    import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = I18N.why(e); });      // on every open: the switches may have changed in the Known contaminants panel
+    contTab(d);      // on every open: the switches may have changed in the side panel
     delete d.dataset.auto; refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog().then(autoUpdate); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
-  /** @type {string[]} */ let toIndex = [];
-  let libraryCount = 0;
+  let /** @type {string[]} */ toIndex = [], libraryCount = 0;
   async function refresh() {
     const d = /** @type {any} */ (document.getElementById("libdlg")); if (!d) return;
     const box = d.querySelector("#lib-list");
     try {
-      await loadTips(); const r = await call("list"), L = r.libs, V = r.voci || [], inV = new Set(V.map((/** @type {Bag} */ v) => v.id));
+      const ui = await loadTips(), r = await call("list"), L = r.libs, V = r.voci || [], inV = new Set(V.map((/** @type {Bag} */ v) => v.id));
       const f = r.folder || { mode: folderInfo.mode, name: "" };
       d.querySelector("#lib-fwhere").innerHTML = `<b>${EHt(f.mode === "native" ? I18N.t("lib.folder.native", { name: f.name }) : f.mode === "fs" ? I18N.t("lib.folder.fs", { name: folderInfo.name || f.name }) : I18N.t("lib.folder.opfs"))}</b>${r.folderError ? ` <span class="err">${EHt(I18N.t("lib.folder.error", { name: r.folderError }))}</span>` : ""}`;
       const bc = d.querySelector("#lib-fchoose"); bc.hidden = false; if (!T() && !folderOk()) CAPACITA.serve("cartella", bc); bc.textContent = I18N.t(T() ? "lib.folder.change" : "lib.folder.choose");
@@ -253,7 +255,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       libraryCount = V.length + legacy.length;
       const nMb = fmtN(Math.round((V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + (v.size || 0), 0) + L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.size || 0), 0)) / 1e5) / 10);      // the Size column added up
       box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum" title="${EHt(I18N.t("lib.sum.tip", { spectra: fmtN(nSp), mb: nMb }))}">${I18N.t("lib.sum", { n: rows.length + legacy.length })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
-      box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = async () => { b.disabled = true; await call("remove", { id: b.dataset.rm }); refresh(); });
+      const remove = async (/** @type {HTMLButtonElement} */ b) => { b.disabled = true; await call("remove", { id: b.dataset.rm }); await refresh(); return libraryCount; };
+      box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => ui ? ui.removeRow(d, b, remove) : remove(b));
       box.querySelectorAll("[data-idx]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => indexOne(/** @type {string} */ (b.dataset.idx)));
       if (avail && !busy) { try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (_) { /* the list stays as it was */ } }     // a removed package becomes selectable again
       if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); d.querySelector("#lib-space").textContent = f.mode === "opfs" || f.mode == null ? I18N.t("lib.space", { mb: Math.round((s.usage || 0) / 1e6) }) + (r.opfs ? "" : " " + I18N.t("lib.noOpfs")) : ""; }
@@ -283,7 +286,14 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), local: I18N.t("lib.avail.st.local"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
   // answered by the native side (listed so that tools/controlla_i18n.py sees the keys)
   const NATIVE_ERRORS = ["lib.dl.err.host", "lib.dl.err.externalOff"];
-  const errText = (/** @type {string} */ key, /** @type {Bag | undefined} */ params) => I18N.t(NATIVE_ERRORS.includes(key) || key.startsWith("lib.dl.err.") ? key : "lib.dl.err.io", params || {});
+  function errText(/** @type {string} */ key, /** @type {Bag | undefined} */ params) {
+    // The worker supplies named parameters. Native downloads and ZIP installs give one detail instead.
+    const { detail, id, what = detail, status = /^[1-5]\d{2}$/.test(detail) ? detail : null } = params || {};
+    // A redirect failure has no HTTP status. A version comparison is not a package id.
+    if ((key === "lib.dl.err.http" && !status) || (key === "lib.dl.err.version" && !id) || (key === "lib.dl.err.hash" && !what))
+      return detail ? I18N.t("error.generic", { detail }) : I18N.t("lib.err.io");
+    return I18N.t(NATIVE_ERRORS.includes(key) || key.startsWith("lib.dl.err.") ? key : "lib.dl.err.io", { ...params, what, status });
+  }
   // the native side answers a JSON text: the result, or {status:"error", error_key, detail}
   /** @param {string} cmd @param {Bag} [args] */ async function nativeJson(cmd, args) {
     const j = JSON.parse(await T().invoke(cmd, args));
@@ -306,7 +316,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   }
   // a row of the list: only the name; its description is in the tooltip (libreria-tip.js), never under the name
   let /** @type {(id: string, name: string, lines: (string | null | undefined)[]) => string} */ tipHtml = () => "", /** @type {(p: any) => string} */ contentText = () => "", /** @type {(p: any) => string} */ cautionBadge = () => "";
-  async function loadTips() { try { const m = await import("./libreria-tip.js"); tipHtml = m.tipHtml; contentText = m.contentText; cautionBadge = m.cautionBadge; m.bindTips(/** @type {HTMLElement} */ (document.getElementById("libdlg"))); } catch (_) { /* the list works without them */ } }
+  async function loadTips() { try { const m = await import("./libreria-tip.js"); tipHtml = m.tipHtml; contentText = m.contentText; cautionBadge = m.cautionBadge; m.bindTips(/** @type {HTMLElement} */ (document.getElementById("libdlg"))); return m; } catch (_) { /* the list works without them */ } }
   const linkRow = (/** @type {Bag} */ l) => `<tr data-tiprow><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer" aria-describedby="lib-tip-${l.id}">${EHt(l.name)} ${l.out}</a>${tipHtml("lib-tip-" + l.id, l.name, [l.why, l.get, l.license])}</td><td></td><td></td><td></td></tr>`;
   async function loadLinks(/** @type {string[]} */ ids) { await loadTips(); try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
   // no automatic catalogue (development server): the web links still show, they need no catalogue
@@ -381,19 +391,19 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       A.set(m.total ? (part.slice(0, k).reduce((a, x) => a + x.size, 0) + got * p.size) / sum : null,
         m.phase ? I18N.t(m.phase === "unpack" ? "lib.avail.unpack" : "lib.avail.index") : I18N.t(m.waiting ? "lib.avail.wait" : "lib.avail.progress", { mb: mb(m.bytes), total: mb(m.total) }));
     };
-    let off = null; const fails = []; let done = 0;
-    try {
+    let off = /** @type {any} */ (null); const fails = []; let done = 0;
+    try { await (await prendi()).turn(async () => {      // after a download of the assistant that is going: the engine has one «cancel» for all
       const bus = window.__TAURI__ && window.__TAURI__.event;      // beside `core`, not inside it
       if (bus) off = await bus.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
       if (ids.length) {
-        if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail })}`)); }
+        if (T()) { const r = await nativeJson("lib_download", { ids }); done += r.done.length; (r.failed || []).forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.error_key, { detail: f.detail, id: f.id })}`)); }
         else { const r = await call("download", { ids }, show); done += r.done.length; r.failed.forEach((/** @type {Bag} */ f) => fails.push(`${name(f.id)}: ${errText(f.key, f.params)}`)); }
       }
       for (const id of xids) {
         try { await nativeJson("lib_download_external", { id }); done++; const e = avail.cat.external.find((/** @type {Bag} */ x) => x.id === id); await refresh(); await indexOne(`${e.id}.${e.format}`); }
         catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(`${name(id)}: ${e.message}`); }
       }
-    } catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(e.message); }
+    }); } catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(e.message); }
     finally { if (off) off(); lockRows(false); busy = false; cn.hidden = true; }
     fails.forEach(f => A.fail("", f)); for (let i = 0; i < done; i++) A.ok();
     A.end(done ? { head: I18N.t("lib.avail.done", { n: done }) } : undefined);
@@ -499,5 +509,10 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   }
   // the notice for a file whose polarity has no package yet (libreria-pick.js)
   const nudge = () => import("./libreria-pick.js").then(m => m.nudge(call, open));
-  return { open, addFiles, call, searchFrom, scansOf, engine, ensureCss, nudge };
+  // the packages without the window (libreria-prendi.js): the assistant lists and downloads them
+  const prendi = () => import("./libreria-prendi.js");
+  const offer = async () => (await prendi()).offer({ call, T: T() });
+  const counts = async () => (await import("./libreria-pick.js")).countsOf();
+  const take = async (/** @type {string[]} */ ids, /** @type {Bag} */ o) => (await prendi()).take(ids, { ...o, call, T: T() });
+  return { open, addFiles, call, searchFrom, scansOf, engine, ensureCss, nudge, offer, take, counts };
 };

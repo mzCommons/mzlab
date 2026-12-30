@@ -56,11 +56,81 @@ window.PANELMENU = (() => {
     for (const it of out) if (move.size < need && it !== "-" && !it.sub && it.dim && it.tip && it.fn) move.add(it);
     for (let i = out.length - 1; i >= 0 && move.size < need; i--) { const it = out[i]; if (it !== "-" && !it.sub && !it.dim && (it.fn || it.fila) && !keeps(it)) move.add(it); }
     if (move.size < 2) return out;
+    // On a precursor flag the first DDA command averages the ion's scans.
+    // Prefer it over glycan search without changing the row budget.
+    const dda = out.find(it => it.id === "spec.dda");
+    const glycan = out.find(it => it.id === "spec.glycan");
+    if (dda && move.has(dda) && glycan && !move.has(glycan)) {
+      move.delete(dda);
+      move.add(glycan);
+    }
     const sub = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), name = T("ctx.more");
     for (const it of out) if (move.has(it)) sub.push(it); else rest.push(it);
     // «More» is always the last row: a grey row moved from the top must not push it above the usable entries
     rest.push("-", { id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ id: x.id, name: x.label, aria: x.aria, tip: x.tip, dis: x.dim ? x.tip : "", ...(x.check == null ? {} : { check: x.check }), key: x.key, run: () => x.fn() }))) });
     return clean(rest);
   };
-  return { MENU, MAX_ROWS };
+  // Display only. Keep this out of the panel data saved with the session.
+  const levels = new WeakMap();
+  const traceKey = (/** @type {any} */ s) => s.tid == null ? s.key : JSON.stringify([s.k, s.tid]);
+  const opacity = (/** @type {any} */ p, /** @type {any} */ s) => EXPORTING || p._exp ? 1 : (levels.get(p)?.get(traceKey(s)) ?? 1);
+  // Stage the panel's supported layouts without changing the chart until Apply.
+  function layoutChoice(/** @type {HTMLElement} */ panel, /** @type {HTMLElement | null} */ footer) {
+    const source = panel.querySelector('select[data-o="mode"]:enabled:not([hidden])');
+    if (!footer || !(source instanceof HTMLSelectElement)) return;
+    const label = document.createElement("label"), choice = document.createElement("select");
+    label.append(T("ctl.mode.aria"), choice);
+    for (const option of Array.from(source.options)) choice.append(option.cloneNode(true));
+    choice.value = source.value;
+    footer.before(label);
+    return () => {
+      if (!source.isConnected || source.disabled || source.value === choice.value) return false;
+      source.value = choice.value;
+      source.dispatchEvent(new Event("change", {bubbles:true}));
+      return true; // The panel change handler redraws the plot.
+    };
+  }
+  function editOpacity(/** @type {Ctx} */ c) {
+    const p = c.p, traces = p._a?.sr;
+    if (!traces?.length) return;
+    const origin = /** @type {any} */ (document.getElementById("ctx"))?._from;
+    const dialog = document.createElement("dialog");
+    dialog.className = "trace-opacity";
+    dialog.setAttribute("aria-labelledby", "trace-opacity-title");
+    dialog.innerHTML = h`<form method="dialog">
+      <strong id="trace-opacity-title">${T("ctx.panel.opacity")}</strong>
+      <label>${T("ctx.panel.trace")}<select></select></label>
+      <div><label for="trace-level">${T("ctx.panel.level")}</label><output for="trace-level"></output></div>
+      <input id="trace-level" type="range" min="10" max="100" step="5">
+      <footer><button type="button">${T("common.cancel")}</button><button class="go" value="apply">${T("cx.apply")}</button></footer>
+    </form>`;
+    const select = dialog.querySelector("select"), slider = dialog.querySelector("input"), value = dialog.querySelector("output");
+    if (!select || !slider || !value) return;
+    const applyLayout = traces.length > 1 ? layoutChoice(p.el, dialog.querySelector("footer")) : null;
+    for (const s of traces) select.add(new Option(s.name));
+    select.selectedIndex = Math.max(0, traces.findIndex((/** @type {any} */ s) => s.k === (c.k ?? E.cur)));
+    const selected = () => traces[select.selectedIndex];
+    const show = () => {
+      value.value = slider.value + "%";
+      slider.setAttribute("aria-valuetext", value.value);
+    };
+    const sync = () => { slider.valueAsNumber = Math.round(100 * opacity(p, selected())); show(); };
+    dialog.querySelector("button").onclick = () => dialog.close();
+    select.onchange = sync;
+    slider.oninput = show;
+    sync();
+    dialog.onclose = () => {
+      if (dialog.returnValue === "apply") {
+        if (!levels.has(p)) levels.set(p, new Map());
+        levels.get(p).set(traceKey(selected()), slider.valueAsNumber / 100);
+        if (!applyLayout?.()) draw(p);
+      }
+      dialog.remove();
+      (origin?.isConnected && origin !== document.body ? origin : p.cv).focus({ preventScroll: true });
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    (traces.length > 1 ? select : slider).focus();
+  }
+  return { MENU, MAX_ROWS, opacity, editOpacity };
 })();

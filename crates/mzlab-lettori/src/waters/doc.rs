@@ -4,7 +4,8 @@
 
 use super::folder::{base, read_error};
 use super::inf::{Entry, Mode};
-use super::reader::{Fun, WatersReader};
+use super::load::Fun;
+use super::reader::WatersReader;
 use mzlab_core::error::Result;
 use mzlab_core::method::{self, num, obj, sha1_hex, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;

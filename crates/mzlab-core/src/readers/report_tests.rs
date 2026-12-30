@@ -210,6 +210,11 @@ fn a_recalibration_not_used_is_an_assumed_calibration() {
         line,
         "warn.bruker.recalibration: a.d: 8 of 8 spectra read, m/z of the acquisition calibration"
     );
+    let l = Losses::complete(8).with_other_mz(crate::readers::AGILENT_MASS_CAL);
+    let r = build(&l, &[], None);
+    let part = &r.get("parts").unwrap().arr()[1];
+    assert_eq!(part.get("state").unwrap().str(), Some("assumed"));
+    assert_eq!(part.get("key").unwrap().str(), Some("warn.agilent.massCal"));
 }
 
 #[test]

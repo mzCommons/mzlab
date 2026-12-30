@@ -54,7 +54,7 @@ def run(folder: Path, out: Path, cli: Path, names=None, sets=(), libs=()) -> dic
             beside = out / "inputs" / g / "samples.json"
             beside.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(plan.with_name(f"{g}.samples.json"), beside)
-        r = _timed([str(cli), "flow", "run", str(plan), "--in", str(folder), "--in", str(beside.parent), "--out", str(out / g), "--fresh", "--json"], out / f"{g}.log")
+        r = _timed([str(cli), "flow", "run", str(plan), "--in", str(folder), "--in", str(beside.parent), *(x for f in libs for x in ("--in", str(f))), "--out", str(out / g), "--fresh", "--json"], out / f"{g}.log")
         (out / f"{g}.run.json").write_text(r["stdout"], encoding="utf-8")
         table = out / g / "csv.csv"
         groups.append({"group": g, "table": str(table) if table.is_file() else None, **{k: r[k] for k in ("code", "seconds", "cpu_s", "peak_mb")}})

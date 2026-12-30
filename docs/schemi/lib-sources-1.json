@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lib-sources/1",
+  "title": "lib sources: public spectral library links",
+  "description": "Offline snapshot of the libraries offered by the Identification menu in their original order. No sample data or recommendations.",
+  "type": "object",
+  "required": [
+    "schema",
+    "sources"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lib-sources/1"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "versione",
+          "fonte",
+          "formato",
+          "licenza",
+          "url",
+          "sito",
+          "polarita",
+          "livello",
+          "dimensione"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1
+          },
+          "versione": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fonte": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formato": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licenza": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sito": {
+            "type": "string",
+            "minLength": 1
+          },
+          "polarita": {
+            "enum": [
+              -1,
+              0,
+              1
+            ]
+          },
+          "livello": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "dimensione": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

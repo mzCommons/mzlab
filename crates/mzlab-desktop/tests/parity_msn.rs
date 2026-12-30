@@ -77,6 +77,11 @@ fn the_graph_and_its_exports_are_those_of_the_command_line() {
         ask(&format!("{f}&{smi}&breaks=1"), json!({})) + "\n",
         with(&["--breaks"])
     );
+    // the opt-in loss groups need an adduct named in the ion
+    assert_eq!(
+        ask("formula=C14H14N3O5%2BH&loss_groups=1", json!({})) + "\n",
+        cli(&["--formula", "C14H14N3O5+H", "--loss-groups"])
+    );
     assert_eq!(
         ask("format=csv", json!({"export": true})),
         cli(&["--export", "csv"])

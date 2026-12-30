@@ -3,7 +3,7 @@
 
 use super::{error_json, Engine};
 use mzlab_core::diffroute::{mrm_diff, plan, Tr};
-use mzlab_core::qaqc;
+use mzlab_core::{flowpreview, qaqc};
 use mzlab_core::routes::Query;
 use wasm_bindgen::prelude::*;
 
@@ -31,6 +31,11 @@ impl Engine {
             }
         }
         Ok(p.finish(&reference, &files))
+    }
+
+    /// `api/flowpreview` (the Preview of Flow) for the files at the slots of the query: "" = not served, "E" + JSON = the user's error.
+    pub fn flow_preview(&mut self, query: &str) -> Result<String, JsValue> {
+        flowpreview::route(&mut self.idx, &Query::parse(query)).map_err(|e| error_json(&e))
     }
 
     /// `api/qaqc` for the files at the slots of the query: "" = Python's, "E" + JSON = the user's error.

@@ -35,7 +35,9 @@
   async function request(F, o, ms2, pol) {
     const step = F.registry((await G.QTOOLS.flowBoot(G.QTOOLS.ctx)).lists).byId.get("table.match"), algorithm = F.effective(o.search, step).algorithm?.id;
     const p = { ...F.defaults(o.search, step, true), ...o.search.params }, wide = p.precursor_da || (o.unit ? PRECURSOR_DA : 0), frag = p.tol_da || (o.unit ? FRAG_DA.unit : FRAG_DA.hr);
-    return { prec: ms2.prec, pol, mz: ms2.mz, it: ms2.y, tol: wide || p.precursor_ppm, tol_unit: wide ? "da" : "ppm", frag_da: frag, frag_ppm: p.tol_ppm || 0, top: 15, mode: algorithm === "modified_cosine" ? "analog" : "exact" };
+    // a window that held an isotope peak of the ion: the engine joins the isotope peaks of the fragments, as in the run
+    const window = ms2.window ? { acquisition: "DDA", window_lo: ms2.window[0], window_hi: ms2.window[1], charge: ms2.charge || undefined } : {};
+    return { ...window, prec: ms2.prec, pol, mz: ms2.mz, it: ms2.y, tol: wide || p.precursor_ppm, tol_unit: wide ? "da" : "ppm", frag_da: frag, frag_ppm: p.tol_ppm || 0, top: 15, mode: algorithm === "modified_cosine" ? "analog" : "exact" };
   }
   /** The best library spectrum of each candidate: the ones the row names, then the others of the search in the order of the engine. A search that keeps only some entries leaves the others out.
    * @param {any} doc a libmatch/1 @param {{ name: string, entry?: string }[]} names @param {any} params of the search */
@@ -56,7 +58,11 @@
     canvas.className = "flow-mirror";
     const pairs = s.pairs.map((/** @type {any} */ p) => [mz.indexOf(p.query_mz), s.library_mz.indexOf(p.library_mz), p.kind === "shifted" ? 1 : 0, p.frag_df]);
     box.replaceChildren(canvas);
-    const draw = () => { if (canvas.clientWidth) G.LIB.mirror(canvas, { mz, it, hr: !o.unit, prec, frag: o.unit ? FRAG_DA.unit : FRAG_DA.hr }, { mz: s.library_mz, it: s.library_it, prec: s.library_prec, name: s.name, shared: s.matched, spec: s.specific, pairs }); };
+    const draw = () => {
+      if (!canvas.clientWidth) return;
+      G.LIB.mirror(canvas, { mz, it, hr: !o.unit, prec, frag: o.unit ? FRAG_DA.unit : FRAG_DA.hr }, { mz: s.library_mz, it: s.library_it, prec: s.library_prec, name: s.name, shared: s.matched, spec: s.specific, pairs });
+      /** @type {any} */ (canvas)._tdBtn?.remove();      // the table of its peaks stays on the figure, for keys and the menu
+    };
     draw();
     new ResizeObserver(draw).observe(canvas);
   }
@@ -71,7 +77,7 @@
     const pick = node("div"), view = node("div");
     pick.setAttribute("role", "group");
     pick.setAttribute("aria-label", t("compare"));
-    const side = box.closest(".flow-cols")?.lastElementChild, card = node("section");
+    const side = box.closest(".flow-one")?.querySelector(".flow-id"), card = node("section");
     card.className = "flow-match-card";
     const tools = import(/* webpackIgnore: true */ new URL("libreria-flow-match.js", G.QTOOLS.ctx.base).href);
     const choose = (/** @type {any} */ s) => {

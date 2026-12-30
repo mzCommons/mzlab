@@ -53,6 +53,15 @@
     return { ...head, ms2: true, precursor_mz: round(m.prec, 4), isolated_this_row: m.own !== false, peaks_total: top.length, peaks: cut.map(([mz, y]) => ({ mz: round(mz, 4), rel: round(100 * y / big, 1) })) };
   };
 
+  /** candidates/1 for the model: the best candidate of each query, the highest score first; a value the file does not have stays null Null for another format of the same port (screen/1) @param {string} text @param {number} n */
+  const candidatesOf = (text, n) => {
+    const doc = JSON.parse(text); if (doc.format !== "candidates/1") return null;
+    const best = new Map(), hits = doc.hits || [], v = (/** @type {any} */ x) => x ?? null;
+    for (const h of hits) { const o = best.get(h.query); if (!o || h.score > o.h.score) best.set(h.query, { h, n: o ? o.n + 1 : 1 }); else o.n++; }
+    const top = [...best.values()].sort((a, b) => b.h.score - a.h.score).slice(0, n);
+    return { rows: hits.length, queries: best.size, top: top.map(({ h, n: of }) => ({ query: h.query, name: v(h.name), formula: v(h.formula), score: v(round(h.score, 3)), shared_peaks: v(h.shared), mass_error_ppm: v(round(h.mass_ppm, 2)), candidates: of })) };
+  };
+
   /** a CSV of the run: rows, the range of each column and its first rows, within BYTES @param {(text: string) => Promise<any>} csv @param {string} text @param {number} n */
   const csvOf = async (csv, text, n) => {
     const f = await csv(text.replace(/^\uFEFF/, "").replace(/^(#.*\r?\n)+/, "")), out = { rows: f.rows, columns: f.columns, top: f.top.slice(0, n) };
@@ -165,7 +174,7 @@
       /** @type {Record<string, (a: any) => Promise<any>>} */ tools: {
         table_check: async a => { const c = await checks(a.checks); return c ? good(c) : none(); },
         table_rows: async a => { const last = await lastTable(); return !last ? none() : await ctx.rows() ? rowsOf(last.id, last.item, a) : bad("err.llm.rows.consent"); },
-        ...rowTools(ctx, { lastTable, hasRow, session, none }),
+        ...rowTools(ctx, { lastTable, hasRow, session, none }), ...F.llmQuality(ctx, { lastTable, hasRow, session, none }), ...F.llmEvidence(ctx, { lastTable, hasRow, session, none }),
         flow_read_result: async a => {
           const inst = F.instanceOf(S.plan, a.instance), step = inst && S.reg.byId.get(String(inst.step).split("@")[0]);
           if (!inst || !step) return bad("err.llm.tool.args", { field: "instance" });
@@ -174,9 +183,11 @@
           const made = ((S.results || {})[inst.id] || []).filter((/** @type {any} */ r) => r.type === port.type), status = ctx.runs.states[inst.id] || (made.length ? "done" : "");
           if (!status) return bad("err.llm.result.none", { instance: inst.id });
           const head = { instance: inst.id, port: port.name, type: port.type, status }, n = limitOf(a.rows), table = made.findLast(isTable), csv = made.findLast((/** @type {any} */ r) => /\.csv$/i.test(r.label || "") && r.text);
-          if ((table || csv) && !(await ctx.rows())) return bad("err.llm.rows.consent");
+          const cand = port.type === "candidates" && made.findLast((/** @type {any} */ r) => /\.json$/i.test(r.label || "") && r.text);
+          if ((table || csv || cand) && !(await ctx.rows())) return bad("err.llm.rows.consent");
           if (table) { const r = await rowsOf(inst.id, table, { limit: n }); return r.ok ? good({ ...head, ...r.content }) : r; }
           if (csv) return good({ ...head, ...(await csvOf(ctx.csv, await csv.text(), n)) });
+          const hits = cand && candidatesOf(await cand.text(), n); if (hits) return good({ ...head, ...hits });
           return good({ ...head, rows: null, note: made.length ? "This output is not a table: only its state is given." : "The page holds no file of this output." });
         },
       },

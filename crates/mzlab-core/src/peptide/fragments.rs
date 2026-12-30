@@ -9,7 +9,7 @@ use super::mods::Modification;
 use super::{Peptide, Site};
 use crate::error::Result;
 
-/// The bond that breaks and the side that keeps the charge. `ZDot` is z with one hydrogen more, the z of electron capture.
+/// The bond that breaks and the side that keeps the charge. Electron capture gives `ZDot`, z with one hydrogen more, and often `ZPrime`, with two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Series {
     A,
@@ -19,10 +19,11 @@ pub enum Series {
     Y,
     Z,
     ZDot,
+    ZPrime,
 }
 
 impl Series {
-    pub const ALL: [Series; 7] = [
+    pub const ALL: [Series; 8] = [
         Series::A,
         Series::B,
         Series::C,
@@ -30,6 +31,7 @@ impl Series {
         Series::Y,
         Series::Z,
         Series::ZDot,
+        Series::ZPrime,
     ];
 
     pub fn name(self) -> &'static str {
@@ -41,6 +43,7 @@ impl Series {
             Series::Y => "y",
             Series::Z => "z",
             Series::ZDot => "z.",
+            Series::ZPrime => "z'",
         }
     }
 
@@ -54,6 +57,7 @@ impl Series {
             Series::Y => "H2O",
             Series::Z => "ON-1H-1",
             Series::ZDot => "ON-1",
+            Series::ZPrime => "OHN-1",
         }
     }
 
@@ -61,7 +65,7 @@ impl Series {
     fn shared(self) -> Option<&'static str> {
         match self {
             Series::A | Series::X => Some("C"),
-            Series::C | Series::Z | Series::ZDot => Some("N"),
+            Series::C | Series::Z | Series::ZDot | Series::ZPrime => Some("N"),
             Series::B | Series::Y => None,
         }
     }
@@ -72,7 +76,7 @@ impl Series {
 
     /// The N-Cα bond before a proline is part of its ring: the break leaves the two sides joined.
     fn blocked_by_proline(self) -> bool {
-        matches!(self, Series::C | Series::Z | Series::ZDot)
+        matches!(self, Series::C | Series::Z | Series::ZDot | Series::ZPrime)
     }
 
     fn loses_water(self) -> bool {
@@ -150,6 +154,11 @@ impl Side<'_> {
                 .iter()
                 .any(|(s, _)| *s == Spot::Site(Site::Residue(i)))
         };
+        // the free acid at the end of a y ion gives its water whatever the residues are
+        let ended = |s: &Spot| *s == Spot::Site(Site::CTerm);
+        if common && !self.first && !self.carried.iter().any(|(s, _)| ended(s)) {
+            add("H2O");
+        }
         for (i, r) in self.form.residues.iter().enumerate() {
             if !common || !self.holds(Spot::Site(Site::Residue(i))) || at(i) {
                 continue;

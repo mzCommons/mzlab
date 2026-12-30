@@ -89,9 +89,9 @@ fn reject(o: &mut Out, t: &Aligned, r: &Reject) {
     o.raw("}");
 }
 
-fn series(o: &mut Out, t: &Aligned, id: usize, s: &Series) {
+fn series(o: &mut Out, t: &Aligned, id: usize, s: &Series, steps: bool) {
     o.raw("{\"series\":").int(id as i64);
-    o.raw(",\"unit\":").str(s.unit);
+    o.raw(",\"unit\":").str(&s.unit);
     o.raw(",\"n\":").int(s.members.len() as i64);
     o.raw(",\"rt_step_median\":");
     o.rounded_or_null(s.rt_median(), 4);
@@ -105,6 +105,9 @@ fn series(o: &mut Out, t: &Aligned, id: usize, s: &Series) {
         o.rounded_or_null(s.ppm[k], 3);
         o.raw(",\"rt_step\":");
         o.rounded_or_null(s.rt_step[k], 4);
+        if steps {
+            o.raw(",\"units\":").int(s.units[k] as i64);
+        }
         o.raw("}");
     }
     o.raw("]}");
@@ -133,11 +136,19 @@ pub fn to_json(t: &Aligned, p: &Params, f: &Found) -> String {
     ] {
         o.raw(",\"").raw(k).raw("\":").num(v);
     }
+    let named = p.names_series_rules();
+    if named {
+        o.raw(",\"max_missing\":").int(p.max_missing as i64);
+        o.raw(",\"series_charge\":").int(p.series_charge as i64);
+    }
     o.raw("},\"rows\":").int(t.len() as i64);
     o.raw(",\"counts\":{\"groups\":").int(f.groups.len() as i64);
     o.raw(",\"rejected\":").int(f.rejected_total as i64);
     o.raw(",\"series\":").int(f.series.len() as i64);
     o.raw(",\"short_chains\":").int(f.short_chains as i64);
+    if named {
+        o.raw(",\"contained\":").int(f.contained as i64);
+    }
     o.raw("},\"groups\":[");
     for (k, g) in f.groups.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" });
@@ -151,7 +162,7 @@ pub fn to_json(t: &Aligned, p: &Params, f: &Found) -> String {
     o.raw("],\"series\":[");
     for (k, s) in f.series.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" });
-        series(&mut o, t, k + 1, s);
+        series(&mut o, t, k + 1, s, named);
     }
     o.raw("]}");
     o.0

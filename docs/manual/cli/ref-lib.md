@@ -19,7 +19,7 @@ mzlab-cli lib default [FILE...] --catalog PATH|URL
 | Flag | Type | Meaning |
 |---|---|---|
 | `--catalog` | path | file or https |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `lib-default/1`.
 
@@ -29,7 +29,7 @@ Exit 3 also means a file was read only in part: the answer is still whole (on st
 
 ## `lib edit`
 
-Check, correct, filter an MSP library.
+Check, fix MSP.
 
 ```
 mzlab-cli lib edit FILE.msp [--out PATH]
@@ -41,7 +41,7 @@ mzlab-cli lib edit FILE.msp [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--fix` | bool | the corrections that leave no doubt: peak order and count, decimal commas, a missing polarity (from the adduct), a missing precursor (from formula and adduct) |
 | `--duplicates` | bool | leave out a record that repeats a better one: same compound (InChIKey, else name), adduct, polarity, collision energy and precursor, and a like spectrum |
 | `--similarity` | string | the least entropy similarity of two duplicates, 0 to 1 (default 0.95) |
@@ -83,7 +83,7 @@ mzlab-cli lib find ...
 | `--exact` | bool | whole name |
 | `--ppm` | string | ppm |
 | `--limit` | string | rows (50) |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `lib-find/1`.
 
@@ -105,8 +105,20 @@ mzlab-cli lib manifest ...
 |---|---|---|
 | `--pol` | pos\|neg | pos or neg |
 | `--against` | path | sources |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `lib-manifest/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+## `lib sources`
+
+Public libraries.
+
+```
+mzlab-cli lib sources
+```
+
+Output: JSON, schema `lib-sources/1`.
+
+Exit codes: 0 (ok), 2 (usage).

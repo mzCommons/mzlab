@@ -4,8 +4,12 @@
 //! point left out or kept with a doubtful response, a unit that differs, the range, a limit not computed) is a line of `log`; outliers only on the
 //! user's `exclude`. Bytes in, text out: `flow run` and `flowcal`.
 
+#[path = "curve_checks.rs"]
+mod checks;
 #[path = "curve_ratio.rs"]
 pub(super) mod ratio;
+#[path = "curve_recovery.rs"]
+pub(super) mod recovery;
 
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
@@ -13,7 +17,7 @@ use mzlab_core::json::{Out, Value};
 use mzlab_core::samples::{conc_in, main_unit};
 use mzlab_feat::value_state::under_loq;
 
-use super::curve_params::{bad_param, settings, Settings};
+use super::curve_params::{bad_param, settings, trim_excluded, Settings};
 use super::curve_read::{parse_responses, standards_of, state_of, Resp, Skipped, Std};
 use super::curve_write::{
     accuracy, limits, opt_csv, sn_limit, write_log, write_points, Log, Point,
@@ -25,7 +29,7 @@ const LOD_K: f64 = 3.3;
 const LOQ_K: f64 = 10.0;
 const LOD_SN: f64 = 3.0;
 const LOQ_SN: f64 = 10.0;
-pub const ROLES: [&str; 4] = ["standard", "qc", "sample", "blank"];
+pub const ROLES: [&str; 5] = ["standard", "qc", "sample", "blank", "spike"];
 /// The header of the concentrations CSV.
 pub const CSV_HEAD: &str =
     "analyte,sample,role,level,signal,istd_signal,response,concentration,unit,accuracy_pct,note,state,sn,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\n";
@@ -38,6 +42,8 @@ static UNLISTED: Std = Std {
     unit: String::new(),
     role: "sample",
     dilution: 1.0,
+    batch: String::new(),
+    unspiked: String::new(),
 };
 
 /// The nominal concentration of a sample in the unit of its line; a unit left empty is that of the line.
@@ -47,6 +53,14 @@ fn nominal(conc: f64, own: &str, unit: &str) -> Option<f64> {
     } else {
         conc_in(conc, own, unit)
     }
+}
+
+/// The nominal concentration of a standard, QC or blank in the unit of the line, when it is above zero.
+fn known(t: &Std, unit: &str) -> Option<f64> {
+    let conc = t
+        .conc
+        .filter(|c| *c > 0.0 && !matches!(t.role, "sample" | "spike"))?;
+    nominal(conc, &t.unit, unit)
 }
 
 /// The response of a sample: signal, IS signal, ratio (or the signal), or the reason there is none.
@@ -66,6 +80,12 @@ struct Run<'a> {
     log: Vec<Log>,
     /// a curve failed, an unknown is out of range, a sample has no response
     warn: [bool; 3],
+    /// the batch the lines are fitted for now, when each batch has its own
+    batch: Option<&'a str>,
+    /// the ion ratios behind the concentrations of the line of now
+    tally: ratio::Tally,
+    /// every QC with a nominal concentration, in the order of the rows
+    qcs: Vec<checks::Qc<'a>>,
 }
 
 impl<'a> Run<'a> {
@@ -109,6 +129,9 @@ impl<'a> Run<'a> {
             samples,
             log: Vec::new(),
             warn: [false; 3],
+            batch: None,
+            tally: Default::default(),
+            qcs: Vec::new(),
         };
         for (a, sample, line, why) in skipped {
             run.note(a, sample, "skipped", why, &format!("line {line}"));
@@ -128,6 +151,7 @@ impl<'a> Run<'a> {
                 run.note("", s, "treated_as_sample", "not_in_standards", "");
             }
         }
+        run.note_batches();
         Ok(run)
     }
 
@@ -145,6 +169,7 @@ impl<'a> Run<'a> {
             choice,
             reason,
             note: note.to_string(),
+            batch: self.batch.map(str::to_string),
         });
     }
 
@@ -234,7 +259,7 @@ impl<'a> Run<'a> {
     /// The standards of an analyte, each in the fit or left out with a line of the log.
     fn points(&mut self, a: &str, istd: Option<&str>, unit: &str) -> Vec<Point<'a>> {
         let mut points = Vec::new();
-        for s in self.samples.clone() {
+        for s in self.here() {
             let t = self.info(a, s);
             if t.role != "standard" {
                 continue;
@@ -278,7 +303,7 @@ impl<'a> Run<'a> {
     }
 
     /// One element of `curves` and the rows of the analyte in the CSV.
-    fn curve(&mut self, o: &mut Out, csv: &mut String, a: &str) -> Result<()> {
+    fn curve(&mut self, o: &mut Out, csv: &mut String, a: &'a str) -> Result<()> {
         let istd = self.istd_of(a);
         let unit = self.unit(a)?;
         let points = self.points(a, istd, &unit);
@@ -292,6 +317,9 @@ impl<'a> Run<'a> {
         let range = self.range(a, &xs, f.is_some());
         o.raw("{\"analyte\":").str(a).raw(",\"istd\":");
         o.opt_str(istd);
+        if let Some(b) = self.batch {
+            o.raw(",\"batch\":").str(b);
+        }
         o.raw(",\"unit\":").str(&unit).raw(",\"error\":");
         o.opt_str(fitted.as_ref().err().copied());
         for (k, v) in [
@@ -317,10 +345,12 @@ impl<'a> Run<'a> {
         self.limits(o, a, f, &sn_pts);
         write_points(o, &points, f.map(|f| (f, range)));
         self.write_ratios(o, a);
-        o.raw("}");
-        for s in self.samples.clone() {
+        let first = self.qcs.len();
+        for s in self.here() {
             self.row(csv, a, istd, s, (f, range, &points), &unit);
         }
+        self.write_checks(o, (a, istd, &unit), (f, range, &points), first);
+        o.raw("}");
         Ok(())
     }
 
@@ -328,7 +358,7 @@ impl<'a> Run<'a> {
     fn row(
         &mut self,
         csv: &mut String,
-        a: &str,
+        a: &'a str,
         istd: Option<&str>,
         s: &str,
         curve: (Option<&Fit>, (f64, f64), &[Point]),
@@ -373,15 +403,13 @@ impl<'a> Run<'a> {
             Ok(b) if b > range.1 => "above_range",
             Ok(_) => "ok",
         };
-        self.warn[1] |= note.ends_with("_range") && t.role != "standard";
-        self.warn[2] |= matches!(note, "no_response" | "no_istd" | "no_root");
+        // a blank under the range or without a peak is what a blank should be
+        self.warn[1] |= note.ends_with("_range") && matches!(t.role, "qc" | "sample" | "spike");
+        self.warn[2] |= matches!(note, "no_response" | "no_istd" | "no_root") && t.role != "blank";
         let conc = back.ok().map(|b| b * t.dilution);
-        let acc = (back.ok())
-            .zip(
-                (t.conc.filter(|c| *c > 0.0 && t.role != "sample"))
-                    .and_then(|c| nominal(c, &t.unit, unit)),
-            )
-            .map(|(b, n)| accuracy(b, n));
+        let acc = (back.ok().zip(known(t, unit))).map(|(b, n)| accuracy(b, n));
+        self.count_ratio(a, s, t.role, note);
+        self.note_qc(a, s, (t, unit), back.ok().filter(|_| why.is_none()));
         let cells = [
             quoted(a),
             quoted(s),
@@ -404,7 +432,7 @@ impl<'a> Run<'a> {
         csv.push(',');
         csv.push_str(&opt_csv(sn));
         self.ratio(a, s).csv(csv);
-        csv.push('\n');
+        self.end_row(csv);
     }
 }
 
@@ -416,20 +444,9 @@ pub fn curve_text(
 ) -> Result<(String, String, Vec<String>)> {
     let mut set = settings(params)?;
     let (resp, skipped) = parse_responses(responses, (set.by_height, set.auto_area), set.states)?;
-    let (stds, missing) = standards_of(standards, &resp)?;
-    // Only the historical pipe syntax allowed padding. Exact sample names win.
-    if params
-        .iter()
-        .any(|(k, v)| k == "exclude" && v.str().is_some_and(|s| !s.is_empty()))
-    {
-        for (_, sample, _) in &mut set.exclude {
-            if !resp.iter().any(|r| r.sample == *sample)
-                && !stds.iter().any(|s| s.sample == *sample)
-            {
-                *sample = sample.trim().to_owned();
-            }
-        }
-    }
+    let (mut stds, missing) = standards_of(standards, &resp)?;
+    recovery::apply_spikes(&set, &mut stds)?;
+    trim_excluded(params, &mut set, &resp, &stds);
     let mut run = Run::new(set, &resp, &stds, &skipped)?;
     for s in missing {
         run.note("", &s, "treated_as_sample", "missing_concentration", "");
@@ -444,7 +461,9 @@ pub fn curve_text(
     o.raw(",\"zero\":")
         .raw(if run.set.zero { "true" } else { "false" })
         .raw(",\"curves\":[");
-    let mut csv = String::from(CSV_HEAD);
+    let mut csv = String::from(CSV_HEAD.trim_end());
+    csv.push_str(["\n", ",batch\n"][run.set.by_batch as usize]);
+    let batches = run.lines();
     let is_names: Vec<String> = run.set.istd.iter().map(|(_, s)| s.clone()).collect();
     let mut first = true;
     for a in run.analytes.clone() {
@@ -452,13 +471,19 @@ pub fn curve_text(
             run.log_is(a);
             continue;
         }
-        if !first {
-            o.raw(",");
+        for batch in &batches {
+            if !first {
+                o.raw(",");
+            }
+            first = false;
+            run.batch = *batch;
+            run.curve(&mut o, &mut csv, a)?;
         }
-        first = false;
-        run.curve(&mut o, &mut csv, a)?;
+        run.batch = None;
     }
-    o.raw("],\"log\":");
+    o.raw("]");
+    run.write_qc_batches(&mut o)?;
+    o.raw(",\"log\":");
     write_log(&mut o, &run.log);
     o.raw("}\n");
     Ok((o.0, csv, limits_of_run::warnings(&run)))
@@ -482,3 +507,7 @@ mod tests;
 #[cfg(test)]
 #[path = "curve_ratio_tests.rs"]
 mod ratio_tests;
+
+#[cfg(test)]
+#[path = "curve_signs_tests.rs"]
+mod signs_tests;

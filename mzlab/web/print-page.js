@@ -9,7 +9,7 @@ const PRINTPAGE = (() => {
   /** @type {string | null} */ let theme = null;      // the theme of the page while it wears the light one
   let drawn = false, busy = false;
   // `zoom` scales a whole panel to the paper: Firefox before 126 does not have it and prints the page as it is
-  const usable = () => CSS.supports("zoom", "0.5") && typeof E !== "undefined" && S.view === "data" && !document.querySelector("dialog[open]") && tabPanels().some((/** @type {Pannello} */ p) => p.el?.offsetWidth);
+  const usable = () => CSS.supports("zoom", "0.5") && typeof E !== "undefined" && S.view === "data" && !document.querySelector("dialog[open]:not([data-page])") && tabPanels().some((/** @type {Pannello} */ p) => p.el?.offsetWidth);
   const lightPage = () => { if (theme === null) { theme = R.getAttribute("data-theme") || ""; R.setAttribute("data-theme", "light"); } };
   // the plots share the widest margins of the chromatograms, known once these are drawn: when they change (other text sizes on paper), every plot is drawn once more
   const margins = () => { const w = /** @type {any} */ (window); return w.MARG_L + "/" + w.MARG_R; };

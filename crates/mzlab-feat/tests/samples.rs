@@ -62,10 +62,8 @@ fn types_times_and_replicates_come_from_the_names() {
     assert_eq!((s[2].replicate, s[3].replicate, s[4].replicate), (1, 2, 1));
     assert_eq!(s[7].conc, Some(5.0));
     assert_eq!(s[7].unit.as_deref(), Some("ppm"));
-    assert!(s
-        .iter()
-        .enumerate()
-        .all(|(i, x)| x.order == i as u32 + 1 && !x.istd));
+    // a name does not say when the file was run
+    assert!(s.iter().all(|x| x.order == 0 && !x.istd));
     assert!(s.iter().all(|x| KINDS.contains(&x.kind.as_str())));
     assert_eq!(s[5].group, "blank");
 }

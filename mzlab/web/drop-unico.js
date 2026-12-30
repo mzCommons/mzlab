@@ -2,11 +2,25 @@
 // The overlay is lazy. Read the drag store during the event, even while the app shell is still loading.
 "use strict";
 
-/** a Thermo sequence file (.sld) is not a sample: its rows go to the Sequence window (sequence-window.js); the other files are returned */
+/** Thermo sequence files (.sld) are no samples: they are kept, and give the «Order» column of the sample table (columns-order.js) */
+const SEQUENCES = {
+  held: /** @type {Map<string, File>} */ (new Map()),
+  is: (/** @type {string} */ name) => /\.sld$/i.test(name),
+  /** @param {File[]} files @param {boolean} alone nothing else came with them */
+  give(files, alone) {
+    if (!files.length) return;
+    for (const f of files) SEQUENCES.held.set(f.name, f);
+    loadScript("m:columns-order.js").then(() => /** @type {any} */ (window).ORDER.add(files, alone)).catch(() => {});
+  },
+  clear() { SEQUENCES.held.clear(); },
+};
+/** @type {any} */ (window).SEQUENCES = SEQUENCES;
+
+/** takes the sequence files out of a list; the other files are returned */
 function withoutSequences(/** @type {File[]} */ files) {
-  const sld = files.filter(f => /\.sld$/i.test(f.name));
-  if (sld.length) loadScript("m:sequence-window.js").then(() => /** @type {any} */ (window).SEQUENCE.open(sld)).catch(() => {});
-  return sld.length ? files.filter(f => !/\.sld$/i.test(f.name)) : files;
+  const sld = files.filter(f => SEQUENCES.is(f.name)), rest = sld.length ? files.filter(f => !SEQUENCES.is(f.name)) : files;
+  SEQUENCES.give(sld, !rest.length);
+  return rest;
 }
 
 /** a saved Flow result (.flowpkg) opens in the Flow page (tpmine-loader.js listens); the other files are returned */

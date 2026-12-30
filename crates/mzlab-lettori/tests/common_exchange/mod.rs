@@ -323,6 +323,9 @@ pub fn totalchrom() -> Vec<u8> {
     [head.concat(), points, method.concat()].concat()
 }
 
+/// The analyzer of an mzDB under the name its term had when the converters were written.
+const OLD_ANALYZER: &str = "<componentList count=\"1\"><analyzer order=\"2\"><cvParams><cvParam cvRef=\"MS\" accession=\"MS:1000079\" name=\"fourier transform ion cyclotron resonance mass spectrometer\" value=\"\"/></cvParams></analyzer></componentList>";
+
 /// mzDB: MS1 spectra in two slices of m/z, the first two spectra in the same blocks; the last spectrum is MS2, in a block of its own.
 pub fn mzdb() -> Vec<u8> {
     let real = |v: f64| V::R(v);
@@ -388,6 +391,11 @@ pub fn mzdb() -> Vec<u8> {
             "sample",
             "CREATE TABLE sample (id INTEGER PRIMARY KEY, name TEXT)",
             vec![vec![V::N, V::T("Mix 1")]],
+        ),
+        (
+            "instrument_configuration",
+            "CREATE TABLE instrument_configuration (id INTEGER PRIMARY KEY, component_list TEXT)",
+            vec![vec![V::N, V::T(OLD_ANALYZER)]],
         ),
         (
             "spectrum",

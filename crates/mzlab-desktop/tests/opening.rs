@@ -2,7 +2,7 @@
 
 use mzlab_desktop::libraries::{read_config, write_config, Config};
 use mzlab_desktop::opening::{
-    answer_notice, ask_again, paths_from_args, record_launch, record_opening, NoticeAnswer, Pending,
+    answer_notice, paths_from_args, record_launch, record_opening, NoticeAnswer, Pending,
 };
 
 fn s(x: &std::path::Path) -> String {
@@ -97,9 +97,7 @@ fn notice_comes_every_other_opening_until_a_final_answer() {
     // «Don't ask again» stops for good, and so does «Yes»
     answer_notice(&mut c, Some(NoticeAnswer::Never));
     assert!((0..5).all(|_| !record_opening(&mut c)));
-    ask_again(&mut c);
-    assert_eq!((c.aperture, c.risposta), (0, None));
-    assert!(record_opening(&mut c));
+    // turning a type on in the settings ends the question too
     answer_notice(&mut c, Some(NoticeAnswer::Yes));
     assert!((0..5).all(|_| !record_opening(&mut c)));
 }
@@ -156,16 +154,21 @@ fn file_associations_in_tauri_conf_match_the_registry() {
 fn mzxml_wiff_and_mzml_gz_files_are_taken_but_not_other_gz() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
-    for n in ["a.mzXML", "b.wiff", "c.mzML.gz", "d.txt.gz"] {
+    for n in ["a.mzXML", "b.wiff", "c.mzML.gz", "e.mea.gz", "d.txt.gz"] {
         std::fs::write(d.join(n), b"x").unwrap();
     }
-    let args: Vec<String> = ["a.mzXML", "b.wiff", "c.mzML.gz"]
+    let args: Vec<String> = ["a.mzXML", "b.wiff", "c.mzML.gz", "e.mea.gz"]
         .iter()
         .map(|x| x.to_string())
         .collect();
     assert_eq!(
         paths_from_args(&args, Some(d)),
-        vec![d.join("a.mzXML"), d.join("b.wiff"), d.join("c.mzML.gz")]
+        vec![
+            d.join("a.mzXML"),
+            d.join("b.wiff"),
+            d.join("c.mzML.gz"),
+            d.join("e.mea.gz")
+        ]
     );
 }
 

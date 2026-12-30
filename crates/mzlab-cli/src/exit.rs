@@ -23,6 +23,13 @@ pub const GROWING: u8 = 8;
 pub const TIMEOUT: u8 = 9;
 
 const INPUT_KEYS: &[&str] = &[
+    "err.pepdia.column",
+    "err.pepsearch.fasta",
+    "err.pepsearch.glycan",
+    "err.proteins.design",
+    "err.proteins.designFile",
+    "err.proteins.designRun",
+    "err.proteins.impurities",
     "err.iso.fit.input",
     "err.deconv.input",
     "err.cli.input.missing",
@@ -80,9 +87,11 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.publink.busy",
     "err.publink.answer",
     "err.publink.damaged",
+    "err.publink.whole",
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.publink.file",
+    "err.publink.notZip",
     "err.pack.flowTable",
     "err.sample.unknown",
     "err.function.unknown",
@@ -147,6 +156,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.ms2links.table",
     "err.pillars.table",
     "err.semi.table",
+    "err.lipid.standards",
     "err.card.decisions",
     "err.card.uv",
     "err.tags.read",
@@ -157,6 +167,11 @@ const INTEGRITY_PREFIXES: &[&str] = &[
     "err.oplog.actor",
 ];
 const DATA_KEYS: &[&str] = &[
+    "err.pepdia.empty",
+    "err.pepdia.noDia",
+    "err.pepsearch.noMs2",
+    "err.proteins.reporters",
+    "err.pepsearch.empty",
     "error.tpNoBlock",
     "err.tree.noPath",
     "err.pda.none",
@@ -186,6 +201,40 @@ const DATA_KEYS: &[&str] = &[
     "error.polpair.files",
     "err.tablediff.files",
     "err.flow.review.user_decision",
+    "err.sirius.refused",
+    "err.sirius.count",
+    "err.sirius.which",
+    "err.sirius.noresult",
+];
+
+/// The input keys of `chem_code`.
+const CHEM_INPUT_KEYS: &[&str] = &[
+    "error.label.request",
+    "error.anal.request",
+    "error.check.request",
+    "error.check.molfile",
+    "error.cip.request",
+    "error.cip.molfile",
+    "error.descr.request",
+    "error.descr.molfile",
+    "error.open.request",
+    "error.fragAtoms.request",
+    "error.hilite.request",
+    "error.hilite.molfile",
+    "error.link.request",
+    "error.sel.request",
+    "error.sdf.molfile",
+    "error.grafo.molfile",
+    "error.grafo.mech.request",
+    "error.tpStructures.request",
+    "error.sub.db",
+    "error.sub.column",
+    "err.search.request",
+    "err.mol.draw.db",
+    "err.mol.draw.molfile",
+    "err.mol.draw.request",
+    "error.fukui.request",
+    "error.fukui.parse",
 ];
 
 /// The chemistry keys that are not usage, one rule: content that cannot be read (a request, a molfile, a structure list) is input (4); a valid
@@ -234,34 +283,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.fukui.protonation",
         "error.fukui.stereo",
         "error.fukui.shape",
-    ];
-    const CHEM_INPUT_KEYS: &[&str] = &[
-        "error.label.request",
-        "error.anal.request",
-        "error.check.request",
-        "error.check.molfile",
-        "error.cip.request",
-        "error.cip.molfile",
-        "error.descr.request",
-        "error.descr.molfile",
-        "error.open.request",
-        "error.fragAtoms.request",
-        "error.hilite.request",
-        "error.hilite.molfile",
-        "error.link.request",
-        "error.sel.request",
-        "error.sdf.molfile",
-        "error.grafo.molfile",
-        "error.grafo.mech.request",
-        "error.tpStructures.request",
-        "error.sub.db",
-        "error.sub.column",
-        "err.search.request",
-        "err.mol.draw.db",
-        "err.mol.draw.molfile",
-        "err.mol.draw.request",
-        "error.fukui.request",
-        "error.fukui.parse",
+        "error.fukui.volume",
     ];
     if CHEM_DATA_KEYS.contains(&key) {
         Some(DATA)

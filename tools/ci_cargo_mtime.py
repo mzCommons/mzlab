@@ -47,9 +47,9 @@ def same_job() -> bool:
 
 
 def crate_of(path: str) -> str | None:
-    """Directory name of the workspace or vendored crate owning a path (None for files outside crates/ and vendor/)."""
-    parts = path.split("/")
-    return parts[1] if parts[0] in ("crates", "vendor") and len(parts) > 2 else None
+    """Directory name of the workspace or vendored crate owning a path (None for files outside crates/)."""
+    parts = path.removeprefix("crates/").removeprefix("vendor/").split("/")
+    return parts[0] if path.startswith("crates/") and len(parts) > 1 else None
 
 
 def fingerprints(since: float) -> tuple[dict[str, list[Path]], set[str]]:

@@ -221,3 +221,32 @@ fn exact_data_give_the_exact_constants_inside_their_intervals() {
         inside(&v, "k2_ci", k2);
     }
 }
+
+#[test]
+fn the_rows_of_the_grid_have_the_bits_of_one_row_at_a_time() {
+    for n in [1, 2, 5, 7, 8, 9, 13, 16, 23, 128, 129, 150] {
+        let t: Vec<f64> = (0..n).map(|i| (i / 2) as f64 * 3.7).collect();
+        let y: Vec<f64> = t
+            .iter()
+            .enumerate()
+            .map(|(i, x)| 1e5 * libm::exp(-0.03 * x) * (0.9 + 0.01 * (i * 7 % 23) as f64) - 2e4)
+            .collect();
+        let grid = decay_grid(&t);
+        for clamp0 in [false, true] {
+            let (mut wk, mut e, mut w) = (Work::default(), Vec::new(), Vec::new());
+            grid.rows(&y, clamp0, &mut wk);
+            assert_eq!(
+                (wk.scale.len(), wk.sse.len()),
+                (grid.ks.len(), grid.ks.len())
+            );
+            for (i, &k) in grid.ks.iter().enumerate() {
+                e.clear();
+                e.extend(t.iter().map(|x| libm::exp(-k * x)));
+                let ee = psum_of(&mut w, e.iter().map(|v| v * v));
+                let (a, sse) = row(&e, ee, &y, clamp0, &mut w);
+                let got = (wk.scale[i].to_bits(), wk.sse[i].to_bits());
+                assert_eq!(got, (a.to_bits(), sse.to_bits()), "n {n} k {k}");
+            }
+        }
+    }
+}

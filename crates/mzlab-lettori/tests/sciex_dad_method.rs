@@ -49,15 +49,22 @@ fn member(p: &Path, name: &str) -> Member {
     }
 }
 
+/// The .wiff of the pair with zeros from the byte `at` of its detector matrix on, or whole.
+fn pair(dir: &Path, at: Option<usize>) -> FileSet {
+    let mut wiff = member(dir, "dadmetodo.wiff");
+    if let Some(at) = at {
+        let mut b = std::fs::read(dir.join("dadmetodo.wiff")).unwrap();
+        b[at..].fill(0);
+        wiff.data = Box::new(b);
+    }
+    FileSet {
+        members: vec![wiff, member(dir, "dadmetodo.wiff.scan")],
+    }
+}
+
 /// The mzML of the pair as `to_mzml` of the module writes it (indexed, no steps, the matrix on).
 fn convert(dir: &Path, dad: bool) -> Vec<u8> {
-    let fs = FileSet {
-        members: vec![
-            member(dir, "dadmetodo.wiff"),
-            member(dir, "dadmetodo.wiff.scan"),
-        ],
-    };
-    let mut l = mzlab_lettori::open(fs, &Limits::sito()).unwrap();
+    let mut l = mzlab_lettori::open(pair(dir, None), &Limits::sito()).unwrap();
     assert!(
         l.variant(0),
         "version-1 blocks make the pair a variant of the module"
@@ -128,4 +135,22 @@ fn without_the_option_the_mzml_has_no_matrix_but_keeps_the_method() {
     let text = String::from_utf8_lossy(&bytes);
     assert!(!text.contains("MS:1000804"));
     assert!(text.contains("name=\"mzLab method/1\""));
+}
+
+/// The copy whose end was never written: the rows of the detector that are zeros are told and left out, the ones before stay. The whole pair, which has zeros
+/// after its last row too, tells nothing.
+#[test]
+fn a_detector_whose_last_rows_were_never_written_is_told() {
+    let Some((dir, want)) = fixture() else { return };
+    let all = want["points"].as_u64().unwrap() as usize;
+    let size = std::fs::read(dir.join("dadmetodo.wiff")).unwrap().len();
+    let read = |at: Option<usize>| {
+        let mut l = mzlab_lettori::open(pair(&dir, at), &Limits::sito()).unwrap();
+        let points = l.dad_data(0).unwrap().map_or(0, |d| d.points());
+        (points, l.losses(0).unwrap().partial())
+    };
+    assert_eq!(read(None), (all, false));
+    let (points, lost) = read(Some(size / 2));
+    assert!(points > 0 && points < all, "{points} of {all} rows");
+    assert!(lost, "the loss is told");
 }

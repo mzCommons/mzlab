@@ -10,7 +10,23 @@ function groupSeen(/** @type {string} */ h){let a=[];try{a=JSON.parse(ssGet(NOMI
 function groupMark(/** @type {string} */ h){SEEN_GROUPS.add(h);try{const a=JSON.parse(ssGet(NOMI.KEY("unopen"))||"[]");a.push(h);ssSet(NOMI.KEY("unopen"),JSON.stringify(a.slice(-50)))}catch(e){}}
 function namesCut(/** @type {string[]} */ a,/** @type {number} */ max){return a.slice(0,max).map(esc).join(", ")+(a.length>max?"…":"")}
 // ONE notice for the whole loading: files that cannot be opened in the browser (count + collapsible list), unknown formats and read errors, one line per kind
-function closeUnopen(){const u=$("#unopen");u.hidden=true;u.textContent=""}
+const closeUnopen = (() => {
+  /** @type {HTMLElement | null} */ let previous = null;
+  const notice = typeof document === "undefined" ? null : document.getElementById("unopen");
+  notice?.addEventListener("focusin", e => {
+    const from = e.relatedTarget;
+    if (from instanceof Node && notice.contains(from)) return;
+    previous = from instanceof HTMLElement ? from : null;
+  });
+  return () => {
+    const u = $("#unopen");
+    const target = u.contains(document.activeElement) ? previous : null;
+    previous = null;
+    u.hidden = true;
+    u.textContent = "";
+    if (target?.isConnected) target.focus();
+  };
+})();
 /** An mzML of the list with spectra missing (cut, or opened while it was still being copied: the copy may hold its final size from the start) is read again when it is given again: it may be whole now. */
 const readInPart=(/** @type {string} */ name)=>/\.mzml(\.gz)?$/i.test(name)&&(/** @type {any} */ (window).MZLAB_LR?.missing?.get(name)||0)>0;
 /** The rows of the list that given mzML files are: file -> name of its row, null when it is none of them; a file with nothing to compare is not in the map. A row is the file when it has
@@ -23,6 +39,13 @@ async function givenRows(/** @type {FileCarica[]} */ files){const known=new Map(
     if(!like.length)continue;known.set(f,null);
     for(const g of like.sort((/** @type {FileRiga} */ a,/** @type {FileRiga} */ b)=>a.name.length-b.name.length))try{if(JSON.parse((await rb.rpc({op:"lr_same",name:g.name,blob:f})).info).same){known.set(f,g.name);break}}catch(_){known.delete(f);break}}      // no index to compare with: name and size decide, as for any other file
   return known}
+/** A row whose copy in the browser is cut (rust-carica.js storedCut) takes back the file its index was built from, when that file is given again: it then needs no loading. The files left to load. */
+async function restoreCopies(/** @type {FileCarica[]} */ files){const lr=/** @type {any} */ (window).MZLAB_LR,left=/** @type {FileCarica[]} */ ([]);
+  for(const f of files){const n=f.mzlabNat||f.mzlabModulo||f.mzlabGz?"":plainName(f.name);let done=false;
+    if(lr?.cut?.has(n))try{done=await lr.restore(n,f)}catch(e){/* no room, or in use: the file goes the usual way */}
+    if(!done)left.push(f)}
+  if(left.length<files.length){renderFileList();renderFiles()}
+  return left}
 /** The list of files in the answer of an upload, with the rows it does not know yet: two uploads that end together can be answered in the other order (seen in Firefox), and the older list
  * would take the file loaded last out of the table before it opened. */
 const withLoaded=(/** @type {FileRiga[]} */ list)=>{const has=new Set(list.map(f=>f.name));return [...list,...ST.files.filter((/** @type {FileRiga} */ f)=>!has.has(f.name)&&(OPENNOW.coming(f.name)||CONVROWS.find(f.name)?.state==="done"))]};
@@ -59,3 +82,10 @@ function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ 
     return CartCarica.renamed(f,n)})}
 // the members of a file without their names, for the diagnosis: ".wiff 1.2 MB + .wiff.scan 57.0 MB"
 const memDesc=(/** @type {{ name: string, size: number }[]} */ fs)=>fs.map(b=>`${(String(b.name).match(/\.[^./\\]+(\.scan)?$/i)||["?"])[0]} ${(b.size/1048576).toFixed(1)} MB`).join(" + ");
+
+// true once after × on a loading row (upload-rows.js); the file can be given again
+function removedWhileLoading(/** @type {FileCarica} */ f) { if (!CONVROWS.skip.delete(f.name)) return false; INFLIGHT.delete(fkey(f)); return true; }
+// read all the same: out of the engine
+const unload = (/** @type {string} */ name) => freeRemoved(() => post("api/remove", { name }).then((/** @type {any} */ j) => mergeFiles(j.files || [])).catch((/** @type {any} */ e) => console.warn("remove", name, e)));
+// given again after ×: a file still queued gets its row back
+function regiven(/** @type {FileCarica[]} */ files) { for (const f of files) if (CONVROWS.skip.delete(f.name) && INFLIGHT.has(fkey(f))) { OPENNOW.release(f.name); CONVROWS.add(f.name, "wait"); } }

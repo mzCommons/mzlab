@@ -43,6 +43,9 @@ _TOKEN = re.compile(r"([A-Z][a-z]?)(\d*)")
 COMMON2 = {"Cl", "Br", "Si", "Na", "Se", "Li", "Mg", "Ca", "Al", "Fe", "Zn", "Cu", "Mn", "As", "Hg", "Cd"}
 
 
+SUBSCRIPT = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+
+
 def normalize_formula(s: str, extended: bool = False) -> str:
     """Fix the capitals of a formula typed in lower case ('c9h10cl2n2o' -> 'C9H10Cl2N2O').
 
@@ -51,6 +54,7 @@ def normalize_formula(s: str, extended: bool = False) -> str:
     A capital + lower-case pair of isotable.json is one element too ('Co' is cobalt); `parse_formula` refuses it unless `extended`.
     """
     s = re.sub(r"\s+", "", s or "")
+    s = re.sub(r"(?<=[A-Za-z0-9)\]])[₀-₉]+", lambda m: m[0].translate(SUBSCRIPT), s)
     out, i, n = [], 0, len(s)
     while i < n:
         c, nx = s[i], s[i + 1] if i + 1 < n else ""

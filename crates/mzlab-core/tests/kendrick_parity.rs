@@ -35,8 +35,9 @@ fn the_kmd_matches_the_golden_of_the_javascript_reference() {
         let mut o = KmdOpts::default();
         o.unit = u_list
             .iter()
-            .find(|u| Some(u.id) == inp["unit"].as_str())
-            .map_or("CF2", |u| u.id);
+            .find(|u| Some(&*u.id) == inp["unit"].as_str())
+            .unwrap_or(&u_list[0])
+            .clone();
         o.tol_mda = inp["tolMDa"].as_f64().unwrap_or(o.tol_mda);
         o.min_members = inp["minMembers"]
             .as_u64()
@@ -111,9 +112,9 @@ fn decoy_test_200_random_mz_produces_no_spurious_consecutive_series() {
         .collect();
 
     let opts = KmdOpts {
-        unit: "CF2",
         tol_mda: 3.0,
         min_members: 3,
+        ..KmdOpts::default()
     };
     let out = analyse(&ions, &opts);
 

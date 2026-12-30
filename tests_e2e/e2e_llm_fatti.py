@@ -30,7 +30,7 @@ try:
         def fresh(on=False, coarse=False, files=FILES):
             c = b.new_context(viewport={"width": 1400, "height": 1000}, has_touch=coarse, is_mobile=coarse); pg = c.new_page()
             pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("request", lambda r: reqs.append(r.url))
-            settings = json.dumps({"on": on, "provider": "anthropic", "model": "claude-sonnet-5-5", "level": "L1"})
+            settings = json.dumps({"on": on, "provider": "anthropic", "model": "claude-sonnet-5-6", "level": "L1"})
             consent = json.dumps({"anthropic": {"classes": ["plan", "summary", "names"]}}) if on else "{}"
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.llm',%s);localStorage.setItem('mzlab.llm.consensus',%s);}catch(_){}"
                                % (json.dumps(settings), json.dumps(consent)))

@@ -1,5 +1,5 @@
-"""The «Contaminants» tab of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: the button that opens the one Contaminants
-window (the built-in lists are filters there, not switches here), the candidate note, the link-only tables, keyboard and axe-core clean. No site build, no cargo.
+"""The «Contaminants» tab of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: it draws the Contaminants panel in place
+(no button to another window, no per-list switch here), the link-only tables, keyboard and axe-core clean. No site build, no cargo.
 A screenshot goes to $MZLAB_SHOTS when set."""
 # covers: mzlab/web/liste.js, mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
 import sys, os, json, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,8 +62,8 @@ try:
                     assert q.evaluate("window.reads") == 0 and not modules, (guard, modules)
                     continue
                 q.wait_for_function("window.reads === 1")
-                q.evaluate("async () => (await import('./libreria-contaminanti.js')).mount(document.querySelector('#lib-cont'))")
-                assert q.locator("#lib-cont-open").count() == 1
+                q.evaluate("async () => { window.LISTE.mount = c => { c.textContent = 'panel'; }; await (await import('./libreria-contaminanti.js')).mount(document.querySelector('#lib-cont')); }")
+                assert q.locator("#lib-cont details a").count() == len(DOC["links"])
                 assert q.evaluate("window.reads") == 2
                 assert len(modules) == 1 and not errors, (modules, errors)
             q.close()
@@ -72,19 +72,18 @@ try:
             assert pg.evaluate("performance.getEntriesByType('resource').filter(r => r.name.endsWith('/contaminanti.json')).length") == 1
             assert pg.locator("#lib-cont input[data-cont]").count() == 0, "the sources are filters of the Contaminants window, no switch here"
         step("idle and open share the request; the tab holds no per-list switch", shared)
-        def opens():
-            pg.evaluate("window.LISTE = { open: () => { window.OPENED = (window.OPENED || 0) + 1; } }")
-            pg.focus("#lib-cont-open"); pg.keyboard.press("Enter")
-            assert pg.evaluate("window.OPENED") == 1
-            assert pg.get_attribute("#lib-cont-open", "type") == "button"
-        step("the button opens the Contaminants window (keyboard too)", opens)
+        def draws():
+            pg.evaluate("window.LISTE = { mount: c => { window.DRAWN = c.parentElement.id; c.innerHTML = '<p>panel</p>'; } }")
+            pg.evaluate("window.LC.mount(document.getElementById('lib-cont'))")
+            assert pg.evaluate("window.DRAWN") == "lib-cont" and pg.locator("#lib-cont button").count() == 0
+        step("the tab draws the Contaminants panel itself, with no button to open it", draws)
         def links():
             a = pg.eval_on_selector_all("#lib-cont a", "e => e.map(x => [x.href, x.rel])")
             assert len(a) == len(DOC["links"]) and all(h.startswith("https://") and "noopener" in r for h, r in a), a
             pg.get_by_text("Published reference tables", exact=True).click()
             t = pg.inner_text("#lib-cont")
-            assert "cannot be copied here" in t and "known contaminant" in t, t
-        step("the tables that cannot be copied are links, with the candidate note", links)
+            assert "cannot be copied here" in t, t
+        step("the tables that cannot be copied are links", links)
         shots = os.environ.get("MZLAB_SHOTS")
         if shots: pg.screenshot(path=str(Path(shots) / "contaminant-lists.png"))
         AXE = axe_path()

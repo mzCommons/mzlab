@@ -197,6 +197,14 @@ fn the_route_with_the_body_of_the_post_answers_what_rpc_answers() {
     assert_eq!(mapped.status, 200);
     assert_eq!(String::from_utf8(mapped.body).unwrap(), expected);
 
+    // what each report misses, with op=ready: the readiness of the engine, and no batch starts
+    let before = progress(&state);
+    let ready = mzlab_desktop::protocol::handle_body(&state, "flow/reports", "op=ready", &input);
+    assert_eq!(ready.status, 200);
+    let expected = mzlab_feat::flow_reports::run(&input).unwrap();
+    assert_eq!(String::from_utf8(ready.body).unwrap(), expected);
+    assert_eq!(progress(&state), before);
+
     // a body that is not a report input: the key of the engine, never an empty answer
     let bad = mzlab_desktop::protocol::handle_body(&state, "flow/reports", "", b"{}");
     assert_eq!(bad.status, 400);

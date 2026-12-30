@@ -47,6 +47,7 @@ pub(super) fn analogues(
                 .collect(),
             explained_share: None,
             entropy_denoised: None,
+            measured: h.measured.map(|m| m.cosine),
             matched: want_peaks(job).then(|| ev::from_modified(&h.mc)),
             terms: terms.then(|| mod_terms(&h.mc)),
             rival: None,

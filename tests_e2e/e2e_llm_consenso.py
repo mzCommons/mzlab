@@ -43,8 +43,8 @@ try:
         step("demo: the Flow page shows only «Try assistant», nothing of llm/ before it", demo_flow)
         def demo_try():
             pg.click("#flx-assistant-try"); pg.wait_for_selector("dialog[open]", timeout=60000)
-            assert "mzlab-demo" in pg.inner_text("dialog[open]")
-            pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
+            assert "relay on Cloudflare" in pg.inner_text("dialog[open]")
+            pg.check("#llm-c-adult"); pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
             assert pg.inner_text("#flx-llm-level") == "L1" and "file names hidden" in pg.inner_text("#flx-llm-demo")
             assert pg.locator("#flx-llm [data-chip]").count() == 2 and pg.locator("#flx-assistant-try").count() == 0
             pg.evaluate("t => window.MZLAB_LLM_AGENT.replay(t, false)", REC_DEMO)
@@ -96,9 +96,33 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelectorAll('dialog[open]').length === 0")
             assert pg.locator("dialog[open]").count() == 0 and not pg.is_checked("#llm-on")
             pg.click("#uip-llm label:has(#llm-on)"); pg.wait_for_selector("dialog[open]"); pg.click("#llm-c-ok")
-            pg.wait_for_selector("#llm-prev", timeout=10000)
+            pg.wait_for_selector("#llm-revoke", timeout=10000)
             assert "mzlab.llm.consensus" in pg.evaluate("Object.keys(localStorage).join(' ')")
         step("turning on asks the consent (Esc closes it, accepting stores it)", consent)
+        def simple():
+            # in view: the switch, the file names and the way out; provider, model, level, limits, key and test wait under «Advanced»
+            for sel in ("#llm-on", "#llm-hide", "#llm-revoke"): assert pg.locator("#uip-llm label:has(%s), #uip-llm %s" % (sel, sel)).first.is_visible(), sel
+            for sel in ("#llm-prov", "#llm-model", "#llm-l2max", "#llm-cap", "#llm-keybox", "#llm-msg"): assert not pg.is_visible(sel), sel + " is in view"
+            assert pg.locator("#llm-needkey").is_hidden(), "a model on this computer needs no key"
+            pg.focus("#llm-adv summary"); pg.keyboard.press("Enter"); pg.wait_for_selector("#llm-prev", timeout=5000)
+            assert "This computer (Ollama)" in pg.inner_text("#llm-prov")
+        step("the simple view hides provider, model, level and key under «Advanced»", simple)
+        def needs_key():
+            # a provider with a key, drawn as the desktop app does: the notice, the price of the consent, no control outside the narrow panel
+            r2 = pg.evaluate("""async () => {
+              const u = f => new URL("static/llm/" + f, document.baseURI).href, S = await import(u("llm-sezione.js")), C = await import(u("llm-consenso.js"));
+              const list = (await (await fetch(u("fornitori-1.json"))).json()).providers, p = list.find(x => x.id === "anthropic");
+              const b = document.createElement("div"); b.id = "narrow"; b.className = "impset"; b.style.width = "260px"; document.getElementById("uip-llm").after(b);
+              const T = (k, q) => I18N.t(k, q);
+              S.keyUi({}, T, () => {}, b, p);
+              const w = b.getBoundingClientRect().right, over = [...b.querySelectorAll("input,button")].filter(e => e.getBoundingClientRect().right > w + 1).length;
+              b.remove();
+              C.askConsent({ provider: p.id, name: S.providerName(T, p.id), host: "api.anthropic.com", model: p.models[0].id, local: false, cost: C.costLine(p.models[0], T), T });
+              const text = document.querySelector("dialog[open]").textContent; document.getElementById("llm-c-no").click();
+              return { over, text }; }""")
+            assert r2["over"] == 0, "the key row leaves the panel"
+            assert "Claude (Anthropic)" in r2["text"] and "2 in, 10 out" in r2["text"] and "unknown" not in r2["text"], r2["text"]
+        step("a provider with a key: the row fits, the consent names it and its price", needs_key)
         def preview():
             pg.fill("#llm-msg", "hello"); pg.click("#llm-prev"); pg.wait_for_selector("#llm-prevout:not([hidden])")
             assert "localhost:11434" in pg.inner_text("#llm-prevout") and "hello" in pg.inner_text("#llm-prevout")
@@ -140,10 +164,15 @@ try:
                 q.click("#flx-assistant-try"); q.wait_for_selector("dialog[open]", timeout=60000)
                 d = q.inner_text("dialog[open]")
                 assert "Raw files never leave your computer" in d and "this visit only" in d, d[:300]
-                q.click("dialog[open] summary")
+                q.click("dialog[open] summary >> nth=1")
                 prev = q.inner_text("#llm-c-sent")
                 assert host + "/v1/messages" in prev and "x-mzlab-session" in prev and '"model"' in prev and "Explain these files" in prev, prev[:300]
-                q.click("#llm-c-ok"); q.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
+                assert not q.is_checked("#llm-c-adult") and "18 or over" in d, "never ticked in advance"
+                assert q.locator("dialog[open] a[href$='/docs/users/assistant-terms.md']").count() == 1 and q.locator("dialog[open] a[href$='/docs/users/privacy.md']").count() == 1
+                q.click("#llm-c-ok")
+                assert q.locator("dialog[open]").count() == 1 and q.evaluate("document.activeElement.id") == "llm-c-adult" and "Tick this box" in q.evaluate("document.activeElement.validationMessage")
+                assert "mzlab-demo" not in q.evaluate("sessionStorage.getItem('mzlab.llm.consensus') || ''") and not [u for u in urls if u.startswith(host + "/v1")], "nothing is sent without it"
+                q.check("#llm-c-adult"); q.click("#llm-c-ok"); q.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
                 assert "mzlab-demo" in q.evaluate("sessionStorage.getItem('mzlab.llm.consensus') || ''")
                 assert "mzlab-demo" not in q.evaluate("localStorage.getItem('mzlab.llm.consensus') || ''"), "the demo consent is per visit"
                 assert q.locator("#llm-owner-box").is_hidden(), "no passphrase field before the proxy asks for it"

@@ -90,6 +90,12 @@
       "type": "string",
       "description": "the sample inside a file that holds several (index or inner name); empty when the file is one sample"
      },
+     "channel_id": {"type": "string", "description": "Stable channel identifier independent of file name and display order."},
+     "condition_id": {"type": "string", "description": "Stable condition identifier independent of file name and display order."},
+     "experiment_id": {"type": "string", "description": "Stable experiment identifier independent of file name and display order."},
+     "injection_id": {"type": "string", "description": "Stable injection identifier independent of file name and display order."},
+     "phase_id": {"type": "string", "description": "Stable phase identifier independent of file name and display order."},
+     "reactor_id": {"type": "string", "description": "Stable reactor identifier independent of file name and display order."},
      "sample_id": {
       "type": "string",
       "description": "the physical sample; the two polarities of one sample share it"
@@ -234,7 +240,8 @@
      },
      "injection_order": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 0,
+      "description": "The place of the injection in the run, from 1; 0 = not known. When every file has 0, the reader takes the order from `acquired`."
      },
      "istd": {
       "type": "boolean"

@@ -1,16 +1,16 @@
 # mzlab-cli for AI agents
 
-How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `for-agents.md`; every command: `cli.md`; plans and `prov/1`: `rust-flow.md`. This page is the contract for agents.
+Recipes in `for-agents.md`, commands in `cli.md`, plans and `prov/1` in `rust-flow.md`.
 
 ## Cite mzLab (rule)
 - mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/mzCommons/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
-- Where the agent sees it: the footer of `mzlab-cli --help` and the output of `mzlab-cli --version`; a `"citation"` field in `mzlab-cli flow steps --json` (every step object) and in `mzlab-cli llm tools` (top level of the catalog); a top-level `"citation"` key in the `prov.json` that `flow run` writes (`report.json` and the `mzrun/2` of `flow record` do not: their schemas are shared with the page).
-- `mzlab-cli licenses [--json]` prints `THIRD-PARTY-NOTICES.txt` (notices and licences of every crate of `Cargo.lock`, written by `tools/third_party_notices.py`, embedded in the binary) or, with `--json`, `licenses/1` (`crates`: name, version, license). A test fails when `Cargo.lock` changes and the file is stale (`tests/test_third_party_notices.py`).
+- Where the agent sees it: the footer of `mzlab-cli --help` and the output of `mzlab-cli --version`; a `"citation"` field in `mzlab-cli flow steps --json` (every step object) and in `mzlab-cli llm tools` (top level of the catalog); a top-level `"citation"` key in the `prov.json` that `flow run` writes (`report.json` and the `mzrun/2` of `flow record` do not).
+- `mzlab-cli licenses [--json]` prints `docs/licenses/THIRD-PARTY-NOTICES.txt` (every crate of `Cargo.lock`, written by `tools/third_party_notices.py`) or, with `--json`, `licenses/1` (`crates`: name, version, license). A test fails when `Cargo.lock` changes and the file is stale (`tests/test_third_party_notices.py`).
 - Data commands print NO banner: stdout stays pipe- and CSV-safe, stderr is for progress and errors. The agent adds the citation to its own report (`CITATION.cff`).
 - The page and the `.wasm` write their records and catalogs without the key: the citation is a CLI-side field (a `prov.json` from the desktop app has it, because the app calls the same function).
 
 ## Which build is this
-- `mzlab-cli --version` prints `mzlab-cli X.Y.Z (commit abc1234)` (the short SHA it was built from: `MZLAB_COMMIT`, else git at build time; `unknown` if neither), the citation line and one legal line (licence, intended use, `LEGAL.md` link); `mzlab-cli --version --json` (`--json` in any position) is `version/1` (`name`, `version`, `commit` full, `commit_short`, `license`, `legal` (LEGAL.md URL), `citation`; `commit` null if unknown). No build date: no output depends on the clock. Compare `commit` with the repository before trusting a command list.
+- `mzlab-cli --version` prints `mzlab-cli X.Y.Z (commit abc1234)` (the short SHA it was built from: `MZLAB_COMMIT`, else git at build time; `unknown` if neither), the citation line and one legal line (licence, intended use, `LEGAL.md` link); `mzlab-cli --version --json` (`--json` in any position) is `version/1` (`name`, `version`, `commit` full, `commit_short`, `license`, `legal` (LEGAL.md URL), `citation`; `commit` null if unknown). No build date. Compare `commit` with the repository before trusting a command list.
 
 ## Renamed commands
 - A command name of an earlier build (`channels`, `items`, `manual-table`, ...) is exit 2 with `error/1` `err.cli.command.renamed` (`params.old`, `params.now`) and the new path in the message and in `hint`; `commands --json OLD` (exit 5) puts it in `hint` too. A removed command answers `err.cli.command.removed`. The table is `RENAMED` in `crates/mzlab-cli/src/renamed.rs`:
@@ -96,7 +96,7 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 
 ## Learn the CLI in one call
 - `mzlab-cli commands [--json] [PATH...]`: the `commands/2` catalog: per command its `synopsis` (the usage line of `--help`, from which `args` and `flags` are read, so help and catalog cannot differ), flags with type, unit, default and enum (null and false members left out), `stdout` (`format` json|csv|text, `schema` when there is one), `exit_codes` (meanings once at the top) and examples. `PATH...` narrows it (`commands --json flow`); unknown path: exit 5; `--find`: `commands-find/1`.
-  - The whole listing (no PATH) is compact (<32,000 B): what is shared or derivable is said once at the top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
+  - The whole listing (no PATH) is compact (<32,200 B): shared or derivable text is said once on top or left to the usage line; `commands --json PATH...` gives each command in full. Every rule (shared `flag_help`/`flag_type`, derived `exit_codes`, `examples`, `stdout`, `stdin`, `args`, a flag's `required`/`repeat`/`enum`, implied `--json`/`--out`) and how to add a command: `docs/agenti/cli-catalog.md`.
 - `mzlab-cli schema [--list | NAME]`: the JSON Schemas of `docs/schemi/` embedded in the binary (`error/1`, `mzflow/2`, `prov/1`, `samples/1`, `design/1`, ...); `--list` is `schemas/1`. `mzflow/2` is the plan the engine reads: `program` and input fingerprints are optional. Unknown name: exit 5.
 - `flow steps --compact` (`steps-compact/1`, <20 KB: ids, versions, titles, ports, parameter names; defaults omitted: `version` 1, port `type` = name or `report`, empty `params`/`algorithms`, `executable_native` true) and `llm tools --compact` (`tools-compact/1`) are the small forms; `llm tools` names the catalog in `cli_catalog`.
 
@@ -117,14 +117,14 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots|tag|mobility|attrib|products|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility|image`, `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`
-`spectrum get|compare|residual`, `lib default|edit|find|manifest`, `spectrum match|list|injections|ions|header|dda-window|link`, `trace cascade`, `layout check`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands`
-`mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|product|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `sirius status|send`, `schema`, `mcp`
+`table row|slots|tag|mobility|attrib|products|evidence|qc|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|preview|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|removal|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility|image|tic-ion`
+`dad subtract|spectrum|trace|ms-at|delay|peaks|purity`, `spectrum get|compare|residual`, `lib default|edit|find|manifest|sources`, `spectrum match|list|injections|ions|header|dda-window|link`, `trace cascade`, `layout check|render`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `msn tree`, `raw isotopes|companions|profile`
+`ion mz|peptide|pattern|simulate|fit|formula|glycan`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands|peptides|glyco`, `mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|product|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `sirius status|send`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
-`table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|semi|carryover`, `flow run|auto|batch|check|steps|tables|missing|defaults|bp4nta|archive|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert|mzpeak`, `spectrum export`, `file figure|unzip|fetch`, `peak table`, `msn lib export`, `ion elements`, `mol sites|parent|parent-ms2|biot|draw`, `db normative build`, `db insilico pack`, `commands`
-`licenses`, `report`, `serve`
+`table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|lipids|semi|dia|peptides|proteins|carryover`, `flow run|auto|batch|check|steps|tables|missing|defaults|bp4nta|archive|results|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert|mzpeak`, `spectrum export`, `file figure|unzip|fetch`, `peak table`, `msn lib export`, `ion elements`, `mol sites|parent|parent-ms2|biot|draw`, `db normative build`
+`db insilico pack`, `commands`, `licenses`, `report`, `serve`
 - no JSON form (`--json` is exit 2, `err.cli.json.unsupported`):
-`features`, `table long`, `raw where|mdf`, `layout render`, `peak split`, `ion ccs`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
+`features`, `table long`, `raw where|mdf`, `peak split`, `ion ccs`, `mol export`, `db normative pack|listings|import-official`, `completions bash|zsh|fish`
 <!--/json-->
 - `features` has no `--json`; `--dry-run` prints `features-plan/1` (what would be centroided, nothing detected or written; exit 5 for an unknown `--sample`) and `--report PATH` writes `features-report/1` (what each file went through: `mzfeat-lr.md`). Its other machine-readable side channel is `features-notes/1` written at `--notes PATH`, or beside `--out` (`features-notes.json` in a folder, `NAME.notes.json` beside `NAME.csv`; one entry per file with the notices the stderr lines carry; `cli-passi.md`).
   `--sample` notes: stderr only, label in `column` of the plan and report (`wiff-sample-choice.md`).
@@ -165,7 +165,7 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 ## Rules for the agent
 - The CLI uses no network (`normative build` and `insilico pack` do, and say so) and reads/writes only the paths it is given; never delete user files.
 - At unit resolution an m/z is a candidate, not an identification.
-- Keep the evidence (scores, parameters, versions) in the answer; the `prov.json` has them.
+- Keep the evidence (scores, parameters, versions) in the answer; `prov.json` has them.
 - `mzlab-cli file list DIR --json` (`folder/1`): what «Open folder» lists, one row per file and per .D / .d / Waters .raw folder (`bundle`, `members`); exit 4 if DIR is missing.
 - Policy for new functions (`AGENTS.md`): every function is also reachable from the CLI and made for agents: `--json` with stable keys, distinct exit codes, data on stdout and progress/errors on stderr, a check or `--dry-run` where sensible, a row in the agent catalogs (`flow steps --json`, `llm tools`). A function with no CLI route is incomplete, like a parity gap.
 

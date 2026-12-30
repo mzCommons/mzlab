@@ -56,10 +56,10 @@
     return { view, clear, render };
   }
 
-  const found = (/** @type {any} */ tp) => tp.state === "found" || tp.state === "formula";
+  const found = (/** @type {any} */ tp) => ["found", "formula", "polymer"].includes(tp.state);
   /** What the engine read in the text, and what each group does with it, as lines @param {any} doc flowbatch/1 @param {string} ion @param {(c: any) => void} choose */
   function reading(doc, ion, choose) {
-    const tp = doc.tp, lines = [chem(node("p"), tp.state === "found" ? [tp.name, tp.formula].filter(Boolean).join(", ") : I18N.t(READ[tp.state], { formula: tp.formula || "", reason: tp.reason || "" }), { formulas: [tp.formula] })];
+    const tp = doc.tp, lines = tp.state === "polymer" ? [node("strong", tp.name || tp.unit), node("p", I18N.t("flow.goal.polymer.read", { unit: tp.unit, n: tp.n }))] : tp.state === "found" ? [node("strong", tp.name), chem(node("p"), tp.formula || "", { formulas: [tp.formula] })] : [chem(node("p"), I18N.t(READ[tp.state], { formula: tp.formula || "", reason: tp.reason || "" }), { formulas: [tp.formula] })];
     if (tp.state === "ambiguous") {
       const list = node("div");
       for (const c of tp.candidates || []) list.append(chem(button("", () => choose(c)), c.name + ", " + c.formula, { formulas: [c.formula] }));
@@ -67,8 +67,11 @@
     }
     const groups = found(tp) ? doc.groups.filter((/** @type {any} */ g) => g.tp) : [];
     for (const g of groups) {
-      const adduct = g.tp.adduct || ion, line = I18N.t(GROUP[g.tp.status], { mz: g.tp.expected_mz?.toFixed(4) || "", adduct });
-      lines.push(chem(node("p"), (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + line, { ions: [adduct] }));
+      const adduct = g.tp.adduct || ion, words = tp.state === "polymer" && g.tp.status === "no_parent" ? "flow.goal.polymer.lowres" : GROUP[g.tp.status];
+      const line = I18N.t(words, { mz: g.tp.expected_mz?.toFixed(4) || "", adduct }), searched = g.tp.status === "planned" || g.tp.status === "weak";
+      const p = chem(node("p"), (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + (searched ? adduct : line), { ions: [adduct] });
+      if (searched) p.title = line;
+      lines.push(p);
     }
     return { lines, groups };
   }
@@ -78,17 +81,19 @@
   /** The m/z in a text, or 0 @param {string} text */
   const massIn = text => /^\d{2,4}([.,]\d+)?$/.test(text) ? Number(text.replace(",", ".")) : 0;
 
-  /** The sets of reactions of the rule file that can be chosen, the default first (`regole_tp_3.json`, `profiles`; `tests/test_flow_tp_profiles.py` keeps the two lists equal).
-   * The default is not sent: a run without a choice is the run of before. @type {[string, string][]} */
-  const PROFILES = [["photocatalysis", "flow.tp.profile.photocatalysis"], ["metabolism_I_II", "flow.tp.profile.metabolism"]];
+  /** What the user chooses, in the sets of reactions of the rule file (`regole_tp_3.json`, `profiles`; `tests/test_flow_tp_profiles.py` keeps the page and the file equal).
+   * Degradation (the default) is `photocatalysis`; what the water held adds its set, as `a+b` (the engine joins them, each reaction once). Metabolism is on its own.
+   * A run with the default is not sent: it is the run of before. @type {{ base: string, water: [string, string][], metabolism: string }} */
+  const REACTIONS = { base: "photocatalysis", water: [["nitrate_photolysis", "flow.tp.water.nitrate"], ["chlorination", "flow.tp.water.chlorine"], ["ozonation", "flow.tp.water.ozone"]], metabolism: "metabolism_I_II" };
 
-  /** One of the radio answers. @param {string} key @param {boolean} on @param {string} [group] */
-  function answer(key, on, group = "flow-goal") {
+  /** One of the radio answers, or a box. @param {string} key @param {boolean} on @param {string} [group] a box has no group @param {string} [tip] */
+  function answer(key, on, group = "flow-goal", tip = "") {
     const label = node("label"), input = document.createElement("input");
     label.className = "flow-check";
-    input.type = "radio";
-    input.name = group;
+    input.type = group ? "radio" : "checkbox";
+    if (group) input.name = group;
     input.checked = on;
+    if (tip) label.title = I18N.t(tip);
     label.append(input, node("span", I18N.t(key)));
     return { label, input };
   }
@@ -96,6 +101,7 @@
   /** The TP option of a request: the molecule picked, else every record that has the name typed.
    * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile */
   async function asked(query, chosen, adduct, confirmed, profile) {
+    if (!chosen) query = G.MOLUI.formulaInput(query);
     let candidates = chosen ? [chosen] : [];
     if (!chosen) {
       const typed = query.replace(/\s/g, "");
@@ -103,7 +109,7 @@
       candidates = all.filter((/** @type {any} */ r) => r.score === 0 && r.formula !== typed);
     }
     return {
-      query, adduct, confirmed, ...(profile && profile !== PROFILES[0][0] ? { profile } : {}),
+      query, adduct, confirmed, ...(profile && profile !== REACTIONS.base ? { profile } : {}),
       candidates: candidates.map((/** @type {any} */ r) => ({ id: r.id, name: r.name, formula: r.formula, smiles: r.smiles || "", synonyms: [query] })),
     };
   }
@@ -113,6 +119,7 @@
   async function searchBox(host, files, adduct, take) {
     const unit = files.some(f => f.resolution === "lr");
     let mass = 0;
+    if (!G.MOLUI) await app("molui.js");
     const m = await app("molecules-field.js"), { ion } = await app("molecules-archive.js");
     const input = m.field(host, {
       texts: { label: I18N.t("flow.tp.molecule"), placeholder: I18N.t("flow.goal.placeholder"), none: I18N.t("flow.tp.no.match"), count: (/** @type {number} */ n) => I18N.t("flow.tp.matches", { n }) },
@@ -130,29 +137,109 @@
     return input;
   }
 
+  /** The choice of the reactions: Degradation or Metabolism, and under Degradation the boxes of what the water held (grey for a metabolism, with the reason in the tooltip).
+   * `profile()` is the name for the engine; `set(name)` shows a name again. */
+  function reactionChoice() {
+    const box = node("fieldset"), water = node("fieldset"), radio = (/** @type {string} */ key, /** @type {string} */ tip, /** @type {boolean} */ on) => answer(key, on, "flow-tp-profile", tip);
+    const degradation = radio("flow.tp.profile.degradation", "flow.tp.profile.degradation.tip", true), metabolism = radio("flow.tp.profile.metabolism", "flow.tp.profile.metabolism.tip", false);
+    const boxes = REACTIONS.water.map(([id, key]) => ({ id, ...answer(key, false, "") }));
+    box.className = "flow-profile";
+    water.className = "flow-water";
+    water.append(node("legend", I18N.t("flow.tp.water")), ...boxes.map(x => x.label));
+    box.append(node("legend", I18N.t("flow.tp.profile")), degradation.label, metabolism.label, water);
+    const sync = () => { water.disabled = metabolism.input.checked; water.title = water.disabled ? I18N.t("flow.tp.water.off") : ""; };
+    const profile = () => metabolism.input.checked ? REACTIONS.metabolism : [REACTIONS.base, ...boxes.filter(x => x.input.checked).map(x => x.id)].join("+");
+    /** @param {string} [name] a name `profile()` gave; none: the default */
+    const set = (name = REACTIONS.base) => {
+      const named = name.split("+");
+      metabolism.input.checked = named.includes(REACTIONS.metabolism);
+      degradation.input.checked = !metabolism.input.checked;
+      for (const x of boxes) x.input.checked = named.includes(x.id);
+      sync();
+    };
+    degradation.input.onchange = metabolism.input.onchange = sync;
+    return { box, profile, set, inputs: [degradation.input, metabolism.input, ...boxes.map(x => x.input)] };
+  }
+
+  /** The fields of a polymer form: name, label, example, tooltip, what says it is wrong (a required one), the pattern. @type {[string, string, string, string, string, string][]} */
+  const POLYMER = [
+    ["unit", "flow.goal.polymer.unit", "flow.goal.polymer.unit.example", "flow.goal.polymer.unit.tip", "flow.goal.polymer.unit.error", ""],
+    ["n", "flow.goal.polymer.n", "flow.goal.polymer.n.example", "flow.goal.polymer.n.tip", "flow.goal.polymer.n.error", "\\s*[0-9]{1,3}(\\s*-\\s*[0-9]{1,3})?\\s*"],
+    ["ends", "flow.goal.polymer.ends", "flow.goal.polymer.ends.example", "flow.goal.polymer.ends.tip", "", ""],
+    ["loss", "flow.goal.polymer.loss", "flow.goal.polymer.loss.example", "flow.goal.polymer.loss.tip", "", ""],
+  ];
+
+  /** The fields of a polymer, as the flags of `flow auto`: `--tp-unit` or the SMILES with two open ends, `--tp-n`, `--tp-ends`, `--tp-loss`. A required one that is left empty or wrong
+   * says so under itself, after the field was changed (Safari 16.4 has no `:user-invalid`). @param {() => void} changed */
+  function polymerFields(changed) {
+    const box = node("fieldset"), id = "flow-poly-";
+    /** @type {Record<string, HTMLInputElement>} */ const inputs = {};
+    box.className = "flow-polymer";
+    box.append(node("legend", I18N.t("flow.goal.polymer.legend")));
+    for (const [name, words, example, tip, wrong, pattern] of POLYMER) {
+      const label = node("label", I18N.t(words)), input = document.createElement("input");
+      input.type = "text";
+      input.name = name;
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.required = !!wrong;
+      input.placeholder = I18N.t(example);
+      input.title = I18N.t(tip);
+      if (pattern) input.pattern = pattern;
+      input.addEventListener("change", changed);
+      label.append(input);
+      const cell = node("div");
+      cell.append(label);
+      if (wrong) {
+        const error = node("span", I18N.t(wrong));
+        error.className = "flow-field-error";
+        error.id = id + name;
+        error.hidden = true;
+        cell.append(error);
+        const check = () => {
+          const bad = !input.validity.valid;
+          error.hidden = !bad;
+          input.setAttribute("aria-invalid", String(bad));
+          if (bad) input.setAttribute("aria-describedby", error.id); else input.removeAttribute("aria-describedby");
+        };
+        input.addEventListener("change", check);
+        input.addEventListener("input", () => { if (input.getAttribute("aria-invalid") === "true") check(); });
+      }
+      inputs[name] = input;
+      box.append(cell);
+    }
+    const value = () => ({ unit: inputs.unit.value.trim(), n: inputs.n.value.trim(), ends: inputs.ends.value.trim(), loss: inputs.loss.value.trim() });
+    /** @param {Partial<ReturnType<typeof value>>} [was] */
+    const set = (was = {}) => { for (const [name, input] of Object.entries(inputs)) { input.value = /** @type {any} */ (was)[name] || ""; input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); const error = box.querySelector("#" + id + input.name); if (error instanceof HTMLElement) error.hidden = true; } };
+    /** the TP option of a request: a unit with two `*` is a SMILES, else a formula @param {string} adduct @param {string} profile */
+    const request = (adduct, profile) => {
+      const v = value(), smiles = v.unit.includes("*");
+      return { query: "", candidates: [], adduct, ...(profile && profile !== REACTIONS.base ? { profile } : {}), polymer: { smiles: smiles ? v.unit : "", unit: smiles ? "" : v.unit, n: v.n, ends: v.ends, loss: v.loss } };
+    };
+    return { box, value, set, request, first: () => inputs.unit.focus() };
+  }
+
   /** The elements of the choice. @param {boolean} study a molecule is the first answer */
   function parts(study) {
     const box = node("fieldset"), area = node("div"), host = node("div"), options = node("div"), said = node("div");
     const ion = document.createElement("select"), pick = node("label", I18N.t("flow.tp.ion"));
     const sure = document.createElement("input"), confirm = node("label");
-    const all = answer("flow.goal.all", !study), one = answer("flow.goal.one", study);
+    const all = answer("flow.goal.all", !study), one = answer("flow.goal.one", study, undefined, "flow.goal.one.tip"), poly = answer("flow.goal.polymer", false, undefined, "flow.goal.polymer.tip");
     ion.add(new Option(I18N.t("flow.tp.ion.auto"), ""));
     for (const name of IONS) ion.add(new Option(plain(name), name));
     pick.append(ion);
     sure.type = "checkbox";
     confirm.className = "flow-check";
     confirm.append(sure, node("span", I18N.t("flow.tp.confirm")));
-    const reactions = node("fieldset"), sets = PROFILES.map(([id, key], k) => ({ id, ...answer(key, !k, "flow-tp-profile") }));
-    reactions.className = "flow-profile";
-    reactions.append(node("legend", I18N.t("flow.tp.profile")), ...sets.map(x => x.label));
-    options.append(pick, reactions, confirm);
+    const sets = reactionChoice();
+    options.append(pick, sets.box, confirm);
     area.className = "flow-molecule";
     said.className = "flow-tp-said";
     said.setAttribute("role", "status");
     area.append(host, options, said);
     box.className = "flow-goal";
-    box.append(node("legend", I18N.t("flow.goal.title")), all.label, one.label, area);
-    return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input, sets };
+    box.append(node("legend", I18N.t("flow.goal.title")), all.label, one.label, poly.label, area);
+    return { box, area, host, options, said, ion, sure, confirm, all: all.input, one: one.input, poly: poly.input, sets };
   }
 
   /** What the user answered in this visit: it stays when files are added or removed, until Reset. The kinetics are confirmed for one set of files only. @type {any} */
@@ -161,14 +248,15 @@
   /** @param {any[]} files the files of the settings @param {() => void} changed */
   function molecule(files, changed) {
     const example = EXAMPLES.find(([names]) => files.length && files.every(f => names.test(f.name)))?.[1] || "";
-    const { box, area, host, options, said, ion, sure, confirm, all, one, sets } = parts(!!example);
-    const profile = () => sets.find(x => x.input.checked)?.id || PROFILES[0][0];
+    const { box, area, host, options, said, ion, sure, confirm, all, one, poly, sets } = parts(!!example);
     /** @type {HTMLInputElement | null} */ let input = null;
     /** @type {any} */ let chosen = null;
     const preview = parentPreview();
     let text = example, edited = false, choice = 0;
     function invalidate() { choice++; preview.clear(); }
-    const layout = () => { area.hidden = !one.checked; options.hidden = !text; confirm.hidden = true; if (input) input.value = text; };
+    const polymer = polymerFields(() => { invalidate(); note(); changed(); });
+    host.before(polymer.box);
+    const layout = () => { area.hidden = !(one.checked || poly.checked); host.hidden = !one.checked; polymer.box.hidden = !poly.checked; options.hidden = !(text || poly.checked); confirm.hidden = true; if (input) input.value = text; };
     /** @param {string} typed @param {any} [record] */
     const take = (typed, record = null) => {
       if (typed === text && !record && !edited) return;
@@ -181,28 +269,29 @@
       note();
       changed();
     };
-    box.oninput = e => { if (e.target === input) { edited = true; invalidate(); e.stopPropagation(); } };   // a letter is not a molecule yet: the plan waits for the whole word
-    all.onchange = one.onchange = () => { invalidate(); layout(); note(); if (one.checked) input?.focus(); };
+    box.oninput = e => { if (e.target instanceof Node && polymer.box.contains(e.target)) { invalidate(); e.stopPropagation(); return; }   // the plan waits for the whole field
+      if (e.target === input) { edited = true; invalidate(); e.stopPropagation(); } };   // a letter is not a molecule yet: the plan waits for the whole word
+    all.onchange = one.onchange = poly.onchange = () => { invalidate(); said.replaceChildren(); layout(); note(); if (one.checked) input?.focus(); if (poly.checked) polymer.first(); };
     ion.onchange = sure.onchange = () => note();
-    for (const x of sets) x.input.onchange = () => note();
+    for (const x of sets.inputs) x.addEventListener("change", () => note());
     layout();
     const adduct = () => ion.value || (files.some(f => f.polarity.some((/** @type {number} */ p) => p > 0)) ? IONS[0] : IONS[3]);
     const ready = searchBox(host, files, adduct, take).then(found => { input = found; host.append(preview.view); layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
-    const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, profile()) : undefined;
+    const ask = async () => poly.checked ? polymer.request(ion.value, sets.profile()) : one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, sets.profile()) : undefined;
     /** What the engine read, and what each group does with it. Returns the line of the card.
      * @param {any} doc flowbatch/1 @param {any} request */
     function show(doc, request) {
       const tp = doc.tp;
-      if (!one.checked || (input && input.value.trim() !== text)) return "";
+      if (!poly.checked && (!one.checked || (input && input.value.trim() !== text))) return "";
       preview.render(tp, request);
-      if (!tp) { said.replaceChildren(node("p", I18N.t(text ? "flow.goal.mass" : "flow.goal.empty"))); return ""; }
+      if (!tp) { said.replaceChildren(...(text ? [node("p", I18N.t("flow.goal.mass"))] : [])); return ""; }
       const { lines, groups } = reading(doc, ion.value, choose), planned = groups.filter((/** @type {any} */ g) => g.tp.status === "planned");
-      confirm.hidden = !planned.length;
+      confirm.hidden = !planned.length || tp.state === "polymer";   // a polymer has no decay: nothing to confirm
       if (planned.length && sure.checked && groups.every((/** @type {any} */ g) => g.tp.kinetics !== "ready")) lines.push(node("p", I18N.t("flow.tp.no.times")));
       said.replaceChildren(...lines);
-      return found(tp) ? tp.name || tp.formula : I18N.t("flow.tp.card.none");
+      return found(tp) ? tp.name || tp.formula || tp.unit : I18N.t("flow.tp.card.none");
     }
     /** one of the molecules with the same name @param {any} c */
     async function choose(c) {
@@ -210,19 +299,21 @@
       const record = await (await app("molecules-archive.js")).getMolecule(c.id).catch(() => null);
       if (turn === choice) take(c.name, { ...c, ...record, id: c.id });
     }
-    /** @param {{ one: boolean, text: string, chosen: any, ion: string, sure: boolean, profile?: string }} was what `keep` gave, for the next visit on the same files */
+    /** @param {{ one: boolean, poly?: boolean, polymer?: any, text: string, chosen: any, ion: string, sure: boolean, profile?: string }} was what `keep` gave, for the next visit on the same files */
     function restore(was) {
       invalidate();
       edited = false;
       ({ text, chosen } = was);
       ion.value = was.ion;
-      for (const x of sets) x.input.checked = x.id === (was.profile || PROFILES[0][0]);
+      sets.set(was.profile);
       sure.checked = was.sure;
       one.checked = was.one;
-      all.checked = !was.one;
+      poly.checked = !!was.poly;
+      all.checked = !was.one && !was.poly;
+      polymer.set(was.polymer);
       layout();
     }
-    const keep = () => ({ one: one.checked, text, chosen, ion: ion.value, sure: sure.checked, profile: profile() });
+    const keep = () => ({ one: one.checked, poly: poly.checked, polymer: polymer.value(), text, chosen, ion: ion.value, sure: sure.checked, profile: sets.profile() });
     const note = () => { answered = { ...keep(), sure: false }; };
     if (answered) restore(answered);
     return {

@@ -138,6 +138,7 @@ fn the_automatic_budget_is_shared_by_the_workers_and_budget_mb_is_kept_as_given(
     auto.run_with(4);
     let shared = mzlab_core::budget_auto::share_mb(auto.mb, 4);
     assert_eq!(auto.job_mb(), shared);
+    assert_eq!(auto.whole_mb(), auto.mb);
     auto.run_with(1);
     assert_eq!(auto.job_mb(), auto.mb);
     let given = crate::flow_out::Budget::given(24.0);

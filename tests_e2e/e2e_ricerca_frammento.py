@@ -73,6 +73,8 @@ try:
             assert pg.input_value("#pal-in") == before and "Nothing was changed" in pg.inner_text("#pal-f-note"), (pg.input_value("#pal-in"), pg.inner_text("#pal-f-note"))
             # a text that is not a fragment search hides the fields
             pg.fill("#pal-in", "caffeine"); assert not pg.is_visible("#pal-f")
+            # nor does a fragment answer that comes after the text has changed bring them back
+            pg.evaluate("RICCAMPI.show('frag 100', { value: 5, unit: 'ppm' }, 10, 'user')"); assert not pg.is_visible("#pal-f")
         step("tolerance (ppm, mDa, Da) and least intensity are fields that rewrite the search; the basis is stated; out of range is refused", fields)
         def stale():
             # an older search whose answer comes late (the first request is held back) must not repaint the fields or the marks of the newer one

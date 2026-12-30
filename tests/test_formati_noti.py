@@ -34,6 +34,7 @@ def node(js: str):
     ("run.UIMF", "PNNL UIMF", "read"),
     ("run.mbi", "MOBILion MBI", "read"),
     ("acid.jpf", "JEOL .jpf", "read"),
+    ("acid.jsp", "JEOL .jsp", "read"),
     ("acid.JDX", "IUPAC JCAMP-DX", "read"),
     ("run.h5", "TOFWERK TofDaq", "read"),
     ("run.iarc", "Elementar / Isoprime .iarc", "read"),
@@ -41,20 +42,25 @@ def node(js: str):
     ("run.itax", "IONTOF .itax", "read"),
     ("run.mcd", "Standard BioTools .mcd", "read"),
     ("run.sac", "Pfeiffer Vacuum .sac", "read"),
+    ("run.datx", "Advion .datx", "read"),
     ("DATA01.ICP", "Agilent ICP-MS ChemStation", "read"),
     ("run.imexp", "Thermo Qtegra", "unsupported"),
     ("run.spc", "GRAMS .spc", "read"),
     ("run.gaml", "Thermo GAML", "read"),
     ("run.AnIML", "ASTM AnIML", "read"),
     ("run.mea", "G.A.S. .mea", "read"),
+    ("run.mea.gz", "G.A.S. .mea", "read"),
+    ("R1.HITS", "CAMECA .HITS", "unsupported"),
     ("a.run", "Shimadzu Axima .run", "read"),
     ("list.MGF", "Text MGF, MS2, DTA, PKL, XY", "read"),
+    ("MsData.FFC", "JEOL AccuTOF FastFlight", "read"),
     ("run.QMP", "Pfeiffer Vacuum Quadera", "read"),
     ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
     ("run.PEG", "LECO .peg / .smp", "read"),
     ("run.smp", "LECO .peg / .smp", "read"),
+    ("run.UEP", "Waters .uep", "read"),
     ("run.sms", "Varian .sms", "read"),
     ("gas.dat", "Agilent / Thermo / Hiden Analytical EZChrom / ELEMENT / MASsoft", "read"),
     ("run.dxf", "Thermo Isodat", "read"),
@@ -88,6 +94,12 @@ def test_table_agrees_with_other_lists():
     assert all(out)
     br = subprocess.run(["node", "--input-type=module", "-e", f"import * as B from {(ROOT / 'mzlab/web/bug-report-testo.js').as_uri()!r};process.stdout.write(JSON.stringify(" + "[" + ",".join(f"{('failed s' + e)!r}" for e in exts) + "].map(n=>B.anonimizza(n))))"], capture_output=True, text=True, check=True)
     assert all("<file>" in x for x in json.loads(br.stdout)), br.stdout
+
+
+def test_a_format_with_its_own_reason_names_a_text_of_the_catalog():
+    why = node("F.FORMATI.filter(f=>f.why).map(f=>[f.ext,f.st,f.why])")
+    assert why == [[".hits", "unsupported", "err.file.atomHits"]]
+    assert f'"{why[0][2]}"' in (ROOT / "mzlab/web/lang/en/errors-file.js").read_text(encoding="utf-8")
 
 
 def test_wiff2_is_never_a_reader():

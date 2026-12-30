@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "composition/1",
+  "title": "composition/1: candidate elemental compositions for an ion m/z",
+  "description": "The answer of `mzlab-cli ion formula --json` and `/api/composition`: candidate formulas matching the queried m/z within the mass tolerance and element limits, with mass error, ring-and-double-bond equivalent, heuristic rule checks, theoretical M+1/M+2 ratios, and optional isotope-pattern and MS2 fragment scores. Code: crates/mzlab-core/src/composition.rs, crates/mzlab-core/src/composition/write.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "mz",
+    "charge",
+    "tol",
+    "unit",
+    "ion",
+    "n_candidates",
+    "results"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "composition/1"
+    },
+    "mz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "charge": {
+      "type": "integer",
+      "not": {
+        "const": 0
+      }
+    },
+    "tol": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "ppm",
+        "mda"
+      ]
+    },
+    "ion": {
+      "type": "string",
+      "enum": [
+        "[M+H]+",
+        "[M+NH4]+",
+        "[M+Na]+",
+        "[M+K]+",
+        "[M-H]-",
+        "[M+Cl]-",
+        "[M+HCOO]-",
+        "[M+CH3COO]-",
+        "[M+H-H2O]+",
+        "M+.",
+        "M-.",
+        "[M]+",
+        "[M]-"
+      ]
+    },
+    "n_candidates": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "scored": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Present when observed isotope or MS2 peaks were supplied and n_candidates exceeded the scoring pool cap."
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "formula",
+          "neutral",
+          "mz_calc",
+          "delta_mda",
+          "delta_ppm",
+          "rdb",
+          "rules_failed",
+          "rules_ok",
+          "iso"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "formula": {
+            "type": "string"
+          },
+          "neutral": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mz_calc": {
+            "type": "number"
+          },
+          "delta_mda": {
+            "type": "number"
+          },
+          "delta_ppm": {
+            "type": "number"
+          },
+          "rdb": {
+            "type": "number"
+          },
+          "rules_failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rules_ok": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "iso": {
+            "type": "object",
+            "required": [
+              "m1",
+              "m2"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "m1": {
+                "type": "number"
+              },
+              "m2": {
+                "type": "number"
+              },
+              "err1": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "err2": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "score": {
+                "type": "number"
+              },
+              "peaks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "mz",
+                    "rel",
+                    "obs_mz",
+                    "obs_rel",
+                    "d_ppm",
+                    "t_mass",
+                    "t_int",
+                    "t",
+                    "w"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "mz": {
+                      "type": "number"
+                    },
+                    "rel": {
+                      "type": "number"
+                    },
+                    "obs_mz": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "obs_rel": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "d_ppm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "t_mass": {
+                      "type": "number"
+                    },
+                    "t_int": {
+                      "type": "number"
+                    },
+                    "t": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "extra": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "mz",
+                    "rel",
+                    "w"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "mz": {
+                      "type": "number"
+                    },
+                    "rel": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "n_missing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "n_extra": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "score": {
+            "type": "object",
+            "required": [
+              "mass",
+              "iso",
+              "frag",
+              "total"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "mass": {
+                "type": "number"
+              },
+              "iso": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "frag": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "total": {
+                "type": "number"
+              }
+            }
+          },
+          "frag": {
+            "type": "object",
+            "required": [
+              "explained",
+              "n_explained",
+              "n_peaks"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "explained": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "n_explained": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "n_peaks": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "n_dropped_minfit": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Present when min_fit > 0."
+    },
+    "prep": {
+      "type": "object",
+      "description": "Present when a spectrum or preparation setting is supplied (comprep.rs).",
+      "required": [
+        "cent",
+        "sn",
+        "noise",
+        "minfit",
+        "otol",
+        "n_raw",
+        "n_centroid",
+        "n_kept",
+        "n_obs",
+        "m1",
+        "m2",
+        "iso_check",
+        "n_ms2",
+        "n_ms2_kept",
+        "ms2_noise"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cent": {
+          "type": "string",
+          "enum": [
+            "file",
+            "max"
+          ]
+        },
+        "sn": {
+          "type": "number"
+        },
+        "noise": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "minfit": {
+          "type": "number"
+        },
+        "otol": {
+          "type": "number"
+        },
+        "n_raw": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_centroid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_kept": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_obs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "m1": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "m2": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "iso_check": {
+          "type": "boolean"
+        },
+        "n_ms2": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_ms2_kept": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ms2_noise": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "composition/1",
+      "mz": 100.05,
+      "charge": 1,
+      "tol": 5,
+      "unit": "ppm",
+      "ion": "[M+H]+",
+      "n_candidates": 0,
+      "results": []
+    }
+  ]
+}

@@ -1,8 +1,11 @@
 """Untargeted export (TP_Mine/js/28_untarget_export.js): CSV with «;» (UTF-8 with BOM, quoting), MGF of the features with level and the licences of the cited library records, the sheets of the xlsx
 (features, evidence, records, parameters), key = (polarity, id) plus the SHA-256 of the table."""
+import base64
+import io
 import json
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -22,7 +25,7 @@ const T = () => {{ const t = U.build([{{ name: 'tabella_pos.csv', text: rd('mzmi
 
 
 def js(code):
-    p = subprocess.run(["node", "-e", PRE + f"console.log(JSON.stringify((() => {{ {code} }})()))"], check=True, capture_output=True, encoding="utf-8")
+    p = subprocess.run(["node", "-e", PRE + f"(async () => {{ {code} }})().then(v => console.log(JSON.stringify(v)))"], check=True, capture_output=True, encoding="utf-8")
     return json.loads(p.stdout)
 
 
@@ -59,11 +62,11 @@ def test_sources_are_unique_and_counted():
 
 def test_sheets_and_a_valid_xlsx():
     r = js("""const { t, res } = T(); const sh = X.sheets(t, res, t.features, { tol: 10 }); const vm = require('vm'); vm.runInThisContext(fs.readFileSync(%r, 'utf8') + '; globalThis.xlsxBuild = xlsxBuild;');
-      const u8 = xlsxBuild(sh); return { names: sh.map(s => s.name), n: sh[0].rows.length, w: sh[0].head.length, rw: sh[0].rows[0].length, ev: sh[1].rows.length, par: Object.fromEntries(sh[3].rows), pk: [u8[0], u8[1]], size: u8.length,
-        txt: Buffer.from(u8).toString('latin1').includes('Library records') }""" % str(WEB / "xlsx.js"))
+      const u8 = await xlsxBuild(sh); return { names: sh.map(s => s.name), n: sh[0].rows.length, w: sh[0].head.length, rw: sh[0].rows[0].length, ev: sh[1].rows.length, par: Object.fromEntries(sh[3].rows), pk: [u8[0], u8[1]], b64: Buffer.from(u8).toString('base64') }""" % str(WEB / "xlsx.js"))
     assert r["names"] == ["Features", "Evidence", "Library records", "Parameters"] and r["n"] == 6 and r["w"] == r["rw"]
     assert r["ev"] > 6 and r["par"]["table SHA-256"] == "ab" * 32 and r["par"]["precursor tolerance (ppm)"] == 10 and "Schymanski et al. 2014" in r["par"]["note"]
-    assert r["pk"] == [0x50, 0x4B] and r["size"] > 500 and r["txt"]
+    z = zipfile.ZipFile(io.BytesIO(base64.b64decode(r["b64"])))
+    assert r["pk"] == [0x50, 0x4B] and z.testzip() is None and b"Library records" in z.read("xl/workbook.xml")
 
 
 def test_base_name_has_no_path_or_odd_characters():

@@ -43,6 +43,7 @@ pub(super) fn take(
         intensity: column(&y),
         mobility: column(&mob),
         array: array_of(xml),
+        curve: None,
         mz: (0..mz.len()).map(|k| mz[at(k)]).collect(),
     })
 }

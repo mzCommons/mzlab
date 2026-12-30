@@ -35,6 +35,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
                 an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
                 about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
+  isotopes      a high-resolution scan whose isolation window holds an isotope peak of its precursor (M+1): the isotope peaks of its fragments are joined before the comparison;
+                `isotopes` says so and `measured` of each spectrum has the scores without it. A spectrum document needs acquisition, window_lo, window_hi (and charge)
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
@@ -411,6 +413,15 @@ pub fn run(args: Vec<String>) -> Outcome {
 }
 
 fn acquisition_fields(o: &mut Out, v: &Value) {
+    // Do not infer a link from the nearest survey or copy IDs from the evidence.
+    if v.get("coisolation").is_some() {
+        for key in ["source_id", "scan_id", "coisolation"] {
+            if let Some(value) = v.get(key) {
+                o.raw(",").str(key).raw(":");
+                mzlab_core::json::write_value(o, value);
+            }
+        }
+    }
     if let Some(kind) = v.get("acquisition").and_then(Value::str) {
         o.raw(",\"acquisition\":")
             .str(kind)

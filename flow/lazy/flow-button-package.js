@@ -47,7 +47,7 @@
     }
     if (job.op === "import") {
       const read = (/** @type {string} */ op) => call("flow/import?op=" + op + "&polarity=" + job.polarity, job.body);
-      return job.what === "report" ? { info: dec.decode(await read("report")) } : { bytes: await call("flow/package?op=save", await read("folder")) };
+      return job.what === "result" ? { bytes: await call("flow/package?op=save", await read("folder")) } : { info: dec.decode(await read(job.what)) };
     }
     return { bytes: await call("flow/package?op=" + job.op, job.body) };
   };

@@ -3,7 +3,7 @@
 // Settings gear: one flat list (theme, font, chart colours, contrast, motion, XIC lens), then data and app groups. Classic script, loaded after explore.js/tabs.js
 // (uses UIP, PALS, setPal, paintFiles, Q, redrawAll from there). Everything is stored in localStorage inside try/catch: it may be blocked
 // (private window, strict settings) and the page must work without it.
-const UIP_TONES = ["day", "paper", "sage", "lavender", "slate", "graphite", "sky"];      // the light tints: Daylight is "day"; Slate is the default
+const UIP_TONES = ["slate", "paper", "sage", "day", "lavender", "graphite"];      // the light tints, six at most, in the order of the panel: Slate is the default (a saved Sky, now removed, opens as Slate), "day" is Daylight
 const TONE_V = 2;      // saved with the tint: older settings are moved once to Slate
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -158,6 +158,11 @@ function uipRestore() {            // theme, colours, reading and high-resolutio
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipSetOpening(true); QA11Y.write({}); });
   uipSave(); uipApply();
 }
+/** the button of the window that connects the AI apps of this computer (ai-apps.js); grey on the site, with the reason */
+function aiAppsRow(T, esc) {
+  const app = !!window.MZLAB_DESKTOP, tip = T(app ? "aiapps.open.tip" : "aiapps.open.site");
+  return `<div class="imp-fld imp-solo"><button id="uip-aiapps" type="button" title="${esc(tip)}"${app ? ' aria-haspopup="dialog"' : ' aria-disabled="true" style="opacity:.45;cursor:default"'}>${T("aiapps.open")}</button></div>`;
+}
 /** @type {((e: KeyboardEvent) => void) | null} */ let uipEsc = null;
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
@@ -169,7 +174,7 @@ function uipOpen(btn) {
   const fld = (label, tip, inner) => `<div class="imp-fld" title="${esc(tip)}"><span>${label}</span>${inner}</div>`;
   // One flat list (no group headings), in order of use: Theme and Font as tile groups (radiogroups with a visible label), then rows with the control on the right.
   const theme = C.section(T("settings.theme"), C.opts("seg3", C.radios("uip-th", [["auto", T("settings.theme.auto")], ["light", T("settings.theme.light")], ["dark", T("settings.theme.dark")]], UIP.theme, "seg"), T("settings.theme.tip"), "uip-th-l"), "uip-th-l");
-  const tone = C.section(T("settings.tone"), C.opts("f3", C.radios("uip-tone", [["day", T("settings.tone.day")], ["paper", T("settings.tone.paper")], ["sage", T("settings.tone.sage")], ["lavender", T("settings.tone.lavender")], ["slate", T("settings.tone.slate")], ["graphite", T("settings.tone.graphite")], ["sky", T("settings.tone.sky")]], UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
+  const tone = C.section(T("settings.tone"), C.opts("f3", C.radios("uip-tone", UIP_TONES.map(t => [t, I18N.t(`settings.tone.${t}`)]), UIP.tone, "tone"), T("settings.tone.tip"), "uip-tone-l"), "uip-tone-l");
   const font = C.section(T("settings.font.label"), C.opts("f3", C.radios("uip-font", [["", T("settings.font.default"), T("settings.font.default.tip")], ["atkinson", T("settings.font.atkinson"), T("settings.font.atkinson.tip")], ["dyslexic", T("settings.font.dyslexic"), T("settings.font.dyslexic.tip")]], a11y.font || "", "font"), "", "uip-font-l"), "uip-font-l");
   const size = C.section(T("settings.size.label"), C.opts("f4", C.radios("uip-size", [["sm", T("settings.size.sm")], ["", T("settings.size.default")], ["lg", T("settings.size.lg")], ["xl", T("settings.size.xl")]], a11y.size || "", "font"), T("settings.size.tip"), "uip-size-l"), "uip-size-l");
   const rows = `<div class="imp-fld imp-pal" title="${esc(T("settings.pal.title"))}"><label for="uip-pal"><span class="ic">${C.GICON.pal}</span>${T("settings.pal.label")}</label><select id="uip-pal">${pals}</select></div>`
@@ -179,17 +184,16 @@ function uipOpen(btn) {
   const cen = window.MZLAB_BROWSER && typeof centroidTargets === "function" && centroidTargets().length
     ? `<div class="imp-fld"><button id="uip-cen" type="button" title="${esc(T("settings.cen.title"))}">${T("settings.cen.btn")}</button><button id="uip-cen-x" type="button" title="${esc(T("settings.cen.stop.tip"))}" hidden>${T("settings.cen.stop")}</button></div><div class="hint" id="uip-cen-st" role="status" aria-live="polite"></div>` : "";
   const dataItems = [
-    ...(hr ? [fld(`<span class="ic">${C.GICON.lib}</span>${T("settings.libs.label")}`, T("settings.libs.title"), `<button id="uip-lib" type="button">${T("settings.libs.button")}</button>`),
-      fld(T("settings.hrPpm"), T("settings.hrPpm.title"), `<input id="uip-ppm" data-num="1:50" value="${UIP.hrPpm}" style="width:64px" aria-label="${esc(T("settings.hrPpm"))}">`),
+    ...(hr ? [fld(T("settings.hrPpm"), T("settings.hrPpm.title"), `<input id="uip-ppm" data-num="1:50" value="${UIP.hrPpm}" style="width:64px" aria-label="${esc(T("settings.hrPpm"))}">`),
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
   const prof = uipProfile();
-  // desktop app: only what a user acts on. Libraries from external sources moved to the Libraries window, the kept indexes have their own cap and go with «Delete everything»
+  // desktop app: only what a user acts on. Libraries from external sources moved to the Libraries window, the kept indexes have their own cap and go with «Forget everything»
   const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : ""];
   const flat = (id, icon, title, items) => C.flatOrRow(id, icon, T(title), items);          // a fold or a title only for a real group of several controls
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
   d.innerHTML = `<div class="a-hd"><h2>${T("settings.title")}</h2><button type="button" class="x" id="uip-x" aria-label="${esc(T("settings.close"))}" title="${esc(T("settings.close.tip"))}"></button></div>`
     + list + flat("uip-g-data", "data", "settings.g.data", dataItems) + flat("uip-g-app", "app", "settings.g.app", appItems)
-    + (prof === "research" && window.FEATURES && FEATURES.flow ? grp("uip-g-llm", "app", "llm.g", '<div id="uip-llm"></div>', false, "llm.g.tip") : "") + grp("uip-g-diag", "cont", "settings.g.diag", mem ? mem.html : "", false, "settings.g.diag.tip")
+    + (prof === "research" && window.FEATURES && FEATURES.flow ? grp("uip-g-llm", "app", "llm.g", '<div id="uip-llm"></div>' + aiAppsRow(T, esc), false, "llm.g.tip") : "") + grp("uip-g-diag", "cont", "settings.g.diag", mem ? mem.html : "", false, "settings.g.diag.tip")
     + `<div class="row"><button type="button" id="uip-reset" title="${esc(T("settings.reset.title"))}">${T("settings.reset")}</button></div>`;
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
@@ -198,6 +202,8 @@ function uipOpen(btn) {
   if (mem) mem.bind(d);
   const on = (/** @type {string} */ sel, /** @type {string} */ ev, /** @type {(e: any) => void} */ fn) => { const el = d.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   const radio = (/** @type {string} */ name, /** @type {(v: string) => void} */ fn) => d.querySelectorAll(`input[name="${name}"]`).forEach(r => r.addEventListener("change", e => { if (/** @type {HTMLInputElement} */ (e.target).checked) fn(/** @type {HTMLInputElement} */ (e.target).value); }));
+  // an AI app starts a program of this computer: only the desktop app can register itself (the button is grey on the site, with the reason)
+  on("#uip-aiapps", "click", () => { if (window.MZLAB_DESKTOP) loadScript("ai-apps.js").then(() => /** @type {any} */ (window).AIAPPS.open()); });
   const llmBox = /** @type {HTMLElement | null} */ (d.querySelector("#uip-llm"));
   if (llmBox) {         // only with the administrator mode (or in the desktop app), and only a switch: the module llm/ is fetched when the assistant is on or the user turns it on
     const go = (/** @type {boolean} */ turnOn) => import("./llm/llm-impostazioni.js").then(m => m.mount(llmBox, { C, T }, turnOn)).catch(() => { llmBox.textContent = T("err.llm.module"); });
@@ -216,7 +222,6 @@ function uipOpen(btn) {
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
   pal.onchange = () => { uipDo(() => { UIP.palAuto = false; setPal(pal.value); }); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
   uipReset(d);
-  on("#uip-lib", "click", () => { d.remove(); if (window.LIB) LIB.open(); });
   const hrChanged = () => {
     uipSave(); CACHE.clear(); SC.m.clear(); SC.n.clear();
     if (typeof renderFileList === "function" && E.files.length) renderFileList();

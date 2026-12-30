@@ -15,6 +15,8 @@ mod common_baf;
 mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
+#[path = "../tests/common_fastflight/mod.rs"]
+mod common_fastflight;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
@@ -47,6 +49,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_traces/mod.rs"]
 mod common_traces;
+#[path = "../tests/common_uep/mod.rs"]
+mod common_uep;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_xms/mod.rs"]
@@ -288,6 +292,24 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("leco/{name}"), b);
     }
+    // a package of UNIFI with one injection, the same cut short, and one with two
+    let one = [common_uep::pair().remove(1)];
+    for (name, b) in [
+        (
+            "one.uep",
+            common_uep::package(&one, common_uep::Ending::Index),
+        ),
+        (
+            "cut.uep",
+            common_uep::package(&one, common_uep::Ending::Cut),
+        ),
+        (
+            "two.uep",
+            common_uep::package(&common_uep::pair(), common_uep::Ending::Index),
+        ),
+    ] {
+        w(&format!("uep/{name}"), b);
+    }
     misc_files(w);
     // the kinds of file of an isotope-ratio instrument, and a run of a sector field ICP-MS
     for (name, b) in common_isodat::all() {
@@ -298,9 +320,13 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     traces(w);
     // spectra as labelled text: a profile of JEOL, a library, the scans of a run
     w("jcamp/profile.jpf", common_jcamp::jpf());
+    w("jcamp/profile.jsp", common_jcamp::jpf());
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
     // the other small formats: the same spectra, traces and diode array in each
+    for (name, b) in common_fastflight::set("MsData") {
+        w(&format!("fastflight/{name}"), b);
+    }
     for (name, b) in common_axima::set("Spot0001") {
         w(&format!("axima/{name}"), b);
     }

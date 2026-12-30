@@ -237,8 +237,8 @@
         },
         "loss": {
          "type": "string",
-         "enum": ["glucuronide", "sulfate"],
-         "description": "the MS2 of the row shows the neutral loss of this group from the precursor; evidence only, no weight in the score"
+         "enum": ["glucuronide", "sulfate", "HNO3", "NO2", "HNO2", "NO"],
+         "description": "the MS2 of the row shows the neutral loss of this group from the precursor; evidence only, no weight in the score. HNO3, NO2, HNO2 and NO are written only for a formula with at least one N and two O more than the parent; what they mean is from the literature, not measured: NO2 or HNO2 fits a nitro group, NO2 or HNO3 a nitrate ester, NO both a nitro group and a nitrite ester."
         }
        }
       }
@@ -305,7 +305,10 @@
     "2": "cleavage",
     "4": "imported hypothesis",
     "8": "MS2 related to the parent's",
-    "16": "arc of the network of mass differences (reserved)"
+    "16": "arc of the network of mass differences",
+    "32": "formula",
+    "64": "family member",
+    "128": "review only: no local prominence in any treated trace"
    }
   },
   "tp_kinship": {

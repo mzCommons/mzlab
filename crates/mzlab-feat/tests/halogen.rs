@@ -188,8 +188,8 @@ fn one_file_cannot_test_the_correlation_so_the_group_is_low_confidence() {
 
 #[test]
 fn an_unknown_series_is_refused_and_the_text_is_stable() {
-    let bad = halogen_text(&[p("series", Value::Str("CH3".into()))], &table(5));
-    assert_eq!(bad.unwrap_err().key, "error.stats.param");
+    let bad = halogen_text(&[p("series", Value::Str("PEG".into()))], &table(5));
+    assert_eq!(bad.unwrap_err().key, "err.stat.kmd.unit");
     assert_eq!(
         halogen_text(&[], &table(5)).unwrap(),
         halogen_text(&[], &table(5)).unwrap()

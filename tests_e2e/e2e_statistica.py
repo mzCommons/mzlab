@@ -96,23 +96,54 @@ try:
         step("TSV export in the mzmine columns; import converts the unit and reports unknown files", tsv)
         def units():
             keep = pg.evaluate("E.files.filter(f => /^S_t[36]0/.test(f.file)).map(f => ({ file: f.file, conc: f.conc ?? null, cunit: f.cunit ?? null }))")
+            confirm = pg.locator("#cmp-preview").get_by_role("button", name="Apply metadata")
+            before = pg.evaluate("SAMPLES.rows()")
+            pg.hover("#sb-toggle")
+            pg.wait_for_selector("#qtip", state="visible", timeout=5000)
+            pg.set_input_files("#cmp-imp", {"name": "review.csv", "mimeType": "text/csv", "buffer": b"filename,time,custom\nS_t30.mzML,0,x\nmissing.mzML,2,y\n"})
+            pg.wait_for_selector("#cmp-preview")
+            assert "No matching file" in pg.inner_text("#cmp-preview") and "custom" in pg.inner_text("#cmp-preview")
+            assert pg.evaluate("SAMPLES.rows()") == before
+            pg.wait_for_function("document.activeElement === document.querySelector('#cmp-preview button[autofocus]')")
+            assert pg.is_hidden("#qtip"), "a tooltip behind the modal must not intercept Escape"
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector("#cmp-preview", state="detached")
+            assert pg.evaluate("SAMPLES.rows()") == before
+            # Even without a match, show which data records need an open filename.
+            pg.set_input_files("#cmp-imp", {"name": "missing.csv", "mimeType": "text/csv",
+                "buffer": 'filename,time\n"Run, α.mzML",0\n,2\nabsent.mzML,4\n'.encode()})
+            preview = pg.locator("#cmp-preview")
+            preview.wait_for(timeout=5000)
+            assert preview.locator("li").evaluate_all("items => items.map(li => li.value)") == [1, 3]
+            assert "Run, α.mzML" in preview.inner_text() and "filename" in preview.inner_text()
+            assert confirm.is_disabled()
+            pg.keyboard.press("Escape")
+            preview.wait_for(state="detached")
+            assert pg.evaluate("SAMPLES.rows()") == before
             load = lambda text: (pg.set_input_files("#cmp-imp", {"name": "conc.csv", "mimeType": "text/csv", "buffer": ("filename;concentration;concentration_unit\n" + text).encode()}),
+                                 confirm.click(), pg.wait_for_selector("#cmp-preview", state="detached"),
                                  pg.wait_for_function("document.querySelector('#cmp-msg').textContent !== ''"), ready(pg), pg.inner_text("#cmp-msg"))[-1]
             got = "['S_t30.mzML','S_t60.mzML'].map(n => { const f = E.files.find(f => f.file === n); return [f.conc ?? null, f.cunit ?? null]; })"
-            m = load("S_t30.mzML;10;ng/mL\nS_t60.mzML;10;nM\n")
+            m = load("S_t30.mzML;10;ng/mL\nS_t60.mzML;10;nmol/g\n")
             assert pg.evaluate(got) == [[10, "µg/L"], [keep[1]["conc"], keep[1]["cunit"]]], pg.evaluate(got)
-            assert "S_t60.mzML: 10 nM" in m and pg.is_visible("#cmp-msg.bad"), m
+            assert "S_t60.mzML: 10 nmol/g" in m and pg.is_visible("#cmp-msg.bad"), m
             # the plain CSV of a spreadsheet on Windows (windows-1252, a «sep=;» line) keeps the µ
             pg.set_input_files("#cmp-imp", {"name": "w.csv", "mimeType": "text/csv", "buffer": "sep=;\r\nfilename;concentration;concentration_unit\r\nS_t30.mzML;12;µg/L\r\n".encode("cp1252")})
+            confirm.click()
             pg.wait_for_function("E.files.find(f => f.file === 'S_t30.mzML').conc === 12")
             assert pg.evaluate(got)[0] == [12, "µg/L"], pg.evaluate(got)
             ready(pg)
             m = load("S_t60.mzML;4;\n")
             assert "without a unit read as mg/L" in m and pg.evaluate(got)[1] == [4, "mg/L"], m
+            m = load("S_t30.mzML;10;nmol/L\nS_t60.mzML;0.5;uM\n")
+            assert pg.evaluate(got) == [[10, "nM"], [0.5, "µM"]] and not pg.is_visible("#cmp-msg.bad"), m
+            unit60 = pg.locator("#cmp-tab [data-f='S_t60.mzML'][data-m=cunit]")
+            assert unit60.input_value() == "µM"; unit60.select_option("mM"); ready(pg)
+            assert pg.evaluate(got)[1] == [0.5, "mM"], pg.evaluate(got)
             # a unit of a saved table that mzLab does not know is shown as it is
-            pg.evaluate("SAMPLES.apply([{ file: 'S_t60.mzML', conc: 3, cunit: 'nM' }])"); ready(pg)
+            pg.evaluate("SAMPLES.apply([{ file: 'S_t60.mzML', conc: 3, cunit: 'nmol/g' }])"); ready(pg)
             pg.evaluate("document.dispatchEvent(new CustomEvent('filelist'))")
-            wait_for_js(pg, "document.querySelector(\"#cmp-tab [data-f='S_t60.mzML'][data-m=cunit]\").value === 'nM'")
+            wait_for_js(pg, "document.querySelector(\"#cmp-tab [data-f='S_t60.mzML'][data-m=cunit]\").value === 'nmol/g'")
             pg.evaluate("e => SAMPLES.apply(e)", keep); ready(pg)
         step("a unit mzLab does not know is named and never read as mg/L; ng/mL is µg/L", units)
         def gradient():

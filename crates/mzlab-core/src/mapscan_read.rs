@@ -16,7 +16,7 @@ impl<R: ReadAt> Routes<R> {
         g: &Grid,
         bins: &[usize],
         at: &dyn Fn(f64) -> f64,
-    ) -> Result<Option<Vec<f64>>> {
+    ) -> Result<Option<Vec<f32>>> {
         let Some((code, w)) = phase_of(g.mz0, g.dmz).filter(|_| !self.cells.off) else {
             return Ok(None);
         };
@@ -27,9 +27,9 @@ impl<R: ReadAt> Routes<R> {
         let mut acc = sc.fold(g.nrt, (g.nmz, w), first, |p| Some(bins[p]))?;
         for e in &sc.edge {
             if let Some(c) = cell_of(bins[e.pos], at(e.mz), g.nmz)
-                && (e.y as f32) as f64 > acc[c]
+                && e.y as f32 > acc[c]
             {
-                acc[c] = (e.y as f32) as f64;
+                acc[c] = e.y as f32;
             }
         }
         Ok(Some(acc))
@@ -43,7 +43,7 @@ impl<R: ReadAt> Routes<R> {
         nmz: usize,
         (a, b): (u64, u64),
         grp: usize,
-    ) -> Result<Option<Vec<f64>>> {
+    ) -> Result<Option<Vec<f32>>> {
         let Some((code, w)) = phase_of(mz0, (mz1 - mz0) / nmz as f64).filter(|_| !self.cells.off)
         else {
             return Ok(None);
@@ -55,8 +55,8 @@ impl<R: ReadAt> Routes<R> {
         let mut acc = sc.fold(sc.n_scans.div_ceil(grp), (nmz, w), first, |p| Some(p / grp))?;
         for e in sc.edge.iter().filter(|e| e.at >= a && e.at < b) {
             let c = clipped_cell(e.pos / grp, frac(e.mz, mz0, mz1, false) * nmz as f64, nmz);
-            if (e.y as f32) as f64 > acc[c] {
-                acc[c] = (e.y as f32) as f64;
+            if e.y as f32 > acc[c] {
+                acc[c] = e.y as f32;
             }
         }
         Ok(Some(acc))
@@ -70,7 +70,7 @@ impl<R: ReadAt> Routes<R> {
         (nrt, nmz): (usize, usize),
         (a, b): (u64, u64),
         (bins, inside): (&[usize], &[bool]),
-    ) -> Result<Option<Vec<f64>>> {
+    ) -> Result<Option<Vec<f32>>> {
         let Some((code, w)) = phase_of(mz0, (mz1 - mz0) / nmz as f64).filter(|_| !self.cells.off)
         else {
             return Ok(None);
@@ -86,8 +86,8 @@ impl<R: ReadAt> Routes<R> {
             .filter(|e| e.at >= a && e.at < b && inside[e.pos])
         {
             let c = clipped_cell(bins[e.pos], frac(e.mz, mz0, mz1, false) * nmz as f64, nmz);
-            if (e.y as f32) as f64 > acc[c] {
-                acc[c] = (e.y as f32) as f64;
+            if e.y as f32 > acc[c] {
+                acc[c] = e.y as f32;
             }
         }
         Ok(Some(acc))

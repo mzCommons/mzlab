@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mcp-apps/1",
+  "title": "mcp-apps/1: the AI apps of this computer that can start mzLab, `mzlab-cli mcp --apps --json`",
+  "description": "One row per AI app this version can register itself in. `found`: the settings of the app are on this computer. `connected`: mzLab is registered there; null when only the app itself knows (Claude Desktop). `args`: the arguments mzLab is registered with. `last_used`: seconds since 1970 of the last call written in the log of the work folder, null when there is none. `problem`: why the settings file cannot be used, empty when it can. Nothing is changed. Code: crates/mzlab-cli/src/cmd/mcp/apps/mod.rs.",
+  "type": "object",
+  "required": ["schema", "apps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mcp-apps/1" },
+    "apps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "found", "connected", "args", "last_used", "problem"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "enum": ["claude", "codex", "lmstudio"] },
+          "name": { "type": "string" },
+          "found": { "type": "boolean" },
+          "connected": { "type": ["boolean", "null"] },
+          "args": { "type": "array", "items": { "type": "string" } },
+          "last_used": { "type": ["integer", "null"] },
+          "problem": { "type": "string" }
+        }
+      }
+    }
+  }
+}

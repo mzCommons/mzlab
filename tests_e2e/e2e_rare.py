@@ -1,7 +1,7 @@
-"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`, a TRIFT `.raw`; a cut file and an `.xml` of another program
+"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`, an Advion `.datx`, a TRIFT `.raw`; a cut file and an `.xml` of another program
 are told (lettori-famiglie.js; docs/agenti/rare.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/lettore-esterno.js, mzlab/web/nativo.js, mzlab/web/shell.js, mzlab/web/upload-helpers.js, mzlab/web/cartella-carica.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/rare
-import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 
@@ -37,6 +37,12 @@ icp += b"".join(rows); table = len(icp); struct.pack_into("<II", icp, 0x104, tab
 for k, r in enumerate(rows): icp += struct.pack("<Idff", (begin + k * len(r)) // 2 + 1, k * 0.5, 0.2, 0)
 (ore / "DATA01.ICP").write_bytes(icp); (d / "book.imexp").write_bytes(b"\x07" * 4096)
 
+# a run of an Advion expression CMS: two scans of four points, a number for each point
+rows = "".join(f"<scan><time>{t}</time><index>{at}</index><size>16</size><tic>{y}</tic></scan>" for t, at, y in ((0.5, 0, 9), (1.5, 16, 7)))
+with zipfile.ZipFile(d / "flow.datx", "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("flow/flow.scans", f"<scans><dataType>continuum</dataType><samplesPerScan>4</samplesPerScan><storeAsFloat>false</storeAsFloat>{rows}</scans>")
+    z.writestr("flow/flow.masses", struct.pack("<4f", 100, 100.5, 101, 101.5)); z.writestr("flow/flow.spectra", struct.pack("<8I", 0, 6, 3, 0, 0, 5, 2, 0))
+
 # a line of a Nu Instruments image, with the raw samples beside it
 nu = d / "img" / "00001"; nu.mkdir(parents=True)
 (nu / "run.info").write_text('{"SampleName":"x","MassCalCoefficients":[0.5,0.001],"SegmentInfo":[{"AcquisitionPeriodNs":30000.0,"AcquisitionCount":9999,"AcquisitionTriggerDelayNs":4100.0}]}')
@@ -49,11 +55,11 @@ try:
         pg = r.page(p)
         asked = []; pg.on("request", lambda q: asked.append(q.url) if "wasm-lettori" in q.url and q.url.endswith(".wasm") else None)
         def drop():
-            pg.set_input_files("#pick", [str(d / n) for n in ("gas.sac", "slide.mcd", "spot.xml")])
-            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=120000)
-            f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [0, 2, 2], f
+            pg.set_input_files("#pick", [str(d / n) for n in ("gas.sac", "slide.mcd", "spot.xml", "flow.datx")])
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 4", timeout=120000)
+            f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [0, 2, 2, 2], f
             assert asked and all("/misc/" in u or "/misc." in u for u in asked), asked
-        step("a gas analysis, a slide and a SHRIMP run are three samples", drop)
+        step("a gas analysis, a slide, a SHRIMP run and an Advion run are four samples", drop)
         def opens():
             pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 2 && E.pending.length === 0", timeout=120000)
             def scan(name):
@@ -64,7 +70,7 @@ try:
         step("their spectra are read", opens)   # the slide, of another resolution, is set aside until one asks for it
         def folder():
             pg.set_input_files("#pickdir", str(d / "img"))
-            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 4", timeout=120000)
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 5", timeout=120000)
             f = pg.evaluate("ST.files.filter(f => f.name === '00001.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
         step("the folder of an ICP-TOF line is a sample", folder)
         def icpms():
@@ -85,7 +91,7 @@ try:
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('cut.sac')", timeout=60000)
             pg.set_input_files("#pick", str(d / "other.xml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('other.xml')", timeout=60000)
-            assert pg.evaluate("ST.files.length") == 6
+            assert pg.evaluate("ST.files.length") == 5
         step("a cut file and an .xml of another program are told by name", told)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)

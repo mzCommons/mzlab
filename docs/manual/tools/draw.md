@@ -9,6 +9,7 @@ The Drawing view holds the Ketcher chemical editor, for molecules, fragments and
 - The formula and the monoisotopic mass under each structure.
 - The Δm above each arrow, the mass difference between the two structures it joins.
 - An XIC of a drawn structure opens with the same window as everywhere else.
+- A dashed bond at the end of a chain is an open end, for a polymer. It has no letter, on the page and in the exported pictures, and it is `*` in the SMILES. With two open ends the label gives the repeat unit, such as (C2H4)n, and its mass.
 - "Editor tools" chooses which Ketcher tools are visible.
 - "Labels" (in the Editor menu, below the panel; "Drawing labels" in Search) chooses what is written on the drawing: formula, mass with its decimals, Δm on the arrows.
 
@@ -32,8 +33,8 @@ The panel beside the editor follows the molecule you draw or select. Its formula
 The last buttons of the palette, on the left of the canvas, are "Bond cuts", "Mechanism", "Scheme" and "Groups". A click uses the tool in the icon. Right-click the button, hold it or click its corner to see the others.
 
 - [Bond cuts and mechanism](draw-pieces.md).
-- "Scheme" has the reaction arrows and the text above and below them.
-- "Groups" has the brackets and the variable bond, for a group in an unknown position.
+- "Scheme" has the reaction arrows and the text above and below them. "Several steps arrow" draws an arrow with two heads in line. It moves, stretches and is erased as one arrow.
+- "Groups" has the brackets and the variable bond, for a group in an unknown position. It also draws the common polymers: PE, PP, PVC, PS and PET.
 
 ## Editor menu
 

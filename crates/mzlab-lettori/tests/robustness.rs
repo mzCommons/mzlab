@@ -46,6 +46,15 @@ fn unknown_bytes_are_a_keyed_error() {
     );
 }
 
+/// The raw words of an atom probe hold no mass: the refusal says which files of the run to open, whatever the bytes.
+#[cfg(feature = "tutte")]
+#[test]
+fn the_raw_words_of_an_atom_probe_are_named() {
+    for name in ["lab/R1_2.HITS", "r.hits"] {
+        assert_eq!(key(file_set(name, vec![7; 64])), "err.file.atomHits");
+    }
+}
+
 #[test]
 fn empty_set() {
     assert_eq!(key(FileSet::default()), "err.file.notAccepted");
@@ -81,10 +90,10 @@ fn reader_extensions_are_in_the_page_table() {
             assert!(row(fam).contains(&format!("\"{ext}\"")), "{fam}: {ext}");
         }
     }
-    // `mzxml-gz` and `mzml-wrapped` are voices of the app and the CLI only: the page inflates a .mzXML.gz itself (gz-flusso.js) and gives the module the .mzXML
+    // `mzml-wrapped` is a voice of the app and the CLI only. The page inflates a .mzXML.gz or .mea.gz itself (gz-flusso.js); its table still has them, for the app
     for v in mzlab_lettori::registry()
         .into_iter()
-        .filter(|v| v.id != "mzxml-gz" && v.id != "mzml-wrapped")
+        .filter(|v| v.id != "mzml-wrapped")
     {
         let in_table = [
             "agilent", "sciex", "thermo", "aperti", "waters", "shimadzu", "bruker", "misc",

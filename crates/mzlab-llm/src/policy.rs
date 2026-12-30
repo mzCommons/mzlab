@@ -6,7 +6,7 @@ use mzlab_core::json::{parse, Value};
 use crate::schema::validate;
 use crate::tools::{Class, Tool};
 
-/// L0 advisor, L1 executor with confirmation, L2 autonomous with log.
+/// L0 advisor, L1 executor that asks once per request, L2 autonomous with log.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
     L0,
@@ -37,11 +37,12 @@ pub enum Profile {
     Research,
 }
 
-/// What a user turn has used so far.
+/// What a user turn has used so far; `agreed`: the user said yes once in this turn (a confirmation, or «Apply» of a proposed plan).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Counters {
     pub calls: u32,
     pub runs: u32,
+    pub agreed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,11 +52,13 @@ pub enum Decision {
     Deny { key: &'static str },
 }
 
-/// L2 limits per user turn: tool calls, and runs before a confirmation is asked.
-pub const MAX_CALLS: u32 = 20;
+/// Limits per user turn at L1 and L2: tool calls, and runs before a confirmation is asked.
+pub const MAX_CALLS: u32 = 40;
 pub const MAX_RUNS: u32 = 3;
 
-/// The decision for one call of `tool` with `args`: the profile first, then the level, then the arguments, then the L2 limits.
+/// The decision for one call of `tool` with `args`: the profile first, then the level, then the arguments, then the limits. L1 asks once per user turn: after
+/// a yes the edits and runs of the same request go on. `ui` calls change only what the page shows and are undoable: the page itself asks before a command that
+/// its registry marks as deleting for good or sending data (`asks`), at every level.
 pub fn decide(
     tool: &Tool,
     args: &Value,
@@ -75,9 +78,10 @@ pub fn decide(
                 key: "err.llm.level.denied",
             }
         }
-        (Level::L1, _) => Decision::Confirm,
-        (Level::L2, Class::Run) if counters.runs >= MAX_RUNS => Decision::Confirm,
-        (Level::L2, _) => Decision::Allow,
+        (_, Class::Ui) => Decision::Allow,
+        (Level::L1, _) if !counters.agreed => Decision::Confirm,
+        (_, Class::Run) if counters.runs >= MAX_RUNS => Decision::Confirm,
+        _ => Decision::Allow,
     };
     let args_ok = parse(tool.input_schema.as_bytes())
         .ok()
@@ -87,7 +91,7 @@ pub fn decide(
             key: "err.llm.tool.args",
         };
     }
-    if level == Level::L2 && counters.calls >= MAX_CALLS {
+    if level != Level::L0 && counters.calls >= MAX_CALLS {
         return Decision::Deny {
             key: "err.llm.limit.calls",
         };

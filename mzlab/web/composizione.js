@@ -61,8 +61,7 @@ const COMP = (() => {
     const f4 = v => (v == null ? "" : (+v).toFixed(4));
     const opt = (v, cur, l) => `<option value="${EH(v)}"${v === cur ? " selected" : ""}>${l}</option>`;
     const els0 = st.els || (window.ELEM ? ELEM.DEFAULT_ELS : presets[P_CHNO]);
-    big(I18N.t("comp.title"), `<div class="muted sm" style="margin-bottom:6px">${I18N.t("comp.note")}</div>
-      <h4>${I18N.t("cx.pred")}</h4>
+    big(I18N.t("comp.title"), `<h4>${I18N.t("cx.pred")}</h4>
       <div class="cmp-grid">
         <label>m/z <input id="cmp-mz" data-num=">0 v" value="${o.mz != null ? (+o.mz).toFixed(5) : ""}" style="width:110px"></label>
         <label>${I18N.t("comp.ion")} <select id="cmp-ion">${IONS.filter(i => pol === "+" ? !/-$/.test(i[0]) : /-$/.test(i[0])).map(i => opt(i[0], o.ion || st["ion" + pol] || (pol === "+" ? "[M+H]+" : "[M-H]-"), i[1])).join("")}</select></label>
@@ -171,11 +170,11 @@ const COMP = (() => {
           const j = await J(`api/msntree?k=${k}${fm ? "&formula=" + encodeURIComponent(fm) : ""}`);
           if (late()) return;
           const nd = j.nodes, depth = n => (n.parent == null ? 0 : 1 + depth(nd[n.parent]));
-          out.innerHTML = `<div class="bar"><button id="mt-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div>${j.formula_given ? "" : `<div class="muted sm">${I18N.t("tree.noFormula")}${j.root_candidates.length ? `: ${j.root_candidates.slice(0, 6).map(x => `<a href="#" data-rf="${EH(x)}">${fmtFormula(x)}</a>`).join(", ")}` : ""} ${I18N.t("tree.clickFix")}</div>`}
+          out.innerHTML = `<div class="bar"><button id="mt-xlsx" type="button">${typeof IC_DL !== "undefined" ? IC_DL : ""}Excel</button></div>${j.formula_given ? "" : `<div class="muted sm">${I18N.t("tree.noFormula")}${j.root_candidates.length ? `: ${j.root_candidates.slice(0, 6).map(x => `<a href="#" data-rf="${EH(x)}">${fmtFormula(x)}</a>`).join(", ")}` : ""}</div>`}
             <div style="display:flex;gap:10px;flex-wrap:wrap"><div tabindex="0" role="region" aria-label="${I18N.t("tree.tbl.aria")}" style="flex:1 1 380px;max-height:360px;overflow:auto"><table class="lct" id="mt-tbl"><tr><th>${I18N.t("tree.col.path")}</th><th>MS</th><th class="num">${I18N.t("lib.all.scans")}</th><th class="num">${I18N.t("tree.col.prec")}</th><th>${I18N.t("comp.col.ion")}</th><th class="num">ppm</th><th></th></tr>
             ${nd.map(n => `<tr data-n="${n.id}" style="cursor:pointer"><td style="padding-left:${6 + 14 * depth(n)}px">${EH(n.path[n.path.length - 1].join("@").replace(/@([A-Za-z]+)@/, "@$1"))}</td><td>${n.level}</td><td class="num">${n.scans}</td>
               <td class="num">${n.prec == null ? "" : n.prec.toFixed(4)}</td><td>${n.formula ? fmtFormula(n.formula) : "–"}</td><td class="num">${n.ppm == null ? "" : n.ppm.toFixed(1)}</td><td class="muted sm">${n.empty ? I18N.t("tree.empty") : ""}</td></tr>`).join("")}</table></div>
-            <div id="mt-pk" tabindex="0" role="region" aria-label="${I18N.t("tree.pk.aria")}" style="flex:1 1 300px;max-height:360px;overflow:auto"><span class="muted sm">${I18N.t("tree.clickNode")}</span></div></div>`;
+            <div id="mt-pk" tabindex="0" role="region" aria-label="${I18N.t("tree.pk.aria")}" style="flex:1 1 300px;max-height:360px;overflow:auto"></div></div>`;
           Q("#mt-xlsx").onclick = () => dlx(I18N.t("tree.xlsx.prefix") + (f ? String(f.label || "file").replace(/[^\w.-]+/g, "_") : "file") + ".xlsx", [
             { name: I18N.t("tree.xlsx.paths"), head: [I18N.t("tree.col.path"), "MS", I18N.t("lib.all.scans"), I18N.t("tree.xlsx.peaks"), I18N.t("tree.col.prec"), I18N.t("comp.col.ion"), "Δ ppm", I18N.t("lst.col.note")], rows: nd.map(n => [n.label, n.level, n.scans, n.n_peaks, n.prec == null ? "" : +n.prec.toFixed(5), n.formula || "", n.ppm == null ? "" : +n.ppm.toFixed(2), n.empty ? I18N.t("tree.empty") : ""]), widths: [40, 6, 10, 8, 14, 20, 8, 14] },
             { name: I18N.t("tree.xlsx.peaks"), head: [I18N.t("tree.col.path"), "m/z", I18N.t("tree.pct"), I18N.t("comp.col.ion"), "Δ ppm", I18N.t("lst.col.note")], rows: nd.flatMap(n => n.peaks.slice().sort((a, b) => b.rel - a.rel).map(p => [n.label, +p.mz.toFixed(5), p.rel, p.formula || "", p.ppm == null ? "" : +p.ppm.toFixed(2), p.contam ? I18N.t("tree.contam") : ""])), widths: [40, 12, 12, 20, 8, 16] }], { table: "msn-tree", file: f ? String(f.label || "file") : "" });
@@ -184,7 +183,7 @@ const COMP = (() => {
             tr.onclick = () => {
               const n = nd[+tr.dataset.n];
               Q("#mt-tbl").querySelectorAll("tr").forEach(x => { x.style.background = ""; }); tr.style.background = "var(--sel, rgba(120,160,255,.2))";
-              Q("#mt-pk").innerHTML = `<div><b>${EH(n.label)}</b></div><div class="muted sm">${I18N.t("tree.nodeInfo", { scans: n.scans, peaks: n.n_peaks })} ${I18N.t("tree.clickPeak")}</div>
+              Q("#mt-pk").innerHTML = `<div><b>${EH(n.label)}</b></div><div class="muted sm">${I18N.t("tree.nodeInfo", { scans: n.scans, peaks: n.n_peaks })}</div>
                 <span id="mt-cnt"></span><table class="lct"><tr><th class="num">m/z</th><th class="num">%</th><th>Formula</th><th class="num">ppm</th><th></th><th>${I18N.t("cont.col")}</th></tr>
                 ${n.peaks.slice().sort((a, b) => b.rel - a.rel).map(p => { const c = window.LISTE ? LISTE.compat(p.mz, f && f.polarity, UIP.hrPpm) : null; return `<tr data-mz="${p.mz}"${c && c.hid ? ' data-hid="1"' : ""} style="cursor:pointer"><td class="num">${p.mz.toFixed(4)}</td><td class="num">${p.rel}</td><td>${p.formula ? fmtFormula(p.formula) : "–"}</td><td class="num">${p.ppm == null ? "" : p.ppm.toFixed(1)}</td><td class="muted sm">${p.contam ? I18N.t("tree.contam") : ""}</td><td class="sm">${c && c.vis.length ? `<span aria-hidden="true">◆</span> ${EH(c.vis[0].name)}${c.vis.length > 1 ? " +" + (c.vis.length - 1) : ""}` : ""}</td></tr>`; }).join("")}</table>`;
               { const hids = Q("#mt-pk").querySelectorAll("tr[data-hid]"), cn = Q("#mt-cnt"); let show = false;

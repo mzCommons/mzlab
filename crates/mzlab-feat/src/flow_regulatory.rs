@@ -1,9 +1,11 @@
 //! The text of `annot.regulatory@1` (`list_membership`): the identities of an `annot/1` text against the regulatory package (`.mzsus` with `listings`), through
 //! B1 `match_campaign`: the same full InChIKey is an `InChIKey` match, the same first block only a flagged `first block` match, a name or a formula never.
-//! Each row gets its `regulatory` field; the rest of the text is copied. `flow run` (`mzlab-cli`) and the browser (`attributio-all` .wasm) run this one function.
+//! Each row gets its `regulatory` field; the rest of the text is copied. With the table and a `samples/1`, a row that a list names also gets the `presence` of
+//! `screen.suspects`: the same comparison with the blanks on both paths. `flow run` (`mzlab-cli`) and the browser (`attributio-all` .wasm) run this one function.
 
 use crate::attributio::reglists::b1::{match_campaign, B1Config, IdentityIn, StructRow};
 use crate::attributio::tox::snapshot::MembershipRow;
+use crate::flow_screen_suspects::presence::Presence;
 use crate::regulatory::{write_member, write_words, Member, Package};
 use crate::suspects::Suspects;
 use mzlab_core::error::{Error, Result};
@@ -151,13 +153,78 @@ fn open_imported(name: &str, bytes: &[u8]) -> Result<(Suspects, Package)> {
     Ok((s, pk))
 }
 
-/// Runs the step on an `annot/1` text, the package bytes and the imported list files (`.mzsus` each, after the package); returns the `annot/1` text with the `regulatory` field of every row.
+/// `regulatory_text_in` without the roles of the files: no `presence`.
 pub fn regulatory_text(
     p: &Params,
     annot: &[u8],
     package: &[u8],
     imported: &[(&str, &[u8])],
 ) -> Result<String> {
+    regulatory_text_in(p, annot, package, imported, (None, None))
+}
+
+/// The presence of the rows of the table; both files or none: one alone cannot compare anything.
+fn presence_of((table, samples): (Option<&[u8]>, Option<&[u8]>)) -> Result<Option<Presence>> {
+    let missing = |port: &str| Err(Error::new("err.flow.port.missing").with("port", port));
+    match (table, samples) {
+        (Some(t), Some(s)) => Presence::new(t, s).map(Some),
+        (Some(_), None) => missing("samples"),
+        (None, Some(_)) => missing("table"),
+        (None, None) => Ok(None),
+    }
+}
+
+/// A row of `annot/1` with its `regulatory` field, and its `presence` when a list names it.
+fn write_row(
+    o: &mut Out,
+    row: &Value,
+    found: &[(&'static str, String, Member)],
+    presence: Option<&Presence>,
+) {
+    o.raw("{");
+    let mut first = true;
+    for (f, val) in row.entries() {
+        if f == "regulatory" || f == "presence" {
+            continue;
+        }
+        o.raw(if first { "" } else { "," }).str(f).raw(":");
+        first = false;
+        write_value(o, val);
+    }
+    o.raw(if first {
+        "\"regulatory\":["
+    } else {
+        ",\"regulatory\":["
+    });
+    for (j, (basis, key, m)) in found.iter().enumerate() {
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("{\"match\":")
+            .str(basis)
+            .raw(",\"listed_inchikey\":")
+            .str(key)
+            .raw(",\"membership\":");
+        write_member(o, m);
+        o.raw("}");
+    }
+    o.raw("]");
+    let id = row.get("id").and_then(Value::str).unwrap_or("");
+    let listed = presence.filter(|_| !found.is_empty());
+    if let Some((p, r)) = listed.and_then(|p| Some((p, p.row(id)?))) {
+        p.write(o, r);
+    }
+    o.raw("}");
+}
+
+/// Runs the step on an `annot/1` text, the package bytes and the imported list files (`.mzsus` each, after the package); returns the `annot/1` text with the `regulatory` field of every row.
+/// `seen` is the feature table and the `samples/1` of the run: a row that a list names then has its `presence`.
+pub fn regulatory_text_in(
+    p: &Params,
+    annot: &[u8],
+    package: &[u8],
+    imported: &[(&str, &[u8])],
+    seen: (Option<&[u8]>, Option<&[u8]>),
+) -> Result<String> {
+    let presence = presence_of(seen)?;
     let s = Suspects::open(package)
         .map_err(|e| Error::new("err.flow.regulatory.package").with("reason", format!("{e:?}")))?;
     let pk = Package::open(&s, &p.lists, &p.include)?
@@ -197,34 +264,13 @@ pub fn regulatory_text(
         .raw(",\"lists\":");
     pk.write_lists(&mut o);
     write_imported(&mut o, imported, &opened);
+    if let Some(p) = &presence {
+        p.head(&mut o);
+    }
     o.raw("},\"rows\":[");
     for (k, row) in rows.iter().enumerate() {
-        o.raw(if k > 0 { ",{" } else { "{" });
-        let mut first = true;
-        for (f, val) in row.entries() {
-            if f == "regulatory" {
-                continue;
-            }
-            o.raw(if first { "" } else { "," }).str(f).raw(":");
-            first = false;
-            write_value(&mut o, val);
-        }
-        o.raw(if first {
-            "\"regulatory\":["
-        } else {
-            ",\"regulatory\":["
-        });
-        for (j, (basis, key, m)) in found[k].iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" })
-                .raw("{\"match\":")
-                .str(basis)
-                .raw(",\"listed_inchikey\":")
-                .str(key)
-                .raw(",\"membership\":");
-            write_member(&mut o, m);
-            o.raw("}");
-        }
-        o.raw("]}");
+        o.raw(if k > 0 { "," } else { "" });
+        write_row(&mut o, row, &found[k], presence.as_ref());
     }
     o.raw("]}");
     Ok(o.0)

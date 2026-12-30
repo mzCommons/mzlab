@@ -1,7 +1,7 @@
 //! A stale or damaged download of `update::apply`: one retry with the manifest version, then `update.error.hash` with the detail; a republished site restarts the diff once.
 
 use mzlab_desktop::update::{
-    apply, apply_refetch, sha256_hex, Entry, Manifest, Source, UpdateError, MANIFEST,
+    apply, sha256_hex, stage_refetch, Entry, Manifest, Source, UpdateError, MANIFEST,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -115,11 +115,11 @@ fn republished_site_restarts_the_diff_once() {
     src.files
         .insert(MANIFEST.into(), serde_json::to_vec(&fresh).unwrap());
     assert_eq!(
-        apply_refetch(tmp.path(), &local, &seen, "0.1.0", &src, |_| {}).unwrap(),
+        stage_refetch(tmp.path(), &local, &seen, "0.1.0", &src, |_| {}).unwrap(),
         1
     );
     assert_eq!(
-        fs::read(tmp.path().join("web/static/a.js")).unwrap(),
+        fs::read(tmp.path().join("web.ready/static/a.js")).unwrap(),
         b"newer"
     );
     let manifest_gets = |s: &Stale| {
@@ -138,7 +138,7 @@ fn republished_site_restarts_the_diff_once() {
     let data = tempfile::tempdir().unwrap();
     fs::create_dir_all(data.path().join("web/static")).unwrap();
     fs::write(data.path().join("web/static/a.js"), b"old").unwrap();
-    let err = apply_refetch(data.path(), &local, &seen, "0.1.0", &same, |_| {}).unwrap_err();
+    let err = stage_refetch(data.path(), &local, &seen, "0.1.0", &same, |_| {}).unwrap_err();
     assert_eq!(err.key, "update.error.hash");
     assert_eq!(manifest_gets(&same), 1);
     assert_eq!(

@@ -45,10 +45,9 @@ const fields = [
 ];
 
 function markup(t, stand) {
-  const hint = stand ? "" : I18N.t("bn.l.click");
   const label = I18N.t("load.cols.head");
-  return h`<div class="hri-list" ${raw(stand ? "" : 'id="hri-list"')} title="${hint}" tabindex="-1">
-    <table role="grid" tabindex="0" aria-label="${I18N.t("bn.scan.list")}" aria-rowcount="${t.n + 1}" aria-description="${hint}">
+  return h`<div class="hri-list" ${raw(stand ? "" : 'id="hri-list"')} tabindex="-1">
+    <table role="grid" tabindex="0" aria-label="${I18N.t("bn.scan.list")}" aria-rowcount="${t.n + 1}">
     <thead><tr class="hd">${fields.map(c => raw(h`<th scope="col"><button type="button" aria-description="${I18N.t("slist.sort")}"><span data-c="${c.key}">${c.title}</span><i aria-hidden="true"></i></button></th>`))}</tr></thead>
     <tbody></tbody></table></div>
     <div class="hri-foot"><dl></dl><details><summary aria-label="${label}" title="${label}"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M8 3v14m5-14v14"/></svg></summary>
@@ -191,7 +190,7 @@ async function step(p, d) {
   const s = spectraOf(p)[0], f = s && E.files[s.k]; if (!f) return;
   const channel = s.filt ? "&filt=" + encodeURIComponent(s.filt) : "", url = `api/scanlist?k=${f.k}&level=${s.level || 1}${channel}`;
   const t = await memo("scanlist|" + url, () => J(url)), ion = s.prec == null || s.prec === "" ? null : +s.prec;
-  const rows = t.sid.filter((_, i) => ion == null || Math.abs(t.prec[i] - ion) <= 0.6), at = rows.indexOf(s.sid ?? shown(s));
+  const rows = t.sid.filter((_, i) => ion == null || Math.abs((t.named ?? t.prec)[i] - ion) <= 0.6), at = rows.indexOf(s.sid ?? shown(s));
   const to = Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + d));
   if (rows.length && to !== at) open(s, rows[to], f.k);
 }

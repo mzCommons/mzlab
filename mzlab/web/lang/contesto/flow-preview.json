@@ -1,0 +1,8 @@
+{
+  "flow.pv.min": "Preview box of the Flow page, a time of the series; {n} = the minutes.",
+  "flow.pv.replicates": "Preview box, under the signal chart: how many files share each time; {n} = their number.",
+  "flow.pv.differs": "Preview box, under the signal chart: the replicate that differs from the others; {time} = its time, {n} = its number among the replicates.",
+  "flow.pv.map.label": "Preview box, spoken label of the map of new and gone signals; {new} and {gone} = how many of each.",
+  "flow.pv.tip": "Preview box, tooltip of a signal on the map; {rt} = its time in minutes, {mz} = its m/z.",
+  "flow.pv.vs": "Preview box, choice of the pair of times to compare; {time} = the later time, {ref} = the reference time."
+}

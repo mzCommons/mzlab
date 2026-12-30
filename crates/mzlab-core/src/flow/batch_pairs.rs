@@ -98,6 +98,12 @@ impl Batch {
         });
     }
 
+    pub(super) fn pairing_stopped(&self) -> bool {
+        self.unpaired
+            .iter()
+            .any(|f| f.error_key == "err.flow.cancelled")
+    }
+
     /// `"pairs"` of the document; nothing when no two groups go together.
     pub(super) fn pairs_json(&self, o: &mut Out, exists: &dyn Fn(&str) -> bool) {
         let both = self.both();
@@ -111,7 +117,11 @@ impl Batch {
             o.raw(if k > 0 { ",{" } else { "{" });
             o.raw("\"positive\":").str(group(b.0));
             o.raw(",\"negative\":").str(group(b.1));
-            let ready = table_done(&self.walks[b.0]) && table_done(&self.walks[b.1]);
+            // A skipped pairing can still have files from an earlier run.
+            let csv = format!("{stem}.csv");
+            let failure = self.unpaired.iter().find(|f| f.csv == csv);
+            let ready =
+                failure.is_none() && table_done(&self.walks[b.0]) && table_done(&self.walks[b.1]);
             for (name, ext) in [("csv", "csv"), ("pair", "pair.json")] {
                 let path = format!("{stem}.{ext}");
                 o.raw(",").str(name).raw(":");
@@ -120,11 +130,7 @@ impl Batch {
                     false => o.raw("null"),
                 };
             }
-            if let Some(f) = self
-                .unpaired
-                .iter()
-                .find(|f| f.csv == format!("{stem}.csv"))
-            {
+            if let Some(f) = failure {
                 o.raw(",\"error_key\":").str(&f.error_key);
             }
             o.raw("}");

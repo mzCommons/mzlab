@@ -36,6 +36,22 @@ try:
             assert pg.locator("#colpop button[data-c][aria-pressed=true]").get_attribute("data-c") == "#D55E00"
             pg.keyboard.press("Escape"); assert not pg.evaluate("!!Q('#colpop')"), "Esc did not close the popup"
         step("the colour popup shows real swatch buttons (no markup as text) and the colour changes everywhere", popup)
+        def keyboard():
+            try:
+                for width, height in ((1400, 900), (820, 1180)):
+                    pg.set_viewport_size({"width": width, "height": height})
+                    drawer(pg)
+                    box = pg.locator("#flst .fl:not(.pr) > input[data-k]").last
+                    for key in ("Escape", "Enter"):
+                        box.press("Shift+F10")
+                        pg.locator("#ctx [role=menuitem]", has_text=re.compile("Change color")).press("Enter")
+                        pg.wait_for_selector("#colpop button[data-c]:focus")
+                        pg.keyboard.press(key)
+                        pg.wait_for_selector("#colpop", state="detached")
+                        assert box.evaluate("e => e === document.activeElement"), (width, key)
+            finally:
+                pg.set_viewport_size({"width": 1400, "height": 900})
+        step("Escape and swatch selection return focus to the same file on desktop and tablet", keyboard)
         def tags():
             pg.evaluate("E.files[0].type = 'blank'; E.files[1].type = 'standard'; renderFileList()")
             t = pg.evaluate("[...document.querySelectorAll('#flst abbr.ftag')].map(e => [e.textContent, e.title])")

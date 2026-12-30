@@ -59,7 +59,7 @@ try:
         step("flags of close peaks are drawn in rows, none dropped or overlapping", no_overlap)
         def text():
             t = pg.evaluate("I18N.t('dda.click')")
-            assert t == "Click a ▼ precursor in an MS1 spectrum to see its MS²." and "Full Scan" not in t, t
+            assert t == "Click a precursor of an MS1 spectrum to see its MS²." and "Full Scan" not in t, t
         step("the empty-panel text is generic", text)
     r.close()
 except Exception as e:

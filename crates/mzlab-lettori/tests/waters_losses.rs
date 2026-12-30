@@ -180,7 +180,8 @@ fn a_cut_table_of_energies_or_names_is_told() {
         doc.contains("_FUNC001.CMP holds the names of 1 of 2 channels"),
         "{doc}"
     );
-    assert_eq!(l.losses(0).unwrap(), Losses::complete(0));
+    let told = Losses::complete(0).with_settings_cut(true);
+    assert_eq!(l.losses(0).unwrap(), told);
 }
 
 /// `_FUNC001.EE` of two channels as MassLynx writes it (cone voltage and collision energy, `i16`).
@@ -232,4 +233,31 @@ fn a_damaged_energy_is_told_and_not_shown() {
     let (ids, doc) = run(b);
     assert!(!ids.contains("ce="), "{ids}");
     assert!(doc.contains(&format!("{told} 0 of 2 channels")), "{doc}");
+}
+
+#[test]
+fn a_side_table_that_ends_blank_or_a_text_cut_is_told() {
+    let run = |name: &str, b: Vec<u8>| {
+        let mut f = mrm_only();
+        f.push((name.into(), b));
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+        l.losses(0).unwrap()
+    };
+    let (whole, told) = (
+        Losses::complete(0),
+        Losses::complete(0).with_settings_cut(true),
+    );
+    let ee = energies([15, 22]);
+    let mut blank = ee.clone();
+    blank[32 + 2 * 48 + 4..].fill(0);
+    assert_eq!(run("_FUNC001.EE", ee), whole);
+    assert_eq!(run("_FUNC001.EE", blank), told);
+    let mut cmp = vec![0u8; 12 + 2 * 1024];
+    cmp[12] = b'a';
+    assert_eq!(run("_FUNC001.CMP", cmp.clone()), told);
+    cmp[12 + 1024] = b'b';
+    assert_eq!(run("_FUNC001.CMP", cmp), whole);
+    let text = b"Function Parameters - Function 1 - MRM\r\nCollision\t15\r\n";
+    assert_eq!(run("_extern.inf", text.to_vec()), whole);
+    assert_eq!(run("_extern.inf", text[..text.len() - 3].to_vec()), told);
 }

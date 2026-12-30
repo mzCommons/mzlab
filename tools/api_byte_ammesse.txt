@@ -65,3 +65,12 @@ mzlab-wasm/first_mzml.rs::scan
 mzlab-wasm/first_mzml.rs::child
 # the workbook of the methods of one run: a few sheets of text, built in one pass and downloaded as one file
 mzlab-feat-wasm/run_methods.rs::flow_methods_sheet
+# the directory of the small archive cut out of a public .zip: one entry, a few hundred bytes; the data go from the network to OPFS without entering the module
+mzlab-publink-wasm/lib.rs::tail
+# one file of quant.targets: a row of numbers for each target (a few MB), handed once to the job that joins the files
+mzlab-feat-wasm/run_quant.rs::flow_quant_targets_pass
+# the traces of a peptide panel in one run: a few hundred points for each transition of the list, handed once to the module that measures them
+mzlab-wasm/items.rs::target_traces
+# FLOW-ALIGN-PARALLEL: the columns of the table a gap fill reads and the cells one file fills (24 B a cell), passed between the workers of the page as one clone
+mzlab-feat-wasm/series_split_js.rs::context
+mzlab-feat-wasm/series_split_js.rs::align_fill_cells

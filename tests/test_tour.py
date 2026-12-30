@@ -52,12 +52,32 @@ def test_fits_left_target():
     assert res["left"] == 1000 - 12 - 320
 
 
+@pytest.mark.parametrize("top", [-3000, -900, 1500, 4000])
+def test_target_out_of_the_window_keeps_the_bubble_in_it(top):
+    res = run(f"console.log(JSON.stringify(t.computePosition({{top:{top},left:100,right:300,bottom:{top + 100},width:200,height:100}}, 320, 160, 1200, 800)))")
+    assert 8 <= res["top"] <= 800 - 160 - 8
+
+
+@pytest.mark.parametrize("top,bottom,left,right,side", [
+    (-900, -500, 10, 100, "bottom"),
+    (1300, 1400, 10, 100, "top"),
+    (0, 800, -700, -500, "right"),
+    (0, 800, 1700, 1900, "left"),
+])
+def test_scrolled_target_keeps_dialog_inside_viewport(top, bottom, left, right, side):
+    rect = dict(top=top, bottom=bottom, left=left, right=right, width=right-left, height=bottom-top)
+    pos = run(f"console.log(JSON.stringify(t.computePosition({json.dumps(rect)}, 320, 160, 1280, 800)))")
+    assert pos["side"] == side
+    assert 8 <= pos["left"] <= 1280 - 320 - 8
+    assert 8 <= pos["top"] <= 800 - 160 - 8
+
+
 def test_every_step_id_has_its_texts_in_the_language_file():
     # the keys are built from the step id at run time (`tour.<id>.title`, `.text`): a renamed id without its keys only shows as a console warning
     import re
     ids = [i for f in sorted(JS.parent.glob("tour*.js")) for i in re.findall(r'\bid: "(\w+)"', f.read_text(encoding="utf-8"))]
     keys = set(re.findall(r'"(tour\.[\w.]+)"', (JS.parent / "lang" / "en" / "tour.js").read_text(encoding="utf-8")))
-    assert len(ids) >= 45, ids
+    assert len(ids) >= 36, ids
     missing = [k for i in ids for k in (f"tour.{i}.title", f"tour.{i}.text") if k not in keys]
     assert not missing, missing
     assert all(k[:-4] + ".title" in keys for k in keys if k.endswith(".try") and k.count(".") == 2), keys

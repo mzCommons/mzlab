@@ -180,6 +180,19 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 
 The quantitation steps (QUANT-STEPS-ONCE), 10 HR DDA files and tens of thousands of targets, `cli` profile, 4 vCPU, each step alone: `quant.targets` 26 → 11.5 s (targets with the same trace share its peaks, no sort to refuse the quantum), `quant.kinetics` 5.4 → 3.2 s (point rows written without a tree). Same bytes. Tried without gain: `solve_band` with rolling rows (its time is the divisions).
 
+## Record of a browser run (FLOW-RUN-TAIL)
+Chromium, 3 workers, 4 vCPU, public 13-file DDA series, a TP plan, the published `.wasm` of main 4717655bd on both sides. The record (`prov/1`, `run-report/2`, the plan) took 8.1 to 8.8 s after the last step; the SHA-256 of each file and the facts of each detection are now asked when the job ends.
+The tail is 5.9 to 6.5 s; `prov.json`, `report.json` and `plan.json` are the same text (the commit field apart) and the 32 files have the same SHA-256.
+
+Second part: the tail was 4.4 s, 1.8 s of it for the facts of the 13 estimates (asked at the end) and 2.3 s for `record_run_report`, sent every `.json` output (163 MB) though the engine reads only the members of `OUTPUT_KEYS`. Estimates are now asked when their step ends; the report gets only the documents that hold those members or formats (`READ_BY_REPORT`). Tail 4.4 to 2.2 s (median of 5 alternated runs), whole run 63.1 to 62.1 s (noise 3 to 5 s), same 32 files.
+
+## Kinetic fit by blocks of four rows (FLOW-STUDY-REUSE)
+`FormBank` fit and resampling (`mzlab-feat`), 100 synthetic profiles of eight points (a few with a missing point, four shapes), 32 bootstrap draws, seed 9072, `release` profile, 4 vCPU, 5 alternated runs of 40 repeats, median. Before = `main` eab3e025. Fit of the 100 profiles 2284 → 1374 µs (−40 %), fit and 32 draws of each 73.1 → 51.8 ms (−29 %). Same bits: a hash of every form, rate, scale and sum of squares is equal, and a test compares the blocks with one row at a time on random banks.
+The search over the bank is bound by the chain of a row (eight dependent sums, then divisions), not by the number of operations. Four rows now run side by side, each sum in the same order as before, and the scale is solved for the winning row of a group only. Taking the scale out of the loop alone gave no gain.
+
+## Cache invalidation (FLOW-STUDY-REUSE)
+`flow_cache_invalid_tests.rs` changes one thing at a time in a synthetic kinetic series (areas, then kinetics) and reads `probe_plan` before each run. A sample role or the UV links file: areas reused, kinetics run. The parent (targets file) or a raw file: both run. A kinetics parameter: areas reused. The cache keeps the last entry of a step, so going back to an earlier input runs the steps again, to the same bytes.
+
 ## Checksums of the index cache (INDEX-SUM-FAST)
 `file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
 
@@ -194,3 +207,8 @@ What is left is the SHA-256 of the source, the name of the entry: one stream, it
 
 ## Rows of the interpretation read from one opening (TP-ROWS-ONE-OPEN)
 The steps that read `interp/1` row by row opened the `.mzfeat` twice per row, and its meta grows with the rows. Series of 10 HR DDA files, a few thousand interpreted rows, `cli` profile, 4 vCPU, the other steps already made, before = `main` 91fc8c05: `tp.network` 43 → 0.1 s, `tp.position` 42 → 0.1 s, `tp.filter` 37 → 0.2 s, the whole `flow run` 48 → 4 s. Same bytes.
+
+## Peak engine of the targeted quantitation (FLOW-TP-LINK-SPEED)
+Series of 13 HR DDA files (public timolol series), one molecule, about ten thousand hypothesis targets, `cli` profile, 4 vCPU, the step alone (its files removed), 5 alternated runs, median, before = `main` e0b979c9. `quant.targets` 17.7 → 13.8 s (−22 %), peak memory 1290 → 1396 MB; `tp.link` 9.6 → 9.5 s (not touched). Same bytes in both. On a few thousand traces of this series the engine alone goes from 371 to 243 µs a trace, same output bits.
+Where it was: tens of thousands of distinct traces, 90 % of the CPU in the peak engine. `ground` (noise, threshold, AsLS baseline) 55–65 %, the Savitzky–Golay pass 17–20 %, maxima 5 %. What changed, all bit-identical: `noise_level` returns 0 when over half of the steps are 0; `threshold_noise` decides before it builds its vectors; the sharp and the narrow smoothing share one pass when they have the same width; `round` skips 0; the interior of `savgol_d` is summed by tap over blocks of 256 points (same order of additions per point).
+Left: `tp.link` is not the engine. About 34 % is the second per-ion fill (`family_ions`), 25 % `interp::build`, 21 % the evidence sources. Restricting the second fill to the rows that are needed is not exact: the other rows change what the fill gives. The AsLS solve (`solve_band`) is still about a sixth of the engine.

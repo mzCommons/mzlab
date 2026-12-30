@@ -26,10 +26,12 @@ put("view.json", w.table_view(readTable, bytes.length, samples, spec));
 put("report.json", w.table_report(readTable, bytes.length, samples, spec, sha));
 put("qc.json", w.table_qc(readTable, bytes.length, samples, spec));
 put("check.json", w.table_check(readTable, bytes.length, samples, spec, pol, ""));
+put("series_qc.json", w.table_series_qc(readTable, bytes.length, samples, spec, '{"control":1,"control_change":0.3}'));
 put("plausible.json", w.table_plausible(readTable, bytes.length, ""));
 for (const [name, kind] of [["full.csv", "full"], ["full_mzmine.csv", "full_mzmine"], ["full_na.csv", "full_na"], ["full_mzmine_na.csv", "full_mzmine_na"], ["full_fold.csv", "full_fold"], ["full_qc.csv", "full_qc"], ["quant.csv", "quant"], ["features.csv", "csv_semicolon"], ["features.rows.json", "xlsx_rows"], ["features.rows_qc.json", "xlsx_rows_qc"]])
   putFile(name, write => w.export_table(readTable, bytes.length, samples, spec, sha, pol, kind, write));
 if (process.env.MZLAB_TABLES_ONLY) process.exit(0); // no index files: stop before the MS2 and trace files
+put("row_evidence.json", w.table_row_evidence(readTable, bytes.length, samples, '{"ids":[3,1],"candidates":[{"name":"c","doc":{"format":"candidates/1","hits":[{"query":"3","name":"Alpha","formula":"C10H12","score":0.5}]}}]}'));
 for (const [name, kind] of [["ms2.mgf", "mgf"], ["sirius.ms", "sirius"]])
   putFile(name, write => w.export_ms2(readTable, bytes.length, samples, spec, sha, pol, kind, readIdx, sizes, write));
 put("entry.json", w.table_entry(readTable, bytes.length, "series.mzfeat", '{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0,"final":true}'));

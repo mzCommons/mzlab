@@ -56,10 +56,24 @@ try:
         def run():
             start.click(); tab = review.get_by_role("button", name=re.compile(r"^Suspects \(\d+\)")); expect(tab).to_be_visible(timeout=120000)
             sus = json.loads(read("prov.json"))["activity"]["sus"]; assert sus["step"] == "screen.suspects@1" and sus["params"]["ppm"] == 5, sus
-            hits = json.loads(read("sus.json"))["hits"]; tab.click(); expect(rows).to_have_count(len({h["feature"] for h in hits}))
+            hits = json.loads(read("sus.json"))["hits"]; assert all(h["presence"]["samples"]["files"] == 2 and h["presence"]["blanks"]["files"] == 0 for h in hits), hits[0]; tab.click(); expect(rows).to_have_count(len({h["feature"] for h in hits}))
             expect(rows.first).to_contain_text("2 suspects"); name = rows.first.get_by_role("button").first; assert "Alpha" not in name.inner_text(), "a mass was used as the name of the signal"
-            name.click(); review.locator(".flow-more summary", has_text="Suspects with this mass").click(); expect(review.locator(".flow-more li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+\u2212]?\d\.\d\sppm$")).first).to_be_visible(); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
+            name.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click(); review.locator(".flow-more summary", has_text="Suspects with this mass").click(); expect(review.locator(".flow-more li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+\u2212]?\d\.\d\sppm$")).first).to_be_visible(); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
         step("the run records the step, its rows have a tab, and the page of a compound names the suspects", run)
+        def blanks():
+            said = pg.evaluate("""() => [[1.24, 0], [31.6, 0], [null, 0], [null, 2]].map(([blank_fold, not_measured]) => QTOOLS.guided.suspects.one({ formula: "C2H6O", adduct: "[M+H]+", delta_ppm: 0, level: 5,
+                candidates: [{ name: "Alpha", fragments_listed: 0 }], presence: { blanks: { files: 2, not_measured }, blank_fold } }).textContent.split("ppm")[1])""")
+            assert said == [", 1.2 times the blanks", ", 32 times the blanks", ", not in the blanks", ""], said
+        step("a suspect says what the blanks have of it, and nothing when no blank measured it", blanks)
+        def polymer():
+            said = pg.evaluate("""() => {
+                const hit = (feature, n) => ({ feature, mz: 100 * feature, rt: feature, formula: `C${2 * n}H${4 * n + 2}O`, adduct: "[M+H]+", delta_ppm: 0, level: 5, candidates: [{ name: `Polyx n=${n} (H, OH)`, fragments_listed: 0 }] });
+                const doc = { hits: [hit(1, 3), hit(2, 4), hit(3, 6), hit(4, 9)], series: [{ polymer: "Polyx", adduct: "[M+H]+", rt: "rises", members: [{ n: 3, feature: 1 }, { n: 4, feature: 2 }, { n: 6, feature: 3 }] }] };
+                const found = QTOOLS.guided.suspects.found([{ name: "sus.json", text: JSON.stringify(doc) }]);
+                return [2, 4].map(k => QTOOLS.guided.suspects.one(found({ mz: 100 * k, rt: k })[0]).textContent.split("ppm")[1]);
+            }""")
+            assert said == [", in a series, n = 3, 4, 6, later as n grows", ""], said
+        step("an oligomer of a series says the lengths of the chains, and one alone does not", polymer)
         def off():
             again.first.click(); card.click(); expect(card).to_contain_text("suspects"); assert pick.evaluate("p => p.files[0].name") == "list.csv"
             review.get_by_role("button", name="Reset").click(); expect(card).not_to_contain_text("suspects"); expect(start).to_be_enabled()
@@ -67,7 +81,7 @@ try:
         def product():
             pg, review, pick, _ = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"], True); known = tmp / "products.csv"; known.write_text("name,inchikey,formula\nGamma,GGGGGGGGGGGGGG-GGGGGGGGGG-N,C13H24N4O4S\n", encoding="utf-8")
             pick.set_input_files(str(known)); go = review.get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(); go.click()
-            name = review.get_by_role("button", name=re.compile("^TP 333")); name.first.wait_for(timeout=120000); expect(review.locator("tr", has=pg.get_by_role("button", name=re.compile("^TP 333"))).first).to_contain_text("1 suspect"); name.first.click()
+            name = review.get_by_role("button", name=re.compile("^TP 333")); name.first.wait_for(timeout=120000); expect(review.locator("tr", has=pg.get_by_role("button", name=re.compile("^TP 333"))).first).to_contain_text("1 suspect"); name.first.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             one = review.locator(".flow-one"); one.locator("summary", has_text="Suspects with this mass").click(); expect(one.locator("li", has_text="Gamma, C13H24N4O4S")).to_be_visible(); pg.close()
         step("with a molecule, a product names the suspects of its own signal", product)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)

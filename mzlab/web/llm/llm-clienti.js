@@ -125,6 +125,7 @@ export class SiteClient {
 /** The client of the desktop app (routes `llm/*` of mzlab://; the key stays in Rust). */
 export class DesktopClient {
   constructor() {
+    /** told after a key is set or forgotten here @type {((has: boolean) => void) | null} */ this.onKey = null;
     this.kind = "desktop"; this.hasKey = false; /** @type {string} */ this.cur = ""; this.stopped = false; this.session = newSession();
     /** @type {((s: {spent: number, cap: number, soft: boolean}) => void) | null} */ this.onSpend = null;
   }
@@ -162,9 +163,9 @@ export class DesktopClient {
   async needsKey(id) { const r = await this.post("llm/providers"), p = JSON.parse(r.providers).providers.find((/** @type {Provider} */ x) => x.id === id); return !!p && !p.local && !!(p.auth ? p.auth.header : true) && !(r.has_key || {})[id]; }
   stop() { this.stopped = true; if (this.cur) this.post("llm/abort", { id: this.cur }).catch(() => {}); }
   /** @param {string} provider @param {string} key */
-  async setKey(provider, key) { await this.post("llm/key/set", { provider, key }); this.hasKey = true; }
+  async setKey(provider, key) { await this.post("llm/key/set", { provider, key }); this.hasKey = true; if (this.onKey) this.onKey(true); }
   /** @param {string} provider */
-  async forgetKey(provider) { await this.post("llm/key/forget", { provider }); this.hasKey = false; }
+  async forgetKey(provider) { await this.post("llm/key/forget", { provider }); this.hasKey = false; if (this.onKey) this.onKey(false); }
   close() { /* nothing to release */ }
 }
 

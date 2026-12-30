@@ -1,0 +1,9 @@
+{
+  "flow.group.negative": "Before the name of the step at work, for the group of the files in negative mode.",
+  "flow.group.positive": "Before the name of the step at work, for the group of the files in positive mode.",
+  "flow.setup.within": "Choice on the Align card of the Flow settings: signals of several files go in one row when their retention times are no further apart than {n} minutes.",
+  "flow.setup.hand": "Choice on the Find peaks card: it opens the settings of the step.",
+  "flow.setup.left": "Closed list under the files of the Flow settings: opens one line per file with its reason; {n} is more than three.",
+  "flow.setup.use": "Tooltip of the box on the Identify card: without the tick the run finds and aligns the signals and names none.",
+  "flow.setup.off": "Value of the Identify card when its box has no tick."
+}

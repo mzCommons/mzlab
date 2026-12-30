@@ -33,8 +33,8 @@ const FILEMEM = (() => {
   const map = tag => own(tag).m ||= new Map();
   /** `now` is the new entry of the file of `was` (the list grew): it keeps its memory. @param {any} was @param {any} now */
   const same = (was, now) => { bags.set(now, own(was)); return now; };
-  /** The places changed: every answer of the engine is asked again. CACHE and CHROM1 are keyed by place, the rest by `id`. */
-  function forget() { bags = new WeakMap(); CACHE.clear(); CHROM1.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } }
+  /** The places changed: every answer of the engine is asked again. CACHE, CHROM1 and RT_LAST are keyed by place; CANALI and XICLENS hold per-file answers too. */
+  function forget() { bags = new WeakMap(); CACHE.clear(); CHROM1.clear(); if (typeof RT_LAST !== "undefined") RT_LAST.clear(); if (typeof SC !== "undefined") { SC.m.clear(); SC.n.clear(); } if (typeof CANALI !== "undefined") CANALI.clear?.(); if (typeof XICLENS !== "undefined") XICLENS.clear?.(); }
   return { own, id, map, same, forget };
 })();
 
@@ -135,19 +135,22 @@ const SAVEDNAMES = (() => {
     for (const [a, b] of to) if (a === b) to.delete(a);
     return to;
   }
-  /** Every name in a JSON value, in place: the values, and the keys (`a|b` names two files). @param {any} v @param {Map<string, string>} to @returns {any} */
-  function rename(v, to) {
+  /** Every name in a JSON value, in place: the values, and the keys (`a|b` names two files). @param {any} v @param {Map<string, string>} to @param {WeakSet<object>} seen @returns {any} */
+  function rename(v, to, seen) {
     if (typeof v === "string") return to.get(v) ?? v;
-    if (Array.isArray(v)) { v.forEach((x, i) => { v[i] = rename(x, to); }); return v; }
-    if (!v || typeof v !== "object") return v;
+    if (!v || typeof v !== "object" || seen.has(v)) return v;
+    seen.add(v);
+    if (Array.isArray(v)) { v.forEach((x, i) => { v[i] = rename(x, to, seen); }); return v; }
     const all = Object.entries(v); for (const [k] of all) delete v[k];
-    for (const [k, x] of all) v[k.split("|").map(n => to.get(n) ?? n).join("|")] = TEXT.has(k) ? x : rename(x, to);
+    for (const [k, x] of all) v[k.split("|").map(n => to.get(n) ?? n).join("|")] = TEXT.has(k) ? x : rename(x, to, seen);
     return v;
   }
   /** @param {any[]} files the open ones, or the new ones when others open @param {any[]} session @param {any[]} parts what holds the names */
   function follow(files, session, parts) {
     const to = moves(files, session); if (!to.size) return;
-    for (const p of [session, ...parts, NB.sampleEx, NB.mappaPunti]) rename(p, to);
+    // Waiting records belong to both the combined session and ui.away.session. Apply the name map once.
+    const seen = new WeakSet();
+    for (const p of [session, ...parts, NB.sampleEx, NB.mappaPunti]) rename(p, to, seen);
   }
   /** The notebook just read. One without `ui` has only roles, which SAMPLES.restore places and names. A work of 1.2 has no `fileIds`: its entries are marked `oldId` until their file has
    * the hash of now (matchSavedSamples), also through the saves of this version. @param {any[]} files */

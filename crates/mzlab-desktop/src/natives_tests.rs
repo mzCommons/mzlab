@@ -81,7 +81,7 @@ fn a_reader_is_opened_again_when_its_disk_is_back() {
         ds: "k".into(),
         c: 0,
         id: 0,
-        centroid: false,
+        shape: Default::default(),
         members: ["MSScan.bin", "MSPeak.bin"]
             .iter()
             .map(|n| (format!("x.D/AcqData/{n}"), d.path().join(n)))

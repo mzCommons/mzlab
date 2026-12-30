@@ -35,6 +35,9 @@ rustls-native-certs = "0.8"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "1.0"
 
+[target.'cfg(any(unix, windows))'.dependencies]
+libc = "0.2"
+
 # the proxy of the system (`network.rs`); the version the updater of the app already uses
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6"
@@ -43,7 +46,7 @@ windows-registry = "0.6"
 png = ["dep:resvg"]
 
 [dev-dependencies]
-# the entry points of `fuzz/ingressi_text.rs` in the ordinary tests
+# the entry points of `tests/fuzz/ingressi_text.rs` in the ordinary tests
 mzlab-mol = { path = "../mzlab-mol" }
 tempfile = "3"
 # the synthetic Thermo `.raw` files of the tests

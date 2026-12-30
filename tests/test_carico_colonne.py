@@ -17,10 +17,10 @@ def test_last_column_fits_its_buttons():
     lnk = re.search(r"\.ldtab button\.lnk\{[^}]*\}", css).group(0)
     assert "text-decoration:none" in lnk, "file names are not underlined (underscores stay readable)"
     # the file column (no width) takes what the others leave: the page asks for a table (--ldmin) that leaves it 140 px, whatever columns are shown
-    col = {k: int(re.search(r"\.ldtab(?:\.tg-on)? col\.c-" + k + r"\{width:(\d+)px\}", css).group(1)) for k in ("exp", "typ", "tim", "con", "siz", "act", "x")}
+    col = {k: int(re.search(r"\.ldtab(?:\.tg-on)? col\.c-" + k + r"\{width:(\d+)px\}", css).group(1)) for k in ("exp", "typ", "tim", "con", "siz", "act", "x", "ord")}
     use = max(int(m) for m in re.findall(r"col\.c-use\{width:(\d+)px\}", css))
     src = re.search(r"const min = ([^;]+);", (WEB / "conversione.js").read_text(encoding="utf-8")).group(1)
-    assert "var(--ldmin" in css and src == f"140 + {use} + {col['exp']} + {col['typ']} + (time ? {col['tim']} : 0) + (conc ? {col['con']} : 0) + {col['siz']} + {col['x']} * extra + {col['act']}", src
+    assert "var(--ldmin" in css and src == f"140 + {use} + {col['exp']} + {col['typ']} + (time ? {col['tim']} : 0) + (conc ? {col['con']} : 0) + {col['siz']} + {col['x']} * extra + {col['act']} + (order ? {col['ord']} : 0)", src
 
 
 def test_native_rows_show_the_sum_of_the_members_when_the_sample_size_is_unknown():

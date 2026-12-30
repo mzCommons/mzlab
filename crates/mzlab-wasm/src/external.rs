@@ -15,7 +15,9 @@ use mzlab_core::readers::{
     BRUKER_RECALIBRATION, CHECKSUM, EVENTS_REFUSED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED,
     SPECTRUM_DAMAGED, TRUNCATED,
 };
-use mzlab_core::readers::{CUT_END, DETECTOR_LOST, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES};
+use mzlab_core::readers::{
+    AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, SETTINGS_CUT, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES,
+};
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
@@ -51,6 +53,11 @@ pub trait Module {
     /// The spectra a truncated file declares but does not hold (a module of an older build knows none: 0).
     fn missing(&mut self, _c: usize) -> Result<u32> {
         Ok(0)
+    }
+    /// The scans the file declares (`Losses::declared`): with `missing` and the rows of the index it says whether the missing ones have a row. `None`: a
+    /// module of an older build, whose cause alone decides.
+    fn declared(&mut self, _c: usize) -> Result<Option<u32>> {
+        Ok(None)
     }
     /// The key of why scans are `missing` (`Losses::cause`; a module of an older build says none: the file is cut).
     fn cause(&mut self, _c: usize) -> Result<String> {
@@ -430,10 +437,19 @@ impl<M: Module> Reader for ExternalReader<M> {
     fn missing(&mut self, c: usize) -> usize {
         self.m.missing(c).unwrap_or(0) as usize
     }
-    /// As the module's reader: scans it lists without their event or, damaged or with data that do not decode, without their points (in it), else scans out of the index with the cause key the module gives (a cut file by default).
+    /// As the module's reader. The scans not read have a row of the index with no points, or no row at all: the module says how many scans the file
+    /// declares, so both count the same; without that number (an older module) the cause decides.
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        let lacking = self.missing(c);
+        // the index first: reading it can find more damage
         let n = self.index(c)?.len();
+        let lacking = self.missing(c);
+        // a sample with no scan (MRM) declares cycles, not rows
+        let declared = self.m.declared(c)?.map(|d| d as usize);
+        let declared = declared.filter(|&d| n > 0 && d >= n);
+        let of = |old: usize, cause| {
+            let d = declared.unwrap_or(old);
+            Losses::of(d, d.saturating_sub(lacking), cause)
+        };
         Ok(match self.m.cause(c)?.as_str() {
             EVENTS_REFUSED => Losses::of(n, n.saturating_sub(lacking), EVENTS_REFUSED),
             RAW_DAMAGED => Losses::of(n, n.saturating_sub(lacking), RAW_DAMAGED),
@@ -441,7 +457,9 @@ impl<M: Module> Reader for ExternalReader<M> {
             TEXT_COPY => Losses::complete(n).with_text_copy(true),
             DETECTOR_LOST => Losses::complete(n).with_detectors(lacking),
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
-            SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
+            AGILENT_MASS_CAL => Losses::complete(n).with_other_mz(AGILENT_MASS_CAL),
+            SETTINGS_CUT => Losses::complete(n).with_settings_cut(true),
+            SPECTRUM_DAMAGED => of(n, SPECTRUM_DAMAGED),
             // A trace-only file can end early without losing any indexed spectra.
             TRUNCATED if lacking == 0 => Losses::complete(n).with_cut_end(true),
             TRACES_ONLY => Losses::complete(n).with_traces(lacking),
@@ -450,7 +468,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             // the module counts the members (`read_report`); the cause is what crosses, so the read stays partial here too
             CHECKSUM => Losses::of(n + lacking, n, CHECKSUM).with_members(1, CHECKSUM),
             MEMBER_MISSING if lacking == 0 => Losses::complete(n).with_members(1, MEMBER_MISSING),
-            k => Losses::of(n + lacking, n, cause_key(k).unwrap_or(TRUNCATED)),
+            k => of(n + lacking, cause_key(k).unwrap_or(TRUNCATED)),
         })
     }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {

@@ -3,6 +3,7 @@
 use super::super::dad_spectra::Spectra;
 use super::super::detector::is_detector;
 use super::*;
+use crate::readers::text_end;
 
 /// The profile spectra of a Q-TOF run, where `MSPeak.bin` is empty or absent.
 pub const PROFILE: &str = "AcqData/MSProfile.bin";
@@ -340,6 +341,7 @@ impl LcRead {
         let method = method.map(|(n, b)| (n.as_str(), b.as_slice()));
         let d = d.with_lc_files(method, devices, &refs, &sizes, data_file);
         let mut d = d.with_detectors(&self.detectors);
+        d.settings_cut |= method.is_some_and(|(_, b)| text_end::stops(b));
         if let Some((s, files)) = &self.spectra {
             d.traces.insert(0, s.trace());
             // they are read: no longer listed as not decoded

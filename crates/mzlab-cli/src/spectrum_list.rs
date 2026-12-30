@@ -9,10 +9,13 @@ use crate::Outcome;
 
 pub const HELP_LIST: &str = "mzlab-cli spectrum list: the scans of a file as JSON (scanlist/1) or CSV, the answer of the page's api/scanlist.
 
-usage: mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]
+usage: mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--node ID] [--precursor-tol T] [--merge-energies] [--sample ID] [--format json|csv] [--out PATH]
 
   --ms-level N one level; default every level, in time order
   --id CHANNEL only the scans of an ms:<key> or dd:<level> channel
+  --node ID   quote the full precursor tree path (including >), incompatible with --id
+  --precursor-tol T  node grouping: nom (default), positive Da or a value ending in ppm
+  --merge-energies   group node scans across collision energies
   --sample ID the sample of a file with several (.wiff); default the first
   --format F  json (default) or csv: scan_id,scan_no,ms_level,rt_min,tic,precursor_mz,base_peak_mz,base_peak_intensity
   --out PATH  write there instead of the standard output";
@@ -27,88 +30,212 @@ const COLS: [(&str, &str); 7] = [
     ("bpint", "base_peak_intensity"),
 ];
 
-/// The rows of `api/scanlist` for the levels asked, in time order: `(rt, [level, sid, no, rt, tic, prec, bpmz, bpint] tokens)`.
-fn list_rows(s: &mut Sample, level: Option<u8>, chan: Option<&str>) -> Result<Vec<Vec<String>>> {
+type Filters = Vec<(&'static str, String)>;
+
+fn filters(p: &extract::Parsed) -> std::result::Result<Filters, String> {
+    let merged = p.flag("--merge-energies");
+    let Some(node) = p.get("--node") else {
+        if merged || p.get("--precursor-tol").is_some() {
+            return Err("--precursor-tol and --merge-energies require --node".into());
+        }
+        return Ok(p
+            .get("--id")
+            .map(|id| ("channel", id.to_string()))
+            .into_iter()
+            .collect());
+    };
+    if node.trim().is_empty() || p.get("--id").is_some() {
+        return Err("--node requires a full path and cannot be combined with --id".into());
+    }
+    let tol = p.get("--precursor-tol").unwrap_or("nom");
+    if tol.trim().is_empty()
+        || mzlab_core::msngraph::from_request(&|k| (k == "tol").then(|| tol.to_string())).is_err()
+    {
+        return Err("--precursor-tol needs nom or a positive tolerance in Da or ppm".into());
+    }
+    Ok(vec![
+        ("filt", format!("msn:{node}")),
+        ("mtol", tol.to_string()),
+        ("mce", if merged { "0" } else { "1" }.into()),
+    ])
+}
+
+struct Row<'a> {
+    level: u8,
+    rt: f64,
+    cols: [&'a str; 7],
+}
+
+fn fetch_texts(s: &mut Sample, level: Option<u8>, filters: &Filters) -> Result<Vec<(u8, String)>> {
     let mut levels: Vec<u8> = match level {
         Some(l) => vec![l],
         None => s.routes.idx.sections.iter().map(|x| x.level).collect(),
     };
     levels.sort_unstable();
     levels.dedup();
-    let mut rows: Vec<Vec<String>> = Vec::new();
+    // An absent level returns before the route validates the node. Probe one
+    // existing level in that case, without adding its rows to the answer.
+    if let Some((_, node)) = filters.iter().find(|(name, _)| *name == "filt") {
+        let available = |l| s.routes.idx.section_of(l, s.routes.pol).is_some();
+        if !levels.iter().copied().any(available) {
+            let l = s
+                .routes
+                .idx
+                .sections
+                .iter()
+                .map(|x| x.level)
+                .find(|&l| available(l))
+                .ok_or_else(|| {
+                    Error::new("err.msn.node").with("id", node.trim_start_matches("msn:"))
+                })?;
+            let mut q = query(filters);
+            q.0.push(("level".into(), l.to_string()));
+            s.routes.handle("/api/scanlist", &q)?;
+        }
+    }
+    let mut texts = Vec::with_capacity(levels.len());
     for l in levels {
         let mut q = vec![("level", l.to_string())];
-        if let Some(c) = chan {
-            q.push(("channel", c.into()));
-        }
+        q.extend_from_slice(filters);
         let text = s
             .routes
             .handle("/api/scanlist", &query(&q))?
             .ok_or_else(|| Error::new("err.scan.none"))?;
-        let cols: Vec<Vec<&str>> = COLS
-            .iter()
-            .map(|(k, _)| extract::tokens(&text, k).unwrap_or_default())
-            .collect();
-        for i in 0..cols[0].len() {
-            let mut r = vec![l.to_string()];
-            r.extend(
-                cols.iter()
-                    .map(|c| c.get(i).copied().unwrap_or("null").to_string()),
-            );
-            rows.push(r);
-        }
+        texts.push((l, text));
     }
-    // rt is column 3 (after the level, scan id and scan number)
-    rows.sort_by(|a, b| {
-        a[3].parse::<f64>()
-            .unwrap_or(0.0)
-            .total_cmp(&b[3].parse::<f64>().unwrap_or(0.0))
-    });
-    Ok(rows)
+    Ok(texts)
 }
 
-fn list_doc(s: &mut Sample, level: Option<u8>, chan: Option<&str>, csv: bool) -> Result<String> {
-    let rows = list_rows(s, level, chan)?;
-    let cell = |t: &str| {
-        if t == "null" {
-            String::new()
-        } else {
-            t.to_string()
+/// Borrowed scan rows from `api/scanlist` answers, sorted by retention time (parsed once per row).
+fn borrow_rows<'a>(texts: &'a [(u8, String)]) -> Vec<Row<'a>> {
+    let mut rows = Vec::new();
+    for (l, text) in texts {
+        let cols: Vec<Vec<&'a str>> = COLS
+            .iter()
+            .map(|(k, _)| extract::tokens(text, k).unwrap_or_default())
+            .collect();
+        let n = cols[0].len();
+        rows.reserve(n);
+        for i in 0..n {
+            let get = |c: usize| cols[c].get(i).copied().unwrap_or("null");
+            let c = [get(0), get(1), get(2), get(3), get(4), get(5), get(6)];
+            let rt = c[2].parse::<f64>().unwrap_or(0.0);
+            rows.push(Row {
+                level: *l,
+                rt,
+                cols: c,
+            });
+        }
+    }
+    rows.sort_by(|a, b| a.rt.total_cmp(&b.rt));
+    rows
+}
+
+fn push_cell(o: &mut String, t: &str) {
+    if t != "null" {
+        o.push_str(t);
+    }
+}
+
+fn write_csv(rows: &[Row<'_>]) -> String {
+    let mut o = String::with_capacity(80 + rows.len() * 56);
+    o.push_str(
+        "scan_id,scan_no,ms_level,rt_min,tic,precursor_mz,base_peak_mz,base_peak_intensity\n",
+    );
+    let mut lvl_buf = [0u8; 3];
+    for r in rows {
+        push_cell(&mut o, r.cols[0]);
+        o.push(',');
+        push_cell(&mut o, r.cols[1]);
+        o.push(',');
+        o.push_str(fmt_u8(r.level, &mut lvl_buf));
+        o.push(',');
+        push_cell(&mut o, r.cols[2]);
+        o.push(',');
+        push_cell(&mut o, r.cols[3]);
+        o.push(',');
+        push_cell(&mut o, r.cols[4]);
+        o.push(',');
+        push_cell(&mut o, r.cols[5]);
+        o.push(',');
+        push_cell(&mut o, r.cols[6]);
+        o.push('\n');
+    }
+    o
+}
+
+#[inline]
+fn fmt_u8(mut v: u8, buf: &mut [u8; 3]) -> &str {
+    let mut i = 3;
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (v % 10);
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    std::str::from_utf8(&buf[i..]).unwrap_or("0")
+}
+
+fn list_doc(s: &mut Sample, level: Option<u8>, filters: &Filters, csv: bool) -> Result<String> {
+    let texts = fetch_texts(s, level, filters)?;
+    let rows = borrow_rows(&texts);
+    if csv {
+        return Ok(write_csv(&rows));
+    }
+    let mut o = Out(String::with_capacity(rows.len() * 140 + 256));
+    o.raw("{\"schema\":\"scanlist/1\",\"file\":").str(&s.name);
+    o.raw(",\"sample\":");
+    match s.sample {
+        Some(i) => {
+            o.int(i64::from(i));
+        }
+        None => {
+            o.raw("null");
         }
     };
-    if csv {
-        let mut o =
-            "scan_id,scan_no,ms_level,rt_min,tic,precursor_mz,base_peak_mz,base_peak_intensity\n"
-                .to_string();
-        for r in &rows {
-            let v = [&r[1], &r[2], &r[0], &r[3], &r[4], &r[5], &r[6], &r[7]];
-            o += &v.iter().map(|t| cell(t)).collect::<Vec<_>>().join(",");
-            o += "\n";
-        }
-        return Ok(o);
-    }
-    let mut o = Out::default();
-    o.raw("{\"schema\":\"scanlist/1\",\"file\":").str(&s.name);
-    o.raw(",\"sample\":")
-        .raw(&s.sample.map_or("null".to_string(), |i| i.to_string()));
     o.raw(",\"x_unit\":\"min\",\"n_scans\":")
         .int(rows.len() as i64)
         .raw(",\"scans\":[");
+    let mut lvl_buf = [0u8; 3];
     for (i, r) in rows.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" });
-        o.raw(&format!(
-            "{{\"scan_id\":{},\"scan_no\":{},\"ms_level\":{},\"rt_min\":{},\"tic\":{},\"precursor_mz\":{},\"base_peak_mz\":{},\"base_peak_intensity\":{}}}",
-            r[1], r[2], r[0], r[3], r[4], r[5], r[6], r[7]
-        ));
+        o.raw(if i > 0 {
+            ",{\"scan_id\":"
+        } else {
+            "{\"scan_id\":"
+        })
+        .raw(r.cols[0])
+        .raw(",\"scan_no\":")
+        .raw(r.cols[1])
+        .raw(",\"ms_level\":")
+        .raw(fmt_u8(r.level, &mut lvl_buf))
+        .raw(",\"rt_min\":")
+        .raw(r.cols[2])
+        .raw(",\"tic\":")
+        .raw(r.cols[3])
+        .raw(",\"precursor_mz\":")
+        .raw(r.cols[4])
+        .raw(",\"base_peak_mz\":")
+        .raw(r.cols[5])
+        .raw(",\"base_peak_intensity\":")
+        .raw(r.cols[6])
+        .raw("}");
     }
-    o.raw("],\"evidence\":{\"route\":\"/api/scanlist\",\"levels\":");
-    let levels: Vec<String> = {
-        let mut l: Vec<String> = rows.iter().map(|r| r[0].clone()).collect();
-        l.dedup();
-        l
-    };
-    o.raw(&format!("[{}]", levels.join(",")));
-    o.raw("}}");
+    o.raw("],\"evidence\":{\"route\":\"/api/scanlist\",\"levels\":[");
+    let mut prev: Option<u8> = None;
+    let mut first = true;
+    for r in &rows {
+        if prev != Some(r.level) {
+            if !first {
+                o.raw(",");
+            }
+            o.raw(fmt_u8(r.level, &mut lvl_buf));
+            first = false;
+            prev = Some(r.level);
+        }
+    }
+    o.raw("]}}");
     Ok(o.0)
 }
 
@@ -116,8 +243,16 @@ pub fn list(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let Some(p) = extract::parse(
             args,
-            &["--ms-level", "--id", "--sample", "--format", "--out"],
-            &[],
+            &[
+                "--ms-level",
+                "--id",
+                "--sample",
+                "--format",
+                "--out",
+                "--node",
+                "--precursor-tol",
+            ],
+            &["--merge-energies"],
         )?
         else {
             return Ok(Err(HELP_LIST));
@@ -130,10 +265,10 @@ pub fn list(args: Vec<String>) -> Outcome {
             p.out(),
             file,
             level,
-            p.get("--id").map(String::from),
+            filters(&p)?,
         )))
     };
-    let (sample, csv, out, file, level, chan) = match go() {
+    let (sample, csv, out, file, level, filters) = match go() {
         Ok(Ok(a)) => a,
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
@@ -141,11 +276,12 @@ pub fn list(args: Vec<String>) -> Outcome {
     finish(
         extract::with_tmp("scanlist", |tmp| {
             let mut s = extract::open_sample(&file, sample, tmp)?;
-            Ok((
-                list_doc(&mut s, level, chan.as_deref(), csv)?,
-                s.note.clone(),
-            ))
+            Ok((list_doc(&mut s, level, &filters, csv)?, s.note.clone()))
         }),
         &out,
     )
 }
+
+#[cfg(test)]
+#[path = "spectrum_node_tests.rs"]
+mod node_tests;

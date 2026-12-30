@@ -124,8 +124,8 @@ fn the_warm_source_is_the_one_the_route_opens() {
     // the guscio made during the build, against one made now from a reader opened now
     let (_st, ready) = indexed(&d.path().join("a"), &path);
     assert!(ready, "the build left no warm source");
-    let (c, g, _) = WARM.take(&members, false).unwrap();
-    let mut l = crate::natives::open(&members, false).unwrap();
+    let (c, g, _) = WARM.take(&members, crate::shape::Shape::default()).unwrap();
+    let mut l = crate::natives::open(&members, Default::default()).unwrap();
     assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, c).unwrap());
 
     // the entry that takes the warm source, against the entry that opens the file again
@@ -141,7 +141,9 @@ fn the_warm_source_is_the_one_the_route_opens() {
     );
     let (st, ready) = indexed(&d.path().join("c"), &path);
     assert!(ready);
-    assert!(WARM.take(&members, false).is_some());
+    assert!(WARM
+        .take(&members, crate::shape::Shape::default())
+        .is_some());
     let cold = text(
         st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
             .unwrap(),
@@ -255,4 +257,28 @@ fn a_read_of_a_whole_file_stops_between_two_pieces_and_gives_the_same_bytes() {
     let (stopped, reads) = read(2);
     assert_eq!(stopped.unwrap_err().key, "err.load.cancelled");
     assert_eq!(reads, 2);
+}
+
+/// The pass before the decoding reads a whole `.raw`, and nothing of a file the cache would not hold, of another kind or that is not there.
+#[test]
+fn the_read_ahead_reads_a_raw_once_unless_it_is_too_big() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s.RAW");
+    let dim = crate::read_ahead::PIECE as u64 + 5;
+    std::fs::File::create(&path).unwrap().set_len(dim).unwrap();
+    let go = AtomicBool::new(false);
+    let taken = |name: &str, at: &std::path::Path, most: u64| {
+        let members = [(name.to_string(), at.to_path_buf())];
+        crate::read_ahead::ahead(&members, most, &go)
+            .unwrap()
+            .is_some()
+    };
+    assert!(!taken("s.raw", &path, dim - 1));
+    assert!(!taken("s.wiff", &path, dim));
+    assert!(!taken("s.raw", &dir.path().join("gone.raw"), dim));
+    assert!(taken("s.RAW", &path, dim));
+    let mut file = std::fs::File::open(&path).unwrap();
+    assert_eq!(crate::read_ahead::pass(&mut file, &go).unwrap(), dim);
+    let stopped = crate::read_ahead::pass(&mut file, &AtomicBool::new(true));
+    assert_eq!(stopped.unwrap_err().key, "err.load.cancelled");
 }

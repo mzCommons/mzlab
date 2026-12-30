@@ -59,6 +59,7 @@ export const level = (/** @type {string} */ id) => (mine.find(m => m.id === id) 
 
 export async function search(/** @type {string} */ q, limit = 8, ppm = 10, wide = false) {
   await ready();
+  q = window.MOLUI.formulaInput(q);
   return /** @type {Promise<Found[]>} */ (json("search", wide ? { q, limit, ppm, wide, levels: true } : { q, limit, ppm, levels: true }));
 }
 
@@ -67,7 +68,7 @@ export const adducts = async () => /** @type {Promise<string[]>} */ (json("adduc
 
 /** What a typed formula (an ion with the atoms of `adduct` inside) or m/z is as a neutral molecule: `{kind, adduct, formula, mass, mz}`; `adduct` is `neutral` or a name of `adducts()`. Rejects with the key of the engine's error. */
 export async function ion(/** @type {string} */ q, /** @type {string} */ adduct) {
-  const r = await fetch("api/molecules/ion", { method: "POST", body: JSON.stringify({ q, adduct }) });
+  const r = await fetch("api/molecules/ion", { method: "POST", body: JSON.stringify({ q: window.MOLUI.formulaInput(q), adduct }) });
   const j = await r.json();
   if (!r.ok || j.error_key) throw Object.assign(new Error(j.error_key || "ion"), { key: j.error_key || "", params: j.params || {} });
   return /** @type {{ kind: "formula" | "mass", adduct: string, formula: string, mass: number, mz: number | null }} */ (j);

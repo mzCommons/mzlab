@@ -35,7 +35,7 @@ Exit codes: 0 ok; 1 no row has an MS2 spectrum (err.tablems2.none), nothing is w
 /// The catalog entry (in `features::TABLE`, after `table attrib`).
 pub(super) const ENTRY: Entry = Entry::new(
     "table spectra",
-    "mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS",
+    "mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2/SIRIUS",
     run,
 )
 .schema("table-spectra/1")

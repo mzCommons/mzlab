@@ -49,14 +49,17 @@ const RICCAMPI = (() => {
       inp.value = `${box.dataset.base} tol ${tw} min ${mn}`; inp.dispatchEvent(new Event("input", { bubbles: true }));
     });
     // text that is not a fragment search hides the fields
-    inp.addEventListener("input", () => { delete box.dataset.bad; if (!/^\s*(frag|fragments?|product|nl|loss(es)?)\b/i.test(inp.value)) box.hidden = true; });
+    inp.addEventListener("input", () => { delete box.dataset.bad; if (!ASKED.test(inp.value)) box.hidden = true; });
     return box;
   }
+
+  /** a text that is a fragment or neutral-loss search */ const ASKED = /^\s*(frag|fragments?|product|nl|loss(es)?)\b/i;
 
   /** Shows the fields with what the engine used; a field the student is typing in is never overwritten. @param {string} base the text without tol and min @param {{value: number, unit: string}} tolRaw @param {number} rel @param {string} src */
   function show(base, tolRaw, rel, src) {
     const inp = /** @type {HTMLInputElement | null} */ (document.querySelector("#pal-in"));
-    if (!inp || !inp.parentElement) return;
+    // a late answer must not bring the fields back over another text
+    if (!inp || !inp.parentElement || !ASKED.test(inp.value)) return;
     const box = /** @type {HTMLElement} */ (document.querySelector("#pal-f") || build(inp)), sh = shown(tolRaw);
     box.hidden = false; box.dataset.base = base;
     if (box.dataset.bad) return;      // a late answer of an earlier search must not wipe the refusal or the value being corrected

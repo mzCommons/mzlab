@@ -9,7 +9,7 @@ use crate::table::{Aligned, CELL_ABSENT};
 /// Two apexes closer than this (minutes) are one peak: a row split in two by its m/z still reads its own signal.
 pub(super) const SAME_PEAK: f64 = 0.03;
 /// Two maxima are two peaks when the valley between them is lower than this fraction of the lower one (`ResolveParams::valley_frac`).
-const VALLEY: f64 = 0.5;
+pub(super) const VALLEY: f64 = 0.5;
 
 /// Another ion with the m/z of the row: where its peak is in this file (`held`), or where it is expected.
 #[derive(Debug, Clone, Copy, PartialEq)]

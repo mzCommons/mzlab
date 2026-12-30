@@ -88,3 +88,21 @@ fn a_masslynx_folder_is_the_same_through_the_session() {
         "the three scans of the MS function"
     );
 }
+
+/// The drift times of the points pass through the session too, where the spectra of a folder are packed with an extra of their own.
+#[test]
+fn an_ion_mobility_folder_is_the_same_through_the_session() {
+    for packed in [false, true] {
+        let open = || {
+            let set = common_waters::file_set(common_waters::drift_folder(packed, true));
+            mzlab_lettori::open_bare(set, &Limits::sito()).unwrap()
+        };
+        let mut s = Sessions::default();
+        let h = s.insert(open());
+        let mut ext = ExternalReader::new(ViaSession { s, h }).unwrap();
+        let (a, d) = (mzml(&mut ext), mzml(&mut *open()));
+        assert_eq!(d.matches("\"MS:1003007\"").count(), 3);
+        assert!(a == d, "{} and {} bytes", a.len(), d.len());
+        assert!(rows(&mut ext) == rows(&mut *open()));
+    }
+}

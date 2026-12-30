@@ -21,6 +21,7 @@ fn sample(name: &str, kind: &str, minutes: Option<f64>) -> Sample {
         note: String::new(),
         reinjection: false,
         sample_id: String::new(),
+        blank_kind: None,
     }
 }
 

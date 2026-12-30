@@ -108,7 +108,14 @@ pub mod structures;
 #[cfg(feature = "sub")]
 pub mod substructure;
 #[cfg(feature = "record")]
+mod tp_detail;
+#[cfg(feature = "record")]
 mod tp_explain;
+#[cfg(feature = "record")]
+mod tp_hypothesis;
+#[cfg(feature = "record")]
+mod tp_ion_evidence;
+pub mod tp_loss;
 #[cfg(feature = "record")]
 mod tp_next;
 #[cfg(feature = "record")]

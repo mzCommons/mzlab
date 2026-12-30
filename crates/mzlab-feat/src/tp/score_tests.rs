@@ -97,7 +97,11 @@ impl Case {
     }
 
     fn rank(&self, b: &mut TpBlock, min_score: f64) {
-        b.rank(&Rank {
+        self.with_support(b, min_score, None);
+    }
+
+    fn with_support(&self, b: &mut TpBlock, min_score: f64, support: Option<&[Support]>) {
+        let input = Rank {
             aligned: &self.table,
             hyps: &self.hyps,
             formula: PARENT,
@@ -109,7 +113,11 @@ impl Case {
             m1: &self.m1,
             min_score,
             family: &self.family,
-        });
+        };
+        match support {
+            Some(values) => b.rank_with_support(&input, values),
+            None => b.rank(&input),
+        }
     }
 
     fn scores(&self) -> Vec<f64> {
@@ -330,6 +338,33 @@ fn the_second_arm_takes_the_best_twentieth_of_a_run_and_never_more_than_fifty() 
 }
 
 #[test]
+fn a_nitrogen_oxide_lost_by_a_nitrated_formula_is_noted_and_never_scored() {
+    // the parent of `Case` plus NO2 less H, then a formula without a new N-O2 group
+    let noted = |row: &str, lost: &[&str]| {
+        let mut c = Case::new(&[row]);
+        let mut mz = vec![150.0];
+        mz.extend((lost.iter()).map(|f| mz_of(row) - mass(&parse_formula(f).unwrap())));
+        c.spectra = vec![Some(Peaks {
+            it: vec![100.0; mz.len()],
+            mz,
+        })];
+        c.hyps = vec![hyp(row, SRC_RULE)];
+        let mut b = block(&[ST_UNEXPLAINED]);
+        c.rank(&mut b, -99.0);
+        let fit = b.fit_of(0);
+        let k = fit.iter().find(|k| k.neutral_formula == row).unwrap();
+        k.ranked.as_ref().unwrap().loss.clone()
+    };
+    let nitrated = "C14H17N3O5S";
+    assert_eq!(noted(nitrated, &["NO"]).as_deref(), Some("NO"));
+    assert_eq!(noted(nitrated, &["NO", "NO2"]).as_deref(), Some("NO2"));
+    assert_eq!(noted(nitrated, &["HNO2"]).as_deref(), Some("HNO2"));
+    assert_eq!(noted(nitrated, &["NO", "HNO3"]).as_deref(), Some("HNO3"));
+    assert_eq!(noted(nitrated, &[]), None);
+    assert_eq!(noted("C14H18N2O4S", &["NO2"]), None);
+}
+
+#[test]
 fn the_loss_of_a_conjugation_group_in_the_ms2_is_noted() {
     let row = "C20H26N2O9S";
     let lose = |f: &str| mz_of(row) - mass(&parse_formula(f).unwrap());
@@ -384,3 +419,82 @@ fn the_set_of_weights_that_scored_the_run_is_kept_in_the_file_and_an_old_file_ha
     assert!(!old.meta_json().contains("\"scale\""));
     assert_eq!(back(&old).scale, None);
 }
+
+#[test]
+fn local_background_stays_inspectable_without_displacing_supported_rows() {
+    let mut case = Case::new(&["C14H18N2O4S"; 60]);
+    case.family = vec![false; 60];
+    case.family[1] = true;
+    for threshold in [-9., 5.] {
+        let mut b = block(&[ST_UNEXPLAINED; 60]);
+        b.status[2] = ST_TP;
+        b.via[2] = VIA_IMPORTED;
+        case.with_support(&mut b, threshold, Some(&[Support::NoProminence; 3]));
+        assert_eq!(&b.status[..3], &[ST_UNEXPLAINED, ST_UNEXPLAINED, ST_TP]);
+        assert_eq!(b.via[2], VIA_IMPORTED);
+        assert!(b.score_of(0).is_some() && b.score_of(1).is_some());
+        assert!(b.status[3..].contains(&ST_TP));
+    }
+}
+
+#[test]
+fn per_file_traces_preserve_transient_missing_and_imported_rows() {
+    let mut case = Case::new(&["C14H18N2O4S"; 60]);
+    case.table.n_files = 3;
+    case.table.area.resize(180, 1e6);
+    let times = [0., 1., 2., 3., 4., 5., 6., 7., 8.];
+    let drift = times.map(|v| v + 2.);
+    let mut peak = drift;
+    peak[4] += 7.;
+    peak[5] += 1.;
+    let spectra = |_: usize| None;
+    for min_score in [-9., 5.] {
+        let input = Rank {
+            aligned: &case.table,
+            hyps: &case.hyps,
+            formula: PARENT,
+            mz: mz_of(PARENT),
+            spec: None,
+            polarity: 1,
+            pieces: &case.pieces,
+            spectra: &spectra,
+            m1: &case.m1,
+            min_score,
+            family: &case.family,
+        };
+        let mut b = block(&[ST_UNEXPLAINED; 60]);
+        b.status[2] = ST_TP;
+        b.via[2] = VIA_IMPORTED;
+        let mut seen = Vec::new();
+        b.rank_with_traces(
+            &input,
+            &[0, 1],
+            |row, file| {
+                if row == 1 && file == 1 {
+                    return None;
+                }
+                Some(LocalTrace {
+                    time: &times,
+                    signal: if row >= 3 && file == 0 { &peak } else { &drift },
+                    centre: 4.,
+                    radius: 1.,
+                })
+            },
+            |row, file, value| seen.push((row, file, value)),
+        );
+        assert_eq!(seen.len(), 120);
+        assert_eq!(seen[3], (1, 1, None));
+        assert_eq!(seen[6].2.unwrap().support(), Support::Coherent);
+        assert_eq!(seen[7].2.unwrap().support(), Support::NoProminence);
+        assert_eq!(b.status[0], ST_UNEXPLAINED);
+        assert_eq!(b.via[2], VIA_IMPORTED);
+        assert_eq!(b.status[2], ST_TP);
+        assert!(b.status[3..].contains(&ST_TP));
+        if min_score < 0. {
+            assert_eq!(b.status[1], ST_TP);
+        }
+    }
+}
+
+#[path = "score_panel_tests.rs"]
+mod panel;

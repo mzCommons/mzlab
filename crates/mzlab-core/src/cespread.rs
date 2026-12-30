@@ -4,7 +4,6 @@
 use crate::idxread::Scan;
 use crate::iteminfo::{ms2_exps, shift_of};
 use crate::json::Out;
-use std::collections::BTreeMap;
 
 /// The cell of 0.01 eV of a collision energy. An instrument that ramps it with the m/z writes 30.12340 in one scan and 30.12342 in the next: one energy.
 pub(crate) fn cell(ce: f64) -> f64 {
@@ -53,12 +52,17 @@ pub(crate) fn ce_spread(
 
 /// The `ms2_exps` list of the item JSON: precursor, CE, centre and half width of a stepped CE, scan count; then the neutral-loss and gain
 /// experiments, one group per loss, with the loss in `shift`.
+#[inline(never)]
 pub(crate) fn write_ms2_exps(o: &mut Out, ms2: &[&Scan]) {
-    let mut by_loss: BTreeMap<i64, Vec<&Scan>> = BTreeMap::new();
+    let mut by_loss: Vec<(i64, Vec<&Scan>)> = Vec::new();
     for s in ms2 {
         let tenths = shift_of(s).map_or(0, |l| (l * 10.0).round() as i64);
-        by_loss.entry(tenths).or_default().push(s);
+        match by_loss.iter_mut().find(|g| g.0 == tenths) {
+            Some(g) => g.1.push(s),
+            None => by_loss.push((tenths, vec![s])),
+        }
     }
+    crate::sortc::slice_by_key(&mut by_loss, |g| g.0);
     let mut sep = "";
     for (tenths, scans) in &by_loss {
         let exps = ms2_exps(scans);

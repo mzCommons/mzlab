@@ -93,8 +93,8 @@ export function query(/** @type {number} */ k) {
 /** The URL of the graph for the state and the options of the precursor tree. */
 export const graphUrl = (/** @type {number} */ k) => "api/msn_grafo?" + query(k);
 
-/** The URL the tab draws from: the graph plus the interpretation of the losses and the fragmentation rules and, with a SMILES, the bond breaks of the structure (evidence for the arcs and the panel of a node; exports and the library do not carry them). */
-const viewUrl = (/** @type {number} */ k, /** @type {boolean} */ withCuts = true) => graphUrl(k) + "&interpret=1&rules=1" + (withCuts && G.smiles && rootText() ? "&breaks=1" : "") + (G.smiles && G.molfile ? "&molfile=" + encodeURIComponent(G.molfile) + (withCuts ? "&structures=all" : "") : "");
+/** The URL the tab draws from: the graph plus the interpretation of the losses, the fragmentation rules and the functional groups of the losses (an ion with an adduct) and, with a SMILES, the bond breaks of the structure (evidence for the arcs and the panel of a node; exports and the library do not carry them). */
+const viewUrl = (/** @type {number} */ k, /** @type {boolean} */ withCuts = true) => graphUrl(k) + "&interpret=1&rules=1" + (withCuts && rootText() ? "&loss_groups=1" : "") + (withCuts && G.smiles && rootText() ? "&breaks=1" : "") + (G.smiles && G.molfile ? "&molfile=" + encodeURIComponent(G.molfile) + (withCuts ? "&structures=all" : "") : "");
 
 /** Asks for the graph of the file; keeps the answer in G.j or the error in G.error. @returns {Promise<boolean>} false when a newer request took over. */
 export async function fetchGraph(/** @type {number} */ k) {

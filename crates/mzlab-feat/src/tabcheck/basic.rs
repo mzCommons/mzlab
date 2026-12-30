@@ -4,9 +4,9 @@ use super::*;
 use crate::aligned::{no_peak, CELL_DETECTED};
 
 /// A file with fewer rows than this share of the median of the samples is flagged.
-const SIZE_MIN_SHARE: f64 = 0.5;
+pub(super) const SIZE_MIN_SHARE: f64 = 0.5;
 /// Sample median over the highest blank area below which a row is as intense in the blank as in the samples.
-const BLANK_RATIO: f64 = 3.0;
+pub(super) const BLANK_RATIO: f64 = 3.0;
 /// Share of the rows with such a ratio from which the blank check warns.
 const BLANK_WARN_SHARE: f64 = 0.05;
 /// A row in every file is a contaminant when its areas vary less than this CV, and among this many of the most intense rows.
@@ -19,7 +19,7 @@ const QC_CV_SHARE: f64 = 0.25;
 /// Change of the QC level between the first and the last QC that warns.
 const QC_LEVEL_CHANGE: f64 = 0.2;
 /// RT shift between files (range of the per-file medians) that warns, in FWHM; share of the files a row must be detected in to be common.
-const RT_DRIFT_FWHM: f64 = 2.0;
+pub(super) const RT_DRIFT_FWHM: f64 = 2.0;
 const COMMON_SHARE: f64 = 0.8;
 const COMMON_ROWS: usize = 5;
 
@@ -76,14 +76,8 @@ pub(super) fn size(e: &Env) -> Check {
     }
 }
 
-/// Rows with a peak in a blank that are not at least `BLANK_RATIO` times more intense in the samples than in the blanks.
-pub(super) fn blank(e: &Env) -> Check {
-    if e.blanks.is_empty() {
-        return Check::missing("blank", "blank");
-    }
-    if e.samples.is_empty() {
-        return Check::missing("blank", "samples");
-    }
+/// Rows (index, sample median over the highest blank area) below `BLANK_RATIO`, the lowest first, and how many rows have a peak in a blank.
+pub(super) fn blank_rows(e: &Env) -> (Vec<(usize, f64)>, usize) {
     let mut hit: Vec<(usize, f64)> = Vec::new();
     let mut with_blank = 0;
     for &r in &e.rows {
@@ -98,6 +92,18 @@ pub(super) fn blank(e: &Env) -> Check {
         }
     }
     rank(&mut hit, false);
+    (hit, with_blank)
+}
+
+/// Rows with a peak in a blank that are not at least `BLANK_RATIO` times more intense in the samples than in the blanks.
+pub(super) fn blank(e: &Env) -> Check {
+    if e.blanks.is_empty() {
+        return Check::missing("blank", "blank");
+    }
+    if e.samples.is_empty() {
+        return Check::missing("blank", "samples");
+    }
+    let (hit, with_blank) = blank_rows(e);
     let share = hit.len() as f64 / e.rows.len() as f64;
     let mut p = Proof::new();
     p.i("blank_files", e.blanks.len())
@@ -208,6 +214,9 @@ pub(super) fn qc_intensity(e: &Env) -> Check {
     if e.qcs.len() < 2 {
         return Check::missing("qc_intensity", "qc");
     }
+    if !crate::samples::in_run_order(e.qcs.iter().map(|&k| &e.s[k])) {
+        return Check::missing("qc_intensity", "injection_order");
+    }
     let common: Vec<usize> = e
         .rows
         .iter()
@@ -262,8 +271,16 @@ pub(super) fn qc_intensity(e: &Env) -> Check {
     }
 }
 
-/// Shift of the apex RT of the common rows file by file (median over the rows, against the median of each row); its range against twice the FWHM.
-pub(super) fn rt_drift(e: &Env) -> Check {
+/// The RT shift of each injection that is neither blank nor dark.
+pub(super) struct Shifts {
+    pub(super) files: Vec<usize>,
+    /// Minutes against the median of each common row; not finite for a file with none of them.
+    pub(super) per_file: Vec<f64>,
+    pub(super) common: usize,
+}
+
+/// Median over the common rows of the apex RT of a file minus the median of the row; the error names what is missing.
+pub(super) fn shifts(e: &Env) -> std::result::Result<Shifts, &'static str> {
     let inj: Vec<usize> = e
         .live
         .iter()
@@ -271,7 +288,7 @@ pub(super) fn rt_drift(e: &Env) -> Check {
         .filter(|k| !e.blanks.contains(k))
         .collect();
     if inj.len() < 3 {
-        return Check::missing("rt_drift", "files");
+        return Err("files");
     }
     let need = (COMMON_SHARE * inj.len() as f64).ceil() as usize;
     let apex = |r: usize, k: usize| -> Option<f64> {
@@ -295,9 +312,26 @@ pub(super) fn rt_drift(e: &Env) -> Check {
         }
     }
     if common < COMMON_ROWS {
-        return Check::missing("rt_drift", "common_rows");
+        return Err("common_rows");
     }
-    let per_file: Vec<f64> = shifts.into_iter().map(median).collect();
+    let per_file = shifts.into_iter().map(median).collect();
+    Ok(Shifts {
+        files: inj,
+        per_file,
+        common,
+    })
+}
+
+/// Shift of the apex RT of the common rows file by file (median over the rows, against the median of each row); its range against twice the FWHM.
+pub(super) fn rt_drift(e: &Env) -> Check {
+    let Shifts {
+        files: inj,
+        per_file,
+        common,
+    } = match shifts(e) {
+        Ok(s) => s,
+        Err(what) => return Check::missing("rt_drift", what),
+    };
     let live: Vec<usize> = (0..inj.len())
         .filter(|&j| per_file[j].is_finite())
         .collect();

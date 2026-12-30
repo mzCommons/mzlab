@@ -14,12 +14,12 @@ import { createBufPool } from "./bufpool.js";
 import { createLabOps } from "./rust-worker-lab.js";
 import { createNativo, sourceOf } from "./rust-nativo.js";
 import { leasePlan } from "./rust-lease-plan.js";
-import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, newSession, openStored } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
+import { createAheadSlots } from "./rust-ahead-slots.js"; import { createPlainPut, createOpenGate, createCopyGate, gzRoom, gzClean, newSession, openStored, restoreCopy, storedCut } from "./rust-carica.js"; import { createUnaPassata } from "./una-passata.js"; import { createSulPosto } from "./rust-sul-posto.js";
 import { createImpronte } from "./impronta.js";
 import { rawSink } from "./rust-opfs.js"; import { closeWindows, readAhead, readIndex } from "./rust-read-ahead.js";
 import { createFlowCentroid } from "./rust-flow-centroid.js";
 import { msnGrafo, msnLibAggiungi, msnLibCerca, load as loadModule } from "./rust-msngrafo.js";
-import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { listsOp } from "./rust-lists.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { mobility } from "./rust-mobility.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
+import { masscal } from "./rust-masscal.js"; import { roleWords, hasRoles } from "./rust-rolewords.js"; import { readText } from "./rust-textread.js"; import { listsOp } from "./rust-lists.js"; import { sequenceDoc } from "./rust-sequence.js"; import { createFunctions } from "./rust-functions.js"; import { ms2Annotate } from "./rust-ms2annot.js"; import { glycan } from "./rust-glycan.js"; import { pepSearch, stopPepSearch, proteinStudy, proteinFile, diaPeptides } from "./rust-pepsearch.js"; import { queryChecks } from "./rust-querychk.js"; import { ticFondo } from "./rust-ticfondo.js"; import { mobility } from "./rust-mobility.js"; import { pfas } from "./rust-pfas.js"; import { rawInfo, forgetRaw } from "./rust-raw.js"; import { fileMethod, ionFacts } from "./rust-filemethod.js"; import { manIons, manTable } from "./rust-manions.js";
 import { createDerivata, conAvanzamento, fraz } from "./rust-msngrafo-nativo.js";
 
 let engine = null, wasmMem = null;
@@ -315,7 +315,7 @@ async function lrIndexOpened(m, stats, t0, adopted) { const full = await nativo.
 }
 let flowCenOps;
 const flowCen = () => flowCenOps || (flowCenOps = createFlowCentroid({ ARCH, infoDi, nuovo, safe, version, lrPut, lrIndex, lrFile, release: n => ARCH.release(n), close: n => { engine.close(slotOf(n)); openGate.drop(slotOf(n)); } }));
-const functions = createFunctions({ ARCH, readerFor, tilesDrop, fail: jerr, closeOf: name => { engine.close(slotOf(name)); openGate.drop(slotOf(name)); for (const [slot, n] of tileName) if (n === name) engine.close(slot); forgetRaw(); } });
+const functions = createFunctions({ ARCH, readerFor, tilesDrop, fail: jerr, setMeasured: (/** @type {string} */ name, /** @type {boolean} */ off) => nativo.measured(name, off), closeOf: name => { engine.close(slotOf(name)); openGate.drop(slotOf(name)); for (const [slot, n] of tileName) if (n === name) engine.close(slot); forgetRaw(); } });
 async function lrOp(m) {
   switch (m.op) {
     case "lr_boot": {                                                     // every file in OPFS, with its size, whether it has an index, and the File itself for the bridge
@@ -327,7 +327,7 @@ async function lrOp(m) {
         lrFile.set(e.name, f);
         const ok = /\.mzml$/i.test(e.name) ? await safe(() => lrOpen(e.name)) : false;
         const st = /\.mzml$/i.test(e.name) ? await nativo.stubOf(e.name) : null;
-        out.push({ name: e.name, size: st ? shownSize(st) : f.size, indexed: !!ok, nat: !!st, file: f });
+        out.push({ name: e.name, size: st ? shownSize(st) : f.size, indexed: !!ok, nat: !!st, cut: (ok && await safe(() => storedCut({ engine, sul }, slotOf(e.name), e.name, f, st))) || undefined, file: f });      // cut: the index stays, it holds what was read while the copy was whole
       }
       return { info: JSON.stringify(out.map(({ file, ...r }) => r)), files: out.map(o => [o.name, o.file]) };
     }
@@ -344,13 +344,14 @@ async function lrOp(m) {
     } finally { ARCH.release(m.name); }
     case "lr_cen_have": return { info: JSON.stringify({ ...await flowCen().have(m), source: !!await ARCH.get("files", m.name) }) };      // the Flow's centroid copy of a profile mzML (rust-flow-centroid.js)
     case "lr_functions": return { info: await functions.list(m.name) }; case "lr_functions_set": return { info: await functions.set(m.name, m.set || "") };      // lock mass or MS2, and the correction of the user (rust-functions.js)
+    case "lr_lock_mass_set": await functions.measured(m.name, !!m.off); return { info: "{}" };      // the lock mass correction of a maker's file left out, or back: its index goes, the page asks for it again
     case "lr_cen_adopt": await flowCen().adopt(m); await functions.carry(m.name); return { info: "{}" };
     case "lr_entry": {
       const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name });
       const info = engine.lr_entry(slotOf(m.name), m.name, f.size, readerFor(f)), st = await nativo.stubOf(m.name);
       return { info: st ? JSON.stringify({ ...JSON.parse(info), size: shownSize(st), nat: true, source: sourceOf(st), first: st.c === 0 }) : info };
     }
-    case "lr_same": { const f = await fileOf(m.name), ends = b => [b.slice(0, 65536), b.slice(-65536)].map(x => new Uint8Array(frSync.readAsArrayBuffer(x))), a = ends(f), b = ends(m.blob); if (f.size !== m.blob.size) jerr("err.session.fileNotFound"); return { info: JSON.stringify({ same: a.every((x, i) => x.every((v, k) => v === b[i][k])) }) }; }      // a file given again: is it the row `name`? (the ends that the `probe` of an index covers, compared without opening an index)
+    case "lr_restore": return restoreCopy({ ARCH, engine, lrFile, lrOpen }, slotOf(m.name), m.name, m.blob); case "lr_same": { const f = await fileOf(m.name), ends = b => [b.slice(0, 65536), b.slice(-65536)].map(x => new Uint8Array(frSync.readAsArrayBuffer(x))), a = ends(f), b = ends(m.blob); if (f.size !== m.blob.size) jerr("err.session.fileNotFound"); return { info: JSON.stringify({ same: a.every((x, i) => x.every((v, k) => v === b[i][k])) }) }; }      // a file given again: is it the row `name`? (the ends that the `probe` of an index covers, compared without opening an index)
     case "lr_items": { const f = await fileOf(m.name); if (!(await lrOpen(m.name))) jerr("err.engine.index", { name: m.name }); return { info: engine.lr_items(slotOf(m.name), m.name, f.size, readerFor(f), JSON.stringify(m.sample || {})) }; }
     case "lr_isotope_fine": return { info: isotope_fine(m.query || "") };                  // an engine error is thrown as JSON with a key
     case "lr_composition": return { info: composition(m.query || "") };                  // "" = Python's (it words the error)
@@ -363,7 +364,10 @@ async function lrOp(m) {
     case "lr_molecules": return { info: (await rotte()).molecules(m.mop || "", m.body || "") };                     // molecules/1 (load, search, get, from_csv, ...): JSON in, JSON out
     case "lr_molecules_archive": return { info: await moleculesStore(m.mop || "", m.body || "") };     // the molecules of the user, kept in the browser (IndexedDB) or, in the app, in a file
     case "lr_ricerca": case "lr_reflist": case "lr_reflist_match": return { info: await listsOp(m.op, m.body || "") }; case "lr_cascade_figure": { const mod = await loadModule("cascadefig").catch(() => null); if (!mod) jerr("err.request.badValue", { name: "cascadefig" }); return { info: mod.cascade_figure(m.body || "") }; }   // an optional module that fails to load fails this request only, not the engine
-     case "lr_cmd_fuzzy": return { info: (await loadModule("search")).search_commands(m.body || "") }; case "lr_search": return { info: (await loadModule("search")).search_box(m.body || "") }; case "lr_read": return { info: await readText(m.body || "") }; case "lr_ms2annot": return { info: await ms2Annotate(m.body || "") }; case "lr_querychk": return { info: await queryChecks(m.body || "") };
+     case "lr_cmd_fuzzy": return { info: (await loadModule("search")).search_commands(m.body || "") }; case "lr_search": return { info: (await loadModule("search")).search_box(m.body || "") }; case "lr_read": return { info: await readText(m.body || "") }; case "lr_peptide": return { info: (await loadModule("peptide")).peptide(m.body || "") }; case "lr_pepsearch_stop": stopPepSearch(); return { info: "{}" }; case "lr_pepsearch_csv": return { info: (await loadModule("pepsearch")).peptide_csv(m.body || "", m.table || "") };
+    case "lr_pepsearch": return { info: await pepSearch(m, await ARCH.get("idx", m.name + ".mzidx"), p => postMessage({ op: "progress", id: m.id, ...p })) };      // the peptides of a FASTA file in a run (peptide-search/1), in a worker of its own
+    case "lr_proteins": return { info: await proteinStudy(m, name => ARCH.get("idx", name + ".mzidx"), p => postMessage({ op: "progress", id: m.id, ...p })) }; case "lr_proteins_file": return { info: await proteinFile(m.format) }; case "lr_proteins_csv": return { info: (await loadModule("proteins")).protein_csv(m.body || "", m.table || "") }; case "lr_dia": return { info: await diaPeptides(m, name => ARCH.get("idx", name + ".mzidx"), p => postMessage({ op: "progress", id: m.id, ...p })) }; case "lr_dia_csv": return { info: (await loadModule("pepdia")).dia_csv(m.body || "", m.table || "") };      // the proteins of several runs (protein-quant/1), the peptides of DIA runs (peptide-dia/1)
+    case "lr_ms2annot": return { info: await ms2Annotate(m.body || "") }; case "lr_glycan": return { info: await glycan(m.body || "") }; case "lr_querychk": return { info: await queryChecks(m.body || "") };
     case "lr_adduct_table": return { info: adduct_table(m.f || "", m.obs || "", m.tol || "", m.delta || "") };
     case "lr_elements": return { info: elements() };  case "lr_oplog": return { info: oplog_entry(m.body || "") };   // the periodic table; one line of the operation log with its actor (oplog/2)
     case "lr_formula": return { info: formula_mz(m.f || "", m.adduct || "") };
@@ -492,7 +496,7 @@ async function handle(ev) {
       case "origin": info = engine.origin(m.items, m.k, m.query); break;   case "rawprofile": info = await (await import("./rust-raw.js")).rawProfile(m); break;                // api/origin over the session: "" = Python's (a file without index)
       case "subxic": info = engine.subxic(m.slot, m.k, m.query); break;   case "filemethod": info = await fileMethod(m); break;   case "ionfacts": info = await ionFacts(m); break;   case "sequence": info = await sequenceDoc(m); break;   case "pfas": info = await pfas(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), readerFor }); break;   case "ticbg": info = await ticFondo(m, { nameOf: s => tileName.get(s) ?? lrNameOf(s), polOf: s => tilePol.get(s) | 0, readerFor }); break;   // api/subxic of a high-resolution survey ("" = Python's); api/tic_background: the TIC/BPC without its chemical background
       case "map": info = await mapOp(m); break;                                          // api/map, mapsnap, mappunti, mappunti3d, maptiles over the session: "" = Python's             // api/map, mapsnap, mappunti, mappunti3d over the session: "" = Python's
-      case "diff": info = engine.diff_traces(m.path, m.query || ""); break;               // api/chrom, api/xic with ref: "" = Python's, "E" + JSON = the user's error
+      case "diff": info = engine.diff_traces(m.path, m.query || ""); break;   case "flowpreview": info = engine.flow_preview(m.query || ""); break;   // api/chrom, api/xic with ref: "" = Python's, "E" + JSON = the user's error; api/flowpreview, the Preview of Flow: the same
       case "qaqc": info = engine.qaqc_ion(m.query || ""); break;                          // api/qaqc over the files at the slots of the query: "" = Python's, "E" + JSON = the user's error
       case "mrmdiff": info = mrm_diff_post(m.files, m.ref, m.query || ""); break;   case "manint": info = await manTable(m, rotte, { manual_rtref, manual_rtref_windows, manual_rtref_column }); break;   case "manrtref": info = manual_rtref(m.files, m.rtref || ""); break;   case "manionchoices": info = await manIons(m, true); break;   case "follow": info = (await rotte()).manual_follow(m.files, m.window); break;   case "mansummary": info = (await rotte()).manual_auto_summary(m.csv); break;   case "auto": info = manual_auto(m.files, m.params || "{}"); break;   case "valleys": info = (await rotte()).manual_valleys(m.files, m.window, Number(m.depth)); break;   case "masscal": info = await masscal(m.name || tileName.get(m.slot) || "", m.params, readerFor, n => labOp({ op: "lr_metodo", name: n })); break;        // api/mrm with ref, from the transitions of the files; api/manint: the table of the manual integrations (manint.rs, in the module rotte); api/masscal: the mass error of the background ions (massacc/1)
       case "idxxic": info = engine.index_xic(m.slot, m.level, m.mz, m.tol); break;   case "msngrafo": info = await msnGrafoOp(m, id); break;   // api/msn_grafo over the .mzidx and the mzML of the slot (of a maker's sample: the mzML made from it)

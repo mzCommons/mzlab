@@ -87,9 +87,73 @@ def check(browser, app):
     page.close()
 
 
+def check_multisample(browser):
+    import hashlib, json
+    page = browser.new_page(viewport={"width": 820, "height": 900})
+    errors, unexpected = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    plan = json.dumps({"inputs": [{"name": "FullScan.wiff@1"}, {"name": "FullScan.wiff@2"}]})
+    prov = json.dumps({"entity": {"file:FullScan.wiff@1": {"label": "dark.mzML"}, "file:FullScan.wiff@2": {"label": "light"}}})
+    files_js = json.dumps({
+        "one/run/plan.json": plan,
+        "one/run/prov.json": prov,
+        "one/run/est-FullScan-1.json": '{"sample":1}',
+        "one/run/est-FullScan-2.json": '{"sample":2}',
+        "one/run/det-FullScan-1.mzfeatf": "DET1",
+        "one/run/det-FullScan-2.mzfeatf": "DET2",
+    })
+    read_stub = (
+        f"read:async path=>{{ const m={files_js}; if (path in m) return new TextEncoder().encode(m[path]); "
+        "if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); },"
+    )
+    old_read = "read:async path=>{ if (path.endsWith('.hits.json')) throw new Error('none'); window.tableRead=path; return new Uint8Array(); },"
+    old_tables = "tables:async()=>({pool:{},files:[]})"
+    reports.BATCH = BATCH.replace(old_read, read_stub, 1).replace(old_tables, TABLES, 1) + ANSWER
+    assert old_read in BATCH and old_tables in BATCH
+    serve_reports(page, [], unexpected, "")
+    page.route("**/table.js", lambda route: route.fulfill(body=TABLE + SEARCH, content_type="text/javascript"))
+    page.goto("https://example.test/?flow=1")
+    page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
+    page.locator("#flow-start").click()
+    dialog = page.locator("#flow-review")
+    dialog.get_by_role("button", name="Start", exact=True).click()
+    page.wait_for_function("typeof window.finish === 'function'")
+    page.evaluate("window.finish()")
+    dialog.get_by_text("All (101)", exact=True).click()
+    dialog.locator(".flow-ion-search summary").first.click()
+    mz = dialog.get_by_label("Ion m/z")
+    mz.fill("250")
+    mz.press("Enter")
+    expect(dialog).to_contain_text("it is not a peak")
+    sent = page.evaluate("window.why")
+    assert sent["request"]["estimates"] == ['{"sample":1}', '{"sample":2}'], sent
+    assert sent["dets"] == ["object", "object"], sent
+    # Direct unit parity checks against crates/mzlab-cli/src/flow_why.rs::FileRoots + run_sched.rs::file_roots
+    h_lower = hashlib.sha256(b"run.mzML").hexdigest()[:8]
+    h_upper = hashlib.sha256(b"Run.mzML").hexdigest()[:8]
+    got = page.evaluate("""async () => {
+      const wr = window.QTOOLS.guided.programs.whyRoots;
+      return {
+        multi: await wr(["t0.wiff", "t60.wiff"], JSON.stringify({inputs:[{name:"FullScan.wiff@1"},{name:"FullScan.wiff@2"}]}), JSON.stringify({entity:{"file:FullScan.wiff@1":{label:"t0.wiff"},"file:FullScan.wiff@2":{label:"t60.wiff"}}})),
+        exact_input: await wr(["FullScan.wiff@2"], JSON.stringify({inputs:[{name:"FullScan.wiff@1"},{name:"FullScan.wiff@2"}]}), null),
+        collision: await wr(["run.mzML", "Run.mzML"], JSON.stringify({inputs:[{name:"run.mzML"},{name:"Run.mzML"}]}), null),
+        ambiguous_stem: await wr(["dup.mzML", "dup.csv"], JSON.stringify({inputs:[{name:"a.wiff@1"},{name:"a.wiff@2"}]}), JSON.stringify({entity:{"file:a.wiff@1":{label:"dup.wiff"},"file:a.wiff@2":{label:"dup.mzML"}}})),
+        fallback: await wr(["dir/plain.mzML"], "{bad", "{bad"),
+      };
+    }""")
+    assert got["multi"] == ["FullScan-1", "FullScan-2"], got
+    assert got["exact_input"] == ["FullScan-2"], got
+    assert got["collision"] == [f"run-{h_lower}", f"Run-{h_upper}"], got
+    assert got["ambiguous_stem"] == ["a-2", ""], got
+    assert got["fallback"] == ["plain"], got
+    assert not errors and not unexpected, (errors, unexpected)
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         chromium = pw.chromium.launch()
         for app in (False, True):
             check(chromium, app)
+        check_multisample(chromium)
         print("OK why an ion is missing")

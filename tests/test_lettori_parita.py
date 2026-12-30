@@ -79,6 +79,8 @@ def members(p: Path):
         out += [(q.name, q) for q in (p.with_suffix(e) for e in (".scn", ".exp", ".env")) if q.is_file()]
     if p.suffix == ".run":
         out += [(p.stem + e, p.with_suffix(e)) for e in (".raw", ".cal")]
+    if p.suffix == ".FFC":
+        out += [(p.stem + e, p.with_suffix(e)) for e in (".FFT", ".mzcal")]
     return out
 
 
@@ -87,13 +89,13 @@ def sha(b: bytes) -> str:
 
 
 # the open formats are one module of the page, the Bruker runs, UIMF and T2D another
-MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "hiden": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
+MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "hiden": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
 
 
-def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:
+def da_wasm(tools, fam, ds: Path, zstd: bool = False, **more) -> bytes:
     piano = tools["tmp"] / f"piano_{fam}.json"
     out = tools["tmp"] / f"wasm_{fam}.mzML"
-    piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out)}))
+    piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out), **more}))
     r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, MODULE.get(fam, fam))), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
     assert r.returncode == 0, r.stderr[-2000:]
     return out.read_bytes()

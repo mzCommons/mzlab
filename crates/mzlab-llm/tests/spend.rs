@@ -14,7 +14,7 @@ fn usage(input: u64, output: u64) -> Usage {
 #[test]
 fn cost_counts_every_kind_of_token_at_its_rate() {
     let p = Prices::list();
-    // Sonnet 5.5: 2 / 10 / read 0.10 / write 2.50 and 4.00 USD per million tokens
+    // Sonnet 5.6: 2 / 10 / read 0.10 / write 2.50 and 4.00 USD per million tokens
     let u = Usage {
         input: 1000,
         output: 500,
@@ -23,7 +23,7 @@ fn cost_counts_every_kind_of_token_at_its_rate() {
         cache_write_1h: 24_900,
     };
     assert_eq!(
-        p.cost("claude-sonnet-5-5", &u).unwrap(),
+        p.cost("claude-sonnet-5-6", &u).unwrap(),
         2000 + 5000 + 2000 + 250 + 99_600
     );
     // Opus 5.5: 4 / 20
@@ -119,14 +119,14 @@ fn spent_plus_reserved_stays_under_the_cap_for_any_sequence() {
     let mut open = Vec::new();
     for i in 0..400u64 {
         let (est, max) = (500 + i * 37 % 4000, 100 + i * 91 % 900);
-        if let Ok(t) = m.admit("claude-sonnet-5-5", est, max) {
+        if let Ok(t) = m.admit("claude-sonnet-5-6", est, max) {
             open.push((t, est, max));
         }
         if i % 3 == 0
             && let Some((t, est, max)) = open.pop()
         {
             // the real call stays within what it was admitted for
-            m.charge(t, "claude-sonnet-5-5", &usage(est, max)).unwrap();
+            m.charge(t, "claude-sonnet-5-6", &usage(est, max)).unwrap();
         }
         assert!(m.spent() <= m.cap(), "round {i}");
     }
@@ -135,21 +135,21 @@ fn spent_plus_reserved_stays_under_the_cap_for_any_sequence() {
 #[test]
 fn the_soft_notice_comes_once_at_80_percent() {
     let mut m = Meter::new(Prices::list(), 10_000);
-    let t = m.admit("claude-sonnet-5-5", 100, 100).unwrap();
-    m.charge(t, "claude-sonnet-5-5", &usage(2000, 500)).unwrap(); // 4 000 + 5 000
+    let t = m.admit("claude-sonnet-5-6", 100, 100).unwrap();
+    m.charge(t, "claude-sonnet-5-6", &usage(2000, 500)).unwrap(); // 4 000 + 5 000
     assert_eq!(m.spent(), 4000 + 5000);
     assert!(m.soft_notice());
     assert!(!m.soft_notice());
     let mut low = Meter::new(Prices::list(), 10_000);
-    let t = low.admit("claude-sonnet-5-5", 100, 100).unwrap();
-    low.charge(t, "claude-sonnet-5-5", &usage(1000, 500))
+    let t = low.admit("claude-sonnet-5-6", 100, 100).unwrap();
+    low.charge(t, "claude-sonnet-5-6", &usage(1000, 500))
         .unwrap(); // 2 000 + 5 000 = 7 000
     assert!(!low.soft_notice());
 }
 
 // ---- the ledger of the public proxy
 
-const SONNET: &str = "claude-sonnet-5-5";
+const SONNET: &str = "claude-sonnet-5-6";
 
 fn caps() -> Caps {
     Caps {

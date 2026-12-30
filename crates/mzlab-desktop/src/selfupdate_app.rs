@@ -12,7 +12,6 @@ use std::time::Duration;
 
 use mzlab_desktop::selfupdate::{self, Trial};
 use mzlab_desktop::selfupdate_admin as admin;
-use mzlab_desktop::selfupdate_channel as channel;
 use mzlab_desktop::selfupdate_pending as pending;
 use mzlab_desktop::selfupdate_place::{self as place, Place, Way};
 use mzlab_desktop::State;
@@ -92,28 +91,15 @@ fn updater_for(app: &AppHandle, at: &Place) -> UpdaterBuilder {
     }
 }
 
-/// The newer version to offer: of the releases and, with «Test builds» on, of the builds of main.
-async fn newest(
-    d: Option<&Path>,
-    make: impl Fn() -> UpdaterBuilder,
-) -> Result<Option<Update>, Error> {
-    let release = make().build()?.check().await;
-    if !d.is_some_and(channel::on) {
-        return release;
-    }
-    let test = std::env::var(TEST_ENDPOINT).ok();
-    let build = async {
-        let list = channel::source(test.as_deref()).parse()?;
-        make().endpoints(vec![list])?.build()?.check().await
-    };
-    channel::choose(release, build.await, |u| u.version.clone())
+/// The newer release to offer, if any.
+async fn newest(b: UpdaterBuilder) -> Result<Option<Update>, Error> {
+    b.build()?.check().await
 }
 
 /// Is a newer version installable? `{status: "newer", version, hint}` (`hint`: `Place::hint`), `none`, `skipped` (silent check of a version that already failed to
 /// start here), `off` with `why` (the page says it in one line) or `error` with `detail`; `rolled` once after a return to the previous version.
-/// `builds`: the switch «Test builds»; where the app can install them the answer repeats it.
 #[tauri::command]
-pub async fn selfupdate_check(app: AppHandle, silent: bool, builds: Option<bool>) -> String {
+pub async fn selfupdate_check(app: AppHandle, silent: bool) -> String {
     if mzlab_desktop::msstore::store_install() {
         return r#"{"status":"none"}"#.to_string();
     }
@@ -122,13 +108,8 @@ pub async fn selfupdate_check(app: AppHandle, silent: bool, builds: Option<bool>
         Err(why) => return off(why),
     };
     let d = dir(&app);
-    if let (Some(d), Some(on)) = (d.as_deref(), builds)
-        && let Err(e) = channel::set(d, on)
-    {
-        selfupdate::log(d, &format!("the switch of the test builds: {e}"));
-    }
     let rolled = d.as_deref().and_then(selfupdate::rolled);
-    let mut out = match newest(d.as_deref(), || updater_for(&app, &at)).await {
+    let mut out = match newest(updater_for(&app, &at)).await {
         Ok(Some(u)) if silent && rolled.as_ref().is_some_and(|r| r.version == u.version) => {
             serde_json::json!({"status": "skipped", "version": u.version})
         }
@@ -142,7 +123,6 @@ pub async fn selfupdate_check(app: AppHandle, silent: bool, builds: Option<bool>
         }
         Err(e) => serde_json::json!({"status": "error", "detail": e.to_string()}),
     };
-    out["builds"] = d.as_deref().is_some_and(channel::on).into();
     if let (Some(r), Some(d)) = (rolled.filter(|r| !r.told), d.as_deref()) {
         out["rolled"] = serde_json::json!({"version": r.version, "back_to": r.back_to});
         selfupdate::mark_told(d);
@@ -174,6 +154,10 @@ static PREFETCHING: AtomicBool = AtomicBool::new(false);
 /// starts again at the next check. JSON `{status: "ready", version, alone, at_close}` (`alone`: the app may relaunch by itself, `at_close`: it installs when it closes), `busy`, `none`, `off` or `error` with `detail`.
 #[tauri::command]
 pub async fn selfupdate_prefetch(app: AppHandle) -> String {
+    // the start check tries the program it was given: a newer release kept here would replace it at close, and the next start would try that one
+    if super::smoke::report_file().is_some() && std::env::var_os(TEST_ENDPOINT).is_none() {
+        return off("build");
+    }
     let (Some(d), Ok(at)) = (dir(&app), ready(&app)) else {
         return off("build");
     };
@@ -198,7 +182,7 @@ pub async fn selfupdate_prefetch(app: AppHandle) -> String {
 }
 
 async fn prefetch(app: &AppHandle, d: &Path, at: &Place) -> Result<Option<String>, String> {
-    let u = match newest(Some(d), || updater_for(app, at))
+    let u = match newest(updater_for(app, at))
         .await
         .map_err(|e| e.to_string())?
     {
@@ -210,7 +194,7 @@ async fn prefetch(app: &AppHandle, d: &Path, at: &Place) -> Result<Option<String
         return Ok(Some(u.version));
     }
     let bytes = fetch(app, &u).await.map_err(|e| e.to_string())?;
-    pending::store(d, &u.version, &bytes, &u.raw_json).map_err(|e| e.to_string())?;
+    pending::store(d, &u.version, &bytes).map_err(|e| e.to_string())?;
     selfupdate::log(
         d,
         &format!(
@@ -272,15 +256,7 @@ pub(crate) async fn install(app: &AppHandle, mode: Mode) -> Result<(), String> {
             b
         }
     };
-    let kept = pending::build(&d).filter(|_| mode != Mode::Click && channel::on(&d));
-    let found = match kept {
-        Some(list) => make().build().and_then(|b| b.restore_update(list)),
-        None if mode == Mode::Click => newest(Some(&d), make).await,
-        None => match make().build() {
-            Ok(b) => b.check().await, // what waits is a release
-            Err(e) => Err(e),
-        },
-    };
+    let found = newest(make()).await;
     let Some(u) = found.map_err(|e| e.to_string())? else {
         pending::prune(&d, ""); // a kept download that is no longer newer: gone, or every close would ask the network about it
         return Err("no newer version".into());

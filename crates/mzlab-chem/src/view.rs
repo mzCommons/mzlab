@@ -1,6 +1,7 @@
 //! The Reactivity card of Draw (`fukui-view/1`): from a flat drawing (`fukui-drawn/1`) or a 3D record (`fukui-gate/1`) to the condensed Fukui
 //! indices and the maps of the Fukui densities, all of one geometry. A drawing gets its shape here: ETKDG conformers with the drawn stereo, the one of
-//! lowest GFN2-xTB energy. The geometry is turned first, so that the picture shows its widest face the way round of the drawing.
+//! lowest GFN2-xTB energy. The geometry is turned first, so that the picture shows its widest face the way round of the drawing. On request the same
+//! densities come point by point in space too (`view/volume.rs`).
 
 use crate::embed::{embed_stereo, Stereo};
 use crate::fukui::Fukui;
@@ -10,6 +11,8 @@ use crate::xtb::{alpb, Grid, System, ANGSTROM_TO_BOHR};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, round, Out, Value};
 use mzlab_core::sortc::SortC;
+
+mod volume;
 
 const SEED: u64 = 42;
 /// Conformers tried for a drawing; fewer for a large molecule, where each energy costs seconds.
@@ -32,6 +35,8 @@ struct Input {
     open: i64,
     xy: Vec<f64>,
     water: bool,
+    /// Step of the volume in angstrom, when the request asks for one.
+    volume: Option<f64>,
 }
 
 fn bad(field: &str) -> Error {
@@ -111,6 +116,7 @@ impl Input {
             open: v.get("open_stereo").and_then(Value::f64).unwrap_or(0.0) as i64,
             xy: numbers(&v, "xy")?,
             water: v.get("water").and_then(Value::bool).unwrap_or(false),
+            volume: volume::step(&v)?,
         })
     }
 
@@ -244,7 +250,8 @@ impl Input {
         }
     }
 
-    fn grid(&self) -> Grid {
+    /// The box around the atoms with points every `step` angstrom.
+    fn grid(&self, step: f64) -> Grid {
         let end = |k: usize, f: fn(f64, f64) -> f64, from: f64| {
             self.m.xyz.iter().map(|p| p[k]).fold(from, f)
         };
@@ -252,17 +259,22 @@ impl Input {
         let high: [f64; 3] = std::array::from_fn(|k| end(k, f64::max, f64::NEG_INFINITY) + MARGIN);
         Grid {
             origin: low.map(|v| v * ANGSTROM_TO_BOHR),
-            step: STEP * ANGSTROM_TO_BOHR,
-            n: std::array::from_fn(|k| ((high[k] - low[k]) / STEP).ceil() as usize + 1),
+            step: step * ANGSTROM_TO_BOHR,
+            n: std::array::from_fn(|k| ((high[k] - low[k]) / step).ceil() as usize + 1),
         }
     }
 }
 
-/// `fukui-view/1` of a request: a `fukui-drawn/1` or `fukui-gate/1` with an optional `"water": true`.
+/// `fukui-view/1` of a request: a `fukui-drawn/1` or `fukui-gate/1` with an optional `"water": true` and
+/// `"volume": true` or `{"step": angstrom}`. Without `volume` the answer has no such field.
 pub fn fukui_view_json(request: &str) -> Result<String> {
     let mut q = Input::read(request)?;
     let conformers = if q.drawn { q.shape()? } else { 0 };
     q.turn();
+    let fine = q.volume.map(|step| q.grid(step));
+    if let Some(g) = &fine {
+        volume::fits(g)?;
+    }
     let m = &q.m;
     let sys = System::new(&m.el, &m.xyz, q.solvent())?;
     let nel = sys.electrons();
@@ -279,7 +291,7 @@ pub fn fukui_view_json(request: &str) -> Result<String> {
     let p = sys.density_matrix(&n, nel);
     let plus = sys.density_matrix(&a, nel + 1) - &p;
     let minus = p - sys.density_matrix(&c, nel - 1);
-    let g = q.grid();
+    let g = q.grid(STEP);
     let maps = sys.project(&m.xyz, [&plus, &minus], &g);
 
     let mut o = Out::default();
@@ -307,14 +319,26 @@ pub fn fukui_view_json(request: &str) -> Result<String> {
     o.raw("],\"energy_eh\":[").num(round(n.energy, 8));
     o.raw(",").num(round(c.energy, 8));
     o.raw(",").num(round(a.energy, 8));
-    o.raw("],\"map\":{\"unit\":\"e/A2\",\"step\":").num(STEP);
+    o.raw("]");
+    write_maps(&mut o, &maps, &g);
+    if let (Some(g), Some(step)) = (&fine, q.volume) {
+        let fields = sys.sample(&m.xyz, [&plus, &minus], g);
+        volume::write(&mut o, &fields, g, step);
+    }
+    o.raw("}");
+    Ok(o.0)
+}
+
+/// The densities summed along z.
+fn write_maps(o: &mut Out, maps: &[Vec<f64>; 2], g: &Grid) {
+    o.raw(",\"map\":{\"unit\":\"e/A2\",\"step\":").num(STEP);
     o.raw(",\"nx\":").int(g.n[0] as i64);
     o.raw(",\"ny\":").int(g.n[1] as i64);
     o.raw(",\"x0\":")
         .num(round(g.origin[0] / ANGSTROM_TO_BOHR, 4));
     o.raw(",\"y0\":")
         .num(round(g.origin[1] / ANGSTROM_TO_BOHR, 4));
-    for (k, map) in [",\"f_plus\":[", ",\"f_minus\":["].iter().zip(&maps) {
+    for (k, map) in [",\"f_plus\":[", ",\"f_minus\":["].iter().zip(maps) {
         o.raw(k);
         for (i, v) in map.iter().enumerate() {
             let v = v * ANGSTROM_TO_BOHR * ANGSTROM_TO_BOHR;
@@ -323,8 +347,7 @@ pub fn fukui_view_json(request: &str) -> Result<String> {
         }
         o.raw("]");
     }
-    o.raw("}}");
-    Ok(o.0)
+    o.raw("}");
 }
 
 const ATOM_KEYS: [&str; 7] = [

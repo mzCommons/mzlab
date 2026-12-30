@@ -25,11 +25,21 @@ pub(super) fn threshold_noise(y: &[f64]) -> Option<f64> {
     };
     let least = |v: &[f64]| (v.iter().filter(|v| **v > 0.0)).fold(f64::INFINITY, |a, b| a.min(*b));
     let mad = |mut d: Vec<f64>| 1.4826 * median(&mut d) / std::f64::consts::SQRT_2;
-    let live = steps(|a, b| a != 0.0 || b != 0.0);
-    let floor = least(y);
-    if y.iter().any(|v| *v < 0.0) || live.len() as f64 > MOST_LIVE * (y.len() as f64 - 1.0) {
+    // one pass over the trace: the steps that are not between two zeros, a negative point, the smallest value
+    let (mut live_n, mut negative, mut floor) = (0usize, false, f64::INFINITY);
+    for (i, &v) in y.iter().enumerate() {
+        negative |= v < 0.0;
+        if v > 0.0 {
+            floor = floor.min(v);
+        }
+        if i > 0 {
+            live_n += usize::from(y[i - 1] != 0.0 || v != 0.0);
+        }
+    }
+    if negative || live_n as f64 > MOST_LIVE * (y.len() as f64 - 1.0) {
         return None;
     }
+    let live = steps(|a, b| a != 0.0 || b != 0.0);
     let above = steps(|a, b| a != 0.0 && b != 0.0);
     if floor <= THRESHOLD * least(&above) {
         return None;

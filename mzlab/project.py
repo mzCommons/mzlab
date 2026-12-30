@@ -14,7 +14,7 @@ _FOREIGN = r"[_\-\s]*(?:ppq|%|[munpf]g|[munpf]?mol|[munpf]m(?![a-z]))"
 _STD = r"(^|[_\-\s])(std|stds|standard|stand|cal|calib|calibr|calibrazione|taratura|curva)(?=[_\-\s\d]|$)"
 
 
-_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".mbi", ".h5", ".iarc", ".t2d", ".xms", ".sms", ".peg", ".smp", ".jpf", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".mcd", ".im", ".sac", ".icp", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".mzdb", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx", ".gz",
+_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".mbi", ".h5", ".iarc", ".t2d", ".xms", ".sms", ".peg", ".smp", ".uep", ".jpf", ".jsp", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".mcd", ".im", ".sac", ".icp", ".datx", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".ffc", ".mzdb", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx", ".gz",
          ".scan", ".xml", ".txt", ".csv"}
 
 
@@ -108,7 +108,7 @@ def guess_sample(name: str) -> tuple[str, float | None, str]:
     low = base.lower()
     if re.search(r"(^|[_\-\s])(blank|blk|bianco)([_\-\s\d]|$)", low):
         return base, None, "blank"
-    if re.search(_STD, low) or (guess_conc(name) and not re.search(r"(^|[_\-\s])t\d", low)):
+    if re.search(_STD, low):
         return base, None, "standard"
     # the last number with a written unit or a `t` prefix: 'Smp_01_30h_2' is 30 h, a bare 'Run_5' has no time
     last = None
@@ -121,4 +121,6 @@ def guess_sample(name: str) -> tuple[str, float | None, str]:
         elif m.group(3) in ("d", "day", "days", "gg", "giorni", "giorno"):
             v *= 1440
         last = v
+    if last is None and guess_conc(name) and not re.search(r"(^|[_\-\s])t\d", low):
+        return base, None, "standard"
     return base, last, "sample"

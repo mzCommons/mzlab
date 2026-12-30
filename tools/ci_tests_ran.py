@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TEST = re.compile(r"^[ \t]*#\[test\]\s*(?:#\[[^\n]*\]\s*|//[^\n]*\n\s*)*(?:pub )?fn (\w+)", re.M)
 # files whose tests this job does not run, with the reason
 ELSEWHERE = {
+    "crates/mzlab-desktop/src/assoc_mac_tests.rs": "macOS only: `cargo test` of the job build of desktop.yml",
+    "crates/mzlab-desktop/src/assoc_win_tests.rs": "Windows only: `cargo test` of the job build of desktop.yml",
     "crates/mzlab-cli/src/repeat_hint_win.rs": "Windows only: a step of the job build of desktop.yml",
     "crates/mzlab-core/src/agilent/mod.rs": "nowhere: an older copy of agilent_ext, in no program (#6615); the twin of its test runs",
     "crates/mzlab-core/tests/agilent_path.rs": "job rust",

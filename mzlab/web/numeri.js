@@ -65,4 +65,17 @@ function sampleAt(/** @type {ArrayLike<number>} */ xs, /** @type {number} */ x) 
   const n = xs.length; if (n > 1 && (x < 2 * xs[0] - xs[1] || x > 2 * xs[n - 1] - xs[n - 2])) return -1;
   return nearIdx(xs, x);
 }
+/** A profile spectrum as a continuous line with a light fill under it, one pixel column at a time; the path is stroked here. Also used by the spectrum of a Flow compound. @param {CanvasRenderingContext2D} g @param {ArrayLike<number>} pm @param {ArrayLike<number>} py @param {{ X: (v: number) => number, Y: (v: number) => number, x0: number, x1: number, color: string, fill: number }} view */
+function profileLine(g, pm, py, view) {
+  const { X, Y, x0, x1, color, fill } = view; let on = false;
+  let curX = -999, minY = 0, maxY = 0, firstY = 0, lastY = 0, minFirst = true;
+  const flush = (/** @type {number} */ cx) => { if (curX === -999) return; if (!on) { g.moveTo(cx, firstY); on = true; } else g.lineTo(cx, firstY); if (minFirst) { g.lineTo(cx, minY); g.lineTo(cx, maxY); } else { g.lineTo(cx, maxY); g.lineTo(cx, minY); } g.lineTo(cx, lastY); };
+  const [a0, a1] = spanOf(pm, x0 - 0.5, x1 + 0.5);
+  for (let j = a0; j < a1; j++) { const m = pm[j]; if (m < x0 - 0.5 || m > x1 + 0.5) continue; const px = Math.round(X(m)), pvy = Y(py[j]);
+    if (px !== curX) { flush(curX); curX = px; minY = maxY = firstY = lastY = pvy; minFirst = true; }
+    else { if (pvy < minY) { minY = pvy; if (maxY === firstY) minFirst = true; } if (pvy > maxY) { maxY = pvy; if (minY === firstY) minFirst = false; } lastY = pvy; }
+  }
+  flush(curX);
+  g.stroke(); if (on) { g.save(); g.lineTo(X(Math.min(x1 + 0.5, pm[pm.length - 1])), Y(0)); g.lineTo(X(Math.max(x0 - 0.5, pm[0])), Y(0)); g.closePath(); g.globalAlpha = fill; g.fillStyle = color; g.fill(); g.restore(); }
+}
 if (typeof module !== "undefined") module.exports = { nearIdx, tickFmt, sampleAt };

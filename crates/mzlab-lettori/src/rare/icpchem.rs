@@ -209,7 +209,14 @@ fn sweeps(b: &[u8], first: usize, limits: &Limits) -> Result<(Vec<Sweep>, usize)
         step = length(b, at).unwrap_or(step);
         next = at + step.max(1);
     }
-    let lost = declared.saturating_sub(all.len()).max(damaged);
+    // a line of the table with no place was blanked, with whatever stands before it
+    let blank = table.map_or(0, |t| {
+        let line = |k: usize| b.get(t + ROW * k..)?.get(..4);
+        (0..declared.min((b.len() - t) / ROW))
+            .filter(|k| line(*k) == Some(&[0; 4]))
+            .count()
+    });
+    let lost = declared.saturating_sub(all.len()).max(damaged).max(blank);
     Ok((all, lost))
 }
 
@@ -339,6 +346,7 @@ fn about(b: &[u8]) -> About {
     fields.retain(|f| !f.1.is_empty());
     let part = |kind: &str, id: &str, name: &str| (kind.into(), id.into(), name.into());
     About {
+        cut: false,
         acquired: chemstation_date(&pascal(b, DATE)),
         maker: Some("Agilent Technologies".into()),
         model,

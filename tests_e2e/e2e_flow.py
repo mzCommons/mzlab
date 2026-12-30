@@ -157,7 +157,7 @@ try:
         pg.click(TAB); pg.wait_for_selector(".fln", timeout=30000)
         def first_screen():
             wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
-            assert pg.locator(".fl-col").all_inner_texts() == ["Files", "Find signals", "Align", "Identify", "Export"] and pg.locator(".fl-add").count() == 5
+            assert pg.locator(".fl-col").all_inner_texts() == ["Files", "Find peaks", "Align", "Identify", "Export"] and pg.locator(".fl-add").count() == 5
             assert pg.locator(".fln .fln-t").all_inner_texts() == ["Data files", "Centroid spectra", "Import data", "Find features", "Align samples", "Fill gaps"]
             assert pg.locator(".fl-lines path").count() >= 5 and pg.locator(".fln .fln-chip.warn").count() == 1, "one card asks for something: the data files"
             assert pg.inner_text(".fl-insp h3") == "Find features" and pg.locator(".flx-tpl").is_hidden(), "the settings of the table are open, no card covers the steps"
@@ -173,7 +173,7 @@ try:
             ids = pg.evaluate("[...document.querySelectorAll('.flx-tc')].map(b => b.dataset.tpl)")
             assert ids == ["tp", "table", "lrtable", "identify", "msn", "bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"], ids
             more(pg, "Start from template"); assert pg.locator(".flx-tpl > .flx-tpls > .flx-tc:visible").count() == 5 and pg.locator(".flx-more[open]").count() == 0 and pg.inner_text(".flx-more summary") == "More templates"
-            assert pg.evaluate("[...document.querySelectorAll('.flx-tc small:not(.flx-help)')].every(s => s.textContent.startsWith('Good for:'))")
+            assert pg.evaluate("[...document.querySelectorAll('.flx-tc')].every(b => { const t = FLOW.TEMPLATES.find(x => x.id === b.dataset.tpl); return t.good && !t.good.startsWith('Good for') && b.querySelector('small:not(.flx-help)').textContent === t.good; })")
             pg.click('.flx-tc[data-tpl="identify"]')
             wait_for_js(pg, "document.querySelectorAll('.fln').length === 12"); assert pg.evaluate("document.activeElement.id") == "flx-more", "the focus fell with the card"
             assert not pg.inner_text("#flx-status").strip(), "nothing to fix: " + pg.inner_text("#flx-status")
@@ -312,7 +312,7 @@ try:
             # a .mzfeat chosen from disk: the page reads its meta, opens the session of the table and mounts the table (both engines are replaced by stubs, as the test site has no table .wasm)
             pg.evaluate("""() => {
               window.PIPEQC = window.PIPEQC || {}; window.PIPET = window.PIPET || {};
-              PIPEQC.open = async a => { window.__fa = a; return {}; }; PIPET.mount = (box, o) => { window.__fo = o; box.textContent = "mounted"; };
+              PIPEQC.open = async a => { window.__fa = a; return { qc: async () => ({ blank_peaks: [] }) }; }; PIPET.mount = (box, o) => { window.__fo = o; box.textContent = "mounted"; };
               const meta = new TextEncoder().encode(JSON.stringify({ rows: 3, files: 2, inputs: [{ name: "a.mzidx" }, { name: "b.mzidx" }], arrays: [] }));
               const head = new Uint8Array(16); head.set(new TextEncoder().encode("MZFEAT01")); new DataView(head.buffer).setBigUint64(8, BigInt(meta.length), true);
               FLOW.openResult({ type: "table", label: "demo.mzfeat", file: new File([head, meta], "demo.mzfeat"), text: async () => "" });
@@ -457,7 +457,7 @@ try:
             pg.select_option('.flx-res-body select[aria-label="Product to draw"]', "1")
             wait_for_js(pg, "document.querySelector('.flx-res-body tr[data-id=\"2\"].flx-sel') !== null")
             pg.click('.flx-res button[aria-label="Close results"]')
-            pg.click('.fln:has-text("Where it reacts")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Where it reacts'")
+            pg.click('.fln:has-text("Reactive sites")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Reactive sites'")
             re_ = b'{"format":"reatt/1","atoms":[{"i":0,"el":6,"heavy_index":0,"q":-0.1,"f_plus":0.1,"f_zero":0.2,"f_minus":0.3333,"dual":0}]}'
             pg.set_input_files('.fl-insp input[type=file]', files=[{"name": "reatt.json", "mimeType": "application/json", "buffer": re_}])
             wait_for_js(pg, "document.querySelectorAll('.flx-res-body .flx-table tbody tr').length === 1")

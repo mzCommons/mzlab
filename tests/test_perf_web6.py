@@ -3,6 +3,7 @@ compared with the definition it replaced (the old code is written here as the re
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,10 @@ def cut(name, start, end):
 
 
 def run(code, data=None):
-    out = subprocess.run(["node", "-e", code], input=json.dumps(data or {}), capture_output=True, text=True, encoding="utf-8", check=True)
+    with tempfile.TemporaryDirectory() as d:      # by file: a whole module is over the command line of Windows (32767 characters)
+        src = Path(d) / "code.cjs"
+        src.write_text(code, encoding="utf-8")
+        out = subprocess.run(["node", str(src)], input=json.dumps(data or {}), capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(out.stdout)
 
 
@@ -107,3 +111,51 @@ const F = v => Float64Array.from(v), a = rtArr(1, F([0.1, 0.2, 0.3])), b = rtArr
 const e = rtArr(2, F([0.1, 0.2, 0.4])), z0 = rtArr(3, F([0, 1])), z1 = rtArr(3, F([-0, 1])), s = rtArr(1, F([0.1, 0.2]));
 console.log(JSON.stringify([Array.isArray(a), a === b, c !== b, c === d, e !== d, JSON.stringify(e) === JSON.stringify(d), z0 !== z1, Object.is(z1[0], -0), s.length, JSON.stringify(c)]));"""
     assert run(code) == [True, True, True, True, True, True, True, True, 2, "[0.1,0.2,0.4]"]
+
+
+@needs_node
+def test_filemem_forget_clears_caches_and_ignores_stale_canali():
+    cache_src = (WEB / "cache-dati.js").read_text(encoding="utf-8")
+    file_src = (WEB / "file-index.js").read_text(encoding="utf-8")
+    canali_src = (WEB / "canali.js").read_text(encoding="utf-8")
+    code = (
+        "const navigator={};const window=globalThis;const E={files:[{file:'a.mzML'},{file:'b.mzML'}],panels:[]};"
+        "const CHROM1=new Map([['c',1]]);const SC={m:new Map([['s',1]]),n:new Map([['t',2]])};"
+        "const ESC={registra(){}};"
+        "let xicCleared=0;const XICLENS={clear(){xicCleared++;}};"
+        "const pending=[];const J=u=>new Promise((res,rej)=>pending.push({u,res,rej}));"
+        + cache_src
+        + file_src
+        + canali_src
+        + """
+(async()=>{
+  CACHE.set('x', Promise.resolve(1));
+  rtArr(0, Float64Array.from([0.1, 0.2]));
+  const p0 = CANALI.canali(0);
+  const p1 = CANALI.canali(1);
+  pending[0].res({schema:'s',kind:{proposed:'ms1',reason:''},channels:[]});
+  await p0;
+  const before = [CACHE.size, CHROM1.size, RT_LAST.size, SC.m.size, SC.n.size, !!CANALI.cached(0)];
+  FILEMEM.forget();
+  const afterForget = [CACHE.size, CHROM1.size, RT_LAST.size, SC.m.size, SC.n.size, !!CANALI.cached(0), xicCleared];
+  // stale in-flight request finishing after forget() must not repopulate DONE
+  pending[1].res({schema:'s',kind:{proposed:'ms1',reason:''},channels:[]});
+  await p1;
+  const afterStale = !!CANALI.cached(1);
+  // stale rejection after forget() + fresh request must not drop the new in-flight entry
+  const pFail = CANALI.canali(0);
+  CANALI.clear();
+  const pFresh = CANALI.canali(0);
+  pending[2].rej(new Error('old'));
+  await pFail.catch(()=>0);
+  pending[3].res({schema:'s',kind:{proposed:'mrm',reason:''},channels:[]});
+  await pFresh;
+  const afterFresh = CANALI.cached(0)?.kind?.proposed || null;
+  console.log(JSON.stringify({before, afterForget, afterStale, afterFresh}));
+})()"""
+    )
+    out = run(code)
+    assert out["before"] == [1, 1, 1, 1, 1, True]
+    assert out["afterForget"] == [0, 0, 0, 0, 0, False, 1]
+    assert out["afterStale"] is False
+    assert out["afterFresh"] == "mrm"

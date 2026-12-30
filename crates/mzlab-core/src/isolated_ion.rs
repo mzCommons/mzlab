@@ -28,6 +28,27 @@ pub fn is_isotope(mono: f64, isolated: f64, charge: Option<i64>) -> bool {
     })
 }
 
+/// Isotope peaks above M that a window is asked for.
+pub const MAX_REACH: u8 = 3;
+
+/// The highest isotope peak (13C) of the monoisotopic ion `mono` in the isolation window; `None` when the window holds none above M.
+pub fn isotope_reach(mono: f64, charge: Option<i64>, (lo, hi): (f64, f64)) -> Option<u8> {
+    let step = step(charge);
+    (1..=MAX_REACH)
+        .rev()
+        .find(|k| (lo..=hi).contains(&(mono + f64::from(*k) * step)))
+}
+
+/// The isotope peak of `mono` nearest to the middle of the window: 0 is M, 1 is M+1.
+pub fn isotope_isolated(mono: f64, charge: Option<i64>, (lo, hi): (f64, f64)) -> u8 {
+    let k = ((lo + hi) / 2.0 - mono) / step(charge);
+    k.round().clamp(0.0, f64::from(MAX_REACH)) as u8
+}
+
+fn step(charge: Option<i64>) -> f64 {
+    C13 / charge.map_or(1, i64::abs).max(1) as f64
+}
+
 /// A target typed in a method («524.21») is less exact than the ion measured in its window; a picked peak has all its decimals.
 fn typed(mz: f64) -> bool {
     (mz * 100.0 - (mz * 100.0).round()).abs() < 1e-3
@@ -78,7 +99,25 @@ pub fn isolated_ion_of(
     isolated_ion(selected, window, picked, charge)
 }
 
+/// How far outside its window a selected ion still counts as isolated (typed targets have two decimals).
+const WINDOW_SLACK: f64 = 0.01;
+
 impl Scan {
+    /// The m/z an MS2 is named by (title, list, grouping): the selected ion, unless it lies outside the isolation window of an MS2 (the instrument
+    /// isolated another peak, often an isotope); then the isolated one. `isolated_ion` differs: it answers which compound to search.
+    pub fn named_ion(&self) -> Option<f64> {
+        let selected = self.precursor.filter(|p| *p > 0.0);
+        let Some((lo, hi)) = self.iso else {
+            return selected;
+        };
+        let inside = |m: f64| lo - WINDOW_SLACK <= m && m <= hi + WINDOW_SLACK;
+        if self.level != 2 || selected.is_some_and(inside) {
+            return selected.or(Some((lo + hi) / 2.0));
+        }
+        let picked = self.path.as_ref().and_then(|p| p.last()).map(|p| p.0);
+        Some(picked.filter(|m| inside(*m)).unwrap_or((lo + hi) / 2.0))
+    }
+
     /// The precursor of a library search (`isolated_ion`), `None` when the scan states none. A neutral-loss scan keeps the centre of its window (`prec`).
     pub fn isolated_ion(&self) -> Option<f64> {
         if self.kind_name() == Some("NL") {
@@ -91,7 +130,20 @@ impl Scan {
 
 #[cfg(test)]
 mod tests {
-    use super::isolated_ion;
+    use super::{isolated_ion, isotope_isolated, isotope_reach};
+
+    #[test]
+    fn a_window_tells_which_isotope_it_holds() {
+        let at = |from: f64, to: f64, z| {
+            let w = (300.1 + from, 300.1 + to);
+            (isotope_reach(300.1, z, w), isotope_isolated(300.1, z, w))
+        };
+        assert_eq!(at(-0.75, 0.75, None), (None, 0));
+        assert_eq!(at(0.25, 1.75, None), (Some(1), 1));
+        assert_eq!(at(1.25, 2.75, Some(1)), (Some(2), 2));
+        assert_eq!(at(-1.5, 1.5, Some(-1)), (Some(1), 0));
+        assert_eq!(at(0.25, 0.75, Some(2)), (Some(1), 1));
+    }
 
     fn ion(selected: f64, target: f64, half: f64, filter: bool) -> f64 {
         isolated_ion(
@@ -146,6 +198,25 @@ mod tests {
             Some(300.1234),
             "a window that is not centred on the ion"
         );
+    }
+
+    #[test]
+    fn an_ms2_is_named_by_what_was_isolated() {
+        let named = |level, selected, window| {
+            crate::idxread::Scan {
+                level,
+                precursor: selected,
+                iso: window,
+                ..Default::default()
+            }
+            .named_ion()
+        };
+        let w = Some((301.3, 302.9));
+        assert_eq!(named(2, Some(300.1), w), Some((301.3 + 302.9) / 2.0));
+        assert_eq!(named(2, Some(301.5), w), Some(301.5));
+        assert_eq!(named(2, None, w), Some((301.3 + 302.9) / 2.0));
+        assert_eq!(named(3, Some(300.1), w), Some(300.1));
+        assert_eq!(named(2, Some(300.1), None), Some(300.1));
     }
 
     #[test]

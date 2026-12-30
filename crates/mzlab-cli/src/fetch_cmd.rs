@@ -12,27 +12,29 @@ use crate::extract;
 use crate::pack_cmd::{done_json_or_text, flags};
 use crate::pack_read_cmd::DirFiles;
 use crate::Outcome;
-use net::{list, save, Net, Web};
+use net::{list, look, save, Net, Web};
 
 #[path = "fetch_net.rs"]
 pub mod net;
 
 pub const FETCH_HELP: &str = "mzlab-cli file fetch: public files from an archive, by link, accession or USI.
 
-usage: mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME]... [--all] [--force] [--json]
+usage: mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME]... [--all] [--force] [--json]
 
   LINK          a page or file address, a DOI, an accession (PXD..., MSV..., MTBLS..., ST...), zenodo:NUMBER, or a USI (mzspec:MSV...:FILE:scan:N)
   --dry-run     list the files of the record with their sizes (public-files/1) and download nothing
   --out DIR     where the files go, at their paths in the record (created if missing); an existing file is never replaced without --force
+  --in FILE.zip take the files inside this .zip of the record: only its list and the bytes of the files asked for are downloaded, not the whole archive
   --file NAME   a file to download, by its name in the list; repeat it for more; a .d or .raw folder and a .wiff with its .wiff.scan are one name
   --all         every file of the record that mzLab opens
 archives: Zenodo, PRIDE, Metabolomics Workbench (whole archives), MassIVE, MetaboLights, Figshare. Only these hosts are asked, with GET requests that hold the public code and nothing else.
-checks: the size and, where the archive gives it, the MD5 of each file; a file that is not whole is not kept.
-exit: 0 done; 2 usage, or a link that names no known archive; 4 the record does not exist, is closed or empty; 5 no file of this name; 6 the archive did not answer, a file came damaged, or an output exists or cannot be written";
+checks: the size and, where the archive gives it, the MD5 of each file, the size and CRC of a file inside a .zip; a file that is not whole is not kept.
+exit: 0 done; 2 usage, or a link that names no known archive; 3 a damaged .zip (--in); 4 the record does not exist, is closed or empty; 5 no file of this name, or --in names no .zip; 6 the archive did not answer, a file came damaged, or an output exists or cannot be written";
 
 struct Ask {
     link: String,
     out: Option<PathBuf>,
+    inside: Option<String>,
     files: Vec<String>,
     all: bool,
     force: bool,
@@ -47,7 +49,8 @@ fn chosen(r: &Record, a: &Ask) -> Result<Vec<Run>> {
     if !a.files.is_empty() {
         return r.pick(&a.files);
     }
-    match &r.link.file {
+    // the file the link names is one of the record, not of an archive in it
+    match r.link.file.as_ref().filter(|_| a.inside.is_none()) {
         Some(f) => r.pick(std::slice::from_ref(f)),
         None if a.out.is_none() => Ok(r.runs()),
         None => {
@@ -73,6 +76,9 @@ fn text(r: &Record, runs: &[Run], saved: bool) -> String {
         r.link.id,
         r.link.page()
     );
+    if let Some(zip) = r.zip() {
+        o.push_str(&format!("inside {zip}\n"));
+    }
     for x in runs {
         let size = x.bytes().map_or_else(|| "size unknown".into(), mb);
         let note = if x.known {
@@ -91,7 +97,10 @@ fn text(r: &Record, runs: &[Run], saved: bool) -> String {
 }
 
 fn work(net: &dyn Net, a: &Ask) -> Result<(Record, Vec<Run>)> {
-    let r = list(net, &a.link)?;
+    let mut r = list(net, &a.link)?;
+    if let Some(zip) = &a.inside {
+        r = look(net, &r, zip)?;
+    }
     let runs = chosen(&r, a)?;
     let Some(out) = &a.out else {
         return Ok((r, runs));
@@ -144,7 +153,7 @@ fn run_with(args: Vec<String>, net: &dyn Net) -> Outcome {
     let json = flags(&args);
     let p = match extract::parse(
         args,
-        &["--out", "--file"],
+        &["--out", "--in", "--file"],
         &["--dry-run", "--all", "--force"],
     ) {
         Ok(Some(p)) => p,
@@ -162,6 +171,7 @@ fn run_with(args: Vec<String>, net: &dyn Net) -> Outcome {
     let ask = Ask {
         link: link.clone(),
         out,
+        inside: p.get("--in").map(String::from),
         files: p.all("--file").into_iter().map(String::from).collect(),
         all: p.flag("--all"),
         force: p.flag("--force"),

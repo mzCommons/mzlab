@@ -1,4 +1,4 @@
-# Readers of rare instruments (atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP, Nu Instruments, TRIFT)
+# Readers of rare instruments (atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP, Nu Instruments, Advion, TRIFT)
 
 `crates/mzlab-lettori/src/rare/` (feature `rare`, in the `.wasm` module `misc`). Each file finds the runs of one format and decodes their spectra. `plain.rs` is the `Reader` of all of them: a reader gives a list of `Part` (one for each sample) and its `Points`. A new small format goes here, of one file or of a folder (`PlainReader::folder`). The layouts were worked out from public files and from the free programs named below: no code of theirs and no maker library is used.
 
@@ -13,6 +13,7 @@
 | `agilent-icp` | `.icp`, alone or in its `.d` | Agilent 7500 and older ICP-MS | a sweep of a scan; a run in time is a trace for each mass (`agilent-icp.md`) | public runs and their CSV |
 | `nu-tof` | a folder with `integrated.index` | Nu Instruments ICP-TOF (Vitesse) | the areas of the peaks of some acquisitions | SPCal |
 | `shrimp` | `.op`, `.xml` with `<prawn_file` | SHRIMP ion microprobes | none: a sample for each spot, a trace for each mass and for its beam | Squid |
+| `advion-datx` | `.datx` | Advion expression CMS, a small quadrupole for LC and TLC | a scan, profile | worked out here from public runs |
 | `trift` | `.raw` that starts with `SOFH` | ULVAC-PHI TRIFT with WinCadence (TOF-SIMS) | a pass of the beam over the surface: its ions in bins of flight time | a public file and the spectrum published with it |
 
 ## Records
@@ -30,6 +31,20 @@
   - The time of a pass is the one of the block before it, so it can be early by one block.
   - Only `FileType` RDSSM with `RawFileFormatVersion` 3.0 was seen: any other is refused with its number. The points are not given: which way the image lies is not proven.
 
+## `.datx` of the Advion expression CMS (`advion.rs`, `advion_scan.rs`)
+A zip: `.scans` (XML: points of a scan, date, versions, then time in seconds, place, size and total of each scan), `.masses` (`f32`, one axis for the run), `.spectra`, `.ion`, `.tune`, `.method` and `.meta` (XML: which source and tune file each stretch of the run used), `.log`. A scan of `.spectra`:
+- `u8` bits of a run length, `u8` bits of a value, then `u32` each: values, runs, bytes of the bitmap;
+- the bitmap, a bit for each run: 1 is a run of zeros, 0 a run of the next value;
+- the run lengths, then the values, packed from the least significant bit, each list from a new byte;
+- `u32` number of small steps, 4 bits for each value (how many steps follow it), then the steps, `i8`: a point within 127 counts of the one before is written as their difference and is in no run.
+
+The parts fill the scan and give a value to each point of the axis: a scan that does not is refused, alone. A scan with too many counts to get smaller is a plain `u32` for each point: its size is 4 times the points. The values are the intensities without decimals, so their sum is below the total of the file by about half a count for each point: the index has the sum.
+- `.spectra` is not held in memory: `mzlab_core::zipread::Seek` keeps the state of the inflate every 4 MB and reads from the nearest one.
+- A run of zeros gives its first and last point.
+- A copy cut short has lost the list of the zip: its files are found by their headers, and the scans that are whole are read. In a long run `.spectra` is the last file and its packed size is written after it.
+- A scan the program could not write is in the list all the same, and the next one starts at its place, before its end: it is left out and counted as lost (`SPECTRUM_DAMAGED` when the file is not cut).
+- Not seen: `storeAsFloat` true (refused), selected ions (SIM), polarity switching, more than one `.scans` in a file, more than one step after a value (read as a chain).
+
 ## Pixels
 A pixel is `IMS:1000050 position x` and `IMS:1000051 position y` in the mzML, from 1 (`ion-image.md`). A row of the MIBIscope has x = 1 and its number as y.
 
@@ -42,4 +57,4 @@ What is before the cut is read, and the spectra or traces that are not whole are
 ## Checks
 - `tests/rare.rs`, `reader_mutations.rs` and the fuzz target `lettori_rare` use the writers of `tests/common_rare` (invented numbers). `tests/test_lettori_parita_rare.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_rare.py`.
 - Public files read again by a separate program, with equal numbers: 1 `.epos`, 1 `.RHIT`, 2 `.bin`, 1 `.mcd`, 2 `.im` (one for each byte order), 2 `.sac`, 3 lines of Nu images (34,160 spectra), 1 `.op` with 110 spots, 1 `.xml` with 47. The one public TRIFT file has the same count in every bin as the spectrum published with it.
-- Not seen: TRIFT files of other versions, with negative ions or with sputter cycles, `.pos` from an instrument, `.im` of an IMS 1280, other CAMECA files (`.is`, `.dp`), Quadstar files other than analog scans. The `.HITS` of an atom probe is not read: it holds the raw words of the timing electronics, with no mass and no public description; export `.RHIT` or `.epos`.
+- Not seen: TRIFT files of other versions, with negative ions or with sputter cycles, `.pos` from an instrument, `.im` of an IMS 1280, other CAMECA files (`.is`, `.dp`), Quadstar files other than analog scans. The `.HITS` of an atom probe is not read: it holds the raw words of the timing electronics, with no mass and no public description; export `.RHIT` or `.epos`. It is refused by its name with `err.file.atomHits`, which says so (`refusal.rs`; on the page `why` in `formati-noti.js`).

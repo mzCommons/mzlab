@@ -27,6 +27,20 @@
   };
   F.llmDiff = llmDiff;
 
+  /** the sample lists of the plan that hold nothing are written from the files open in Data, as the button of the page does: a step that reads one would wait for it. A list the user wrote is kept @param {any} S */
+  const fillSamples = async S => {
+    const empty = S.plan.inputs.filter((/** @type {any} */ i) => i.type === "samples" && !F.held(S, i.name)), doc = empty.length && F.samplesFromData ? F.samplesFromData() : null, mine = S.samples || {};
+    for (const i of empty) if (mine[i.name] || doc) await F.samplesSet(S, i, mine[i.name] || structuredClone(doc));
+    if (empty.length && S.redraw) S.redraw();
+  };
+  /** the library candidates a run of the browser made join the Results of their step, as the app does with every file @param {any} S @param {{id: string, name: string, text: string}[]} files */
+  const keepCandidates = (S, files) => {
+    for (const f of files) if (/^\{\s*"format"\s*:\s*"candidates\/1"/.test(f.text || "")) {
+      const all = S.results = S.results || {}, item = { type: "candidates", label: f.name, text: async () => f.text };
+      all[f.id] = [...(all[f.id] || []).filter((/** @type {any} */ r) => r.label !== f.name), item];
+    }
+  };
+
   /** runs the plan where the call says (web or this computer) and reports the state of each step @param {any} ctx @param {any} a @param {(plan: any) => any[]} problems */
   const runTool = async (ctx, a, problems) => {
     const S = ctx.S;
@@ -36,6 +50,7 @@
     if (!runner || !runner.available()) return bad("err.flow.unavailable", { executor: where });
     const found = problems(S.plan);
     if (found.length) return bad("err.flow.check", { count: found.length, first: found[0].error_key, instance: found[0].instance });
+    await fillSamples(S);
     ctx.runs.running = true; ctx.runs.states = {};
     S.llmRef = await ctx.llmRef();
     try {
@@ -43,8 +58,10 @@
       if (where === "desktop") for (const s of r.steps) ctx.runs.states[s.id] = s.error ? "error" : s.cached ? "reused" : "done";
       else for (const id of r.steps) ctx.runs.states[id] = ctx.runs.states[id] || "done";
       // the files of the run join the Results of their steps, as after a click on Run: the tools that read a result find them there
-      if (where === "desktop" && F.desktopKeep) F.desktopKeep(S, r); else if (F.webKeep) await F.webKeep(S);
-      return good({ executor: where, steps: ctx.runs.states });
+      if (where === "desktop" && F.desktopKeep) F.desktopKeep(S, r); else { keepCandidates(S, r.files || []); if (F.webKeep) await F.webKeep(S); }
+      // a step that waits for something ends the run without an error: said with its reason, or the assistant takes the run for whole
+      const V = F.liveView, held = Object.keys(ctx.runs.states).filter(id => ctx.runs.states[id] === "skipped").map(id => { const j = V && V.jobsOf(id).find((/** @type {any} */ x) => x.state === "blocked"); return [id, j ? V.look(j).title : "not run"]; });
+      return good({ executor: where, steps: ctx.runs.states, ...(held.length ? { not_run: Object.fromEntries(held) } : {}) });
     } catch (e) {
       const x = /** @type {any} */ (e);
       return bad(x && x.key || "err.flow.run", x && x.params);
@@ -76,8 +93,22 @@
     });
   };
 
+  /** why a value would not fit, tried on a copy of the plan: the plan stays as it is, and the model reads what the parameter takes. Null when the edit adds no such problem
+   * @param {any} S @param {any} inst @param {any} step @param {{name: string, value: any}} a @param {(i: any) => void} set */
+  const refused = (S, inst, step, a, set) => {
+    const copy = JSON.parse(JSON.stringify(S.plan)), i = F.instanceOf(copy, inst.id);
+    const own = (/** @type {any} */ plan) => F.validate(plan, S.reg).filter((/** @type {any} */ p) => p.instance === inst.id && /^err\.flow\.(param\.|algorithm|preset)/.test(p.key));
+    const had = new Set(own(copy).map((/** @type {any} */ p) => JSON.stringify(p)));
+    set(i);
+    const p = own(copy).find((/** @type {any} */ x) => !had.has(JSON.stringify(x)));
+    if (!p) return null;
+    const known = F.declared(step, F.effective(inst, step).algorithm), hit = known.find((/** @type {any} */ x) => x[0] === a.name);
+    const pick = (/** @type {any} */ d) => Object.fromEntries(["type", "minimum", "maximum", "enum", "unit", "examples"].flatMap(k => (d[k] === undefined ? [] : [[k, d[k]]])));
+    return { key: p.key, params: { ...p.params, param: a.name, changed: false, ...(hit ? { takes: pick(hit[1]) } : { names: known.map((/** @type {any} */ x) => x[0]) }) } };
+  };
+
   /** the tools bound to one Flow page; `ctx`: {S, select(instance), propose(plan, note), edited(label), chart(spec), chartViews(), showChart(chart), facts(),
-   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
+   * askUser(questions), results (flow-llm-results.js)}; `ui_show` is F.llmShow (flow-llm-show.js), the other `ui_*` F.llmUi (flow-llm-ui.js), `library_*` F.llmLibraries (flow-llm-libraries.js), `ctx.runs` the states of the steps of the last run @param {any} ctx */
   const llmTools = ctx => {
     const S = ctx.S;
     const problems = (/** @type {any} */ plan) => F.validate(plan, S.reg).map((/** @type {any} */ p) => ({ error_key: p.key, instance: p.instance || "", port: p.port || "", params: p.params || {} }));
@@ -110,11 +141,14 @@
       flow_set_param: a => {
         const inst = F.instanceOf(S.plan, a.instance), s = inst && stepOf(inst.step);
         if (!inst || !s) return bad("err.llm.tool.args", { field: "instance" });
-        edit(`Set ${a.name} of ${inst.id}`, () => {
-          if (a.name === "algorithm") F.setAlgorithm(inst, s, a.value);
-          else if (a.name === "preset") F.setPreset(inst, a.value);
-          else F.setParam(inst, s, a.name, a.value);
-        });
+        const set = (/** @type {any} */ i) => {
+          if (a.name === "algorithm") F.setAlgorithm(i, s, a.value);
+          else if (a.name === "preset") F.setPreset(i, a.value);
+          else F.setParam(i, s, a.name, a.value);
+        };
+        const no = refused(S, inst, s, a, set);
+        if (no) return bad(no.key, no.params);
+        edit(`Set ${a.name} of ${inst.id}`, () => set(inst));
         return good({ instance: inst.id, name: a.name, params: inst.params || {}, problems: problems(S.plan).filter((/** @type {any} */ p) => p.instance === inst.id) });
       },
       flow_remove_step: a => {
@@ -138,7 +172,7 @@
     T.ui_show = a => F.llmShow(ctx, a);
     T.chart_make = a => chartTool(ctx, a);
     T.ask_user = async a => good(await ctx.askUser(a.questions || []));
-    Object.assign(T, factTools(ctx), ctx.results.tools);
+    Object.assign(T, factTools(ctx), F.llmUi(ctx), F.llmLibraries(ctx), ctx.results.tools);
 
     return {
       /** one call of the model: {ok, content}; a tool that throws is a failed call, never a broken page @param {string} name @param {any} args */

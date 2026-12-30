@@ -71,6 +71,7 @@ fn find(rule: &Rule, peaks: &[(f64, f64)], base: f64, precursor: f64, ppm: f64) 
 /// One spectrum and its settings, shared by the matching helpers.
 struct Ctx<'a> {
     table: &'a Table,
+    adduct: Option<&'a str>,
     peaks: &'a [(f64, f64)],
     base: f64,
     precursor: f64,
@@ -80,6 +81,7 @@ struct Ctx<'a> {
 
 fn applies(c: &Ctx, r: &Rule) -> bool {
     r.polarity.is_none_or(|p| p == c.polarity)
+        && r.adduct.as_deref().is_none_or(|a| Some(a) == c.adduct)
 }
 
 fn hit_of(c: &Ctx, r: &Rule) -> Option<usize> {
@@ -188,6 +190,21 @@ pub fn evaluate(
     polarity: Polarity,
     ppm: f64,
 ) -> Result<Report> {
+    evaluate_with_adduct(table, peaks, precursor_mz, polarity, ppm, None)
+}
+
+/// A missing precursor adduct excludes restricted rules from all evidence and weights.
+pub fn evaluate_with_adduct(
+    table: &Table,
+    peaks: &[(f64, f64)],
+    precursor_mz: f64,
+    polarity: Polarity,
+    ppm: f64,
+    adduct: Option<&str>,
+) -> Result<Report> {
+    if adduct.is_some_and(|a| !super::valid_adduct(a, Some(polarity))) {
+        return Err(Error::new("error.classi.input"));
+    }
     let ok = |x: f64, max: f64| x.is_finite() && x > 0.0 && x <= max;
     if !ok(ppm, 2000.0)
         || !ok(precursor_mz, f64::MAX)
@@ -198,6 +215,7 @@ pub fn evaluate(
     let base = peaks.iter().map(|p| p.1).fold(0.0, f64::max);
     let ctx = Ctx {
         table,
+        adduct,
         peaks,
         base,
         precursor: precursor_mz,

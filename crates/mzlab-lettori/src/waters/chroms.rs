@@ -2,8 +2,9 @@
 //! the lock mass function, the place of the stage in an imaging run, and the analog traces of the LC (`analog.rs`).
 
 use super::idx;
+use super::load::Fun;
 use super::mrm;
-use super::reader::{Fun, WatersReader};
+use super::reader::WatersReader;
 use super::sides::STAGE;
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};

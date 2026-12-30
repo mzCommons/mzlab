@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json peak`. Every command also has `--json`
 HR peaks.
 
 ```
-mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]
+mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -18,8 +18,8 @@ mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|lin
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | start, min |
-| `--to` | number | end, min |
+| `--from` | number | start |
+| `--to` | number | end |
 | `--baseline` | zero\|edges\|line | baseline |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min (the old unit) |
@@ -35,7 +35,7 @@ See also: `features`, `features.detect`, [`peak auto-lr`](#peak-auto-lr).
 SIM/MRM peaks.
 
 ```
-mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]
+mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -44,8 +44,8 @@ mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | start, min |
-| `--to` | number | end, min |
+| `--from` | number | start |
+| `--to` | number | end |
 | `--split` | drop\|valley | split |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min |
@@ -61,7 +61,7 @@ See also: `quant targets`, [`peak table`](#peak-table), `chrom.transitions`.
 Noise floor, S/N.
 
 ```
-mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]
+mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set N=V...] [--ions] [--scan-type K]
 ```
 
 | Argument | Kind | Required |
@@ -73,7 +73,7 @@ mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--sc
 | `--rt` | string | min: A,B or A |
 | `--set` | set | NAME=VALUE |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | type |
+| `--scan-type` | string | scan-type |
 
 Output: JSON, schema `noise-floor/1`.
 
@@ -86,7 +86,7 @@ See also: `trace xic`, `raw xic`, [`peak table`](#peak-table).
 Real-elution peaks.
 
 ```
-mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]
+mzlab-cli peak candidates TRACE.csv|- [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -127,7 +127,7 @@ mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--role
 | `--thr` | string | least ratio |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `qaqc/1`.
 
@@ -142,7 +142,7 @@ See also: [`peak table`](#peak-table), `raw masscal`, `quant targets`.
 Peak limits.
 
 ```
-mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]
+mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -151,7 +151,7 @@ mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=V
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--at` | number | RT, min |
+| `--at` | number | RT |
 | `--noise` | mad\|rms\|manual | noise |
 | `--set` | set | NAME=VALUE |
 | `--ref` | string | ref columns |
@@ -165,10 +165,10 @@ See also: [`peak area`](#peak-area), [`peak auto-lr`](#peak-auto-lr), [`peak tab
 
 ## `peak area`
 
-One peak, blank ratio.
+One peak.
 
 ```
-mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
+mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -177,8 +177,8 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | start, min |
-| `--to` | number | end, min |
+| `--from` | number | start |
+| `--to` | number | end |
 | `--baseline` | zero\|edges\|line | baseline |
 | `--blank` | string | blank |
 | `--set` | set | NAME=VALUE |
@@ -205,8 +205,8 @@ mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
 |---|---|---|
 | `--end` | string | moving end, min |
 | `--other` | string | fixed end, min |
-| `--at` | number | RT, min |
-| `--step` | string | points to move |
+| `--at` | number | RT |
+| `--step` | string | points |
 | `--min` | string | left border, min |
 | `--max` | string | right border, min |
 
@@ -228,16 +228,16 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tr` | string | transition index |
+| `--tr` | string | transition |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
 | `--baseline` | zero\|edges\|line | baseline |
 | `--split` | string | split |
-| `--file` | string | file name |
+| `--file` | string | file |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
-| `--depth` | string | valley depth, fraction |
-| `--label` | string | the name of the window (column 4, label, of the table) |
-| `--out` | path | output file |
+| `--depth` | string | depth, fraction |
+| `--label` | string | a name, or tmt6, itraq8, silac:K8+R10 |
+| `--out` | path | output |
 
 Output: Text.
 
@@ -262,16 +262,16 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--windows` | path | JSON |
 | `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
-| `--max-shift` | number | shift, min |
-| `--rt-ref` | string | RT reference |
+| `--max-shift` | number | shift |
+| `--rt-ref` | string | rt-ref |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
 | `--roles` | path | roles |
-| `--background` | string | background SPEC |
+| `--background` | string | SPEC |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | type |
+| `--scan-type` | string | scan-type |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--shifts` | bool | instead of the table, where the FIRST window lands in the other samples, as JSON [{"file", "tr", "a", "b", "shift", "found_shift", "origin", "shape", "shape_points", "line"}] (the bytes of the page's api/manfollow); found_shift = the shift the apex search found (null without a peak), also when --max-shift refused it (shift 0, origin too_far) |
 | `--params` | path | numbers |
 

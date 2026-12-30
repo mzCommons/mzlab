@@ -1,5 +1,5 @@
 //! `table.halogen@1` in a plan: a `.mzfeat` written by the real store on invented rows (a Cl2 compound with its M+2 and M+4, a CF2 series) gives the
-//! same text as the engine called by hand, the parameters reach the engine, a value outside the choice is refused by the plan check, and a second run writes the same bytes.
+//! same text as the engine called by hand, the parameters reach the engine, a text that is no unit is refused by the plan check, and a second run writes the same bytes.
 
 use std::path::Path;
 
@@ -112,10 +112,13 @@ fn every_parameter_reaches_the_engine() {
 }
 
 #[test]
-fn a_unit_outside_the_choice_is_refused_by_the_check() {
-    let d = dir("bad");
-    let err = run(&d, r#"{"series":"CH3"}"#).unwrap_err();
-    // the plan check refuses a value outside the choice before the engine runs
+fn a_unit_is_any_formula_and_another_text_is_refused_by_the_check() {
+    let d = dir("unit");
+    let got = run(&d, r#"{"series":"C2F4"}"#).unwrap();
+    assert_eq!(got, by_hand(&[("series", Value::Str("C2F4".into()))]));
+    assert!(got.contains("\"unit\":\"C2F4\""), "{got}");
+    // refused before the engine runs
+    let err = run(&d, r#"{"series":"PEG"}"#).unwrap_err();
     assert_eq!(err, "err.flow.check");
     let _ = std::fs::remove_dir_all(&d);
 }

@@ -120,3 +120,12 @@ def test_api_route():
     assert code == 400
     code, _, body, _ = dispatch(_App(), "GET", "/api/composition", {"mz": "300", "elements": "C:9-2"})
     assert code == 400 and "error" in json.loads(body)
+
+
+def test_a_radical_neutral_goes_after_the_others():
+    opt = {"elements": parse_elements("C:0-20,H:0-40,N:0-6,O:0-8,S:0-2"), "tol": 8, "max_results": 100, "obs": [(285.0790, 100.0), (286.0820, 17.0)]}
+    rows = [("LEWIS" in r["rules_failed"], -r["score"]["total"]) for r in compose(285.0790, ion="[M+H]+", **opt)["results"]]
+    assert rows == sorted(rows) and {a for a, _ in rows} == {False, True}
+    assert [t for _, t in rows] != sorted(t for _, t in rows)                                                     # the score alone would mix them
+    bare = [-r["score"]["total"] for r in compose(285.0790, ion="[M]+", **opt)["results"]]
+    assert bare == sorted(bare)                                                                                   # an ion taken as it is keeps the order of the score

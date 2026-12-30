@@ -113,7 +113,7 @@ fn check(table: &ScanTable, before: &First) -> Result<()> {
 }
 
 /// The section writes its peaks itself (`share`).
-fn own_table(s: &Info) -> bool {
+pub(super) fn own_table(s: &Info) -> bool {
     s.table.is_none()
 }
 
@@ -147,6 +147,7 @@ fn tables(infos: &[Info], groups: &[Group]) -> Secs {
                 Box::new(Sec::<f64>::new(s.ids.len()))
             };
             groups_of(s, groups).for_each(|g| sec.assorbi(g));
+            sec.set_narrow(s.narrow);
             sec
         })
         .collect()
@@ -158,7 +159,7 @@ fn f64_bytes(v: &[f64]) -> Vec<u8> {
 
 /// The arrays of the scans of each section: RT, TIC and number in the file.
 #[allow(clippy::indexing_slicing)] // the indexes come from the table, checked against `n_scans`
-fn scan_arrays(table: &ScanTable, infos: &[Info], out: &mut dyn Output) -> Result<()> {
+pub(super) fn scan_arrays(table: &ScanTable, infos: &[Info], out: &mut dyn Output) -> Result<()> {
     for s in infos {
         let rt: Vec<f64> = s.ids.iter().map(|&i| table.rt[i]).collect();
         let tic: Vec<f64> = s.ids.iter().map(|&i| table.tic[i]).collect();
@@ -280,8 +281,14 @@ fn metadata(
     late_source: Option<&mut dyn FnMut() -> Result<String>>,
     out: &mut crc::Summed,
 ) -> Result<u64> {
-    // only a file with a section that shares its peaks needs a reader that knows of them
-    let version: u32 = if infos.iter().all(own_table) { 5 } else { 6 };
+    // only a file with a narrowed array, or a section that shares its peaks, needs a reader that knows of them
+    let version: u32 = if infos.iter().any(|s| s.narrow != [false; 2]) {
+        7
+    } else if infos.iter().all(own_table) {
+        5
+    } else {
+        6
+    };
     let mut meta =
         format!("{{\"format\":\"mzidx\",\"version\":{version},\"block\":16384,\"source\":");
     match late_source {

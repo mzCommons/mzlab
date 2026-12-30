@@ -398,6 +398,13 @@ function kbdMenu(p) {
   const r = p.cv.getBoundingClientRect(), { x, px, py } = AZIONI.chartContext(p, null);
   hideHover(p); ctxFor(p, { preventDefault() {}, clientX: r.left + px, clientY: r.top + py, kbd: true }, x, px, py);
 }
+function placeBesidePoint(/** @type {number} */ x) {
+  // Leave the selected point visible even when the menu is too tall to flip vertically.
+  const popup = Q("#ctx"), width = popup.offsetWidth;
+  const gap = document.documentElement.classList.contains("touch") ? 16 : 6;
+  if (x + gap + width <= document.documentElement.clientWidth - 6) popup.style.left = x + gap + "px";
+  else if (x - gap - width >= 6) popup.style.left = x - gap - width + "px";
+}
 function ctxFor(p, e, x, px, py) {
   if (!p._a) return e.preventDefault();
   if (!window.PANELMENU) { e.preventDefault(); loadScript("panel-menu.js").then(() => ctxFor(p, e, x, px, py)); return; }
@@ -427,6 +434,7 @@ function ctxFor(p, e, x, px, py) {
       ...AZIONI.forContext({ view: p.type, p, x, k, near, px, py, e }));
   }
   menu(e, items);
+  placeBesidePoint(e.clientX);
 }
 
 // ---------------------------------------------------------------- actions of the right-click menu of the chromatogram, XIC and MRM (registry actions/1, azioni.js)

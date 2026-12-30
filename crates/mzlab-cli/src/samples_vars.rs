@@ -83,7 +83,7 @@ fn instrument(path: &Path) -> Result<String> {
         let size = f.metadata().map_err(crate::items_cmd::io)?.len();
         return Ok(Mzml::new(f, size).metadata()?.instrument);
     }
-    let mut l = mzlab_lettori::open(
+    let mut l = crate::lock_mass_opt::open(
         crate::flow_set::file_set(path)?,
         &mzlab_core::readers::Limits::desktop(),
     )?;

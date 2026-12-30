@@ -115,6 +115,7 @@ pub fn to_mzml_with(
     };
     let m = Members::new(names, sizes, read)?;
     let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
+    super::as_measured(&mut *l, c as usize, &m.read);
     if centroid == Some(true) {
         #[cfg(feature = "sciex")]
         {

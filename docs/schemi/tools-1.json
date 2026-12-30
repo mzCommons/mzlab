@@ -62,6 +62,7 @@
           "structure.render",
           "table.background",
           "table.compare",
+          "table.conditions",
           "table.drift",
           "table.filter",
           "table.halogen",
@@ -72,6 +73,7 @@
           "table.plausible",
           "table.stats",
           "table.trend",
+          "tp.chains",
           "tp.dig_lr",
           "tp.filter",
           "tp.generate",
@@ -147,6 +149,7 @@
               "structure.render@1",
               "table.background@1",
               "table.compare@1",
+              "table.conditions@1",
               "table.drift@1",
               "table.filter@2",
               "table.halogen@1",
@@ -157,6 +160,7 @@
               "table.plausible@1",
               "table.stats@1",
               "table.trend@1",
+              "tp.chains@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -266,6 +270,7 @@
               "structure.render@1",
               "table.background@1",
               "table.compare@1",
+              "table.conditions@1",
               "table.drift@1",
               "table.filter@2",
               "table.halogen@1",
@@ -276,6 +281,7 @@
               "table.plausible@1",
               "table.stats@1",
               "table.trend@1",
+              "tp.chains@1",
               "tp.dig_lr@1",
               "tp.filter@2",
               "tp.generate@1",
@@ -296,7 +302,7 @@
     {
       "name":"flow_set_param",
       "class":"edit",
-      "description":"Set a parameter of a step instance; the value follows the schema of the parameter.",
+      "description":"Set a parameter of a step instance. The names, types and limits are those flow_describe_step gives for its step: read it first.",
       "input_schema":{
         "type":"object",
         "additionalProperties":false,
@@ -604,7 +610,7 @@
           {
             "properties":{
               "step":{"const":"convert.mzml@1"},
-              "name":{"enum":["peaks","spectrum","zlib_level","numpress","keep_origin","dad","dad_delay"]},
+              "name":{"enum":["peaks","spectrum","zlib_level","numpress","keep_origin","dad","dad_delay","lock_mass"]},
               "value":{
                 "anyOf":[
                   {
@@ -642,6 +648,10 @@
                   {
                     "type":"string",
                     "description":"Move the UV / PDA traces onto the MS clock: auto (the dad delay estimate, 0 with a warning when no UV peak matches the TIC) or signed minutes (MS time = UV time + delay); absent or off: the times as acquired. Written in the run of the mzML (mzLab dad delay)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected"
                   }
                 ]
               }
@@ -763,6 +773,7 @@
                   "max_ppm_span",
                   "drop_artefacts",
                   "cell_snr",
+                  "cell_window",
                   "split_gap",
                   "rt_warp",
                   "rt_coarse_gap",
@@ -815,6 +826,11 @@
                     "type":"boolean",
                     "default":false,
                     "description":"Keep the S/N of the peak behind every detected cell: a .mzfeat column (format 3) and one datafile:F:snr column per file in the full CSV; empty where no peak was detected. Off: every byte stays"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Keep the start of the window every detected cell was integrated over (with its width, the window): row/2 and row_traces/2 then give rt_lo and rt_hi per file. Off: every byte stays"
                   },
                   {
                     "type":"number",
@@ -1794,7 +1810,7 @@
           {
             "properties":{
               "step":{"const":"formula.ms2@1"},
-              "name":{"enum":["algorithm","ppm_ion","ppm_frag","max_subformulas"]},
+              "name":{"enum":["algorithm","ppm_ion","ppm_frag","max_subformulas","by_feature"]},
               "value":{
                 "anyOf":[
                   {"enum":["subformula","h_rearrangement"]},
@@ -1816,6 +1832,11 @@
                     "maximum":20000000,
                     "default":3000000,
                     "description":"Above this many sub-formulas the table is not built and the candidate explains no fragment; memory grows with the limit"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order. With 5 peaks or more, formulas the MS1 list lacks (F, Cl, Br, I too) are added from the fragments"
                   }
                 ]
               }
@@ -1825,7 +1846,7 @@
           {
             "properties":{
               "step":{"const":"index.mzidx@1"},
-              "name":{"enum":["budget","functions"]},
+              "name":{"enum":["budget","functions","lock_mass"]},
               "value":{
                 "anyOf":[
                   {
@@ -1837,6 +1858,10 @@
                   {
                     "type":"string",
                     "description":"Your reading of a Waters function, [FILE:]N=lock or [FILE:]N=ms2, comma-separated; empty: the automatic reading"
+                  },
+                  {
+                    "type":"string",
+                    "description":"off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected"
                   }
                 ]
               }
@@ -2024,7 +2049,20 @@
             "properties":{
               "step":{"const":"quant.curve@1"},
               "name":{
-                "enum":["signal","area","model","weight","zero","istd","exclude","istd_literal","exclude_json","states"]
+                "enum":[
+                  "signal",
+                  "area",
+                  "model",
+                  "weight",
+                  "zero",
+                  "istd",
+                  "exclude",
+                  "batches",
+                  "istd_literal",
+                  "exclude_json",
+                  "spikes",
+                  "states"
+                ]
               },
               "value":{
                 "anyOf":[
@@ -2056,12 +2094,21 @@
                     "description":"analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."
                   },
                   {
+                    "enum":["together","separate"],
+                    "default":"together",
+                    "description":"separate: every batch of the sample table gets the line of its own standards."
+                  },
+                  {
                     "type":"string",
                     "description":"Leave istd empty to use this exact name, including any pipes or semicolons."
                   },
                   {
                     "type":"string",
                     "description":"Leave exclude empty to supply a JSON array of [analyte, sample, reason] triples."
+                  },
+                  {
+                    "type":"string",
+                    "description":"JSON array of [sample, added amount, unspiked samples joined by |] for a sample table without the spike role."
                   },
                   {
                     "type":"string",
@@ -2500,7 +2547,7 @@
           {
             "properties":{
               "step":{"const":"spectra.centroid@1"},
-              "name":{"enum":["fwhm","threshold"]},
+              "name":{"enum":["fwhm","threshold","lock_mass"]},
               "value":{
                 "anyOf":[
                   {
@@ -2513,6 +2560,10 @@
                     "minimum":0,
                     "default":3,
                     "description":"A peak is kept when it stands this many sigma over the background (Poisson Z for counts); left out, the value of the mode of the file"
+                  },
+                  {
+                    "type":"string",
+                    "description":"off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected"
                   }
                 ]
               }
@@ -2588,7 +2639,7 @@
           {
             "properties":{
               "step":{"const":"spectra.insilico@1"},
-              "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","score_terms"]},
+              "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","fragments","score_terms"]},
               "value":{
                 "anyOf":[
                   {"enum":["fragment_tree","fragmenter"]},
@@ -2610,6 +2661,11 @@
                     "enum":["auto","[M+Na]+","[M+NH4]+","[M+K]+","[M+Cl]-","[M+HCOO]-"],
                     "default":"auto",
                     "description":"auto: the ADDUCT of each spectrum when it names an ion of this list, else the protonated (+) or deprotonated (-) ion; a name applies to the spectra of its polarity, the others keep the default. A hit names the ion used (ion) when it is not the default"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":true,
+                    "description":"On: every candidate also carries fragments, the best fragment of each explained peak: the formula of its ion, theoretical m/z, error and neutral loss; scores and order do not change"
                   },
                   {
                     "type":"boolean",
@@ -2898,6 +2954,7 @@
                   "struct_ppm",
                   "interpret",
                   "loss_ppm",
+                  "loss_groups",
                   "rules",
                   "cutoff_q",
                   "loss_tol_mda",
@@ -2984,6 +3041,11 @@
                     "minimum":0,
                     "default":10,
                     "description":"Window of the loss match by mass, ppm of the precursor m/z"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"Adds the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose, and the other ions of the scan that point to each group; needs an adduct in `formula` or `adduct`"
                   },
                   {
                     "type":"boolean",
@@ -3224,6 +3286,48 @@
           },
           {
             "properties":{
+              "step":{"const":"table.conditions@1"},
+              "name":{"enum":["conditions","controls","factor","min_share","quantity","proposed"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"string",
+                    "description":"NAME=file,file;NAME=file, controls included, * and ? allowed; empty: the series of the samples file"
+                  },
+                  {
+                    "type":"string",
+                    "description":"Comma list of files that are controls whatever their role says; * and ? work"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":3,
+                    "description":"A condition passes with a mean area at least this many times the blank or the largest other control"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1,
+                    "default":0.5,
+                    "description":"Share of the files of a condition that must have found the feature; a filled cell is not a find"
+                  },
+                  {
+                    "enum":["area","height"],
+                    "default":"area",
+                    "description":"area or height; a CSV table carries areas only"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":false,
+                    "description":"The report repeats it: the conditions come from the names of the files and nobody confirmed them"
+                  }
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
               "step":{"const":"table.drift@1"},
               "name":{"enum":["method","span"]},
               "value":{
@@ -3432,7 +3536,9 @@
                   "miss_ratio",
                   "rt_min_step",
                   "rt_max_step",
-                  "min_members"
+                  "min_members",
+                  "max_missing",
+                  "series_charge"
                 ]
               },
               "value":{
@@ -3443,9 +3549,9 @@
                     "description":"Search the rows that carry Cl or Br from the isotope rows above them"
                   },
                   {
-                    "enum":["both","CH2","CF2","off"],
+                    "type":"string",
                     "default":"both",
-                    "description":"Repeating unit of the homologous series searched: CH2, CF2, both, or none"
+                    "description":"Repeating unit of the homologous series searched: a formula such as C2H4O, both (CH2 and CF2), all (every common unit), or off"
                   },
                   {
                     "type":"number",
@@ -3505,7 +3611,20 @@
                     "default":3,
                     "description":"A series member elutes at most this much later than the one before"
                   },
-                  {"type":"integer","minimum":2,"default":3,"description":"Rows a homologous series needs"}
+                  {"type":"integer","minimum":2,"default":3,"description":"Rows a homologous series needs"},
+                  {
+                    "type":"integer",
+                    "minimum":0,
+                    "maximum":3,
+                    "description":"Members that may be missing between two rows of a series; absent: 0 for CH2 and CF2, 1 for the other units"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":4,
+                    "default":1,
+                    "description":"Charge of the ions of a series: at charge z they differ by the unit divided by z"
+                  }
                 ]
               }
             },
@@ -3568,16 +3687,26 @@
           {
             "properties":{
               "step":{"const":"table.kmd@1"},
-              "name":{"enum":["unit","tol_mda","min_members"]},
+              "name":{"enum":["unit","tol_mda","min_members","charge"]},
               "value":{
                 "anyOf":[
-                  {"enum":["CF2","CF2O","C2F4","CH2"],"default":"CF2","description":"Unit of the Kendrick mass"},
+                  {
+                    "type":"string",
+                    "default":"CF2",
+                    "description":"Unit of the Kendrick mass: a formula such as C2H4O, or all to try every common unit"
+                  },
                   {"type":"number","minimum":0,"default":3,"description":"Width of the KMD window of a series"},
                   {
                     "type":"integer",
                     "minimum":2,
                     "default":3,
                     "description":"Distinct nominal Kendrick masses a series needs"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":4,
+                    "description":"Charge of the ions of a series (default 1): at charge z they differ by the unit divided by z"
                   }
                 ]
               }
@@ -3948,6 +4077,31 @@
                     "description":"Added to every mean before a ratio or a logarithm; default 3 x the median of the positive blank values"
                   },
                   {"type":"number","minimum":0,"default":1000,"description":"Smallest estimated pseudocount"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"tp.chains@1"},
+              "name":{"enum":["min_sn","min_points"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "maximum":1000000,
+                    "default":10,
+                    "description":"A detected peak under this signal to noise is listed as weak, not as a hit"
+                  },
+                  {
+                    "type":"integer",
+                    "minimum":1,
+                    "maximum":1000,
+                    "default":7,
+                    "description":"A detected peak with fewer points than this is listed as weak, not as a hit"
+                  }
                 ]
               }
             },
@@ -4524,6 +4678,7 @@
                 "structure.render@1",
                 "table.background@1",
                 "table.compare@1",
+                "table.conditions@1",
                 "table.drift@1",
                 "table.filter@2",
                 "table.halogen@1",
@@ -4534,6 +4689,7 @@
                 "table.plausible@1",
                 "table.stats@1",
                 "table.trend@1",
+                "tp.chains@1",
                 "tp.dig_lr@1",
                 "tp.filter@2",
                 "tp.generate@1",
@@ -4654,6 +4810,75 @@
       }
     },
     {
+      "name":"row_evidence",
+      "class":"read",
+      "description":"What the last run knows of each row, joined by id: product, best library match, formula, blank and time 0, time course, in-source, and whether product table and library agree. null = no evidence, never zero; sources says what was joined. Take names and numbers of a row from here.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "ids":{
+            "type":"array",
+            "items":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+            "maxItems":8
+          }
+        },
+        "required":["ids"]
+      }
+    },
+    {
+      "name":"row_shortlist",
+      "class":"propose",
+      "description":"Propose the rows to look at first, on a card. The others stay there in groups with a reason, and the user can put each back; nothing is deleted. Without ids: the products and the rows with a library match. keep = rows that must stay.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "ids":{
+            "type":"array",
+            "items":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+            "maxItems":200
+          },
+          "keep":{
+            "type":"array",
+            "items":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+            "maxItems":200
+          }
+        },
+        "required":[]
+      }
+    },
+    {
+      "name":"series_qc",
+      "class":"read",
+      "description":"The quality of the series of the last run, file by file, each measure with its limit: peaks, total area, RT shift, blank signals and, with control, the area of the internal standard. show opens the plot of a file or row.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "control":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+          "control_change":{
+            "type":"number",
+            "exclusiveMinimum":0,
+            "default":0.5,
+            "description":"Change of its area that is flagged."
+          }
+        },
+        "required":[]
+      }
+    },
+    {
+      "name":"methods_text",
+      "class":"propose",
+      "description":"The methods of the last run. Without text: the facts a methods text may state. With text (Markdown, English): it is shown with a Save button only if each number is in the facts, written as there; else the unknown numbers come back.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{"text":{"type":"string","description":"The whole methods text."}},
+        "required":[]
+      }
+    },
+    {
       "name":"ask_user",
       "class":"propose",
       "description":"Ask the user up to 5 closed questions, never one the program can answer; the answer comes back as the tool result.",
@@ -4689,6 +4914,44 @@
         "additionalProperties":false,
         "properties":{"spec":{"type":"object"}},
         "required":["spec"]
+      }
+    },
+    {
+      "name":"library_list",
+      "class":"read",
+      "description":"Spectral libraries: the packages the program recommends for the MS2 of the open files, with size, licence and caution, the others, and those installed. no_ms2 = a library is of no use for these files.",
+      "input_schema":{"type":"object","additionalProperties":false,"properties":{},"required":[]}
+    },
+    {
+      "name":"library_download",
+      "class":"ui",
+      "description":"Download and install library packages. The user sees size, licence and progress and can stop it. Refused when the open files have no MS2.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "ids":{
+            "type":"array",
+            "maxItems":16,
+            "items":{"type":"string","description":"Id of a package."},
+            "description":"Ids of library_list; without it the recommended packages."
+          }
+        },
+        "required":[]
+      }
+    },
+    {
+      "name":"library_use",
+      "class":"edit",
+      "description":"Search the installed libraries of an ion mode in a step spectra.match or table.match of the plan.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "instance":{"type":"string","description":"Id of the step in the plan."},
+          "ion_mode":{"enum":["pos","neg"],"description":"Needed only when the files have both."}
+        },
+        "required":["instance"]
       }
     },
     {
@@ -4765,6 +5028,41 @@
             "x-action":"flow.selectNode"
           }
         ]
+      }
+    },
+    {
+      "name":"ui_state",
+      "class":"read",
+      "description":"What is on screen now: view, open files, panels with their id, side panel, open window, selected row, running job.",
+      "input_schema":{"type":"object","additionalProperties":false,"properties":{},"required":[]}
+    },
+    {
+      "name":"ui_commands",
+      "class":"read",
+      "description":"The commands of the program by id: those that work now with their name, the others with the reason. With `panel`, the actions of that panel.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{"panel":{"type":"integer","description":"The id of a panel in ui_state."}},
+        "required":[]
+      }
+    },
+    {
+      "name":"ui_run",
+      "class":"ui",
+      "description":"Run one command or panel action by the id ui_commands gives. It returns the new state, or the reason why it did nothing.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "id":{"type":"string","description":"Id of the command or action."},
+          "panel":{"type":"integer","description":"The id of a panel in ui_state."},
+          "at":{
+            "type":"number",
+            "description":"Where on the panel: RT in min on a trace or a map, m/z on a spectrum."
+          }
+        },
+        "required":["id"]
       }
     }
   ]

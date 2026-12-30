@@ -1,5 +1,9 @@
 """The files the Flow page takes from the list of Data, as e2e_flow_button.py checks them."""
 from playwright.sync_api import expect
+from lib import BROWSER
+
+# WebKit on macOS moves Tab only between form fields; Alt+Tab visits every control, like Tab elsewhere
+TAB_KEY = "Alt+Tab" if BROWSER == "webkit" else "Tab"
 
 
 def check_slow_download(pg, modal):
@@ -15,11 +19,13 @@ def check_slow_download(pg, modal):
     assert pg.evaluate("window.taken") == [["a"]], pg.evaluate("window.taken")
 
 
-def check_files(pg, modal, none, trigger):
+def check_files(pg, modal, none):
     """The files open in Data are the ones on the page, also when they change while it is open; a closed list leaves some of them out."""
     boxes, files = modal.locator(".flow-files label:not(.flow-kind) input"), modal.locator(".flow-files > summary")
     expect(boxes).to_have_count(1)
     assert pg.evaluate("window.taken") == [["a"]]
+    # whatever it is: Safari on a Mac does not give the focus to the button the mouse clicked
+    held = pg.evaluate_handle("document.activeElement")
     pg.evaluate("""() => {
       window.ST = {files:[{name:"a",use:true},{name:"b",use:true},{name:"c",use:false}]};
       E.files.push({file:"c",vis:true});
@@ -28,10 +34,9 @@ def check_files(pg, modal, none, trigger):
     expect(boxes).to_have_count(2)
     expect(modal).to_contain_text("full scan")
     expect(none).to_be_hidden()
-    expect(trigger).to_be_focused()  # the page fills in without taking the focus from the menu
+    assert pg.evaluate("e => e === document.activeElement", held)  # the page fills in without taking the focus
     expect(files).to_have_text("All 2 open files")
-    expect(boxes.first).to_be_hidden()
-    files.click()
+    expect(boxes.first).to_be_visible()
     kind = modal.get_by_label("Full scan, high resolution, positive")
     boxes.first.uncheck()
     expect(files).to_have_text("1 of 2 open files")
@@ -39,6 +44,24 @@ def check_files(pg, modal, none, trigger):
     kind.check()
     expect(files).to_have_text("All 2 open files")
     return boxes, files
+
+
+def check_cancelled_reading(pg, modal, boxes):
+    """Files leave the run while the page is still reading them: the page says it is reading and starts again from the new list, it never stays blank."""
+    pg.evaluate("""() => { window.real = F.batch.fromData; window.held = 0;
+      F.batch.fromData = () => (window.held++, new Promise(() => {}));      // a reading that never ends
+      window.pickB = use => { ST.files[1].use = use; document.dispatchEvent(new Event("change")); };
+      pickB(false); }""")
+    reading = modal.get_by_text("Reading the selected files")
+    expect(reading).to_be_visible()
+    pg.wait_for_function("() => window.held === 1")
+    pg.evaluate("pickB(true)")
+    pg.wait_for_function("() => window.held === 2")
+    expect(reading).to_be_visible()
+    pg.evaluate("F.batch.fromData = window.real; pickB(false)")
+    expect(boxes).to_have_count(1)
+    pg.evaluate("pickB(true)")
+    expect(boxes).to_have_count(2)
 
 
 def check_ends(pg, modal, start, study):
@@ -62,3 +85,22 @@ def check_ends(pg, modal, start, study):
     names = pg.evaluate("""() => { const { words } = QTOOLS.guided, sign = {a: 1, b: -1, c: -1}, groups = Object.keys(sign).map(group => ({ group, preset: group === "c" ? "mrm" : "q1" }));
       words.signs({ groups }, groups.map(g => ({ id: g.group, plan: { steps: [{ step: "features.detect@1", params: { polarity: sign[g.group] } }] } }))); return groups.map(g => g.sign || ""); }""")
     assert names == ["positive", "negative", ""], names
+
+
+# The app answers on a scheme of its own, which no browser of a test has. The call fails here as it does in Chromium,
+# before the browser sees it: WebKit reports a refused scheme as an error of the page, even when the page catches it.
+NO_APP = """const real = window.fetch.bind(window);
+window.fetch = (url, options) => String(url).startsWith("mzlab:") ? Promise.reject(new TypeError("no app")) : real(url, options);"""
+
+
+def show_more_by_keyboard(pg, modal):
+    """Reach Show more with Tab and press it: a focus given by script after a mouse click is not :focus-visible in Firefox,
+    and the page moves the focus to the new rows only for the keyboard."""
+    more = modal.get_by_role("button", name="Show more", exact=True)
+    modal.locator("tbody tr").last.locator("button").last.focus()
+    for _ in range(5):
+        pg.keyboard.press(TAB_KEY)
+        if more.evaluate("b => b === document.activeElement"):
+            break
+    expect(more).to_be_focused()
+    pg.keyboard.press("Enter")

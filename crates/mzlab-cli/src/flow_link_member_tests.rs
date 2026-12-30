@@ -3,16 +3,17 @@
 //! the same bytes (`tests/test_link_biot_wasm.py`). A compound that is in no row is still refused.
 
 use mzlab_feat::hypo::{generate, HypoParams, Inputs, Rules};
+use mzlab_feat::interp::store;
 use mzlab_feat::store::{read_table_from, Slice};
 use mzlab_feat::tp::{ST_PARENT, ST_TP};
 
-use super::{fixture, run, series, RULES};
+use super::{fixture, run, series, FORMULA, RULES};
 
 /// An ion of the series that is a member of the row of `super::FORMULA`, and one of no file.
 pub(crate) const MEMBER: (&str, f64) = ("C21H29N3O3S", 404.200239);
 const ABSENT: &str = "C21H30N4O7S";
 
-fn hypotheses_of(parent: &str) -> String {
+fn hypotheses_of(parent: &str, profile: Option<&str>) -> String {
     let inp = Inputs {
         parent,
         suspects: None,
@@ -21,7 +22,7 @@ fn hypotheses_of(parent: &str) -> String {
         fragments: &[],
         groups: None,
     };
-    let rules = Rules::parse_profile(RULES, None).unwrap();
+    let rules = Rules::parse_profile(RULES, profile).unwrap();
     generate(&rules, &inp, &HypoParams::default())
         .unwrap()
         .to_json()
@@ -33,7 +34,7 @@ fn a_parent_inside_the_row_of_another_ion_gives_its_products() {
     // the values of the fixture are invented, so the score of the engine does not apply to them: this test is about the parent inside another row
     let params = r#"{"min_score":-99}"#;
     let parent = |f: &str| format!(r#"{{"formula":"{f}"}}"#);
-    let dir = fixture(&out, &parent(MEMBER.0), &hypotheses_of(MEMBER.0));
+    let dir = fixture(&out, &parent(MEMBER.0), &hypotheses_of(MEMBER.0, None));
     let got = run(&dir, params).unwrap();
     let (t, _) = read_table_from(&mut Slice(&got), got.len() as u64).unwrap();
     let row = t.tp.parent_row as usize;
@@ -47,8 +48,28 @@ fn a_parent_inside_the_row_of_another_ion_gives_its_products() {
     assert!(t.tp.status.contains(&ST_TP), "it has products");
     assert_eq!(got, run(&dir, params).unwrap());
 
-    let dir = fixture(&out, &parent(ABSENT), &hypotheses_of(ABSENT));
+    let dir = fixture(&out, &parent(ABSENT), &hypotheses_of(ABSENT, None));
     let err = run(&dir, params).unwrap_err();
     assert!(err.contains("err.flow.link.parent"), "{err}");
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// The set of reactions of the parent file reaches the search and is kept beside the rows, where the scheme, the network and the pillars read it.
+#[test]
+fn the_set_of_reactions_of_the_parent_file_reaches_the_products() {
+    let Some(out) = series("profile") else {
+        return;
+    };
+    let made = |profile: &str| {
+        let hyp = hypotheses_of(FORMULA, Some(profile));
+        let parent = format!(r#"{{"formula":"{FORMULA}","rt":1.0,"profile":"{profile}"}}"#);
+        run(&fixture(&out, &parent, &hyp), "{}").unwrap()
+    };
+    for profile in ["nitrate_photolysis", "metabolism_I_II"] {
+        let bytes = made(profile);
+        let n = bytes.len() as u64;
+        let (meta, _) = store::read_meta(&mut Slice(&bytes), n).unwrap().unwrap();
+        assert_eq!(Rules::parse_for(RULES, &meta).unwrap().profile, profile);
+    }
     let _ = std::fs::remove_dir_all(&out);
 }

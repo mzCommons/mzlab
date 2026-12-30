@@ -8,6 +8,7 @@ pub mod estimate;
 pub mod family;
 #[cfg(feature = "table")]
 pub mod interp;
+pub mod link_pace;
 #[cfg(feature = "detect")]
 pub mod lr_note;
 #[cfg(feature = "detect")]

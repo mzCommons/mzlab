@@ -330,12 +330,17 @@ export function historyButton(V, ledger) {
     area.append(table);
     const all = JSON.parse(ledger.exportRows().json).rows;
     const replaced = new Set(all.map((/** @type {any} */ r) => r.previous));
-    /** @param {any} r */
-    const include = r => (scope.value === "all" || !replaced.has(r.id)) &&
-      [r.name,r.library,r.file,r.formula,r.status,r.accession].some(x => String(x ?? "").toLowerCase().includes(search.value.trim().toLowerCase()));
+    function reviewFilter() {
+      const query = search.value.trim(), term = query.toLowerCase();
+      // The standalone review window can run without the main page helpers.
+      const formula = (window.MOLUI?.formulaInput(query) ?? query).toLowerCase();
+      return (/** @type {any} */ r) => (scope.value === "all" || !replaced.has(r.id)) &&
+        ([r.name,r.library,r.file,r.status,r.accession].some(x => String(x ?? "").toLowerCase().includes(term)) ||
+          String(r.formula ?? "").toLowerCase().includes(formula));
+    }
     /** @param {"json"|"tsv"} ext */
     function download(ext) {
-      const out = ledger.exportRows(include);
+      const out = ledger.exportRows(reviewFilter());
       if (!out.count) return;
       const link = document.createElement("a");
       link.download = "library-reviews." + ext;
@@ -350,7 +355,7 @@ export function historyButton(V, ledger) {
         t("lib.col.library"), t("lv.proposed"), t("lv.decided"), t("lw.review.status"), t("lw.review.notes")]) {
         const th = document.createElement("th"); th.scope = "col"; th.textContent = name; head.append(th);
       }
-      const body = table.createTBody(), rows = all.filter(include);
+      const body = table.createTBody(), rows = all.filter(reviewFilter());
       for (const r of rows) {
         const tr = body.insertRow();
         for (const v of [r.revision,r.file,r.scan,r.mode,r.name,r.library,r.proposedLevel,r.decidedLevel,r.status,r.note])

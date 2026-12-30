@@ -152,6 +152,11 @@
   }
   // ---------------------------------------------------------------- dialog #refdlg: one content at a time (Tavola periodica; Perdite neutre outside the Dati view), titled with its name, no tab bar
   const TABS = [["pt", I18N.t("icon.pt"), periodic, bindPeriodic], ["ls", I18N.t("icon.nl"), lossTab, bindLoss],
+    ["pep", I18N.t("pep.title"), () => PEPTIDE.html(), (/** @type {HTMLElement} */ root) => PEPTIDE.bind(root)],
+    ["ppan", I18N.t("ppan.title"), () => PEPTIDE_PANEL.html(), (/** @type {HTMLElement} */ root) => PEPTIDE_PANEL.bind(root)],
+    ["psea", I18N.t("psea.title"), () => PSEA.html(), (/** @type {HTMLElement} */ root) => PSEA.bind(root)],
+    ["prot", I18N.t("prot.title"), () => PROT.html(), (/** @type {HTMLElement} */ root) => PROT.bind(root)],
+    ["pdia", I18N.t("pdia.title"), () => PDIA.html(), (/** @type {HTMLElement} */ root) => PDIA.bind(root)],
     // the reference lists (liste.js) mount into the same large dialog; `opt` is what LISTE.open was given
     ["lists", I18N.t("lst.title"), () => "", (/** @type {HTMLElement} */ root) => LISTE.mount(root, listsOpt)]];
   let /** @type {Bag} */ listsOpt = {};
@@ -163,6 +168,11 @@
     // the Neutral losses live in the side panel page (from another view it goes back to Dati); the window stays only for a page without the drawer
     if (which === "ls" && window.BARRA) { BARRA.setTab("losses", opt.q != null ? { q: String(opt.q) } : {}); return; }
     if (which === "pt") await ptLoad();
+    if (which === "pep") await loadScript("peptide.js");
+    if (which === "ppan") await loadScript("peptide-panel.js");
+    if (["psea", "prot", "pdia"].includes(which)) await loadScript("peptide-search.js");
+    if (which === "prot") { await loadScript("protein-label.js"); await loadScript("protein-quant.js"); }
+    if (which === "pdia") await loadScript("peptide-dia.js");
     if (which === "lists") listsOpt = opt;
     const d = Qs("#refdlg"), body = Qs("#refbody");
     if (which === "ls" && opt.q != null) NL.q = String(opt.q);
@@ -183,6 +193,7 @@
 
   window.QQQRef = {
     open, massOf, ionCounts, ADD,
+    hasTab: (/** @type {string} */ id) => TABS.some(tab => tab[0] === id),
     lossName: (/** @type {Bag} */ l) => `<b>${fl(l.f)}</b>`, lossDet,
     mountLosses, lossTab, bindLoss
   };

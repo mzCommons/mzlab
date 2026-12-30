@@ -139,6 +139,18 @@ const CartPuntVista = (() => {
   const { visible, S, supported } = CartPP, { esc, iconBtn, CROSS, AGAIN, loadedTest, sizeOf, bytes, shown, groupHtml, groupsOf } = CartPuntRighe;
   // a click whose pointer-down and pointer-up straddle a redraw is lost: no redraw while the pointer is down on the list
   let down = false, late = false, wait = 0;
+  // the rescan redraws every 20 s: the page is touched only when the list says something else, and then the focus goes back where it was
+  let drawn = "", had = /** @type {any[]} */ ([]);
+  function put(/** @type {HTMLElement} */ box, /** @type {string} */ html) {
+    const items = had, a = /** @type {any} */ (box.contains(document.activeElement) ? document.activeElement : null);
+    had = S.items;
+    if (html === drawn && box.firstChild) return;
+    drawn = box.innerHTML = html;
+    if (!a) return;
+    const { i, g } = a.dataset, at = i === undefined ? -1 : S.items.findIndex(x => x.path === items[+i]?.path), kind = a.matches(".cprow") ? ".cprow" : `.${a.classList[a.classList.length - 1]}`;
+    const next = /** @type {any} */ (a.id ? box.querySelector(`#${a.id}`) : i !== undefined ? box.querySelector(`${kind}[data-i="${at}"]`) : box.querySelector(`${kind}[data-g="${g}"]`));
+    if (next) next.focus({ preventScroll: true });
+  }
   // after a removal the keyboard stays where it was: on the row that took the place of the removed one
   function remove(box, items, at) {
     CartPunt.hide(items);
@@ -170,11 +182,11 @@ const CartPuntVista = (() => {
       body = data.length ? groups.map((g, k) => groupHtml(g, k, idx, isLoaded)).join("") : gone ? "" : `<p class="sm muted">${T("cartp.empty")}</p>`;
       if (gone) body += `<p class="sm muted">${T("cartp.removed", { n: gone })} <button type="button" class="sec sm" id="cartrestore">${T("cartp.restore")}</button></p>`;
     }
-    box.innerHTML = head + `<div role="status" aria-live="polite">${body}</div>`;
+    put(box, head + `<div role="status" aria-live="polite">${body}</div>`);
     const openAll = async (/** @type {any[]} */ items, /** @type {any} */ b) => {
       if (S.opening) return;
       S.opening = true; b.disabled = true;
-      try { await CartPunt.openMany(items); } finally { S.opening = false; render(); }
+      try { await CartPunt.openMany(items); } finally { S.opening = false; b.disabled = false; render(); }
     };
     const on = (sel, f) => box.querySelectorAll(sel).forEach(b => { b.onclick = () => f(b); });
     const one = (sel, f) => { const b = box.querySelector(sel); if (b) b.onclick = () => f(b); };

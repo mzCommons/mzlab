@@ -74,7 +74,7 @@ BASE = [{"id": "idx", "step": "index.mzidx@1", "in": {"source": FILES}},
         {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
         {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
         {"id": "csv", "step": "export.table_csv@1", "in": {"table": "gap.table", "samples": "file:samples.json"}},
-        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": FILES, "features": "csv.report"}}]
+        {"id": "ms2", "step": "spectra.ms2@1", "in": {"source": FILES, "features": "gap.table"}}]
 # 1. the MS2 of the features as MGF: the first spectrum is the library entry and the first suspect, the second one is another suspect
 (run / "lib.msp").write_text(""); (run / "list.csv").write_text("name,inchikey,mass\n")
 blocks = mgf_blocks((native({"format": "mzflow/2", "inputs": inputs("", ""), "steps": BASE}, "plan0") / "ms2.mgf").read_text())

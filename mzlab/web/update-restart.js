@@ -1,31 +1,22 @@
 // @ts-strict
 "use strict";
-// Lazy (loadScript("update-restart.js")) from aggiorna.js and aggiorna-app.js, desktop app only: the restart after an update (owner, 26 Dec 2026). Once the new pages
-// are downloaded the app restarts by itself, with no question; it waits while something runs or is written, and says what for. The work is saved first
-// and a mark tells the next start to press «Reopen last session» by itself (shim/session-last.js): the app comes back as it was left. A click on
-// «Reopen» stays needed after any other start.
-/** What a restart would cut or lose now: "jobs" (it ends by itself), "unsaved" (the user saves it), "hands" (someone is at work), "" = nothing; null = this copy cannot tell
- * @param {Bag} c @param {number} last the last input @returns {Promise<string | null>} */
-async function updHolds(c, last) {
+// Lazy (loadScript("update-restart.js")) from aggiorna.js and aggiorna-app.js, desktop app only: the restart after an update, always on a click (owner, 28 Dec 2026).
+// The question about unsaved work comes first and running jobs end; the work is saved and a mark tells the next start to press «Reopen last session» by itself
+// (shim/session-last.js): the app comes back as it was left. A click on «Reopen» stays needed after any other start.
+/** Would a restart cut a job? null = this copy cannot tell @param {Bag} c @returns {Promise<boolean | null>} */
+async function updJobs(c) {
   const W = /** @type {any} */ (window), j = await c.call("selfupdate_busy");
   if (!j || typeof j.total !== "number") return null;
-  if (j.total || LAVORI.jobs().total || UPBUSY || OPENNOW.busy() || S.opening || S.adding || E.pending?.length || W.MZLAB_RUST?.waiting?.()) return "jobs";
+  if (j.total || LAVORI.jobs().total || UPBUSY || OPENNOW.busy() || S.opening || S.adding || E.pending?.length || W.MZLAB_RUST?.waiting?.()) return true;
   // a panel at work on the screen: an export, a library package
-  if ([...document.querySelectorAll("[aria-busy=true],.avanza [data-r=bar]")].some(x => x.getClientRects().length)) return "jobs";
-  const at = /** @type {HTMLInputElement | null} */ (document.activeElement);
-  if (at?.matches("textarea,[contenteditable],input:not([type=checkbox],[type=radio],[type=range],[type=color])") && at.value !== at.defaultValue) return "unsaved";
-  if ((await (await import("./dirty-registry.js")).dirtyNow()).length) return "unsaved";
-  // 3 s without input: a click or a key under way is finished
-  return document.querySelector("dialog[open]") || Date.now() - last < 3000 ? "hands" : "";
+  return [...document.querySelectorAll("[aria-busy=true],.avanza [data-r=bar]")].some(x => x.getClientRects().length);
 }
 
 const DESKRESTART = (() => {
   const W = /** @type {any} */ (window);
   const MARK = NOMI.KEY("upd.reopen");      // under `upd.`: the clean start of the app keeps it (KEEP_LS of reset.js)
   const FRESH = 15 * 60e3;                  // an older mark is of a restart that never came
-  const ACTS = ["pointerdown", "keydown", "wheel", "input", "drop"];
-  let last = 0, tm = 0;
-  ACTS.forEach(n => window.addEventListener(n, () => { last = Date.now(); }, { capture: true, passive: true }));
+  let tm = 0;
 
   /** The mark for the next start: what is open now. */
   function mark() {
@@ -52,30 +43,24 @@ const DESKRESTART = (() => {
   }
 
   const cancel = () => { clearInterval(tm); tm = 0; };
-  const TEXT = /** @type {Record<string, string>} */ ({ "": "update.ready.auto", hands: "update.ready.auto", jobs: "update.ready.jobs", unsaved: "update.ready.unsaved" });
 
-  /** The new pages are in place: restarts as soon as nothing holds it.
+  /** «Install and relaunch» for the pages alone: asks about unsaved work, waits for the jobs, restarts. «Keep working» stops the wait.
    * @param {{ call: (cmd: string) => Promise<Bag | null>, show: (text: string, buttons: string[][]) => void, restart: () => void }} c */
-  function auto(c) {
-    cancel(); last = Date.now();
-    let said = "", going = false;
-    const later = ["close", I18N.t("selfupdate.auto.no")], now = ["restart", I18N.t("update.restart")];
-    const say = (/** @type {string} */ k) => { if (k !== said) { said = k; c.show(EH(I18N.t(k)), k === "update.ready.jobs" ? [later] : [now, later]); } };
-    const look = async () => {
+  async function asked(c) {
+    cancel();
+    if (!(await ready())) return;
+    if (!(await updJobs(c))) { c.restart(); return; }
+    unmark(); c.show(EH(I18N.t("update.ready.jobs")), [["close", I18N.t("update.panel.keep")]]);
+    let going = false;
+    const mine = tm = window.setInterval(async () => {
       if (going) return;
       going = true;
       try {
-        let why = await updHolds(c, last).catch(() => null);
-        if (tm !== mine) return;                          // «Not now» meanwhile
-        if (why === null) { cancel(); said = ""; say("update.ready"); return; }      // an older app: the click decides
-        if (!why && !(await keep())) why = "unsaved";
-        if (tm !== mine) { unmark(); return; }
-        if (why) { unmark(); say(TEXT[why]); return; }
-        cancel(); c.restart();
+        if (await updJobs(c) || tm !== mine) return;
+        cancel();
+        if (await ready()) c.restart(); else c.show(EH(I18N.t("update.ready")), [["restart", I18N.t("selfupdate.install")], ["close", I18N.t("update.panel.keep")]]);
       } finally { going = false; }
-    };
-    const mine = tm = window.setInterval(look, 1000);
-    look();                                               // the first words of the box are already the right ones
+    }, 1000);
   }
 
   /** At the start that follows such a restart: the session, or the drawing of a run without files, comes back by itself. */
@@ -95,5 +80,5 @@ const DESKRESTART = (() => {
     b.click();
   }
 
-  return { auto, cancel, ready, mark, unmark, reopen };
+  return { asked, cancel, ready, mark, unmark, reopen };
 })();

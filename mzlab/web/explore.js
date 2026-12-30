@@ -437,7 +437,7 @@ const getXic = /** @type {(k: string | number, ...rest: (number | string | null 
 // + "&hr=0" when high resolution is switched off (hr.js)
 const MERGE = () => (window.HR ? HR.q() : "");   // no merge flag: the engine decides (unit-resolution centroids are merged, profile and HR never)
 const getSpec = (/** @type {string | number} */ k, /** @type {number | string} */ a, /** @type {number | string} */ b, /** @type {number} */ lv, /** @type {unknown} */ pr, /** @type {number[] | null | undefined} */ bg, sid = /** @type {number | null} */ (null)) => memo(`s${k}|${a}|${b}|${lv}|${pr}|${bg ? bg.join(",") : ""}|${sid ?? ""}`, () => J(`api/spectrum?k=${k}&rt0=${a}&rt1=${b}&level=${lv}&precursor=${prSplit(pr)[0]}${FT(prSplit(pr)[1])}${sid == null ? "" : "&sid=" + sid}` + (bg ? `&bgk=${bg[0]}&bgrt0=${bg[1]}&bgrt1=${bg[2]}&bgf=${bg[3] ?? 1}&bgclip=${bg[4] ?? 1}&bgev=1` + (bg[5] != null ? `&bgrt2=${bg[5]}&bgrt3=${bg[6]}` : "") : "") + MERGE()));
-const getFormula = (/** @type {string} */ f, /** @type {string | undefined} */ ad) => J(`api/formula?f=${encodeURIComponent(f)}&adduct=${encodeURIComponent(ad || "")}`);
+const getFormula = (/** @type {string} */ f, /** @type {string | undefined} */ ad) => J(`api/formula?f=${encodeURIComponent(MOLUI.formulaInput(f))}&adduct=${encodeURIComponent(MOLUI.formulaInput(ad || ""))}`);
 // default adduct from the polarity of the visible files
 // polarity of the files (read from the mzML): a small sign next to the name, the default adduct of a graph follows ITS files
 const POLS = /** @type {Record<string, string[]>} */ ({ positive: ["+", "pol.positive"], negative: ["−", "pol.negative"], mixed: ["±", "pol.mixed"], unknown: ["?", "pol.unknown"] });
@@ -889,7 +889,7 @@ function ask(/** @type {string} */ title, def = "", opts = /** @type {Bag} */ ({
     const done = (/** @type {string | null} */ v) => { if (sug) sug.detach(); d.close(); Q("#askok").onclick = Q("#askno").onclick = i.onkeydown = null; res(v); };
     Q("#askok").onclick = () => done(i.value.trim());
     Q("#askno").onclick = () => done(null);
-    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") { e.preventDefault(); done(i.value.trim()); } };
+    i.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); done(i.value.trim()); } };
     d.oncancel = () => done(null);
     d.showModal(); i.focus(); const dot = opts.stem ? def.lastIndexOf(".") : -1; if (dot > 0) i.setSelectionRange(0, dot); else i.select();
   });
@@ -914,6 +914,7 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   ev.preventDefault(); items = AZIONI.clean(items);
   const m = Q("#ctx");
   m.innerHTML = "";
+  m.removeAttribute("aria-label");  // the same popup also opens without a title
   // the label in ONE span: on a finger the row is a flex box, and the italic m/z the page adds (i18n.js) would split the text into flex items that lose the spaces next to it
   const labelOf = (/** @type {string} */ t) => { const s = document.createElement("span"); s.textContent = t; return s; };
   // one entry; `fila` groups two or more entries in a single row (icons only, split in equal columns)
@@ -935,6 +936,11 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
     if (it.tip || it.soloIcona) d.title = it.tip || it.label;
     if (it.aria) d.setAttribute("aria-label", it.aria);
     d.setAttribute("role", it.check != null ? "menuitemcheckbox" : "menuitem");
+    // The leading chart readout names the menu. Keep its row styling but omit the duplicate command from the accessibility tree.
+    if (it === items[0] && it.dim && !it.id) {
+      m.setAttribute("aria-label", it.label);
+      d.setAttribute("aria-hidden", "true");
+    }
     if (it.check != null) d.setAttribute("aria-checked", String(!!it.check));
     // an action of the registry actions/1: the same id in every menu that offers it
     if (it.id) d.dataset.azione = it.id; if (it.sub && !it.dim && window.MENUSUB) { MENUSUB.wire(d, it, m); return d; }   // an entry with a submenu (menu-sotto.js)
@@ -958,9 +964,12 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   // keyboard: arrows move, Enter/Space choose, Esc closes
   if (!m._kb) { m._kb = true; m.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
     const its = [...m.querySelectorAll('div[role^=menuitem]:not(.dim), div[aria-disabled=true]')].filter(x => !x.closest(".ctxsub")), i = its.indexOf(document.activeElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (its.length) its[(i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus(); }
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      if (its.length) its[e.key === "Home" ? 0 : its.length - 1].focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (its.length) its[(i + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus(); }
     else if (e.key === "Enter" || e.key === " ") { if (i >= 0) { e.preventDefault(); if (!its[i].hasAttribute("aria-disabled")) its[i].click(); } }
-    else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); m.hidden = true; if (m._ret && m._ret.focus) m._ret.focus({ preventScroll: m._ret.classList.contains("pbmenu") }); }
   }); }
   m._from = document.activeElement; m._ret = ev.kbd ? m._from : null; m._lp = !!ev.lp; m._t = Date.now();
   // with a finger the menu opens beside it: lifting the finger must not click an item

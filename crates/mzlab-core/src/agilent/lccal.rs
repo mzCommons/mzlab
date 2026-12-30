@@ -2,6 +2,8 @@
 //! (`MassCalOffset` > 0) and has no record behind it (file missing, cut short, record emptied) has no calibration (`Miss::NoRecord`), and a `CalibrationID`
 //! that names no default calibration is `Miss::NoDefault`: never the default or first coefficients, which would shift its masses.
 
+use crate::readers::text_end;
+
 pub(super) const MASS_CAL_HEAD: usize = 72;
 const MASS_CAL_REC: usize = 84;
 
@@ -11,30 +13,43 @@ impl Calibration {
         let defaults = default_cal
             .map(|b| defaults_of(&String::from_utf8_lossy(b)))
             .unwrap_or_default();
-        let scans = mass_cal
+        let mut scans: Vec<Option<[f64; 10]>> = mass_cal
             .filter(|b| b.len() >= MASS_CAL_HEAD)
             .map(|b| {
                 b[MASS_CAL_HEAD..]
                     .chunks_exact(MASS_CAL_REC)
                     .map(|r| {
                         let n = u32::from_le_bytes([r[0], r[1], r[2], r[3]]);
-                        (n == 10).then(|| {
-                            let mut v = [0f64; 10];
-                            for (k, x) in v.iter_mut().enumerate() {
-                                let o = 4 + k * 8;
-                                *x = f64::from_le_bytes(r[o..o + 8].try_into().unwrap_or([0; 8]));
-                            }
-                            v
-                        })
+                        let mut v = [0f64; 10];
+                        for (k, x) in v.iter_mut().enumerate() {
+                            let o = 4 + k * 8;
+                            *x = f64::from_le_bytes(r[o..o + 8].try_into().unwrap_or([0; 8]));
+                        }
+                        // without its slope, or with the first bytes of it, a record gives no mass
+                        (n == 10 && v[0].abs() > 1e-12).then_some(v)
                     })
                     .collect()
             })
             .unwrap_or_default();
-        Calibration { defaults, scans }
+        drop_part(&mut scans);
+        Calibration {
+            defaults,
+            scans,
+            lost: 0,
+            cut: default_cal.is_some_and(text_end::stops),
+        }
     }
 
     /// One record for the whole run, the mean of the ones of `MSMassCal.bin`: how the frames of an ion-mobility run are calibrated (`ims.rs`).
-    pub(super) fn average(&mut self) {
+    /// `offsets`: the `MassCalOffset` of each frame, the byte where its record starts (0: it has none). `lost` counts the ones that
+    /// are not in the file: the mean is of the others.
+    pub(super) fn average(&mut self, offsets: impl Iterator<Item = f64>) {
+        let lost = offsets.filter(|o| *o > 0.0).filter(|o| {
+            let at = (*o as usize).checked_sub(MASS_CAL_HEAD);
+            let row = at.and_then(|a| self.scans.get(a / MASS_CAL_REC));
+            row.is_none_or(Option::is_none)
+        });
+        self.lost = lost.count();
         let n = self.scans.iter().flatten().count();
         let mean = (n > 0).then(|| {
             let mut v = [0f64; 10];
@@ -76,6 +91,25 @@ impl Calibration {
             head,
             terms: def.powers.iter().copied().zip(c.iter().copied()).collect(),
         })
+    }
+}
+
+/// Empties the last record when only its first part is there: a copy with zeros at its end can keep the slope of a record and lose the rest. The records of
+/// a run all end with the same unused coefficients, so one that ends with more zeros than each of the others was not written whole.
+fn drop_part(scans: &mut [Option<[f64; 10]>]) {
+    let zeros = |r: &[f64; 10]| {
+        let bytes = r
+            .iter()
+            .rev()
+            .flat_map(|v| v.to_le_bytes().into_iter().rev());
+        bytes.take_while(|b| *b == 0).count()
+    };
+    let Some(last) = scans.iter().rposition(Option::is_some) else {
+        return;
+    };
+    let usual = scans[..last].iter().flatten().map(zeros).max();
+    if scans[last].as_ref().map(zeros) > usual.or(Some(MASS_CAL_REC)) {
+        scans[last] = None;
     }
 }
 
@@ -147,6 +181,10 @@ struct DefaultCal {
 pub struct Calibration {
     defaults: Vec<DefaultCal>,
     scans: Vec<Option<[f64; 10]>>,
+    /// Frames of an ion-mobility run whose record is not in the file (`average`).
+    pub(super) lost: usize,
+    /// `DefaultMassCal.xml` ends before its root is closed: the terms of the polynomial it lost would move every m/z.
+    pub(super) cut: bool,
 }
 
 fn between<'a>(s: &'a str, open: &str, close: &str) -> Option<&'a str> {

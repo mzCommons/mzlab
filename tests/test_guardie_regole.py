@@ -231,16 +231,29 @@ def test_guard_engine_math_from_libm():
     assert not found, f"use libm:: (libm::exp, libm::log, libm::pow, ...) instead of std math: {found}"
 
 
+# a power whose exponent is known only at run time: `pow` on Windows, repeated squaring elsewhere (#9743). A power of ten is exact either way.
+POWI_RUNTIME = re.compile(r"(?<!\d)(?<!\df64)\.powi\((?!\d+\))")
+
+
+def test_guard_no_platform_integer_power():
+    found = [f"{f.relative_to(ROOT).as_posix()}:{n}" for crate in ("mzlab-core", "mzlab-feat", "mzlab-lib", "mzlab-chem")
+             for f in sorted((ROOT / "crates" / crate / "src").rglob("*.rs")) if "test" not in f.stem and f.parent.name != "tests"
+             for n, row in enumerate(f.read_text(encoding="utf-8").split("#[cfg(test)]")[0].splitlines(), 1)
+             if POWI_RUNTIME.search(row) and not row.lstrip().startswith("//")]
+    assert not found, f"use mzlab_core::powint::pow_int: {found}"
+    assert POWI_RUNTIME.search("light.powi(atoms as i32)") and not POWI_RUNTIME.search("10f64.powi(nd) + (a - b).powi(2)")
+
+
 def test_guard_the_3d_embedding_has_no_system_maths():
-    """The embedding is chaotic: with the sine of macOS the same drawing gives another 3D shape (#7179). `vendor/sci-form-embed` calls its `fm`, and
+    """The embedding is chaotic: with the sine of macOS the same drawing gives another 3D shape (#7179). `crates/vendor/sci-form-embed` calls its `fm`, and
     `mzlab-chem` embeds with that copy, never with the original, which uses the maths of the system."""
-    src = ROOT / "vendor/sci-form-embed/src"
+    src = ROOT / "crates/vendor/sci-form-embed/src"
     found = [f"{f.relative_to(ROOT).as_posix()}:{n}" for f in sorted(src.rglob("*.rs")) if f.name != "fm.rs"
              for n, row in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
              if (MATH_STD.search(row) or ".sin_cos(" in row) and not row.lstrip().startswith("//")]
     assert (src / "fm.rs").is_file() and not found, f"use fm:: in the embedding: {found}"
     direct = [f.relative_to(ROOT).as_posix() for f in sorted((ROOT / "crates").rglob("*.rs"))
-              if "target" not in f.parts and "sci_form_conformer" in f.read_text(encoding="utf-8")]
+              if not {"target", "vendor"} & set(f.parts) and "sci_form_conformer" in f.read_text(encoding="utf-8")]
     assert not direct, f"embed with sci_form_embed::generate_3d_conformer: {direct}"
 
 
@@ -255,7 +268,7 @@ def test_guard_cv_pairs_of_readers_and_writer_match_psi_ms():
     testo = (ROOT / "crates/mzlab-core/src/mzmlwrite/text.rs").read_text(encoding="utf-8")
     generic = set(re.findall(r'\("(MS:\d{7})", "[^"]*"\)', testo.split("const GENERIC")[1].split("];")[0]))
     found = []
-    for root in ("crates", "vendor/opentfraw"):
+    for root in ("crates",):
         for f in sorted((ROOT / root).rglob("*.rs")):
             if "test" in f.stem or "tests" in f.parts or "target" in f.parts:
                 continue

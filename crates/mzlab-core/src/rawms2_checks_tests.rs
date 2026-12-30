@@ -277,3 +277,90 @@ fn the_isotopes_of_a_doubly_charged_precursor_are_its_own() {
     // with no charge said the ion is read as singly charged
     assert!(purity(None, "ppm=5") < 0.75);
 }
+
+/// A peak with a scan of M+1 at its apex and scans of M beside it, then a second peak of the same m/z.
+fn cycle(windows: &[(f64, f64)]) -> (f64, Vec<u8>) {
+    let (prec, (mz, y)) = peaks_of(false);
+    let height = [0.1, 0.5, 1.0, 0.6, 0.1, 0.0, 0.0, 0.8, 1.5, 0.8];
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(2 * height.len()).unwrap();
+    for (i, h) in height.iter().enumerate() {
+        let rt = 5.0 + 0.02 * i as f64;
+        let of = |level: u8, rt: f64| Spectrum {
+            index: 2 * i + usize::from(level) - 1,
+            id: format!("scan={}", 2 * i + usize::from(level)),
+            level,
+            rt,
+            polarity: 1,
+            ..Default::default()
+        };
+        let ms1 = Spectrum {
+            mz: mz.clone(),
+            intensity: y.iter().map(|v| v * *h as f32).collect(),
+            ..of(1, rt)
+        };
+        w.spectrum(&ms1).unwrap();
+        let Some((from, to)) = windows.get(i).filter(|x| x.1 > x.0) else {
+            continue;
+        };
+        let ms2 = Spectrum {
+            precursor: Some(prec),
+            mz: vec![50.0],
+            intensity: vec![100.0],
+            ..of(2, rt + 0.01)
+        };
+        let extra = SpectrumExtra {
+            precursors: vec![crate::mzmlwrite::Precursore {
+                selected_mz: Some(prec),
+                iso_target: Some(prec + (from + to) / 2.0),
+                iso_lower: Some((to - from) / 2.0),
+                iso_upper: Some((to - from) / 2.0),
+                charge: Some(1),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        w.spectrum_with(&ms2, &extra).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let bytes = w.finish().unwrap();
+    let p = crate::upload::prepare(&mut bytes.clone(), bytes.len() as u64, "c").unwrap();
+    (
+        prec,
+        crate::mzidx::build_mzml_to_vec(&p.table, &bytes, 64 << 20)
+            .unwrap()
+            .0,
+    )
+}
+
+#[test]
+fn a_scan_of_m1_names_the_best_scan_of_m_in_its_peak() {
+    const M: (f64, f64) = (-0.75, 0.75);
+    const M1: (f64, f64) = (0.25, 1.75);
+    const NO: (f64, f64) = (0.0, 0.0);
+    let isolated = |windows: &[(f64, f64)], at: f64| {
+        let (prec, idx) = cycle(windows);
+        let v = ask(prec, idx, &format!("ppm=5&rt=4.9,5.3&at={at}"));
+        row(&v).get("isolated").unwrap().clone()
+    };
+    let n = |v: &Value, k: &str| v.get(k).and_then(Value::f64);
+    // M at 5.03 (half height) and 5.07; the higher one of the second peak is another ion or an isomer
+    let w = [NO, M, M1, M, NO, NO, NO, NO, M, NO];
+    let s = isolated(&w, 5.05);
+    assert_eq!((n(&s, "isotope"), n(&s, "rt")), (Some(1.0), Some(5.05)));
+    assert_eq!(s.get("monoisotopic").unwrap().bool(), Some(false));
+    let better = s.get("better").unwrap();
+    assert!(n(better, "rt").unwrap() < 5.1, "{better:?}");
+    assert!(n(better, "scan").is_some());
+    // a scan of M needs none
+    let s = isolated(&w, 5.03);
+    assert_eq!(n(&s, "isotope"), Some(0.0));
+    assert_eq!(s.get("monoisotopic").unwrap().bool(), Some(true));
+    assert_eq!(s.get("better"), Some(&Value::Null));
+    // the only scan of M is in the other peak
+    let s = isolated(&[NO, NO, M1, NO, NO, NO, NO, NO, M, NO], 5.05);
+    assert_eq!(s.get("better"), Some(&Value::Null));
+    // without `at` the answer has no such member
+    let (prec, idx) = cycle(&w);
+    assert!(row(&ask(prec, idx, "ppm=5")).get("isolated").is_none());
+}

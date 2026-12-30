@@ -16,7 +16,7 @@ const target = (/** @type {Bag} */ p, /** @type {number} */ x, /** @type {number
 function notice(/** @type {number} */ x, /** @type {number} */ y, /** @type {boolean} */ ok) {
   let n = /** @type {HTMLElement | null} */ (document.querySelector(".areacopied"));
   if (!n) { n = document.createElement("div"); n.className = "areacopied"; n.setAttribute("role", "status"); n.setAttribute("aria-live", "polite"); }
-  const host = document.querySelector("dialog[open]") || document.body; if (n.parentElement !== host) host.appendChild(n);      // inside an open modal dialog: the top layer is the only place above it
+  const host = document.querySelector("dialog[open]:not([data-page])") || document.body; if (n.parentElement !== host) host.appendChild(n);      // inside an open modal dialog: the top layer is the only place above it
   const el = n; el.textContent = ""; el.classList.remove("show"); el.classList.toggle("bad", !ok);
   el.style.left = Math.max(40, Math.min(innerWidth - 40, x)) + "px"; el.style.top = Math.min(innerHeight - 24, y + 14) + "px";
   setTimeout(() => { el.textContent = I18N.t(ok ? "int.copy.done" : "bn.noClip"); el.classList.add("show"); }, 20);      // text set after the clear: a screen reader announces every copy

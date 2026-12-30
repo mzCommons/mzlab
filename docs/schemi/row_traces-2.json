@@ -58,12 +58,28 @@
         "additionalProperties": false,
         "required": [
           "file",
+          "rt_lo",
+          "rt_hi",
           "rt",
           "y"
         ],
         "properties": {
           "file": {
             "type": "string"
+          },
+          "rt_lo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Minutes in the times of the file: start of the window the area was integrated over; null without a peak or when the table did not keep it (`cell_window`)."
+          },
+          "rt_hi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Minutes: end of that window."
           },
           "rt": {
             "type": "array",
@@ -158,6 +174,19 @@
             "own": {
               "type": "boolean",
               "description": "false: no scan isolated the ion of the row; this one isolated a neighbour in the same window. The exports leave it out."
+            },
+            "window": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              },
+              "description": "Isolation window of the scan, only when it holds an isotope peak of the ion: a library search then joins the isotope peaks of the fragments."
+            },
+            "charge": {
+              "type": "integer",
+              "description": "Charge the scan states, 0 when it states none; only with `window`."
             },
             "mz": {
               "type": "array",

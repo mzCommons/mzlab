@@ -34,6 +34,8 @@ mod tests_hr;
 #[cfg(test)]
 mod tests_index;
 #[cfg(test)]
+mod tests_memory;
+#[cfg(test)]
 mod tests_merged;
 #[cfg(test)]
 mod tests_meta;

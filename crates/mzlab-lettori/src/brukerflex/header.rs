@@ -6,6 +6,8 @@ use super::params::Params;
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field;
 use mzlab_core::mzmlwrite::Header;
+use mzlab_core::scantable::raster;
+use mzlab_core::sortc::SortC as _;
 
 const ORIGIN: &str = "bruker:flex:first spectrum";
 
@@ -17,6 +19,8 @@ pub struct FlexHeader {
     software: Option<(String, Option<String>)>,
     created: Option<String>,
     user: Option<String>,
+    /// Width and height of a pixel in micrometres.
+    pixel_size: Option<[f64; 2]>,
 }
 
 /// The model a number of `InstTyp` stands for: only the ones seen in files whose instrument is known. An ultrafleXtreme writes 2 as the older ultraflex do.
@@ -45,14 +49,14 @@ impl FlexHeader {
         };
         let mut fields: Vec<Field> = p.scalars().map(field).collect();
         let mut rules: Vec<&str> = rows.iter().map(|r| r.calibration.name()).collect();
-        rules.sort_unstable();
+        rules.sortc();
         rules.dedup();
         let calibration = Field::new("bruker:flex", "m/z calibration", rules.join(", "));
         fields.insert(0, calibration);
         let mut warnings = Vec::new();
         let mut warn = |name: &str, values: Vec<&String>, then: &str| {
             let mut v: Vec<&str> = values.into_iter().map(String::as_str).collect();
-            v.sort_unstable();
+            v.sortc();
             v.dedup();
             if !v.is_empty() {
                 warnings.push(format!("{name} {} is not known: {then}", v.join(", ")));
@@ -79,6 +83,7 @@ impl FlexHeader {
             }),
             created: rows.first().and_then(|r| r.date.clone()),
             user: own(p.text("OpId")),
+            pixel_size: raster::step(&rows.iter().filter_map(Row::stop).collect::<Vec<_>>()),
         }
     }
 
@@ -178,6 +183,7 @@ impl FlexHeader {
         }
         h.run_params
             .push((method::USERPARAM.to_string(), self.document(sample, files)));
+        h.run_params.extend(raster::params(self.pixel_size));
         h
     }
 }

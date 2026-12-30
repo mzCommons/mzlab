@@ -2,39 +2,52 @@
 
 Open files in Data or on the Flow page. With no file open, **Try example files** on the Flow page opens the list of the examples. A hidden trace stays in the batch if its file is checked.
 
-The page shows the run as five steps: Files, Find signals, Align, Identify and Export. Select a step to see its settings below. Each step also says what it will do.
+The page shows the run as five steps: Files, Find peaks, Align, Identify and Export. Select a step to see its settings below. When the files have at least two different times, **Preview** appears under the settings: the peak height of the molecule relative to time zero (without a molecule, the total signal of each file) and the signals that are new or gone at each time.
 
 1. Select Flow, between Data and Drawing. **Files** shows the files checked in Data. Clear a box to leave a file out.
 2. Keep Automatic or choose a preset. Check the groups and the role of each file. The role is the one of the **Sample table**; if you did not set one there, Flow reads it in the name of the file. You can change the table with this page open. A file that cannot run is named with the reason. Start is off while no file can run. A GC-MS file with electron ionization often does not say its ion mode: Flow runs it as positive and says so. If another file does not say it, the page asks, and the answer stays in the record of the run.
 3. To change a setting, open its step. The step then says how many settings you changed. Reset goes back to the automatic values.
    In **Align** you can leave out the signals that the blank also shows, and the ones that do not repeat in the QC files. The first rule needs a file with the role blank, the second one three QC files. After the run the page says how many signals are left out, and **Show them too** brings them back in the table. The CSV has only the signals that stay.
    An empty field with **from the files** is measured in each file during the run. Write a number to use it for every file.
-   **m/z tolerance** in **Find signals** is for finding the signals, aligning them and filling the gaps. A step that has its own value in Advanced keeps it.
+   **m/z tolerance** in **Find peaks** is for finding the signals, aligning them and filling the gaps. A step that has its own value in Advanced keeps it.
 4. Open **Identify** to choose the libraries. Without a library the signals get no name: the page says so, before and after the run, and **Choose a library** opens this step. **Installed libraries** lists the ones on your computer that fit the ion mode of the files, with their size. All of them are searched: clear a box to leave one out.
-   **Download libraries…** opens the Libraries window, which shows the size of each download. A new library appears in the list when it is ready.
-   To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
-   With accurate-mass files you can also check **Possible formulas**, **Known contaminants** and **Chlorine and bromine**, or **Select all**. The number is the largest distance in ppm from the measured mass. Contaminants and isotope patterns have a tab of their own in the results. After the run, the page of a compound lists the best five, each with its mass error and its share of the score. Several formulas often fit one mass, so a formula from this list never becomes the name of the signal.
+   **Libraries** opens the Libraries window, where you download a library (with its size) or add a file of your own. A new library appears in the list when it is ready. A plan can omit the match step for incompatible data.
+   With accurate-mass files you can also check **Possible formulas**, **Known contaminants** and **Chlorine and bromine**, or **Select all**. The number is the largest distance in ppm from the measured mass. Contaminants and isotope patterns have a tab of their own in the results. If a signal has an MS2 spectrum (data-dependent, targeted or independent acquisition), Flow also compares the fragments of its most intense spectrum with each formula and uses them for the order. A formula also moves up when the fragment formulas it gives are found under other compounds of the study too. With five fragments or more it also adds formulas that the MS1 search did not list, for example with fluorine, when the fragments support them; a signal can then list up to 25 formulas. A signal without MS2 keeps the order from the MS1 spectrum. After the run, the page of a compound lists the best five, each with its mass error, its share of the score and, with MS2, the number of fragment peaks it explains. With MS2 the page also says how often a first formula like this one is right: a probability from 10 to 90 %, measured on public mixtures of small molecules. Several formulas often fit one mass, so a formula from this list never becomes the name of the signal.
    **Rising and falling signals** needs samples at two times or more. **Values to check** finds areas, widths and masses that look wrong. Both have their tabs in the results.
-   **Suspect lists** takes your own lists of compounds, as CSV or `.mzsus`. Flow looks for them by mass. After the run the tab **Suspects** has the signals that fit, and the page of a compound lists its suspects.
+   **Suspect lists** takes your own lists of compounds, as CSV or `.mzsus`: **Add list…** chooses the files and **Example CSV** downloads one to fill in. A CSV has a column `inchikey` or `smiles`, and one of `formula` or `mass` (neutral). It can also have `name`, `rt` and `fragments`. Flow looks for them by mass. After the run the tab **Suspects** has the signals that fit, and the page of a compound lists its suspects.
+   A CSV row can also be a polymer. Flow then looks for its short chains, and no signal of the polymer itself is needed. Write `smiles` with two open ends (`*CC(Cl)*`) or `repeat_unit` (`C2H3Cl`), and the chain lengths in `n` (`3-12`).
+   `ends` takes the two ends of the chain, as in `H/OH;H/acid`. A group is written as a formula. The words `alkene`, `carbonyl` and `acid` mean a change of the last atom of the chain. If the column is empty, Flow tries all the pairs of `H`, `OH`, `alkene`, `carbonyl` and `acid`. `loss` takes a molecule that the chain can lose, up to three times (`HCl`) or up to the number you write (`HCl:5`).
+   Many chains can fit one mass. A signal is stronger evidence when three or more lengths elute in order: the page of the compound then says **in a series** and gives the lengths.
    **Regulatory lists** looks up each compound that a library names. The tab **On lists** has the ones found. **Choose…** selects the lists.
-   To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
-   Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics. The table then says how each signal goes over time (**Course**) and what supports each product (**Evidence**).
+   To look for transformation products (TP), select **One molecule** under **What to look for** and write it in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts. **All signals** compares the files without a molecule.
+   Choose the ion if the automatic one is not right. Under **Reactions** select **Degradation** (with what the water holds: nitrate or nitrite, chlorine or bromide, ozone) or **Metabolism**.
+   **One polymer** starts the search from a repeat unit, a range of chain lengths and, if you want, the end groups and a molecule that the chain can lose. It needs high-resolution files. If the roles and times of the files are right, check the box to add the kinetics. The table then says how each signal goes over time (**Course**) and what supports each product (**Evidence**).
 5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.
 6. Select Start. The five steps show which one is running and which file it is on. Cancel stops the run. A partial group can have results for only some files.
    After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
-7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
+7. The same five steps now show the results: files done, peaks found, signals in every file, signals with a name and files to save. The table is below; see [The table of results](#the-table-of-results).
    With accurate-mass files in both polarities, the tab **Both polarities** has the compounds that both show, and **Export** has their pairs.
-   Open **Export** to save the batch report and the outputs before you select New run. Each file has a line that says what it is for. The numbers in the first column of the CSV are the signal numbers of the page; with a molecule, its column `tp_status` says what each row is. The mzTab-M file has the areas and not the names. The files that each step wrote are under **Files of the single steps**. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
-   The signals found in two or more files come first, the strongest on top.
-   **Trend** is a small curve of the areas over the time of the samples, in the unit of their names, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.
-   After a search for products a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained. The TP filter shows the products only.
-   **With a name** shows only the signals that Flow could name.
-   Show more adds up to 100 rows.
+   Open **Export** to save the batch report and the outputs before you select New run. Each file has a line that says what it is for. With a molecule, the column `tp_status` of the CSV says what each row is. The mzTab-M file has the areas and not the names. The files that each step wrote are under **Files of the single steps**. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
 
-## The page of a compound
+## The table of results
 
-Select a name to open its page. **Results** or Escape goes back, the arrows go to the next one. The page shows only what the data have:
+With a molecule the table opens on the tab **TP** (the molecule and its products); **All** has every signal and **With a name** only the ones Flow could name. Other tabs appear when the run has something for them.
+
+Each row has the name of the signal (without one, its m/z and retention time), the m/z, **Δm/z** from the molecule with the formula of the change, the retention time, the highest sample, a small curve of the areas over the time of the samples (**Trend**, from zero to the largest area of the row; samples without a time have a bar for each file) and in how many files it was found. **Level** is there only when a row has a level. With a blank, the table also has the mean of the blanks and **Ratio**, the highest sample divided by the mean blank; each polarity is compared with its own blanks. Signals at least 3 times above the blank then come first, unless the run has a molecule.
+
+- Select a column heading to sort; select it again to reverse the order, and a third time to remove it.
+- **Columns** shows or hides columns, for example **Largest area**, **Ion** and **MS²**. The browser remembers the choice.
+- **Search**, **Level** and **More filters** (RT, m/z, area, MS², trend) reduce the rows. With a blank there is a filter on the ratio too.
+- **Export** saves the table as CSV or Excel, with the rows shown or all of them. On the command line, `mzlab-cli flow results` does the same.
+
+A wide table scrolls sideways; the name and the m/z stay in place. **Show more** adds up to 100 rows. After a search for products, a note beside the name says what the name does not: a possible product, a signal also in the controls, a signal not explained.
+
+## The card and the page of a compound
+
+Select a name to open its card beside the table (under it on a narrow window). The card shows the chromatogram in every sample, the mass spectrum at the chosen time, the area over time, where the molecule changed when the data say it, and the areas by file. Click the chromatogram to change the time of the spectrum. The arrows go to the next row and **×** or Escape closes the card. Drag the bar between table and card to resize them.
+
+**All details** opens the full page of the compound; **Results** or Escape goes back. The page shows only what the data have:
 
 - the m/z, the retention time and, for a product, its difference from the molecule and the reaction;
 - **Chromatogram**: the signal in every sample on one scale, with the integrated peak shaded;
@@ -62,7 +75,7 @@ Files are chosen on the page. A file that the custom plan does not read is left 
 
 The search for transformation products needs the signal of the molecule in the files. Without it the table stays, with no products, and the page says why. MRM files get no search. For unit-resolution files the proposed products are saved in a separate file. Different compounds can have the same m/z there: confirm a product with its MS2 spectrum or a standard.
 
-The table shows the largest area of each signal among the files. An area is the peak alone: the background beside it is taken out, in measured and in filled values. Point at the area to see its file, or open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
+The table shows the highest area of each signal among the samples. An area is the peak alone: the background beside it is taken out, in measured and in filled values. Open the row for the area in every file. An absent area is shown as a dash. Zero is a measured value. A filled peak does not count as a detection.
 
 ## Optional reports
 

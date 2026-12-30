@@ -1,6 +1,8 @@
 //! An archive made from what a vendor folder holds, not from the folder itself (`AcqData/…` at the root), or from a folder that lost its suffix:
 //! the files get back the `.d` or `.raw` folder that every reader looks for. At the root the folder takes the name of the archive.
-use super::{safe, Entry};
+use super::{directory, list, safe, Entry};
+use crate::error::Result;
+use crate::idxread::ReadAt;
 
 #[cfg(test)]
 #[path = "bare_tests.rs"]
@@ -68,5 +70,15 @@ pub(super) fn mend(entries: &mut [Entry], archive: &str) {
         if let Some(n) = new {
             e.name = n;
         }
+    }
+}
+
+impl Entry {
+    /// The files of an archive under the names mzLab gives them, and where its directory starts.
+    pub(crate) fn all(src: &mut dyn ReadAt, len: u64, archive: &str) -> Result<(Vec<Entry>, u64)> {
+        let mut entries = list(src, len)?;
+        let (.., start) = directory(src, len)?;
+        mend(&mut entries, archive);
+        Ok((entries, start))
     }
 }

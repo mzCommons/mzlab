@@ -18,7 +18,7 @@ fn machine() -> State {
     let p = builtin().into_iter().find(|p| p.id == "anthropic").unwrap();
     let mut s = State::new(
         p,
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         common::tools(),
         Vec::new(),
         Level::L1,
@@ -175,7 +175,7 @@ fn without_a_router_the_turn_is_as_before() {
     let p = builtin().into_iter().find(|p| p.id == "anthropic").unwrap();
     let mut s = State::new(
         p,
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         common::tools(),
         Vec::new(),
         Level::L1,

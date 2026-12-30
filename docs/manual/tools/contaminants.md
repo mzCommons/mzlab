@@ -2,7 +2,13 @@
 
 ![The Known contaminants panel: search by m/z, the built-in lists and the matches](../img/contaminants.png)
 
-"Libraries ▸ Contaminants" in the toolbar opens the lists of contaminants and known background substances: the built-in laboratory contaminants and the suspect lists you load. The built-in ones are the known contaminants of LC-MS, the additives of plastics, rubber and polymers, and the products of personal care, cleaning and the lab. Search them by m/z, name or formula.
+The "Contaminants" tab of the "Libraries" window holds the lists of contaminants and known background substances: the built-in laboratory contaminants and the suspect lists you load. The built-in ones are the known contaminants of LC-MS, the additives of plastics, rubber and polymers, and the products of personal care, cleaning and the lab. Search them by m/z, name or formula.
+
+## Plastic additives
+
+The list "Plastic additives" has antioxidants and their breakdown products, light stabilisers, slip agents, plasticisers, flame retardants, rubber chemicals and antistatic agents. It includes the ethoxylated alkylamines with chains from C8 to C18 and 2 to 4 ethylene oxide units. Each entry says what the substance is used for and where its data come from.
+
+A row of a feature table that matches one of them gets a tag. It is not removed: the additive can be what you study. A match of the mass is a possible identity, not a proof. When a row has an MS2 spectrum, the tag in the feature table uses it. In a Flow plan, you can connect the MS2 spectra to the background step. mzLab then says how many published fragments of the ethoxylated alkylamines each spectrum has. Isomers can give the same fragments.
 
 ## Unit resolution
 

@@ -64,17 +64,13 @@ fn windows_of(p: &Value) -> Option<Vec<(f64, f64)>> {
 /// read the whole file for it.
 fn open_plain(
     members: &[(String, std::path::PathBuf)],
-    centroid: bool,
+    shape: crate::shape::Shape,
     id: u32,
 ) -> Result<Box<dyn mzlab_core::readers::Reader>> {
     let mut fs = natives::fileset(members)?;
     mzlab_core::upload::without_sha1(&mut fs);
     let l = mzlab_lettori::open_sample(fs, &mzlab_core::readers::Limits::desktop(), Some(id))?;
-    Ok(if centroid {
-        mzlab_core::readers_centroids::centroidato(l)
-    } else {
-        l
-    })
+    Ok(shape.of(l))
 }
 
 impl State {
@@ -140,7 +136,7 @@ impl State {
             let warm = Warm {
                 paths: nat.members.iter().map(|m| m.1.clone()).collect(),
             };
-            let open = || open_plain(&nat.members, nat.centroid, nat.id);
+            let open = || open_plain(&nat.members, nat.shape, nat.id);
             work.run(&open, nat.c, crate::idxbuild::pool_size(), Some(&warm));
         });
         answer(&job)

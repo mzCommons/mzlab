@@ -17,7 +17,7 @@ const STD_WORDS: [&str; 10] = [
 const OTHER: [&str; 4] = ["scan", "xml", "txt", "csv"];
 
 /// File name without a REAL extension: 'std_0.5ppm' keeps its decimals.
-fn stem(name: &str) -> String {
+pub(crate) fn stem(name: &str) -> String {
     let base = crate::runname::base(name);
     let other = |e: &str| OTHER.iter().any(|o| o.eq_ignore_ascii_case(e));
     match base.rsplit_once('.') {
@@ -310,7 +310,7 @@ fn std_number(s: &[char]) -> Option<Option<f64>> {
 /// (label, time in minutes, type) guessed from a file name: 'blank', 'std_5', 't30', '120min', '2h', '1d'.
 pub fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
     let (base, kind) = guess_type(name);
-    if kind != "sample" {
+    if kind == "blank" || (kind == "standard" && has_standard_word(&base)) {
         return (base, None, kind);
     }
     let low: Vec<char> = base.to_lowercase().chars().collect();
@@ -337,7 +337,7 @@ pub fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
             }
         }
     }
-    (base, last, "sample")
+    (base, last, if last.is_some() { "sample" } else { kind })
 }
 
 /// The stem of a name and what it is by its words: `blank`, `standard` or `sample` (the time of a sample is read by `guess_sample`).

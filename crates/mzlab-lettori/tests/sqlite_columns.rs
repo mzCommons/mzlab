@@ -332,3 +332,33 @@ fn timing_of_a_million_row_scan() {
         );
     }
 }
+
+/// `T (Id INTEGER PRIMARY KEY, N INTEGER, C REAL)` with one row of the serial types `kinds` and the values `body`, in a database of schema format `format`.
+fn last_row(kinds: [u8; 3], body: &[u8], format: u8) -> mzlab_core::error::Result<Vec<Val>> {
+    let rec = [&[4u8][..], &kinds, body].concat();
+    let sql = "CREATE TABLE T (Id INTEGER PRIMARY KEY, N INTEGER, C REAL)";
+    let mut file = db(&[("T", sql, page(13, 0, &[leaf_cell(1, &rec)], 0))]);
+    file[47] = format;
+    let mut s = open_db(file, None)?;
+    let t = s.table("T").unwrap().clone();
+    let mut row = Vec::new();
+    s.rows(&t, |v| {
+        row = v.to_vec();
+        Ok(true)
+    })?;
+    Ok(row)
+}
+
+/// A constant of 0.0 ends the calibration of many runs: SQLite keeps its 8 bytes of zero, and they are no blank end.
+#[test]
+fn a_real_zero_at_the_end_is_a_value() {
+    let seven = [&[7u8][..], &[0; 8]].concat();
+    let row = last_row([0, 1, 7], &seven, 4).unwrap();
+    assert_eq!(row, [Val::Int(1), Val::Int(7), Val::Real(0.0)]);
+    // whole numbers of zero bytes were never written, also with a real after them
+    assert!(last_row([0, 1, 7], &[0; 9], 4).is_err());
+    assert!(last_row([0, 4, 0], &[0; 4], 4).is_err());
+    // the first schema formats wrote a whole zero as a byte
+    let row = last_row([0, 1, 0], &[0], 1).unwrap();
+    assert_eq!(row[1], Val::Int(0));
+}

@@ -11,7 +11,7 @@ Usage: python3 tools/rawsynth_msconvert.py [FOLDER] [--image IMAGE] [--platform 
 5. `examples/mzml_compare.rs` compares the spectra (levels, precursors, points, m/z, intensity) with the first conversion and the chromatograms with the
    second; `tools/raw_filter_compare.py` compares the filter strings of the first.
 The report goes to FOLDER/report.json and to stdout, one line per file. A difference in what the two programs choose to write (`KNOWN`) counts as agreement
-only when it is exactly the one described. Exit 0 when msconvert opens every file and every pair agrees, 1 otherwise, 2 when a tool is missing.
+only when it is exactly the one described. Exit 0 when msconvert opens every file outside `REFUSED` and every pair agrees, 1 otherwise, 2 when a tool is missing.
 `--no-docker` reuses the msconvert files already in FOLDER/msconvert.
 """
 import argparse
@@ -26,7 +26,11 @@ ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "proteowizard/pwiz-skyline-i-agree-to-the-vendor-licenses"
 PASSES = {"spectra": ["--filter", "peakPicking vendor msLevel=1-", "--simAsSpectra", "--srmAsSpectra"], "traces": []}
 # (file, part): (why the programs write different things, the lines of mzml_compare that say so and nothing else)
+LCQ = ("msconvert centroids the profile surveys, which hold no centroids of the instrument, and mzLab keeps the profile",
+       ["spectra with another number of points: 3"])
 KNOWN = {
+    ("lcq_v62", "spectra"): LCQ,
+    ("lcq_v47", "spectra"): LCQ,
     ("exploris_variants_v66", "traces"): (
         "msconvert also writes the SIM scan as one chromatogram per window",
         ["chromatograms paired: 1; only in A: 3; only in B: 0; with another number of points: 0"],
@@ -43,6 +47,10 @@ KNOWN = {
         "the diode-array trace is the mean of the 21 wavelengths in counts for msconvert, their sum in mAU for mzLab",
         ["chromatogram intensity: 26 compared, 15 over the tolerance 1e-6 relative, largest 9.790e-1 relative"],
     ),
+}
+# the files msconvert does not open (its error, why the set keeps them): a reader that opens one proves nothing about the format
+REFUSED = {
+    "lcq_v17": ("Thermo RAW file reports IsError", "msconvert refuses this file: it only tests the paths of mzLab's reader, it is not evidence for version 17"),
 }
 # the lines of mzml_compare that decide its verdict, as they are when nothing differs
 SAME = re.compile(
@@ -94,6 +102,12 @@ def judge(stem: str, part: str, code: int, text: str) -> tuple[str, str]:
     odd = [line for line in text.splitlines() if not SAME.fullmatch(line)]
     why, lines = KNOWN.get((stem, part), ("", None))
     return ("known", why) if code == 1 and odd == lines else ("DIFFERENT", "; ".join(odd))
+
+
+def refused(stem: str, logs: list[str]) -> str:
+    """Why msconvert may refuse this file, when every pass ended with the error that `REFUSED` names; empty otherwise."""
+    error, why = REFUSED.get(stem, ("", ""))
+    return why if why and logs and all(error in log for log in logs) else ""
 
 
 def compare_pair(cargo: list[str], folder: Path, stem: str) -> dict:
@@ -150,10 +164,16 @@ def main() -> int:
             row |= compare_pair(cargo, folder, stem)
         verdicts = [row.get(part, {}).get("verdict", "-") for part in PASSES]
         ok = row["layout"] and all(v in ("equal", "known") for v in verdicts) and row.get("filters_exit") == 0
+        no = "" if any(done.values()) else refused(stem, [row.get(f"msconvert_log_{part}", "") for part in PASSES])
+        ok = ok or bool(no and row["layout"] and row["mzlab"])
         bad += not ok
         report.append(row)
         print(f"{'ok ' if ok else 'BAD'} {name}: layout={'yes' if row['layout'] else 'no'} msconvert={'yes' if row['msconvert'] else 'no'} "
               f"spectra={verdicts[0]} chromatograms={verdicts[1]} filters={row.get('filters_exit', '-')}")
+        if no:
+            row["refused"] = no
+            print("    " + no)
+            continue
         for part in PASSES:
             why = row.get(part, {}).get("why") or ("" if done[part] else row.get(f"msconvert_log_{part}", ""))
             if why:

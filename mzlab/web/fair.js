@@ -7,6 +7,8 @@
 // it collects the fields, shows the notices of the document through `lang/` keys and downloads the text. The menu entries are in fair-azioni.js (start-up); this file loads on their first use. The adducts and the instrument type it offers are the engine's (`spectrum-export-options/1`).
 /** Hands a `.ms` text to the SIRIUS open on this computer (app only: SIRIUS refuses web pages); `sirius-send/1`. It starts no computation there. */
 const toSirius = text => WORKFLOW.engineCall("", "sirius", { ms: text });
+/** What the SIRIUS open on this computer found for the features it was sent (app only): `{ project, files }`, the texts of its result tables. */
+const fromSirius = () => WORKFLOW.engineCall("", "sirius_results", {});
 /** The button of the dialog `d`: sends what `msText` writes, then closes; an error stays in the dialog. */
 async function sendFrom(d, msText, what) {
   const b = d.querySelector("#fa-send"); b.disabled = true;
@@ -121,7 +123,7 @@ const FAIR = (() => {
   }
 
   const massbank = p => openDialog(p, "massbank"), sirius = p => openDialog(p, "sirius");
-  return { LICENSES, massbank, sirius, toSirius, specOf, available };
+  return { LICENSES, massbank, sirius, toSirius, fromSirius, specOf, available };
 })();
 if (typeof window !== "undefined") window.FAIR = FAIR;
 // the actions of the spectrum menu (registry actions/1): a high-resolution MS2 spectrum as a MassBank record or a SIRIUS .ms file

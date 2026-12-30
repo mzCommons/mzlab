@@ -1,5 +1,7 @@
 //! The small formats of instruments that image a surface, count ions one by one or watch a gas (docs/agenti/rare.md): each file of this folder finds the runs of one format and decodes
 //! their spectra, `plain` is the `Reader` of all of them. The layouts were worked out from public files and from the free programs the guide names; no code of theirs is used.
+pub mod advion;
+mod advion_scan;
 pub mod atomprobe;
 pub mod cameca;
 mod file;
@@ -19,7 +21,7 @@ use mzlab_core::json::Value;
 use mzlab_core::method_fields::Field;
 use mzlab_core::readers::ReaderEntry;
 
-pub static ENTRIES: [ReaderEntry; 10] = [
+pub static ENTRIES: [ReaderEntry; 11] = [
     atomprobe::ENTRY,
     rhit::ENTRY,
     mibi::ENTRY,
@@ -28,6 +30,7 @@ pub static ENTRIES: [ReaderEntry; 10] = [
     cameca::ENTRY,
     quadstar::ENTRY,
     shrimp::ENTRY,
+    advion::ENTRY,
     icpchem::ENTRY,
     trift::ENTRY,
 ];

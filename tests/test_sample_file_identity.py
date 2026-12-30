@@ -185,9 +185,9 @@ def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     const at = i => [E.files[i].conc ?? null, E.files[i].cunit ?? null];
     E.files = ["a.mzML","b.mzML","c.mzML","d.mzML"].map(file => ({file, type:"standard"}));
     Object.assign(E.files[1], {conc:7, cunit:"µg/L"});
-    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnM\nc\t10\t\nd\t\tnM\n");
+    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnmol/g\nc\t10\t\nd\t\tnM\n");
     assert.deepEqual([at(0), at(1), at(2), at(3)], [[10,"µg/L"], [7,"µg/L"], [10,"mg/L"], [null,null]]);
-    assert.deepEqual([...r.warnings], ["b.mzML: 10 nM".replace(".mzML","")]);
+    assert.deepEqual([...r.warnings], ["b.mzML: 10 nmol/g".replace(".mzML","")]);
     assert.deepEqual([...r.bare], ["mg/L"]);
     // a saved table: the units of the engine in the units of the menu, one that is not known as written
     const saved = u => { const x = SAMPLES_DOC.fields({kind:"std", concentration:10, concentration_unit:u}); return [x.conc, x.cunit]; };
@@ -195,4 +195,57 @@ def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     samples.importState([{name:"a.mzML", role:"std", concentration:3, conc_unit:"nM"}]);
     assert.deepEqual(at(0), [3,"nM"]);
     assert.equal(SAMPLES_DOC.entry(E.files[0], 0).concentration_unit, "nM");
+    """)
+
+
+def test_document_replicates_distinguish_concentration_units():
+    run(r"""
+    const rows = ["mg/L", "µg/L", "mg/L", "µg/L", undefined].map((cunit, i) =>
+      ({file:"std-" + i + ".mzML", role:"std", conc:1, cunit, cx:{series:"A"}}));
+    const saved = SAMPLES_DOC.doc(rows).samples;
+    assert.deepEqual(saved.map(s => s.replicate), [1, 1, 2, 2, 3]);
+    assert.deepEqual(saved.map(s => s.concentration_unit), ["mg/L", "µg/L", "mg/L", "µg/L", "mg/L"]);
+    const reopened = saved.map(s => ({file:s.file, ...SAMPLES_DOC.fields(s)}));
+    assert.deepEqual(SAMPLES_DOC.session(reopened).map(s => s.replicate), [1, 1, 2, 2, 3]);
+    """)
+
+
+def test_unknown_time_unit_preserves_time_and_confirmation_during_import():
+    run(r"""
+    E.files = ["a", "b", "c", "d", "e"].map(file => ({file, type:"sample", time:17, tconf:false}));
+    Object.assign(E.files[1], {time:0, tconf:true});
+    const result = samples.importTsv("filename,time,time_unit,replicate\n" +
+      "a,0,weeks,R1\nb,8,constructor,R2\nc,2,h,R3\nd,,min,R4\ne,0,,R5\n");
+    assert.deepEqual(E.files.map(f => [f.time, f.tconf, f.rep]), [
+      [17,false,"R1"], [0,true,"R2"], [120,true,"R3"], [null,true,"R4"], [0,true,"R5"]
+    ]);
+    assert.deepEqual([...result.warnings], ["a: weeks", "b: constructor"]);
+    """)
+
+
+def test_waiting_role_returns_under_a_reused_name_across_saves():
+    """A missing file replaces a different one. Only the displaced file should still be waiting."""
+    run(r"""
+    load(read("samples")); load(read("file-index")); load(read("layout")); load(read("session-away").replaceAll("export function", "function"));
+    const a = "a".repeat(64), b = "b".repeat(64), c = "c".repeat(64);
+    const row = (file, sha256, kind) => ({file, sha256, kind});
+    const names = rows => rows.map(({file}) => ({file}));
+    const saved = [row("keep.mzML", c, "sample"), row("x.mzML", a, "blank"), row("y.mzML", b, "qc")];
+    global.NB = {session:saved, ui:{fileIds:1, files:names(saved), panels:[]}};
+    function reload(hash, extra = []) {
+      E.files = [row("keep.mzML", c), row("x.mzML", hash), ...extra].map(f => ({...f, type:"sample"}));
+      SAVEDNAMES.load(E.files); SAMPLES.restore(NB.session); part();
+      NB = JSON.parse(JSON.stringify({session:SAMPLES_DOC.session(E.files),
+        ui:{fileIds:1, files:names(E.files), panels:[], away:save()}}));
+    }
+    reload(a);
+    assert.deepEqual(NB.ui.away.session.map(e => e.kind), ["qc"]);
+    for (let i = 0; i < 2; i++) {
+      reload(b);
+      assert.equal(E.files[1].role, "qc");
+      assert.deepEqual(NB.ui.away.session.map(e => [e.file, e.kind, e.sha256]), [["x.mzML?" + a.slice(0, 16), "blank", a]]);
+    }
+    reload(b, [row("returned.mzML", a)]);
+    assert.deepEqual(E.files.map(f => f.role), ["sample", "qc", "blank"]);
+    assert.equal(NB.ui.away, undefined);
     """)

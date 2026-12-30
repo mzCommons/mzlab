@@ -29,6 +29,24 @@ export function cautionBadge(/** @type {any} */ p) {
   return p?.caution === "wrong_names" ? ` <span class="sbadge st-warn" title="${I.t("lib.caution.tip")}">${I.t("lib.caution")}</span>` : "";
 }
 
+/** Move focus before disabling the active row, never after the user has had time to move on. */
+export async function removeRow(/** @type {HTMLElement} */ dialog, /** @type {HTMLButtonElement} */ button,
+  /** @type {(b: HTMLButtonElement) => Promise<number>} */ remove) {
+  const pick = dialog.querySelector("#lib-pick");
+  if (document.activeElement === button && pick instanceof HTMLElement) pick.focus();
+  const status = document.createElement("div");
+  status.setAttribute("role", "status"); status.className = "sm";
+  dialog.querySelector("#lib-st")?.replaceChildren(status);
+  try {
+    const n = await remove(button);
+    status.textContent = dialog.querySelector("#lib-list > .err")?.textContent || I18N.t("lib.sum", { n });
+  } catch (error) {
+    button.disabled = false;
+    status.className = "err";
+    status.textContent = error instanceof Error ? error.message : String(error);
+  }
+}
+
 const bound = new WeakSet();
 /** Listens once on the dialog: its rows are drawn again at every refresh. */
 export function bindTips(/** @type {HTMLElement} */ d) {

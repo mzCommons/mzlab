@@ -1,6 +1,8 @@
 #![cfg(feature = "shimadzu")]
 //! The Shimadzu module on containers built here (invented numbers): scans, SIM, MRM as SRM chromatograms, polarity, the method without identity, and the refusals.
 mod common;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 use common::shimadzu::*;
 use common::shimadzu_profile::lcd2020_profiles;
@@ -338,6 +340,7 @@ fn a_damaged_record_beside_a_profile_scan_keeps_the_cause_of_a_damaged_file() {
     // the record before the profile one (64 + 12 bytes) says far more points than it holds
     let points = samples - 64 - 76 + 54;
     b[points..points + 2].copy_from_slice(&u16::MAX.to_le_bytes());
+    via_session::loses_the_same(|| open("k.lcd", b.clone()).unwrap());
     let x = open("k.lcd", b).unwrap().losses(0).unwrap();
     assert_eq!((x.declared, x.read, x.cause), (4, 2, SPECTRUM_DAMAGED));
 }

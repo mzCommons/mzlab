@@ -40,41 +40,12 @@ impl RuleCtx {
     }
 }
 
-/// Which rules a row BREAKS, in the order of `RULES`.
-fn broken(form: &[i64], ctx: &RuleCtx, r_db: f64, half_ok: bool) -> [bool; 10] {
-    let at = |i: Option<usize>| i.map_or(0, |i| form[i]);
-    let c = at(ctx.c);
-    let mut out = [false; 10];
-    for (i, (_, _, lo, hi)) in RATIO_RULES.iter().enumerate() {
-        let ratio = if c > 0 {
-            at(ctx.ratio_at[i]) as f64 / c as f64
-        } else {
-            0.0
-        };
-        out[i] = c > 0 && (ratio < lo - 1e-12 || ratio > hi + 1e-12);
-    }
-    let whole = (r_db - r_db.round_ties_even()).abs() < 1e-6
-        || (half_ok && (r_db - r_db.floor() - 0.5).abs() < 1e-6);
-    out[8] = r_db < 0.0 || !whole;
-    let tot: i64 = ctx.valence.iter().zip(form).map(|(v, n)| v * n).sum();
-    let n_atoms: i64 = form.iter().sum();
-    let vmax = ctx
-        .valence
-        .iter()
-        .zip(form)
-        .map(|(v, n)| if *n > 0 { *v } else { 0 })
-        .max()
-        .unwrap_or(0);
-    out[9] = n_atoms > 0 && !(tot % 2 == 0 && tot >= 2 * vmax && tot >= 2 * (n_atoms - 1));
-    out
-}
-
-/// A grid hit that passed the filters: its row in the flat `xs`, the mass error, the double-bond count and the rules it fails.
+/// A grid hit that passed the filters: its row in the flat `xs`, the mass error, the double-bond count and the rules it fails (bitmask in `RULES` order).
 pub(super) struct Cand {
     at: usize,
     e: f64,
     pub r_db: f64,
-    pub failed: [bool; 10],
+    pub failed: u16,
 }
 
 /// The candidates, closest mass first.
@@ -97,6 +68,39 @@ fn row<'a>(xs: &'a [i64], ns: usize, c: &Cand) -> &'a [i64] {
     &xs[c.at..c.at + ns]
 }
 
+/// Which rules a row BREAKS as a bitmask in the order of `RULES`.
+fn broken_mask(form: &[i64], ctx: &RuleCtx, r_db: f64, half_ok: bool) -> u16 {
+    let at = |i: Option<usize>| i.map_or(0, |i| form[i]);
+    let c = at(ctx.c);
+    let mut out = 0u16;
+    if c > 0 {
+        let inv_c = 1.0 / c as f64;
+        for (i, (_, _, lo, hi)) in RATIO_RULES.iter().enumerate() {
+            let ratio = at(ctx.ratio_at[i]) as f64 * inv_c;
+            if ratio < lo - 1e-12 || ratio > hi + 1e-12 {
+                out |= 1 << i;
+            }
+        }
+    }
+    let whole = (r_db - r_db.round_ties_even()).abs() < 1e-6
+        || (half_ok && (r_db - r_db.floor() - 0.5).abs() < 1e-6);
+    if r_db < 0.0 || !whole {
+        out |= 1 << 8;
+    }
+    let (mut tot, mut n_atoms, mut vmax) = (0i64, 0i64, 0i64);
+    for (&v, &n) in ctx.valence.iter().zip(form) {
+        tot += v * n;
+        n_atoms += n;
+        if n > 0 && v > vmax {
+            vmax = v;
+        }
+    }
+    if n_atoms > 0 && !(tot % 2 == 0 && tot >= 2 * vmax && tot >= 2 * (n_atoms - 1)) {
+        out |= 1 << 9;
+    }
+    out
+}
+
 /// The filters of one request, with the scratch rows they fill for every candidate.
 struct Filter<'a> {
     o: &'a Opts<'a>,
@@ -108,6 +112,7 @@ struct Filter<'a> {
     par_max: Option<Vec<i64>>,
     ctx: RuleCtx,
     half_ok: bool,
+    refused_mask: u16,
     b: Vec<i64>,
     bn: Vec<i64>,
     nn: Vec<i64>,
@@ -134,6 +139,12 @@ impl<'a> Filter<'a> {
             };
             bases.iter().map(of).collect()
         });
+        let mut refused_mask = 0u16;
+        for rn in &o.rules {
+            if let Some(i) = RULES.iter().position(|r| r == rn) {
+                refused_mask |= 1 << i;
+            }
+        }
         Filter {
             o,
             ion,
@@ -153,6 +164,7 @@ impl<'a> Filter<'a> {
             par_max,
             ctx: RuleCtx::new(&bases),
             half_ok: o.ion == "[M]+" || o.ion == "[M]-",
+            refused_mask,
             b: vec![0; bases.len()],
             bn: vec![0; bases.len()],
             nn: vec![0; syms.len()],
@@ -160,7 +172,7 @@ impl<'a> Filter<'a> {
     }
 
     /// The double-bond count of the row `x` and the rules it breaks, or `None` when a filter drops it.
-    fn keep(&mut self, x: &[i64]) -> Option<(f64, [bool; 10])> {
+    fn keep(&mut self, x: &[i64]) -> Option<(f64, u16)> {
         let o = self.o;
         if x.iter().sum::<i64>() <= 0 {
             return None;
@@ -171,42 +183,41 @@ impl<'a> Filter<'a> {
         {
             return None;
         }
-        for ((v, d), out) in x.iter().zip(self.added).zip(self.nn.iter_mut()) {
-            *out = v - d;
-        }
-        if self.nn.iter().any(|v| *v < 0) {
-            return None;
-        }
-        fold_into(&self.nn, &self.slot, &mut self.bn);
         let form = if self.ion.add.is_empty() {
             &self.b
         } else {
+            for ((v, d), out) in x.iter().zip(self.added).zip(self.nn.iter_mut()) {
+                let nv = v - d;
+                if nv < 0 {
+                    return None;
+                }
+                *out = nv;
+            }
+            fold_into(&self.nn, &self.slot, &mut self.bn);
             &self.bn
         };
-        let mut r_db = 0.0;
-        for (d, n) in self.db.iter().zip(form.iter()) {
-            r_db += *n as f64 * *d;
+        let mut r_db = 1.0;
+        for (&d, &n) in self.db.iter().zip(form.iter()) {
+            r_db += n as f64 * d;
         }
-        let r_db = 1.0 + r_db;
         if !(r_db >= o.rdb.0 && r_db <= o.rdb.1) {
             return None;
         }
         if o.nitrogen != "none" {
-            let atoms = self.atomic.iter().zip(&self.b);
-            let n_e: i64 = atoms.map(|(a, n)| a * n).sum::<i64>() - self.ion.z as i64;
+            let n_e: i64 = self
+                .atomic
+                .iter()
+                .zip(&self.b)
+                .map(|(a, n)| a * n)
+                .sum::<i64>()
+                - self.ion.z as i64;
             let odd = n_e.rem_euclid(2) == 1;
             if (o.nitrogen == "even") == odd {
                 return None;
             }
         }
-        let failed = broken(form, &self.ctx, r_db, self.half_ok);
-        let refused = |rn: &String| {
-            RULES
-                .iter()
-                .position(|r| r == rn)
-                .is_some_and(|i| failed[i])
-        };
-        (!o.rules.iter().any(refused)).then_some((r_db, failed))
+        let failed = broken_mask(form, &self.ctx, r_db, self.half_ok);
+        (failed & self.refused_mask == 0).then_some((r_db, failed))
     }
 }
 
@@ -219,53 +230,55 @@ pub(super) fn find(o: &Opts, ion: &Ion, els: &Ranges, par: Option<&Formula>) -> 
         els.iter().filter(|(s, _)| s != "C" && s != "H").collect();
     let masses: Vec<f64> = others.iter().map(|(s, _)| sym_mass(s)).collect();
     let ranges: Vec<(i64, i64)> = others.iter().map(|(_, r)| *r).collect();
-    // hits: (carbons, hydrogens, mass error); the grid row of hit k is rows[k * no..][..no]
     let no = others.len();
-    let (hits, rows) = grid::hits(
-        &grid::Walk {
-            t,
-            tol_da: ion.tol_da,
-            mh,
-            c: get("C").unwrap_or((0, (t / 12.0).floor() as i64)),
-            h: get("H").unwrap_or((0, (t / mh).floor() as i64 + 1)),
-            ranges: &ranges,
-            masses: &masses,
-        },
-        !o.uncut,
-    );
-    let mut syms: Vec<String> = vec!["C".into(), "H".into()];
+    let mut syms: Vec<String> = Vec::with_capacity(2 + no);
+    syms.push("C".into());
+    syms.push("H".into());
     syms.extend(others.iter().map(|(s, _)| s.clone()));
     let added: Vec<i64> = syms
         .iter()
         .map(|k| ion.add.iter().find(|(e, _)| e == k).map_or(0, |(_, n)| *n))
         .collect();
     let mut filter = Filter::new(o, ion, &syms, &added, par);
-    // a candidate is a row of `xs`: carbons, hydrogens, then the grid row
+    let mut scratch = vec![0i64; 2 + no];
     let (mut xs, mut cands): (Vec<i64>, Vec<Cand>) = (vec![], vec![]);
-    for (k, &(cm, h, e)) in hits.iter().enumerate() {
-        let at = xs.len();
-        xs.push(cm);
-        xs.push(h);
-        xs.extend_from_slice(&rows[k * no..(k + 1) * no]);
-        match filter.keep(&xs[at..]) {
-            Some((r_db, failed)) => cands.push(Cand {
-                at,
-                e,
-                r_db,
-                failed,
-            }),
-            None => xs.truncate(at),
-        }
-    }
-    drop((hits, rows, filter));
+    grid::hits_each(
+        &grid::Walk {
+            t,
+            tol_da: ion.tol_da,
+            mh,
+            c: get("C").unwrap_or((0, (t / 12.0).floor() as i64)),
+            h: get("H").unwrap_or((0, ((t / mh).floor() as i64).saturating_add(1))),
+            ranges: &ranges,
+            masses: &masses,
+        },
+        !o.uncut,
+        |cm, h, e, cur| {
+            scratch[0] = cm;
+            scratch[1] = h;
+            scratch[2..].copy_from_slice(cur);
+            if let Some((r_db, failed)) = filter.keep(&scratch) {
+                let at = xs.len();
+                xs.extend_from_slice(&scratch);
+                cands.push(Cand {
+                    at,
+                    e,
+                    r_db,
+                    failed,
+                });
+            }
+        },
+    );
+    drop(filter);
     let row = |c: &Cand| row(&xs, 2 + no, c);
     // np.unique(axis=0): rows in lexicographic order, the first of equal rows kept
     crate::sortc::slice_by(&mut cands, |p, q| row(p).cmp(row(q)));
     cands.dedup_by(|b, a| row(a) == row(b));
     // np.lexsort((nfail, |E|)): by |E|, then by the rules broken; stable
     crate::sortc::slice_by(&mut cands, |p, q| {
-        let nf = |c: &Cand| c.failed.iter().filter(|b| **b).count();
-        p.e.abs().total_cmp(&q.e.abs()).then(nf(p).cmp(&nf(q)))
+        p.e.abs()
+            .total_cmp(&q.e.abs())
+            .then(p.failed.count_ones().cmp(&q.failed.count_ones()))
     });
     Found {
         syms,

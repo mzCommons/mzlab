@@ -215,3 +215,50 @@ fn the_counts_of_the_list_stay_beside_the_score() {
         .replace(",\"pubmed\":900000", "");
     assert_eq!(bare, hits(&plain));
 }
+
+/// `fragments` names what explains each peak, with either algorithm: as many fragments as explained peaks, and without them the text is the one of before.
+#[test]
+fn the_fragments_are_named_only_when_asked_and_nothing_else_changes() {
+    let csv = full_csv();
+    let run = |algorithm: &str, extra: &str| {
+        let spectra = ("q.mgf", MGF.as_bytes());
+        insilico_text(
+            algorithm,
+            &params(extra),
+            spectra,
+            csv.as_bytes(),
+            &mut no_piece,
+        )
+        .unwrap()
+    };
+    for algorithm in ["fragment_tree", "fragmenter"] {
+        let (off, on) = (run(algorithm, ""), run(algorithm, ",\"fragments\":true"));
+        assert_eq!(off, run(algorithm, ",\"fragments\":false"));
+        let mut bare = on.clone();
+        while let Some(a) = bare.find(",\"fragments\":[") {
+            let b = a + bare[a..].find(']').unwrap();
+            bare.replace_range(a..=b, "");
+        }
+        assert_eq!(bare, off);
+        let v = json::parse(on.as_bytes()).unwrap();
+        for h in v.get("hits").unwrap().arr() {
+            let list = h.get("fragments").unwrap().arr();
+            let explained = h.get("explained").unwrap().arr();
+            assert_eq!(list.len(), explained.len());
+        }
+        // the ethyl ester: benzoyl by loss of ethanol, phenyl by loss of ethyl formate, benzoic acid H+ by loss of ethene
+        let first = &v.get("hits").unwrap().arr()[0];
+        let text = |f: &Value, k: &str| f.get(k).and_then(Value::str).unwrap().to_string();
+        let named: Vec<(String, String)> = first
+            .get("fragments")
+            .unwrap()
+            .arr()
+            .iter()
+            .map(|f| (text(f, "formula"), text(f, "loss")))
+            .collect();
+        for want in [("C7H5O", "C2H6O"), ("C6H5", "C3H6O2"), ("C7H7O2", "C2H4")] {
+            let want = (want.0.to_string(), want.1.to_string());
+            assert!(named.contains(&want), "{algorithm} {want:?} {named:?}");
+        }
+    }
+}

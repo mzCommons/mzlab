@@ -1,6 +1,6 @@
 # MS2 pseudo-spectra from DIA (`dia.rs`)
 
-From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the fragments whose trace follows that of the precursor. Off by default in the step, on in the `dia` preset of `flow auto` (`features` = `csv.report`, then `spectra.match` and `annot.level` when a library is given); no MCR deconvolution (`deconvolve.rs` stays DDA-only).
+From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the fragments whose trace follows that of the precursor. Off by default in the step, on in the `dia` preset of `flow auto` (`features` = the table, then `spectra.match` and `annot.level` when a library is given); no MCR deconvolution (`deconvolve.rs` stays DDA-only).
 
 ## Engine: `crates/mzlab-feat/src/dia.rs`
 - Pure functions on slices (`DiaScan`, `Prec`, `DiaParams`), no files or threads, sums in a fixed order: native and WASM give the same bits. `pseudo_ms2(scans, precs, params) -> Vec<Pseudo>`; peaks `(m/z, intensity at the apex, correlation)` in m/z order. Scans must have their peaks in m/z order.
@@ -18,6 +18,10 @@ From a DIA run (SWATH, MSE) it derives one MS2 pseudo-spectrum per feature: the 
 
 ## CLI: `spectra.ms2@1`
 - Parameters `dia_pseudo` (false), `dia_min_corr` (0.9), `dia_min_points` (5), `dia_frag_ppm` (10). With `true` the `features` port is required (absent: `err.flow.port.missing`, `port=features`); RT interval = RT ± `rt_tol` (see below); one MGF record per feature with a pseudo-spectrum, TITLE `<file>.<id>.pseudo`, PEPMASS = the feature m/z, RTINSECONDS = apex. DDA MS2 scans are not written. With `false` the output is the usual one. Isolation window read from `MS:1000827` ± offset `MS:1000828/9`.
+- The other ions of a row: a `.mzfeat` "per family" has one row for all the ions of a compound, and the row can bear the m/z of an ion made in the source.
+  - Each other ion that can name the row (`row_ions`: M, adduct, dimer, undetermined; the rule `table.match` has in DDA) has its own pseudo-spectrum, `SPECTRUMID=<row>@<m/z>:<role>:<m/z of the row>`, with the times of the row. `spectra.match` ranks its hits with those of the row and the hit names the ion.
+  - Two compounds that elute together can end in one row, and in DIA they share a spectrum too: a hit of another ion counts only when the library spectrum has the ion of the row among its peaks (`Ion::admits`). A row named by a sodium adduct gets no name this way. A CSV table has no such ions.
+- `SCAN_WINDOW=lo hi`: the range the MS2 scan recorded. A SWATH scan that starts at m/z 100 cannot show the fragments below it, which are often the base peak of the library spectrum: `spectra.match` leaves out of the comparison the library peaks outside the range (`Query::recorded`) and gives the score against the whole library spectrum in `score_measured`. `library_peaks` counts them all.
 - Lock mass: the scans of a Waters reference function take no part, written as MS1 or as MS2. `mzlab_core::lockmass` holds the rule, one for the scan table and for this step (`lock_scans`). An MS2 with no isolation window counts as full range here.
 - Edges: with `rt_range:min` and `rt_range:max` in the table (`Prec.peak_s`) the apex is that of the peak between the edges, or the maximum the trace climbs to from there when the file elutes a little off. The cycles compared stay RT ± `rt_tol`, or the peak and half a width on each side when that is wider, and stop at another peak of the same m/z. A row without edges keeps the highest apex of RT ± `rt_tol`.
 - Do not compare over the peak alone: 5 to 10 cycles with no baseline let chance fragments in. Check a change with a decoy: the same file with the MS2 scans moved by tens of seconds must give almost no fragment.

@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json estimate`. Every command also has `--j
 
 ## `estimate`
 
-Parameters from data.
+Parameters.
 
 ```
 mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]
@@ -18,10 +18,10 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--axis` | da\|ppm | da\|ppm |
-| `--polarity` | string | + or - |
+| `--axis` | da\|ppm | axis |
+| `--polarity` | string | polarity |
 | `--emit-set` | path | plan instances |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--samples` | path | samples/1 file |
 | `--band-width` | string | width of the m/z bands of the blank level (default 50) |
@@ -29,7 +29,7 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 | `--search` | string | RT window of the anchor search (default 1) |
 | `--optimize` | bool | try a small grid of floor, min_height, tolerance and peak points around the measured values on a subset of the files; every trial is scored and printed (estimate-opt/1 with --json), the best as --set lines; nothing is applied |
 | `--files` | string | --optimize: files in the subset (default 4: the first blank, the first QC, the rest evenly spread) |
-| `--budget` | int | budget |
+| `--budget` | string | --optimize time limit, e.g. 90s, 20m or 2h |
 | `--weights` | set | --optimize: weights of the score components rows, shape, iso, blank, cv (default all 1; 0 leaves one out), as shape=2,blank=0.5 |
 
 Output: Text, schema `estimate/1`.

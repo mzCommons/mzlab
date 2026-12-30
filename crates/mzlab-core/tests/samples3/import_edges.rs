@@ -115,3 +115,123 @@ fn a_name_guarded_against_formulas_is_the_name_of_the_file() {
     assert_eq!(d["report"]["status"], "complete", "{d}");
     assert_eq!(sample(&d, "-20C.mzML")["sample_id"], "+S");
 }
+
+fn keyed(text: &str, table: &super::Table) -> super::Value {
+    let doc: super::Value = serde_json::from_str(&super::table_to_json(table)).unwrap();
+    let input = serde_json::json!({"samples": doc, "text": text});
+    let out = super::samples::route_all("import", &input.to_string()).unwrap();
+    serde_json::from_str(&out).unwrap()
+}
+
+#[test]
+fn a_hash_survives_a_rename_but_never_falls_back_to_another_file() {
+    let mut t = super::table(&FILES);
+    t.samples[0].sha256 = "aa".into();
+    t.samples[1].sha256 = "bb".into();
+    let d = keyed("sha256,sample\nbb,B\naa,A\n", &t);
+    assert_eq!(d["report"]["status"], "complete");
+    assert_eq!(sample(&d, FILES[0])["sample_id"], "A");
+    assert_eq!(sample(&d, FILES[1])["sample_id"], "B");
+
+    let d = keyed(
+        "file,sha256,sample\nold.mzML,aa,A\nrun_b.mzML,cc,X\nrun_b.mzML,aa,Y\n",
+        &t,
+    );
+    assert_eq!(d["report"]["matched"], 1);
+    assert_eq!(d["report"]["unmatched_rows"][0]["row"], 3);
+    assert_eq!(d["report"]["unmatched_rows"][1]["row"], 4);
+    assert_eq!(sample(&d, FILES[0])["sample_id"], "A");
+    assert_eq!(sample(&d, FILES[1])["sample_id"], t.samples[1].sample_id);
+}
+
+#[test]
+fn a_shared_hash_needs_the_sub_sample_to_identify_the_injection() {
+    let mut t = super::table(&["pair.wiff", "pair.wiff"]);
+    for (s, sub) in t.samples.iter_mut().zip(["left", "right"]) {
+        s.sha256 = "aa".into();
+        s.sub = sub.into();
+    }
+    let d = keyed("sha256,sample\naa,X\n", &t);
+    assert_eq!(d["report"]["matched"], 0);
+    let d = keyed("sha256,sub_sample,sample\naa,right,B\naa,left,A\n", &t);
+    assert_eq!(d["report"]["status"], "complete");
+    for s in d["samples"]["samples"].as_array().unwrap() {
+        let expected = if s["sub_sample"] == "left" { "A" } else { "B" };
+        assert_eq!(s["sample_id"], expected);
+    }
+}
+
+#[test]
+fn preview_tracks_identity_aliases_typed_and_ignored_columns_in_header_order() {
+    use super::samples::{Column, ColumnType};
+    let mut t = super::table(&FILES);
+    t.samples[0].sha256 = "aa".into();
+    t.samples[1].sha256 = "bb".into();
+    t.columns.push(Column::new("Dose α", ColumnType::Number));
+    for sep in [",", ";", "\t"] {
+        let text = "sha256,file,sample,role,Dose α,sample,vial\nbb,old.raw,B,std,0,X,1\naa,older.raw,A,dark,,Y,2\n".replace(',', sep);
+        let d = keyed(&text, &t);
+        assert_eq!(
+            d["report"]["columns"],
+            serde_json::json!([
+                {"header":"sha256","target":"sha256","usage":"identity"},
+                {"header":"file","target":"file","usage":"identity"},
+                {"header":"sample","target":"sample_id","usage":"field"},
+                {"header":"role","target":"kind","usage":"field"},
+                {"header":"Dose α","target":"Dose α","usage":"number"},
+                {"header":"sample","target":"","usage":"ignored"},
+                {"header":"vial","target":"","usage":"ignored"}
+            ])
+        );
+        assert_eq!(sample(&d, FILES[1])["sample_id"], "B");
+        assert_eq!(sample(&d, FILES[1])["extra"]["Dose α"], 0);
+        assert!(sample(&d, FILES[0])["extra"]["Dose α"].is_null());
+    }
+}
+
+#[test]
+fn keyed_export_preserves_quoted_text_and_blank_subtypes() {
+    let mut t = super::table(&FILES);
+    for (s, subtype) in t.samples.iter_mut().zip(["wash", "procedure"]) {
+        s.kind = "blank".into();
+        s.blank_kind = Some(subtype.into());
+        s.sha256 = subtype.into();
+        s.sub = format!(" {subtype} ");
+        s.sample_id = format!("+{subtype} α ");
+        s.group = " β,γ ".into();
+    }
+    let doc: super::Value = serde_json::from_str(&super::table_to_json(&t)).unwrap();
+    let mut reversed = doc.clone();
+    reversed["samples"].as_array_mut().unwrap().reverse();
+    for sep in [",", ";", "\t"] {
+        let input = serde_json::json!({"samples": reversed, "separator": sep});
+        let out = super::samples::csv_write(&input.to_string()).unwrap();
+        let csv: super::Value = serde_json::from_str(&out).unwrap();
+        let d = keyed(csv["text"].as_str().unwrap(), &t);
+        assert_eq!(d["report"]["status"], "complete");
+        assert_eq!(d["samples"], doc);
+    }
+}
+
+#[test]
+fn blank_subtypes_are_checked_and_unspecified_values_survive() {
+    let mut t = super::table(&["run.raw"]);
+    let s = &mut t.samples[0];
+    s.kind = "blank".into();
+    s.blank_kind = Some("wash".into());
+    let d = keyed("file,kind,blank_kind\nrun.raw,blank,\n", &t);
+    assert_eq!(sample(&d, "run.raw")["blank_kind"], "wash");
+    let d = keyed("file,role,blank_kind\nrun.raw,blank,solvent\n", &t);
+    assert_eq!(sample(&d, "run.raw")["blank_kind"], "solvent");
+    assert_eq!(d["report"]["columns"][2]["usage"], "field");
+    let d = keyed("file,role\nrun.raw,sample\n", &t);
+    assert!(sample(&d, "run.raw")["blank_kind"].is_null());
+    for row in ["sample,wash", "wash,procedure", "blank,unknown"] {
+        let input = serde_json::json!({
+            "files": [{"name": "run.raw"}],
+            "text": format!("file,kind,blank_kind\nrun.raw,{row}\n")
+        });
+        let err = super::samples::route_all("import", &input.to_string()).unwrap_err();
+        assert_eq!(err.key, "error.badCsv");
+    }
+}

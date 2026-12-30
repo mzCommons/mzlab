@@ -1,0 +1,15 @@
+[package]
+name = "mzlab-pepsearch-wasm"
+description = "wasm-bindgen bridge of the peptide search (mzlab_core::pepsearch): the peptides of a FASTA file in the MS2 spectra of a run; a .wasm of its own, loaded by a worker of its own when a search starts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+js-sys = "0.3"
+mzlab-bridge = { path = "../mzlab-bridge" }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["ms2annot"] }
+wasm-bindgen = "0.2"

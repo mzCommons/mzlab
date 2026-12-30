@@ -46,7 +46,7 @@ fn the_request_is_the_role_of_the_data_with_the_input_as_data() {
     let v = parse(r.body.as_bytes()).unwrap();
     assert_eq!(
         v.get("model").and_then(Value::str),
-        Some("claude-sonnet-5-5")
+        Some("claude-sonnet-5-6")
     );
     assert!(v.get("tools").is_none());
     assert!(r.body.contains("\"format\"") && r.body.contains("reading/1"));
@@ -103,7 +103,7 @@ fn text_that_is_not_json_or_too_long_is_a_problem_not_a_summary() {
 fn machine(phase: bool) -> State {
     let mut s = State::new(
         provider(),
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         common::tools(),
         Vec::new(),
         Level::L1,

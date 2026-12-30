@@ -61,8 +61,14 @@ try:
         def hover():
             pg.evaluate("(async()=>{E.browse=false;E.files.forEach(f=>f.vis=true);for(const q of E.panels)await draw(q)})()"); ready(pg)
             got = pg.evaluate(f"(p=>{{const s=p._a.sr[0],i=s.y.indexOf(Math.max(...s.y));return [p._a.sr.length,p._a.hov(p._a.X(s.x[i]),60).html,s.y[i].toExponential(3),p._a.hov(p._a.X(10),60).html]}})({P('chrom')})")
-            assert got[0] == 2 and f"<b>{got[2]}</b>" in got[1], got
-            assert got[3].count("<b>–</b>") == 1 and got[3].index("SHORT") > got[3].index("LONG"), got[3]
+            assert got[0] == 2 and "<div" not in got[1] and got[2] not in got[1] and "10.00 min" in got[3], got      # two files ticked: the box holds the time alone
+            # the value is the reading of the panel bar, one file at a time
+            one = pg.evaluate("""([])=>(async()=>{const p=%s,out={},all=E.files.filter(f=>!f.gone);for(const f of all){all.forEach(g=>{g.vis=g===f});await draw(p);const a=p._a,s=a.sr[0],i=s.y.indexOf(Math.max(...s.y));
+              out[f.label]=[a.sr.length,a.hov(a.X(s.x[i]),60).bar.v,s.y[i].toExponential(3),a.hov(a.X(10),60).bar.v,s.x[s.x.length-1]]}all.forEach(f=>{f.vis=true});await draw(p);return out})()""" % P("chrom"), []); ready(pg)
+            assert len(one) == 2, one
+            for name, (n, top, want, late, end) in one.items():
+                assert n == 1 and top == want, (name, one)
+                assert (late == "–") == ("SHORT" in name), (name, "no value after the end of the file", one)
         step("hover: 4 digits of the file, no value after the end of a file", hover)
         def peak_box():
             html, y = pg.evaluate(f"(p=>{{const d=p._a.data[0].d,v=d.y0||d.y,i=v.indexOf(Math.max(...v));return [p._a.hov(p._a.X(d.mz[i]),60).html,v[i].toExponential(3)]}})({P('spec')})")

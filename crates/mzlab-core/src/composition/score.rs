@@ -81,9 +81,9 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
         rdb: c.r_db,
         bad: RULES
             .iter()
-            .zip(&c.failed)
-            .filter(|(_, f)| **f)
-            .map(|(r, _)| *r)
+            .enumerate()
+            .filter(|(i, _)| (c.failed & (1 << i)) != 0)
+            .map(|(_, r)| *r)
             .collect(),
         t1,
         t2,
@@ -101,9 +101,20 @@ pub(super) fn result(mz: f64, o: &Opts, ion: &Ion, found: &Found, c: &Cand) -> R
     })
 }
 
+/// By score, with the results that break LEWIS after the others when the ion has adduct atoms: the neutral of [M+H]+ with an odd number of electrons is a
+/// radical, so another formula of the list is likelier. It is kept, as a fragment made in the source can be one.
+fn sort(res: &mut [Res]) {
+    let radical = |r: &Res| r.neutral.is_some() && r.bad.contains(&"LEWIS");
+    crate::sortc::slice_by(res, |a, b| {
+        radical(a)
+            .cmp(&radical(b))
+            .then(b.total.total_cmp(&a.total))
+    });
+}
+
 /// Sorts the results by score, adds the fragment fit to the best ones and cuts the list; the number of results under `min_fit` that were dropped.
 pub(super) fn rank(res: &mut Vec<Res>, o: &Opts, z: i32) -> Result<usize> {
-    crate::sortc::slice_by(res, |a, b| b.total.total_cmp(&a.total));
+    sort(res);
     if !o.frags.is_empty() {
         res.truncate(o.max_results.max(40));
         let ppm = o
@@ -120,7 +131,7 @@ pub(super) fn rank(res: &mut Vec<Res>, o: &Opts, z: i32) -> Result<usize> {
             r.total = round(combined(r.mass_t, r.iso_t, f.explained, o.weights), 4);
             r.frag = Some(f);
         }
-        crate::sortc::slice_by(res, |a, b| b.total.total_cmp(&a.total));
+        sort(res);
     }
     res.truncate(o.max_results);
     let n = res.len();

@@ -25,6 +25,10 @@ pub const Q_POINTS: u8 = 4;
 pub const REASON_BROAD: u8 = 1 << 3;
 /// A targeted peak accepted with fewer points than `TargetParams::min_points` (an estimate, not a detection).
 pub const REASON_ESTIMATED: u8 = 1 << 4;
+/// The row lost its top (`topmark`): the signal at its m/z goes on higher just outside it, so its area is not that of a whole peak.
+pub const REASON_TOP: u8 = 1 << 5;
+/// The bits that say something about a row and are not a failed quality test.
+pub const REASON_NOTES: u8 = REASON_BROAD | REASON_TOP;
 /// Half width, minutes, of the window around the apex that gives `FileFeatures::area_win`.
 pub const AREA_HALF_WINDOW: f64 = 0.05;
 

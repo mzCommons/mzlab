@@ -1,5 +1,4 @@
 {
-  "help.header.mrmGuide": "Link from About to the MRM tutorial on GitHub.",
   "help.header.fullTab": "Open the current manual page in a separate browser tab.",
   "help.header.build": "Build line in the (i) box of the header: program version and commit date; {version}, {date} are filled in at build time.",
   "help.header.build.tip": "Tooltip of the build line in the (i) box: the short commit the build was made from, for bug reports; {commit} is filled in at build time.",
@@ -14,7 +13,6 @@
   "help.header.bibtex.text": "BibTeX entry copied by the BibTeX button; {version} is the program version; {lb} and {rb} are the opening and closing brace of the entry, filled in by the code (keep them as they are).",
   "help.header.cite.tip": "Tooltip of the Copy citation button.",
   "help.header.copied": "Label of the Copy citation button for a moment after the citation was copied.",
-  "help.header.motto": "Project motto below the name in About.",
   "help.header.body": "About panel, body text.",
   "help.header.contact": "About panel, contact text.",
   "help.header.public": "About panel, public text.",

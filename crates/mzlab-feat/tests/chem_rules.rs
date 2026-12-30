@@ -1,6 +1,8 @@
 //! The structure side of the rules of `fragrules/1`: each group and site on a small synthetic molecule, the products of the rules that compute one,
 //! and the counterexamples where a rule must stay silent. Synthetic structures only.
 
+mod common;
+use common::gas_path_fixture;
 use mzlab_core::msngraph::{tabella_regole, Expectation};
 use mzlab_feat::chem::graph::Mol;
 use mzlab_feat::chem::rules::{attese, unknown_names};
@@ -119,6 +121,17 @@ fn counterexamples_give_no_loss() {
     // a glucuronide does not lose a hexose
     assert!(!ids("OC(=O)C1OC(Oc2ccccc2)C(O)C(O)C1O").contains(&"loss_hexose".to_string()));
     assert!(ids("OCC1OC(Oc2ccccc2)C(O)C(O)C1O").contains(&"loss_hexose".to_string()));
+}
+
+#[test]
+fn nitro_losses_are_for_nitro_compounds_only() {
+    // 4-chloronitrobenzene loses NO2 and NO; the nitrite and nitrate esters of phenol do not (#9548)
+    for rule in ["loss_no2_radical", "loss_no_radical"] {
+        assert!(ids("Clc1ccc(cc1)[N+](=O)[O-]").contains(&rule.to_string()));
+        for ester in ["c1ccccc1ON=O", "c1ccccc1O[N+](=O)[O-]"] {
+            assert!(!ids(ester).contains(&rule.to_string()), "{rule} on {ester}");
+        }
+    }
 }
 
 #[test]
@@ -285,46 +298,20 @@ fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
     }
 }
 
-fn gas_path_fixture(
-    a: &str,
-    b: &str,
-    c: &str,
-) -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) {
-    use mzlab_core::elements::{mass, parse_formula, ELECTRON};
-    use mzlab_core::msngraph::{build, Input, Options, Spettro};
-    use mzlab_core::msntree_build::{tree_of, Grouping};
-    let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
-    let path = [
-        (ion(a), "HCD".to_owned(), 25.0),
-        (ion(b), "CID".to_owned(), 30.0),
-    ];
-    let tree = tree_of(
-        [(1, None), (2, Some(&path[..1])), (3, Some(&path[..]))],
-        &Grouping::default(),
+fn has_linked_evidence(text: &str) -> bool {
+    use mzlab_core::json::parse;
+    let doc = parse(text.as_bytes()).unwrap();
+    assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
+    let linked = doc.get("linked").is_some();
+    assert_eq!(
+        doc.get("sequential").unwrap().arr().len(),
+        usize::from(linked)
     );
-    let peak = |f| Spettro {
-        mz: vec![ion(f)],
-        rel: vec![100.0],
-    };
-    let graph = build(
-        &Input {
-            tree: &tree,
-            ms1: Some(&peak(a)),
-            spettri: &[peak(b), peak(c)],
-            widths: &[],
-            polarita: 1,
-        },
-        &Options {
-            formula: Some("C3H7NO+H".into()),
-            ..Options::default()
-        },
-    );
-    (graph, tree)
+    linked
 }
 
 #[test]
 fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
-    use mzlab_core::json::parse;
     use mzlab_core::msngraph::{Activation, DirectFragment, Graph};
     use mzlab_core::msntree_build::Tree;
     use mzlab_feat::chem::loss_report::{observed_report, Acquired};
@@ -360,16 +347,27 @@ fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
     };
     let check = |g: &Graph, t: &Tree, second| {
         let text = observed_report(g, t, first(), Some(second), None).unwrap();
-        let doc = parse(text.as_bytes()).unwrap();
-        assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
-        let linked = doc.get("linked").is_some();
-        assert_eq!(
-            doc.get("sequential").unwrap().arr().len(),
-            usize::from(linked)
-        );
-        linked
+        has_linked_evidence(&text)
     };
     assert!(check(&graph, &tree, next()));
+    // A matching count cannot turn one scan into two observations.
+    for (index, level) in [(0, 2), (1, 3)] {
+        let mut pooled = tree.clone();
+        let mut repeated = graph.clone();
+        let scans = &mut pooled.nodes[index].scans;
+        scans.push(scans[0]);
+        repeated.edges[edge(level)].misure[0].n_scans = scans.len();
+        if level == 2 {
+            assert!(observed_report(&repeated, &pooled, first(), None, None).is_none());
+        } else {
+            assert!(!check(&repeated, &pooled, next()));
+        }
+        pooled.nodes[index].scans[1] = 3;
+        assert!(check(&repeated, &pooled, next()));
+    }
+    let mut reused = tree.clone();
+    reused.nodes[1].scans = tree.nodes[0].scans.clone();
+    assert!(!check(&graph, &reused, next()));
     let mut other = tree.clone();
     other.nodes[1].key[0].2 += 1.0;
     assert!(!check(&graph, &other, next()));
@@ -396,9 +394,8 @@ fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
 
 #[test]
 fn gas_path_checks_the_source_and_each_contributing_scan() {
-    use mzlab_core::idxread::Scan;
     use mzlab_core::json::parse;
-    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_core::msngraph::{Activation, DirectFragment, ScanFacts as Scan};
     use mzlab_feat::chem::loss_report::{source_report, Acquired, Source};
     let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
     let (graph, tree) = gas_path_fixture(a, b, c);
@@ -406,7 +403,7 @@ fn gas_path_checks_the_source_and_each_contributing_scan() {
     let scan = |level| Scan {
         level,
         polarity: 1,
-        ..Scan::default()
+        charge: None,
     };
     let mut scans = [scan(1), scan(2), scan(3)];
     let run = |rows: &[Scan], actual: &str, assigned: &str| {

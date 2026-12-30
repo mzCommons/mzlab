@@ -1,3 +1,6 @@
 {
-  "flow.traces.away": "Flow page, open row of the results: the raw files are not open; {files} = their names."
+  "flow.traces.away": "Flow page, open row of the results: the raw files are not open; {files} = their names.",
+  "flow.traces.structure": "Heading of the panel with the structure of the library compound.",
+  "flow.traces.mass": "Label of the monoisotopic mass of the neutral molecule.",
+  "flow.traces.draw": "Small link that opens the library structure in the Draw view."
 }

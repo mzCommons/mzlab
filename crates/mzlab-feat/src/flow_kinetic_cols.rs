@@ -2,6 +2,7 @@
 //! (`kin_block`), so the table view can sort and filter by class. Same rows, same order, nothing removed; an absent number is NaN, never 0.
 //! Bytes in, bytes out, so `flow run` and the browser module `flowtab` write the same bytes.
 
+use crate::flow_kinetic_class::falls::{Fall, Falls};
 use crate::flow_kinetic_class::{classify, Classified};
 use crate::kin_block::{KinBlock, KIN_CLASSES};
 use crate::store::{origin_from_meta, read_evid, read_table, write_table_kin};
@@ -21,12 +22,14 @@ pub fn columns_on(params: &[(String, Value)]) -> Result<bool> {
     }
 }
 
-/// The kinetic block of `table.kinetic_class` under `params`; `samples` is an optional `samples/1` document.
+/// The kinetic block of `table.kinetic_class` under `params`; `samples` is an optional `samples/1` document; `falls` those of `falls_needed` when they are
+/// fitted already.
 pub fn kinetic_class_block(
     params: &[(String, Value)],
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
+    falls: Option<Vec<Fall>>,
 ) -> Result<KinBlock> {
     if !table.starts_with(b"MZFEAT") {
         return Err(Error::new("err.compare.input").with(
@@ -34,7 +37,8 @@ pub fn kinetic_class_block(
             "the kinetic columns need a .mzfeat table, a CSV has no place for them",
         ));
     }
-    let Classified { conds, cells, .. } = classify(params, name, table, samples)?;
+    let mut falls = falls.map_or_else(Falls::fit, Falls::given);
+    let Classified { conds, cells, .. } = classify(params, name, table, samples, &mut falls)?;
     let nan = |v: Option<f64>| v.unwrap_or(f64::NAN);
     let mut k = KinBlock {
         conditions: conds.iter().map(|c| c.name.clone()).collect(),
@@ -72,6 +76,10 @@ pub fn kinetic_class_table(
     name: &str,
     table: &[u8],
     samples: Option<&[u8]>,
+    falls: Option<Vec<Fall>>,
 ) -> Result<Vec<u8>> {
-    table_with_kin(table, &kinetic_class_block(params, name, table, samples)?)
+    table_with_kin(
+        table,
+        &kinetic_class_block(params, name, table, samples, falls)?,
+    )
 }

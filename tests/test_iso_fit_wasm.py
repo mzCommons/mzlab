@@ -14,7 +14,7 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 
 def test_the_site_the_app_and_the_cli_give_the_same_comparison(tmp_path):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(tmp_path / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-spectrum-wasm")))
-    for test, n in (("parity_iso_fit", 2), ("parity_iso_fit_out", 1)):
+    for test, n in (("parity_iso_fit", 2), ("parity_iso_fit_out", 1), ("parity_iso_sim", 1)):
         r = subprocess.run(["cargo", "test", "--locked", "-p", "mzlab-desktop", "--test", test], cwd=ROOT, capture_output=True, encoding="utf-8", env={**os.environ, "MZLAB_ISOFIT_WASM_PKG": str(tmp_path / "pkg")})
         assert r.returncode == 0, f"cargo test {test} exited {r.returncode}:\n{r.stdout[-3000:]}\n{r.stderr[-6000:]}"
         assert f"{n} passed" in r.stdout, r.stdout[-2000:]

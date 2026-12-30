@@ -162,6 +162,11 @@ fn params() -> Vec<Param> {
                 .default_num(mzlab_core::msngraph::PPM_PERDITA)
                 .unit("ppm")
                 .doc("Window of the loss match by mass, ppm of the precursor m/z"),
+            Param::boolean("loss_groups", "Show the groups behind each loss")
+                .label("Groups behind losses")
+                .tip("Add the functional groups that cited rules link to each loss, and the other ions that point to them.")
+                .default_bool(false)
+                .doc("Adds the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose, and the other ions of the scan that point to each group; needs an adduct in `formula` or `adduct`"),
             Param::boolean("rules", "Apply the fragmentation rules")
                 .label("Apply fragmentation rules")
                 .tip("Add the rule that explains each loss, the even-electron check and the trap cut-off.")
@@ -260,6 +265,11 @@ fn options(job: &Job, molecules: Option<&str>) -> Result<Options> {
     o.mz_low = number(job, "low_mz", o.mz_low);
     o.ppm_low = number(job, "wide_ppm", o.ppm_low);
     o.evidence_min = number(job, "min_evidence", o.evidence_min as f64) as usize;
+    o.retain_source = job
+        .resolved
+        .params
+        .iter()
+        .any(|(k, v)| k == "loss_groups" && v.bool() == Some(true));
     o.isotopi = job
         .resolved
         .params
@@ -321,6 +331,9 @@ pub fn msn_graph_text(
             max_bonds: number(job, "max_bonds", 2.0) as u8,
         };
         json = mzlab_feat::chem::breaks::breaks_text(&g, &json, o.smiles.as_deref(), p)?;
+    }
+    if o.retain_source {
+        json = mzlab_feat::chem::loss_report::groups_text(&json, &g, &o)?;
     }
     match text(job, "structures") {
         Some(node) => {

@@ -1,7 +1,7 @@
 """The sample table and the side-panel file list stay in sync (synthetic files, built site with the Rust engine): add, remove, rename, reorder, role, group, time,
 selection, undo/redo and resuming a saved session, with times kept in the table and file metadata.
 Run from the repo root: python3 tests_e2e/e2e_samples_sync.py"""
-# covers: mzlab/web/shell.js, mzlab/web/explore.js, mzlab/web/samples.js, mzlab/web/samples-table.js, mzlab/web/samples-doc.js, mzlab/web/lista-file.js, mzlab/web/lista-file-menu.js
+# covers: mzlab/web/app-cards.css, mzlab/web/shell.js, mzlab/web/explore.js, mzlab/web/samples.js, mzlab/web/samples-table.js, mzlab/web/samples-doc.js, mzlab/web/lista-file.js, mzlab/web/lista-file-menu.js
 import sys, os, shutil, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -167,6 +167,28 @@ try:
             assert i.input_value() == "" and i.get_attribute("placeholder") == "unit?" and "does not convert" in i.get_attribute("title")
             assert pg.evaluate("E.files.find(f => f.file === 'std_10nM.mzML').conc") is None
         step("a name with a unit mzLab does not convert leaves the concentration empty and says so", unknown_unit)
+
+        def long_notice():
+            viewport = pg.viewport_size
+            try:
+                pg.set_viewport_size({"width": 360, "height": 740})
+                name = "Sample_" + "A" * 135 + ".txt"
+                pg.evaluate("name => sampleFileWarning('load.unit.none', [name])", name)
+                alert = pg.locator("#toast-container [role=alert]").filter(has_text=name)
+                assert alert.evaluate("""el => {
+                    const box = el.getBoundingClientRect();
+                    const text = el.querySelector("span");
+                    return box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth
+                        && text.scrollWidth <= text.clientWidth;
+                }"""), "the file warning should wrap inside the viewport"
+                close = alert.get_by_role("button")
+                close.focus()
+                pg.keyboard.press("Enter")
+                assert alert.count() == 0
+            finally:
+                pg.set_viewport_size(viewport)
+        step("a long file warning fits a narrow viewport and can be dismissed by keyboard", long_notice)
+
 finally:
     r.close(); r.report(); shutil.rmtree(tmp, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

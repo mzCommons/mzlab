@@ -1,6 +1,7 @@
 //! The points of a scan with their ion mobility, from a readers module to the `mobility` module of the site: two `.wasm` with a memory each, so a scan
 //! crosses as one block of bytes (`pack`) that `Frames` reads back. The map then reads the maker's file and no mzML is written for it.
 
+use crate::ccs::Curve;
 use crate::error::{Error, Result};
 use crate::idxread::Scan;
 use crate::mzmlwrite::{unit_of, Column, Frame};
@@ -11,8 +12,8 @@ use crate::transport::encode_frame;
 /// The first byte of a packed scan whose points have a mobility of their own, else 0.
 const OWN: u8 = 1;
 
-/// Scan `k` of sample `c` in the form its extras have in the transport (`encode_frame`: no code of its own in a readers module); the mobilities of
-/// a scan without a frame are zeros that nothing reads.
+/// Scan `k` of sample `c` in the form its extras have in the transport (`encode_frame`: no code of its own in a readers module), then the CCS calibration
+/// of the run if it has one; the mobilities of a scan without a frame are zeros that nothing reads.
 pub fn pack(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
     let s = crate::mzidx_reader::spettro(&mut *l, c, k)?;
     let frame = l.scan_extra(c, k, &s).frame.filter(|f| !f.mz.is_empty());
@@ -22,8 +23,13 @@ pub fn pack(l: &mut dyn Reader, c: usize, k: usize) -> Result<Vec<u8>> {
         intensity: s.wide.map_or(Column::F32(s.intensity), Column::F64),
         mz: s.mz,
         array: 0,
+        curve: None,
     });
-    Ok(encode_frame(own, &f))
+    let mut b = encode_frame(own, &f);
+    if let Some(c) = f.curve {
+        b.extend_from_slice(&c.to_bytes());
+    }
+    Ok(b)
 }
 
 /// The next `n` numbers of `b`, 32-bit when `width` is 4 and 64-bit otherwise, as 64-bit ones.
@@ -56,6 +62,7 @@ fn points(b: &[u8]) -> Option<SpectrumPoints> {
         y,
         mob,
         unit: unit_of(array),
+        curve: Curve::of_bytes(b),
     })
 }
 
@@ -111,6 +118,7 @@ mod tests {
             intensity: vec![7.0, 8.0].into(),
             mobility: vec![12.5, 13.5].into(),
             array: 1,
+            curve: None,
         };
         // each point with its own
         let own = points(OWN, frame());
@@ -121,6 +129,18 @@ mod tests {
             ..frame()
         };
         assert_eq!(points(OWN, wide).mob, vec![12.1, 13.1]);
+        assert_eq!(own.curve, None);
+        // the calibration of the run follows the points
+        let curve = Curve {
+            coefficient: 300.0,
+            exponent: 0.5,
+            t0: 1.5,
+        };
+        let mut long = encode_frame(OWN, &frame());
+        long.extend(curve.to_bytes());
+        let p = Frames(|_| Some(long.clone())).mobility_points(&row);
+        let p = p.expect("the scan is read").expect("it has a mobility");
+        assert_eq!((p.mob, p.curve), (vec![12.5, 13.5], Some(curve)));
         // the scan has one
         let one = points(0, frame());
         assert_eq!((one.mz, one.y), (vec![100.5, 200.5], vec![7.0, 8.0]));

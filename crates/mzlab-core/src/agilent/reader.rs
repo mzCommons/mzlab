@@ -328,7 +328,7 @@ fn open_as(
     let mut d = small::with_scans(d, scans, peak_len > 0)?;
     name::own_source(&fs, &mut d.file_sha1);
     if ims.is_some() {
-        d.calibration.average();
+        mobility::calibrate(&mut d);
         mobility::note_peaks(&mut d, &fs);
     }
     limits.ok_entries(d.records.len() as u64)?;
@@ -444,7 +444,7 @@ impl Reader for AgilentReader {
         let n = self.index(c)?.len();
         self.srm()?; // the MRM visits whose points do not decode are counted there
         let lost = self.d.losses(c, n);
-        Ok(mobility::losses(&self.ims, lost)
+        Ok(mobility::losses(&self.ims, &self.d, lost)
             .with_detectors(self.d.detectors_lost)
             .with_traces(self.d.traces_damaged))
     }

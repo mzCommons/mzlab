@@ -34,13 +34,50 @@
   }
   const line = (/** @type {number[][]} */ points, /** @type {string} */ colour, more = {}) => el("polyline", { points: points.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), stroke: colour, class: "line", ...more });
 
-  /** The signal of the row in every sample, with the edges of its peak. @param {number} w @param {number} h @param {{ name: string, colour: string, rt: number[], y: number[] }[]} traces @param {{ apexRt: number | null, lo: number | null, hi: number | null }} peak */
+  /** A signal beside the peak of the row goes over the top of the plot when it is more than this many times larger: on its scale the peak would be a flat line. */
+  const LARGER = 3;
+  let clips = 0;
+  const BAR = 4;      // the height one sample's window takes under the baseline
+  /** The signal of the row in every sample, with the window each area was integrated over (without one, the edges of the row's peak). @param {number} w @param {number} h @param {{ name: string, colour: string, rt: number[], y: number[], lo?: number | null, hi?: number | null }[]} traces @param {{ apexRt: number | null, lo: number | null, hi: number | null }} peak */
   function signal(w, h, traces, peak) {
-    const all = traces.filter(t => t.rt.length > 1), from = Math.min(...all.map(t => t.rt[0])), to = Math.max(...all.map(t => t.rt[t.rt.length - 1])), top = Math.max(1, ...all.map(t => t.y.reduce((a, v) => Math.max(a, v), 0)));
-    const said = [peak.apexRt != null && I18N.t("flow.one.chart.apex", { rt: peak.apexRt.toFixed(2) }), peak.lo != null && peak.hi != null && I18N.t("flow.one.chart.edges", { from: peak.lo.toFixed(2), to: peak.hi.toFixed(2) })].filter(Boolean).join(", ");
-    const { svg, X, Y } = plot({ w, h, left: 62, x: [from, to], y: [0, top * 1.14], xs: ticks(from, to, w / 90), ys: ticks(0, top, 4), unit: "RT (min)", yText: sci, label: I18N.t("flow.one.chart.signal") + (said ? ": " + said : "") });
-    if (peak.lo != null && peak.hi != null) { const a = X(Math.max(from, peak.lo)), b = X(Math.min(to, peak.hi)); svg.prepend(el("rect", { x: a, y: GAP, width: Math.max(0, b - a), height: h - GAP - BOTTOM, class: "band" })); }
-    for (const t of all) { const drawn = line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour); drawn.append(el("title", {}, t.name)); svg.append(drawn); }
+    const all = traces.filter(t => t.rt.length > 1), from = Math.min(...all.map(t => t.rt[0])), to = Math.max(...all.map(t => t.rt[t.rt.length - 1]));
+    let high = 0, at = 0, own = 0;      // the largest point of the plot, its time, and the largest one in the peak of the row
+    for (const t of all) for (const [i, rt] of t.rt.entries()) {
+      const v = t.y[i] || 0;
+      if (v > high) { high = v; at = rt; }
+      if (peak.lo != null && peak.hi != null && rt >= peak.lo && rt <= peak.hi) own = Math.max(own, v);
+    }
+    const cut = own > 0 && high > own * LARGER, top = Math.max(1, cut ? own : high), over = cut ? I18N.t("flow.one.chart.over", { rt: at.toFixed(2), height: sci(high) }) : "";
+    const said = [peak.apexRt != null && I18N.t("flow.one.chart.apex", { rt: peak.apexRt.toFixed(2) }), peak.lo != null && peak.hi != null && I18N.t("flow.one.chart.edges", { from: peak.lo.toFixed(2), to: peak.hi.toFixed(2) }), over].filter(Boolean).join(", ");
+    const windows = all.filter(t => t.lo != null && t.hi != null), strip = windows.length ? windows.length * BAR + 2 : 0, high_ = top * 1.14;
+    const { svg, X, Y } = plot({ w, h: h + strip, left: 62, x: [from, to], y: [-high_ * strip / (h - GAP - BOTTOM), high_], xs: ticks(from, to, w / 90), ys: ticks(0, top, 4), unit: "RT (min)", yText: sci, label: I18N.t("flow.one.chart.signal") + (said ? ": " + said : "") });
+    for (const [i, t] of windows.entries()) {
+      const a = X(Math.max(from, Number(t.lo))), bar = el("rect", { x: a, y: h - BOTTOM + 2 + i * BAR, width: Math.max(1, X(Math.min(to, Number(t.hi))) - a), height: BAR - 1, fill: t.colour, class: "window" });
+      bar.append(el("title", {}, I18N.t(t.da ? "flow.one.chart.windowDa" : "flow.one.chart.window", { name: t.name, from: Number(t.lo).toFixed(2), to: Number(t.hi).toFixed(2), da: t.da })));
+      svg.append(bar);
+    }
+    if (!windows.length && peak.lo != null && peak.hi != null) { const a = X(Math.max(from, peak.lo)), b = X(Math.min(to, peak.hi)); svg.prepend(el("rect", { x: a, y: GAP, width: Math.max(0, b - a), height: h - GAP - BOTTOM, class: "band" })); }
+    const lines = el("g", {});
+    if (cut) {
+      const id = "flow-clip-" + ++clips, clip = el("clipPath", { id }), x = X(at), right = x > w - 90;
+      clip.append(el("rect", { x: 62, y: GAP, width: w - 62 - GAP, height: h - GAP - BOTTOM }));
+      lines.setAttribute("clip-path", `url(#${id})`);
+      const mark = el("text", { x: right ? w - GAP - 4 : Math.max(66, x - 34), y: GAP - 2, "text-anchor": right ? "end" : "start", class: "over" }, "↑ " + sci(high));
+      mark.append(el("title", {}, over));
+      svg.append(clip, mark);
+    }
+    svg.append(lines);
+    for (const t of all) lines.append(line(t.rt.map((r, i) => [X(r), Y(t.y[i] || 0)]), t.colour));
+    // the places, for what listens to the pointer (flow-button-scan.js)
+    return Object.assign(svg, { at: { X, Y, from, to, floor: h + strip - BOTTOM, ceiling: GAP } });
+  }
+
+  /** The chromatogram of one file with a dashed line at some heights, for the choice of a threshold. A height over the largest signal has no line.
+   * @param {number} w @param {number} h @param {{ name: string, colour: string, rt: number[], y: number[] }} trace @param {number[]} heights */
+  function levels(w, h, trace, heights) {
+    const svg = signal(w, h, [trace], { apexRt: null, lo: null, hi: null }), { Y, ceiling } = svg.at;
+    svg.setAttribute("aria-label", [trace.name, I18N.t("flow.setup.bpc"), ...heights.map(sci)].join(", "));
+    for (const v of heights) if (Y(v) > ceiling) svg.append(el("path", { d: `M62 ${Y(v).toFixed(1)}H${w - GAP}`, class: "level" }), el("text", { x: w - GAP - 4, y: Y(v) - 4, "text-anchor": "end", class: "said" }, sci(v)));
     return svg;
   }
 
@@ -182,5 +219,5 @@
     g.drawImage(image, 0, 0, canvas.width, canvas.height);
     return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error("png")), "image/png"));
   }
-  U.figures = { signal, overTime, isotopes, spectrum, annotated, fluid, png };
+  U.figures = { signal, levels, overTime, isotopes, spectrum, annotated, fluid, png };
 })();

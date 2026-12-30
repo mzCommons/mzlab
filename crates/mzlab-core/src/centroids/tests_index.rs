@@ -2,7 +2,7 @@
 
 use super::tests::profile_file;
 use super::{centroid_index, mzml_to_centroids, Over};
-use crate::idxread::Index;
+use crate::idxread::{Index, ReadAt};
 use crate::mzidx;
 use crate::upload;
 
@@ -13,7 +13,7 @@ pub(super) fn index_of(mzml: &[u8]) -> Index<Vec<u8>> {
     Index::open(bytes, n).unwrap()
 }
 
-fn peaks(ix: &mut Index<Vec<u8>>) -> Vec<(usize, f64, f64)> {
+fn peaks<R: ReadAt>(ix: &mut Index<R>) -> Vec<(usize, f64, f64)> {
     let si = ix.section_of(1, Some(1)).unwrap();
     let n = ix.sections[si].n_peaks;
     let mut out = Vec::new();
@@ -28,8 +28,7 @@ fn the_centroids_of_an_index_are_those_of_the_centroid_mzml() {
     let mut ix = index_of(&src);
     assert!(ix.scans.iter().all(|s| s.profile));
     let made = centroid_index(&mut ix, Over::default()).unwrap().unwrap();
-    let n = made.bytes.len() as u64;
-    let mut mine = Index::open(made.bytes, n).unwrap();
+    let mut mine = made.index;
     assert!(mine.scans.iter().all(|s| !s.profile));
     let mut out = Vec::new();
     assert!(
@@ -62,8 +61,7 @@ fn a_scan_with_no_polarity_has_its_centroids_too() {
 fn peaks_of(mzml: &[u8]) -> Vec<(usize, f64, f64)> {
     let mut ix = index_of(mzml);
     let made = centroid_index(&mut ix, Over::default()).unwrap().unwrap();
-    let n = made.bytes.len() as u64;
-    peaks(&mut Index::open(made.bytes, n).unwrap())
+    peaks(&mut { made.index })
 }
 
 /// The note says where the width comes from: measured (an estimate, with its proof) or given by the plan (not an estimate).

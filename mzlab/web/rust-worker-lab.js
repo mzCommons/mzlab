@@ -5,6 +5,7 @@
 import { createMetodoOps, methodModule } from "./rust-metodo.js";
 import { loadModulo } from "./carica-modulo.js";
 import { dadPurity, dadSubtract, dadUv } from "./rust-dad.js";
+import { peptidePanel } from "./rust-peptide-panel.js";
 
 export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, jerr }) {
   let sig = null, n = 0;
@@ -67,6 +68,7 @@ export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, 
       }
       case "lr_pda_purity": { const o = await open(m); return { info: await dadPurity(e.item_pda_matrix(o.slot, o.f.size, o.rd), m) }; }
       case "lr_pda_propose": { const o = await open(m); return { info: e.item_pda_propose(o.slot, o.f.size, o.rd, m.rt0, m.rt1) }; }
+      case "lr_peptide_panel": return { info: await peptidePanel(m.body || "", e, open) };
       case "lr_delay": { const o = await open(m); return { info: e.item_delay(o.slot, m.name, o.f.size, o.rd) }; }
     }
     return undefined;

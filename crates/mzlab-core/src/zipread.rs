@@ -1,27 +1,24 @@
 //! Reading a `.zip` that holds mass-spectrometry files (`file unzip`, the page's drop of a `.zip`; docs/agenti/zip-open.md): the central directory, the plan
 //! of which entries are kept, and one entry at a time inflated into a `FileSink` with its CRC and size checked. The same code runs in the app, the CLI and the
-//! page's `.wasm`, so the files written are the same bytes. Stored, deflate and Deflate64 entries (Windows writes the last for a file over 2 GB),
+//! page's `.wasm`, so the files written are the same bytes. Stored, deflate, Deflate64 (Windows writes it for a file over 2 GB) and XZ entries,
 //! ZIP64; encrypted entries and other methods are refused.
-
-use std::io::{self, Write};
-
-use miniz_oxide::inflate::stream::{inflate, InflateState};
-use miniz_oxide::{DataFormat, MZError, MZFlush, MZStatus};
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::json::Out;
 use crate::pack_read::FileSink;
 use crate::runfolder::run_folder;
-use crate::zip::Crc32;
 
 mod archive;
 mod bare;
+mod entry;
 mod inflate64;
 mod known;
 pub use known::peak_list;
 mod result;
-pub use archive::Archive;
+mod unxz;
+pub use archive::{entries, seek::Seek, Archive};
+pub use entry::extract;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
@@ -30,9 +27,12 @@ const MAX_DIRECTORY: u64 = 512 << 20;
 const RATIO: u64 = 1032;
 /// The same for Deflate64, whose longest match (65,538 bytes) takes 18 bits.
 const RATIO_64: u64 = 29_128;
+/// The same for XZ: at the best odds its longest match (273 bytes) takes a third of a bit.
+const RATIO_XZ: u64 = 7_200;
 /// The methods of an entry: 0 is stored.
 const DEFLATE: u16 = 8;
 const DEFLATE64: u16 = 9;
+const XZ: u16 = 95;
 /// Kept files that together inflate past `FREELY` bytes and past `DENSE` times their packed size are refused, unless the limit was typed by hand. Measured on
 /// synthetic runs (raw arrays, unit m/z axis): 182 times with every intensity at zero, 30 to 70 with a few signals.
 const DENSE: u64 = 250;
@@ -130,7 +130,8 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
         return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
     }
     let deflate64 = cfg!(feature = "deflate64") && method == DEFLATE64;
-    if !matches!(method, 0 | DEFLATE) && !deflate64 {
+    let xz = cfg!(feature = "zip-xz") && method == XZ;
+    if !matches!(method, 0 | DEFLATE) && !deflate64 && !xz {
         return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
     }
     let name = String::from_utf8_lossy(raw).replace('\\', "/");
@@ -143,6 +144,7 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     let impossible = match method {
         0 => size != csize,
         DEFLATE64 => size > csize.saturating_mul(RATIO_64) + (1 << 16),
+        XZ => size > csize.saturating_mul(RATIO_XZ),
         _ => size > csize.saturating_mul(RATIO) + 1024,
     };
     if impossible {
@@ -316,145 +318,6 @@ pub fn plan(entries: &[Entry], len: u64, limit: Limit) -> Result<Plan> {
         keep,
         bytes,
     })
-}
-
-/// Writes into the sink while counting, checking the CRC and refusing more than the entry declared (a bomb is stopped at the first byte over).
-struct Fwd<'a> {
-    sink: &'a mut dyn FileSink,
-    n: u64,
-    max: u64,
-    crc: Crc32,
-    err: Option<Error>,
-}
-
-impl Write for Fwd<'_> {
-    fn write(&mut self, b: &[u8]) -> io::Result<usize> {
-        if self.n + b.len() as u64 > self.max {
-            return Err(io::Error::other("bomb"));
-        }
-        if let Err(e) = self.sink.write(b) {
-            self.err = Some(e);
-            return Err(io::Error::other("sink"));
-        }
-        self.crc.update(b);
-        self.n += b.len() as u64;
-        Ok(b.len())
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-/// Inflates `e` into `sink` under `path`: kept (`end(true)`) only when the size and the CRC-32 are the ones the directory names.
-pub fn extract(
-    src: &mut dyn ReadAt,
-    len: u64,
-    e: &Entry,
-    path: &str,
-    sink: &mut dyn FileSink,
-) -> Result<()> {
-    sink.begin(path)?;
-    match run(src, len, e, sink) {
-        Ok(()) => sink.end(true),
-        Err(x) => {
-            let _ = sink.end(false);
-            Err(x)
-        }
-    }
-}
-
-/// Where the data of `e` starts, from its local header (the lengths of its name and extra field may differ from the directory's).
-fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
-    let mut h = [0u8; 30];
-    if e.offset.checked_add(30).is_none_or(|x| x > len) {
-        return Err(bad("truncated"));
-    }
-    src.read_at(e.offset, &mut h)?;
-    if le(&h, 0, 4)? != 0x0403_4B50 {
-        return Err(bad("local header"));
-    }
-    let start = e.offset + 30 + le(&h, 26, 2)? + le(&h, 28, 2)?;
-    if start.checked_add(e.csize).is_none_or(|x| x > len) {
-        return Err(bad("truncated"));
-    }
-    Ok(start)
-}
-
-fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Result<()> {
-    if let Some(done) = result::copy(src, len, e, sink) {
-        return done;
-    }
-    let start = data_start(src, len, e)?;
-    let name = e.name.clone();
-    let mut f = Fwd {
-        sink,
-        n: 0,
-        max: e.size,
-        crc: Crc32::new(),
-        err: None,
-    };
-    let (mut at, mut buf) = (0u64, vec![0u8; STEP]);
-    let mut fail: Option<io::Error> = None;
-    let mut ended = e.method != DEFLATE;
-    if cfg!(feature = "deflate64") && e.method == DEFLATE64 {
-        fail = inflate64::entry(src, start, e.csize, &mut f).err();
-        at = e.csize;
-    }
-    let mut st = InflateState::new_boxed(DataFormat::Raw);
-    let mut o = vec![0u8; OUT];
-    'read: while at < e.csize && fail.is_none() {
-        let k = (e.csize - at).min(STEP as u64) as usize;
-        src.read_at(start + at, &mut buf[..k])?;
-        at += k as u64;
-        if e.method == 0 {
-            fail = f.write_all(&buf[..k]).err();
-            continue;
-        }
-        let mut input = &buf[..k];
-        // a piece of input may inflate to many output blocks; the bytes of every block are checked against the declared size as they come
-        loop {
-            let r = inflate(&mut st, input, &mut o, MZFlush::None);
-            input = &input[r.bytes_consumed..];
-            if let Err(x) = f.write_all(&o[..r.bytes_written]) {
-                fail = Some(x);
-                break 'read;
-            }
-            match r.status {
-                Ok(MZStatus::StreamEnd) => {
-                    ended = true;
-                    break 'read;
-                }
-                Ok(_) | Err(MZError::Buf)
-                    if (r.bytes_consumed > 0 || r.bytes_written > 0)
-                        && (!input.is_empty() || r.bytes_written == o.len()) => {}
-                Ok(_) | Err(MZError::Buf) => break,
-                Err(x) => {
-                    fail = Some(io::Error::other(format!("{x:?}")));
-                    break 'read;
-                }
-            }
-        }
-    }
-    if fail.is_none() && !ended {
-        fail = Some(io::Error::other("the data ends before the stream does"));
-    }
-    if let Some(x) = f.err.take() {
-        return Err(x);
-    }
-    if let Some(x) = fail {
-        return Err(if x.to_string() == "bomb" {
-            Error::new("err.zip.bomb").with("name", name)
-        } else {
-            Error::new("err.zip.bad").with("detail", format!("{name}: {x}"))
-        });
-    }
-    if f.n != e.size {
-        return Err(bad(&format!("{name}: size differs from the directory")));
-    }
-    if f.crc.value() != e.crc {
-        return Err(Error::new("err.zip.crc").with("name", name));
-    }
-    Ok(())
 }
 
 /// The whole job of `file unzip` and of the page: list, plan, refuse existing files without `force` (`err.pack.exists`, nothing written), ask the sink for the

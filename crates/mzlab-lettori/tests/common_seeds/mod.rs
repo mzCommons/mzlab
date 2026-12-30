@@ -1,5 +1,5 @@
 //! The seeds of the fuzz targets of the readers modules: the synthetic runs of the reader tests (invented numbers) in the form each target takes
-//! (`fuzz/ingressi_lettori.rs`). `examples/fuzz_seeds.rs` writes them for `fuzz/semi.sh`; `fuzz_readers.rs` checks that every one opens.
+//! (`tests/fuzz/ingressi_lettori.rs`). `examples/fuzz_seeds.rs` writes them for `semi.sh` of tests/fuzz/; `fuzz_readers.rs` checks that every one opens.
 //! The crate that includes this module declares the `common*` modules, `agilent_synth` and `ingressi_lettori` at its root.
 use crate::agilent_synth::{self, datams::encode_data_ms, lc};
 use crate::common::andi::{andi_chromatogram, andi_ms, Run, FLAT_RUN};
@@ -9,13 +9,14 @@ use crate::common::shimadzu_pda::pda;
 use crate::common::shimadzu_qtof::{lcd_qtof_run, lcd_qtof_with, RUN};
 use crate::common::{b64, mzml_di, scans, thermo::Raw, Cod};
 use crate::ingressi_lettori::{
-    pack, AGILENT, AXIMA, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_FTMS, BRUKER_YEP, IMZML, WATERS,
+    pack, AGILENT, AXIMA, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_FTMS, BRUKER_YEP, FASTFLIGHT,
+    IMZML, WATERS,
 };
 use crate::{
-    common_axima, common_baf, common_element, common_exchange, common_flex, common_ftms,
-    common_iarc, common_ims, common_imzml, common_iontof, common_isodat, common_jcamp, common_leco,
+    common_axima, common_baf, common_element, common_exchange, common_fastflight, common_flex,
+    common_ftms, common_iarc, common_ims, common_imzml, common_iontof, common_isodat, common_jcamp, common_leco,
     common_peak_text, common_rare, common_sqlite, common_t2d, common_thermo_multi_uv as multi,
-    common_traces, common_uimf, common_waters, common_xms, common_yep,
+    common_traces, common_uep, common_uimf, common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -43,10 +44,15 @@ pub fn all() -> Vec<Seed> {
         ("element", element()),
         ("xms", xms()),
         ("leco", leco()),
+        ("uep", uep()),
         ("iontof", common_iontof::all()),
         ("rare", common_rare::all()),
         ("traces", traces()),
         ("jcamp", common_jcamp::files()),
+        (
+            "fastflight",
+            vec![("run", pack(FASTFLIGHT, &common_fastflight::set("x")))],
+        ),
         (
             "axima",
             vec![("spot", pack(AXIMA, &common_axima::set("x")))],
@@ -372,6 +378,15 @@ fn t2d() -> Named {
     vec![
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
+    ]
+}
+
+fn uep() -> Named {
+    use common_uep::{package, pair, Ending};
+    let one = [pair().remove(0)];
+    vec![
+        ("run.uep", package(&one, Ending::Index)),
+        ("cut.uep", package(&one, Ending::Cut)),
     ]
 }
 

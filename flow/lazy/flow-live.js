@@ -94,7 +94,7 @@
   /** @param {any} x @param {any} e one event flowlive/1 */
   const onEvent = (x, e) => {
     if (e.kind === "job" && e.key) x.keys.set(jk(e), e.key);
-    if (e.kind === "job" && (e.state === "done" || e.state === "reused" || e.state === "error")) x.allowed.delete(jk(e));
+    if (e.kind === "job" && (e.state === "done" || e.state === "reused" || e.state === "error")) { x.allowed.delete(jk(e)); if (e.state !== "error" && F.webProv && F.webProv.warm) F.webProv.warm(x, e); }
     // the warnings of a step that ended (`x.notes`, set by its executor) go with its card: the scheduler keeps only the state
     if (e.kind === "node" && (e.state === "done" || e.state === "reused") && x.notes.has(e.instance)) e.note = x.notes.get(e.instance);
     if (e.kind === "node") { x.nodes.set(e.instance, e); fromNode(x, e); }
@@ -113,7 +113,7 @@
   const build = async (S, x) => {
     // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them; `left`: the open files the page kept out of the group on the canvas
     const left = S.only ? [] : F.leftOut(S).map(F.inData), stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
-    const mine = (/** @type {string} */ stem) => { const is = (/** @type {string} */ n) => { const d = F.inData(n); return d === stem || stemOf(d) === stem; }; return S.only ? S.only.some(is) : !left.some(is); };
+    const mine = (/** @type {string} */ stem) => { const is = (/** @type {string} */ n) => { const d = F.inData(n); return d === stem || stemOf(d) === stem; }; return S.only ? S.only.some(is) : !left.some(is) && !F.isRefused(stem); };
     const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only ? S.only.map(F.inData) : typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []; const given = [...S.only || [], ...plan.inputs.map((/** @type {any} */ i) => i.name)], called = (/** @type {string} */ file) => given.find(n => F.inData(n) === file) || F.diskOf(file);      // the name the plan has for the file
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };
@@ -409,7 +409,7 @@
       let before = "";
       for (;;) {
         await pump(live); await drain(live);
-        if (live.stopped) { if (!live.running.size) break; await new Promise(res => { live.waiters.push(res); setTimeout(res, 500); }); continue; }
+        if (live.stopped) { if (!live.running.size) { await Promise.resolve(live.planMade).catch(() => {}); break; } await new Promise(res => { live.waiters.push(res); setTimeout(res, 500); }); continue; }
         const nodes = /** @type {any[]} */ (await call(live, "nodes")), pending = nodes.filter(n => !TERMINAL.has(n.state)), seen = JSON.stringify(nodes.map(n => n.state));
         if (live.memAsk.size && !live.running.size) { await answerAsks(live, o); continue; }
         if (!pending.length && !live.running.size) break;
@@ -501,7 +501,7 @@
       try { if (x && x.S === S) await replan(x); else await attach(S, false); } catch (_) { /* the plan cannot be scheduled yet: the next change tries again */ }
     }, 300);
   };
-  document.addEventListener("flow:changed", change);
+  document.addEventListener("flow:changed", change); window.addEventListener("mzlab-load-failed", change);      // the second: a file Data did not read leaves the run
   // the index Data builds: the watching job shows its progress, and the file is found when it is in OPFS
   window.addEventListener("mzlab-index", (/** @type {any} */ e) => {
     const d = e.detail || {}, stem = String(d.name || "").replace(/\.[^.]+$/, "");

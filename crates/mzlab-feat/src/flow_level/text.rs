@@ -107,7 +107,7 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             id,
             &a,
             st,
-            &rivals::rivals_of(e, profile_name, &over)?,
+            &rivals::rank(e, profile_name, &over)?,
         );
     }
     out.raw("]}");
@@ -121,7 +121,7 @@ fn write_row(
     id: &str,
     a: &Assessment,
     st: Option<State>,
-    rv: &[rivals::Rival],
+    rv: &rivals::Ranking,
 ) {
     out.raw(if k > 0 { "," } else { "" })
         .raw("{\"id\":")
@@ -163,6 +163,8 @@ fn write_row(
     if let Some(s) = &a.std {
         out.raw(",\"standard\":{\"name\":")
             .str(&s.name)
+            .raw(",\"inchikey\":")
+            .str(&s.ik)
             .raw(",\"rt\":")
             .num(round(s.rt, 4));
         if let Some(mz) = s.mz {
@@ -175,12 +177,51 @@ fn write_row(
             .raw(if s.drt.is_some() { "true" } else { "false" })
             .raw(",\"gates\":[");
         write_gates(out, &a.std_gates);
-        out.raw("]}");
+        out.raw("]");
+        if named.is_some() {
+            write_scope(out, s);
+        }
+        out.raw("}");
     }
-    rivals::write(out, rv);
+    if let Some(label) = rv
+        .common_label
+        .as_ref()
+        .filter(|_| named.is_none() && a.best.is_some())
+    {
+        out.raw(",\"common_label\":").str(label);
+    }
+    rivals::write(out, &rv.listed);
     out.raw(",\"gates\":[");
     write_gates(out, &a.gates);
     out.raw("]}");
+}
+
+/// What a passed standard supports: the connectivity. The library hit is named when its key is not the one of the standard, and so are the other listed
+/// stereoisomers inside the RT gate, which the evidence does not exclude.
+fn write_scope(out: &mut Out, s: &extra::Std) {
+    out.raw(",\"evidence_scope\":{\"supported_resolution\":\"connectivity\",\"stereochemistry\":\"unconfirmed\",\"basis\":\"ms2_rt_standard\"}");
+    if !s.hit_ik.eq_ignore_ascii_case(&s.ik) {
+        out.raw(",\"library_hit\":{\"name\":")
+            .str(&s.hit_name)
+            .raw(",\"inchikey\":")
+            .str(&s.hit_ik)
+            .raw("}");
+    }
+    if s.isomers.is_empty() {
+        return;
+    }
+    out.raw(",\"isomers\":[");
+    for (i, o) in s.isomers.iter().enumerate() {
+        out.raw(if i > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(&o.name)
+            .raw(",\"inchikey\":")
+            .str(&o.ik)
+            .raw(",\"rt\":")
+            .num(round(o.rt, 4))
+            .raw("}");
+    }
+    out.raw("]");
 }
 
 fn write_gates(out: &mut Out, gates: &[GateResult]) {

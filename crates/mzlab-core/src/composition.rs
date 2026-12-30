@@ -131,7 +131,7 @@ const RATIO_RULES: [(&str, &str, f64, f64); 8] = [
     ("ClC", "Cl", 0.0, 0.8),
     ("BrC", "Br", 0.0, 0.8),
 ];
-const RULES: [&str; 10] = [
+pub(crate) const RULES: [&str; 10] = [
     "HC", "NC", "OC", "PC", "SC", "FC", "ClC", "BrC", "LEWIS", "SENIOR",
 ];
 const MAX_GRID: u64 = 3_000_000;
@@ -193,27 +193,29 @@ pub fn parse_elements(text: &str) -> Result<Ranges> {
         }
         i += 1;
         skip(&mut i);
-        let num = |i: &mut usize| -> Option<i64> {
+        let num = |i: &mut usize| -> Result<Option<i64>> {
             let a = *i;
             while *i < c.len() && c[*i].is_ascii_digit() {
                 *i += 1;
             }
-            (*i > a).then(|| {
-                c[a..*i]
-                    .iter()
-                    .collect::<String>()
-                    .parse()
-                    .unwrap_or(i64::MAX / 4)
-            })
+            if *i == a {
+                return Ok(None);
+            }
+            let n: i64 = c[a..*i]
+                .iter()
+                .collect::<String>()
+                .parse()
+                .map_err(|_| bad())?;
+            (n <= i64::MAX / 4).then_some(Some(n)).ok_or_else(bad)
         };
-        let lo = num(&mut i).ok_or_else(bad)?;
+        let lo = num(&mut i)?.ok_or_else(bad)?;
         let mut hi = lo;
         let save = i;
         skip(&mut i);
         if i < c.len() && c[i] == '-' {
             i += 1;
             skip(&mut i);
-            hi = num(&mut i).ok_or_else(bad)?;
+            hi = num(&mut i)?.ok_or_else(bad)?;
         } else {
             i = save;
         }
@@ -364,13 +366,17 @@ struct Ion {
 
 impl Ion {
     fn of(mz: f64, o: &Opts) -> Result<Ion> {
-        if mz.is_nan() || mz <= 0.0 {
+        if !mz.is_finite() || mz <= 0.0 {
             return Err(Error::new("err.comp.mz"));
+        }
+        if !o.tol.is_finite() || o.tol < 0.0 {
+            return Err(Error::new("err.comp.query"));
         }
         let Some(&(_, add, ch)) = ADDUCT_ATOMS.iter().find(|(n, _, _)| *n == o.ion) else {
             return Err(Error::new("err.comp.ion").with("ion", o.ion));
         };
         let z = match o.z {
+            Some(i32::MIN) => return Err(Error::new("err.comp.charge")),
             Some(z) if z != 0 => z.abs() * if ch > 0 { 1 } else { -1 },
             _ => ch,
         };
@@ -391,12 +397,17 @@ impl Ion {
         } else {
             o.tol / 1000.0
         };
-        Ok(Ion {
-            z,
-            add,
-            t: mz * zf.abs() + zf * ELECTRON,
-            tol_da: tol * zf.abs(),
-        })
+        let t = mz * zf.abs() + zf * ELECTRON;
+        let tol_da = tol * zf.abs();
+        // keep t and tol_da safely inside exact f64 integers so atom upper bounds never overflow i64
+        if !t.is_finite()
+            || !tol_da.is_finite()
+            || t >= (1i64 << 52) as f64
+            || tol_da >= (1i64 << 52) as f64
+        {
+            return Err(Error::new("err.comp.query"));
+        }
+        Ok(Ion { z, add, t, tol_da })
     }
 }
 

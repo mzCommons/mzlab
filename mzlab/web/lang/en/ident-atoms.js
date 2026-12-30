@@ -6,7 +6,7 @@ I18N.add("en", {
   "bn.idn.at.pkTip": "Library m/z {lib}: {n} possible pieces. Select to mark the atoms",
   "bn.idn.at.pkShTip": "Library m/z {lib}, shifted match: {n} possible pieces",
   "bn.idn.at.pkNo": "No single cut bond explains this peak",
-  "bn.idn.at.reg": "Where it may differ",
+  "bn.idn.at.reg": "Possible change site",
   "bn.idn.at.regTip": "Atoms seen only in the shifted peaks: the change may sit there",
   "bn.idn.at.regNo": "The matched peaks do not narrow down where the change sits",
   "bn.idn.at.regSay": "The change may sit on the {n} marked atoms; {m} atoms undecided.",

@@ -290,7 +290,7 @@ pub fn pca_text(params: &[(String, Value)], table: &[u8], samples: &[u8]) -> Res
     Ok(with_by_name(text, &taken_by_name(&inputs, &cols)))
 }
 
-/// The `kmd` text of the rows of `table` under the parameters of the job (`unit`, `tol_mda`, `min_members`).
+/// The `kmd` text of the rows of `table` under the parameters of the job (`unit`, `charge`, `tol_mda`, `min_members`).
 pub fn kmd_text(params: &[(String, Value)], table: &[u8]) -> Result<String> {
     let (t, _) = read_table(table)?;
     let mut o = Out::default();
@@ -300,7 +300,11 @@ pub fn kmd_text(params: &[(String, Value)], table: &[u8]) -> Result<String> {
         o.raw(",\"rt\":").num(*rt).raw("}");
     }
     o.raw("]");
-    for (k, key) in [("tol_mda", "tolMDa"), ("min_members", "minMembers")] {
+    for (k, key) in [
+        ("tol_mda", "tolMDa"),
+        ("min_members", "minMembers"),
+        ("charge", "charge"),
+    ] {
         let found = params.iter().find(|(n, _)| n == k);
         if let Some(v) = found.and_then(|(_, v)| v.f64()) {
             o.raw(",\"").raw(key).raw("\":").num(v);

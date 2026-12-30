@@ -19,17 +19,22 @@ const MAGIC: &[u8; 8] = b"MZTILE01";
 
 impl Pyramid {
     fn flush(level: &mut Level, s: &mut Strip) {
-        for (ty, t) in s.tiles.iter_mut().enumerate() {
-            let cells: Tile = t
-                .iter()
-                .enumerate()
-                .filter(|(_, v)| **v > 0.0)
-                .map(|(i, v)| (i as u16, *v))
-                .collect();
+        for (ty, (t, span)) in s.tiles.iter_mut().zip(&mut s.span).enumerate() {
+            let (lo, hi) = *span;
+            if lo > hi {
+                continue;
+            }
+            let mut cells: Tile = Vec::new();
+            for (off, v) in t[lo..=hi].iter_mut().enumerate() {
+                if *v > 0.0 {
+                    cells.push(((lo + off) as u16, *v));
+                    *v = 0.0;
+                }
+            }
+            *span = (usize::MAX, 0);
             if !cells.is_empty() {
                 level.insert((ty as u32, s.tx), cells);
             }
-            t.fill(0.0);
         }
     }
 
@@ -43,6 +48,7 @@ impl Pyramid {
         let mut strip = Strip {
             tx: 0,
             tiles: vec![vec![0.0; TILE * TILE]; nty],
+            span: vec![(usize::MAX, 0); nty],
         };
         let mut any = false;
         each(&mut |p, mz, y| {
@@ -56,9 +62,18 @@ impl Pyramid {
             }
             any = true;
             strip.tx = tx;
-            let v = &mut strip.tiles[p / TILE][(p % TILE) * TILE + c % TILE];
+            let ty = p / TILE;
+            let idx = (p % TILE) * TILE + c % TILE;
+            let v = &mut strip.tiles[ty][idx];
             if y as f32 > *v {
                 *v = y as f32;
+                let sp = &mut strip.span[ty];
+                if idx < sp.0 {
+                    sp.0 = idx;
+                }
+                if idx > sp.1 {
+                    sp.1 = idx;
+                }
             }
         })?;
         if any {
@@ -151,7 +166,16 @@ impl Pyramid {
 
     /// Bytes to keep beside the index; `stamp` ties them to the index they come from.
     pub fn to_bytes(&self, stamp: u64) -> Vec<u8> {
-        let mut b = Vec::new();
+        let exact = MAGIC.len()
+            + 8
+            + 8
+            + 4
+            + self
+                .levels
+                .iter()
+                .map(|lv| 4 + lv.values().map(|t| 12 + t.len() * 6).sum::<usize>())
+                .sum::<usize>();
+        let mut b = Vec::with_capacity(exact);
         b.extend_from_slice(MAGIC);
         b.extend_from_slice(&stamp.to_le_bytes());
         b.extend_from_slice(&(self.n_scans as u64).to_le_bytes());
@@ -198,7 +222,7 @@ impl Pyramid {
         let mut levels = Vec::with_capacity(n_levels);
         for _ in 0..n_levels {
             let n_tiles = u32_(take(4)?) as usize;
-            let mut lv: Level = HashMap::new();
+            let mut lv: Level = HashMap::with_capacity(n_tiles.min(b.len() / 12));
             for _ in 0..n_tiles {
                 let (ty, tx, n) = (u32_(take(4)?), u32_(take(4)?), u32_(take(4)?) as usize);
                 let raw = take(n.checked_mul(6)?)?;
@@ -395,4 +419,6 @@ pub struct TileView {
 struct Strip {
     tx: u32,
     tiles: Vec<Vec<f32>>,
+    /// Inclusive `(lo, hi)` cell index written in each tile row; `lo > hi` means untouched.
+    span: Vec<(usize, usize)>,
 }

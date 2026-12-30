@@ -8,6 +8,7 @@ fn cell(centre: f64, n: usize) -> Todo {
         row: 0,
         mz: 200.0,
         centre,
+        width: 0.1,
         i0: 0,
         i1: n,
     }
@@ -112,4 +113,81 @@ fn a_filled_blank_cell_carries_its_height_into_the_blank_rule() {
         filters::apply(&t, &s, &[Rule::BlankWith(3.0, o)]).unwrap(),
         vec![1]
     );
+}
+
+/// Scans every 0.02 min for 6 min: a flat signal of `level` with small ripples, from 1 to 5 min.
+fn plateau(level: f64) -> (Vec<f64>, Vec<f64>) {
+    let rt: Vec<f64> = (0..300).map(|i| f64::from(i) * 0.02).collect();
+    let at = |(i, t): (usize, &f64)| match (1.0..=5.0).contains(t) {
+        true => level * (1.0 + 0.1 * (i % 3) as f64),
+        false => 0.0,
+    };
+    (rt.iter().enumerate().map(at).collect(), rt)
+}
+
+/// The cell of a row `width` minutes wide expected at 2 min; another row holds the highest point of the trace at 4 min.
+fn beside(y: &[f64], rt: &[f64], width: f64) -> Option<(f64, f64)> {
+    let t = Todo {
+        width,
+        i0: 75,
+        i1: 126,
+        ..cell(2.0, 0)
+    };
+    let held = [Rival {
+        rt: 4.0,
+        held: true,
+    }];
+    let p = FillParams::default();
+    trace_area_in(y, (0, rt), &t, &held, 1.2, &p, &mut Vec::new())
+}
+
+/// A broad row reads the flat signal of its minutes although the top of that signal belongs to another row; a narrow one stays empty (#9380).
+#[test]
+fn a_broad_row_reads_a_flat_signal_held_by_another_row() {
+    let (y, rt) = plateau(1e5);
+    let (area, height) = beside(&y, &rt, 1.0).unwrap();
+    assert!((area / (1.1e5 * 51.0 * 1.2) - 1.0).abs() < 0.02, "{area}");
+    assert_eq!(height, 1.2e5);
+    assert_eq!(beside(&y, &rt, 0.3), None);
+    // a window in Da (unit resolution) keeps the rule of the peaks
+    let p = FillParams {
+        ppm: crate::axis::da(0.35),
+        ..FillParams::default()
+    };
+    let unit = Todo {
+        width: 1.0,
+        i0: 75,
+        i1: 126,
+        ..cell(2.0, 0)
+    };
+    let held = [Rival {
+        rt: 4.0,
+        held: true,
+    }];
+    let got = trace_area_in(&y, (0, &rt), &unit, &held, 1.2, &p, &mut Vec::new());
+    assert_eq!(got, None);
+    // under the floor there is no signal to read
+    let (low, _) = plateau(1e4);
+    assert_eq!(beside(&low, &rt, 1.0), None);
+}
+
+/// A peak that stands out in the minutes of a broad row is the one of its own row, not a flat signal.
+#[test]
+fn a_broad_row_does_not_read_the_peak_of_a_neighbour() {
+    let rt: Vec<f64> = (0..300).map(|i| f64::from(i) * 0.02).collect();
+    let bell = |t: &f64| 1e6 * libm::exp(-0.5 * ((t - 2.2) / 0.1).powi(2));
+    let y: Vec<f64> = rt.iter().map(bell).collect();
+    let t = Todo {
+        width: 1.0,
+        i0: 75,
+        i1: 126,
+        ..cell(2.0, 0)
+    };
+    let held = [Rival {
+        rt: 2.2,
+        held: true,
+    }];
+    let p = FillParams::default();
+    let got = trace_area_in(&y, (0, &rt), &t, &held, 1.2, &p, &mut Vec::new());
+    assert_eq!(got, None);
 }

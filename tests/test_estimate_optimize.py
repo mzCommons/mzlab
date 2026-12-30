@@ -72,3 +72,23 @@ def test_a_budget_stops_between_trials_with_exit_9_and_the_measured_trial_done(f
 def test_a_bad_option_is_a_usage_error(files, opt):
     p = subprocess.run([str(cli_bin()), "estimate", *files, "--optimize", *opt], capture_output=True, text=True, encoding="utf-8")
     assert p.returncode == 2 and p.stdout == ""
+
+
+def test_repeated_weights_match_one_list_in_cli_and_mcp(tmp_path):
+    source = ROOT / "tests/data/groups/Air_t0_r1.mzML"
+    sample = tmp_path / "sample.mzML"
+    sample.write_bytes(source.read_bytes())
+    expected = json.loads(run([str(sample)], "--weights", "shape=2,blank=0.5", "--json").stdout)
+    assert expected["weights"]["shape"] == 2 and expected["weights"]["blank"] == 0.5
+    for weights in (["shape=2", "blank=0.5"], ["blank=0.5", "shape=2"]):
+        actual = json.loads(run([str(sample)], "--weights", weights[0], "--weights", weights[1], "--json").stdout)
+        request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+            "name": "estimate", "arguments": {"args": [sample.name], "flags": {"optimize": True, "weights": weights}}}}
+        response = subprocess.run([str(cli_bin()), "mcp", "--root", str(tmp_path), "--share", "tables"],
+                                  input=json.dumps(request) + "\n", capture_output=True, text=True, encoding="utf-8", check=True)
+        result = json.loads(response.stdout)["result"]
+        assert not result.get("isError")
+        for report in (actual, json.loads(result["content"][0]["text"])):
+            assert report["weights"] == expected["weights"]
+            assert report["trials"] == expected["trials"]
+    run([str(sample)], "--weights", "unknown=1", "--weights", "shape=2", code=2)

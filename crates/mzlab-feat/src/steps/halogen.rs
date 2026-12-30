@@ -1,16 +1,28 @@
 //! `table.halogen`: the descriptor of the search for chlorine and bromine groups (M+2, M+4, M+6 rows with the ratios of the isotope pattern) and for
-//! CH2 and CF2 homologous series in a high-resolution table (`halogen`). The defaults are a choice for UHPLC peaks; the isotope abundances are those of nature.
+//! homologous series (CH2, CF2 or any unit) in a high-resolution table (`halogen`). The defaults are a choice for UHPLC peaks; the isotope abundances are those of nature.
 
+use mzlab_core::kendrick::{common_ids, ALL, MAX_CHARGE};
 use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
 
 fn params() -> Vec<Param> {
+    let mut all = group_params();
+    all.extend(series_params());
+    all
+}
+
+fn group_params() -> Vec<Param> {
     vec![
         Param::boolean("groups", "Chlorine and bromine groups")
             .default_bool(true)
             .doc("Search the rows that carry Cl or Br from the isotope rows above them"),
-        Param::choice("series", "Homologous series", &["both", "CH2", "CF2", "off"])
-            .default_str("both")
-            .doc("Repeating unit of the homologous series searched: CH2, CF2, both, or none"),
+        Param::formula("series", "Homologous series", {
+            let mut v = vec!["both", "off", ALL];
+            v.extend(common_ids());
+            v
+        })
+        .default_str("both")
+        .doc("Repeating unit of the homologous series searched: a formula such as C2H4O, both (CH2 and CF2), all (every common unit), or off")
+        .tip("CH2 and CF2, every common unit, or a formula such as C2H4O."),
         Param::number("ppm", "Mass tolerance")
             .min(0.0)
             .default_num(5.0)
@@ -60,6 +72,12 @@ fn params() -> Vec<Param> {
             .default_num(0.2)
             .doc("A reading is dropped when a level it expects at this ratio to M or more is missing")
             .advanced(),
+    ]
+}
+
+/// The rules of the series, after those of the groups.
+fn series_params() -> Vec<Param> {
+    vec![
         Param::number("rt_min_step", "Smallest series RT step")
             .min(0.0)
             .default_num(0.02)
@@ -76,6 +94,19 @@ fn params() -> Vec<Param> {
             .min(2.0)
             .default_num(3.0)
             .doc("Rows a homologous series needs"),
+        Param::integer("max_missing", "Missing members")
+            .min(0.0)
+            .max(3.0)
+            .unit("members")
+            .doc("Members that may be missing between two rows of a series; absent: 0 for CH2 and CF2, 1 for the other units")
+            .tip("Empty: 0 for CH2 and CF2, 1 for the other units.")
+            .advanced(),
+        Param::integer("series_charge", "Charge of the series")
+            .min(1.0)
+            .max(MAX_CHARGE)
+            .default_num(1.0)
+            .doc("Charge of the ions of a series: at charge z they differ by the unit divided by z")
+            .advanced(),
     ]
 }
 
@@ -93,11 +124,11 @@ pub(super) fn halogen() -> Step {
             wasm_ceiling_bytes: Some(super::FEAT_CEILING),
             native: true,
         },
-        errors: vec!["error.badStatInput", "error.stats.param"],
+        errors: vec!["err.stat.kmd.unit", "error.badStatInput"],
         ..Step::core(
             "table.halogen",
             "Halogen groups",
-            "Finds the rows with the isotope pattern of chlorine or bromine and the series of rows that differ by CH2 or CF2, with the ratios, ppm errors and RT steps behind each. Every row stays.",
+            "Finds the rows with the isotope pattern of chlorine or bromine and the series of rows that differ by a repeating unit (CH2, CF2 or any formula), with the ratios, ppm errors and RT steps behind each. Every row stays.",
         )
     }
 }

@@ -87,6 +87,29 @@ try:
             assert hs and min(hs) >= 24, hs
             pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); assert pg.locator("#ctx").is_hidden()
         step("submenus: aria-haspopup/expanded, Right opens on the exact search, Left and Esc come back, a click opens, rows of 24 px", keys)
+        def zoomed_search():
+            # Search requires molkit, unlike the basic selection menu and Copy.
+            pg.set_viewport_size({"width": 640, "height": 300})
+            try:
+                pg.evaluate(f"{KJ}.editor.selection('all')")
+                more = pg.frame_locator("#kframe").locator('#tp-bar button[data-tp=more]')
+                more.press("Enter")
+                search = pg.locator('#ctx > [data-row="link-search"]')
+                search.wait_for(state="visible")
+                search.press("ArrowRight")
+                pg.keyboard.press("End")
+                assert pg.locator("#ctx .ctx-sub [role=menuitem]:focus").evaluate("""item => {
+                    const r = item.getBoundingClientRect();
+                    return item === item.parentElement.lastElementChild && r.top >= 0 && r.bottom <= innerHeight;
+                }""")
+                pg.keyboard.press("Escape")
+                assert search.evaluate("e => document.activeElement === e")
+                pg.keyboard.press("Escape")
+                assert pg.locator("#ctx").is_hidden()
+                assert more.evaluate("e => e.ownerDocument.activeElement === e")
+            finally:
+                pg.set_viewport_size({"width": 1440, "height": 900})
+        step("zoomed selection menu keeps the last Search action reachable and restores focus", zoomed_search)
         def quiet():
             assert not outside, outside[:5]
         step("no request from the page to any outside host", quiet)

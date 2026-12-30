@@ -21,26 +21,71 @@ struct Cand {
 }
 
 fn fits(ion: &Ion, charge: i8) -> bool {
-    charge <= 1 || ion.z.unsigned_abs() as i8 == charge
+    // Zero means unknown. Even a singly charged envelope constrains the ion choice.
+    charge == 0 || ion.z.unsigned_abs() as i8 == charge
+}
+
+/// True when species `ia` of row `a` and `ib` of row `b` give one neutral mass.
+fn same_neutral(t: &Aligned, p: &Params, (a, ia): (usize, usize), (b, ib): (usize, usize)) -> bool {
+    let (ma, mb) = (p.ions[ia].neutral(t.mz[a]), p.ions[ib].neutral(t.mz[b]));
+    ia != ib && ma > 0.0 && (ma - mb).abs() <= tol(p, ma.max(mb))
+}
+
+/// The neutral mass of every row as each species, to test many pairs fast.
+pub(super) struct Masses {
+    neutral: Vec<f64>,
+    /// The tolerance at the largest of them: a pair further apart than this fits at no mass.
+    widest: f64,
+}
+
+impl Masses {
+    pub(super) fn new(t: &Aligned, p: &Params) -> Masses {
+        let neutral: Vec<f64> =
+            t.mz.iter()
+                .flat_map(|&mz| p.ions.iter().map(move |i| i.neutral(mz)))
+                .collect();
+        let widest = tol(p, neutral.iter().copied().fold(0.0, f64::max));
+        Masses { neutral, widest }
+    }
+
+    /// True when two species of the list join the pair, whatever its charges: the others play no part in `identities`.
+    pub(super) fn join(&self, p: &Params, c: &Corr) -> bool {
+        let n = p.ions.len();
+        let ma_row = &self.neutral[c.a * n..(c.a + 1) * n];
+        let mb_row = &self.neutral[c.b * n..(c.b + 1) * n];
+        for (ia, &ma) in ma_row.iter().enumerate() {
+            if ma > 0.0 {
+                for (ib, &mb) in mb_row.iter().enumerate() {
+                    if ia == ib {
+                        continue;
+                    }
+                    let diff = (ma - mb).abs();
+                    if diff <= self.widest && diff <= tol(p, ma.max(mb)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
 }
 
 fn candidates(t: &Aligned, p: &Params, corr: &[Corr], iso: &[u8], charge: &[i8]) -> Vec<Cand> {
     let mut out = Vec::new();
     for c in corr.iter().filter(|c| iso[c.a] == 0 && iso[c.b] == 0) {
-        for (ia, x) in p
+        for (ia, _) in p
             .ions
             .iter()
             .enumerate()
             .filter(|(_, x)| fits(x, charge[c.a]))
         {
-            for (ib, y) in p
+            for (ib, _) in p
                 .ions
                 .iter()
                 .enumerate()
                 .filter(|(_, y)| fits(y, charge[c.b]))
             {
-                let (ma, mb) = (x.neutral(t.mz[c.a]), y.neutral(t.mz[c.b]));
-                if ia != ib && ma > 0.0 && (ma - mb).abs() <= tol(p, ma.max(mb)) {
+                if same_neutral(t, p, (c.a, ia), (c.b, ib)) {
                     out.push(Cand {
                         a: c.a,
                         b: c.b,
@@ -119,6 +164,8 @@ fn tie_edges(
     neutral: &mut [f64],
 ) {
     let ni = p.ions.len();
+    // the edges so far follow the pairs of `cands`, which are in row order: a search by halves, not a scan of the edges per pair
+    let voted = edges.len();
     let mut i = 0;
     while i < cands.len() {
         let j = i + cands[i..]
@@ -127,7 +174,11 @@ fn tie_edges(
             .count();
         let group = &cands[i..j];
         i = j;
-        if edges.iter().any(|e| (e.a, e.b) == (group[0].a, group[0].b)) {
+        let pair = (group[0].a, group[0].b);
+        if edges[..voted]
+            .binary_search_by(|e| (e.a, e.b).cmp(&pair))
+            .is_ok()
+        {
             continue;
         }
         let agree =
@@ -175,32 +226,49 @@ fn tie_edges(
     }
 }
 
-/// Union-find roots; the group ids are numbered by the first row of each group (1-based).
-pub fn components(n: usize, edges: impl Iterator<Item = (usize, usize)>) -> Vec<u32> {
-    let mut up: Vec<usize> = (0..n).collect();
-    fn root(up: &mut [usize], mut i: usize) -> usize {
-        while up[i] != i {
-            up[i] = up[up[i]];
-            i = up[i];
+/// Union-find over the rows; a group is known by its first row.
+pub(super) struct Union(Vec<usize>);
+
+impl Union {
+    pub(super) fn new(n: usize) -> Union {
+        Union((0..n).collect())
+    }
+
+    fn root(&mut self, mut i: usize) -> usize {
+        while self.0[i] != i {
+            self.0[i] = self.0[self.0[i]];
+            i = self.0[i];
         }
         i
     }
-    for (a, b) in edges {
-        let (ra, rb) = (root(&mut up, a), root(&mut up, b));
+
+    pub(super) fn join(&mut self, a: usize, b: usize) {
+        let (ra, rb) = (self.root(a), self.root(b));
         if ra != rb {
-            up[ra.max(rb)] = ra.min(rb);
+            self.0[ra.max(rb)] = ra.min(rb);
         }
     }
-    let mut id = vec![0u32; n];
-    let mut next = 0u32;
-    for i in 0..n {
-        let r = root(&mut up, i);
-        if r == i {
-            next += 1;
-            id[i] = next;
-        } else {
-            id[i] = id[r];
+
+    /// The group of each row, numbered by the first row of each group (1-based).
+    pub(super) fn ids(mut self) -> Vec<u32> {
+        let mut id = vec![0u32; self.0.len()];
+        let mut next = 0u32;
+        for i in 0..id.len() {
+            let r = self.root(i);
+            if r == i {
+                next += 1;
+                id[i] = next;
+            } else {
+                id[i] = id[r];
+            }
         }
+        id
     }
-    id
+}
+
+/// The connected components of `edges` over `n` rows, one id per row.
+pub fn components(n: usize, edges: impl Iterator<Item = (usize, usize)>) -> Vec<u32> {
+    let mut up = Union::new(n);
+    edges.for_each(|(a, b)| up.join(a, b));
+    up.ids()
 }

@@ -118,15 +118,14 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let (win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
     // the page's colours from the last run: no white flash in a dark theme (window_look_cmd.rs)
     let mut win = crate::window_look_cmd::apply(win, data_dir(app.handle()).ok().as_deref());
-    // macOS: header on the title bar line, lights level with its buttons (tao grows the bar by y only: 23 measured), see desktop-titlebar.css
+    // macOS: the page's header is on the title bar line; lights_mac.rs keeps the three window buttons level with its controls
     #[cfg(target_os = "macos")]
     {
         win = win
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true)
             // the first press on an inactive window reaches the page: the header drags it at once, as a system title bar does
-            .accept_first_mouse(true)
-            .traffic_light_position(tauri::LogicalPosition::new(24.0, 23.0));
+            .accept_first_mouse(true);
     }
     // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js); on Windows caption_win.rs gives them the manners of the system's
     #[cfg(not(target_os = "macos"))]
@@ -162,6 +161,8 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let win = win.build()?;
     crate::window_keep::start(&win, plan);
     crate::zoom_app::start(app, &win)?;
+    #[cfg(target_os = "macos")]
+    crate::lights_mac::start(&win);
     crate::awake_app::start(app.handle());
     after_build(app, &win)
 }

@@ -1,4 +1,4 @@
-"""The ticks of the Identify step (#7521) that look for known contaminants and for chlorine, bromine and the CH2 and CF2 series, with the real engine: unit-resolution files cannot have them; Select all
+"""The ticks of the Identify step (#7521) that look for known contaminants and for chlorine, bromine and the homologous series, with the real engine: unit-resolution files cannot have them; Select all
 ticks them with the formulas and Clear all takes them away; the run and its record have the steps, the contaminants have a tab, a word under the name and a line in the page of the compound, and the signal
 keeps its own name; a molecule search finds them by m/z and RT. Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_traits.py"""
 # covers: flow/lazy/flow-button-traits.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-web-prov.js
@@ -53,13 +53,20 @@ try:
             box.get_by_role("button", name="Select all").click(); expect(box.get_by_role("checkbox", checked=True)).to_have_count(5); expect(card).to_contain_text("possible formulas, contaminants, Cl and Br, trend, values to check")
             box.get_by_role("button", name="Clear all").click(); expect(box.get_by_role("checkbox", checked=True)).to_have_count(0); expect(card).not_to_contain_text("contaminants")
             box.get_by_role("checkbox", name="Known contaminants").check(); box.get_by_role("checkbox", name=re.compile("^Chlorine")).check(); expect(card).to_contain_text("contaminants, Cl and Br"); expect(start).to_be_enabled()
+        def unit_of_the_series():
+            line = box.locator(".flow-unit"); pick = line.get_by_label("Repeating unit", exact=True); formula = line.get_by_label("Formula of the repeating unit")
+            expect(pick).to_have_value("both"); expect(formula).to_be_hidden(); pick.select_option(label="Other formula"); expect(formula).to_be_focused(); formula.fill("PEG"); formula.press("Tab")
+            expect(line.get_by_role("alert")).to_contain_text('"PEG" is not a repeating unit'); expect(formula).to_have_attribute("aria-invalid", "true"); expect(start).to_be_disabled()
+            formula.fill("C2H4O"); formula.press("Tab"); expect(start).to_be_enabled(); expect(line.get_by_role("alert")).to_have_text("")
         step("Select all ticks every search, Clear all takes them away, each one has its tick", ticks)
+        step("the series takes any formula; a text that is none is said and stops Start", unit_of_the_series)
         def run():
             start.click(); tab = review.get_by_role("button", name=re.compile(r"^Contaminants \(\d+\)")); expect(tab).to_be_visible(timeout=120000)
             done = json.loads(read(pg, "prov.json"))["activity"]; assert done["bkg"]["step"] == "table.background@1" and done["hal"]["step"] == "table.halogen@1", list(done)
+            hal = json.loads(read(pg, "hal.json"))["params"]; assert (hal["series"], hal["max_missing"]) == ("C2H4O", 1), hal
             listed = json.loads(read(pg, "bkg.json"))["rows"]; assert listed; tab.click(); expect(rows).to_have_count(len(listed)); expect(rows.first.locator("small", has_text=re.compile(r"^Contaminant[:?] "))).to_be_visible()
             name = rows.first.get_by_role("button").first; assert "Contaminant" not in name.inner_text(), "a contaminant was used as the name of the signal"
-            name.click(); expect(review.locator(".flow-facts dt", has_text=re.compile("ontaminant$"))).to_have_count(1); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
+            name.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click(); expect(review.locator(".flow-facts dt", has_text=re.compile("ontaminant$"))).to_have_count(1); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
         step("the run records the steps; the contaminants have a tab, a word on the row and a line in the page of the compound", run)
         def product():
             pg, review, box, _ = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"], True); box.get_by_role("button", name="Select all").click(); go = review.get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(); go.click()

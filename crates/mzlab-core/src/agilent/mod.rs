@@ -34,7 +34,7 @@ mod srm;
 mod srm_method;
 
 use crate::error::{Error, Result};
-use crate::readers::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE};
+use crate::readers::{text_end, AGILENT_NO_PEAKS, AGILENT_NO_PROFILE};
 use info::{Contents, Device, Segment, Tree};
 use method::AcqMethod;
 pub use scan::ScanRec;
@@ -170,6 +170,8 @@ pub struct AgilentD {
     pub(crate) uv: Option<detector::Uv>,
     /// The detector files of a ChemStation run that do not read whole.
     pub(crate) detectors_lost: usize,
+    /// The method of the run is cut short: what it says of the traces (energies, names, ions of a SIM) may be missing.
+    pub(crate) settings_cut: bool,
     /// The name of an OpenLab run, whose scans are in files beside it (`reader/dx.rs`).
     pub(crate) beside: Option<String>,
     /// The traces of the LC modules that lost points (`module_traces`).
@@ -296,6 +298,7 @@ impl AgilentD {
             detectors_lost: 0,
             beside: None,
             traces_damaged: 0,
+            settings_cut: f.acqmeth.is_some_and(text_end::blank),
             rules: Vec::new(),
             profiles: Vec::new(),
             unit: COUNTS,

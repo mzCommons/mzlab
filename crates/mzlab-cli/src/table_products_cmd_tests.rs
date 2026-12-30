@@ -66,7 +66,7 @@ fn table(block: bool) -> (Vec<u8>, Vec<u8>) {
     )
 }
 
-fn dir(tag: &str) -> PathBuf {
+pub(crate) fn dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mzlab_cli_products_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();

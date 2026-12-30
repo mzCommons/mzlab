@@ -201,7 +201,7 @@
     const canvasTitle = mk("h1", "");                             // the canvas hides the page and its title: the view keeps a level-one heading for screen readers
     canvasTitle.className = "sr-only"; canvasTitle.textContent = "Flow";
     const pick = /** @type {HTMLInputElement} */ (mk("input", "flow-open-file")), open = mk("button", "flow-open", "flow.page.open", () => pick.click()), last = mk("button", "flow-last", "flow.page.last", () => load("last"));
-    advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip"); last.title = I18N.t("flow.page.last.tip");
+    advanced.title = I18N.t("flow.page.advanced.tip"); open.title = I18N.t("flow.page.open.tip");
     pick.type = "file"; pick.accept = ".flowpkg,.json,.mzflow,.csv,.tsv,.txt,.mgf,.mztab"; pick.multiple = true; pick.hidden = last.hidden = true;
     // one saved result or plan, or the tables of another program: they are read together
     pick.onchange = () => { const all = [...pick.files || []]; pick.value = ""; if (all.length) load(all.find(f => /\.(flowpkg|json|mzflow)$/i.test(f.name)) || all); };
@@ -229,7 +229,7 @@
       traces.append(line);
     }
     open.setAttribute("aria-description", open.title);
-    none.append(traces, mk("p", "", "flow.page.what"), said, raw, " ", examples);
+    none.append(traces, said, raw, " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvasTitle, canvas);
@@ -359,7 +359,7 @@
       phase = state; guide.cancel = guide.more = null; look();
       host.textContent = I18N.t("flow.page.wait");
       try {
-        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-ticks.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-lists.js", "flow-button-traits.js", "flow-button-course.js", "flow-button-order.js", "flow-button-tolerance.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
+        await lazyLoad("flow-button.js", "flow-button-steps.js", "flow-button-map.js", "flow-button-signals.js", "flow-button-wait.js", "flow-button-roles.js", "flow-button-ticks.js", "flow-button-files.js", "flow-button-rows.js", "flow-button-suspects.js", "flow-button-lists.js", "flow-button-traits.js", "flow-button-course.js", "flow-button-conditions.js", "flow-button-order.js", "flow-button-tolerance.js", "flow-button-picks.js", "flow-button-setup-css.js", "flow-button-tp.js", "flow-button-libraries.js", "flow-button-degradation.js", "flow-button-dialog.js", "flow-button-result.js", ...more);
         // The selection can change during this download, when there is no page to cancel yet: start again from it. The same for a result to open.
         if (next || (state === "settings" && !opening() && readyNames().join("\n") !== asked)) { phase = ""; return refresh(); }
         await run();

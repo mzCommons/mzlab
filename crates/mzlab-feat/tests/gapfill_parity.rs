@@ -1,5 +1,5 @@
 //! `gapfill::fill_file` against the frozen answers of the former Python `fill_gaps` (`tests/golden/feat/riempimento.json`, on the identity series of
-//! `tools/feat_synthetic.py --only identita`): the same cells are filled, with and without the RT map, and the areas agree within 1e-4 (relative), except the peaks of a neighbour row (`check`). Filled cells have `CELL_FILLED` and never `CELL_DETECTED`. Skipped without python3 and numpy
+//! `tools/feat_synthetic.py --only identita`): the same cells are filled, with and without the RT map, and the areas agree within 1e-4 (relative), except the peaks of a neighbour row and the broad rows (`check`). Filled cells have `CELL_FILLED` and never `CELL_DETECTED`. Skipped without python3 and numpy
 //! (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
 use std::path::{Path, PathBuf};
@@ -90,22 +90,41 @@ fn held_by_a_neighbour(al: &Aligned, r: usize, k: usize, area: f64) -> bool {
     })
 }
 
-/// The cells of `want`, but a peak that a neighbour row holds is not measured twice (`empty` cells) and an area ends at the valley to a
+/// True when the peaks of row `r` are half a minute wide or more (median of its files).
+fn broad(al: &Aligned, r: usize) -> bool {
+    let of = &al.width[r * al.n_files..(r + 1) * al.n_files];
+    let mut w: Vec<f32> = of.iter().copied().filter(|w| !w.is_nan()).collect();
+    w.sort_by(f32::total_cmp);
+    let n = w.len();
+    f64::from((w[(n - 1) / 2] + w[n / 2]) / 2.0) >= 0.5
+}
+
+/// The cells of `want`, but the pieces of a constant background ion of the series read it in every file (`flat` cells, `gapfill/flat.rs`), a peak that a neighbour row holds is not measured twice (`empty` cells) and an area ends at the valley to a
 /// larger peak of another ion (`less` cells, smaller than the frozen ones).
-fn check(what: &str, got: &Aligned, want: &Value, empty: usize, less: usize) {
+fn check(what: &str, got: &Aligned, want: &Value, [flat, empty, less]: [usize; 3]) {
     let (area, filled) = (nums(&want["area"]), nums(&want["filled"]));
-    let mut seen = (0, 0);
+    let mut seen = [0; 3];
     for i in 0..area.len() {
         let is = got.state[i] == CELL_FILLED;
         let (r, k) = (i / got.n_files, i % got.n_files);
+        if is && filled[i] <= 0.0 && broad(got, r) {
+            let alike = |j: usize| (got.mz[j] - got.mz[r]).abs() < 5e-6 * got.mz[r];
+            let pieces = (0..got.len()).filter(|&j| alike(j)).count();
+            assert!(
+                pieces >= 4,
+                "{what}: row {r} is not a piece of a background"
+            );
+            seen[0] += 1;
+            continue;
+        }
         if !is && filled[i] > 0.0 && held_by_a_neighbour(got, r, k, area[i]) {
-            seen.0 += 1;
+            seen[1] += 1;
             continue;
         }
         assert_eq!(is, filled[i] > 0.0, "{what}: cell {i} filled");
         let tol = 1e-4 * area[i].abs().max(1.0);
         if is && got.area[i] < area[i] - tol {
-            seen.1 += 1;
+            seen[2] += 1;
             continue;
         }
         assert!(
@@ -115,7 +134,7 @@ fn check(what: &str, got: &Aligned, want: &Value, empty: usize, less: usize) {
             area[i]
         );
     }
-    assert_eq!(seen, (empty, less), "{what}: cells that differ");
+    assert_eq!(seen, [flat, empty, less], "{what}: cells that differ");
 }
 
 #[test]
@@ -143,9 +162,9 @@ fn fill_like_the_golden_file() {
     .unwrap();
     let map = rt_map(&d, d["n_files"].as_u64().unwrap() as usize);
     let (with_map, n1) = run_fill(&d, &out, Some(&map));
-    check("with the map", &with_map, &d["with_map"], 34, 2);
+    check("with the map", &with_map, &d["with_map"], [165, 34, 2]);
     let (no_map, n2) = run_fill(&d, &out, None);
-    check("without the map", &no_map, &d["no_map"], 34, 1);
+    check("without the map", &no_map, &d["no_map"], [165, 34, 1]);
     // a filled cell is not a detected one: the detected cells are the same before and after
     let detected = |a: &Aligned| a.state.iter().filter(|&&s| s == CELL_DETECTED).count();
     assert_eq!(detected(&with_map), detected(&aligned(&d)));

@@ -10,8 +10,8 @@ use super::targets::Target;
 
 /// The rows of one file in the order of the targets, and the negative ones of the targets read in both polarities.
 pub(crate) struct Sides {
-    rows: Vec<Option<Row>>,
-    negative: Option<Vec<Option<Row>>>,
+    pub(super) rows: Vec<Option<Row>>,
+    pub(super) negative: Option<Vec<Option<Row>>>,
 }
 
 impl Sides {

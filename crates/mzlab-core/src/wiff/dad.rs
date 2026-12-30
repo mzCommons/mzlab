@@ -104,7 +104,7 @@ pub(super) fn present(ole: &Ole, sample: u32) -> bool {
 fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
     let h_path = header_path(ole, sample)?;
     let h = ole.read(&h_path)?;
-    let (n_pts, n_ch) = (
+    let (mut n_pts, n_ch) = (
         usize::try_from(u32_at(&h, 34)?).ok()?,
         usize::try_from(u32_at(&h, 38)?).ok()?,
     );
@@ -119,6 +119,14 @@ fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
         return None;
     }
     let idx = ole.read(&h_path.replace("DADSampleHeader", "DADIdx"))?;
+    let rtd_path = h_path.replace("DADSampleHeader", "DADRealTimeData");
+    let rtd = ole.read(&rtd_path)?;
+    if ole.is_lost(&rtd_path) {
+        // a copy cut short keeps the rows it holds; its last sector may be written in part
+        let held = rtd.iter().rposition(|&b| b != 0)? + 1;
+        let rows = held.saturating_sub(32) / n_ch.checked_mul(4)?;
+        n_pts = Some(rows.min(n_pts)).filter(|&n| n > 0)?;
+    }
     if idx.len() < span(32, 8, n_pts)? {
         return None;
     }
@@ -127,7 +135,6 @@ fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
         time_min.push(f64::from(f32_at(&idx, 32 + 8 * i)?));
         twc_mau.push(f64::from(f32_at(&idx, 36 + 8 * i)?));
     }
-    let rtd = ole.read(&h_path.replace("DADSampleHeader", "DADRealTimeData"))?;
     let total = n_pts.checked_mul(n_ch)?;
     let raw = rtd.get(32..span(32, 4, total)?)?;
     let mut matrix_mau = Vec::with_capacity(total);

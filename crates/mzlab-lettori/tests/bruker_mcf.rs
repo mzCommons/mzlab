@@ -3,6 +3,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_baf;
 #[cfg(feature = "tutte")]
@@ -119,6 +121,7 @@ fn a_cut_container_is_counted_and_damage_is_never_silent() {
     // the profile of the last pixel is before its lines
     let n = m[k].1.len();
     m[k].1.truncate(n - 200);
+    via_session::loses_the_same(|| open(&m));
     let mut l = open(&m);
     let loss = l.losses(0).unwrap();
     assert_eq!((loss.declared, loss.read, loss.cause), (3, 2, TRUNCATED));

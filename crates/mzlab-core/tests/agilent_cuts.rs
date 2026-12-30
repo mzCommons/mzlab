@@ -127,6 +127,33 @@ fn a_cut_folder_keeps_its_whole_scans_and_counts_the_rest() {
     assert_eq!(e.key, "err.file.agilentNoPeaks");
 }
 
+/// The end of `MSScan.bin` is blank at every place of its last record: the scan is left out and counted as soon as it lacks the place of its points. A whole
+/// run whose last scan has no ions is not told.
+#[test]
+fn a_last_record_that_ends_blank_is_counted() {
+    let (idx, peak) = encode(&sample());
+    let whole = scansioni(&mut open(&idx, &peak, true).expect("opens"));
+    let points = idx.len() - 4 * 8 - 4;
+    for at in idx.len() - 184..idx.len() {
+        let mut b = idx.clone();
+        b[at..].fill(0);
+        let mut l = open(&b, &peak, true).expect("opens");
+        let kept = scansioni(&mut l);
+        let n = if at <= points { 3 } else { 4 };
+        assert_eq!(kept[..], whole[..n], "blank from {at}");
+        assert_eq!(l.losses(0).unwrap().lost(), 4 - n, "blank from {at}");
+    }
+    let mut empty = sample();
+    empty.swap(2, 3);
+    (empty[2].time, empty[3].time) = (3.02, 3.03);
+    let (idx, peak) = encode(&empty);
+    let mut l = open(&idx, &peak, true).expect("opens");
+    assert_eq!(
+        (scansioni(&mut l).len(), l.losses(0).unwrap().lost()),
+        (4, 0)
+    );
+}
+
 #[test]
 fn without_an_announced_count_a_part_of_a_record_stays_an_error() {
     let (idx, peak) = encode(&sample());

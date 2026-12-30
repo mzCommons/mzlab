@@ -2,6 +2,7 @@
 // Mount in the existing editor palette. Invoke the original commands in the
 // parent document, so undo, the current selection and saved records stay there.
 /** @typedef {[string,string,string]} Choice Label key, command, SVG path */
+const CHAIN = "M1 16L3 14.5M5 13L7 11.5L12 16L17 11.5M19 13L21 14.5";      // a chain with two dashed ends
 /** @type {Record<string,Choice[]>} */
 const tools = {
   "draw.cut.heading": [
@@ -23,6 +24,7 @@ const tools = {
   ],
   "draw.palette.scheme": [
     ["draw.scheme.forward", "[data-scheme-arrow=forward]", "M2 12H22L16 6M22 12L16 18"],
+    ["draw.scheme.steps", "[data-scheme-arrow=steps]", "M1 12H22L17 7M22 12L17 17M6 7L11 12L6 17"],
     ["draw.scheme.equilibrium", "[data-scheme-arrow=equilibrium]", "M2 9H22L17 4M22 15H2L7 20"],
     ["draw.scheme.resonance", "[data-scheme-arrow=resonance]", "M2 12H22L17 7M22 12L17 17M7 7L2 12L7 17"],
     ["draw.scheme.open", "[data-draw-tool=captions]", "M3 19L12 4L21 19Z"]
@@ -31,7 +33,12 @@ const tools = {
     ["draw.brk.square", "[data-draw-tool=brackets-square]", "M8 3H4V21H8M16 3H20V21H16"],
     ["draw.brk.round", "[data-draw-tool=brackets-round]", "M8 3Q0 12 8 21M16 3Q24 12 16 21"],
     ["draw.brk.curly", "[data-draw-tool=brackets-curly]", "M9 3Q5 3 6 9L3 12L6 15Q5 21 9 21M15 3Q19 3 18 9L21 12L18 15Q19 21 15 21"],
-    ["draw.summary.variable", "[data-draw-tool=variable]", "M3 8L12 3L21 8V16L12 21L3 16ZM12 12L22 2"]
+    ["draw.summary.variable", "[data-draw-tool=variable]", "M3 8L12 3L21 8V16L12 21L3 16ZM12 12L22 2"],
+    ["draw.chain.pe", "chain:pe", CHAIN],
+    ["draw.chain.pp", "chain:pp", CHAIN],
+    ["draw.chain.pvc", "chain:pvc", CHAIN],
+    ["draw.chain.ps", "chain:ps", CHAIN],
+    ["draw.chain.pet", "chain:pet", CHAIN]
   ]
 };
 
@@ -56,6 +63,10 @@ function activate(owner, key, arrows) {
     if (!radio || !arrow) return false;
     /** @type {HTMLElement} */ (radio).click();
     if (arrow.getAttribute("aria-pressed") !== "true") arrow.click();
+    return true;
+  }
+  if (key.startsWith("chain:")) {
+    import("./disegno-chains.js").then(m => m.addChain(key.slice(6))).catch(() => toast(I18N.t("draw.quick.slow")));
     return true;
   }
   const button = /** @type {HTMLButtonElement|null} */ (owner.querySelector(key));

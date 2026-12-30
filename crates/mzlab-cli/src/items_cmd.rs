@@ -92,7 +92,7 @@ pub(crate) fn open_all(
         let method = m.method(&name, doc_max)?;
         return Ok((items, method, String::new()));
     }
-    let l = mzlab_lettori::open(
+    let l = crate::lock_mass_opt::open(
         crate::flow_set::file_set(file)?,
         &mzlab_core::readers::Limits::desktop(),
     )?;

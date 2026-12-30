@@ -70,6 +70,31 @@ try:
                 hold(pg, 250)
             assert gone(), "closed maps are still in memory"
         if BROWSER == "chromium": step("closed panels leave the memory, the undo stack keeps their id", freed)
+        def flow_page():
+            pg.evaluate(f"()=>{{const p={XP}; HISTORY.clear(); p.zoom=null; pushZh(p); p.zoom=[13,17]; draw(p)}}")
+            pg.click("#nav [data-v=flow]")
+            until("S.view==='flow' && !!document.querySelector('#flow-review[open][data-page]')")
+            key(f"{mod}+z"); key("Escape")
+            assert zoom() == [13, 17], "Flow must leave the Data chart alone"
+            pg.click("#nav [data-v=data]")
+            until("S.view==='data' && document.getElementById('v-flow').hidden")
+            assert pg.locator("#flow-review[open][data-page]").count() == 1
+            key(f"{mod}+z"); assert zoom() is None
+            key(f"{mod}+Shift+z"); assert zoom() == [13, 17]
+            pg.evaluate(f"{XP}.el.querySelector('[data-a=max]').click()")
+            until(f"{XP}.el.classList.contains('max')")
+            pg.evaluate("""async () => {
+              await loadScript('m:new-file-watch.js');
+              const d = document.createElement('dialog'); d.id = 'test-modal'; document.body.append(d); d.showModal();
+              await NEWFILE.refused({version:'999', read_as:'66'}, 3000);
+            }""")
+            assert not pg.locator("#newfile[open]").count()
+            key(f"{mod}+z"); assert zoom() == [13, 17]
+            key("Escape"); pg.wait_for_selector("#newfile[open]")
+            assert pg.evaluate(f"{XP}.el.classList.contains('max')"), "the dialog owns Escape"
+            key("Escape"); until("!document.querySelector('#newfile[open]')")
+            key("Escape"); until(f"!{XP}.el.classList.contains('max')")
+        step("after Flow only a real dialog blocks Data shortcuts and the new-file question", flow_page)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

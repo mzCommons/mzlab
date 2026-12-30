@@ -42,7 +42,7 @@ SETUP = """() => {
   index.label = 'Quillfeather-lot7-t0 only'; index.in = { source: names.map(n => 'file:' + n) };
   cmp.params = { ...(cmp.params || {}), ref: 'quillfeather-lot7*, Quillfeather (2) t0', blank: 'MQ-Quillfeather' };
   S.samples = { 'quillfeather targets.csv': { schema: 'samples/1', columns: [], samples: names.map((file, i) => ({ file, sample_id: 'Quillfeather patient ' + (i + 1), group: 'MQ-Quillfeather', series: 'Quillfeather', matrix: 'MQ', extra: { site: 'riverbank' } })) } };
-  FLOW.runners.web = { available: () => true, preflight: async () => null, run: async () => { throw { key: 'err.flow.run', params: { file: '/data/quillfeather/study 4/' + names[0], out: 'D:\\\\Work\\\\Quillfeather\\\\runs\\\\last', sample: 'Quillfeather patient 2', reason: "cannot read '" + names[1] + "': the index of Quillfeather_20260102_t0 is damaged" } }; } };
+  FLOW.runners.web = { kit: (FLOW.runners.web || {}).kit, available: () => true, preflight: async () => null, run: async () => { throw { key: 'err.flow.run', params: { file: '/data/quillfeather/study 4/' + names[0], out: 'D:\\\\Work\\\\Quillfeather\\\\runs\\\\last', sample: 'Quillfeather patient 2', reason: "cannot read '" + names[1] + "': the index of Quillfeather_20260102_t0 is damaged" } }; } };
   if (FLOW.runners.desktop) FLOW.runners.desktop = { available: () => false };
   S.refresh(null);
   return names;
@@ -63,8 +63,10 @@ CLIENT = """async ({ turns, sub }) => {
 CALLS = {      # one call or more of every tool of the catalog (checked below)
     "flow_list_steps": [{}], "flow_describe_step": [{"step": "table.compare@1"}], "flow_get_plan": [{}], "flow_add_step": [{"step": "table.pca@1", "label": "PCA of f1"}],
     "flow_set_param": [], "flow_remove_step": [], "flow_run": [{}], "flow_status": [{}], "flow_read_result": [], "data_summary": [{}], "data_inspect": [{"files": ["f1", "f3"]}],
-    "params_propose": [{"steps": ["features.detect@3"]}], "table_check": [{}], "table_rows": [{}], "table_ms2": [{"id": 1}], "table_row": [{"id": 1}], "table_xic": [{"id": 1}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
-    "code_export": [{"language": "python", "goal": "f1"}], "ui_show": [{"show": "select_node", "args": {"instance": "INDEX"}}], "flow_check": [], "flow_propose_plan": []}
+    "params_propose": [{"steps": ["features.detect@3"]}], "table_check": [{}], "table_rows": [{}], "table_ms2": [{"id": 1}], "table_row": [{"id": 1}], "table_xic": [{"id": 1}], "row_evidence": [{"ids": [1]}], "row_shortlist": [{}], "series_qc": [{}], "methods_text": [{}, {"text": "The files were read with mzLab."}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
+    "code_export": [{"language": "python", "goal": "f1"}], "ui_show": [{"show": "select_node", "args": {"instance": "INDEX"}}], "flow_check": [], "flow_propose_plan": [],
+    "library_list": [{}], "library_download": [{}], "library_use": [],
+    "ui_state": [{}], "ui_commands": [{}], "ui_run": [{"id": "view.data"}, {"id": "view.flow"}]}
 
 def leaks(texts, typed="\0"):
     out = []
@@ -74,10 +76,10 @@ def leaks(texts, typed="\0"):
     return out
 
 def talk(pg, text):
-    """One message in the panel; every card gets its first answer and its first button («Allow», «Apply»)."""
+    """One message in the panel; every card gets its first answer and its first button («Allow», «Apply»); the methods text is no question, its button only saves."""
     pg.fill("#flx-llm-input", text); pg.click("#flx-llm button[aria-label='Send message']")
     pg.evaluate("""() => new Promise((ok, no) => { const end = Date.now() + 90000, t = setInterval(() => {
-      const b = document.querySelector('#flx-llm-log .flx-llm-card .row button'); if (b) { if (b.disabled) b.closest('.flx-llm-card').querySelector('input')?.click(); b.click(); }
+      const b = document.querySelector(`#flx-llm-log .flx-llm-card:not([aria-label='Methods text']) .row button`); if (b) { if (b.disabled) b.closest('.flx-llm-card').querySelector('input')?.click(); b.click(); }
       else if (document.getElementById('flx-llm-stop').hidden) { clearInterval(t); ok(); } else if (Date.now() > end) { clearInterval(t); no(new Error('the turn did not end')); } }, 60); })""")
 
 try:
@@ -85,7 +87,7 @@ try:
         b = p.chromium.launch()
         def fresh(hide=True, demo=False, live=False):
             c = b.new_context(viewport={"width": 1400, "height": 1000}); pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
-            settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-5", "level": "L1", "hideNames": hide})
+            settings = json.dumps({"on": True, "provider": "anthropic", "model": "claude-sonnet-5-6", "level": "L1", "hideNames": hide})
             if not demo:
                 pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.llm',%s);localStorage.setItem('mzlab.llm.consensus',%s);}catch(_){}"
                                    % (json.dumps(settings), json.dumps(json.dumps({"anthropic": {"classes": ["plan", "summary", "names", "peaks"]}}))))
@@ -95,7 +97,7 @@ try:
             pg.wait_for_selector(TAB, timeout=60000); pg.click(TAB); pg.wait_for_selector("#flx-root", timeout=30000); pg.evaluate("window.FLOW.whenLate")
             if demo:
                 pg.click("#flx-assistant-try"); pg.wait_for_selector("#llm-c-ok", timeout=60000)
-                pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
+                pg.check("#llm-c-adult"); pg.click("#llm-c-ok"); pg.wait_for_selector("#flx-llm:not([hidden])", timeout=30000)
             else:
                 pg.wait_for_selector("#flx-assistant", timeout=30000); pg.click("#flx-assistant")
             wait_for_js(pg, "!!window.MZLAB_LLM_AGENT")
@@ -113,6 +115,7 @@ try:
             calls = json.loads(json.dumps(CALLS).replace("INDEX", ids["index.mzidx"]))
             calls["flow_read_result"] = [{"instance": ids["index.mzidx"], "port": "index"}]
             calls["flow_set_param"] = [{"instance": ids["table.compare"], "step": "table.compare@1", "name": "blank", "value": "f2_stem"}]
+            calls["library_use"] = [{"instance": ids["table.compare"]}]
             calls["ask_user"] = [{"questions": [{"id": "q1", "text": "Is f1 a blank?", "options": ["yes", "no"]}]}]
             wrong = {"format": "mzflow/2", "program": {"name": "mzLab", "version": "1"}, "inputs": [{"name": "f1", "sha256": ""}], "steps": [{"id": "x", "step": "table.compare@1", "in": {"table": "file:f1"}, "params": {"ref": "f1"}}]}
             calls["flow_check"] = [{"plan": wrong}]; calls["flow_propose_plan"] = [{"plan": wrong}]
@@ -131,7 +134,7 @@ try:
             pg = fresh(live=True)
             ids = {s["step"].split("@")[0]: s["id"] for s in plan(pg)["steps"]}
             pg.evaluate("id => { __S.samples = {}; __S.results = { [id]: [{ ...__item, type: FLOW.ports(__S.reg.byId.get('features.align').out).find(p => p.name === 'table').type }] }; }", ids["features.align"])
-            turns = [["table_rows", {"limit": 5}], ["table_ms2", {"id": 1}], ["table_row", {"id": 1}], ["table_xic", {"id": 1}], ["table_check", {}], ["flow_read_result", {"instance": ids["features.align"], "port": "table"}]]
+            turns = [["table_rows", {"limit": 5}], ["table_ms2", {"id": 1}], ["table_row", {"id": 1}], ["table_xic", {"id": 1}], ["table_check", {}], ["series_qc", {"control": 1}], ["flow_read_result", {"instance": ids["features.align"], "port": "table"}]]
             script(pg, turns); talk(pg, "Read the table")
             sent = pg.evaluate("window.__sent")
             said = sent[-1][:sent[-1].index("input_schema")] if "input_schema" in sent[-1] else sent[-1]
@@ -140,6 +143,24 @@ try:
             assert not leaks(sent), leaks(sent)[:3]
             pg.context.close()
         step("names hidden: the table of the last run and its checks show aliases", tables)
+
+        def quality():
+            """The quality of the series and the methods text, by the engine of the page: a text with a number the run does not have is refused, the right one is a card with its file."""
+            pg = fresh(live=True); ids = {s["step"].split("@")[0]: s["id"] for s in plan(pg)["steps"]}
+            pg.evaluate("""([id, run]) => { __S.samples = {}; __S.results = { [id]: [{ ...__item, type: FLOW.ports(__S.reg.byId.get('features.align').out).find(p => p.name === 'table').type }] };
+              FLOW.lastRunReport = async () => new Blob([run]); }""", [ids["features.align"], (ROOT / "tests/golden/feat/methods-run-report.json").read_text()])
+            good, wrong = "Peaks need a minimum S/N of 3.", "Peaks need a minimum S/N of 8642."      # 3 is in the record of this invented run
+            script(pg, [["series_qc", {"control": 1}], ["methods_text", {}], ["methods_text", {"text": wrong}], ["methods_text", {"text": good}]]); talk(pg, "Write the methods")
+            last = pg.evaluate("window.__sent")[-1]
+            for part in ("series-qc/1", "change_limit", "show_row", "err.methods.numbers", "8642"): assert part in last, (part, last[-2500:])
+            card = pg.locator(".flx-llm-card[aria-label='Methods text']"); text = card.inner_text()
+            assert card.count() == 1 and good in text and "8642" not in text, text
+            box = card.bounding_box(); panel = pg.locator("#flx-llm").bounding_box(); assert box["x"] + box["width"] <= panel["x"] + panel["width"] + 1, (box, panel)
+            with pg.expect_download() as d: card.get_by_role("button", name="Save .md").click()
+            assert d.value.suggested_filename == "methods.md" and Path(d.value.path()).read_text() == good
+            if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1])
+            pg.context.close()
+        step("the quality of the series and a methods text with only the numbers of the run", quality)
 
         def proposed():
             pg = fresh(); real = plan(pg)

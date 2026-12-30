@@ -71,6 +71,10 @@ impl Subs {
         // the sub-files follow one another; the directory at the end of a file whose sub-files have their own X values only repeats where they are
         while list.len() < declared.min(limits.entries) && at + SUB_LEN < dim {
             let b = bytes(data, at, SUB_LEN)?;
+            // no spectrum after the first has a header of zeros: the end of the copy did not arrive
+            if h.own_x() && !list.is_empty() && b.iter().all(|v| *v == 0) {
+                break;
+            }
             let number = u16::from_le_bytes(arr(&b, 2));
             // the old files end with the last sub-file or with a text
             if h.old && usize::from(number) != list.len() & 0xFFFF {

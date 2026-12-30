@@ -33,6 +33,7 @@ fn entry(name: &str, key: &str, prec: f64, peaks: &[(f64, f64)]) -> Spectrum {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
         mz: peaks.iter().map(|p| p.0).collect(),
         it: peaks.iter().map(|p| p.1).collect(),
         meta: Meta {

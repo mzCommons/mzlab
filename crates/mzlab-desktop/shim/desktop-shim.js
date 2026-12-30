@@ -75,9 +75,12 @@
   // «Open link» (public-link.js): the engine of the app asks the archives, so no request leaves the page
   window.MZLAB_PUBLIC = {
     list: async link => JSON.parse(await T.core.invoke("public_list", { link })),
+    look: async name => JSON.parse(await T.core.invoke("public_look", { name })),
     get: async (runs, on) => {
+      /** @type {Map<string | null, string[]>} the runs of the record and the ones of each archive of it */ const by = new Map();
+      for (const r of runs) by.set(r.zip || null, [...by.get(r.zip || null) || [], r.name]);
       const off = await T.event.listen("public-got", ev => on(ev.payload));
-      try { return (await T.core.invoke("public_open", { names: runs.map(r => r.name) })).map(toFile); } finally { off(); }
+      try { return (await T.core.invoke("public_open", { asked: [...by].map(([zip, names]) => ({ zip, names })) })).map(toFile); } finally { off(); }
     },
     stop: () => { T.core.invoke("public_stop").catch(() => {}); },
   };
@@ -105,6 +108,14 @@
     else upload([toFile({ id: 0, name: stub.name, size: 0, err: await r.text() })], "data");      // moved or not readable: the page says so
   };
   const give = async (/** @type {File[]} */ all, /** @type {string} */ into, show = false) => {
+    if (!all.length) return;
+    // The drop listener is installed in the head, before the loader publishes its promise and shell.js defines upload.
+    if (typeof window.upload !== "function") {
+      if (!window.scriptsListed && document.readyState === "loading") {
+        await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+      }
+      await window.scriptsListed;
+    }
     const drawn = all.filter(forDraw), real = [];
     let files = all.filter(f => !drawn.includes(f));
     for (const f of drawn) { const r = await bytesOf(f); if (r.ok) real.push(new File([await r.blob()], f.name)); else files.push(toFile({ id: 0, name: f.name, size: 0, err: await r.text() })); }
@@ -161,6 +172,8 @@
       document.addEventListener("fullscreenchange", fs);
       try { W.onResized(fs); } catch (_) { /* optional */ }
       fs();
+      // the traffic lights stay level with the controls of the header (mac-lights.js)
+      import("./mac-lights.js").then(m => m.mount((c, a) => T.core.invoke(c, a), de)).catch(() => { /* the lights keep the line of the usual header */ });
     }
     // the header drags the window and a double click zooms it, from the first second (header-drag.js)
     if (W) import("./header-drag.js").then(m => m.mount(W, de)).catch(() => { /* the window buttons still work: only the drag is lost */ });

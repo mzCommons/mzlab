@@ -35,12 +35,13 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
                            desktop app; the outputs do not depend on it)
   --budget-mb N            working memory of the alignment in MB (default: a share of the RAM); a series that does not fit in memory is aligned
                            in slabs of m/z, and the outputs are the same bytes whatever N is
-  --dry-run                checks the plan, the settings and the inputs and prints what would run; writes nothing
+  --dry-run                checks the plan, the settings and the inputs and prints what would run; writes nothing. With --out it also says how many
+                           steps the run folder would give back (reused) and how many would run (compute)
   --fresh                  computes every step again; without it a step whose inputs, parameters and program are those of a run already in
                            FOLDER is reused (`... reused`, `cached` in prov.json)
   --max-runtime TIME       stop starting jobs after TIME (90s, 20m, 2h); exit 9; run again to resume
   --json                   one JSON document on stdout, flowrun/1 (flowdry/1 with --dry-run; error/1 when the command stops); stderr and files are the same
-  --progress jsonl         one JSON line per job on stderr instead of `[3/9] ...`: {\"job\", \"of\", \"instance\", \"item\", \"status\", \"ms\"} (default: text)
+  --progress jsonl         one JSON line per job on stderr instead of `[3/9] ...`: {\"job\", \"of\", \"instance\", \"step\", \"item\", \"item_name\", \"status\", \"ms\"} (default: text)
   --events                 the flowlive/1 events of the run on stdout, one JSON line each, as they happen (not with --json); the files and prov.json are the same
   --help                   this text
 
@@ -290,7 +291,12 @@ pub(crate) fn link_warning(plan: &Plan, samples: &str) -> Option<String> {
 }
 
 /// What `--dry-run` prints: the inputs where they were found and every instance in order with its canonical parameters.
-fn dry_text(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBuf>) -> String {
+fn dry_text(
+    plan: &Plan,
+    reg: &[Step],
+    found: &HashMap<String, PathBuf>,
+    reuse: Option<(usize, usize)>,
+) -> String {
     let mut s = String::from("inputs:\n");
     for f in &plan.inputs {
         let at = found
@@ -317,6 +323,9 @@ fn dry_text(plan: &Plan, reg: &[Step], found: &HashMap<String, PathBuf>) -> Stri
             inst.step_ref(),
             inst.id
         );
+    }
+    if let Some((reused, compute)) = reuse {
+        s += &format!("in the run folder: {reused} steps reused, {compute} to compute\n");
     }
     s
 }
@@ -411,10 +420,16 @@ pub fn run(args: Vec<String>, meter: Option<Meter>) -> Outcome {
         crate::said::say(&format!("warning: {line}"));
     }
     if a.dry {
+        let probe =
+            |out: &PathBuf| crate::flow_out::probe_found(&ready, found.clone(), out, a.fresh);
+        let reuse = match a.out.as_ref().map(probe).transpose() {
+            Ok(r) => r,
+            Err(e) => return jfail(&e, &e.to_string(), "mzlab-cli flow run --help"),
+        };
         let text = if a.style.json {
-            crate::flow_json::dry_json(&ready, &reg, &found)
+            crate::flow_json::dry_json(&ready, &reg, &found, reuse)
         } else {
-            dry_text(&ready, &reg, &found)
+            dry_text(&ready, &reg, &found, reuse)
         };
         return Outcome::ok(text.into_bytes());
     }

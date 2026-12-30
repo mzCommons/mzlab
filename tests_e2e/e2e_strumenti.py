@@ -278,7 +278,7 @@ try:
             assert pg.evaluate("document.querySelector('#stmenu [aria-checked=true]').innerText.trim()") == "List of the scans"
             pg.keyboard.press("Escape"); gone("#stmenu")
             pg.click("#stbar [data-cmd-car=form]"); pg.wait_for_selector("#stmenu")
-            items = pg.evaluate("[...document.querySelectorAll('#stmenu [role^=menuitem]')].map(b=>b.innerText.trim())"); assert items == ["Elemental composition", "Isotope simulation"], items
+            items = pg.evaluate("[...document.querySelectorAll('#stmenu [role^=menuitem]')].map(b=>b.innerText.trim())"); assert items == ["Elemental composition", "Isotope simulation", "Peptide", "Peptide search", "Protein amounts", "DIA peptides"], items
             pg.click("#stmenu [role^=menuitem] >> nth=1"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'iso'")
             assert pg.evaluate("BARRA.curTab") == "iso" and pg.is_visible("#hrinfo")
             pg.click("#stbar [data-cmd=idn]"); shown("#hrinfo"); wait_for_js(pg, "BARRA.curTab === 'idn'"); assert pg.evaluate("BARRA.curTab") == "idn" and pg.is_visible("#hrinfo")
@@ -323,8 +323,10 @@ try:
                     f = q.evaluate(FIT); assert not f["clipped"] and not f["cut"] and f["wrapped"] == 0, (w, f)
                     small = q.evaluate("[...document.querySelectorAll('#stbar .tb')].filter(b=>!b.hidden&&b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<39.5||r.height<39.5}).map(b=>b.dataset.cmd||b.dataset.cmdMain||b.dataset.cmdCar)")
                     assert not small, (w, small)
-                    q.tap("#stbar [data-cmd=libraries]"); shown("#stmenu", q)
-                    q.tap("#stmenu [data-cmd=lists]"); shown("#sb-panel-lists", q)
+                    q.tap("#stbar [data-cmd=libraries]"); shown("#libdlg", q)      # no menu: the window opens at once, the lists are one of its tabs
+                    q.tap("#lib-tab-cont"); shown("#lib-cont #lst-q", q)
+                    q.tap("#lib-x"); gone("#libdlg", q)
+                    q.evaluate("BARRA.toggle('lists')"); shown("#sb-panel-lists", q)
                     assert q.evaluate("BARRA.curTab === 'lists'")
                     q.evaluate("BARRA.close(false)"); gone("#dfiles", q)
                     q.evaluate("BARRA.setTab('file',{noFocus:true})"); shown("#dfiles", q); wait_for_js(q, "BARRA.open")

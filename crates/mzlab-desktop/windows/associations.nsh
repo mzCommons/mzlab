@@ -25,6 +25,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "t2d" "T2D"
   !insertmacro ${DO} "peg" "PEG"
   !insertmacro ${DO} "smp" "SMP"
+  !insertmacro ${DO} "uep" "UEP"
   !insertmacro ${DO} "xms" "XMS"
   !insertmacro ${DO} "sms" "SMS"
   !insertmacro ${DO} "itm" "itm"
@@ -34,8 +35,10 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "epos" "epos"
   !insertmacro ${DO} "rhit" "rhit"
   !insertmacro ${DO} "mcd" "mcd"
+  !insertmacro ${DO} "ffc" "ffc"
   !insertmacro ${DO} "qmp" "qmp"
   !insertmacro ${DO} "sac" "sac"
+  !insertmacro ${DO} "datx" "datx"
   !insertmacro ${DO} "raw" "raw"
   !insertmacro ${DO} "meth" "meth"
   !insertmacro ${DO} "wiff" "wiff"
@@ -63,12 +66,21 @@ SetCompressorDictSize 64
   ${EndIf}
 !macroend
 
+; The choice made in the app (src/assoc_win.rs) counts more than the owner: 1 stays ours, 0 goes back to nobody when no program had it.
 !macro MZLAB_AFTER EXT CLASS
-  WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}" ""
+  ReadRegStr $R7 SHCTX "Software\Classes\.${EXT}" "mzLab_choice"
+  ${If} $R7 == "0"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}"      ; alone in that list it would open the type again
+  ${Else}
+    WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}" ""
+  ${EndIf}
   ReadRegStr $R8 SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
   ReadRegStr $R9 HKLM "Software\Classes\.${EXT}" ""
-  ${If} $R8 != ""
+  ${If} $R7 == "1"
+  ${ElseIf} $R8 != ""
     WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "$R8"
+  ${ElseIf} $R7 == "0"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
   ${ElseIf} $R9 != ""
   ${AndIf} $R9 != "${CLASS}"
     DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
@@ -90,6 +102,7 @@ SetCompressorDictSize 64
     DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""      ; an empty value would hide the program of the whole machine
   ${EndIf}
   DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}" "mzLab_choice"
   DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "${CLASS}"
   DeleteRegKey /ifnosubkeys /ifnovalues SHCTX "Software\Classes\.${EXT}\OpenWithProgids"
   DeleteRegKey /ifnosubkeys /ifnovalues SHCTX "Software\Classes\.${EXT}"
@@ -100,7 +113,19 @@ SetCompressorDictSize 64
   System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)"
 !macroend
 
+; The step that closes mzLab, ours in place of the template's. It comes first: when it gives up, the installed version keeps its file types too
+Var MzlabList
+Var MzlabOwnList
+Var MzlabHeld
+Var MzlabOwn
+Var MzlabLocked
+Var MzlabTicks
+Var MzlabAsked
+Var MzlabStop
+
 !macro NSIS_HOOK_PREINSTALL
+  !include "${TAURIDIR}\windows\close-app.nsh"
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro MZLAB_EACH MZLAB_BEFORE
 !macroend
 
@@ -115,10 +140,14 @@ SetCompressorDictSize 64
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro MZLAB_EACH MZLAB_BEFORE_REMOVE
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
   !insertmacro MZLAB_EACH MZLAB_AFTER_REMOVE
+  DeleteRegValue HKCU "Software\RegisteredApplications" "mzLab"      ; the page of mzLab in the default apps of Windows, written by the app
+  DeleteRegKey HKCU "Software\mzLab\Capabilities"
+  DeleteRegKey /ifempty HKCU "Software\mzLab"
   !insertmacro MZLAB_TELL_SHELL
 !macroend

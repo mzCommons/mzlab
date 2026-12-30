@@ -19,7 +19,7 @@ impl Nativi {
         self.forget(slot);
         self.sets.entry(nat.ds.clone()).or_insert_with(|| Dataset {
             members: nat.members.clone(),
-            centroid: nat.centroid,
+            shape: nat.shape,
             l: None,
             used: 0,
         });
@@ -83,7 +83,7 @@ impl Nativi {
             d.l = None;
         }
         if d.l.is_none() {
-            d.l = Some(Open::new(&d.members, d.centroid, None).map_err(|e| lost.unwrap_or(e))?);
+            d.l = Some(Open::new(&d.members, d.shape, None).map_err(|e| lost.unwrap_or(e))?);
         }
         match d.l.as_mut() {
             Some(o) => Ok(&mut *o.l.0),
@@ -96,7 +96,7 @@ impl Nativi {
         let Some(d) = self.sets.get(ds) else {
             return;
         };
-        let Some((c, g, l)) = crate::natives::warm::WARM.take(&d.members, d.centroid) else {
+        let Some((c, g, l)) = crate::natives::warm::WARM.take(&d.members, d.shape) else {
             return;
         };
         let key = (ds.to_string(), c);

@@ -63,6 +63,80 @@ pub fn name_key(name: &str) -> String {
     n
 }
 
+fn lipid_class(class: &str) -> bool {
+    matches!(
+        class,
+        "FA" | "CAR"
+            | "CE"
+            | "NAE"
+            | "LPC"
+            | "LPE"
+            | "LPA"
+            | "LPG"
+            | "LPI"
+            | "LPS"
+            | "MG"
+            | "PC"
+            | "PE"
+            | "PA"
+            | "PG"
+            | "PI"
+            | "PS"
+            | "DG"
+            | "BMP"
+            | "TG"
+            | "LCL"
+            | "CL"
+            | "SPB"
+            | "CER"
+            | "CERP"
+            | "HEXCER"
+            | "HEX2CER"
+            | "HEX3CER"
+            | "SHEXCER"
+            | "SM"
+    )
+}
+
+/// Shorthand preserving the resolution of a lipid hypothesis, without an adduct.
+pub fn lipid(name: &str) -> Option<String> {
+    use crate::sortc::SortC;
+    if !name.contains(':') {
+        return None;
+    }
+    let mut words: Vec<_> = name.split_whitespace().collect();
+    if words.last().is_some_and(|w| is_adduct_word(w)) {
+        words.pop();
+    }
+    let text = words.join(" ").to_ascii_uppercase();
+    let (class, tail) = text.split_at(text.find([' ', '('])?);
+    if !lipid_class(class) {
+        return None;
+    }
+    let tail = tail.replace(' ', "");
+    let tail = tail
+        .strip_prefix('(')
+        .and_then(|t| t.strip_suffix(')'))
+        .unwrap_or(&tail);
+    let (carbon, unsaturation) = tail.split_once(':')?;
+    let carbon = ["O-", "P-", "D", "T", "M"]
+        .iter()
+        .find_map(|prefix| carbon.strip_prefix(prefix))
+        .unwrap_or(carbon);
+    if carbon.is_empty()
+        || !carbon.bytes().all(|b| b.is_ascii_digit())
+        || !unsaturation.starts_with(|c: char| c.is_ascii_digit())
+    {
+        return None;
+    }
+    // Only underscore chains are unordered. Preserve sn order and all position/geometry marks.
+    let mut chains: Vec<_> = tail.split('_').collect();
+    if !tail.contains('/') {
+        chains.sortc();
+    }
+    Some(format!("{class} {}", chains.join("_")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::name_key;

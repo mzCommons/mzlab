@@ -1,1 +1,1 @@
-| making mzLab the default app for mzML, Thermo raw, wiff and wiff.scan files in the desktop app (question, what Yes does per system) | `docs/agenti/desktop-default-app.md` |
+| data files that open with mzLab on a double click in the desktop app (window with a switch for each maker, what it does on Linux, macOS and Windows, the question at a start) | `docs/agenti/desktop-default-app.md` |

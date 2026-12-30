@@ -6,12 +6,17 @@
 const HEADER: usize = 32;
 const ROW: usize = 54;
 const TABLE_ROW: usize = 16;
+/// The file keeps 32 bits of an offset: in a section of more than 4 GiB it starts again from zero.
+const TURN: u64 = 1 << 32;
+/// No block is this long: an offset that falls back starts again only when the next block would begin within this distance of the one before.
+const BLOCK_MOST: u64 = 1 << 26;
 /// The table gives the position of the first record; the section starts 20 bytes before.
 const TABLE_LEAD: u64 = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Entry {
-    pub offset: u32,
+    /// From the start of the section, with the turns of `TURN` put back.
+    pub offset: u64,
     pub size: u32,
     pub time_ms: f64,
     pub tic: f64,
@@ -54,16 +59,26 @@ impl Entry {
 
 pub fn parse(data: &[u8]) -> Vec<Entry> {
     let body = data.get(HEADER..).unwrap_or(&[]);
-    body.chunks_exact(ROW)
+    let mut out: Vec<Entry> = body
+        .chunks_exact(ROW)
         .map(|r| Entry {
-            offset: u32_at(r, 0),
+            offset: u64::from(u32_at(r, 0)),
             size: u32_at(r, 4),
             time_ms: f64_at(r, 8),
             tic: f64_at(r, 18),
             points: f64_at(r, 26),
             scan: r.get(16) == Some(&1),
         })
-        .collect()
+        .collect();
+    let (mut before, mut turns) = (None, 0);
+    for e in out.iter_mut().filter(|e| !e.zeroed()) {
+        if before.is_some_and(|b| e.offset < b && e.offset + TURN - b < BLOCK_MOST) {
+            turns += TURN;
+        }
+        before = Some(e.offset);
+        e.offset += turns;
+    }
+    out
 }
 
 /// The blocks the rows of a sample place in a section that starts at `section`: each runs to the start of the next placed row, the last to `scan_len`.
@@ -79,7 +94,7 @@ pub(super) fn place(
     let Some(section) = section else {
         return (Vec::new(), entries.len());
     };
-    let start = |e: &Entry| section + u64::from(e.offset) + super::scan::PAYLOAD_SKIP;
+    let start = |e: &Entry| section + e.offset + super::scan::PAYLOAD_SKIP;
     let (mut records, mut zeroed) = (Vec::<super::Record>::new(), 0);
     for (k, e) in entries.iter().enumerate() {
         if e.zeroed() {
@@ -106,4 +121,41 @@ pub(super) fn place(
     let empty_first =
         entries.first().is_some_and(Entry::zeroed) && entries.get(1).is_some_and(|e| !e.zeroed());
     (records, zeroed - usize::from(empty_first))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse, HEADER, ROW};
+
+    fn offsets(all: &[u32]) -> Vec<u64> {
+        let mut data = vec![0; HEADER];
+        for o in all {
+            let mut row = [0; ROW];
+            row[..4].copy_from_slice(&o.to_le_bytes());
+            data.extend(row);
+        }
+        parse(&data).iter().map(|e| e.offset).collect()
+    }
+
+    #[test]
+    fn a_section_of_more_than_4_gib_goes_on() {
+        // the zeroed row in the middle places no block and starts nothing again
+        let near = u32::MAX - 999;
+        let found = offsets(&[0, 3_000_000_000, near, 0, 5_000, 90_000]);
+        let turn = 1 << 32;
+        let near = u64::from(near);
+        assert_eq!(
+            found,
+            [0, 3_000_000_000, near, 0, turn + 5_000, turn + 90_000]
+        );
+    }
+
+    #[test]
+    fn a_damaged_offset_moves_no_other_row() {
+        assert_eq!(offsets(&[100, 7, 200]), [100, 7, 200]);
+        assert_eq!(
+            offsets(&[100, 3_000_000_000, 200]),
+            [100, 3_000_000_000, 200]
+        );
+    }
 }

@@ -38,7 +38,34 @@ function collapse(bar, dropped) {
   return !fits(); // omit the last decorative separator at the minimum width
 }
 
-BARRA.setGrouping(collapse);
+// Group chemistry before dropping scientific labels. The ordinary icon-only
+// fallback still owns the narrowest widths and unusually long translations.
+/** @param {HTMLElement} bar @param {Map<string,string>} dropped */
+function science(bar, dropped) {
+  if (!bar.querySelector('[data-cmd="form"]:not([hidden])')) return false;
+  const chemistry = /** @type {HTMLElement} */ (bar.querySelector('[data-cmd="chemistry"]'));
+  const group = bar.querySelectorAll(':is([data-cmd="addloss"],[data-cmd="ptable"],[data-cmd="form"]):not([hidden])');
+  const first = bar.querySelector('[data-cmd="file"]'), last = bar.querySelector('[data-cmd="search"]');
+  const fits = () => first && last && last.getBoundingClientRect().right - first.getBoundingClientRect().left <= bar.clientWidth;
+  // A wide font can crowd the utility labels while both split controls still fit.
+  bar.dataset.science = "split";
+  if (fits()) return true;
+  chemistry.hidden = false;
+  for (const b of group) b.setAttribute("hidden", "");
+  for (const level of ["full", "libraries", "tools", "text"]) {
+    bar.dataset.science = level;
+    if (fits()) {
+      for (const b of group) dropped.set(/** @type {string} */ (b.getAttribute("data-cmd")), "chemistry");
+      return true;
+    }
+  }
+  delete bar.dataset.science;
+  chemistry.hidden = true;
+  for (const b of group) b.removeAttribute("hidden");
+  return false;
+}
+
+BARRA.setGrouping({ collapse, science });
 
 // Keep the real Add buttons (including their undo paths and disabled reasons).
 // Their order changes with the active files. Read it again when opening the menu.
@@ -109,11 +136,15 @@ function installAddStrip() {
     const focus = document.activeElement;
     if (add.hidden === deck) {
       const restore = !deck && add.getAttribute("aria-expanded") === "true";
+      const command = restore ? focus?.getAttribute("data-cmd") : null;
       if (restore) BARRA.closeMenu(false);
       group.classList.toggle("deck", deck);
       add.hidden = !deck;
       if (deck && buttons.some(b => b === focus)) add.focus();
-      if (!deck && (focus === add || restore)) buttons.find(b => !b.disabled)?.focus();
+      if (!deck && (focus === add || restore)) {
+        const direct = buttons.find(b => !b.disabled && b.id === "np-" + command);
+        (direct ?? buttons.find(b => !b.disabled))?.focus({ preventScroll: true });
+      }
     }
   }
   group.classList.add("set");   // from here the script decides the fold (it must measure the labels, which the CSS fold hides): until then the container query in app.css does

@@ -148,3 +148,20 @@ fn the_counts_alone_name_the_files_they_lack() {
         assert!(alone(other).contains("err.file.notThisFormat"));
     }
 }
+
+/// Zeros at the end of the `.cal` leave no second curve, and the masses stop there or are wrong: the spectrum is counted as damaged. A whole one is not.
+#[test]
+fn a_calibration_whose_end_is_blank_is_told() {
+    let with = |b: Vec<u8>| {
+        let mut files = set("Spot0001");
+        files[2].1 = b;
+        open(files).unwrap().losses(0).unwrap()
+    };
+    assert!(!with(cal()).partial());
+    let end = cal().len() - 4;
+    for zeros in [8, 40, 96] {
+        let mut b = cal();
+        b[end - zeros..].fill(0);
+        assert_eq!(with(b).lost(), 1, "{zeros}");
+    }
+}

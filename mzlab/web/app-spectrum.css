@@ -44,3 +44,40 @@
 .pnl .hd .libid-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.pnl .hd .libid-sc{font-variant-numeric:tabular-nums;color:var(--muted)}.pnl .hd .libid-n{color:var(--muted)}
 /* ion mobility box of a spectrum (ims-map.js): it takes the plot area of its panel */
 .im-pop{display:flex;flex-direction:column;gap:6px;left:6px;right:6px;padding:8px 10px;z-index:40;overflow:hidden}.im-pop>*{flex:none}.im-pop>.im-plots{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px}.im-pop canvas{flex:1 1 0;min-height:0;min-width:0;width:100%;cursor:crosshair}.im-pop canvas:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.im-pop .im-low{flex:0 0 38%;cursor:default}.im-pop{container-type:size}@container (max-height:420px){.im-pop>.im-plots{flex-direction:row}.im-pop .im-low{flex-basis:46%}}.im-band{display:inline-flex;gap:4px;align-items:center}.im-ctl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.im-ctl label{display:inline-flex;gap:4px;align-items:center}.im-ctl input{width:7em;min-height:24px;box-sizing:border-box;font-variant-numeric:tabular-nums}.im-ctl [data-f=ppm]{width:4em}.im-ctl input[type=checkbox]{width:auto;min-height:0;margin:0}.im-ctl :is([data-f=lo],[data-f=hi]){width:5em}.im-ctl [data-f=z]{width:3em}.im-ctl .x{margin-left:auto;min-width:24px;min-height:24px}.im-st{min-height:1.3em;font-variant-numeric:tabular-nums}
+
+/* the spectrum under the chromatogram of a Flow compound (flow/lazy/flow-button-scan.js) */
+.flow-one .flow-figure.flow-pick{cursor:crosshair;border-radius:4px;touch-action:manipulation}
+.flow-one .flow-figure .flow-cursor{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.flow-one .flow-figure .flow-cursor.picked{stroke:var(--ink);stroke-dasharray:none}
+.flow-one .flow-scan canvas{display:block;width:100%;height:260px;touch-action:pan-y;cursor:crosshair;border-radius:4px}
+.flow-one .flow-scan .flow-part{padding-inline-end:0}
+.flow-one .flow-picks{display:flex;flex-wrap:wrap;gap:.25rem}
+.flow-one .flow-picks i{display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-inline-end:.35em}
+.flow-one .flow-picks [aria-pressed="true"]{border-color:var(--accent);font-weight:600}
+.flow-one .flow-picks:empty,.flow-one .flow-scan>p:empty{display:none}
+.flow-one.flow-card{display:grid;gap:.9rem;align-content:start;min-width:0}
+.flow-one.flow-card>p{margin:0}
+.flow-one.flow-card h2{font-size:calc(18px*var(--tz,1))}
+.flow-one.flow-card .flow-card-line{display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-variant-numeric:tabular-nums}
+.flow-one.flow-card .flow-card-signal{display:grid;gap:.9rem}
+.flow-one.flow-card .flow-scan canvas{height:170px}
+.flow-one.flow-card .flow-card-structure{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.4rem 1rem;align-items:center}
+.flow-one.flow-card .flow-card-structure svg{display:block;width:100%;height:auto;max-height:180px;background:#fff;border-radius:6px}
+.flow-one.flow-card .flow-card-structure p{display:grid;gap:.2rem;margin:0}
+.flow-one.flow-card .flow-card-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#flow-review .flow-one.flow-card button.flow-close{min-width:28px;font-size:1.25rem;background:none;border-color:transparent}
+@media (pointer:coarse){.flow-one.flow-card :is(button,select,summary){min-width:44px;min-height:44px}}
+.flow-one.flow-card details .flow-part h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.flow-one .flow-figure polyline.lit{stroke-width:2.6}
+.flow-one .flow-id:empty{display:none}
+.flow-one .flow-id{max-width:44rem}
+.ms2row{display:flex;flex:none;align-items:center;gap:4px;min-width:0;margin-bottom:2px}
+.ms2row>*{flex:none}
+.ms2row .run{flex:1 1 0;display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative;padding:2px}.ms2row .run::-webkit-scrollbar{display:none}
+.ms2row .chip{flex:none;min-height:24px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ms2row .chip.hot,.ms2row .chip:hover{border-color:var(--ink)}
+.ms2row .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.ms2row .arr{min-width:24px;min-height:24px;padding:0}.ms2row .arr:disabled{opacity:var(--off)}
+.ms2row .near{max-width:130px;min-height:24px}
+@media (pointer:coarse){.ms2row .chip,.ms2row .tag,.ms2row .near{min-height:40px}.ms2row .chip{border-radius:20px}.ms2row .arr{display:none}}
+@media (pointer:coarse) and (max-height:900px){.ms2row .chip,.ms2row .tag,.ms2row .near{min-height:32px}}

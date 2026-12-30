@@ -4,9 +4,10 @@
 //! A cell is `detected`, `targeted`, `filled`, `absent` or `not acquired`; a filled cell is never a detection and a measured zero stays zero.
 //! `error` and `not processed` are in `STATES` for the run record that will carry them; the table itself never holds them.
 
+mod against;
 pub mod decide;
 mod from_annot;
-pub(crate) use from_annot::MAX_ALTERNATIVES;
+pub(crate) use from_annot::{identities_from, MAX_ALTERNATIVES};
 mod history;
 pub(crate) mod hit_name;
 pub mod keys;
@@ -17,10 +18,12 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::Out;
 
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
+use crate::filters_nts::reference_blanks;
 use crate::rowident::adduct_names;
 use crate::samples::Sample;
 use crate::tp_block::status_word;
 use crate::view::Order;
+use against::found_area;
 use decide::Decisions;
 
 pub const SCHEMA: &str = "attrib/1";
@@ -64,16 +67,6 @@ pub(crate) struct Rival {
     pub(crate) score: Option<f64>,
     pub(crate) failed: Vec<String>,
     pub(crate) why: String,
-}
-
-fn mean_area(t: &Aligned, r: usize, files: &[usize]) -> Option<f64> {
-    let v: Vec<f64> = files
-        .iter()
-        .map(|&f| t.cell(r, f))
-        .filter(|&c| !no_peak(t.state[c]) && t.state[c] != CELL_FILLED)
-        .map(|c| t.area[c])
-        .collect();
-    (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
 }
 
 /// The text a decision is tied to: what the chemist sees of a row besides its position. A change of any of it drops the decision.
@@ -170,10 +163,6 @@ impl Views<'_> {
             let (d, ta, fi) = t.state_counts(r);
             let cell = t.cell(r, self.active.min(t.n_files.saturating_sub(1)));
             let shown = t.n_files > 0 && !no_peak(t.state[cell]);
-            let br = match (mean_area(t, r, &self.blanks), mean_area(t, r, &self.real)) {
-                (Some(b), Some(s)) if s > 0.0 => Some(b / s),
-                _ => None,
-            };
             o.raw(if i > 0 { "," } else { "" })
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
@@ -223,11 +212,9 @@ impl Views<'_> {
                 .int(i64::from(ta))
                 .raw(",\"filled\":")
                 .int(i64::from(fi));
-            o.raw(",\"files\":")
-                .int(t.n_files as i64)
-                .raw(",\"blank_ratio\":")
-                .opt(br)
-                .raw(",\"ms2\":");
+            o.raw(",\"files\":").int(t.n_files as i64);
+            self.against_blank(o, r);
+            o.raw(",\"ms2\":");
             ms2_of(t, r, o);
             o.raw(",\"tp\":")
                 .str(t.tp.status.get(r).map_or("none", |&c| status_word(c)))
@@ -245,7 +232,11 @@ impl Views<'_> {
                 .raw("{\"id\":")
                 .int(i64::from(t.id(r)))
                 .raw(",\"cells\":[");
+            let level = self.mean_level(r, &self.blanks).filter(|&b| b > 0.0);
             for f in 0..t.n_files {
+                let to_blank = level
+                    .filter(|_| self.real.contains(&f))
+                    .and_then(|b| Some(found_area(t, r, f)? / b));
                 let c = t.cell(r, f);
                 let st = t.state[c];
                 let on = !no_peak(st);
@@ -273,7 +264,7 @@ impl Views<'_> {
                     Some(s) => o.num(f64::from(*s)),
                     None => o.raw("null"),
                 };
-                o.raw("}");
+                o.raw(",\"to_blank\":").opt(to_blank).raw("}");
             }
             o.raw("]}");
         }
@@ -429,7 +420,7 @@ pub(crate) fn document(
         who,
         rows_uid,
         evid: Vec::new(),
-        blanks: kind("blank"),
+        blanks: reference_blanks(samples),
         real: kind("sample"),
         active,
         order: order.all(t),

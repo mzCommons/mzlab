@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "msn-tree/1",
+  "title": "Acquisition tree of precursor groups",
+  "description": "Scan counts, time ranges in minutes and mean total ion current from the scan index. Each node identifies a full acquisition path. No peak arrays.",
+  "type": "object",
+  "required": [
+    "schema",
+    "ms1",
+    "levels",
+    "nodes",
+    "discarded"
+  ],
+  "properties": {
+    "schema": {
+      "const": "msn-tree/1"
+    },
+    "ms1": {
+      "type": "object",
+      "required": [
+        "n",
+        "rt0",
+        "rt1",
+        "tic"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rt0": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rt1": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tic": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "parent",
+          "skip",
+          "level",
+          "precursor",
+          "activation",
+          "ce",
+          "n",
+          "rt0",
+          "rt1",
+          "tic",
+          "blocks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skip": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "precursor": {
+            "type": "number"
+          },
+          "activation": {
+            "type": "string"
+          },
+          "ce": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rt0": {
+            "type": "number"
+          },
+          "rt1": {
+            "type": "number"
+          },
+          "tic": {
+            "type": "number"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "discarded": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false
+}

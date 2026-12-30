@@ -152,6 +152,9 @@ pub struct GenLog {
     pub counts: Vec<GenCount>,
     /// Formulas formed that no molecule can have: not searched.
     pub impossible: u32,
+    /// A polymer parent (`hypo::chains`): the number of short chains the rules ran on, and the products the total limit left out. Written only when there are chains.
+    pub chains: u32,
+    pub chains_cut: u32,
 }
 
 /// (a) the parent times the rules, up to `max_steps` reactions, one hypothesis per net change of formula (fewest steps, then first label).
@@ -210,6 +213,8 @@ pub fn from_rules_log(
         network: walk.is_some(),
         counts,
         impossible: 0,
+        chains: 0,
+        chains_cut: 0,
     };
     let lowest = lowest_dbe(parent, p);
     let mut out = Vec::new();
@@ -269,6 +274,22 @@ fn hypothesis(
         provenance: String::new(),
         smiles: String::new(),
     }
+}
+
+/// A short chain of a polymer parent as a hypothesis of its own (`hypo::chains`): a compound typed by the user, so the source is `imported`.
+pub(crate) fn chain_hypothesis(f: &elements::Formula, p: &HypoParams, label: &str) -> Hypothesis {
+    let mut h = hypothesis(
+        f,
+        p,
+        label.to_string(),
+        SRC_IMPORTED,
+        0,
+        0,
+        Dir::Free,
+        Vec::new(),
+    );
+    h.provenance = "polymer chain".to_string();
+    h
 }
 
 /// (a') products of the cleavage of the parent, given as formulas: each must have no more atoms of an element than the parent (hydrogens within 3).

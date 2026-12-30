@@ -1,7 +1,7 @@
 """Pipeline of mzFinder in the browser (crates/mzlab-feat-wasm, TP_Mine/files/feat-worker.js): the pool of workers reads .mzidx files from OPFS, detects, aligns and builds
 the graph of the proofs, and the bytes are the ones of the native engine (SHA-256). A worker that dies (killed from outside, or a trap of the .wasm) is replaced, the job
-runs again and the page stays alive; the files written in OPFS have no `.part` left; each .wasm is under 450 KB when wasm-opt is there (the CI builds and checks it).
-No site is needed: a folder with the worker, the two .wasm and the synthetic series is served by itself. Needs cargo, the wasm32 target, wasm-bindgen and numpy."""
+runs again and the page stays alive; the files written in OPFS have no `.part` left; the .wasm is the module `hr` of the site, inside its cap (tools/moduli/hr.toml).
+No site is needed: a folder with the worker, the .wasm and the synthetic series is served by itself. Needs cargo, the wasm32 target, wasm-bindgen and numpy; the .wasm of site/static is used when built there."""
 # covers: crates/, TP_Mine/files/feat-
 import os, shutil, sys, tempfile
 from pathlib import Path
@@ -16,7 +16,7 @@ if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
     print("  ", ("wasm", "SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm")); sys.exit(0)
 tmp = Path(tempfile.mkdtemp(prefix="feat_worker_"))
 
-# the series, the native reference and the two .wasm
+# the series, the native reference and the .wasm
 data = tmp / "data"; data.mkdir()
 sh(sys.executable, "tools/feat_mirato.py", "--seed", "2", "--profile", "piccolo", "--scale", "1.0", "--out", str(data))
 idx = sorted(p.name for p in data.glob("*.mzidx"))
@@ -24,7 +24,7 @@ shutil.copy(ROOT / "TP_Mine/data/regole_tp_3.json", data / "regole_tp_3.json")
 nat = tmp / "nat"; nat.mkdir()
 PARENT = ["--parent", "C21H32N2O2", "--rules", str(data / "regole_tp_3.json"), "--parent-mz", "345.253655", "--parent-rt", "1.0"]
 native = dict(l.split(" ")[:2] for l in sh("cargo", "run", "--release", "-q", "-p", "mzlab-feat-wasm", "--example", "native", "--", str(nat), *[str(data / n) for n in idx], "--recipe", '{"polarity":1,"mode":"family"}', *PARENT).splitlines() if l.endswith(tuple("0123456789abcdef")) and " " in l and "hypotheses" not in l)
-sizes = build_wasm(tmp)
+size = build_wasm(tmp)
 srv, URL = serve(tmp)
 
 BOOT = """async ([names, size]) => {
@@ -35,7 +35,7 @@ BOOT = """async ([names, size]) => {
   window.SHA = sha; window.NOTES = []; window.PROG = [];
   const w = (name) => { const u = new URL(name, location.href).href; return u; };
   window.POOL = createFeatPool({ workerUrl: w("feat-worker.js"), size,
-    wasm: { feat: { jsUrl: w("feat/mzlab_feat_wasm.js"), wasmUrl: w("feat/mzlab_feat_wasm_bg.wasm") }, proofs: { jsUrl: w("proofs/mzlab_feat_wasm.js"), wasmUrl: w("proofs/mzlab_feat_wasm_bg.wasm") } },
+    wasm: { feat: { jsUrl: w("hr/mzlab_feat_wasm.js"), wasmUrl: w("hr/mzlab_feat_wasm_bg.wasm") }, proofs: { jsUrl: w("hr/mzlab_feat_wasm.js"), wasmUrl: w("hr/mzlab_feat_wasm_bg.wasm") } },
     notify: (k, p) => window.NOTES.push(k), onProgress: p => window.PROG.push(p) });
   window.STORED = null;
   return true;
@@ -125,11 +125,11 @@ try:
             assert r in ("tpmine.feat.cancelled", "error.featWorker"), r
             assert pg.evaluate("1 + 1") == 2
         step("cancel stops the workers and rejects the jobs", cancel)
-        def size():
-            if not sizes: print("   (no wasm-opt here: the size is checked by the CI)"); return
-            for k, v in sizes.items(): assert v < 450 * 1024, f"{k} .wasm is {v} bytes"
-            print("   .wasm sizes:", sizes)
-        step("each .wasm is under 450 KB", size)
+        def inside_cap():
+            if not size: print("   (no wasm-opt here: the size is checked by the CI)"); return
+            assert size["bytes"] <= size["limit"], f"the hr .wasm is {size['bytes']} bytes, over {size['limit']}"
+            print("   hr .wasm:", size)
+        step("the .wasm of the site is inside its cap", inside_cap)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:

@@ -206,3 +206,45 @@ fn every_fragmentation_spectrum_has_its_collision_energy() {
         "duplicate userParam"
     );
 }
+
+/// A default calibration cut after some terms of its polynomial, or with zeros there, gives other masses to the scans that use it.
+#[test]
+fn a_default_calibration_cut_short_is_told() {
+    let cause = |default: Vec<u8>| {
+        let mut set = folder(Some(mass_cal(&[Some(0.2), Some(0.3)])));
+        let m = set.members.iter_mut();
+        let m = m
+            .into_iter()
+            .find(|m| m.name.ends_with("DefaultMassCal.xml"));
+        let m = m.unwrap();
+        m.dim = default.len() as u64;
+        m.data = Box::new(default);
+        let mut l = readers::open(set, &Limits::sito()).unwrap();
+        l.losses(0).unwrap().cause
+    };
+    assert_eq!(cause(DEFAULT.to_vec()), "");
+    let n = DEFAULT.len() - 20;
+    assert_eq!(cause(DEFAULT[..n].to_vec()), readers::AGILENT_MASS_CAL);
+    let mut blank = DEFAULT.to_vec();
+    blank[n..].fill(0);
+    assert_eq!(cause(blank), readers::AGILENT_MASS_CAL);
+}
+
+/// The method says the energies and the names of the transitions: without its end some are missing.
+#[test]
+fn a_method_cut_short_is_told() {
+    let cause = |name: &str, b: &[u8]| {
+        let mut set = folder(Some(mass_cal(&[Some(0.2), Some(0.3)])));
+        set.members.push(Member {
+            name: format!("x.D/AcqData/{name}"),
+            dim: b.len() as u64,
+            data: Box::new(b.to_vec()),
+            sha1: None,
+        });
+        let mut l = readers::open(set, &Limits::sito()).unwrap();
+        l.losses(0).unwrap().cause
+    };
+    let xml = b"<AcqMethod><MethodName>x</MethodName></AcqMethod>";
+    assert_eq!(cause("AcqMethod.xml", xml), "");
+    assert_eq!(cause("AcqMethod.xml", &xml[..30]), readers::SETTINGS_CUT);
+}

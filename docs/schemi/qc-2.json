@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qc/2",
+  "title": "qc/2: quality control of a feature table, by file and by feature",
+  "description": "Printed by `mzlab-cli table qc`; the same bytes as `table_qc` of the site and `qc` of the app, and the member `qc` of `report/2`. Lists of features follow the rows of the view (all rows without one); `id` is the first column of the CSV. Reports of earlier versions can lack `filled_qc`, `blank_peaks`, `kind` and `injection_order`. Code: crates/mzlab-feat/src/qc.rs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "file",
+    "groups",
+    "cv_ddof",
+    "standard_cv",
+    "blanks",
+    "m1_over_m",
+    "discarded",
+    "filled_qc",
+    "blank_peaks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "qc/2"
+    },
+    "file": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "kind",
+          "injection_order",
+          "detected",
+          "targeted",
+          "filled",
+          "absent",
+          "total_area"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "injection_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "detected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "targeted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "filled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "absent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_area": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "One entry per file, in the order of the table, over all its rows."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "group",
+          "time_min",
+          "file",
+          "rows",
+          "median_cv"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "time_min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "median_cv": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "description": "Conditions with at least two replicates: number of files, rows with a peak in all, median CV as a fraction."
+    },
+    "cv_ddof": {
+      "enum": [
+        0,
+        1
+      ]
+    },
+    "standard_cv": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "blanks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "rows",
+        "rows_with_peak"
+      ],
+      "properties": {
+        "file": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows_with_peak": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "m1_over_m": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "min",
+        "median",
+        "max"
+      ],
+      "properties": {
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min": {
+          "type": "number"
+        },
+        "median": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    },
+    "discarded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "rows"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "description": "Rows rejected by each rule of the view."
+    },
+    "filled_qc": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "qc_n",
+          "filled"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "qc_n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "filled": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "description": "Rows with filled QC areas: QC areas, and how many of them are filled."
+    },
+    "blank_peaks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "blank_n",
+          "column",
+          "position",
+          "previous_column",
+          "area",
+          "filled",
+          "previous_area",
+          "carryover_pct"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "blank_n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "previous_column": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "area": {
+            "type": "number"
+          },
+          "filled": {
+            "type": "boolean"
+          },
+          "previous_area": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "carryover_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "description": "Rows with a peak in a blank: the highest one. `column` and `previous_column` are places in `file` from 0; `position` counts the blanks since the previous injection; `carryover_pct` = area / previous_area x 100."
+    }
+  }
+}

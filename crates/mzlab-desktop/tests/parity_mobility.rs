@@ -134,3 +134,6 @@ fn same(pkg: &str, mobility: bool) -> Vec<Value> {
     }
     wasm
 }
+
+#[path = "parity_mobility/dia.rs"]
+mod dia;

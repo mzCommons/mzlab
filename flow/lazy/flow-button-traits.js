@@ -1,5 +1,5 @@
 // @ts-check
-// What else a run says of a signal: a known contaminant (bkg.json, background/1), a chlorine or bromine pattern and a CH2 or CF2 series (hal.json, halogen/1). A word under the name, a tab
+// What else a run says of a signal: a known contaminant (bkg.json, background/1), a chlorine or bromine pattern and a homologous series (hal.json, halogen/1). A word under the name, a tab
 // of the table, a line in the page of the compound. They never name a signal.
 (() => {
   "use strict";

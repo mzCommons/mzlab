@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "libmatch-coisolation/1",
+ "title": "Optional coisolation member of a library match request",
+ "description": "Supply source_id and scan_id also on the search request. The linked survey must cover the entire stated isolation window and resolve the selected precursor independently. The selected position must equal the explicit DDA precursor or chosen DIA survey peak. All rows belong to this survey. When only an isotope of the target is isolated, fragment folding cannot link it to the monoisotopic survey identity. The report stays unknown. A window center, raw peaks or an incomplete list cannot establish absence. Omit the option for legacy output.",
+ "type": "object",
+ "required": ["schema", "source_id", "scan_id", "survey_scan_id", "provenance", "target_id", "polarity", "window_lo", "window_hi", "coverage", "precursors"],
+ "properties": {
+  "schema": {"const": "libmatch-coisolation/1"},
+  "source_id": {"$ref": "#/$defs/id"},
+  "scan_id": {"$ref": "#/$defs/id", "description": "Fragment scan in this source."},
+  "survey_scan_id": {"$ref": "#/$defs/id", "description": "Distinct survey scan in the same source."},
+  "provenance": {"$ref": "#/$defs/id", "description": "Identifier of the upstream resolution method and version."},
+  "target_id": {"$ref": "#/$defs/id", "description": "Exactly one resolved observation must have this identity."},
+  "polarity": {"enum": [-1, 1]},
+  "window_lo": {"$ref": "#/$defs/positive"},
+  "window_hi": {"$ref": "#/$defs/positive"},
+  "coverage": {
+   "type": "object", "required": ["lo", "hi", "complete"],
+   "properties": {
+    "lo": {"$ref": "#/$defs/positive"},
+    "hi": {"$ref": "#/$defs/positive"},
+    "complete": {"type": "boolean", "description": "True only for an exhaustive list of independently resolved precursors over this interval."}
+   }
+  },
+  "precursors": {
+   "type": "array", "description": "Distinct identities and positions from one survey of the query polarity. Raw samples and unresolved clusters do not qualify.",
+   "items": {
+    "type": "object", "required": ["id", "mz", "polarity", "independent"],
+    "properties": {
+     "id": {"$ref": "#/$defs/id"},
+     "mz": {"$ref": "#/$defs/positive"},
+     "polarity": {"enum": [-1, 1]},
+     "independent": {"type": "boolean"}
+    }
+   }
+  }
+ },
+ "$defs": {
+  "id": {"type": "string", "minLength": 1, "pattern": "^\\S(?:.*\\S)?$"},
+  "positive": {"type": "number", "exclusiveMinimum": 0}
+ }
+}

@@ -4,6 +4,8 @@ The map from files to tests is `changed_tests` of tools/verifica.py (the `# cove
 or the lab data (sito-e2e and notte.yml) are left out. A core file selects every e2e: the complete round is too long for this job (30 min) and runs in notte.yml, so the job runs the tests the
 pull request names itself (the e2e files it adds or changes and the e2e that cover its other files: PR #3924 merged red without them) plus a fixed safety set: tests that cover as many `# covers:` prefixes as the time budget allows (`core_set`, from the allow list tools/ci_e2e_verdi.json: the e2e that passed on the runner in the latest full nightly, with their seconds there; `--verdi <ultimo.md of each shard>` rewrites it from the artifacts `notte-completa-K`).
 The job is a matrix of SHARDS parts: `--shard K/N` keeps part K of the choice, split by the nightly seconds so that no part is long; a short choice is all in part 1.
+`--built <base> --done NAMES` (job `sito-e2e` of sito-rust.yml, pull requests only) picks the tests left out here because they need the site build or a .wasm (`sito`, `wasm`): that job has both.
+It takes those the changed files name, minus `NAMES` (already run there), BUILT_MAX at most: the edited tests first, then those that cover most changed files. The rest goes to the job summary (notte.yml runs it).
 `--parts N` (job `browser-site`) appends `parti=<JSON list>` instead, the parts that have a test: the matrix starts a job for those only, none for an empty choice."""
 from datetime import datetime, timezone
 import hashlib
@@ -24,6 +26,7 @@ HEAVY = re.compile(r"ketcher|kframe|TPDraw|worker|Pyodide|\.raw|\.wiff", re.I)  
 SHARDS = 3            # parts of the job matrix (test.yml `e2e-cambiati`)
 SHARD_S = 700         # nightly seconds one part takes before the choice opens the next one; past SHARDS parts the choice is still run whole, spread evenly
 UNKNOWN_S = 45        # a test with no nightly time (not on the allow list: slow, heavy or new)
+BUILT_MAX = 15        # tests `--built` runs: with 3 at a time and about 1 min each, some 5 min on top of the 16 of `sito-e2e` (timeout 45 min)
 BUDGET_S = 600        # sum of the nightly seconds of the safety set; the step took about 1.25x that on the runner, plus ~1.5 min of setup: about 12 min for the job
 
 
@@ -83,6 +86,24 @@ def pick(files: set[str]) -> tuple[list[str], str]:
     gone = len(sel) - len(left)
     note = f"{len(sel)} e2e cover the changed files, {gone} of them run in the smoke round, sito-e2e or the night"
     return left, (note + (f": running {len(left)}" if left else ": nothing left to run"))
+
+
+def built(files: set[str], done: set[str]) -> tuple[list[str], list[str]]:
+    """(to run now, left to the night): the `sito` and `wasm` tests the changed files name, for the job that has the site and the .wasm."""
+    named = verifica.named_tests(files)[0] - done - set(verifica.SMOKE) - set(verifica.SMOKE_CHROMIUM_LINUX)
+    named = {n for n in named if (verifica.E2E / f"{n}.py").exists() and needs(n) & {"sito", "wasm"}}
+    local = {n for n in named if needs(n) & {"dam", "veri"}}   # a method file or the lab data: no runner of a pull request has them
+    table = verifica.covers()
+    weight = {n: len({f for f in files for prefix, t in table if t == n and f.startswith(prefix)}) for n in named}
+    order = sorted(named - local, key=lambda n: (f"tests_e2e/{n}.py" not in files, -weight[n], n))
+    return order[:BUILT_MAX], sorted(order[BUILT_MAX:]) + sorted(local)
+
+
+def write_output(tests: list[str]) -> None:
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as f:
+            f.write(f"e2e={','.join(tests)}\n")
 
 
 def shard(tests: list[str], k: int, n: int) -> list[str]:
@@ -182,6 +203,18 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--verdi"]:
         print(f"{write_green([Path(a) for a in argv[1:]])} green tests written")
         return 0
+    if argv[:1] == ["--built"]:
+        done = set(argv[argv.index("--done") + 1].split(",")) if "--done" in argv else set()
+        tests, left = built(changed(argv[1]), done)
+        report = f"e2e that need the built site or .wasm, named by the changed files: running {len(tests)}" + (f" ({', '.join(tests)})" if tests else "")
+        if left:
+            report += f"\nLeft to the night (over the cap of {BUILT_MAX}, or they need local files): {', '.join(left)}"
+        print(report)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                f.write(report + "\n")
+        write_output(tests)
+        return 0
     if not argv:
         tests, why = [], "no base commit (not a pull request): nothing to choose"
     else:
@@ -202,10 +235,7 @@ def main(argv: list[str]) -> int:
     print(why)
     for n in tests:
         print(f"  {n}")
-    out = os.environ.get("GITHUB_OUTPUT")
-    if out:
-        with open(out, "a", encoding="utf-8") as f:
-            f.write(f"e2e={','.join(tests)}\n")
+    write_output(tests)
     return 0
 
 

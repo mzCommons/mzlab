@@ -9,15 +9,18 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Button | What it opens |
 |---|---|
 | Files | the list of loaded files |
-| Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
+| Libraries | one window with the [spectral libraries](../hr/libraries.md), the lists of [known contaminants](../tools/contaminants.md) and the regulatory lists |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
-| Scan | the header of the scan and the list of the scans; with high-resolution files also the precursor tree and the fragmentation graph |
-| Formulas, MS² search | with high-resolution files: elemental composition and isotopes, library search |
-| Search | everything else (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | an empty session: "Close the files" keeps drawings, libraries and settings, "Delete everything" also removes what the browser has stored |
+| Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
+| Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
+| MS² search | a search for spectra in the libraries |
+| Search | commands and tools by name (Ctrl/⌘+K) |
+| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Forget everything** also clears stored data, your saved molecules included. |
 
-The button at the far left (Ctrl/⌘+B) shows or hides the side panel. The tools that are not in the bar are in [Search](../tools/search.md).
+Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Protein amounts**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
+
+In a narrow window, look for individual tools under **Chemistry** or **More**, or type their names in [Search](../tools/search.md). The button at the far left (Ctrl/⌘+B) shows or hides the side panel.
 
 ## The file list
 
@@ -42,12 +45,12 @@ The row above the plots opens new panels below the others: "+ Chromatogram", "+ 
 Flow finds the signals in several files, matches them between the files and, with a library, looks for their names. [What is validated](https://github.com/mzCommons/mzlab/blob/main/docs/users/validation.md) says how its feature tables were tested.
 
 1. Open the files in Data and keep the tick on the ones to use.
-2. Open Flow. The page shows five steps: "Files", "Find signals", "Align", "Identify" and "Export". Click a step to see its settings.
+2. Open Flow. The page shows five steps: "Files", "Find peaks", "Align", "Identify" and "Export". Click a step to see its settings.
 3. In "Files", untick a file to leave it out. Leave "Preset" on "Automatic", or choose the one for your data. The page shows the groups of files and the role of each file, for example sample or t0.
 4. Change a setting only if you need to. The step then says how many settings you changed, and "Reset" goes back to the automatic values. A field that says "from the files" is measured in each file during the run.
-5. In "Identify" you can add your own library, an `.msp` or `.mgf` file, under "Local spectral libraries". To look for the transformation products of one molecule, type its name or formula in "Molecule to study".
+5. In "Identify", "Libraries" opens the Libraries window, where you download a library or add a file of your own. To look for the transformation products of one molecule, choose "One molecule" and type its name or formula in "Molecule to study".
 6. Press "Start". The steps show how far the run is. You can go back to Data meanwhile: a message tells you when Flow has finished.
-7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a signal in the table to see its area in each file.
+7. Under "Flow results" the same steps show what they found, for example how many signals and how many of them have a name. Click a name in the table to open its card, with the chromatogram and the area in each file. Click a column heading to sort.
 8. Open "Export" and save the results you need. "New run" clears them and keeps your settings.
 
 "Advanced" opens the canvas, where you build the chain of steps yourself or start from a template. It has a column for each step of the page. "Back to Flow" closes the canvas. The canvas keeps its own chain, apart from the settings of the Flow page.
@@ -58,8 +61,8 @@ On the command line, `mzlab-cli flow auto` and `mzlab-cli flow batch` do the sam
 
 ## Settings
 
-The gear opens Settings: light or dark theme and its color tint, font, text size and chart colors. With high-resolution files it also has the HR tolerance (the ppm window of the XICs), the number of decimals and the spectral libraries. "Reset to defaults" puts everything back.
+The gear opens Settings: light or dark theme and its color tint, font, text size and chart colors. With high-resolution files it also has the HR tolerance (the ppm window of the XICs) and the number of decimals. Spectral libraries are in **Libraries**. "Reset to defaults" puts everything back.
 
 ## The information button
 
-The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages, beside your data), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the download of the desktop app and the legal notes.
+The "i" in the header opens "About mzLab": the version, the guided tour, "Documentation" (these pages: beside your data on the website, in your web browser from the desktop app), "Help & contact" (ask a question, offer a file, report a bug, make a suggestion), "Cite mzLab", which copies the citation with its DOI, the legal notes and, on the website, the download of the desktop app.

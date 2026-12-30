@@ -4,6 +4,7 @@
 use super::canon::{declared, effective};
 use super::{Instance, Problem};
 use crate::json::Value;
+use crate::kendrick::unit_of;
 use crate::step::{Kind, Param, Step};
 
 fn param_error(p: &Param, v: &Value) -> Option<&'static str> {
@@ -22,6 +23,11 @@ fn param_error(p: &Param, v: &Value) -> Option<&'static str> {
             Some(_) => None,
         },
         Kind::Bool => v.bool().is_none().then_some("err.flow.param.type"),
+        Kind::Text if p.list == Some("unit") => match v.str() {
+            None => Some("err.flow.param.type"),
+            Some(t) if p.examples.contains(&t) || unit_of(t).is_ok() => None,
+            Some(_) => Some("err.flow.param.unit"),
+        },
         Kind::Text => v.str().is_none().then_some("err.flow.param.type"),
         Kind::Pair(min) => match (v.at(0).and_then(num), v.at(1).and_then(num), v.arr().len()) {
             (Some(a), Some(b), 2) if a >= *min && b >= a => None,
@@ -43,11 +49,15 @@ pub fn param_problems(i: &Instance, step: &Step) -> Vec<Problem> {
             Some(p) => param_error(p, v),
         };
         if let Some(error_key) = key {
+            let mut params = vec![("param", name.clone())];
+            if error_key == "err.flow.param.unit" {
+                params.push(("unit", v.str().unwrap_or("").to_string()));
+            }
             out.push(Problem {
                 instance: i.id.clone(),
                 port: String::new(),
                 error_key,
-                params: vec![("param", name.clone())],
+                params,
             });
         }
     }

@@ -4,11 +4,13 @@
 
 ## Loading a library
 
-Libraries of MS² spectra in MSP, MGF, JSON or MassBank record format live in one folder and are indexed once. mzLab looks nowhere else and sends nothing. To load, download or choose them with any file open, low resolution included, use "Libraries ▸ Spectral libraries" in the toolbar. NIST `.lib` and mzVault files cannot be read: export them as MSP first (in NIST MS Search: Library Export, MSP format).
+Libraries of MS² spectra in MSP, MGF, JSON or MassBank record format live in one folder and are indexed once. mzLab looks nowhere else and sends nothing. To load, download or choose them with any file open, low resolution included, press "Libraries" in the toolbar: the window opens on its "Spectra" tab. NIST `.lib` and mzVault files cannot be read: export them as MSP first (in NIST MS Search: Library Export, MSP format).
 
 ## Reading the results
 
 Each candidate has its scores (entropy and cosine) and the count of matched peaks; a click draws it as a mirror plot under your spectrum. Drag across the plot to zoom on a range of m/z, hold Ctrl (Cmd on a Mac) and turn the wheel, and double click or press "Whole spectrum" to see it all again; a click on a peak keeps its m/z, its height and the difference from the precursor in a label beside it. Analog search also matches peaks after the shift of the precursor, for compounds close to a library entry. Isomers can have almost the same spectrum: compare the retention time with a standard.
+
+Sometimes the instrument isolates the M+1 peak of a compound and not M. Its fragments then have isotope peaks that a library spectrum lacks, and the scores are low even for the right compound. mzLab adds these isotope peaks to their fragments before the comparison, and shows the scores as measured under the candidate. The chip "Window on M+1" says that this happened. When another scan of the same peak isolated M, the button beside the chip opens it.
 
 To put two measured spectra of a unit-resolution file side by side, see [Compare two MS2 spectra](ms2.md#compare-two-ms2-spectra).
 

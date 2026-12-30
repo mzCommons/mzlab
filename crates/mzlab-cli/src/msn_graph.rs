@@ -6,21 +6,21 @@ use std::path::{Path, PathBuf};
 
 use crate::Outcome;
 
-use mzlab_core::budget::{sha256_hex_read, MemBudget};
+use mzlab_core::budget::MemBudget;
 use mzlab_core::elements::{fmt, parse_formula};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out};
 use mzlab_core::msngraph::{
-    esporta, graph_json, with_interpretation, Format, Graph, Options, RuleParams, PPM_PERDITA,
+    esporta, with_interpretation, Format, Graph, Options, RuleParams, PPM_PERDITA,
 };
 use mzlab_core::msntree_build::Grouping;
-use mzlab_core::mzmlwrite::Options as MzmlOpzioni;
-use mzlab_core::readers_mzml::Peaks;
+mod grouping;
+pub use grouping::{graph, graph_of_tree};
 
 pub const HELP: &str = "mzlab-cli msn graph: the fragmentation graph (msn-graph/1) of an MSn infusion (mzML or a vendor file such as a Thermo .raw).
 
-usage: mzlab-cli msn graph FILE.mzML [--formula ION] [options] [--out PATH]
-       mzlab-cli msn graph FILE.mzML [--formula ION] --summary [--truth TRUTH.json]
+usage: mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] [options] [--out PATH]
+       mzlab-cli msn graph FILE.mzML [--formula ION] [--precursor-tol T] [--merge-energies] --summary [--truth TRUTH.json]
        mzlab-cli msn compare A.json B.json [--out PATH]
        mzlab-cli msn complete IN.json [--out PATH]
        mzlab-cli msn figure IN.json [--figure svg,html,png] [--view tree|radial] [--out STEM]
@@ -34,6 +34,8 @@ usage: mzlab-cli msn graph FILE.mzML [--formula ION] [options] [--out PATH]
   --interpret          add to the JSON the key `interpretation`: for each arc the neutral loss (name, formula, exact mass, ppm, reason, confidence) and the
                        activations that observed it (param interpret)
   --loss-ppm N         window of the loss match by mass, ppm of the precursor m/z (10) (param loss_ppm)
+  --loss-groups        add to the JSON the key `loss_groups`: for each arc measured in an MS2 scan of the root (and its MS3 continuation) the competing functional
+                       groups and cited rules of its loss, as gas-loss/1, from formulas the loss did not choose; needs an adduct in --formula (param loss_groups)
   --rules              add to the JSON the key `rules`: the fragmentation rules of the table `fragrules/1` that the formulas alone decide (which rule explains the loss
                        of an arc, even-electron check, trap cut-off, composite and stepped losses) and the evidence `regola` of the candidates (param rules)
   --cutoff-q N         q of the trap cut-off, fragments below q/0.908 of the precursor m/z are not observable in a trap CID (0.25) (param cutoff_q)
@@ -46,6 +48,8 @@ usage: mzlab-cli msn graph FILE.mzML [--formula ION] [options] [--out PATH]
   --ppm-formula N      window of the sub-formulas, ppm (10) (param ppm_formula)
   --low-mz N           below this m/z the window may widen (150) (param low_mz)
   --wide-ppm N         the wider window, ppm (20), for a candidate with --min-evidence evidences (1) (params wide_ppm, min_evidence)
+  --precursor-tol T    group precursor paths by nom (default), a positive tolerance in Da or a value ending in ppm
+  --merge-energies     group scans across collision energies (default: separate)
   --activation A       only the spectra of this activation (cid, hcd, ...) (param activation)
   --isotopes           keep the M+1 peaks as nodes (param isotopes)
   --pick MZ=ION        the formula chosen for the node at MZ (repeatable) (param pick)
@@ -110,6 +114,7 @@ impl Rot {
 pub struct Args {
     pub(crate) file: PathBuf,
     pub(crate) o: Options,
+    group: Grouping,
     truth: Option<PathBuf>,
     summary: bool,
     export: Option<(Format, bool, Option<String>)>,
@@ -155,6 +160,7 @@ const FIGURE_USAGE: &str =
 pub fn parse_args(
     mut a: impl Iterator<Item = String>,
 ) -> std::result::Result<Option<Args>, String> {
+    let mut group = Grouping::default();
     let (mut file, mut o) = (None, Options::default());
     let (mut truth, mut summary, mut out) = (None, false, None);
     let (mut export, mut clean, mut node) = (None, false, None);
@@ -165,6 +171,8 @@ pub fn parse_args(
     while let Some(x) = a.next() {
         match x.as_str() {
             "--help" | "-h" => return Ok(None),
+            "--precursor-tol" => group.tol = grouping::tolerance(value(a.next(), &x)?)?,
+            "--merge-energies" => group.energies = false,
             "--formula" => o.formula = Some(value(a.next(), &x)?),
             "--smiles" => o.smiles = Some(value(a.next(), &x)?),
             "--molfile" => o.molfile = Some(molfile(a.next())?),
@@ -192,6 +200,7 @@ pub fn parse_args(
             "--structures" => structures = Some(value(a.next(), &x)?),
             "--interpret" => interpret = true,
             "--loss-ppm" => loss_ppm = number(a.next(), &x)?,
+            "--loss-groups" => o.retain_source = true,
             "--rules" => rules = true,
             "--cutoff-q" => rules_p.cutoff_q = number(a.next(), &x)?,
             "--loss-tol-mda" => rules_p.toll_mda = number(a.next(), &x)?,
@@ -217,6 +226,7 @@ pub fn parse_args(
     let structures = structures.map(|n| (n, rot.p.ppm));
     let interpret = interpret.then_some(loss_ppm);
     Ok(Some(Args {
+        group,
         file,
         o,
         truth,
@@ -233,41 +243,6 @@ pub fn parse_args(
 
 fn io(e: std::io::Error) -> Error {
     Error::new("err.file.index").with("detail", e)
-}
-
-/// The graph of `file`, its index built in `tmp`: an mzML is read as it is, any other dataset a reader takes (a Thermo `.raw`, ...) is first written to
-/// `tmp` as mzML with the peaks of the file.
-pub fn graph(file: &Path, o: &Options, tmp: &Path) -> Result<(Graph, String)> {
-    let name = file
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let converted = tmp.join("0.mzML");
-    let is_mzml = name.to_lowercase().ends_with(".mzml");
-    if !is_mzml {
-        let (peaks, opz) = (Peaks::File, MzmlOpzioni::default());
-        crate::flow_base::write_mzml(file, None, &converted, peaks, opz)?;
-    }
-    let source = if is_mzml { file } else { &converted };
-    let idx = tmp.join("0.mzidx");
-    crate::build_index(source, &idx, mzlab_core::budget_auto::native_index_budget())?;
-    let sha = sha256_hex_read(std::fs::File::open(&idx).map_err(io)?).map_err(io)?;
-    let scans = crate::open(&idx)?.scans;
-    let mut m = std::fs::File::open(source).map_err(io)?;
-    let mut o = mzlab_feat::chem::rules::with_expected(o);
-    if o.budget == usize::MAX {
-        o.budget = MemBudget::mb(mzlab_core::budget_auto::native_auto_mb()).cap();
-    }
-    let o = &o;
-    graph_json(&scans, &mut m, (&name, &sha), (o, &Grouping::default()))
-}
-
-/// `graph`, refused when the file has no MSn scan with its path: the graph and the library entry of nothing would look like an answer.
-pub fn graph_of_tree(file: &Path, o: &Options, tmp: &Path) -> Result<(Graph, String)> {
-    let (g, json) = graph(file, o, tmp)?;
-    if g.nodes.is_empty() && g.spettri.is_empty() {
-        return Err(Error::new("err.tree.noPath"));
-    }
-    Ok((g, json))
 }
 
 /// The nominal path of a node of the tree (`317@cid35>261@cid35` → [317, 261]).
@@ -419,7 +394,7 @@ pub fn complete_cmd(
     Ok((done + "\n", out))
 }
 
-/// The graph text `j` of `g` with the keys `interpretation` and `breaks` the options ask for (also used by `msn lib add`).
+/// The graph text `j` of `g` with the keys `interpretation`, `breaks` and `loss_groups` the options ask for (also used by `msn lib add`).
 pub fn with_keys(a: &Args, g: &Graph, mut j: String) -> Result<String> {
     if let Some(ppm) = a.interpret {
         j = with_interpretation(&j, g, ppm);
@@ -427,12 +402,15 @@ pub fn with_keys(a: &Args, g: &Graph, mut j: String) -> Result<String> {
     if let Some(p) = a.cleavages {
         j = mzlab_feat::chem::breaks::breaks_text(g, &j, a.o.smiles.as_deref(), p)?;
     }
+    if a.o.retain_source {
+        j = mzlab_feat::chem::loss_report::groups_text(&j, g, &a.o)?;
+    }
     Ok(j)
 }
 
 /// The text the command prints: the graph, or the line of numbers.
 pub fn execute(a: &Args, tmp: &Path) -> Result<String> {
-    let (g, j) = graph_of_tree(&a.file, &a.o, tmp)?;
+    let (g, j) = a.tree(tmp)?;
     let j = with_keys(a, &g, j)?;
     if let Some((f, pulito, node)) = &a.export {
         return Ok(esporta(&g, *f, *pulito, node.as_deref()));
@@ -519,3 +497,6 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
 #[cfg(test)]
 #[path = "msn_graph_breaks_tests.rs"]
 mod breaks_tests;
+#[cfg(test)]
+#[path = "msn_graph_loss_groups_tests.rs"]
+mod loss_groups_tests;

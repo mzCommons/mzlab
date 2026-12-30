@@ -3,13 +3,18 @@ candidate, entropy and evidence; chips of level, sort from the headers, click â†
 Needs the built site (python3 tools/build_site.py). UNT_BENCH=1 also times 5000 features (the result goes to docs/agenti/measurements.md).
 Run from the repo root: python3 tests_e2e/e2e_untarget.py"""
 # covers: mzlab/web/libreria, TP_Mine/
-import os, random, shutil, subprocess, sys, tempfile, time
+import io, os, random, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib import open_mzfinder, one_load, ROOT
 from lib_copie import copy_site_file, list_scripts
 
 from lib import free_port; PORT = free_port()
+
+
+def parts(blob):
+    with zipfile.ZipFile(io.BytesIO(blob)) as z: return {n: z.read(n) for n in z.namelist()}
+
 errs, steps = [], []
 def step(name, fn):
     try: fn(); print("  ", (name, "ok")); steps.append(1)
@@ -133,7 +138,7 @@ try:
             assert len(lines) == 7 and head[:3] == ["key", "polarity", "feature_id"] and head[-1] == "S1_pos", (len(lines), head[-3:])
             r1 = next(l.split(";") for l in lines[1:] if l.startswith("POS:1;"))          # rows in level order: POS:2 (2a, one scan) may come first
             assert r1[head.index("level")] == "2b" and r1[head.index("level_proposed")] == "2a" and r1[head.index("level_decided")] == "2b" and len(r1[head.index("table_sha256")]) == 64, (r1[:4], lines[1][:40])
-            n, b = get("#unt-x-xlsx"); assert n.endswith(".xlsx") and b[:2] == b"PK" and b"Library records" in b, n
+            n, b = get("#unt-x-xlsx"); assert n.endswith(".xlsx") and b"Library records" in parts(b)["xl/workbook.xml"], n
             n, b = get("#unt-x-mgf"); m = b.decode("utf-8")
             assert m.startswith("# Tabui untargeted export") and m.count("BEGIN IONS") == 4 and "LEVEL=2b" in m and "NAME=Alpha" in m and "not stated" in m, m[:300]
             pg.click("[data-chip=l5]"); pg.check("#unt-xf"); n, b = get("#unt-x-csv"); assert len(b.decode("utf-8").lstrip("\ufeff").split("\r\n")[:-1]) == 1 + 3          # only the filtered features
@@ -150,7 +155,8 @@ try:
             def get(sel):
                 with pg.expect_download() as d: pg.click(sel)
                 return d.value.suggested_filename, Path(d.value.path()).read_bytes()
-            n, b = get("#unt-x-gnps"); assert n.startswith("gnps2_") and n.endswith(".zip") and b[:2] == b"PK" and b"quant.csv" in b and b"ms2.mgf" in b and b"row retention time" in b, n
+            n, b = get("#unt-x-gnps"); assert n.startswith("gnps2_") and n.endswith(".zip"), n
+            z = parts(b); assert "ms2.mgf" in z and b"row retention time" in z["quant.csv"], list(z)
             n, b = get("#unt-x-sirius"); t = b.decode("utf-8"); assert n.endswith(".ms") and t.count(">compound") == 4 and ">parentmass" in t and ">ms2" in t and "NAME=" not in t, n
         step("export for GNPS2 (zip with quant + MGF) and SIRIUS (.ms of the features with MS2)", fair)
         if os.environ.get("UNT_BENCH"):

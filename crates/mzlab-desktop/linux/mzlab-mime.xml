@@ -73,6 +73,10 @@
     <comment>LECO GC time-of-flight mass spectrometry data</comment>
     <glob pattern="*.peg"/>
   </mime-type>
+  <mime-type type="application/x-waters-uep">
+    <comment>Waters UNIFI mass spectrometry data</comment>
+    <glob pattern="*.uep"/>
+  </mime-type>
   <mime-type type="application/x-leco-smp">
     <comment>LECO GC time-of-flight mass spectrometry data</comment>
     <glob pattern="*.smp"/>
@@ -113,6 +117,10 @@
     <comment>Hyperion imaging mass cytometry data</comment>
     <glob pattern="*.mcd"/>
   </mime-type>
+  <mime-type type="application/x-jeol-fastflight">
+    <comment>JEOL AccuTOF run of a FastFlight digitizer</comment>
+    <glob pattern="*.ffc"/>
+  </mime-type>
   <mime-type type="application/x-pfeiffer-qmp">
     <comment>Pfeiffer Quadera gas analysis traces</comment>
     <glob pattern="*.qmp"/>
@@ -120,6 +128,10 @@
   <mime-type type="application/x-quadstar-sac">
     <comment>Quadstar gas analysis scans</comment>
     <glob pattern="*.sac"/>
+  </mime-type>
+  <mime-type type="application/x-advion-datx">
+    <comment>Advion expression CMS mass spectrometry data</comment>
+    <glob pattern="*.datx"/>
   </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>

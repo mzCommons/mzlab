@@ -10,7 +10,10 @@ use mzlab_mol::Mol as Record;
 use super::fragment_tree::MAX_ATOMS;
 use super::fragments::{apply_delta, parse_delta};
 use super::graph::Mol;
+use super::tp_detail::{self, Detail};
 use super::tp_explain::{write_explained, write_spectra};
+use super::tp_hypothesis::write_hypothesis;
+use super::tp_ion_evidence as ion_evidence;
 use super::tp_next::{write_next, write_same_mass};
 use super::tp_products::{kinds_of, products, Product};
 use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
@@ -30,6 +33,11 @@ struct Request {
     positive: bool,
     resolution: Resolution,
     pieces: bool,
+    hypothesis: bool,
+    loss_groups: bool,
+    ion_evidence: Option<ion_evidence::Request>,
+    detail: bool,
+    from_change: bool,
 }
 
 fn bad() -> Error {
@@ -52,6 +60,23 @@ fn peaks(v: Option<&Value>) -> Result<Vec<(f64, f64)>> {
         .collect()
 }
 
+#[path = "tp_group.rs"]
+mod group;
+pub use group::{GroupHypotheses, IonSpectrum};
+
+fn parse_parent(smiles: &str) -> Result<(Record, Mol)> {
+    if smiles.is_empty() {
+        return Err(bad());
+    }
+    let parent = Record::from_smiles(smiles)
+        .map_err(|e| Error::new("err.mol.draw.smiles").with("message", e.to_string()))?;
+    let graph = Mol::from_record(&parent, true)?;
+    if graph.atoms.len() > MAX_ATOMS {
+        return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
+    }
+    Ok((parent, graph))
+}
+
 /// The request (see `structures_json`). The product is given by its change («+O», «-CH2», «Cl→H») or by its formula.
 fn request(text: &str) -> Result<Request> {
     let v = json::parse(text.as_bytes()).map_err(|_| bad())?;
@@ -64,15 +89,7 @@ fn request(text: &str) -> Result<Request> {
         Some(x) => x.bool().ok_or_else(bad),
     };
     let smiles = word("smiles")?;
-    if smiles.is_empty() {
-        return Err(bad());
-    }
-    let parent = Record::from_smiles(smiles)
-        .map_err(|e| Error::new("err.mol.draw.smiles").with("message", e.to_string()))?;
-    let graph = Mol::from_record(&parent, true)?;
-    if graph.atoms.len() > MAX_ATOMS {
-        return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
-    }
+    let (parent, graph) = parse_parent(smiles)?;
     let product = match (word("change")?, word("product")?) {
         ("", "") => return Err(bad()),
         (d, "") => apply_delta(&graph.formula(), &parse_delta(d)?)?,
@@ -85,6 +102,11 @@ fn request(text: &str) -> Result<Request> {
         parent_ms2: peaks(v.get("parent_ms2"))?,
         positive: flag("positive", true)?,
         pieces: flag("pieces", false)?,
+        hypothesis: flag("hypothesis", false)?,
+        loss_groups: flag("loss_groups", false)?,
+        detail: flag("detail", false)?,
+        from_change: !word("change")?.is_empty(),
+        ion_evidence: ion_evidence::read(v.get("ion_evidence"))?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
             "unit" => Resolution::Unit,
@@ -95,7 +117,23 @@ fn request(text: &str) -> Result<Request> {
     })
 }
 
-/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces"}`; only the SMILES and the
+/// The `loss_groups` object, from `tp_loss`; the molkit `.wasm` is built without it (the site asks the `msngrafo` `.wasm`).
+#[cfg(feature = "lossgroups")]
+fn loss_groups(r: &Request) -> Result<String> {
+    Ok(super::tp_loss::object(
+        &r.product,
+        r.positive,
+        r.resolution == Resolution::Unit,
+        &r.ms2,
+    ))
+}
+
+#[cfg(not(feature = "lossgroups"))]
+fn loss_groups(_: &Request) -> Result<String> {
+    Err(bad())
+}
+
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis", "loss_groups"}`; only the SMILES and the
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
@@ -104,16 +142,13 @@ fn request(text: &str) -> Result<Request> {
 /// `change` which of its atoms the change touched, in `unexplained` the share of the product's signal no piece explains and in `explains`, peak by peak, the piece it comes from and what the peak says for it against the average of the others.
 pub fn structures_json(text: &str) -> Result<String> {
     let r = request(text)?;
-    let kinds = kinds_of(&r.graph.formula(), &r.product);
-    let list = kinds.map_or(vec![], |k| products(&r.parent, k));
     let spectra = Spectra {
         product: &r.ms2,
         parent: &r.parent_ms2,
         positive: r.positive,
         resolution: r.resolution,
     };
-    let reading = read(&list, &r.graph, &spectra);
-    let said = answer(&list, &r.graph, &reading.p, r.resolution);
+    let (list, reading, said, why) = group::assess(&r.parent, &r.graph, &r.product, &spectra);
     let sign = if r.positive { 1.0 } else { -1.0 };
     let mut o = Out::default();
     o.raw("{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":")
@@ -144,13 +179,49 @@ pub fn structures_json(text: &str) -> Result<String> {
         None => {
             o.str("none")
                 .raw(",\"reason\":")
-                .str(if kinds.is_none() { "change" } else { "site" })
+                .str(why)
                 .raw(",\"structures\":[],\"evidence\":[],\"next\":[]");
         }
     }
     write_same_mass(&mut o, &r.parent, &r.graph, &r.product, &spectra);
+    if r.hypothesis {
+        o.raw(",\"hypothesis\":");
+        group::write(
+            &mut o,
+            &list,
+            &r.graph,
+            &reading,
+            said.as_ref().ok_or(why),
+            &spectra,
+            &r.product,
+        );
+    }
+    let delta = elements::mass(&r.product) - elements::mass(&r.graph.formula());
+    if r.detail {
+        let d = Detail {
+            list: &list,
+            graph: &r.graph,
+            reading: &reading,
+            said: said.as_ref().ok_or(why),
+            spectra: &spectra,
+            product: &r.product,
+            from_change: r.from_change,
+        };
+        tp_detail::write(&mut o, &d, delta);
+    }
+    write_ion_evidence(&mut o, &r, delta);
+    if r.loss_groups {
+        o.raw(",\"loss_groups\":").raw(&loss_groups(&r)?);
+    }
     o.raw("}");
     Ok(o.0)
+}
+
+/// The `ion_evidence` object, when asked for: `delta` is the change of mass the ions are looked for with.
+fn write_ion_evidence(o: &mut Out, r: &Request, delta: f64) {
+    if let Some(e) = &r.ion_evidence {
+        ion_evidence::write(o, e, &r.parent_ms2, &r.ms2, delta, r.positive, r.resolution);
+    }
 }
 
 pub(super) fn atoms(o: &mut Out, list: &[usize]) {

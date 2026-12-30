@@ -2,6 +2,7 @@
 //! the hypotheses of L7) instead of the former Python engine, with the JSON of `api.run` and `api.detail` that
 //! the former page read. The rows of the table are the peaks: no second peak search. MS2, MRM and the in-source fragments come later.
 
+pub mod balance;
 pub mod chance;
 pub mod coelute;
 pub mod cond;
@@ -204,7 +205,7 @@ fn orphan(e: &mut Entry, parent: &ParentLr) {
         PARENT_OK,
         "fail",
         format!(
-            "the parent ion {} at m/z {:.2} is not a chromatographic peak that falls over time in these files (check the adduct of the parent): the match to its transformations is no evidence",
+            "the parent ion {} at m/z {:.2} is not a chromatographic peak that falls over time in these files (check the adduct of the parent)",
             parent.adduct, parent.mz
         ),
     ));

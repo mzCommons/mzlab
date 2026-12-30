@@ -60,7 +60,8 @@ fn a_missing_reference_has_no_class_but_a_covered_absence_can_be_new() {
     let kin = doc(kinetic_class_text(&params, "t.mzfeat", &t, sm).unwrap());
     let trend = doc(trend_text(&params, "t.mzfeat", &t, sm, None).unwrap());
     let block =
-        mzlab_feat::flow_kinetic_cols::kinetic_class_block(&params, "t.mzfeat", &t, sm).unwrap();
+        mzlab_feat::flow_kinetic_cols::kinetic_class_block(&params, "t.mzfeat", &t, sm, None)
+            .unwrap();
     assert_eq!(
         doc(block.meta_json())
             .get("counts")
@@ -91,4 +92,52 @@ fn a_missing_reference_has_no_class_but_a_covered_absence_can_be_new() {
         assert_eq!(c.get("mean").unwrap().arr()[1].f64(), Some(1e5));
         assert_eq!(c.get("times").unwrap().arr()[2].f64(), Some(30.));
     }
+}
+
+#[test]
+fn invalid_detected_csv_area_is_not_absence() {
+    let compare = |area: &str, state: &str| {
+        let csv = format!(
+            "id,mz,rt,datafile:s_t0:area,datafile:s_t0:feature_state,datafile:s_t30:area,datafile:s_t30:feature_state\n1,{},4,{area},{state},500,DETECTED\n",
+            std::f64::consts::PI
+        );
+        let params = [("pseudocount".to_string(), Value::Num(1.0))];
+        compare_text(&params, "synthetic.csv", csv.as_bytes(), None)
+    };
+    for (area, state, expected) in [
+        ("500", "DETECTED", "unchanged"),
+        ("", "ABSENT", "candidate"),
+    ] {
+        let result = doc(compare(area, state).unwrap());
+        assert_eq!(rows(&result)[0].get("class").unwrap().str(), Some(expected));
+    }
+    for area in ["Infinity", "NaN", "-inf", "1e999", ""] {
+        assert_eq!(
+            compare(area, "detected").unwrap_err().key,
+            "err.compare.input"
+        );
+    }
+}
+
+#[test]
+fn sparse_import_rejects_invalid_detections_before_comparison() {
+    use mzlab_feat::import::{build, InFile};
+    let import = |area: &str, state: &str| {
+        let file = InFile {
+            name: "synthetic.csv".into(),
+            sha256: String::new(),
+            text: format!(
+                "id,mz,rt,datafile:s_t0:area,datafile:s_t0:feature_state,datafile:s_t30:area,datafile:s_t30:feature_state\n1,{},4,{area},{state},500,DETECTED\n",
+                std::f64::consts::PI
+            ),
+        };
+        build(&[file], 0, 0)
+    };
+    for area in ["Infinity", "NaN", "-inf", "1e999", ""] {
+        let error = import(area, "DETECTED").expect_err("invalid detection");
+        assert_eq!(error.key, "area");
+        assert_eq!(error.msg, "invalid detected area at row 1, column 4");
+    }
+    assert!(import("500", "DETECTED").is_ok());
+    assert!(import("", "ABSENT").is_ok());
 }

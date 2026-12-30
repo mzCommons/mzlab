@@ -190,7 +190,7 @@ fn vendor(
     }
     let fs = crate::flow_set::file_set(path)?;
     let mut open = |fs, id: Option<u32>| {
-        mzlab_lettori::open_sample(fs, &mzlab_core::readers::Limits::desktop(), id)
+        crate::lock_mass_opt::open_sample(fs, &mzlab_core::readers::Limits::desktop(), id)
     };
     mzlab_core::parentms2_set::check_set(fs, &mut open, name, sample, scan, card_sha)
 }

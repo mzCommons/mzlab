@@ -1,0 +1,8 @@
+uscita = "wasm-feat/pepsearch"
+pacchetto = "mzlab-pepsearch-wasm"
+chiavi = { pepsearch = 42 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 528384
+misura = 494840
+nota = "search peptides and search glyco: the peptides of a FASTA file in the MS2 spectra of a run; loaded by a worker of its own at the first search and gone with it (PRO-DDA-SEARCH). It reads the index and centroids spectra, which `peptide` does not need; cap raised once for the glycopeptides (#8906)"

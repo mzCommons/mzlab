@@ -1,5 +1,6 @@
 //! Writers of the files of rare instruments with invented numbers (docs/agenti/rare.md).
 #![allow(dead_code)]
+pub mod advion;
 
 /// The masses of the ions of `ions`; the last one has none.
 pub const IONS: [f32; 5] = [14.003, 27.977, 14.006, 28.4, 0.0];
@@ -410,6 +411,7 @@ pub fn all() -> Vec<(&'static str, Vec<u8>)> {
         ("gas.sac", sac()),
         ("spots.op", op()),
         ("prawn.xml", prawn()),
+        ("flow.datx", advion::datx()),
         ("metals.icp", icp(6)),
         ("replicates.icp", icp(3)),
         ("surface.raw", trift()),

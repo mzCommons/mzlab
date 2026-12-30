@@ -412,3 +412,60 @@ fn the_noise_share_of_the_engine_is_the_one_of_the_data_file() {
         .and_then(Value::f64);
     assert_eq!(share, Some(mzlab_lib::prep::NOISE_SHARE));
 }
+
+#[test]
+fn json_run_links_to_the_chosen_standard_and_only_in_gate_isomers() {
+    use crate::flow_run_tests::{flow_run, p};
+
+    let dir = standards_inputs("level_std_isomers");
+    let plan = dir.join("plan.json");
+    let out = dir.join("out");
+    std::fs::write(&plan, STANDARDS_PLAN.replace("__PARAMS__", "")).unwrap();
+    std::fs::write(
+        dir.join("lib.msp"),
+        LIBRARY.replace("RYYVLZVUVIJVGH-UHFFFAOYSA-N", "QWERTYUIOPASDF-AAAAAAAASA-N"),
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("std.csv"),
+        "name,inchikey,rt\nOutside,QWERTYUIOPASDF-CCCCCCCCSA-N,1.5\nAlternative,QWERTYUIOPASDF-BBBBBBBBSA-N,1.15\nChosen,QWERTYUIOPASDF-AAAAAAAASA-N,1.0\n",
+    ).unwrap();
+
+    let result = flow_run(&[p(&plan), "--in", p(&dir), "--out", p(&out), "--json"]);
+    assert_eq!(result.code, 0, "{}", result.stderr);
+    let manifest = json::parse(&result.stdout).unwrap();
+    let level = manifest
+        .get("steps")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|s| s.get("instance").and_then(Value::str) == Some("l"))
+        .unwrap();
+    let file = level.get("outputs").unwrap().arr()[0]
+        .get("file")
+        .unwrap()
+        .str()
+        .unwrap();
+    let doc = json::parse(&std::fs::read(out.join(file)).unwrap()).unwrap();
+    let row = doc
+        .get("rows")
+        .unwrap()
+        .arr()
+        .iter()
+        .find(|r| r.get("id").and_then(Value::str) == Some("7"))
+        .unwrap();
+    assert_eq!(row.get("level").and_then(Value::str), Some("1"));
+    assert_eq!(row.get("name").and_then(Value::str), Some("Chosen"));
+    let other = row.get("standard").unwrap().get("isomers").unwrap().arr();
+    assert_eq!(other.len(), 1);
+    assert_eq!(
+        other[0].get("name").and_then(Value::str),
+        Some("Alternative")
+    );
+    assert_eq!(
+        other[0].get("inchikey").and_then(Value::str),
+        Some("QWERTYUIOPASDF-BBBBBBBBSA-N")
+    );
+    assert_eq!(other[0].get("rt").and_then(Value::f64), Some(1.15));
+    let _ = std::fs::remove_dir_all(dir);
+}

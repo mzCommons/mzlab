@@ -34,6 +34,8 @@ Points before `c0` have no m/z and are left out. Another equation, or a calibrat
 
 ## Damaged and cut files
 - A file cut inside its stream opens with the points before the cut. Its spectrum counts as declared and not read (`TRUNCATED`).
+- A stream that lacks only its checksum, or a part of it, gives every point, with the same notice: what the checksum would confirm is not there.
+- A copy of the right length that ends with zeros is read as the copy cut where they start: unpacked, the zeros would give counts nobody measured.
 - Anything else that does not add up is `err.file.t2dDamaged`.
 
 ## Checks

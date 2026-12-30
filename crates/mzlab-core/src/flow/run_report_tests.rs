@@ -201,3 +201,33 @@ fn the_digest_is_the_results_digest_of_the_files_the_run_made() {
     let r = build(&bare, &[]).unwrap();
     assert!(r.digest.is_none() && !r.json().contains("\"digest\""));
 }
+
+/// The page sends the engine only the documents that hold a member or a format the report reads (`READ_BY_REPORT` of flow-web-prov.js): a document
+/// without any of them, as the table of a group step, leaves the report as it is.
+#[test]
+fn a_document_that_holds_nothing_the_report_reads_changes_nothing() {
+    let prov = parse(PROV.as_bytes()).unwrap();
+    let keep = [
+        Output {
+            name: "annot.json",
+            bytes: ANNOT.as_bytes(),
+        },
+        Output {
+            name: "report.json",
+            bytes: REPORT.as_bytes(),
+        },
+    ];
+    let other = br#"{"format":"ionnet/1","edges":[[1,2,0.5],[2,3,0.25]],"names":["a","b"]}"#;
+    let mut all = vec![Output {
+        name: "grp.json",
+        bytes: other,
+    }];
+    all.extend(keep.iter().map(|u| Output {
+        name: u.name,
+        bytes: u.bytes,
+    }));
+    assert_eq!(
+        build(&prov, &all).unwrap().json(),
+        build(&prov, &keep).unwrap().json()
+    );
+}

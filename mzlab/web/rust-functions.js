@@ -7,8 +7,8 @@ import { load } from "./rust-msngrafo.js";
 
 const NOTE = '"run":{"functions":{';
 
-/** @param {{ ARCH: any, readerFor: (b: Blob) => (offset: number, length: number) => Uint8Array, closeOf: (name: string) => void, tilesDrop: (name: string, keep: null) => Promise<void>, fail: (key: string, params?: Record<string, any>) => never }} h */
-export function createFunctions({ ARCH, readerFor, closeOf, tilesDrop, fail }) {
+/** @param {{ ARCH: any, readerFor: (b: Blob) => (offset: number, length: number) => Uint8Array, closeOf: (name: string) => void, tilesDrop: (name: string, keep: null) => Promise<void>, fail: (key: string, params?: Record<string, any>) => never, setMeasured: (name: string, off: boolean) => Promise<boolean> }} h */
+export function createFunctions({ ARCH, readerFor, closeOf, tilesDrop, fail, setMeasured }) {
   /** Writes `set` in the index file `ix` of the file `name`. No request runs between the opening of the handle and its end: a reader finds the old index or the new one. */
   async function write(/** @type {any} */ m, /** @type {string} */ ix, /** @type {string} */ name, /** @type {string} */ set) {
     await ARCH.dropLease("idx", ix);
@@ -34,6 +34,13 @@ export function createFunctions({ ARCH, readerFor, closeOf, tilesDrop, fail }) {
       for (const ix of [name + ".mzidx", name + ".cen.mzidx"]) if (await ARCH.get("idx", ix)) await write(m, ix, name, set);
       await tilesDrop(name, null);
       return list(name);
+    }),
+    /** The m/z of a sample of a maker's file as measured (`off`), or with the lock mass correction of its reader: they change in every peak, so its indexes go. */
+    measured: (/** @type {string} */ name, /** @type {boolean} */ off) => ARCH.exclusive("idx", name, async () => {
+      if (!await setMeasured(name, off)) fail("err.session.fileNotFound", { name });
+      closeOf(name);
+      for (const ix of [name + ".mzidx", name + ".cen.mzidx"]) { await ARCH.dropLease("idx", ix); await ARCH.remove("idx", ix); }
+      await tilesDrop(name, null);
     }),
     /** The correction of the index of `name` in its index as centroids, just built. */
     carry: async (/** @type {string} */ name) => {

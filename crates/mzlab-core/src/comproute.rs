@@ -6,36 +6,58 @@ use crate::composition::{compose, parse_elements, Opts};
 use crate::error::{Error, Result};
 use crate::routes::Query;
 
-/// A number that is present (even empty is an error, as `float("")` is) or a default.
+/// A finite number that is present (even empty is an error) or a default.
 fn float(q: &Query, k: &str, d: f64) -> Option<f64> {
-    q.get(k).map_or(Some(d), |s| s.trim().parse().ok())
+    q.get(k).map_or(Some(d), |s| {
+        s.trim().parse::<f64>().ok().filter(|v| v.is_finite())
+    })
 }
 
-/// A number that counts only when the value is not empty (`float(q[k]) if q.get(k) else None`).
+/// A finite number that counts only when the value is not empty.
 fn maybe(q: &Query, k: &str) -> Option<Option<f64>> {
     match q.some(k) {
         None => Some(None),
-        Some(s) => s.trim().parse().ok().map(Some),
+        Some(s) => s
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(Some),
     }
 }
 
-/// `mz:intensity;mz:intensity` (`_peaks`): at most 2000 pairs; None when a part is not a pair of numbers.
+/// `mz:intensity;mz:intensity` (`_peaks`): at most 2000 pairs; None when a part is not a pair of finite numbers.
 fn peaks(text: Option<&str>) -> Option<Vec<(f64, f64)>> {
     let mut out = Vec::new();
     for part in text.unwrap_or("").split(';').filter(|p| !p.is_empty()) {
         let (a, b) = part.split_once(':')?;
-        out.push((a.trim().parse().ok()?, b.trim().parse().ok()?));
+        let (m, y): (f64, f64) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
+        if !m.is_finite() || !y.is_finite() {
+            return None;
+        }
+        out.push((m, y));
     }
     out.truncate(2000);
     Some(out)
 }
 
-/// `_weights`: `1,1,0.5` = (mass, isotopes, fragments); missing or bad = 1, 2, 1.
-fn weights(text: Option<&str>) -> (f64, f64, f64) {
-    let given: Option<Vec<f64>> = text.unwrap_or("").split(',').map(|x| x.trim().parse::<f64>().ok().map(|v| v.max(0.0))).collect();
-    let w = given.unwrap_or_default();
+/// `_weights`: `1,1,0.5` = (mass, isotopes, fragments); missing or unparseable = 1, 2, 1 (matching Python `_weights`); negative/non-finite = None.
+fn weights(text: Option<&str>) -> Option<(f64, f64, f64)> {
+    let Some(text) = text else {
+        return Some((1.0, 2.0, 1.0));
+    };
+    let mut w = Vec::new();
+    for x in text.split(',') {
+        let Ok(v) = x.trim().parse::<f64>() else {
+            return Some((1.0, 2.0, 1.0));
+        };
+        if !v.is_finite() || v < 0.0 {
+            return None;
+        }
+        w.push(v);
+    }
     let at = |i: usize, d: f64| w.get(i).copied().unwrap_or(d);
-    (at(0, 1.0), at(1, 2.0), at(2, 1.0))
+    Some((at(0, 1.0), at(1, 2.0), at(2, 1.0)))
 }
 
 /// The JSON of `/api/composition`, or None when Python must answer. Spectrum preparation (`spec`, `cent`, `sn`, `minfit`: `comprep`) runs first.
@@ -48,15 +70,41 @@ pub fn composition_try(q: &Query) -> Result<String> {
     crate::comprep::route(q, query_route)
 }
 
+fn parse_rdb(q: &Query, bad: impl Fn() -> Error) -> Result<(f64, f64)> {
+    let rdb: Vec<f64> = q
+        .some("rdb")
+        .unwrap_or("-1,100")
+        .split(',')
+        .map(|x| x.trim().parse::<f64>().ok().filter(|v| v.is_finite()))
+        .collect::<Option<_>>()
+        .ok_or_else(&bad)?;
+    if rdb.len() < 2 || rdb[0] > rdb[1] {
+        return Err(bad());
+    }
+    Ok((rdb[0], rdb[1]))
+}
+
+fn parse_rules(q: &Query, bad: impl Fn() -> Error) -> Result<Vec<String>> {
+    q.some("rules")
+        .unwrap_or("")
+        .split(',')
+        .filter(|x| !x.is_empty())
+        .map(|r| {
+            crate::composition::RULES
+                .contains(&r)
+                .then(|| r.to_string())
+                .ok_or_else(&bad)
+        })
+        .collect()
+}
+
 /// The engine on a query whose spectrum is already prepared (`obs`, `frags`, `m1`, `m2` as numbers or peak lists).
 pub(crate) fn query_route(q: &Query) -> Result<String> {
     let bad = || Error::new("err.comp.query");
-    let mz: f64 = q.get("mz").and_then(|s| s.trim().parse().ok()).ok_or_else(bad)?;
-    let rdb: Option<Vec<f64>> = q.some("rdb").unwrap_or("-1,100").split(',').map(|x| x.trim().parse().ok()).collect();
-    let rdb = rdb.ok_or_else(bad)?;
-    if rdb.len() < 2 {
-        return Err(bad());
-    }
+    let mz = float(q, "mz", f64::NAN)
+        .filter(|v| v.is_finite())
+        .ok_or_else(bad)?;
+    let rdb = parse_rdb(q, bad)?;
     let elements = match q.some("elements") {
         Some(t) => Some(parse_elements(t)?),
         None => None,
@@ -65,33 +113,57 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         Some(s) => Some(s.trim().parse::<i32>().map_err(|_| bad())?),
         None => None,
     };
-    let max_results = q.get("max").map_or(Some(10), |s| s.trim().parse::<i64>().ok()).ok_or_else(bad)?.min(200);
+    let nitrogen = q.get("n").unwrap_or("none");
+    if !matches!(nitrogen, "none" | "even" | "odd") {
+        return Err(bad());
+    }
+    let norm = q
+        .some("norm")
+        .filter(|n| matches!(*n, "mono" | "max" | "sum"))
+        .unwrap_or("fit");
+    let rules = parse_rules(q, bad)?;
+    let max_results = q
+        .get("max")
+        .map_or(Some(10), |s| s.trim().parse::<i64>().ok())
+        .ok_or_else(bad)?
+        .min(200);
+    let nonneg = |k: &str, d: f64| float(q, k, d).filter(|v| *v >= 0.0).ok_or_else(bad);
+    let pos = |k: &str, d: f64| float(q, k, d).filter(|v| *v > 0.0).ok_or_else(bad);
+    let opt_nonneg = |k: &str| {
+        maybe(q, k)
+            .filter(|o| o.is_none_or(|v| v >= 0.0))
+            .ok_or_else(bad)
+    };
     let o = Opts {
         elements,
         ion: q.some("ion").unwrap_or("[M+H]+"),
         z,
         tol: float(q, "tol", 5.0).ok_or_else(bad)?,
         unit: q.get("unit").unwrap_or("ppm"),
-        rdb: (rdb[0], rdb[1]),
-        nitrogen: q.get("n").unwrap_or("none"),
-        rules: q.some("rules").unwrap_or("").split(',').filter(|x| !x.is_empty()).map(String::from).collect(),
+        rdb,
+        nitrogen,
+        rules,
         max_results: usize::try_from(max_results).map_err(|_| bad())?,
         parent: q.some("parent"),
-        m1: maybe(q, "m1").ok_or_else(bad)?,
-        m2: maybe(q, "m2").ok_or_else(bad)?,
-        iso_tol: float(q, "isotol", 0.2).ok_or_else(bad)?,
+        m1: opt_nonneg("m1")?,
+        m2: opt_nonneg("m2")?,
+        iso_tol: nonneg("isotol", 0.2)?,
         obs: peaks(q.some("obs")).ok_or_else(bad)?,
         frags: peaks(q.some("frags")).ok_or_else(bad)?,
-        r200: float(q, "r200", 70000.0).ok_or_else(bad)?,
-        sigma_ppm: float(q, "sppm", 3.0).ok_or_else(bad)?,
-        sigma_int: float(q, "sint", 0.10).ok_or_else(bad)?,
-        weights: weights(q.some("w")),
-        iso_min_rel: float(q, "imin", 1.0).ok_or_else(bad)?,
-        iso_noise_rel: float(q, "inoise", 1.0).ok_or_else(bad)?,
-        min_fit: float(q, "minfit", 0.0).ok_or_else(bad)?,
-        frag_ppm: maybe(q, "fppm").ok_or_else(bad)?,
-        norm: q.some("norm").filter(|n| matches!(*n, "mono" | "max" | "sum")).unwrap_or("fit"),
+        r200: pos("r200", 70000.0)?,
+        sigma_ppm: pos("sppm", 3.0)?,
+        sigma_int: nonneg("sint", 0.10)?,
+        weights: weights(q.some("w")).ok_or_else(bad)?,
+        iso_min_rel: nonneg("imin", 1.0)?,
+        iso_noise_rel: nonneg("inoise", 1.0)?,
+        min_fit: nonneg("minfit", 0.0)?,
+        frag_ppm: opt_nonneg("fppm")?,
+        norm,
         ..Opts::default()
     };
     compose(mz, &o)
 }
+
+#[cfg(test)]
+#[path = "comproute_tests.rs"]
+mod tests;

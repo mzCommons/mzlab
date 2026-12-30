@@ -16,6 +16,7 @@ mod csv_tests;
 mod facts;
 mod file_names;
 mod from_file;
+mod identity;
 mod import;
 mod injections;
 mod json;
@@ -25,10 +26,15 @@ mod letter_times;
 mod model;
 mod name_preview;
 mod names;
+pub use identity::resolve_samples;
 mod order;
 #[cfg(test)]
 mod order_tests;
 mod output_variables;
+mod phase_fields;
+#[cfg(test)]
+mod phase_fields_tests;
+pub mod photocatalysis;
 mod positions;
 mod regex;
 mod reinjection;
@@ -59,8 +65,8 @@ pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
 pub use model::{apply_model, Applied};
 pub use name_preview::route as name_preview_route;
 pub use names::{
-    give_time, propose, propose_explained, propose_explained_with_words, propose_with_roles,
-    propose_with_words, role_and_minutes, table_kind_of_name,
+    dose_signals, give_time, propose, propose_explained, propose_explained_with_words,
+    propose_with_roles, propose_with_words, role_and_minutes, table_kind_of_name,
 };
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};
@@ -103,6 +109,21 @@ pub const TIME_UNITS: [&str; 4] = ["s", "min", "h", "d"];
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Sample {
     pub file: String,
+    // Optional study keys are persisted independently of the display name and row position.
+    pub channel_id: String,
+    pub condition_id: String,
+    pub experiment_id: String,
+    pub injection_id: String,
+    pub phase_id: String,
+    /// Explicit experimental phase, independent of the study key and legacy time.
+    pub phase: String,
+    pub phase_confirmed: bool,
+    pub adsorption_time: Option<f64>,
+    pub adsorption_time_unit: String,
+    pub irradiation_time: Option<f64>,
+    pub irradiation_time_unit: String,
+    pub reactor_id: String,
+
     /// The sample inside a file that holds several (index or inner name); empty for one sample per file.
     pub sub: String,
     /// A re-injection of a sample (ID suffix `-R`): a distinct injection that the kinetics leave out.
@@ -274,6 +295,7 @@ fn number_replicates_pairwise(cs: &mut [Sample]) {
 /// (a `samples/1`) or `relink` (`{"samples","file":[{"path","sha256"}]}`); JSON in, JSON out. The desktop app serves all of them; the `table` .wasm links only `route_finder`.
 pub fn route(op: &str, input: &str) -> Result<String> {
     match op {
+        "resolve_samples" => identity::route(input),
         "propose_explained" => {
             let files = files_of(input)?;
             Ok(proposals_json(&propose_explained(&files)))
@@ -359,6 +381,7 @@ pub fn route_all(op: &str, input: &str) -> Result<String> {
         "mzml_names" => file_names::route(input),
         "variables" => variables::route_variables(input),
         "group_name" => variables::route_group_name(input),
+        "photocatalysis" => photocatalysis::report_json(input),
         "carryover" => carryover::route(input),
         // the experimental design (`design/1`) rides the same route: `design_propose`, `design_validate`, `design_canonical`, `design_digest`
         _ if op.starts_with("design_") => crate::design::route(&op["design_".len()..], input),

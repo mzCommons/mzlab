@@ -55,6 +55,21 @@ pub fn run_to_with<R: ReadAt, I: ReadAt, W: WriteAt>(
     infusion: Option<&mut Index<I>>,
     sink: &mut W,
 ) -> Result<()> {
+    run_observed(table, size, what, link, open, infusion, sink, |_, _| Ok(()))
+}
+
+/// Inspect the interpreted rows before serialization without changing the table format.
+#[allow(clippy::too_many_arguments)]
+pub fn run_observed<R: ReadAt, I: ReadAt, W: WriteAt>(
+    table: &mut R,
+    size: u64,
+    what: (&str, &str, i8),
+    link: &LinkParams,
+    open: &mut dyn FnMut(usize) -> Result<Index<I>>,
+    infusion: Option<&mut Index<I>>,
+    sink: &mut W,
+    observe: impl FnOnce(&Inputs<'_>, &super::Output) -> Result<()>,
+) -> Result<()> {
     let (parent_json, registry, polarity) = what;
     let parent = series::parent(parent_json).map_err(user)?;
     let (hyps, _, _) = series::registry(registry).map_err(user)?;
@@ -84,6 +99,7 @@ pub fn run_to_with<R: ReadAt, I: ReadAt, W: WriteAt>(
         Ok(o) => o,
         Err(e) => return Err(fail.unwrap_or_else(|| user(e))),
     };
+    observe(&inp, &out)?;
     let rows: Vec<(u32, String)> = out
         .rows
         .iter()

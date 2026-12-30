@@ -108,7 +108,9 @@ impl Parts {
             let points = self.subs.points(data, 0, k)?;
             let mut scan = Scan::of(&points);
             scan.time = timed.map(|f| s.z * f);
-            scan.partial = s.held < s.declared;
+            // only one point can have the m/z 0: more are the end of a copy that did not arrive
+            let blank = points.0.iter().filter(|m| **m == 0.0).nth(1).is_some();
+            scan.partial = blank || s.held < s.declared;
             if s.added > 1 {
                 scan.fields
                     .push(("scans added".into(), s.added.to_string()));

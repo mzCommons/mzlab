@@ -4,6 +4,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_baf;
 
@@ -182,6 +184,7 @@ fn the_recalibration_of_an_ft_icr_is_not_missed() {
 #[test]
 fn a_copy_cut_short_gives_the_spectra_before_the_cut_and_says_so() {
     let b = every_kind().bytes();
+    via_session::loses_the_same(|| open(&folder(b[..b.len() * 3 / 4].to_vec())));
     let mut l = open(&folder(b[..b.len() * 3 / 4].to_vec()));
     let n = l.index(0).unwrap().len();
     assert!((1..8).contains(&n), "{n}");
@@ -201,6 +204,7 @@ fn a_spectrum_whose_data_are_damaged_is_an_error_not_an_empty_one() {
     let block = lines(5, run.spectra[4].lines.as_ref().unwrap());
     let at = b.windows(block.len()).position(|w| w == block).unwrap();
     b[at + 52] ^= 1;
+    via_session::loses_the_same(|| open(&folder(b.clone())));
     let mut l = open(&folder(b));
     assert!(l.scan(0, 3).is_ok());
     assert_eq!(l.scan(0, 4).unwrap_err().key, "err.file.brukerDamaged");

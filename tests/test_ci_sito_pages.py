@@ -4,6 +4,7 @@ import io
 import os
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -34,6 +35,7 @@ def checkout(tmp_path, monkeypatch):
     for rel in ("Cargo.lock", "mzlab/web/index.html", "crates/x/src/lib.rs"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("x", encoding="utf-8")
+        os.utime(tmp_path / rel, (time.time() - 60,) * 2)      # the clock of Windows moves by 16 ms: a file of the same instant can look newer than the site
     monkeypatch.setattr(prepara_sito, "ROOT", tmp_path)
     return tmp_path
 

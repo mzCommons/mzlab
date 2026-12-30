@@ -26,8 +26,8 @@ SETUP = """async () => {
     };
     window.race = {
         saved, pending, hold(stage) { pause = stage; },
-        open() {
-            const d = openFigure({cv}, labels, (blob, name) => saved.push({blob, name}), this.source);
+        open(vectorOnly = false) {
+            const d = openFigure({cv}, labels, (blob, name) => saved.push({blob, name}), this.source, vectorOnly);
             this.save = d.querySelector('button[type=button]');
         }
     };
@@ -62,6 +62,30 @@ def desktop_case(page, dialog, press, ready, save, image):
     assert page.evaluate("race.calls.length === 1 && !race.calls[0].body.includes('axis')")
     press(dialog.locator("button[value=cancel]"))
     dialog.wait_for(state="hidden")
+    # A stack may contain labels on the canvas. No raster fallback after a failed probe.
+    page.evaluate("race.calls.length = 0; race.open(true)")
+    wait_for_js(page, "race.calls.length > 0")
+    frames(page, 5)
+    dialog.locator("[name=scale]").select_option("2")
+    frames(page, 8)
+    assert save.is_disabled() and image.is_hidden() and not image.get_attribute("src")
+    assert page.evaluate("race.calls.length === 1 && !race.calls[0].body.includes('axis')")
+    assert "Vector export" in dialog.locator("output").inner_text()
+    paper = dialog.locator(".figure-paper")
+    dialog.locator("[name=scale]").press("Shift+Tab")
+    assert not paper.evaluate("el => el === document.activeElement"), "Empty preview took keyboard focus"
+    assert save.inner_text() == "Save SVG"
+    assert dialog.locator(".figure-copy").is_hidden()
+    press(dialog.locator("button[value=cancel]"))
+    dialog.wait_for(state="hidden")
+    page.evaluate("race.native = true; race.open(true)")
+    ready()
+    assert dialog.locator("[name=format]").input_value() == "svg"
+    dialog.locator("[name=format]").press("Shift+Tab")
+    assert paper.evaluate("el => el === document.activeElement"), "Ready preview lost keyboard access"
+    assert not dialog.locator("option[value=png]").count()
+    press(dialog.locator("button[value=cancel]"))
+    dialog.wait_for(state="hidden")
     page.evaluate("race.native = true; race.open()")
     fmt = dialog.locator("[name=format]")
     fmt.wait_for()
@@ -82,6 +106,11 @@ def desktop_case(page, dialog, press, ready, save, image):
     ready()
     press(save)
     assert page.evaluate("race.saved[2].name === 'figure.png'")
+
+
+def check_pending_decode(page, dialog):
+    wait_for_js(page, "!!race.pending.decode")
+    assert dialog.locator(".figure-paper").evaluate("el => el.tabIndex < 0"), "Pending preview kept a tab stop"
 
 
 def race_case(pw, width, touch):
@@ -110,7 +139,7 @@ def race_case(pw, width, touch):
         wait_for_js(page, "!!race.pending.encode")
         page.evaluate("race.hold('decode')")
         press(dialog.locator("[name=file]"))
-        wait_for_js(page, "!!race.pending.decode")
+        check_pending_decode(page, dialog)
         assert save.is_disabled()
         press(dialog.locator("[name=sample]"))
         ready()
@@ -153,7 +182,7 @@ def race_case(pw, width, touch):
         press(dialog.locator("summary"))
         page.evaluate("delete race.pending.decode; race.hold('decode')")
         press(dialog.locator("[name=file]"))
-        wait_for_js(page, "!!race.pending.decode")
+        check_pending_decode(page, dialog)
         press(dialog.locator("button[value=cancel]"))
         dialog.wait_for(state="hidden")
         page.evaluate("race.open()")

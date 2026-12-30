@@ -9,6 +9,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import add_library  # noqa: E402
 from cli_cmd import cli_command
 
 from lib import Steps  # noqa: E402
@@ -80,24 +81,25 @@ try:
         read = lambda name: pg.evaluate("n => FLOW.batch.read(n).then(t => new TextDecoder().decode(t))", name)
         def ready():
             expect(tick).to_be_disabled(); assert "library" in why(tick), why(tick); expect(card).not_to_contain_text("regulatory lists")
-            review.locator("input[accept='.msp,.mgf']").set_input_files(str(mgf)); expect(tick).to_be_enabled(); expect(tick).to_be_checked(); expect(card).to_contain_text("regulatory lists"); expect(card).to_contain_text("1 library")
+            add_library(pg, mgf.read_text(encoding="utf-8"), "own.mgf"); expect(tick).to_be_enabled(); expect(tick).to_be_checked(); expect(card).to_contain_text("regulatory lists"); expect(card).to_contain_text("1 library")
             tick.uncheck(); expect(card).not_to_contain_text("regulatory lists"); tick.check(); expect(card).to_contain_text("regulatory lists"); expect(start).to_be_enabled()
         step("the lists wait for a library, then they are on until the user clears them", ready)
         def run():
             start.click(); tab = review.get_by_role("button", name=re.compile(r"^On lists \(\d+\)")); expect(tab.first).to_be_visible(timeout=90000)
             act = json.loads(read("g1/run/prov.json"))["activity"]["reg"]; assert act["step"] == "annot.regulatory@1", act
             assert read("g1/run/reg.json") == (tmp / "native/g1/run/reg.json").read_text(encoding="utf-8"), "the site and the CLI do not write the same reg.json"
-            tab.first.click(); rows = review.locator(".flow-table").first.locator("tbody tr"); expect(rows.first).to_contain_text("On 2 lists"); rows.first.get_by_role("button").first.click()
+            reg = json.loads(read("g1/run/reg.json")); assert reg["regulatory"]["roles"]["samples"] == 2 and all(("presence" in r) == bool(r["regulatory"]) for r in reg["rows"]), reg["regulatory"]
+            tab.first.click(); rows = review.locator(".flow-table").first.locator("tbody tr"); expect(rows.first).to_contain_text("On 2 lists"); rows.first.get_by_role("button").first.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             one = review.locator(".flow-one"); one.locator("summary", has_text="Regulatory lists").click(); expect(one.locator("li", has_text="Invented Act A, EU, Annex I, no. 2")).to_be_visible(); expect(one.locator("li", has_text="Invented Rule C, US, Table 2, no. 7, MCL 4 ng/L")).to_be_visible()
             pg.keyboard.press("Escape"); expect(one).to_have_count(0)
         step("the compounds on a list have a line, a tab and the lists in their page, the same as in the CLI", run)
         def pairs():
             said = json.loads(read("batch.json"))["pairs"]; assert said == [{"positive": "g1", "negative": "g2", "csv": "pairs/g1_g2.csv", "pair": "pairs/g1_g2.pair.json"}], said
             for name in ("csv", "pair"): assert read(said[0][name]) == (tmp / "native" / said[0][name]).read_text(encoding="utf-8"), "the site and the CLI do not write the same " + said[0][name]
-            expect(review.locator("h3", has_text=re.compile("^Group [12]:.*, (positive|negative)$"))).to_have_count(2)
+            expect(review.locator("h3", has_text=re.compile("^High resolution, MS1 and DDA, (positive|negative)$"))).to_have_count(2)
             mutual = {q["pos"] for q in json.loads(read(said[0]["pair"]))["pairs"]}; tabs = review.get_by_role("button", name=re.compile(r"^Both polarities \(\d+\)")); expect(tabs).to_have_count(2); expect(tabs.first).to_have_text(f"Both polarities ({len(mutual)})")
             for tab, table, word, ion in ((tabs.first, 0, "Also in negative", r"\[M-H\].?, m/z \d+\.\d{4}, RT \d+\.\d\d\smin"), (tabs.last, 1, "Also in positive", r"\[M\+H\].?, m/z \d+\.\d{4}, RT \d+\.\d\d\smin")):
-                tab.click(); row = review.locator(".flow-table").nth(table).locator("tbody tr").first; expect(row).to_contain_text(word); row.get_by_role("button").first.click()
+                tab.click(); row = review.locator(".flow-table").nth(table).locator("tbody tr").first; expect(row).to_contain_text(word); row.get_by_role("button").first.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
                 one = review.locator(".flow-one"); one.locator("summary", has_text="Both polarities").click(); expect(one.locator("li").filter(has_text=re.compile(ion)).first).to_be_visible(); pg.keyboard.press("Escape"); expect(one).to_have_count(0)
             review.get_by_role("tab", name=re.compile("^Export")).click()
             with pg.expect_download() as got: review.get_by_role("button", name="Save both polarities (CSV)").click()

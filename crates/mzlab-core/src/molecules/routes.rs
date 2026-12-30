@@ -163,11 +163,13 @@ fn bad(op: &str) -> Error {
 }
 
 /// `op` is `load` (`{"catalog": csv, "user": document}`, each optional: what is missing stays), `search` (`{"q","limit","ppm","wide","levels","names"}`; `names` is the one name search over the molecules and the loaded contaminant lists, `load` takes `lists`), `read` (`{"text","limit"}` to the `name` readings of `read/1`), `ion` (`{"q","adduct"}`), `adducts` (the names of the adduct table), `get` (`{"id"}`), `list` (`{"collection","adducts"}`),
+/// `check_assignments` (`{"csv","ppm"}`, default 5 ppm) returns the annotated rows without writing to the catalogue,
 /// `from_csv` (`{"csv","file","level","collection"}` to a document), `validate` (`{"csv"}`), or, on a `molecules/1` document, `to_csv`, `to_json`, `digest`.
 pub fn route(op: &str, input: &str) -> Result<String> {
     let v = || parse(input.as_bytes()).map_err(|_| bad(op));
     let docs = || from_json(input.as_bytes());
     match op {
+        "check_assignments" => super::assignments::report(&v()?),
         "load" => load(&v()?),
         "search" => Ok(search_hits(&v()?)),
         "read" => {

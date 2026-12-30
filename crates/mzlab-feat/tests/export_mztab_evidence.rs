@@ -106,3 +106,55 @@ fn hits_of_another_table_are_refused() {
     let e = write(Some(ANNOT), &[&other]).unwrap_err();
     assert_eq!(e, "err.flow.export.evidence");
 }
+
+/// The row of a confirmed standard has its name, also when the library has only the other stereoisomer; the evidence row keeps the library hit.
+#[test]
+fn a_standard_keeps_its_name_when_the_hit_is_another_stereoisomer() {
+    const R: &str = "QWERTYUIOPASDF-AAAAAAAASA-N";
+    const S: &str = "QWERTYUIOPASDF-BBBBBBBBSA-N";
+    let annot = |why: &str| {
+        format!(
+            r#"{{"format":"annot/1","rows":[{{"id":"1","level":"1","why":"{why}","name":"Invented (R)","entry":"{R}"}}]}}"#
+        )
+    };
+    let own = "a.mzML:scan=7";
+    let other = hit(1, 150.05, "Invented (S)", S, own, 0.0);
+    let only = hits(std::slice::from_ref(&other));
+    let text = write(Some(&annot("standard")), &[&only]).unwrap();
+    let (sml, sme) = (rows(&text, "SML"), rows(&text, "SME"));
+    assert_eq!(
+        (sml[0][3], sml[0][5], sml[0][7], sml[0][11]),
+        ("null", "null", "Invented (R)", "1")
+    );
+    assert_eq!(sme[0][3], "lib1:Invented (S)");
+    // the hit with the key of the standard is preferred
+    let both = hits(&[other, hit(1, 150.05, "Invented (R)", R, own, 0.0)]);
+    let text = write(Some(&annot("standard")), &[&both]).unwrap();
+    assert_eq!(rows(&text, "SML")[0][3], "lib1:Invented (R)");
+    // a library name is never moved to another stereoisomer
+    let text = write(Some(&annot("library")), &[&only]).unwrap();
+    assert_eq!(rows(&text, "SML")[0][7], "null");
+}
+
+#[test]
+fn shared_key_does_not_promote_a_lipid_to_resolved_positions() {
+    let key = "AAAAAAAAAAAAAA-AAAAAAAAAA-N";
+    let label = "PC 16:0_18:1";
+    let ordered = "PC 16:0/18:1";
+    let annot = ANNOT.replace("Alpha", label);
+    let candidate = |name| hit(1, 150.05, name, key, "a.mzML:scan=7", 0.0);
+    let mut pair = [candidate(ordered), candidate(label)];
+    for _ in 0..2 {
+        let text = write(Some(&annot), &[&hits(&pair)]).unwrap();
+        assert_eq!(rows(&text, "SML")[0][7], label);
+        assert_eq!(rows(&text, "SMF")[0][3], "1");
+        assert_eq!(rows(&text, "SME").len(), 2);
+        pair.reverse();
+    }
+    let only = hits(&[candidate(ordered)]);
+    let text = write(Some(&annot), &[&only]).unwrap();
+    assert_eq!(rows(&text, "SML")[0][7], "null");
+    let repeat = hits(&[candidate(label), candidate("PC 18:1_16:0")]);
+    let text = write(Some(&annot), &[&repeat]).unwrap();
+    assert_eq!(rows(&text, "SMF")[0][3], "2");
+}

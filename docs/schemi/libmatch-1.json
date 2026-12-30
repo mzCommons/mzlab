@@ -8,6 +8,31 @@
  "required": ["schema", "hr", "mask", "top_compounds", "libraries", "skipped", "compounds", "query"],
  "properties": {
   "schema": {"const": "libmatch/1"},
+  "coisolation": {
+   "description": "Optional survey evidence under libmatch-coisolation/1. Clean means only the selected precursor was observed within the inclusive isolation bounds. Mixed lists additional precursor identities without assigning fragments. Unknown makes no absence claim. Scoring is independent of this report.",
+   "type": "object", "additionalProperties": false,
+   "required": ["schema", "status"],
+   "properties": {
+    "schema": {"const": "libmatch-coisolation/1"},
+    "status": {"enum": ["unknown", "clean", "mixed"]},
+    "reason": {"type": "string"},
+    "source_id": {"type": "string"}, "scan_id": {"type": "string"}, "survey_scan_id": {"type": "string"},
+    "provenance": {"type": "string"}, "target_id": {"type": "string"}, "polarity": {"enum": [-1, 1]},
+    "coverage": {
+     "type": "object", "required": ["lo", "hi", "complete"], "additionalProperties": false,
+     "properties": {"lo": {"type": "number"}, "hi": {"type": "number"}, "complete": {"const": true}}
+    },
+    "other_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+   },
+   "if": {"properties": {"status": {"const": "unknown"}}},
+   "then": {"required": ["reason"], "not": {"required": ["other_ids"]}},
+   "else": {
+    "required": ["source_id", "scan_id", "survey_scan_id", "provenance", "target_id", "polarity", "coverage", "other_ids"],
+    "if": {"properties": {"status": {"const": "clean"}}},
+    "then": {"properties": {"other_ids": {"maxItems": 0}}},
+    "else": {"properties": {"other_ids": {"minItems": 1}}}
+   }
+  },
   "isolation": {
    "type": "object", "additionalProperties": false,
    "required": ["acquisition", "lo", "hi", "source", "search_mz"],
@@ -16,6 +41,16 @@
     "lo": {"type": "number"}, "hi": {"type": "number"},
     "source": {"enum": ["file", "ms1_peak", "window_center"]},
     "search_mz": {"type": "number"}
+   }
+  },
+  "isotopes": {
+   "type": "object", "additionalProperties": false,
+   "description": "Only when the isolation window of the request held an isotope peak of the precursor: the isotope peaks of the fragments were joined before the comparison and `query` is the joined spectrum (docs/agenti/library-isotopes.md).",
+   "required": ["isolated", "monoisotopic", "joined"],
+   "properties": {
+    "isolated": {"type": "integer", "minimum": 0, "description": "The isotope peak nearest to the middle of the window: 0 is M, 1 is M+1."},
+    "monoisotopic": {"type": "boolean", "description": "Whether M itself lies in the window."},
+    "joined": {"type": "number", "minimum": 0, "maximum": 1, "description": "Share of the fragment intensity that was moved."}
    }
   },
   "query": {
@@ -188,6 +223,15 @@
         "entropy": {"type": "number", "minimum": 0},
         "cosine": {"type": "number", "minimum": 0},
         "entropy_denoised": {"type": ["number", "null"], "description": "The entropy without the query peaks under 10 % of its base peak that no library peak matches; evidence for the levels, never the order. Null for an analogue and in an EI search."},
+        "measured": {
+         "type": "object", "additionalProperties": false,
+         "description": "Only with `isotopes`: the scores of the spectrum as measured, before the peaks were joined. For an analogue `cosine` is the modified cosine and the others are null.",
+         "required": ["entropy", "cosine", "explained", "matched"],
+         "properties": {
+          "entropy": {"type": ["number", "null"]}, "cosine": {"type": "number"},
+          "explained": {"type": ["number", "null"]}, "matched": {"type": "integer", "minimum": 0}
+         }
+        },
         "library_prec": {"type": "number"},
         "library_mz": {"type": "array", "items": {"type": "number"}},
         "library_it": {"type": "array", "items": {"type": "number", "minimum": 0}},
@@ -224,7 +268,10 @@
          "properties": {
           "library_polarity": {"enum": [-1, 0, 1], "description": "Reference polarity, zero when unknown."},
           "supporting_pairs": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Direct matches in pairs."},
-          "contradictory_absent": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Indices in library_mz and library_it with relative intensity at least 0.1, neither paired nor observed within fragment tolerance."}
+          "contradictory_absent": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Indices in library_mz and library_it with relative intensity at least 0.1, neither paired nor observed within fragment tolerance."},
+          "chains": {"type": "array", "description": "Only for a negative-mode glycerophospholipid named in shorthand: one entry per declared acyl chain. A missing carboxylate does not exclude the candidate.",
+           "items": {"type": "object", "additionalProperties": false, "required": ["chain", "mz", "in_query", "in_library"],
+            "properties": {"chain": {"type": "string"}, "mz": {"type": "number", "description": "m/z of the carboxylate [RCOO]-."}, "in_query": {"type": "boolean", "description": "A query peak of at least 1 % of the base peak within the fragment tolerance."}, "in_library": {"type": "boolean"}}}}
          }
         },
         "specific": {"type": ["integer", "null"], "description": "Number of direct pairs whose frag_df is at most 0.01 (rare fragments); null when frag_df was not computed."}

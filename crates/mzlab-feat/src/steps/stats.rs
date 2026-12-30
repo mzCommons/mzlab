@@ -2,6 +2,7 @@
 //! never in the `.wasm` `table`. Their defaults are those of `StatsOpts`, `PcaOpts` and `KmdOpts` (checked by `tests/stat.rs`).
 
 use crate::plausible::Limits;
+use mzlab_core::kendrick::{common_ids, ALL, MAX_CHARGE};
 use mzlab_core::statcmp::fileresp::BAND;
 use mzlab_core::statref::{RefOpts, FLOOR};
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
@@ -116,9 +117,13 @@ pub(super) fn pca() -> Step {
 /// `table.kmd`: the Kendrick mass defect and the candidate series of a repeating unit (`stat::analyse`).
 pub(super) fn kmd() -> Step {
     let params = vec![
-        Param::choice("unit", "Repeating unit", &["CF2", "CF2O", "C2F4", "CH2"])
-            .default_str("CF2")
-            .doc("Unit of the Kendrick mass"),
+        Param::formula("unit", "Repeating unit", {
+            let mut v = common_ids();
+            v.push(ALL);
+            v
+        })
+        .default_str("CF2")
+        .doc("Unit of the Kendrick mass: a formula such as C2H4O, or all to try every common unit"),
         Param::number("tol_mda", "KMD window")
             .min(0.0)
             .default_num(3.0)
@@ -129,13 +134,18 @@ pub(super) fn kmd() -> Step {
             .min(2.0)
             .default_num(3.0)
             .doc("Distinct nominal Kendrick masses a series needs"),
+        Param::integer("charge", "Charge of the series")
+            .min(1.0)
+            .max(MAX_CHARGE)
+            .doc("Charge of the ions of a series (default 1): at charge z they differ by the unit divided by z")
+            .advanced(),
     ];
     Step {
         ins: vec![Port::new("table", DataType::Table, "Feature table")],
         outs: vec![Port::new("report", DataType::Report, "Kendrick values per ion and the candidate series").format("kmd/1")],
         params,
         runs_in: flowtab(),
-        errors: vec!["error.badStatInput"],
+        errors: vec!["err.stat.kmd.unit", "error.badStatInput"],
         ..Step::core(
             "table.kmd",
             "Kendrick mass defect",
@@ -253,6 +263,36 @@ pub(super) fn trend() -> Step {
             "table.trend",
             "Trend and priority",
             "How each feature changes across ordered samples: direction, size, monotonicity, a fit only with enough points, and a priority from trend, intensity and identification level with every part and weight printed; the number of points is on every row; it sorts, every row is kept.",
+        )
+    }
+}
+
+/// `table.conditions`: in which conditions each feature is present, and whether their controls show it too (`flow_conditions`); no test, every row is kept.
+pub(super) fn conditions() -> Step {
+    let params = vec![
+        Param::text("conditions", "Files of each condition").doc("NAME=file,file;NAME=file, controls included, * and ? allowed; empty: the series of the samples file"),
+        Param::text("controls", "More controls").doc("Comma list of files that are controls whatever their role says; * and ? work"),
+        Param::number("factor", "Ratio to the control").min(0.0).default_num(RefOpts::default().factor).doc("A condition passes with a mean area at least this many times the blank or the largest other control"),
+        Param::number("min_share", "Share of the files").min(0.0).max(1.0).default_num(crate::flow_conditions::MIN_SHARE).advanced().doc("Share of the files of a condition that must have found the feature; a filled cell is not a find"),
+        Param::choice("quantity", "Quantity", &["area", "height"]).default_str("area").advanced().doc("area or height; a CSV table carries areas only"),
+        Param::boolean("proposed", "Proposed from the names").default_bool(false).advanced().doc("The report repeats it: the conditions come from the names of the files and nobody confirmed them"),
+    ];
+    Step {
+        ins: vec![
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
+            Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
+        ],
+        outs: vec![
+            Port::new("report", DataType::Report, "Presence of each feature in each condition (conditions/1)").format("conditions/1"),
+            Port::new("sheet", DataType::Report, "The same as a sheet").format("csv"),
+        ],
+        params,
+        runs_in: flowtab(),
+        errors: vec!["error.badStatInput", "err.compare.input", "err.compare.param", "err.compare.selector", "err.compare.duplicate", "err.compare.quantity", "err.kinclass.noTreated"],
+        ..Step::core(
+            "table.conditions",
+            "Present in conditions",
+            "In which conditions each feature is present and whether the controls of that condition show it too: share of the files that found it, mean area and ratio to the blank or control; works without times and with one file per condition, makes no test, and every row is kept.",
         )
     }
 }

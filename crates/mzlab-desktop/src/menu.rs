@@ -42,7 +42,9 @@ fn std_item(app: &AppHandle, s: Std) -> tauri::Result<Box<dyn IsMenuItem<Wry>>> 
 fn fill(app: &AppHandle, sub: &Submenu<Wry>, entries: &[Entry]) -> tauri::Result<()> {
     for e in entries {
         match e {
-            Entry::Item(i) => sub.append(&MenuItem::with_id(app, i.id, i.label, true, i.accel)?)?,
+            Entry::Item(i) => {
+                sub.append(&MenuItem::with_id(app, i.id, i.label, !i.files, i.accel)?)?
+            }
             Entry::Std(s) => sub.append(&*std_item(app, *s)?)?,
             Entry::Sep => sub.append(&PredefinedMenuItem::separator(app)?)?,
             Entry::Sub(title, inner) => {
@@ -123,6 +125,34 @@ pub fn refresh_recent(app: &AppHandle) {
         }
     }
     let _ = fill_recent(app, &sub);
+}
+
+/// The entries whose state the page tells (`menu_state`): every page item on macOS, none where there is no menu bar.
+#[tauri::command]
+pub fn menu_ids() -> Vec<&'static str> {
+    if !cfg!(target_os = "macos") {
+        return Vec::new();
+    }
+    t::state_ids()
+}
+
+/// What the open files allow now, from the page (`shim/desktop-menu.js`, only the entries that changed): each entry becomes grey or usable.
+/// An id that is not in the bar is skipped (a page newer than the app).
+#[tauri::command]
+pub fn menu_state(app: AppHandle, states: Vec<(String, bool)>) {
+    let Some(bar) = app.menu() else {
+        return;
+    };
+    for m in t::MENUS {
+        let Some(MenuItemKind::Submenu(sub)) = bar.get(&format!("menu.{}", m.title)) else {
+            continue;
+        };
+        for (id, on) in &states {
+            if let Some(MenuItemKind::MenuItem(item)) = sub.get(id.as_str()) {
+                let _ = item.set_enabled(*on);
+            }
+        }
+    }
 }
 
 /// Sets the bar on macOS (the one place where the system draws it apart from the window).

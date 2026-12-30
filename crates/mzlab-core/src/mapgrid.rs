@@ -61,18 +61,55 @@ pub fn subtract_constant(m: &[f32], nmz: usize, bg: &[f32]) -> Vec<f32> {
     m.iter().enumerate().map(|(i, &v)| (v - bg[i % nmz]).max(0.0)).collect()
 }
 
-/// `B` replaced by its local maximum over ±`width` cells along the rows (RT) or the columns (m/z), the edges repeated.
-fn widen(b: &[f32], nrt: usize, nmz: usize, width: usize, along_mz: bool) -> Vec<f32> {
-    if width == 0 || (if along_mz { nmz } else { nrt }) <= 1 {
-        return b.to_vec();
+/// `diff_tolerant` with scale factors `fa` and `fb` applied on the fly: `a * fa - widen(b * fb, w, wm)`.
+/// Uses one full-size buffer plus a single-row scratch buffer instead of five full maps.
+pub(crate) fn diff_tolerant_scaled(
+    a: &[f32],
+    fa: f32,
+    b: &[f32],
+    fb: f32,
+    (nrt, nmz): (usize, usize),
+    (w, wm): (usize, usize),
+) -> Vec<f32> {
+    if nrt == 0 || nmz == 0 {
+        return Vec::new();
     }
-    let (n, step, outer) = if along_mz { (nmz, 1, nrt) } else { (nrt, nmz, nmz) };
-    let mut out = vec![0.0f32; b.len()];
-    for o in 0..outer {
-        let base = if along_mz { o * nmz } else { o };
-        for i in 0..n {
-            let (lo, hi) = (i.saturating_sub(width), (i + width).min(n - 1));
-            out[base + i * step] = (lo..=hi).map(|r| b[base + r * step]).fold(f32::NEG_INFINITY, f32::max);
+    let mut out = vec![0.0f32; a.len()];
+    // Pass 1: widen b * fb along RT into `out`.
+    if w == 0 || nrt <= 1 {
+        for (dst, &v) in out.iter_mut().zip(b) {
+            *dst = v * fb;
+        }
+    } else {
+        for j in 0..nmz {
+            for r in 0..nrt {
+                let (lo, hi) = (r.saturating_sub(w), (r + w).min(nrt - 1));
+                let m = (lo..=hi)
+                    .map(|k| b[k * nmz + j] * fb)
+                    .fold(f32::NEG_INFINITY, f32::max);
+                out[r * nmz + j] = m;
+            }
+        }
+    }
+    // Pass 2: widen along m/z one row at a time and subtract from `a * fa` in place.
+    if wm == 0 || nmz <= 1 {
+        for (dst, &av) in out.iter_mut().zip(a) {
+            *dst = av * fa - *dst;
+        }
+    } else {
+        let mut row_buf = vec![0.0f32; nmz];
+        for r in 0..nrt {
+            let start = r * nmz;
+            let row = &mut out[start..start + nmz];
+            row_buf.copy_from_slice(row);
+            for (c, dst) in row.iter_mut().enumerate() {
+                let (lo, hi) = (c.saturating_sub(wm), (c + wm).min(nmz - 1));
+                let m = row_buf[lo..=hi]
+                    .iter()
+                    .copied()
+                    .fold(f32::NEG_INFINITY, f32::max);
+                *dst = a[start + c] * fa - m;
+            }
         }
     }
     out
@@ -80,8 +117,34 @@ fn widen(b: &[f32], nrt: usize, nmz: usize, width: usize, along_mz: bool) -> Vec
 
 /// `diff_tolerant`: A − B where B is replaced by its local maximum over ±`w` rows (RT) and ±`wm` columns (m/z; high resolution only).
 pub fn diff_tolerant(a: &[f32], b: &[f32], nrt: usize, nmz: usize, w: usize, wm: usize) -> Vec<f32> {
-    let b = widen(&widen(b, nrt, nmz, w, false), nrt, nmz, wm, true);
-    a.iter().zip(&b).map(|(x, y)| x - y).collect()
+    diff_tolerant_scaled(a, 1.0, b, 1.0, (nrt, nmz), (w, wm))
+}
+
+/// Base64-encode little-endian `f32` values using a small stack buffer instead of a full-size byte copy.
+pub(crate) fn f32_b64(a: &[f32]) -> String {
+    use base64::Engine as _;
+    // 768 f32s = 3072 bytes (exact multiple of 3 -> no mid-stream '=' padding).
+    const CHUNK: usize = 768;
+    let mut out = String::with_capacity((a.len() * 4).div_ceil(3) * 4);
+    let mut buf = [0u8; CHUNK * 4];
+    for chunk in a.chunks(CHUNK) {
+        let n = chunk.len() * 4;
+        for (dst, v) in buf[..n].chunks_exact_mut(4).zip(chunk) {
+            dst.copy_from_slice(&v.to_le_bytes());
+        }
+        base64::engine::general_purpose::STANDARD.encode_string(&buf[..n], &mut out);
+    }
+    out
+}
+
+#[test]
+fn f32_b64_matches_one_shot_encoding() {
+    use base64::Engine as _;
+    for n in [0usize, 1, 2, 3, 767, 768, 769, 1537] {
+        let a: Vec<f32> = (0..n).map(|i| i as f32 * 0.25 - 10.0).collect();
+        let bytes: Vec<u8> = a.iter().flat_map(|v| v.to_le_bytes()).collect();
+        assert_eq!(f32_b64(&a), base64::engine::general_purpose::STANDARD.encode(&bytes), "n={n}");
+    }
 }
 
 /// `ndarray.sum()` of a contiguous float32 array: pairwise in float32, blocks of 8 accumulators (as `stats::psum`, in single precision).
@@ -113,20 +176,24 @@ pub fn psum32(a: &[f32]) -> f32 {
 
 /// `np.median(full, axis=0)` of a row-major `rows × nmz` float32 matrix (the mean of the two middle values in single precision).
 pub fn median_cols(full: &[f32], rows: usize, nmz: usize) -> Vec<f32> {
-    (0..nmz).map(|j| median_of((0..rows).map(|r| full[r * nmz + j]))).collect()
+    let mut buf = Vec::with_capacity(rows);
+    (0..nmz)
+        .map(|j| median_of_buf((0..rows).map(|r| full[r * nmz + j]), &mut buf))
+        .collect()
 }
 
-/// The median of one column, in f64, exact and in the same order: the selection the engine already has, no sort of its own.
-pub(crate) fn median_of(column: impl Iterator<Item = f32>) -> f32 {
-    let mut c: Vec<f64> = column.map(f64::from).collect();
-    if c.is_empty() {
+/// The median of one column using a reusable `f32` scratch buffer (order-preserving with `f64::total_cmp`).
+pub(crate) fn median_of_buf(column: impl Iterator<Item = f32>, buf: &mut Vec<f32>) -> f32 {
+    buf.clear();
+    buf.extend(column);
+    if buf.is_empty() {
         return 0.0;
     }
-    let (rows, half) = (c.len(), c.len() / 2);
-    let (low, mid, _) = c.select_nth_unstable_by(half, f64::total_cmp);
-    let mid = *mid as f32;
+    let (rows, half) = (buf.len(), buf.len() / 2);
+    let (low, mid, _) = buf.select_nth_unstable_by(half, f32::total_cmp);
+    let mid = *mid;
     match low.iter().max_by(|a, b| a.total_cmp(b)) {
-        Some(below) if rows.is_multiple_of(2) => (*below as f32 + mid) / 2.0,
+        Some(below) if rows.is_multiple_of(2) => (*below + mid) / 2.0,
         _ => mid,
     }
 }

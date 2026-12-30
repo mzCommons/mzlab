@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tic-ion/1",
+  "title": "tic-ion/1: the ion that makes the total ion current rise at a time",
+  "description": "The answer of `mzlab-cli trace tic-ion FILE --rt MIN` and of the page's api/tic_ion (crates/mzlab-core/src/tic_ion.rs, same bytes in the site, the app and the CLI). Among the 30 strongest ions of the three scans at that time, the one that rises most over the higher of its two sides; not the base peak, which can be background.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "level",
+    "rt",
+    "sid",
+    "ion",
+    "none"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tic-ion/1"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rt": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "time of the nearest scan (min)"
+    },
+    "sid": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "index of that scan in the file"
+    },
+    "ion": {
+      "description": "null: no ion, see `none`",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mz",
+            "height",
+            "side",
+            "rise",
+            "width_min"
+          ],
+          "properties": {
+            "mz": {
+              "type": "number",
+              "description": "m/z of its strongest point"
+            },
+            "height": {
+              "type": "number",
+              "description": "its median intensity in the three scans"
+            },
+            "side": {
+              "type": "number",
+              "description": "its median intensity on the higher of the two sides"
+            },
+            "rise": {
+              "type": "number",
+              "description": "height minus side"
+            },
+            "width_min": {
+              "enum": [
+                0.05,
+                0.1,
+                0.2,
+                0.4
+              ],
+              "description": "the peak width (min) that sets where the sides are"
+            }
+          }
+        }
+      ]
+    },
+    "none": {
+      "enum": [
+        "tic",
+        "ion",
+        "scan",
+        null
+      ],
+      "description": "why there is no ion: tic = the total ion current does not rise there, ion = no ion rises enough, scan = the level has no scans"
+    }
+  }
+}

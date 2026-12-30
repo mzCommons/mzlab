@@ -25,7 +25,7 @@ example: mzlab-cli table long result.flowpkg --kind areas --out areas.csv";
 
 pub(super) const ENTRY: Entry = Entry::new(
     "table long",
-    "mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV",
+    "mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV",
     run,
 )
 .exits(&[0, 2, 3, 4, 5, 6]);

@@ -176,6 +176,10 @@ impl<'a> Node<'a> {
         &self.d.all[self.i]
     }
 
+    pub(crate) fn name(self) -> String {
+        words(self.d.span(self.element().name))
+    }
+
     pub(crate) fn is(self, name: &str) -> bool {
         self.d.span(self.element().name) == name.as_bytes()
     }

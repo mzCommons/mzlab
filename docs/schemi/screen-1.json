@@ -50,6 +50,13 @@
   "features": {"type": "integer", "minimum": 0, "description": "rows of the table"},
   "ms2_scans": {"type": ["integer", "null"], "description": "MS2 scans read from the spectra; null when the port is not wired"},
   "dropped_groups": {"type": "integer", "minimum": 0, "description": "formula groups left out by max_hits_per_feature (the farthest in mass go first)"},
+  "roles": {
+   "type": "object",
+   "description": "only with the samples port: the files of the table by role (sample includes t0; QC and standards are in neither count), the files the samples do not name, and whether every named file has a place of its own in the sequence (without it carryover is null)",
+   "required": ["samples", "blanks", "unknown", "sequence"],
+   "properties": {"samples": {"type": "integer"}, "blanks": {"type": "integer"}, "unknown": {"type": "integer"}, "sequence": {"type": "boolean"}}
+  },
+  "series": {"type": "array", "description": "only when a list holds a polymer: oligomers of one kind, at least three chain lengths, whose retention time always rises or always falls with the length; the longest first", "items": {"type": "object", "required": ["polymer", "adduct", "rt", "kinds", "members", "missing"], "properties": {"polymer": {"type": "string"}, "adduct": {"type": "string"}, "rt": {"enum": ["rises", "falls"]}, "kinds": {"type": "array", "minItems": 1, "description": "every pair of ends and loss that explains these rows", "items": {"type": "object", "required": ["ends", "loss", "times"], "properties": {"ends": {"type": "string"}, "loss": {"type": "string", "description": "the molecule lost; empty for none"}, "times": {"type": "integer", "minimum": 0}}}}, "members": {"type": "array", "minItems": 3, "items": {"type": "object", "required": ["n", "feature", "rt"], "properties": {"n": {"type": "integer", "minimum": 1}, "feature": {"type": "integer", "minimum": 1}, "rt": {"type": "number"}}}}, "missing": {"type": "array", "items": {"type": "integer"}, "description": "lengths between the first and the last member with no row in order, for this adduct or another one"}, "elsewhere": {"type": "array", "description": "only when not empty: lengths the series lacks that the same oligomer gives with another adduct, at a time between the neighbours", "items": {"type": "object", "required": ["n", "adduct", "feature", "rt"], "properties": {"n": {"type": "integer", "minimum": 1}, "adduct": {"type": "string"}, "feature": {"type": "integer", "minimum": 1}, "rt": {"type": "number"}}}}}}},
   "hits": {
    "type": "array",
    "description": "sorted by feature, adduct, delta_ppm, formula",
@@ -63,6 +70,18 @@
      "delta_ppm": {"type": "number", "description": "(observed - theoretical) / theoretical of the closest candidate"},
      "formula": {"type": "string", "description": "neutral formula (Hill); empty for a CSV row that gives only a mass: such a row is a group of its own"},
      "level": {"enum": [4, 5]},
+     "presence": {
+      "type": "object",
+      "description": "only with the samples port: where the row of the hit was seen. Measures, never a verdict: no hit is dropped and no level changes",
+      "required": ["samples", "blanks", "blank_fold", "carryover", "matrices"],
+      "properties": {
+       "samples": {"$ref": "#/$defs/seen"},
+       "blanks": {"$ref": "#/$defs/seen"},
+       "blank_fold": {"type": ["number", "null"], "description": "best sample area / mean area of the blanks that measured the row (a blank without the peak counts 0), the quantity of table.background; null when the blanks have no area"},
+       "carryover": {"type": ["object", "null"], "description": "the blank that keeps the largest part of the last injection before it that is not a blank", "properties": {"pct": {"type": "number"}, "blank": {"type": "string"}, "previous": {"type": "string"}}},
+       "matrices": {"type": "array", "description": "the samples of each matrix, by name; [] when no sample has one", "items": {"type": "object", "required": ["matrix", "seen"], "properties": {"matrix": {"type": "string"}, "seen": {"$ref": "#/$defs/seen"}}}}
+      }
+     },
      "candidates": {
       "type": "array", "minItems": 1,
       "description": "every listed structure with this formula that falls in the window, sorted by skeleton",
@@ -89,6 +108,18 @@
       }
      }
     }
+   }
+  }
+ },
+ "$defs": {
+  "seen": {
+   "type": "object",
+   "required": ["files", "detected", "filled", "not_measured"],
+   "properties": {
+    "files": {"type": "integer"},
+    "detected": {"type": "integer", "description": "a peak was found"},
+    "filled": {"type": "integer", "description": "only an area integrated where no peak was found"},
+    "not_measured": {"type": "integer", "description": "the run does not cover the retention time"}
    }
   }
  }

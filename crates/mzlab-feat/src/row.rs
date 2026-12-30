@@ -11,16 +11,18 @@ use crate::aligned::{
     no_peak, Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
 };
 use crate::hypo::{SRC_CLEAVAGE, SRC_FAMILY, SRC_IMPORTED, SRC_NETWORK, SRC_RULE, SRC_SUSPECT};
-use crate::ms2isomer::Isomers;
-use crate::ms2own::Ms2Scans;
-use crate::ms2spec::read_peaks;
 use crate::norm::measured;
-use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR};
+use crate::quality::{Q_POINTS, Q_SHAPE, Q_SNR, REASON_TOP};
 use crate::rowident::{adduct_names, SRC_DETECTED};
 use crate::rowlook::section_pol;
 pub use crate::rowlook::{look, Look};
 use crate::samples::Sample;
 use crate::table::RowQ;
+
+#[cfg(all(feature = "record", feature = "interp"))]
+pub mod hypotheses;
+#[path = "row/ms2.rs"]
+mod ms2;
 
 pub const SCHEMA: &str = "row/2";
 pub const TRACES_SCHEMA: &str = "row_traces/2";
@@ -117,9 +119,14 @@ fn write_quality(o: &mut Out, q: Option<&RowQ>) {
                 .raw(",\"fwhm\":")
                 .opt(fin(q.q_fwhm))
                 .raw(",\"flags\":[");
-            let flags = [(Q_SHAPE, "shape"), (Q_SNR, "snr"), (Q_POINTS, "points")]
-                .into_iter()
-                .filter(|(b, _)| q.qreason & b != 0);
+            let flags = [
+                (Q_SHAPE, "shape"),
+                (Q_SNR, "snr"),
+                (Q_POINTS, "points"),
+                (REASON_TOP, "top"),
+            ]
+            .into_iter()
+            .filter(|(b, _)| q.qreason & b != 0);
             for (i, (_, w)) in flags.enumerate() {
                 o.raw(if i > 0 { "," } else { "" }).str(w);
             }
@@ -230,6 +237,11 @@ fn write_cells(o: &mut Out, t: &Aligned, s: &[Sample], r: usize) {
             .opt(fin(t.apex_rt[c]).filter(|_| !no_peak(t.state[c])))
             .raw(",\"width\":")
             .opt(fin(t.width[c]).filter(|_| !no_peak(t.state[c])));
+        let window = t.window_of(r, k);
+        o.raw(",\"rt_lo\":")
+            .opt(window.map(|w| w.0))
+            .raw(",\"rt_hi\":")
+            .opt(window.map(|w| w.1));
         o.raw(",\"state\":")
             .str(state_word(if a.is_some() || t.state[c] == CELL_NA {
                 t.state[c]
@@ -366,46 +378,6 @@ pub(crate) fn apex_ms1<R: ReadAt>(
     ms1_at(index, si, &rts, apex, t.mz[r]).map(Some)
 }
 
-/// The MS2 of a row: file, isolated ion, whether it is the ion of the row, and the peaks.
-type RowMs2 = (usize, f64, bool, Vec<f64>, Vec<f64>);
-
-/// The MS2 the exports use for row `r` (`ms2spec`): of its ion in the file of its purest MS2, else in the other files where it has a peak. When no file isolated
-/// its ion, the scan of the neighbour that was, told apart by `own` false.
-fn ms2_of<R: ReadAt>(
-    idx: &mut [Index<R>],
-    t: &Aligned,
-    r: usize,
-    pol: i8,
-) -> Result<Option<RowMs2>> {
-    let home = t.meta.ms2_file[r] as usize;
-    let isomers = Isomers::of_row(t, r);
-    let mut best: Option<(usize, u32, bool, f64)> = None;
-    let others =
-        (0..t.n_files).filter(|&k| k != home && measured(t, r, k).is_some_and(|a| a > 0.0));
-    for k in std::iter::once(home).chain(others) {
-        let ion = crate::ms2spec::ion_of(t, r, k, pol);
-        let found = Ms2Scans::of(&idx[k]).of_ion(&idx[k], &ion);
-        let found = isomers.own(&idx[k], r, k, found);
-        let Some(g) = found.best(&idx[k]).filter(|_| found.own || k == home) else {
-            continue;
-        };
-        let tic = idx[k].scans[g as usize].tic;
-        if best.is_none_or(|b| found.own && (!b.2 || tic > b.3)) {
-            best = Some((k, g, found.own, tic));
-        }
-        if k == home && found.own {
-            break;
-        }
-    }
-    let Some((k, g, own, _)) = best else {
-        return Ok(None);
-    };
-    let prec = idx[k].scans[g as usize].isolated_ion().unwrap_or(0.0);
-    Ok(read_peaks(&mut idx[k], pol, &[g])?
-        .remove(&g)
-        .map(|(m, v)| (k, prec, own, m, v)))
-}
-
 /// The `row_traces/2` of the row with `id`: `xic` (one per file: `rt`, `y` in the window of the edges of the peak plus `PAD_WIDTHS` widths on each side, at
 /// most `MAX_POINTS`), `ms1` (spectrum at the apex of the file with the largest area, from `SPEC_BELOW` below to `SPEC_ABOVE` above the m/z of the row) and
 /// `ms2` (the one `ms2spec` chooses for the exports; with `own` false that of a co-isolated ion, which the exports leave out); `ms1` and `ms2` are `null` when there is none. `open(k)` gives the index of file `k`.
@@ -452,9 +424,14 @@ pub(crate) fn traces_in<R: ReadAt>(
     for (k, smp) in s.iter().enumerate() {
         let index = &mut idx[k];
         let (apex, lo, hi) = window(t, r, k, q.as_ref());
+        let own = t.window_of(r, k);
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"file\":")
             .str(&smp.file)
+            .raw(",\"rt_lo\":")
+            .opt(own.map(|w| w.0))
+            .raw(",\"rt_hi\":")
+            .opt(own.map(|w| w.1))
             .raw(",\"rt\":");
         let (mut x, mut y) = (Vec::new(), Vec::new());
         if let Some((si, p)) = section_pol(index, 1, look.pol) {
@@ -486,27 +463,48 @@ pub(crate) fn traces_in<R: ReadAt>(
         }
     }
     o.raw(",\"ms2\":");
-    let ms2 = match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
-        Some(_) => ms2_of(idx, t, r, pol.unwrap_or(1))?,
-        None => None,
-    };
-    match ms2 {
-        Some((k, prec, own, m, v)) => {
-            o.raw("{\"file\":")
-                .str(&s[k].file)
-                .raw(",\"prec\":")
-                .num(prec);
-            o.raw(",\"own\":").raw(if own { "true" } else { "false" });
-            o.raw(",\"mz\":");
-            list(&mut o, &m);
-            o.raw(",\"y\":");
-            list(&mut o, &v);
-            o.raw("}");
-        }
+    match q.filter(|q| q.ms2_file != NO_FILE && (q.ms2_file as usize) < t.n_files) {
+        Some(_) => ms2::write(&mut o, ms2::of(idx, t, r, pol.unwrap_or(1))?, s),
         None => {
             o.raw("null");
         }
     }
     o.raw("}");
     Ok(o.0)
+}
+
+/// Measure one file's local peak evidence from full-resolution survey scans.
+/// Use the row display's polarity and mass tolerance, but never its decimation.
+/// The time window must include flanks outside the aligned centre ± radius.
+/// Missing coverage is unknown. Index read errors propagate to the caller.
+pub fn local_evidence<R: ReadAt>(
+    index: &mut Index<R>,
+    mz: f64,
+    look: &Look,
+    centre: f64,
+    radius: f64,
+    window: (f64, f64),
+) -> Result<Option<mzlab_core::peakq::local_evidence::Evidence>> {
+    let tol = crate::axis::half(mz, look.tol);
+    if !mz.is_finite()
+        || mz <= 0.0
+        || !tol.is_finite()
+        || tol <= 0.0
+        || !window.0.is_finite()
+        || !window.1.is_finite()
+        || !centre.is_finite()
+        || !radius.is_finite()
+        || radius < 0.0
+        || window.0 >= centre - radius
+        || window.1 <= centre + radius
+    {
+        return Ok(None);
+    }
+    let Some((si, _)) = section_pol(index, 1, look.pol) else {
+        return Ok(None);
+    };
+    let (_, time, signal) = xic_of(index, si, mz, tol, window)?;
+    Ok(mzlab_core::peakq::local_evidence::measure(
+        &time, &signal, centre, radius,
+    ))
 }

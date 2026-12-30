@@ -3,6 +3,7 @@
 //! homologous series that continues in the table raise the level; an identity of the row is never overridden (`identity.rs`). Nothing is removed, reordered or renamed: the verdict, the numbers and the rule go in the row (`background/1`, `text.rs`).
 
 pub mod constant;
+mod fragments;
 mod identity;
 mod ms2;
 mod text;
@@ -100,6 +101,8 @@ pub struct Ion<'a> {
     pub series: Option<(&'a str, i64)>,
     /// An adduct computed from the formula, not observed in a paper (`"predicted": true` in the lists): it counts as evidence but is said to be predicted.
     pub predicted: bool,
+    /// Published product ions of the compound (`frags` in the lists); empty for most.
+    pub frags: Vec<f64>,
 }
 
 /// A list is a background list when it is not marked `background: false`; a chosen list is searched only if it is one.
@@ -159,6 +162,12 @@ pub fn ions<'a>(doc: &'a Value, p: &Params) -> Result<Vec<Ion<'a>>> {
                 adduct: s("adduct"),
                 series,
                 predicted: i.get("predicted").and_then(Value::bool) == Some(true),
+                frags: i
+                    .get("frags")
+                    .map_or(&[][..], Value::arr)
+                    .iter()
+                    .filter_map(Value::f64)
+                    .collect(),
             });
         }
     }
@@ -176,6 +185,8 @@ pub struct Hit<'a> {
     pub reason: String,
     /// The spectrum evidence of the row, when the run was given library hits (`ms2.rs`).
     pub ms2: Option<ms2::Evidence>,
+    /// The published fragments seen in the MS2 spectra of the row, when the run was given them (`fragments.rs`).
+    pub fragments: Option<fragments::Fragments>,
     /// The level the m/z alone gives: `mass`, or empty at unit resolution.
     pub plain: &'static str,
     /// The level comes from an area constant across the files, not from a blank.
@@ -217,6 +228,7 @@ fn matched<'a>(
             level: "",
             reason: String::new(),
             ms2: None,
+            fragments: None,
             plain: if unit { "" } else { "mass" },
             constant: false,
             identity: None,
@@ -320,6 +332,19 @@ pub fn background_text_ms2(
     ms2: Option<Ms2>,
     levels: &[u8],
 ) -> Result<String> {
+    background_text_full(params, table, samples, lists, ms2, levels, &[])
+}
+
+/// `background_text_ms2` with the MS2 spectra of the run (MGF of `spectra.ms2`, empty = none) for the published fragments of the listed ions.
+pub fn background_text_full(
+    params: &[(String, Value)],
+    table: &[u8],
+    samples: &[u8],
+    lists: &[u8],
+    ms2: Option<Ms2>,
+    levels: &[u8],
+    spectra: &[u8],
+) -> Result<String> {
     let (t, meta) = read_table(table)?;
     let p = params_of(params)?;
     let doc = parse(lists)?;
@@ -359,6 +384,9 @@ pub fn background_text_ms2(
     if let Some(m) = &ms2 {
         ms2::apply(&t, &p, m, &mut hits)?;
     }
+    if !spectra.is_empty() {
+        fragments::apply(&t, p.ppm, p.da, unit, spectra, &mut hits)?;
+    }
     if !levels.is_empty() {
         identity::apply(&t, levels, &mut hits)?;
     }
@@ -375,6 +403,7 @@ pub fn background_text_ms2(
             by_name,
             skipped: skipped_lists(&doc, &p),
             ms2: ms2.is_some(),
+            spectra: !spectra.is_empty(),
         },
         ions.len(),
         &hits,

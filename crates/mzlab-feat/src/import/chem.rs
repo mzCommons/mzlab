@@ -3,7 +3,7 @@
 
 use super::delim::{jstrim, txt};
 use mzlab_core::elements::mass_of;
-use mzlab_core::formula_any::parse_formula_lenient;
+use mzlab_core::formula_any::{parse_formula_lenient, plain_counts};
 use mzlab_core::json::{self, Value};
 use std::sync::OnceLock;
 
@@ -19,7 +19,7 @@ fn mono(el: &str) -> Option<f64> {
 /// Monoisotopic mass of a formula written as plain element counts («C10H17NO2»); `None` for anything else.
 /// The shape (capital, optional lowercase, digits; no brackets, no lowercase start) is checked here, the counts come from the common reader.
 pub fn formula_mass(f: &str) -> Option<f64> {
-    let t = txt(f);
+    let t = &*plain_counts(txt(f));
     let b = t.as_bytes();
     let plain = !b.is_empty()
         && b[0].is_ascii_uppercase()

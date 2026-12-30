@@ -31,16 +31,22 @@ At least 5 samples that are not blanks or dark files are needed. "Compute the PC
 
 ## Kendrick mass defect
 
-Ions that differ by a whole number of repeating units (CF2 in the PFAS, CH2, C2F4, CF2O) have the same Kendrick mass defect (KMD) and sit on one horizontal line.
+Ions that differ by a whole number of repeating units (CF2 in the PFAS, CH2, C2H4O in the ethoxylates, C3H4O2 in lactic acid oligomers) have the same Kendrick mass defect (KMD) and sit on one horizontal line.
 
 ![The Kendrick view of seven CF2 homologues on one horizontal line, with the candidate series and the table of ions.](../img/hr-kendrick.png)
 
 1. Load the feature table.
-2. Choose the repeating unit or type its exact mass.
-3. Set the KMD window in mDa and the minimum number of members.
+2. Choose the repeating unit. "Other formula" opens a field for any formula, for example C2H4O. "All in the list" tries every unit of the list.
+3. Set the KMD window in mDa, the minimum number of members and the charge. At charge 2 the ions of a series are half a unit apart in m/z.
 4. Press "Compute".
 
 The plot shows the Kendrick mass against the KMD, and the table lists each candidate series with its members, the steps (1 is consecutive units, 2 means a member is missing), the KMD span and the Spearman ρ between mass and RT. Click a point or a row to open the XIC and the time profile.
+
+With "All in the list" the table has one row for each series: its unit, the members, the m/z range, the steps and the ρ. Click a row to see that series in the plot. A series whose ions are all in a longer series of another unit is listed once: every second member of a CF2 series is also one C2F4 apart. The series are candidates. A text that is not a formula gives an error and nothing is computed.
+
+At charge 1, three or more doubly charged ions that are a whole unit apart also make a candidate. If the series is there at charge 2 with twice the members, the ions are doubly charged.
+
+In Flow, the tick "Chlorine and bromine, homologous series" of Identify has the same list. It asks for a rising RT, with at most one missing member between two ions (none for CH2 and CF2). In a plan, `table.kmd` takes the unit in `unit` and `table.halogen` in `series`: `C2H4O`, or `all`.
 
 ## PFAS: MD/C and diagnostic fragments
 

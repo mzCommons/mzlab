@@ -8,11 +8,13 @@ Orbitrap and Q-TOF files hold survey scans (MS1) and fragmentation scans (MS²) 
 
 - Spectra show m/z to four decimals; hovering a peak gives the exact m/z and intensity.
 - The menu "all types" of the chromatogram chooses the scans it draws: the survey, or one type of MS² scan. The pin keeps a spectrum from following the cursor.
-- A triangle on a peak marks an ion that was fragmented. The panel below opens with the MS² spectrum of the first one, or of the tallest ion fragmented nearby. A click on another peak opens its MS² spectrum.
+- A dot on a peak marks an ion that was fragmented, and a row above the spectrum has one button per precursor, in m/z order. The panel below opens with the MS² spectrum of the first one, or of the tallest ion fragmented nearby. A click on another peak opens its MS² spectrum.
 - XIC windows are set in ppm, in Settings, not in Da.
 - Hovering a peak shows "Compatible with a known contaminant" when its m/z matches a list within the tolerance.
 
-**MZmine lipids.** Import a feature table with its annotations CSV. Two `matchedlipid` rows for one ID remain separate in `import.json` under `table.lipidAnnotations`. Each keeps its source row, name, level, score and adduct. The zero-based `featureIndex` is null for missing or repeated IDs. These are source reports, not confirmed structures.
+**MZmine lipids.** Import a feature table with its annotations CSV. Two `matchedlipid` rows for one ID remain separate in `import.json` under `table.lipidAnnotations`. Each keeps its source row, name, level, score and adduct. The zero-based `featureIndex` is null for missing or repeated IDs. `shorthand` is the standard name at the level the source supports: `PC 16:0/18:1` reported as a molecular species reads `PC 16:0_18:1`. These are source reports, not confirmed structures. With a CSV of internal standards the import window also gives [amounts by class](https://github.com/mzCommons/mzlab/blob/main/docs/users/lipid-amounts.md), absolute or relative.
+
+The feature table alone also works, but MZmine writes only the first lipid of each feature there, so add the annotations CSV to get every candidate. A lipid with the same name and adduct in both files is one entry: `comment` then says if MZmine matched it on the precursor mass only, and `tableRow`, `tableColumns` and `tableValues` hold the cells of the feature table. If the names differ, for example `PC 34:1` and `PC 16:0_18:1`, both entries stay.
 
 ## Profile or centroid
 

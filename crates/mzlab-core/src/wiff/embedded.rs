@@ -43,8 +43,9 @@ fn holds_spectra(ole: &Ole) -> bool {
 }
 
 /// True for a `.wiff` copy cut so early that its sample table is not listed: whether its spectra were inside is unknown, and no `.wiff.scan` would open it.
+/// A directory that is whole says that the file never had the table, whatever its streams lost.
 pub(super) fn cut_early(ole: &Ole) -> bool {
-    ole.cut_short().is_some() && !ole.has(&table_path())
+    ole.tables_lost() && !ole.has(&table_path())
 }
 
 /// True when the `.wiff` of these bytes waits for no `.wiff.scan`: its spectra are inside, or it is cut so early that it is refused with or without one.

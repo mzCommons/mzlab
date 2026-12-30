@@ -19,6 +19,8 @@ TARGET = "i686-win7-windows-gnu"
 PORT = 8757
 # The folder that every Firefox writes in ProgramData.
 SHARED = "Mozilla-1de4eec8-1241-4177-a864-e594e8d1fb38"
+# Mozilla's own link to the newest 115 ESR, 32 bit.
+FIREFOX = "https://download.mozilla.org/?product=firefox-esr115-latest-ssl&os=win&lang=en-US"
 # System libraries of Windows 7. An `api-ms-win-*` set or combase.dll is not among them: the program would not start.
 DLLS = {"advapi32.dll", "bcrypt.dll", "crypt32.dll", "kernel32.dll", "msvcrt.dll", "ntdll.dll", "ole32.dll", "secur32.dll", "shell32.dll", "user32.dll", "userenv.dll", "ws2_32.dll"}
 # Functions that Windows 8 or later added to those same libraries and that Rust programs import.
@@ -110,11 +112,15 @@ user_pref("network.connectivity-service.enabled", false);
 user_pref("browser.sessionstore.resume_from_crash", false);
 """
 
-README = """mzLab for Windows 7 and 8.1, 32 or 64 bit
+README = f"""mzLab for Windows 7 and 8.1, 32 or 64 bit
+
+TRIAL VERSION: not tried yet on a real Windows 7 PC. Tell us how it goes and add the file report.txt:
+https://github.com/mzCommons/mzlab/issues/8711
 
 1. Copy this folder to the disk.
-2. Put the installer of Firefox 115 ESR for Windows 32-bit in the folder. It is only unpacked here, not installed.
-3. Double-click mzLab.cmd. Close Firefox to stop.
+2. On a PC with internet download Firefox 115 ESR and put the file in this folder. It is only unpacked here, not installed.
+   {FIREFOX}
+3. Double-click mzLab.cmd. If Firefox asks to save data, choose Allow. Close Firefox to stop.
 
 No internet and no administrator rights. To remove mzLab start remove.cmd, then delete the folder.
 """

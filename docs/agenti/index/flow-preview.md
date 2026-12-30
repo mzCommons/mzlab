@@ -1,0 +1,1 @@
+| the Preview box of the Flow settings: parent along the time (total signal per file without it), new and gone signals (`flowpreview/1`, `flow preview`, `api/flowpreview`) (`flow/lazy/flow-button-degradation.js`, `crates/mzlab-core/src/flowpreview.rs`) | `docs/agenti/flow-preview.md` |

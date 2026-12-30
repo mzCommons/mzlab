@@ -6,7 +6,7 @@ use mzlab_core::design::{self, digest, from_json, to_json, validate, Design, Des
 use mzlab_core::samples::{propose, Sample};
 use serde_json::Value;
 
-/// Files with a name, a SHA-256 made from the position and the roles `propose` guesses.
+/// Files with a name, a SHA-256 made from the position, the roles `propose` guesses and the order of the run written by the user.
 fn series(names: &[&str]) -> Vec<Sample> {
     let v: Vec<(String, String, String)> = names
         .iter()
@@ -14,8 +14,9 @@ fn series(names: &[&str]) -> Vec<Sample> {
         .map(|(i, n)| (n.to_string(), format!("{i:02x}"), String::new()))
         .collect();
     let mut cs = propose(&v);
-    for c in &mut cs {
+    for (i, c) in cs.iter_mut().enumerate() {
         c.time_confirmed = true;
+        c.order = i as u32 + 1;
     }
     cs
 }
@@ -290,4 +291,22 @@ fn a_reinjection_counts_as_its_sample_only_without_the_first_injection() {
     // without a sample ID nothing says which sample it is
     cs[3].sample_id = String::new();
     assert_eq!(replicates(&cs[1..]), 2);
+}
+
+#[test]
+fn an_unknown_order_does_not_say_that_the_qc_are_not_at_the_ends() {
+    let unknown = |names: &[&str]| {
+        let mut cs = series(names);
+        cs.iter_mut().for_each(|c| c.order = 0);
+        cs
+    };
+    // by name the QC files are together: nobody knows where they were in the run
+    let cs = unknown(&FULL);
+    assert_eq!(codes(&design::propose(&cs), &cs), []);
+    // a batch with no QC lacks them in any order
+    let cs = unknown(&["ref_t005_a", "ref_t005_b", "ref_t005_c"]);
+    assert_eq!(
+        codes(&design::propose(&cs), &cs),
+        code_list(&[("batchNoQc", "1")])
+    );
 }

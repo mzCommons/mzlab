@@ -1,0 +1,1 @@
+| the assistant reads the evidence of a row in one record and proposes a shortlist that keeps what it leaves out: `row_evidence`, `row_shortlist`, `table evidence`, `row-evidence/1` | `docs/agenti/llm-evidence.md` |

@@ -44,7 +44,17 @@ pub fn dig_inputs<I: ReadAt>(
 ) -> Result<DigInputs> {
     let polarity = dig_polarity(adduct, recipe, indexes);
     recipe.detect.polarity = Some(polarity);
-    let hypo = run::hypotheses_stored(indexes, peaks, rules, p.structure, p.formula, None, recipe)?;
+    let hypo = run::hypotheses_stored_with(
+        indexes,
+        peaks,
+        rules,
+        p.structure,
+        p.formula,
+        None,
+        super::set(p),
+        &super::base_params(recipe),
+        &[],
+    )?;
     let mut files = Out::default();
     files.raw("{\"files\":[");
     for (i, n) in names.iter().enumerate() {

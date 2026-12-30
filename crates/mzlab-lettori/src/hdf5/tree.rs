@@ -179,6 +179,11 @@ impl File {
             let off = c.uint(self.osz)? as usize;
             let addr = c.uint(self.osz)?;
             c.skip(24)?;
+            if addr == 0 {
+                // no object is where the file begins: this entry was never written
+                self.cut = true;
+                continue;
+            }
             let tail = names
                 .get(off..)
                 .ok_or_else(|| bad("name outside the heap"))?;

@@ -104,6 +104,9 @@ pub(crate) fn write_cand(
     if let Some(x) = c.entropy_denoised {
         o.raw(",\"entropy_denoised\":").num(r(x));
     }
+    if let Some(x) = c.measured {
+        o.raw(",\"score_measured\":").num(r(x));
+    }
     if let Some(m) = &c.matched {
         ev::write(o, m);
     }

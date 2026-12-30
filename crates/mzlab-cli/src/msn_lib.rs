@@ -95,7 +95,7 @@ fn add(args: Vec<String>, tmp: &Path) -> Result<(String, String)> {
             String::new(),
         ));
     }
-    let (g, json) = crate::msn_graph::graph_of_tree(&a.file, &a.o, tmp)?;
+    let (g, json) = a.tree(tmp)?;
     let json = crate::msn_graph::with_keys(&a, &g, json)?;
     let (text, duplicate) = aggiungi(&read_lib(&lib)?, &id, &g, &json)?;
     crate::emit::save(&out, text.as_bytes())?;

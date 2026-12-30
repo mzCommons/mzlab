@@ -26,10 +26,12 @@ pub struct Ctx<'a> {
 impl Ctx<'_> {
     /// Rows to write, ascending.
     pub fn rows(&self) -> Vec<usize> {
-        self.view.map_or_else(
-            || (0..self.table.len()).collect(),
-            |v| v.rows.iter().map(|&r| r as usize).collect(),
-        )
+        self.row_iter().collect()
+    }
+
+    pub(crate) fn row_iter(&self) -> impl Iterator<Item = usize> + '_ {
+        let n = self.view.map_or(self.table.len(), |v| v.rows.len());
+        (0..n).map(|i| self.view.map_or(i, |v| v.rows[i] as usize))
     }
 
     /// Area of a cell: normalised when there is a view, else as measured; None where the file has no peak.
@@ -149,7 +151,7 @@ pub fn csv_full_cols_to(
 }
 
 /// The header of the CSV full: the fixed columns, three per file, then the opt-in `blank_fold` and QC RSD columns.
-fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
+fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool, review: bool) -> Vec<String> {
     let mut head: Vec<String> = ["id", "mz", "rt", "rt_range:min", "rt_range:max", "charge"]
         .map(String::from)
         .to_vec();
@@ -171,6 +173,7 @@ fn csv_head(c: &Ctx, blank_fold: bool, qc_rsd: bool) -> Vec<String> {
         head.extend(crate::qc_rsd::head(c));
     }
     head.extend((!c.table.tp.is_empty()).then(|| "tp_status".to_string()));
+    head.extend(review.then(|| "tp_review_reason".to_string()));
     if let Some(m) = mobility(c) {
         head.extend(m.head());
     }
@@ -228,7 +231,8 @@ fn csv_rows(
     emit: &mut dyn FnMut(&str),
 ) {
     let t = c.table;
-    let head = csv_head(c, blank_fold, qc_rsd);
+    let review = t.tp.has_review();
+    let head = csv_head(c, blank_fold, qc_rsd, review);
     let qc = crate::qc_rsd::qc_files(c.samples);
     let folds = if blank_fold {
         c.view
@@ -238,7 +242,7 @@ fn csv_rows(
     };
     let mut out = String::new();
     head_line(&mut out, &head, ',');
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         let (lo, hi, charge) = edges(c, r);
         let _ = write!(out, "{},", t.id(r));
         write_fix(&mut out, t.mz[r], 5);
@@ -288,11 +292,7 @@ fn csv_rows(
                 }
             }
         }
-        // the table of `tp.link`: what the row is; a table without products keeps its old bytes
-        if let Some(&s) = t.tp.status.get(r) {
-            out.push(',');
-            out.push_str(crate::tp_block::status_word(s));
-        }
+        t.tp.write_csv_status(&mut out, r, review);
         write_last(&mut out, c, t.id(r));
         out.push('\n');
         flush(&mut out, emit);
@@ -328,7 +328,7 @@ pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     );
     let mut out = String::new();
     head_line(&mut out, &head, ',');
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         let named = !t.ident.is_empty() && t.ident.src[r] >> 1 != 0;
         let ion = if named {
             names
@@ -389,6 +389,7 @@ fn sheet_head(c: &Ctx, qc_rsd: bool) -> Vec<String> {
     if tagged(c) {
         head.push("tags".into());
     }
+    head.extend(c.table.tp.has_review().then(|| "tp_review_reason".into()));
     head
 }
 
@@ -452,14 +453,16 @@ fn xlsx_rows_with(c: &Ctx, qc_rsd: bool, emit: &mut dyn FnMut(&str)) {
     let qc = crate::qc_rsd::qc_files(c.samples);
     let mut o = Out::default();
     o.raw("{\"hojas\":[{\"nombre\":\"Features\",\"filas\":[[");
+    let review = c.table.tp.has_review();
     for (i, h) in sheet_head(c, qc_rsd).iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(h);
     }
     o.raw("]");
     let mut row = Vec::new();
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         sheet_row(c, r, &mut row, qc_rsd.then_some(&qc[..]));
         o.0.push_str(",[");
+        row.extend(review.then(|| Some(Cell::Text(c.table.tp.review_reason(r)))));
         for (j, cell) in row.iter().enumerate() {
             if j > 0 {
                 o.0.push(',');
@@ -493,14 +496,16 @@ pub fn csv_semicolon(c: &Ctx) -> String {
 pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     let mut out = String::new();
     // a column is named after its file, and a name can start with `=`
+    let review = c.table.tp.has_review();
     let head: Vec<String> = sheet_head(c, false)
         .iter()
         .map(|h| text_cell(h).into_owned())
         .collect();
     head_line(&mut out, &head, ';');
     let mut row = Vec::new();
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         sheet_row(c, r, &mut row, None);
+        row.extend(review.then(|| Some(Cell::Text(c.table.tp.review_reason(r)))));
         for (j, cell) in row.iter().enumerate() {
             if j > 0 {
                 out.push(';');

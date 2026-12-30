@@ -60,7 +60,7 @@ fn branches(c: &Value) -> Vec<(String, BTreeSet<String>, Vec<&Value>)> {
 }
 
 #[test]
-fn the_twenty_two_tools_are_there_in_order() {
+fn the_tools_are_there_in_order() {
     let c = catalog();
     let names: Vec<&str> = c
         .get("tools")
@@ -69,11 +69,22 @@ fn the_twenty_two_tools_are_there_in_order() {
         .iter()
         .map(|t| t.get("name").unwrap().str().unwrap())
         .collect();
-    assert_eq!(names.len(), 22);
+    assert_eq!(names.len(), 32);
     assert_eq!(names[0], "flow_list_steps");
-    assert_eq!(names[21], "ui_show");
     assert_eq!(
-        &names[11..20],
+        names[25..],
+        [
+            "library_list",
+            "library_download",
+            "library_use",
+            "ui_show",
+            "ui_state",
+            "ui_commands",
+            "ui_run"
+        ]
+    );
+    assert_eq!(
+        &names[11..24],
         [
             "data_summary",
             "data_inspect",
@@ -83,6 +94,10 @@ fn the_twenty_two_tools_are_there_in_order() {
             "table_ms2",
             "table_row",
             "table_xic",
+            "row_evidence",
+            "row_shortlist",
+            "series_qc",
+            "methods_text",
             "ask_user"
         ]
     );
@@ -120,6 +135,42 @@ fn every_step_is_in_the_add_step_enum() {
     // The catalog lists the steps sorted by id.
     want.sort();
     assert_eq!(got, want);
+}
+
+#[test]
+fn the_catalog_a_provider_gets_is_short_and_has_no_union_at_the_root() {
+    let c = catalog();
+    let mut bytes = 0;
+    for t in c.get("tools").unwrap().arr() {
+        let mut o = mzlab_core::json::Out::default();
+        mzlab_llm::tools::value(&mut o, t.get("input_schema").unwrap());
+        let sent = mzlab_llm::tools::sent_schema(&o.0).into_owned();
+        let v = parse(sent.as_bytes()).unwrap();
+        let name = t.get("name").and_then(Value::str).unwrap();
+        // Anthropic answers 400 without a root `type` or with a root union
+        assert_eq!(v.get("type").and_then(Value::str), Some("object"), "{name}");
+        for k in ["oneOf", "anyOf", "allOf"] {
+            assert!(v.get(k).is_none(), "{name}: {k}");
+        }
+        bytes += sent.len();
+    }
+    assert!(bytes < 18_000, "{bytes} bytes in every request");
+}
+
+#[test]
+fn a_refused_call_names_what_the_whole_schema_refuses() {
+    use mzlab_llm::tools::args_problem;
+    let c = catalog();
+    let mut o = mzlab_core::json::Out::default();
+    mzlab_llm::tools::value(&mut o, schema(&c, "flow_set_param"));
+    let why = |a: &str| args_problem(&o.0, &parse(a.as_bytes()).unwrap());
+    let call = |name: &str, value: &str| {
+        format!(r#"{{"instance":"a","step":"annot.level@1","name":"{name}","value":{value}}}"#)
+    };
+    assert_eq!(why(&call("spec_sim_min", "0.8")), None);
+    assert!(why(&call("no_such_name", "0.8")).unwrap().contains("name"));
+    assert!(why(&call("spec_sim_min", "-3")).unwrap().contains("value"));
+    assert!(why(r#"{"step":"annot.level@1"}"#).is_some());
 }
 
 #[test]

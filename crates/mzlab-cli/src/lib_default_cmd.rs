@@ -151,6 +151,33 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
 }
 
+const SOURCES_HELP: &str = "mzlab-cli lib sources: list the public library links bundled with Identification > Libraries > Download.
+
+usage: mzlab-cli lib sources
+
+The JSON (lib-sources/1) preserves the menu order and original fields in sources, including
+the name, format, license, source page and download URL.
+This reads no sample, contacts no server and downloads nothing. For package recommendations use lib default.";
+
+/// Use the page asset at compile time. Never open a path or URL from the caller.
+pub fn sources(args: Vec<String>) -> Outcome {
+    if matches!(args.as_slice(), [arg] if arg == "--help" || arg == "-h") {
+        return Outcome::ok(format!("{SOURCES_HELP}\n").into_bytes());
+    }
+    if !args.is_empty() {
+        return Outcome::fail("lib sources takes no arguments");
+    }
+    let asset = include_str!("../../../mzlab/web/librerie-pubbliche.json");
+    let Ok(doc) = serde_json::from_str::<serde_json::Value>(asset) else {
+        return Outcome::fail("invalid bundled library catalog");
+    };
+    let Some(rows) = doc["librerie"].as_array() else {
+        return Outcome::fail("missing bundled library list");
+    };
+    let output = serde_json::json!({"schema": "lib-sources/1", "sources": rows});
+    Outcome::ok(format!("{output}\n").into_bytes())
+}
+
 #[cfg(test)]
 #[path = "lib_default_cmd_tests.rs"]
 mod tests;

@@ -1,7 +1,7 @@
 """A feature table of mzMine, MS-DIAL or GNPS2 on the Flow page (flow/lazy/flow-button-import.js). "Open a result" takes all the files of the table together; the report says what is left out and what is kept apart before
 anything is made; then the rows are the ones of `mzlab-cli flow import`, each with the ID of the other program, and Save result gives a file that opens again. GNPS2 results without their table say what is missing. Invented tables.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_import_table.py"""
-# covers: flow/lazy/flow-button-import.js, flow/lazy/flow-button-package.js, flow/lazy/worker-flow-package.js, flow/lazy/flow-button.js, mzlab/web/tpmine-loader.js, mzlab/web/lang/en/flow-import.js
+# covers: flow/lazy/flow-button-import.js, flow/lazy/flow-button-lipids.js, flow/lazy/flow-button-package.js, flow/lazy/worker-flow-package.js, flow/lazy/flow-button.js, mzlab/web/tpmine-loader.js, mzlab/web/lang/en/flow-import.js
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request, zipfile
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -78,7 +78,7 @@ try:
             ids = {r["id"]: r["external_id"] for r in json.loads(members["outputs/import.json"])["rows"]}
             attrib = json.loads(next(v for n, v in members.items() if n.startswith("attrib/")))
             # the table puts the best rows first, so its first row is found in the document by its key
-            first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter")
+            first = review.locator("tbody tr").first; first.get_by_role("button").press("Enter"); review.locator(".flow-inspector").get_by_role("button", name="All details").click()
             expect(review.locator(".flow-facts > div").filter(has_text="mzMine ID").locator("dd")).to_have_text(ids[next(r["id"] for r in attrib["rows"] if r["row_uid"] == before[0][0])])
             pg.keyboard.press("Escape"); expect(first.get_by_role("button")).to_be_focused(); expect(pg.locator("#flow-panel-identify")).not_to_contain_text("SIRIUS")
             to, ours = saved(); same(ours, members)
@@ -97,6 +97,24 @@ try:
             assert "err." not in review.inner_text() and "{" not in review.inner_text(), review.inner_text()
             pick(*MSDIAL); expect(go).to_be_enabled(); pick(*MZMINE); expect(review).to_contain_text("mzMine: "); expect(go).to_have_count(1)
         step("GNPS2 results alone say what is missing, and another choice takes the place of an open report", missing)
+
+        def lipids():
+            table_, names, standards = (tmp / n for n in ("lipids.csv", "names.csv", "standards.csv"))
+            samples = [f"S{k}.mzML" for k in range(1, 9)]
+            table_.write_text("id,mz,rt" + "".join(f",datafile:{s}:area" for s in samples) + "".join(f"\n{i},{mz},5" + f",{area}" * 8 for i, mz, area in ((1, 700, 1000), (2, 760.5, 500), (3, 540.5, 70), (4, 720.5, 9))) + "\n")
+            names.write_text("id,compound_name,method,adduct\n2,PC 34:1,matchedlipid,[M+H]+\n3,Cer d18:1/16:0,matchedlipid,[M+H]+\n4,PC 32:0,matchedlipid,[M+H]+\n4,PE 35:0,matchedlipid,[M+H]+\n")
+            standards.write_text("id,class,conc,unit\n1,PC,10,nM\n")
+            pick(table_, names); expect(go).to_be_enabled(); field = pg.get_by_label("Internal standards (CSV)")
+            field.set_input_files({"name": "bad.csv", "mimeType": "text/csv", "buffer": b"id\n1\n"}); expect(review).to_contain_text("The file of internal standards cannot be used")
+            field.set_input_files(str(standards)); box = pg.get_by_role("region", name="Total of each class in each sample"); expect(box).to_be_visible()
+            rows = box.locator("tbody tr").evaluate_all("all => all.map(r => [...r.cells].map(c => c.innerText.replace(/\\s+/g, ' ')))")
+            assert ["PC", "Absolute", "nM", *["5"] * 8] in rows and ["Cer", "Relative no standard for this class", "area", *["70"] * 8] in rows, rows
+            expect(review).to_contain_text("Tried on an invented mixture only"); expect(review).to_contain_text("Left out of the sums: 1")
+            text = review.inner_text(); assert not any(x in text for x in ("warn.", "flow.lipids", "undefined")), text
+            with pg.expect_download() as d: pg.get_by_role("button", name="Save amounts (CSV)").click()
+            to = tmp / d.value.suggested_filename; d.value.save_as(to)
+            assert to.name == "lipids.lipid-amounts.csv" and to.read_text(encoding="utf-8") == cli("quant", "lipids", table_, names, "--standards", standards).stdout
+        step("lipid amounts by class: absolute with the standard of the class, relative without; the CSV is the one of `quant lipids`", lipids)
 
         def widths():
             for w, h in ((1440, 900), (1024, 768), (768, 1024), (640, 400), (390, 844)):

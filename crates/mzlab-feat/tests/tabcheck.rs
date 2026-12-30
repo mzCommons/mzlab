@@ -369,3 +369,115 @@ fn the_recipe_of_the_table_says_the_resolution() {
     assert_eq!(Options::of_recipe(unit).mz_tol_da, 0.35);
     assert_eq!(Options::of_recipe("axis: Da { 0.35 }").mz_tol_da, 0.3);
 }
+
+/// Asks `quality` for a series; `row` 1 of the series below is present in every file.
+fn quality(
+    t: &Aligned,
+    s: &[Sample],
+    asked: &tabcheck::quality::Asked,
+) -> mzlab_core::error::Result<Value> {
+    let text = tabcheck::quality::to_json(t, s, None, &lr(), asked)?;
+    parse(text.as_bytes())
+}
+
+/// Seven rows of a steady series: a blank, five samples, a dark file.
+fn steady(
+    change: impl Fn(usize, usize) -> f64,
+    shift: impl Fn(usize) -> f32,
+) -> (Aligned, Vec<Sample>) {
+    let kinds = [
+        "blank", "sample", "sample", "sample", "sample", "sample", "dark",
+    ];
+    let rows: Vec<(f64, f64, Vec<f64>)> = (0..7)
+        .map(|r| {
+            let area = |k: usize| match kinds[k] {
+                "sample" => 1e5 * (r + 1) as f64 * change(r, k),
+                _ => 0.0,
+            };
+            (
+                200.0 + 11.0 * r as f64,
+                2.0 + r as f64,
+                (0..7).map(area).collect(),
+            )
+        })
+        .collect();
+    build(&rows, &kinds, &[], shift)
+}
+
+fn flags(v: &Value, k: usize) -> Vec<&str> {
+    let f = &v.get("files").unwrap().arr()[k];
+    f.get("flags")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(Value::str)
+        .collect()
+}
+
+#[test]
+fn a_steady_series_has_no_flag_and_an_empty_blank_none_either() {
+    let (t, s) = steady(|_, _| 1.0, |_| 0.0);
+    let v = quality(&t, &s, &Default::default()).unwrap();
+    assert_eq!(v.get("flagged_files").and_then(Value::f64), Some(0.0));
+    assert!((0..7).all(|k| flags(&v, k).is_empty()));
+    assert!(matches!(v.get("control"), Some(Value::Null)));
+    let blanks = v.get("blanks").unwrap();
+    assert_eq!(blanks.get("rows_with_peak").and_then(Value::f64), Some(0.0));
+}
+
+#[test]
+fn each_file_is_flagged_for_what_was_done_to_it() {
+    // file 2 lost four rows, file 3 is at a third, file 4 is late, file 5 has no standard (row 1)
+    let change = |r: usize, k: usize| match k {
+        2 if r > 2 => 0.0,
+        3 => 0.3,
+        5 if r == 0 => 0.0,
+        _ => 1.0,
+    };
+    let (t, s) = steady(change, |k| if k == 4 { 0.2 } else { 0.0 });
+    let asked = tabcheck::quality::Asked {
+        control: Some(1),
+        control_change: None,
+    };
+    let v = quality(&t, &s, &asked).unwrap();
+    assert!(flags(&v, 1).is_empty());
+    assert_eq!(flags(&v, 2), ["few_peaks", "low_total"]);
+    assert_eq!(flags(&v, 3), ["low_total", "control"]);
+    assert_eq!(flags(&v, 4), ["rt_shift"]);
+    assert_eq!(flags(&v, 5), ["control_missing"]);
+    assert_eq!(v.get("flagged_files").and_then(Value::f64), Some(4.0));
+    let wide = tabcheck::quality::Asked {
+        control_change: Some(0.8),
+        ..asked
+    };
+    let v = quality(&t, &s, &wide).unwrap();
+    assert_eq!(flags(&v, 3), ["low_total"]);
+}
+
+#[test]
+fn the_rows_of_the_blank_are_those_of_the_check() {
+    let (t, s) = series(0.2, |_| 0.0);
+    let v = quality(&t, &s, &Default::default()).unwrap();
+    let list = tabcheck::checks(&t, &s, None, &lr()).unwrap();
+    let blank = list.iter().find(|c| c.id == "blank").unwrap();
+    let rows = v.get("blanks").unwrap().get("rows").unwrap().arr();
+    let rows: Vec<u32> = rows
+        .iter()
+        .filter_map(Value::f64)
+        .map(|x| x as u32)
+        .collect();
+    assert!(!rows.is_empty());
+    assert_eq!(rows, blank.rows[..rows.len()]);
+}
+
+#[test]
+fn a_standard_that_is_no_row_and_a_limit_of_zero_are_refused() {
+    let (t, s) = steady(|_, _| 1.0, |_| 0.0);
+    let ask = |control, control_change| tabcheck::quality::Asked {
+        control,
+        control_change,
+    };
+    let key = |a| quality(&t, &s, &a).unwrap_err().key;
+    assert_eq!(key(ask(Some(99), None)), "error.normNoStandard");
+    assert_eq!(key(ask(Some(1), Some(0.0))), "err.series_qc.limit");
+}

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SERIES = {"a": "a", "b": "b", "c": "c", "x": "x", "y": "y", "z": "z", "z.": "z-dot"}
+SERIES = {"a": "a", "b": "b", "c": "c", "x": "x", "y": "y", "z": "z", "z.": "z-dot", "z'": "z+2"}
 # text, then for each form its residues and its modifications as (site, Unimod name or formula); a site is a residue from 0, "N" or "C"
 CASES = [
     ("ACDEFGHIK", [("ACDEFGHIK", [])]),

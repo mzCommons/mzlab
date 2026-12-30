@@ -35,7 +35,7 @@ fn the_demo_provider_is_the_proxy_without_a_key_and_only_sonnet_and_haiku() {
         Some(("x-mzlab-session".into(), "x-mzlab-owner".into()))
     );
     let ids: Vec<&str> = p.models.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["claude-sonnet-5-5", "claude-haiku-5-5"]);
+    assert_eq!(ids, ["claude-sonnet-5-6", "claude-haiku-5-5"]);
     assert!(p
         .models
         .iter()
@@ -102,13 +102,13 @@ fn another_provider_leaves_unchanged() {
 #[test]
 fn the_demo_limits_are_those_of_the_proxy_and_never_above_the_full_ones() {
     let want = [
-        ("router", 200),
-        ("metadati", 2000),
-        ("cromatografia", 2000),
-        ("parametri", 2000),
-        ("interprete", 2000),
-        ("grafici", 800),
-        ("structures", 2000),
+        ("router", 1000),
+        ("metadati", 4000),
+        ("cromatografia", 4000),
+        ("parametri", 4000),
+        ("interprete", 4000),
+        ("grafici", 2000),
+        ("structures", 4000),
     ];
     let full = roles(ROLES).unwrap();
     let demo = roles_for(ROLES, DEMO_PROVIDER).unwrap();
@@ -123,7 +123,7 @@ fn the_demo_limits_are_those_of_the_proxy_and_never_above_the_full_ones() {
             if haiku {
                 "claude-haiku-5-5"
             } else {
-                "claude-sonnet-5-5"
+                "claude-sonnet-5-6"
             },
             "{role}"
         );
@@ -133,8 +133,8 @@ fn the_demo_limits_are_those_of_the_proxy_and_never_above_the_full_ones() {
     assert_eq!(
         orchestrator_caps(ROLES, DEMO_PROVIDER).unwrap(),
         Caps {
-            turn: 1500,
-            plan: 3000
+            turn: 3000,
+            plan: 6000
         }
     );
     assert_eq!(
@@ -144,15 +144,15 @@ fn the_demo_limits_are_those_of_the_proxy_and_never_above_the_full_ones() {
             plan: 6000
         }
     );
-    assert!(roles(&ROLES.replacen("\"demo_max_tokens\":200,", "", 1)).is_err());
+    assert!(roles(&ROLES.replacen("\"demo_max_tokens\":1000,", "", 1)).is_err());
 }
 
 #[test]
-fn the_orchestrator_of_the_demo_asks_for_1500_tokens_and_3000_after_the_plan_prompt() {
+fn the_orchestrator_of_the_demo_asks_for_3000_tokens_and_6000_after_the_plan_prompt() {
     let p = common::provider(DEMO_PROVIDER);
     let mut s = State::new(
         p,
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         common::tools(),
         Vec::new(),
         Level::L1,
@@ -167,14 +167,14 @@ fn the_orchestrator_of_the_demo_asks_for_1500_tokens_and_3000_after_the_plan_pro
     s.enable_assist(router, book).unwrap();
     s.set_phase_prompt("06_piano.md").unwrap();
     s.set_output_caps(orchestrator_caps(ROLES, DEMO_PROVIDER).unwrap());
-    assert_eq!(s.conversation().max_output_tokens, Some(1500));
+    assert_eq!(s.conversation().max_output_tokens, Some(3000));
     let out = step(&mut s, Input::User("Set up mzFlow for me".into()));
     let sub = out.iter().find_map(|o| match o {
         Output::Sub { request, .. } => Some(request.clone()),
         _ => None,
     });
     let body = parse(sub.expect("the router first").body.as_bytes()).unwrap();
-    assert_eq!(body.get("max_tokens").and_then(|v| v.f64()), Some(200.0));
+    assert_eq!(body.get("max_tokens").and_then(|v| v.f64()), Some(1000.0));
     let route = r#"{"route":"plan","need_data":[],"language":"en","suspicious":false}"#;
     let out = step(
         &mut s,
@@ -188,7 +188,7 @@ fn the_orchestrator_of_the_demo_asks_for_1500_tokens_and_3000_after_the_plan_pro
         _ => None,
     });
     let body = parse(sent.expect("the orchestrator").body.as_bytes()).unwrap();
-    assert_eq!(body.get("max_tokens").and_then(|v| v.f64()), Some(3000.0));
+    assert_eq!(body.get("max_tokens").and_then(|v| v.f64()), Some(6000.0));
 }
 
 #[test]

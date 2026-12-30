@@ -1,8 +1,6 @@
-//! Notice of a newer release and of a newer build of main (`src/release.rs`): comparisons and the requests against a local HTTP server.
+//! Notice of a newer release (`src/release.rs`): comparisons and the requests against a local HTTP server.
 
-use mzlab_desktop::release::{
-    check, check_build, newer_build, newer_tag, parse_version, BUILD_PAGE, PAGE,
-};
+use mzlab_desktop::release::{check, newer_tag, parse_version, PAGE};
 use std::io::Read;
 use std::io::Write;
 use std::net::TcpListener;
@@ -81,87 +79,4 @@ fn check_reports_newer_and_stays_silent_on_errors() {
         check("http://127.0.0.1:1/", "1.0.0"),
         r#"{"status":"none"}"#
     );
-}
-
-const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const B: &str = "0123456789abcdef0123456789abcdef01234567";
-
-fn build(commit: &str, date: &str) -> Vec<u8> {
-    format!(r#"{{"commit":"{commit}","date":"{date}"}}"#).into_bytes()
-}
-
-#[test]
-fn only_a_different_valid_build_commit_is_announced() {
-    assert_eq!(
-        newer_build(&build(B, "2026-12-05"), Some(A)),
-        Some((B.to_string(), "2026-12-05".to_string()))
-    );
-    assert_eq!(newer_build(&build(A, "2026-12-05"), Some(A)), None);
-    // a local build knows no commit: never a notice
-    assert_eq!(newer_build(&build(B, "2026-12-05"), None), None);
-    assert_eq!(newer_build(&build(B, "2026-12-05"), Some("dev")), None);
-    for bad in [
-        "",
-        "0123456",
-        "0123456789ABCDEF0123456789ABCDEF01234567",
-        "g123456789abcdef0123456789abcdef01234567",
-    ] {
-        assert_eq!(
-            newer_build(&build(bad, "2026-12-05"), Some(A)),
-            None,
-            "{bad}"
-        );
-    }
-    assert_eq!(newer_build(b"not json", Some(A)), None);
-    // the date must be YYYY-MM-DD (it goes into the notice)
-    for bad in ["", "<b>x</b>", "2026-1-051", "2026/12/05"] {
-        assert_eq!(newer_build(&build(B, bad), Some(A)), None, "{bad}");
-    }
-    assert_eq!(
-        newer_build(format!(r#"{{"commit":"{B}"}}"#).as_bytes(), Some(A)),
-        None
-    );
-}
-
-fn ok_response(body: String) -> &'static str {
-    Box::leak(
-        format!(
-            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        )
-        .into_boxed_str(),
-    )
-}
-
-#[test]
-fn check_build_reports_newer_follows_a_redirect_and_stays_silent_on_errors() {
-    let body = String::from_utf8(build(B, "2026-12-05")).unwrap();
-    let v: serde_json::Value = serde_json::from_str(&check_build(
-        &serve_once(ok_response(body.clone())),
-        Some(A),
-    ))
-    .unwrap();
-    assert_eq!(v["status"], "newer");
-    assert_eq!(v["commit"], &B[..12]);
-    assert_eq!(v["date"], "2026-12-05");
-    assert_eq!(v["url"], BUILD_PAGE);
-    // a release asset answers with a redirect to the file host
-    let target = serve_once(ok_response(body.clone()));
-    let redirect: &'static str = Box::leak(
-        format!("HTTP/1.1 302 Found\r\nLocation: {target}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            .into_boxed_str(),
-    );
-    let v: serde_json::Value =
-        serde_json::from_str(&check_build(&serve_once(redirect), Some(A))).unwrap();
-    assert_eq!(v["status"], "newer");
-    let none = r#"{"status":"none"}"#;
-    assert_eq!(
-        check_build(&serve_once(ok_response(body.clone())), Some(B)),
-        none
-    );
-    assert_eq!(check_build(&serve_once(ok_response(body)), None), none);
-    let err =
-        serve_once("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-    assert_eq!(check_build(&err, Some(A)), none);
-    assert_eq!(check_build("http://127.0.0.1:1/", Some(A)), none);
 }

@@ -26,7 +26,7 @@
     if (!node) return el("div", { class: "fl-insp-empty", text: "Select a step to see what it does and change its settings." });
     const probs = F.nodeProblems(S, node);
     const box = el("div", { class: "fl-insp" }, el("h3", { text: node.title }),
-      el("p", { class: "fl-insp-why", text: node.why }));
+      el("p", { class: "fl-insp-why", text: node.why }), ...F.refusedNotes());
     if (probs.length) {
       const ul = el("ul", { class: "fl-needs", "aria-label": "What this step needs" });
       probs.forEach((/** @type {any} */ p) => ul.append(el("li", {}, icon("warn", 14), el("span", { text: p.text }),
@@ -44,7 +44,7 @@
       const inst = F.instanceOf(S.plan, id), step = inst && (F.stepOf ? F.stepOf(S.reg, inst) : S.reg.byId.get(inst.step.split("@")[0]));
       if (!inst || !step) continue;
       if (node.ids.length > 1) box.append(el("h4", { text: F.nameOf(step.id)[0] }), el("p", { class: "fl-note", text: F.nameOf(step.id)[2] }));
-      box.append(F.compareBody && inst.step.startsWith("meta.compare@") ? F.compareBody(S, inst, c.done) : F.form(inst, step, c.done, undefined, F.inDa(S.plan, S.reg.byId)));
+      box.append(F.ownIds(F.compareBody && inst.step.startsWith("meta.compare@") ? F.compareBody(S, inst, c.done) : F.form(inst, step, c.done, undefined, F.inDa(S.plan, S.reg.byId)), "panel"));
       if (F.biotLists && /^tp\.generate@/.test(inst.step)) box.append(F.biotLists(S, inst, step, c.done));
       if (F.importedLists && /^(screen\.suspects|annot\.regulatory)@/.test(inst.step)) box.append(F.importedLists(S, inst, step, c.done));
     }
@@ -59,7 +59,7 @@
     // what a step reads is right in most plans: closed, unless something is missing there
     for (const id of node.ids) {
       const inst = F.instanceOf(S.plan, id), src = inst && sources(S, inst, c.done);
-      if (src) box.append(el("details", { class: "fl-from", open: S.problems.some((/** @type {any} */ p) => p.instance === id && p.port) }, el("summary", { text: "Inputs of this step" }), src));
+      if (src) box.append(el("details", { class: "fl-from", open: S.problems.some((/** @type {any} */ p) => p.instance === id && p.port) }, el("summary", { text: "Inputs of this step" }), F.ownIds(src, "panel")));
     }
     const inst = node.kind === "step" && F.instanceOf(S.plan, node.ids[0]), step = inst && S.reg.byId.get(inst.step.split("@")[0]);
     box.append(el("div", { class: "fl-meta" }, step && F.compareButton ? F.compareButton(S, inst, step, c.done) : null, node.locked ? null : F.btn("x", `Remove ${node.title}`, () => c.remove(node), "Remove step")));

@@ -2,16 +2,15 @@
 //! the TIC, the lock mass and the analog traces as chromatograms (`chroms.rs`). The lock mass function is also in the spectra (level 1, filter "lock mass", as msconvert does); its correction is not applied.
 
 use super::cuts::{header_cut, in_file, unlisted};
-use super::dat::{decode, Calibration, Encoding};
+use super::dat::decode;
 use super::folder::{read_error, text, Folder};
 use super::functions::{self, Function};
-use super::idx::{self, Row};
-use super::inf::{self, Extern, FunctionExt, Inlet, Mode, WatersHeader};
-use super::load::Loading;
-use super::sides::Table;
+use super::idx;
+use super::inf::{self, Extern, Inlet, Mode, WatersHeader};
+use super::load::{Fun, Loading};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
+use mzlab_core::mzmlwrite::{Frame, Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
@@ -20,6 +19,8 @@ use mzlab_core::runfolder::waters_data;
 use mzlab_core::wiff::dad::DadData;
 
 const FUNCTNS: &str = "_FUNCTNS.INF";
+/// What a scan of an ion-mobility function says when its frame is missing or damaged.
+const SUMMED: &str = "not read, the points are summed over the drift bins";
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "waters-raw",
@@ -51,7 +52,8 @@ impl Reader for WatersReader {
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         use mzlab_core::conv::{IDENTITY, NOT_DECODED, OUT_OF_MODEL};
         &[
-            ("drift time and mobility calibration", NOT_DECODED),
+            ("CCS calibration (mob_cal.csv)", OUT_OF_MODEL),
+            ("quadrupole positions of SONAR", NOT_DECODED),
             ("lock mass correction of the m/z", OUT_OF_MODEL),
             ("FUNC rows beyond Set Mass and Collision Energy, _HISTORY.INF, ramp parameters beyond _extern.inf, MALDI functions", NOT_DECODED),
             ("User Name, Submitter, Laboratory Name and computer paths", IDENTITY),
@@ -72,7 +74,8 @@ impl Reader for WatersReader {
             self.all_chromatograms(c)?;
         }
         let damaged = self.bad + self.unlisted;
-        Ok(super::counts::losses(&self.funs, c, n, damaged))
+        let cut = self.ext.cut || self.funs.iter().any(|f| f.side_lost);
+        Ok(super::counts::losses(&self.funs, c, n, damaged).with_settings_cut(cut))
     }
 
     fn samples(&self) -> &[Sample] {
@@ -100,7 +103,10 @@ impl Reader for WatersReader {
         let id = v.id.clone();
         let filter = v.filtro.clone();
         let b = self.c.read_from(dat, off, len)?;
-        let (mz, intensity) = decode(cod, &b, &tar)?;
+        let (mz, mut intensity) = decode(cod, &b, &tar)?;
+        let drift = self.funs[self.map[k].0].drift.as_ref();
+        let frame = drift.and_then(|d| d.frame(&mut self.c, r, &mz, &mut intensity));
+        self.last = Some((k, frame));
         Ok(Spectrum {
             index: k,
             id,
@@ -158,6 +164,13 @@ impl Reader for WatersReader {
         if let Some(p) = v.precursore {
             out.push(field("precursor", p.to_string(), Some("m/z")));
         }
+        if let Some(d) = &f.drift {
+            let n = format!("{} bins of {:.4} ms", d.bins, d.step);
+            out.push(field("ion mobility", n, None));
+            if let Some(c) = &d.cal {
+                out.push(field("CCS calibration", c.to_string(), None));
+            }
+        }
         let stored = f.righe[r].calibrated();
         out.push(field("m/z calibration", f.tar.label(stored).into(), None));
         if let Some(t) = &f.sts {
@@ -172,15 +185,26 @@ impl Reader for WatersReader {
 
     /// The scan range of the function and, for an MS2 spectrum (MSe too, which has no precursor), its collision energy: the cell of a Q-TOF or of a triple quadrupole is a beam-type one.
     fn scan_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra {
+        // `scan` keeps the frame of the last one; asked alone, it is read again
+        if self.last.as_ref().is_none_or(|(n, _)| *n != k) {
+            let _ = self.scan(c, k);
+        }
+        let last = self.last.take_if(|(n, _)| *n == k);
+        let frame = last.and_then(|(_, f)| f);
         let Ok((f, r, _)) = self.entry(c, k) else {
             return SpectrumExtra::default();
         };
         let fragmented = s.level > 1;
+        let mut params = super::chroms::place_of(f, r);
+        if f.drift.is_some() && frame.is_none() {
+            params.push(("drift times".into(), SUMMED.into()));
+        }
         SpectrumExtra {
             window: f.f.interval(),
             ce: energy(f, r).filter(|_| fragmented),
             beam: fragmented,
-            params: super::chroms::place_of(f, r),
+            params,
+            frame,
             ..Default::default()
         }
     }
@@ -268,46 +292,6 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     }
 }
 
-/// One function with everything read of it when the folder is opened (the DAT is read by position).
-pub(super) struct Fun {
-    pub(super) f: Function,
-    pub(super) ext: FunctionExt,
-    pub(super) righe: Vec<Row>,
-    /// Index of `_FUNCnnn.DAT` among the members.
-    pub(super) dat: Option<usize>,
-    pub(super) dat_len: u64,
-    /// Bytes per record, from the index.
-    pub(super) larg: Option<u64>,
-    pub(super) cod: Option<Encoding>,
-    pub(super) tar: Calibration,
-    pub(super) sts: Option<Table>,
-    pub(super) ee: Option<Table>,
-    pub(super) names: Vec<String>,
-    pub(super) livello: u8,
-    pub(super) polarita: i8,
-    /// Scans of the index past the end of a DAT cut short (emptied in `righe`).
-    pub(super) cut: usize,
-    /// The IDX is cut short (inside a row, or at a whole row with DAT records past it): its whole rows are read, the scans past them are lost.
-    pub(super) idx_cut: bool,
-    /// Rows of the index of a function left out whole as damaged (an index that does not match its DAT, a calibration line lost): no data is read from it.
-    pub(super) left_out: Option<usize>,
-    /// Scans of a SIR/MRM function left out of its channels as damaged (`chroms::channels`).
-    pub(super) bad_visits: usize,
-}
-
-impl Fun {
-    /// Whether the record width of the DAT is one the reader decodes: channels of 2 or 4 bytes, or an encoding of a scanning function.
-    pub(super) fn decoded(&self) -> bool {
-        if self.f.mirato() {
-            matches!(self.larg, Some(2 | 4)) || self.righe.iter().all(|r| r.count == 0)
-        } else if self.f.optical() {
-            self.larg == Some(super::uv::WIDTH) || self.righe.iter().all(|r| r.count == 0)
-        } else {
-            self.cod.is_some()
-        }
-    }
-}
-
 pub struct WatersReader {
     pub(super) c: Folder,
     pub(super) funs: Vec<Fun>,
@@ -328,6 +312,8 @@ pub struct WatersReader {
     /// What the reader did not decode: (key of the notice, where).
     pub(super) warnings: Vec<(String, String)>,
     pub(super) sha1: Option<Vec<Option<String>>>,
+    /// The points over the drift time of the last scan read, with its place in the index (`scan_extra` asks for them after `scan`).
+    pub(super) last: Option<(usize, Option<Frame>)>,
     chroms: Option<Vec<Chromatogram>>,
     /// The matrix of the diode array once read (`Some(None)`: there is none).
     pub(super) uv: Option<Option<DadData>>,
@@ -465,7 +451,8 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     for i in 0..funs.len() {
         funs[i].livello = level_of(&funs, i, lone);
     }
-    warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
+    let header = has_header.then_some(&testata);
+    warnings.extend(super::counts::notes(&c.name, &funs, &ext, header));
     let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);
@@ -493,6 +480,7 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         unlisted,
         warnings,
         sha1: None,
+        last: None,
         chroms: None,
         uv: None,
     };

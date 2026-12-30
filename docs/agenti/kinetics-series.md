@@ -1,5 +1,6 @@
 # First-order rate of a time series (`quant.kinetics@1`)
-Files: `crates/mzlab-ops/src/run/table/kinetics.rs` (joins, UV factors, fits, choices, the `kinetics-series/1` text), `kinetics_read.rs` (parameters and the two CSVs), `kinetics_write.rs` (the `uv` object and the document), `crates/mzlab-cli/src/flow_kinetics.rs` (step descriptor and files), `crates/mzlab-flowcal-wasm/src/lib.rs` (`flow_kinetics` in the browser), `flow/lazy/flow-web-quant.js` (site executor). The fit is `mzlab_core::kinetics::fit_decay` (first-order decay, AICc, residual bootstrap); nothing of it is duplicated.
+Files: `crates/mzlab-ops/src/run/table/kinetics.rs` (joins, UV factors, fits, choices, the `kinetics-series/1` text), `kinetics_read.rs` (parameters and the two CSVs), `kinetics_fits.rs` (the fits in shares), `kinetics_write.rs` (the `uv` object and the document), `crates/mzlab-cli/src/flow_kinetics.rs` (step descriptor and files), `crates/mzlab-flowcal-wasm/src/lib.rs` (`flow_kinetics_needed`, `flow_kinetics_fit` and `flow_kinetics` in the browser), `flow/lazy/flow-web-quant.js` (site executor).
+The fit is `mzlab_core::kinetics::fit_decay` (first-order decay, AICc, residual bootstrap); nothing of it is duplicated.
 
 ## What it does
 One step for the three manual jobs of a kinetic campaign: the areas of fixed RT windows for an ion list, the injection check on a UV reference peak, and k with its uncertainty.
@@ -43,5 +44,8 @@ A file whose factor is off by more than `uv_tol` % is flagged and warned, never 
 
 ## Where it runs
 - CLI/app: `quant.kinetics` in `EXECUTORS` of `flow.rs` (through `flow_curve.rs`), descriptor in `docs/schemi/steps-cli-1.json` (regenerated with `MZLAB_UPDATE_STEPS=1 cargo test -p mzlab-cli --lib flow_ms2`); parameters with `--set INSTANCE.NAME=VALUE`.
-- Site: `flow_kinetics` of the `flowcal` module (`mzlab-flowcal-wasm`), op `flow_kinetics` of `feat-worker.js`, executor `F.webQuant.kinetics` (`flow-live-jobs.js`).
+- **Shares** (`kinetics_fits.rs`): `Job::needed` lists the points of every first-order fit, equal ones once; threads (`flow_kinetics.rs`) or jobs of the page's pool fit them, `Job::finish` writes the text.
+  Each fit starts its random numbers from `seed`: the bytes do not depend on the shares. The products are fitted in `finish`, after the k of the parent.
+- Site: `flow_kinetics_needed`, `flow_kinetics_fit` (one share) and `flow_kinetics` of the `flowcal` module (`mzlab-flowcal-wasm`), ops of the same names in `feat-worker.js`,
+  executor `F.webQuant.kinetics` (`flow-live-jobs.js`).
 - Tests: `kinetics_tests.rs` (synthetic series with known k: Fe 0.04, Cu 0.015, shared t0, injection factors), `flow_kinetics_tests.rs` (13 synthetic files through `quant.targets` and `quant.kinetics`, k within 3 %, golden file `crates/mzlab-cli/tests/data/kinetics/golden.json`, `MZLAB_UPDATE_GOLDEN=1` rewrites it), `tests/test_flowkin_wasm.py` (wasm in Node = `flow run`, five parameter groups), `tests_e2e/e2e_flow_web_quant.py` (site = native, `kn` step on the committed series).

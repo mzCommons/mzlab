@@ -12,6 +12,9 @@
 #pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
 #pbar .tbg[hidden]{display:none}
 #pbar .bt{min-height:24px;min-width:24px}/* the two bars scroll sideways and clip: the ring stays inside the button */:is(#pbar,#tools) :is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Unavailable actions still receive arrow-key focus. Keep the inset ring opaque. */
+#pbar .bt[aria-disabled=true]:focus-visible:has(>svg){opacity:1}
+#pbar .bt[aria-disabled=true]:focus-visible>svg{opacity:var(--off)}
 @media (pointer:coarse){#pbar{min-height:44px}#pbar .bt,#pbar select{min-height:44px;min-width:44px}}
 /* the tools do not fit (pbar.js end): the row scrolls beside the button that shows the hidden ones; else .pbrow has no box and the bar is laid out as if it were not there */
 #pbar .pbrow{display:contents}#pbar.over{overflow:hidden;padding-right:0}
@@ -32,7 +35,8 @@
 #pbar[data-more]{z-index:6001}/* The open sheet and its backdrop must cover the sticky header (6000). */
 #pbar[data-more] .pbscrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35)}
 #pbar[data-more] .pbtools{position:fixed;left:0;right:0;bottom:0;z-index:1;display:flex;flex-wrap:wrap;gap:4px 8px;max-height:60vh;overflow-y:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.3)}
-#pbar[data-more] .tbg{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:2px;padding:0;border-left:0}
+#pbar[data-more] .tbg{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:2px;margin-left:0;padding:0;border-left:0}
+#pbar[data-more] .tbg:not([hidden]) ~ .tbg:not([hidden]){border-block-start:1px solid var(--line);padding-block-start:4px}
 #pbar[data-more] .pbtools [data-a]{order:0}
 #pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
 }

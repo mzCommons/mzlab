@@ -30,6 +30,11 @@ The guides an assistant should read first are in the repository: `docs/agenti/fo
 - **Claude Desktop**: `mzlab-cli mcp --config desktop --root ~/mzlab-work`, then paste the block into `claude_desktop_config.json` (Settings, Developer, Edit config) and restart.
 - From the app: `mzlab cli mcp --config desktop --root FOLDER`.
 
+### Without pasting anything
+In the desktop app open Settings, Assistant, «Use mzLab in an AI app…». Choose the folder the AI app may work in, then press Connect beside the app: Claude Desktop, ChatGPT and Codex, or LM Studio. Close the AI app and open it again. Disconnect takes mzLab out and leaves your other settings as they are; for Claude Desktop you do it in its own Settings, Extensions.
+
+From a terminal: `mzlab-cli mcp --apps` lists the apps, `mzlab-cli mcp --connect codex --root ~/mzlab-work` connects one, `--disconnect codex` undoes it, and `--dry-run` shows the change first. The Codex command line reads the entry; we have not tried Claude Desktop, the ChatGPT app and LM Studio yet.
+
 `--share none|summary|tables` sets how much of a result goes back to the model: `none` (counts, sizes, hashes), `summary` (the default: small documents, else counts and the first rows) or `tables` (derived tables up to 4 MB). Raw files are never returned. Spectra are not returned either, unless you add `--peaks` (next section). Details: `docs/agenti/mcp.md`.
 
 ### Let the assistant read MS2 peaks (`--peaks`)
@@ -41,7 +46,8 @@ Example: `mzlab-cli mcp --config code --root ~/tp-study --peaks`.
 mzLab speaks MCP, an open standard, so it is not tied to Claude. What changes is how each chatbot starts a local server and who pays for the tokens. Only a chatbot that runs on your computer can start `mzlab-cli mcp`; a web chatbot needs a public address, which mzLab does not offer.
 
 - **Claude Desktop, Claude Code:** the setup above. Your Claude plan pays.
-- **Gemini CLI and other command-line agents, LM Studio (models on your own computer):** they should take the same `command` and `args` as the Claude Desktop block. We have not tried them yet, so check that the tools show up before you rely on them.
+- **ChatGPT desktop app, Codex, LM Studio (models on your own computer):** one button in the desktop app, see above. Not tried in the real apps yet, so check that the tools show up.
+- **Gemini CLI and other command-line agents:** they should take the same `command` and `args` as the Claude Desktop block. We have not tried them yet, so check that the tools show up before you rely on them.
 - **ChatGPT on the web, other web chatbots:** not supported, because they cannot start a program on your computer.
 - **A chatbot without MCP:** run the commands yourself and paste the JSON into the chat.
 

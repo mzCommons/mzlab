@@ -14,7 +14,12 @@ use crate::attributio::review::explain::{
 use crate::attributio::review::settings::ReviewSettings;
 use crate::flow_ms2::num;
 
+mod bottom_up;
+mod feature;
+mod precursor;
 mod rank;
+mod reliability;
+mod shared;
 use rank::{fit, scores, Evidence};
 
 /// The warning of a candidate whose ion has more sub-formulas than `max_subformulas`: kept, with no fragment explained.
@@ -22,14 +27,46 @@ pub const WARN_SUB: &str = "warn.flow.formula.subformulas";
 
 /// One candidate formula of a `formulas/1` file with the feature it belongs to and its score there (mass error and isotope pattern), when the file has one.
 struct Cand {
+    /// The `formulas/1` file it comes from.
+    file: usize,
     feature: String,
+    mz: Option<f64>,
+    /// Retention time of the feature, minutes.
+    rt: Option<f64>,
     formula: String,
+    /// The neutral has an odd number of electrons: listed after the others, as in `formula.ms1`.
+    radical: bool,
     ms1: Option<f64>,
+}
+
+fn breaks_lewis(c: &Value) -> bool {
+    let failed = c.get("rules_failed").map(Value::arr).unwrap_or(&[]);
+    failed.iter().any(|r| r.str() == Some("LEWIS"))
+}
+
+impl Cand {
+    /// The formula, radical flag and MS1 score of a candidate object of `formula.ms1`, of no feature.
+    fn of(c: &Value) -> Cand {
+        let neutral = c.get("neutral").and_then(Value::str);
+        let formula = neutral.or_else(|| c.get("formula").and_then(Value::str));
+        Cand {
+            file: 0,
+            feature: String::new(),
+            mz: None,
+            rt: None,
+            formula: formula.unwrap_or_default().to_string(),
+            radical: neutral.is_some() && breaks_lewis(c),
+            ms1: c
+                .get("score")
+                .and_then(Value::f64)
+                .filter(|m| (0.0..=1.0).contains(m)),
+        }
+    }
 }
 
 fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
     let mut all = Vec::new();
-    for f in files {
+    for (file, f) in files.iter().enumerate() {
         let v = json::parse(f)?;
         for feat in v.get("features").map(Value::arr).unwrap_or(&[]) {
             let id = feat.get("id").and_then(Value::str).unwrap_or("");
@@ -42,8 +79,12 @@ fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
                 let neutral = c.get("neutral").and_then(Value::str);
                 if let Some(formula) = neutral.or_else(|| c.get("formula").and_then(Value::str)) {
                     all.push(Cand {
+                        file,
+                        mz: feat.get("mz").and_then(Value::f64),
+                        rt: feat.get("rt").and_then(Value::f64),
                         feature: id.to_string(),
                         formula: formula.to_string(),
+                        radical: neutral.is_some() && breaks_lewis(c),
                         ms1: c
                             .get("score")
                             .and_then(Value::f64)
@@ -54,6 +95,30 @@ fn candidates(files: &[&[u8]]) -> Result<Vec<Cand>> {
         }
     }
     Ok(all)
+}
+
+/// For each file, how far in time from the spectrum the nearest feature of its precursor m/z is; `None` where the times are not known. Isomers have the same
+/// m/z at other times: only the nearest feature is the one the spectrum was taken of.
+fn nearest(cands: &[Cand], files: usize, prec: f64, rt: Option<f64>, ppm: f64) -> Vec<Option<f64>> {
+    let mut best = vec![None; files];
+    for c in cands {
+        let (Some(t), Some(mz), Some(at)) = (rt, c.mz, c.rt) else {
+            continue;
+        };
+        let away = (at - t).abs();
+        if (mz - prec).abs() / prec * 1e6 <= ppm && best[c.file].is_none_or(|b| away < b) {
+            best[c.file] = Some(away);
+        }
+    }
+    best
+}
+
+/// The candidate belongs to the nearest feature of its file, or no feature of that file can be told to be it.
+fn is_of(c: &Cand, rt: Option<f64>, nearest: &[Option<f64>]) -> bool {
+    match (nearest[c.file], rt, c.rt) {
+        (Some(best), Some(t), Some(at)) => (at - t).abs() <= best,
+        _ => true,
+    }
 }
 
 /// What one candidate explains of one spectrum.
@@ -285,6 +350,20 @@ fn add_no_metal(
         .collect();
 }
 
+/// `run_candidate` with the `rank::fit` of what it explains.
+fn explained(
+    alg: &str,
+    c: &Cand,
+    prec: f64,
+    pol: &str,
+    peaks: (&[f64], &[f64]),
+    s: &ReviewSettings,
+) -> Option<Explained> {
+    let mut x = run_candidate(alg, c, prec, pol, peaks, s)?;
+    x.fit = fit_of(&x, peaks, s.ppm_frag);
+    Some(x)
+}
+
 /// `formula.ms2`: every candidate formula whose ion fits the precursor of a spectrum explains its cleaned peaks with sub-formulas.
 /// `algorithm` is the id the plan picked (`subformula`, `h_rearrangement`); empty is the default of the step.
 pub fn ms2_text(
@@ -304,6 +383,12 @@ pub fn ms2_text(
         max_subformulas: num(params, "max_subformulas") as i64,
         ..ReviewSettings::default()
     };
+    if params
+        .iter()
+        .any(|(k, v)| k == "by_feature" && v.bool() == Some(true))
+    {
+        return feature::text(alg, &s, spectra, formulas);
+    }
     let cands = candidates(formulas)?;
     let mut out = Out::default();
     out.raw("{\"format\":\"formulas/1\",\"step\":\"formula.ms2@1\",\"algorithm\":")
@@ -311,21 +396,16 @@ pub fn ms2_text(
         .raw(",\"spectra\":[");
     for (k, sp) in read_spectra(spectra)?.iter().enumerate() {
         let pol = if sp.pol < 0 { "NEG" } else { "POS" };
-        let (m, y, _) = prep_ms2(&sp.mz, &sp.it, sp.prec, s.rel_min);
+        let linked = precursor::feature_mz(&cands, sp, s.ppm_ion);
+        let prec = linked.unwrap_or(sp.prec);
+        let (m, y, _) = prep_ms2(&sp.mz, &sp.it, prec, s.rel_min);
+        let near = nearest(&cands, formulas.len(), prec, sp.rt, s.ppm_ion);
         let mut found: Vec<(&Cand, Explained)> = cands
             .iter()
-            .filter(|_| !m.is_empty())
+            .filter(|c| !m.is_empty() && is_of(c, sp.rt, &near))
             .filter_map(|c| {
-                let mut x = run_candidate(alg, c, sp.prec, pol, (&m, &y), &s)?;
-                x.fit = fit_of(&x, (&m, &y), s.ppm_frag);
-                add_no_metal(
-                    &mut x,
-                    &parse_formula(&c.formula),
-                    sp.prec,
-                    pol,
-                    (&m, &y),
-                    &s,
-                );
+                let mut x = explained(alg, c, prec, pol, (&m, &y), &s)?;
+                add_no_metal(&mut x, &parse_formula(&c.formula), prec, pol, (&m, &y), &s);
                 Some((c, x))
             })
             .collect();
@@ -334,8 +414,9 @@ pub fn ms2_text(
             x.score = score;
         }
         found.sortc_by(|a, b| {
-            b.1.score
-                .total_cmp(&a.1.score)
+            a.0.radical
+                .cmp(&b.0.radical)
+                .then(b.1.score.total_cmp(&a.1.score))
                 .then(a.0.formula.cmp(&b.0.formula))
         });
         out.raw(if k > 0 { "," } else { "" })
@@ -343,6 +424,9 @@ pub fn ms2_text(
             .str(&query_id(k, sp))
             .raw(",\"precursor\":")
             .num(sp.prec);
+        if let Some(mz) = linked {
+            out.raw(",\"feature_mz\":").num(mz);
+        }
         out.raw(",\"peaks\":")
             .int(m.len() as i64)
             .raw(",\"candidates\":[");

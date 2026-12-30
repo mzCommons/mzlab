@@ -54,7 +54,32 @@ try:
             assert pg.locator("#libwhat .lw-mx").count() == 0 and pg.get_attribute("#lw-opt summary", "aria-label") == "Options" and pg.inner_text("#lw-opt summary").strip() == ""
             pg.evaluate("(()=>{const d=document.querySelector('#libwhat');d.style.width='900px';d.style.height='600px'})()"); pg.wait_for_function("(JSON.parse(localStorage.getItem('mzlab.libwhat.size')||'null')||{}).w===900", timeout=5000)
             pg.evaluate("(()=>{const d=document.querySelector('#libwhat');d.style.width='';d.style.height='';localStorage.removeItem('mzlab.libwhat.size')})()")
+            trigger = pg.locator("#lw-dl summary")
+            trigger.press("ArrowDown")
+            assert pg.evaluate("document.activeElement.id") == "li-xlsx"
+            pg.keyboard.press("End")
+            assert pg.evaluate("document.activeElement.id") == "li-msp"
+            pg.keyboard.press("Home")
+            assert pg.evaluate("document.activeElement.id") == "li-xlsx"
+            pg.keyboard.press("ArrowUp")
+            assert pg.evaluate("document.activeElement.id") == "li-msp"
+            pg.keyboard.press("ArrowDown")
+            assert pg.evaluate("document.activeElement.id") == "li-xlsx"
+            pg.keyboard.press("ArrowDown")
+            assert pg.evaluate("document.activeElement.id") == "li-xlsx-ok"
+            assert pg.get_attribute("#li-xlsx-ok", "aria-disabled") == "true" and pg.get_attribute("#li-xlsx-ok", "title")
+            pg.keyboard.press("Enter")
+            assert pg.is_visible("#li-xlsx"), "a disabled command keeps the menu open"
+            pg.keyboard.press("Escape")
+            assert trigger.evaluate("b=>document.activeElement===b") and not pg.is_visible("#li-xlsx")
             pg.click("#lw-dl summary")
+            pg.wait_for_selector("#li-xlsx")
+            frames(pg, 2)
+            assert pg.locator("#lw-dl .lw-menu").evaluate("""m=>{
+                const r=m.getBoundingClientRect(), css=e=>getComputedStyle(e).borderRadius;
+                return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight && r.top>=0 &&
+                  css(m)==="16px" && [...m.children].every(b=>css(b)==="9px" && b.offsetHeight>=39);
+            }""")
             with pg.expect_download() as dl: pg.click("#li-xlsx")
             assert dl.value.suggested_filename.startswith("identification") and os.path.getsize(dl.value.path()) > 1500
             pg.locator("#li-list tr.row", has_text="Voce di prova").first.click(); pg.wait_for_selector("#libwhat #lw-list tr.row[data-k=id]", timeout=60000)

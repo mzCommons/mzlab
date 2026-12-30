@@ -240,3 +240,22 @@ fn only_the_user_changes_a_decision_of_the_user() {
     assert_eq!(decide("L1", "user"), 0);
     assert_eq!(run(&[t, "--clear", "1"]).0, 0);
 }
+
+/// The options of `--from-sirius`: they need it, and a decision is another run. The reading itself is tested against a fake service in `sirius_read_tests.rs`.
+#[test]
+fn the_open_sirius_is_asked_only_with_from_sirius() {
+    let c = case("ask");
+    let t = c.dir.join("t.mzfeat");
+    let t = t.to_str().unwrap();
+    assert_eq!(run(&[t, "--port", "9"]).0, 2);
+    assert_eq!(run(&[t, "--from-sirius", "--port", "x"]).0, 2);
+    let both = ["--from-sirius", "--decide", "1", "--level", "L3"];
+    assert_eq!(run(&[&[t], &both[..]].concat()).0, 2);
+    // a port where nobody answers: SIRIUS is not open
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = free.local_addr().unwrap().port().to_string();
+    drop(free);
+    let (code, out, err) = run(&[t, "--from-sirius", "--port", &port]);
+    assert!(code == 6 && out.contains("err.sirius.closed"), "{out}{err}");
+    assert!(err.contains("SIRIUS is not open on this computer"), "{err}");
+}

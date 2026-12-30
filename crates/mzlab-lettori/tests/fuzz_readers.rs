@@ -1,4 +1,4 @@
-//! The entry points of the fuzz targets of the readers modules (`fuzz/ingressi_lettori.rs`) in the ordinary tests: every family's entry returns on empty, short, pseudo-random and
+//! The entry points of the fuzz targets of the readers modules (`tests/fuzz/ingressi_lettori.rs`) in the ordinary tests: every family's entry returns on empty, short, pseudo-random and
 //! truncated inputs (the coverage-guided search is `.github/workflows/fuzz.yml`).
 #![cfg(feature = "tutte")]
 
@@ -9,6 +9,7 @@ mod common_axima;
 mod common_baf;
 mod common_element;
 mod common_exchange;
+mod common_fastflight;
 mod common_flex;
 mod common_ftms;
 mod common_iarc;
@@ -25,11 +26,12 @@ mod common_sqlite;
 mod common_t2d;
 mod common_thermo_multi_uv;
 mod common_traces;
+mod common_uep;
 mod common_uimf;
 mod common_waters;
 mod common_xms;
 mod common_yep;
-#[path = "../../../fuzz/ingressi_lettori.rs"]
+#[path = "../../../tests/fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
 mod ingressi_lettori;
 
@@ -71,10 +73,12 @@ fn entries() -> Vec<Entry> {
         ("element", ingressi_lettori::lettori_element),
         ("xms", ingressi_lettori::lettori_xms),
         ("leco", ingressi_lettori::lettori_leco),
+        ("uep", ingressi_lettori::lettori_uep),
         ("iontof", ingressi_lettori::lettori_iontof),
         ("rare", ingressi_lettori::lettori_rare),
         ("traces", ingressi_lettori::lettori_traces),
         ("jcamp", ingressi_lettori::lettori_jcamp),
+        ("fastflight", ingressi_lettori::lettori_fastflight),
         ("axima", ingressi_lettori::lettori_axima),
         ("brukerftms", ingressi_lettori::lettori_brukerftms),
         ("exchange", ingressi_lettori::lettori_exchange),
@@ -136,10 +140,11 @@ fn every_seed_opens_with_its_data() {
     assert!(closed.is_empty(), "{closed:#?}");
 }
 
-// the stored crashes of the coverage-guided runs (`fuzz/regressioni/lettori_<family>/*`) return too
+// the stored crashes of the coverage-guided runs (`tests/fuzz/regressioni/lettori_<family>/*`) return too
 #[test]
 fn saved_crashes_no_longer_crash() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/regressioni");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fuzz/regressioni");
     for (name, f) in entries() {
         let Ok(dir) = std::fs::read_dir(root.join(format!("lettori_{name}"))) else {
             continue;

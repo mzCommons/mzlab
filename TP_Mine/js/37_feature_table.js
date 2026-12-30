@@ -292,6 +292,15 @@
     trigger.addEventListener("click", () => { more.hidden = !more.hidden; trigger.setAttribute("aria-expanded", String(!more.hidden)); });
   }
 
+  /** the way to open a row named outside the table; when «Not in blank» hides it, that filter goes off first. false: another filter hides the row
+   * @param {any} T @param {(s: string) => any} q @param {Set<string>} chips @param {() => Promise<void>} update @returns {(id: number) => Promise<boolean>} */
+  const opener = (T, q, chips, update) => async id => {
+    if (T.open(id)) return true;
+    if (chips.has("blank")) q('[data-fc="blank"]').click();
+    await new Promise(done => setTimeout(done)); await update();      // after the update of the click, so this one is the last
+    return T.open(id);
+  };
+
   /** mounts the step in `box`. o = { extraCols (columns added after the built-in ones), extraTabs ([{key, label, fill(panel, row)}] tabs added to the open row; `redraw()` of the result draws the rows again), session (PIPEQC.open), names, gate, say, cs (samples/1 or null), ppm(), levels (Map id → level, or null), identsOf(id) → [identity of evid/1] } */
   function mount(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
     box.innerHTML = html();
@@ -372,7 +381,7 @@
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
     G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, bg: o.bg ? { get ready() { return o.bg.state() === "ready"; } } : null, rows: () => markers, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
-    return { update, spec, table: T, redraw: show };
+    return { update, spec, table: T, redraw: show, openRow: opener(T, q, chips, update) };
   }
 
   G.PIPET = { mount, specOf, css };

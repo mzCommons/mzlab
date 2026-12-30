@@ -12,6 +12,9 @@ use mzlab_ops::run::table::core;
 /// The step the entry names (the Node script passes the same text, the CLI test writes it as a `prov.json` and a `plan.json` that marks it final).
 const MADE: &str = r#"{"instance":"series","step":"features.gapfill@1","status":"ok","ms":12.34,"warnings":0,"final":true}"#;
 
+/// The request of `row_evidence.json`: two rows, one with a library match.
+const EVIDENCE: &str = r#"{"ids":[3,1],"candidates":[{"name":"c","doc":{"format":"candidates/1","hits":[{"query":"3","name":"Alpha","formula":"C10H12","score":0.5}]}}]}"#;
+
 /// The `tables/1` entry of the table, as the page asks the wasm for it.
 fn entry(table: &[u8], size: u64) -> String {
     let made = mzlab_core::json::parse(MADE.as_bytes()).expect("made");
@@ -64,6 +67,17 @@ fn main() {
         core::tabcheck_json(&mut r(), size, &samples, &spec, pol, "").expect("check"),
     );
     put(
+        "series_qc.json",
+        core::series_qc_json(
+            &mut r(),
+            size,
+            &samples,
+            &spec,
+            "{\"control\":1,\"control_change\":0.3}",
+        )
+        .expect("series qc"),
+    );
+    put(
         "plausible.json",
         core::plausible_json(&mut r(), size, "").expect("plausible"),
     );
@@ -88,6 +102,11 @@ fn main() {
     if std::env::var("MZLAB_TABLES_ONLY").is_ok() {
         return;
     }
+    // it asks for rows 1 and 3 of the series, which the small table does not have
+    put(
+        "row_evidence.json",
+        core::row_evidence_json(&mut r(), size, &samples, EVIDENCE).expect("row evidence"),
+    );
     index_files(&a, (&table, &samples, &spec), (&sha, pol), &put);
 }
 

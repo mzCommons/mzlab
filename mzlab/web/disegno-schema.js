@@ -2,6 +2,7 @@
 // KET text is editable and moves independently after insertion. The optional
 // neutral mass change still belongs to the existing Rust-backed label layer.
 import { KEEP_VIEW } from "./disegno-parziali.js";
+import { pickedArrow, wholeArrows } from "./disegno-steps-arrow.js";
 
 const T = (/** @type {string} */ key) => I18N.t(key);
 const plain = "0123456789+-", lower = "₀₁₂₃₄₅₆₇₈₉₊₋", upper = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻";
@@ -57,12 +58,12 @@ function addLabels(nodes, arrow, above, below, faces = []) {
 }
 
 /** Ketcher selection IDs do not index KET nodes. Match both endpoints, including direction.
- * @param {any[]} nodes @param {any} selected */
+ * @param {any[]} nodes @param {any} selected the two ends */
 function target(nodes, selected) {
-  const arrows = nodes.filter(n => n.type === "arrow" && n.data?.pos?.length === 2);
+  const arrows = wholeArrows(nodes.filter(n => n.type === "arrow" && n.data?.pos?.length === 2).map(n => n.data)).map(({ pos }) => ({ data: { pos } }));
   if (arrows.length === 1) return arrows[0];
   if (!selected) return null;
-  const matches = arrows.filter(n => selected.pos.every((/** @type {any} */ p, /** @type {number} */ i) =>
+  const matches = arrows.filter(n => selected.every((/** @type {any} */ p, /** @type {number} */ i) =>
     Math.abs(n.data.pos[i].x - p.x) < 1e-3 && Math.abs(n.data.pos[i].y + p.y) < 1e-3));
   return matches.length === 1 ? matches[0] : null;
 }
@@ -70,7 +71,7 @@ function target(nodes, selected) {
 /** @param {any} K @param {any} sel */
 export async function openScheme(K, sel) {
   if (document.querySelector("#draw-scheme-dialog")) return;
-  const selected = sel.rxnArrows?.length === 1 ? K.editor.struct().rxnArrows.get(sel.rxnArrows[0]) : null;
+  const selected = pickedArrow(K.editor.struct(), sel.rxnArrows);
   const snapshot = await K.getKet(), ket = JSON.parse(snapshot), arrow = target(ket.root.nodes, selected);
   const toggle = /** @type {HTMLInputElement} */ (document.querySelector("#lb-a"));
   const dlg = document.createElement("dialog");
@@ -142,9 +143,9 @@ export function mountCaptions() {
     const values = inputs.map(f => f.value);
     try {
       const K = await (await import("./disegno-verifica.js")).ketcher();
-      const ids = K.editor.selection()?.rxnArrows || [];
+      const picked = pickedArrow(K.editor.struct(), K.editor.selection()?.rxnArrows);
       const snapshot = await K.getKet(), ket = JSON.parse(snapshot);
-      const arrow = target(ket.root.nodes, ids.length === 1 && K.editor.struct().rxnArrows.get(ids[0]));
+      const arrow = target(ket.root.nodes, picked);
       if (!arrow) { toast(T("draw.scheme.pick")); return; }
       addLabels(ket.root.nodes, arrow, values[0], values[1], inputs.map(f => ({
         bold: f.classList.contains("bold"), italic: f.classList.contains("italic")

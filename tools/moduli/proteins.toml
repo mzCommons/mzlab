@@ -1,0 +1,8 @@
+uscita = "wasm-feat/proteins"
+pacchetto = "mzlab-proteins-wasm"
+chiavi = { proteins = 43 }
+wasm_opt = "@motore"
+parte = "a"
+tetto = 757760
+misura = 753002
+nota = "quant proteins: the protein groups of several runs and their amounts, with mzIdentML and mzTab; loaded by the worker of the peptide search at the first study and gone with it (PRO-INFERENCE). It holds the search too: in `pepsearch` (437,257 B) it would exceed the 10 % a cap may grow, and who only searches peptides would load it; 625,606 B; with TMT, iTRAQ and SILAC (PRO-LABEL-QUANT) 753,002 B, and the largest 4 KiB step within the 10 % a function may add as its cap"

@@ -51,6 +51,29 @@ try:
         step("MS2 files: X in view at every width, each click closes its panel", lambda: narrow_and_close(pg, "MS2 files"))
 finally:
     r2.close()
+def undo_fit():
+    r3 = Run(port=18998, wd="/tmp/wd_chiudi_fit")
+    try:
+        with sync_playwright() as pw:
+            pg = r3.page(pw, viewport={"width": 1440, "height": 1050})
+            load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
+            wait_for_js(pg, "E.panels.length === 3")
+            ready(pg)
+            shape = "stackOrder().map(p => [p.type, p.y, p.h, p.el.offsetHeight])"
+            before = pg.evaluate(shape)
+            assert len(before) == 3
+            pg.evaluate("stackOrder().at(-1).el.querySelector('.x').click()")
+            ready(pg)
+            pair = pg.evaluate(shape)
+            assert len(pair) == 2 and pair[0][2] > before[0][2], pair
+            pg.evaluate("HISTORY.undo()")
+            ready(pg)
+            assert pg.evaluate(shape) == before, (before, pg.evaluate(shape))
+    finally:
+        r3.close()
+
+
+step("undo a DDA close: automatic heights and row positions return", undo_fit)
 bad = [s for s in steps if s[1] != "ok"]
 for s in steps: print(s)
 (r.report() if bad else None)

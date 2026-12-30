@@ -36,7 +36,7 @@ async function study({ calls, resultBytes, out }) {
   const s = await setup({ provider: { upstream: meteredModel(out), seen: [] }, rate: { limit: 1e9, period: 60_000 } });
   if (!s) return null;
   const llm = new s.rust.Llm(readFileSync(new URL("../../../docs/schemi/tools-1.json", import.meta.url), "utf-8"));
-  const conv = { schema: "llm-conv/1", provider: "mzlab-demo", model: "claude-sonnet-5-5", system: "x", max_output_tokens: 1, messages: [{ role: "user", parts: [{ text: "x" }] }] };
+  const conv = { schema: "llm-conv/1", provider: "mzlab-demo", model: "claude-sonnet-5-6", system: "x", max_output_tokens: 1, messages: [{ role: "user", parts: [{ text: "x" }] }] };
   const req = JSON.parse(llm.request(JSON.stringify(conv)));
   llm.free();
   const tools = (typeof req.body === "string" ? JSON.parse(req.body) : req.body).tools;

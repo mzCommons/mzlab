@@ -40,19 +40,27 @@ impl Extra for NoExtra {
 /// Distinct method transitions may share the same displayed Q1/Q3. Number
 /// only those collisions by the producer's key, not the order of the samples.
 /// This keeps the CSV columns and does not export private method names.
-fn channel_field(keys: &[Channel], ch: usize) -> String {
-    let (key, label, _) = &keys[ch];
-    if key.0 == i64::MIN {
-        return csv_cell(label, ','); // supplied traces already carry the panel and label
+fn channel_fields(keys: &[Channel]) -> Vec<String> {
+    let mut groups: std::collections::HashMap<&str, Vec<usize>> = std::collections::HashMap::new();
+    for (ch, (key, label, _)) in keys.iter().enumerate() {
+        if key.0 != i64::MIN {
+            groups.entry(label.as_str()).or_default().push(ch);
+        }
     }
-    let peers = keys
+    let mut out: Vec<String> = keys
         .iter()
-        .filter(|(k, l, _)| k.0 != i64::MIN && l == label);
-    if peers.clone().nth(1).is_none() {
-        return csv_cell(label, ',');
+        .map(|(_, label, _)| csv_cell(label, ','))
+        .collect();
+    for peers in groups.values_mut() {
+        if peers.len() < 2 {
+            continue;
+        }
+        crate::sortc::slice_by(peers, |&a, &b| keys[a].0.cmp(&keys[b].0));
+        for (rank, &ch) in peers.iter().enumerate() {
+            out[ch] = csv_cell(&format!("{} #{}", keys[ch].1, rank + 1), ',');
+        }
     }
-    let rank = 1 + peers.filter(|(k, _, _)| k < key).count();
-    csv_cell(&format!("{label} #{rank}"), ',')
+    out
 }
 
 /// The CSV: the header, then for each channel (in the order of `keys`) its rows, and the `sum` row after them when `sums`.
@@ -69,7 +77,8 @@ pub(super) fn csv_text(
     let ext = samples
         .iter()
         .any(|s| s.1.iter().any(|t| t.panel.is_some()));
-    let mut out = String::from(HEAD.trim_end());
+    let mut out = String::with_capacity(HEAD.len() + rows.len() * 96);
+    out += HEAD.trim_end();
     if ext {
         out += EXT_HEAD;
     }
@@ -81,14 +90,22 @@ pub(super) fn csv_text(
         out += SHAPE_HEAD;
     }
     out.push('\n');
-    for ch in 0..keys.len() {
-        let mine: Vec<&Row> = rows.iter().filter(|r| r.0 == ch).map(|r| &r.1).collect();
-        if mine.is_empty() {
+    let heads = channel_fields(keys);
+    let mut at = 0usize;
+    for (ch, head) in heads.iter().enumerate() {
+        while at < rows.len() && rows[at].0 < ch {
+            at += 1;
+        }
+        let start = at;
+        while at < rows.len() && rows[at].0 == ch {
+            at += 1;
+        }
+        if start == at {
             continue;
         }
-        let head = channel_field(keys, ch);
-        for r in &mine {
-            out += &row_line(&head, r, samples, labels);
+        let mine = &rows[start..at];
+        for (_, r) in mine {
+            out += &row_line(head, r, samples, labels);
             if ext {
                 out.pop();
                 out += &ext_cells(&samples[r.file].1[r.tr], r, &corrs[r.label]);
@@ -108,17 +125,17 @@ pub(super) fn csv_text(
         if sums {
             out += &format!(
                 "{head},sum,,,,{},,,,,,,,,,,{}\n",
-                sci(mine.iter().map(|r| r.area).sum(), 5),
+                sci(mine.iter().map(|(_, r)| r.area).sum(), 5),
                 if ext { ",,,,,," } else { "" }
             );
             if cols.any() || extra.width() > 0 {
                 out.pop();
-                let rows: Vec<(&Trace, &Row)> = mine
+                let sum_rows: Vec<(&Trace, &Row)> = mine
                     .iter()
-                    .map(|r| (&samples[r.file].1[r.tr], *r))
+                    .map(|(_, r)| (&samples[r.file].1[r.tr], r))
                     .collect();
                 out += &",".repeat(cols.count());
-                out += &extra.sum_cells(&rows);
+                out += &extra.sum_cells(&sum_rows);
                 out.push('\n');
             }
             if shape {

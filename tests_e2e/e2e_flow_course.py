@@ -81,9 +81,9 @@ try:
             rises = review.get_by_role("button", name=re.compile(r"^Rise \((\d+)\)")); rises.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_contain_text("rises")
             for w, h in ((1280, 800), (1440, 900), (820, 1180), (1180, 820)):
                 pg.set_viewport_size({"width": w, "height": h})      # the file panel closes on a narrow window: then nothing is wider than its place
-                pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).every(t => t.scrollWidth <= t.parentElement.clientWidth + 1)", timeout=5000)
+                pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).every(t => t.offsetWidth <= t.parentElement.clientWidth + 1)", timeout=5000)
                 if SHOTS: pg.screenshot(path=f"{SHOTS}/course-{w}.png")
-            pg.set_viewport_size({"width": 1280, "height": 800}); rows.first.get_by_role("button").first.click(); one = review.locator(".flow-one"); expect(one).to_contain_text("rises")
+            pg.set_viewport_size({"width": 1280, "height": 800}); rows.first.get_by_role("button").first.click(); review.locator(".flow-inspector").get_by_role("button", name="All details").click(); one = review.locator(".flow-one"); expect(one).to_contain_text("rises")
             chart = one.get_by_role("img", name=re.compile("^Area over time"))
             expect(chart).to_have_accessible_description("rises")
             expect(one.get_by_role("heading", name="Area over time", exact=True)).to_be_visible()

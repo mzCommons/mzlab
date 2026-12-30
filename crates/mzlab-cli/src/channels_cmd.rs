@@ -29,6 +29,7 @@ pub(crate) fn first_sample_json(file: &std::path::Path) -> Result<String> {
         file: file.to_path_buf(),
         sample: None,
         out: None,
+        sequence: None,
     };
     crate::extract::with_tmp("canali", |tmp| read(&c, None, tmp).map(|(t, _)| t))
 }

@@ -32,7 +32,9 @@ export async function build(call, names, nb) {
   /** @type {Map<string, Sample>} */ const made = new Map();
   const todo = files.filter(f => !stored.has(f));
   if (todo.length) for (const c of /** @type {Sample[]} */ (JSON.parse(await call("propose", JSON.stringify({ files: todo.map(name => ({ name, sha256: "", kind: "" })) }))).samples)) made.set(c.file, c);
-  return files.map((f, i) => ({ ...(stored.get(f) || made.get(f)), injection_order: i + 1 }));
+  // the list is by name: the place in the run comes from the start time (the Rust reads `acquired` when no file has a place), 0 = not known
+  const cols = /** @type {any} */ (globalThis).COLS, start = (/** @type {string} */ n) => (cols ? cols.started(n) : null);
+  return Promise.all(files.map(async (f, i) => { const c = /** @type {any} */ (stored.get(f) || made.get(f)); return { ...c, acquired: c.acquired || (await start(stemOf(names[i]) + ".mzML")) || (await start(stemOf(names[i]))), injection_order: 0 }; }));
 }
 
 /** warnings of the Rust (`validate`) for the files: codes only, the words are the page's */

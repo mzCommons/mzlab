@@ -37,7 +37,6 @@
     if (record) {
       const { box, press } = maker(I18N.t("flow.package.save"), I18N.t("flow.package.saving"), async () => save(prefix + named(g.group) + ".flowpkg", await packed()));
       press.className = "primary";
-      press.title = I18N.t("flow.package.save.tip");
       list.append(line(box, I18N.t("flow.export.package")));
     } else list.append(line(node("span", I18N.t("flow.package.no.record"))));
     const names = (/** @type {any} */ f) => Number(steps.some(p => p.id === f.name.split(".")[0] && p.step.startsWith("export.annotations@")));
@@ -58,7 +57,9 @@
     const [stem, end] = f.name.split("."), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end === "csv" ? "CSV" : "mzTab";
     const press = (/** @type {string} */ title) => button(title, () => save(as + "." + end, f.text));
     if (step === "export.annotations") return line(press(I18N.t("flow.export.names")), I18N.t("flow.export.names.why"));
+    if (step === "tp.chains") return line(press(I18N.t("flow.export.chains")), I18N.t("flow.export.chains.why"));
     if (step === "tp.scheme") return line(press(I18N.t("flow.export.scheme")), I18N.t("flow.export.scheme.why"));
+    if (step === "table.conditions") return line(press(I18N.t("flow.export.conditions")), I18N.t("flow.export.conditions.why"));
     if (!step || step.startsWith("export.")) return line(press(I18N.t("flow.outputs.table", { name })), name === "CSV" ? I18N.t("flow.export.table.why") : I18N.t("flow.export.mztab.why"));
     return line(press(I18N.t("flow.outputs.step", { step: F.nameOf(step)[0], name })));
   }

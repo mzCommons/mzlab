@@ -44,12 +44,15 @@ fn insilico_ranks_the_suspects_inside_the_mass_window() {
     assert_eq!(best.get("source").unwrap().str(), Some("insilico"));
     assert!(best.get("score").unwrap().f64().unwrap() > 0.0);
     assert!(best.get("shared").unwrap().f64().unwrap() >= 1.0);
+    // the fragments are named unless the plan says no
+    let named = best.get("fragments").unwrap().arr();
+    assert_eq!(named.len(), best.get("explained").unwrap().arr().len());
     let first = std::fs::read(dir.join("work/i.json")).unwrap();
     run(&dir, "{}");
     assert_eq!(first, std::fs::read(dir.join("work/i.json")).unwrap());
-    let top1 = run(&dir, r#"{"top":1,"score_terms":true}"#);
+    let top1 = run(&dir, r#"{"top":1,"score_terms":true,"fragments":false}"#);
     let one = top1.get("hits").unwrap().arr();
     assert_eq!(one.len(), 1);
-    assert!(one[0].get("score_terms").is_some());
+    assert!(one[0].get("score_terms").is_some() && one[0].get("fragments").is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }

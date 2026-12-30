@@ -1,15 +1,15 @@
 {
  "lists": [
   {
-   "_nota": "Additives, plasticizers, stabilisers, flame retardants and oligomers that leach from labware and tubing. The m/z values are NOT written here: they are computed from the formulas (mzlab/chem/contaminants.py). A match is a candidate, never an identification.",
+   "_nota": "Additives, plasticizers, stabilisers, flame retardants and oligomers that leach from labware and tubing. The m/z values are NOT written here: they are computed from the formulas (mzlab/chem/contaminants.py). A match is a candidate, never an identification. Each entry has its use, its CAS number when one is confirmed, and the open source that states it: ChEBI (CC BY 4.0), Regulation (EU) 10/2011 Annex I (reuse allowed) or an open-access CC BY article (DOI).",
    "id": "additives",
-   "name": "Plastics, rubber and polymer additives (common)",
+   "name": "Plastic additives",
    "source": "mzLab compilation of common additives and leachables",
    "license": "chemical data (formulas): no restriction; list compiled for this program, no third-party table copied",
    "doi": null,
    "url": null,
-   "version": "mzLab 2026-12",
-   "date": "2026-12-15",
+   "version": "mzLab 2026-12.2",
+   "date": "2026-12-29",
    "entries": [
     {
      "id": "dep",
@@ -22,7 +22,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34698",
+     "cas": "84-66-2",
+     "use": "Plasticiser"
     },
     {
      "id": "bbp",
@@ -35,7 +37,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "US EPA list of hazardous substances, 40 CFR 302.4",
+     "cas": "85-68-7",
+     "use": "Plasticiser"
     },
     {
      "id": "dinp",
@@ -48,7 +52,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:35459",
+     "cas": "28553-12-0",
+     "use": "Plasticiser"
     },
     {
      "id": "didp",
@@ -61,7 +67,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34709",
+     "cas": "26761-40-0",
+     "use": "Plasticiser"
     },
     {
      "id": "dinch",
@@ -74,7 +82,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/toxics13020096",
+     "cas": "166412-78-8",
+     "use": "Plasticiser"
     },
     {
      "id": "atbc",
@@ -87,7 +97,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:168067",
+     "cas": "77-90-7",
+     "use": "Plasticiser"
     },
     {
      "id": "tbc",
@@ -100,7 +112,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:176825",
+     "cas": "77-94-1",
+     "use": "Plasticiser"
     },
     {
      "id": "tec",
@@ -113,7 +127,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:168426",
+     "cas": "77-93-0",
+     "use": "Plasticiser"
     },
     {
      "id": "tehtm",
@@ -126,7 +142,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.34865/bi331931e10_4or",
+     "cas": "3319-31-1",
+     "use": "Plasticiser"
     },
     {
      "id": "badge",
@@ -139,7 +157,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34578",
+     "cas": "1675-54-3",
+     "use": "Epoxy monomer"
     },
     {
      "id": "irgafos168",
@@ -151,7 +171,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/polym17030295",
+     "cas": "31570-04-4",
+     "use": "Antioxidant"
     },
     {
      "id": "irgafos168ox",
@@ -163,7 +185,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.1038/s41370-025-00788-w",
+     "cas": "95906-11-9",
+     "use": "Antioxidant"
     },
     {
      "id": "irganox1010",
@@ -176,7 +200,9 @@
       "[M+K]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/polym17030295",
+     "cas": "6683-19-8",
+     "use": "Antioxidant"
     },
     {
      "id": "irganox1330",
@@ -188,7 +214,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.1038/s41370-024-00718-2",
+     "cas": "1709-70-2",
+     "use": "Antioxidant"
     },
     {
      "id": "tinuvin770",
@@ -200,7 +228,9 @@
       "[M+2H]2+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3389/fbioe.2024.1390513",
+     "cas": "52829-07-9",
+     "use": "Light stabiliser"
     },
     {
      "id": "tinuvin328",
@@ -212,7 +242,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.1016/j.eehl.2026.100282",
+     "cas": "25973-55-1",
+     "use": "Light stabiliser"
     },
     {
      "id": "tinuvin327",
@@ -224,7 +256,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.1016/j.isci.2023.107054",
+     "cas": "3864-99-1",
+     "use": "Light stabiliser"
     },
     {
      "id": "uvp",
@@ -236,7 +270,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:134926",
+     "cas": "2440-22-4",
+     "use": "Light stabiliser"
     },
     {
      "id": "uv531",
@@ -249,7 +285,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:135390",
+     "cas": "1843-05-6",
+     "use": "Light stabiliser"
     },
     {
      "id": "bpa",
@@ -261,7 +299,9 @@
       "[M+Cl]-"
      ],
      "polarity": "negative",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:33216",
+     "cas": "80-05-7",
+     "use": "Monomer"
     },
     {
      "id": "bpf",
@@ -272,7 +312,9 @@
       "[M-H]-"
      ],
      "polarity": "negative",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34575",
+     "cas": "620-92-8",
+     "use": "Monomer"
     },
     {
      "id": "bps",
@@ -283,7 +325,9 @@
       "[M-H]-"
      ],
      "polarity": "negative",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34372",
+     "cas": "80-09-1",
+     "use": "Monomer"
     },
     {
      "id": "tcep",
@@ -296,7 +340,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:35037",
+     "cas": "115-96-8",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "tcpp",
@@ -309,7 +355,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/toxics14090811",
+     "cas": "13674-84-5",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "tdcpp",
@@ -322,7 +370,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/toxics14090763",
+     "cas": "13674-87-8",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "tbep",
@@ -335,7 +385,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:35038",
+     "cas": "78-51-3",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "tehp",
@@ -347,7 +399,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:181994",
+     "cas": "78-42-2",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "tcrp",
@@ -359,7 +413,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/toxics14090758",
+     "cas": "1330-78-5",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "ehdpp",
@@ -371,7 +427,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:188855",
+     "cas": "1241-94-7",
+     "use": "Flame retardant and plasticiser"
     },
     {
      "id": "btz",
@@ -382,7 +440,9 @@
       "[M+H]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:45993",
+     "cas": "95-16-9",
+     "use": "Rubber additive"
     },
     {
      "id": "mbt",
@@ -394,7 +454,9 @@
       "[M-H]-"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34292",
+     "cas": "149-30-4",
+     "use": "Rubber additive"
     },
     {
      "id": "dpg",
@@ -405,7 +467,9 @@
       "[M+H]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:144319",
+     "cas": "102-06-7",
+     "use": "Rubber additive"
     },
     {
      "id": "dcha",
@@ -416,7 +480,9 @@
       "[M+H]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34694",
+     "cas": "101-83-7",
+     "use": "Rubber additive"
     },
     {
      "id": "cbs",
@@ -427,7 +493,8 @@
       "[M+H]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.1007/s00244-021-00905-4",
+     "use": "Rubber additive"
     },
     {
      "id": "6ppd",
@@ -438,7 +505,9 @@
       "[M+H]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.3390/toxics14030187",
+     "cas": "793-24-8",
+     "use": "Rubber additive"
     },
     {
      "id": "6ppdq",
@@ -450,7 +519,8 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:233238",
+     "use": "Rubber additive"
     },
     {
      "id": "hmmm",
@@ -462,7 +532,8 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://doi.org/10.1021/acsestair.5c00013",
+     "use": "Rubber additive"
     },
     {
      "id": "behenamide",
@@ -474,7 +545,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "Reg. (EU) 10/2011 Annex I no. 458 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)",
+     "cas": "3061-75-4",
+     "use": "Slip agent"
     },
     {
      "id": "ebs",
@@ -486,7 +559,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "Reg. (EU) 10/2011 Annex I no. 250 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)",
+     "cas": "110-30-5",
+     "use": "Slip agent"
     },
     {
      "id": "caprolactam",
@@ -498,7 +573,9 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab"
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:28579",
+     "cas": "105-60-2",
+     "use": "Polymer oligomer"
     },
     {
      "id": "nylon6_cyc",
@@ -510,7 +587,7 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab",
+     "source": "formula of the repeat unit of nylon 6",
      "series": {
       "unit": "C6H11NO",
       "n": [
@@ -518,7 +595,8 @@
        6
       ],
       "end": ""
-     }
+     },
+     "use": "Polymer oligomer"
     },
     {
      "id": "pet_cyc",
@@ -531,7 +609,7 @@
       "[M+Na]+"
      ],
      "polarity": "positive",
-     "source": "mzLab",
+     "source": "formula of the repeat unit of PET",
      "series": {
       "unit": "C10H8O4",
       "n": [
@@ -539,7 +617,479 @@
        5
       ],
       "end": ""
-     }
+     },
+     "use": "Polymer oligomer"
+    },
+    {
+     "id": "irganox1035",
+     "name": "Irganox 1035",
+     "class": "polymer antioxidants",
+     "formula": "C38H58O6S",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "41484-35-9",
+     "use": "Antioxidant",
+     "source": "Reg. (EU) 10/2011 Annex I no. 690 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "irganox245",
+     "name": "Irganox 245",
+     "class": "polymer antioxidants",
+     "formula": "C34H50O8",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "36443-68-2",
+     "use": "Antioxidant",
+     "source": "Reg. (EU) 10/2011 Annex I no. 680 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "irganox3114",
+     "name": "Irganox 3114",
+     "class": "polymer antioxidants",
+     "formula": "C48H69N3O6",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "27676-62-6",
+     "use": "Antioxidant",
+     "source": "Reg. (EU) 10/2011 Annex I no. 661 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "irganox2246",
+     "name": "antioxidant 2246",
+     "class": "polymer antioxidants",
+     "formula": "C23H32O2",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "cas": "119-47-1",
+     "use": "Antioxidant",
+     "source": "Reg. (EU) 10/2011 Annex I no. 285 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "cyanox1790",
+     "name": "Cyanox 1790 (Irganox 3790)",
+     "class": "polymer antioxidants",
+     "formula": "C42H57N3O6",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "40601-76-1",
+     "use": "Antioxidant",
+     "source": "Reg. (EU) 10/2011 Annex I no. 689 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "dtbp",
+     "name": "2,4-di-tert-butylphenol",
+     "class": "antioxidant breakdown products",
+     "formula": "C14H22O",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "96-76-4",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:89188"
+    },
+    {
+     "id": "bht_cho",
+     "name": "3,5-di-tert-butyl-4-hydroxybenzaldehyde",
+     "class": "antioxidant breakdown products",
+     "formula": "C15H22O2",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "1620-98-0",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:170060"
+    },
+    {
+     "id": "bht_q",
+     "name": "2,6-di-tert-butyl-1,4-benzoquinone",
+     "class": "antioxidant breakdown products",
+     "formula": "C14H20O2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "719-22-2",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:89187"
+    },
+    {
+     "id": "bht_oh",
+     "name": "3,5-di-tert-butyl-4-hydroxybenzyl alcohol",
+     "class": "antioxidant breakdown products",
+     "formula": "C15H24O2",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "cas": "88-26-6",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://doi.org/10.3390/jox16020042"
+    },
+    {
+     "id": "fenox_acid",
+     "name": "3-(3,5-di-tert-butyl-4-hydroxyphenyl)propionic acid",
+     "class": "antioxidant breakdown products",
+     "formula": "C17H26O3",
+     "ions": [
+      "[M-H]-"
+     ],
+     "polarity": "negative",
+     "cas": "20170-32-5",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://doi.org/10.3390/polym18172162"
+    },
+    {
+     "id": "spiro_dione",
+     "name": "7,9-di-tert-butyl-1-oxaspiro[4.5]deca-6,9-diene-2,8-dione",
+     "class": "antioxidant breakdown products",
+     "formula": "C17H24O3",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "82304-66-3",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://doi.org/10.3390/polym18172162"
+    },
+    {
+     "id": "bdtbpp",
+     "name": "bis(2,4-di-tert-butylphenyl) phosphate",
+     "class": "antioxidant breakdown products",
+     "formula": "C28H43O4P",
+     "ions": [
+      "[M+H]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "use": "Breakdown product of an antioxidant",
+     "source": "https://doi.org/10.1007/s11356-025-37152-2"
+    },
+    {
+     "id": "tinuvin326",
+     "name": "Tinuvin 326 (bumetrizole)",
+     "class": "light stabilisers",
+     "formula": "C17H18ClN3O",
+     "ions": [
+      "[M+H]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "3896-11-5",
+     "use": "Light stabiliser",
+     "source": "Reg. (EU) 10/2011 Annex I no. 470 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "tinuvin234",
+     "name": "Tinuvin 234",
+     "class": "light stabilisers",
+     "formula": "C30H29N3O",
+     "ions": [
+      "[M+H]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "70321-86-7",
+     "use": "Light stabiliser",
+     "source": "Reg. (EU) 10/2011 Annex I no. 738 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "octrizole",
+     "name": "octrizole (Tinuvin 329)",
+     "class": "light stabilisers",
+     "formula": "C20H25N3O",
+     "ions": [
+      "[M+H]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "3147-75-9",
+     "use": "Light stabiliser",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:750242"
+    },
+    {
+     "id": "uv360",
+     "name": "UV-360 (bisoctrizole)",
+     "class": "light stabilisers",
+     "formula": "C41H50N6O2",
+     "ions": [
+      "[M+H]+",
+      "[M-H]-"
+     ],
+     "polarity": "both",
+     "cas": "103597-45-1",
+     "use": "Light stabiliser",
+     "source": "https://doi.org/10.1371/journal.pone.0324355"
+    },
+    {
+     "id": "tinuvin1577",
+     "name": "Tinuvin 1577",
+     "class": "light stabilisers",
+     "formula": "C27H27N3O2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "147315-50-2",
+     "use": "Light stabiliser",
+     "source": "Reg. (EU) 10/2011 Annex I no. 770 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "tmp_ol",
+     "name": "2,2,6,6-tetramethyl-4-piperidinol (from hindered amine stabilisers)",
+     "class": "light stabilisers",
+     "formula": "C9H19NO",
+     "ions": [
+      "[M+H]+"
+     ],
+     "polarity": "positive",
+     "cas": "2403-88-5",
+     "use": "Light stabiliser",
+     "source": "https://doi.org/10.3390/molecules28155772"
+    },
+    {
+     "id": "lauramide",
+     "name": "lauramide (dodecanamide)",
+     "class": "fatty acid amides",
+     "formula": "C12H25NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "1120-16-7",
+     "use": "Slip agent",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34726"
+    },
+    {
+     "id": "myristamide",
+     "name": "myristamide (tetradecanamide)",
+     "class": "fatty acid amides",
+     "formula": "C14H29NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "638-58-4",
+     "use": "Slip agent",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:137125"
+    },
+    {
+     "id": "palmitamide",
+     "name": "palmitamide (hexadecanamide)",
+     "class": "fatty acid amides",
+     "formula": "C16H33NO",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "629-54-9",
+     "use": "Slip agent",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:74475"
+    },
+    {
+     "id": "ebo",
+     "name": "ethylene bis(oleamide)",
+     "class": "fatty acid amides",
+     "formula": "C38H72N2O2",
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "110-31-6",
+     "use": "Slip agent",
+     "source": "Reg. (EU) 10/2011 Annex I no. 251 (https://eur-lex.europa.eu/eli/reg/2011/10/oj)"
+    },
+    {
+     "id": "gms",
+     "name": "glycerol monostearate",
+     "class": "antistatic agents",
+     "formula": "C21H42O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "123-94-4",
+     "use": "Antistatic agent",
+     "source": "https://doi.org/10.1128/spectrum.05076-22"
+    },
+    {
+     "id": "dba",
+     "name": "dibutyl adipate",
+     "class": "plasticizers",
+     "formula": "C14H26O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "105-99-7",
+     "use": "Plasticiser",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:34686"
+    },
+    {
+     "id": "dbs",
+     "name": "dibutyl sebacate",
+     "class": "plasticizers",
+     "formula": "C18H34O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "109-43-3",
+     "use": "Plasticiser",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:165632"
+    },
+    {
+     "id": "dehs",
+     "name": "bis(2-ethylhexyl) sebacate (DEHS)",
+     "class": "plasticizers",
+     "formula": "C26H50O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "122-62-3",
+     "use": "Plasticiser",
+     "source": "https://doi.org/10.3390/ijerph19074338"
+    },
+    {
+     "id": "dina",
+     "name": "diisononyl adipate (DINA)",
+     "class": "plasticizers",
+     "formula": "C24H46O4",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "33703-08-1",
+     "use": "Plasticiser",
+     "source": "https://doi.org/10.17179/excli2021-3360"
+    },
+    {
+     "id": "triacetin",
+     "name": "triacetin (glycerol triacetate)",
+     "class": "plasticizers",
+     "formula": "C9H14O6",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "102-76-1",
+     "use": "Plasticiser",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:9661"
+    },
+    {
+     "id": "degdb",
+     "name": "diethylene glycol dibenzoate",
+     "class": "plasticizers",
+     "formula": "C18H18O5",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "120-55-8",
+     "use": "Plasticiser",
+     "source": "https://doi.org/10.3389/ftox.2026.1751726"
+    },
+    {
+     "id": "dpgdb",
+     "name": "dipropylene glycol dibenzoate",
+     "class": "plasticizers",
+     "formula": "C20H22O5",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "27138-31-4",
+     "use": "Plasticiser",
+     "source": "https://doi.org/10.3389/ftox.2026.1751726"
+    },
+    {
+     "id": "teg_eh",
+     "name": "triethylene glycol bis(2-ethylhexanoate)",
+     "class": "plasticizers",
+     "formula": "C22H42O6",
+     "ions": [
+      "[M+H]+",
+      "[M+NH4]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "cas": "94-28-0",
+     "use": "Plasticiser",
+     "source": "https://www.ebi.ac.uk/chebi/CHEBI:189116"
+    },
+    {
+     "id": "alkylamine_eo",
+     "name": "alkylamine ethoxylate",
+     "class": "antistatic agents",
+     "formula": null,
+     "family": {
+      "chain": [
+       8,
+       18
+      ],
+      "units": [
+       2,
+       4
+      ]
+     },
+     "ions": [
+      "[M+H]+",
+      "[M+Na]+"
+     ],
+     "polarity": "positive",
+     "use": "Antistatic agent",
+     "source": "https://doi.org/10.3390/polym15122656"
     }
    ]
   },

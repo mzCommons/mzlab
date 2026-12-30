@@ -52,6 +52,12 @@ delete globalThis.MZLAB_RUST;
 console.log(JSON.stringify([a, b, c, budgetOf({})]));""") == [1024, 512, 192, 0]
 
 
+def test_the_pool_is_the_cores_but_one_up_to_a_cap_of_four_that_a_hidden_knob_can_move():
+    """The Flow page reads `?workers=N` for a test of more workers; the pool never passes the cores but one, nor 16."""
+    got = run("import { poolSize } from " + json.dumps(JS.as_uri()) + ";\nconsole.log(JSON.stringify([poolSize(false, 12), poolSize(false, 12, 8), poolSize(false, 6, 8), poolSize(false, 40, 99), poolSize(false, 12, 0), poolSize(true, 12, 8), poolSize(false, 1, 8)]))")
+    assert got == [4, 8, 5, 16, 4, 2, 1]
+
+
 def test_the_weak_candidates_the_page_kept_go_to_the_alignment_and_free_closes_the_idle_workers():
     """A Flow run stores the .mzfeatf and its weak candidates and reads both again: the alignment gets them beside the bytes read, and does not detect the file again."""
     assert run("""
@@ -163,3 +169,41 @@ await out(async () => {
     assert got["levels"] == [[48, 24, 12], [24, 12, 6], [64, 64, 32], [64, 64, 64], [64, 64, 64]]
     assert len(got["many"]) == 6 and got["many"][:4] == [32] * 4 and max(got["many"]) <= 64
     assert got["one"] == [64]
+
+
+def test_two_jobs_on_one_index_run_together_only_where_two_readers_can_open_it():
+    body = """
+let now = 0, most = 0;
+class W {
+  postMessage(m) {
+    const run = m.op === "work"; if (run) most = Math.max(most, ++now);
+    setTimeout(() => { if (run) now--; this.onmessage({ data: { id: m.id, ok: true, text: "t", crate: "x" } }); }, 5);
+  }
+  terminate() {}
+}
+const p = createFeatPool({ workerUrl: "x", size: 2, idleMs: 0, wasm, WorkerClass: W, together: Promise.resolve(TOGETHER) });
+await Promise.all([["a", "b"], ["b"]].map(paths => p.ident("feat", "work", { paths })));
+console.log(JSON.stringify(most));"""
+    assert run(body.replace("TOGETHER", "true")) == 2
+    assert run(body.replace("TOGETHER", "false")) == 1
+    assert run(body.replace(", together: Promise.resolve(TOGETHER)", "")) == 1
+
+
+def test_a_worker_that_keeps_much_memory_starts_again_before_a_step_of_another_module():
+    """`held` is what the modules of a worker keep: over 256 MB the next module gets a new worker, a job of a loaded module stays where it is."""
+    body = """
+let made = 0, ended = 0; const at = [];
+class W {
+  constructor() { this.n = ++made; }
+  postMessage(m) {
+    if (m.op === "work") at.push(this.n);
+    setTimeout(() => this.onmessage({ data: { id: m.id, ok: true, text: "t", crate: "x", held: HELD * 1048576 } }), 1);
+  }
+  terminate() { ended++; }
+}
+const two = { feat: { jsUrl: "j", wasmUrl: "w" }, table: { jsUrl: "j", wasmUrl: "t" } };
+const p = createFeatPool({ workerUrl: "x", size: 1, idleMs: 0, wasm: two, WorkerClass: W });
+for (const mod of ["feat", "feat", "table", "table"]) await p.ident(mod, "work", {});
+console.log(JSON.stringify([at, made, ended]));"""
+    assert run(body.replace("HELD", "300")) == [[1, 1, 2, 2], 2, 1]
+    assert run(body.replace("HELD", "200")) == [[1, 1, 1, 1], 1, 0]

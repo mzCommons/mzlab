@@ -1,0 +1,23 @@
+I18N.add("en", {
+  "flow.tps.why.parent": "The parent has no structure in this result",
+  "flow.tps.why.parentTip": "Give the molecule as a drawing or a SMILES, then run again",
+  "flow.tps.why.formula": "No formula for this signal",
+  "flow.tps.why.formulaTip": "The structures start from the formula of the product",
+  "flow.tps.why.ion": "Not available for {ion}",
+  "flow.tps.why.ionTip": "Only [M+H]+ and [M-H]- can be read",
+  "flow.tps.why.ms2": "No MS² spectrum",
+  "flow.tps.why.ms2Tip": "The structures are read from the MS² of the signal",
+  "flow.tps.why.shared": "The MS² is of another ion",
+  "flow.tps.why.sharedTip": "Another ion was isolated together with this one: the peaks are its own",
+  "flow.tps.why.peaks": "The MS² has no usable peak",
+  "flow.tps.why.peaksTip": "Usable peaks are below the precursor and at least 1% of the highest",
+  "flow.tps.why.unit": "Not proposed at unit resolution",
+  "flow.tps.why.unitTip": "Only high-resolution data with the MS² of the signal give a structure",
+  "flow.tps.why.change": "No rule for this change of formula",
+  "flow.tps.why.changeTip": "Formula still valid",
+  "flow.tps.why.site": "No rule places this change on the parent",
+  "flow.tps.why.siteTip": "Formula still valid",
+  "flow.tps.why.failed": "The calculation did not finish",
+  "flow.tps.why.busy": "Working…",
+  "flow.tps.scope": "Stereochemistry is not told"
+});

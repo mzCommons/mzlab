@@ -1,4 +1,5 @@
 """macOS desktop app: the header leaves room for the traffic lights (overlay title bar) in the page that prepare.py really builds."""
+import json
 import re
 from pathlib import Path
 
@@ -37,8 +38,8 @@ def test_titlebar_css_is_linked_after_app_css(tmp_path):
 
 
 def test_mac_header_clears_the_traffic_lights():
-    m = re.search(r"html\.desk-mac header\{[^}]*padding-left:(\d+)px", CSS)
-    assert m and int(m.group(1)) >= 90, "the three lights end at about 72 px (x 20 in startup.rs), then a free gap"
+    m = re.search(r"html\.desk-mac header\{[^}]*padding-left:var\(--mac-room,(\d+)px\)", CSS)
+    assert m and int(m.group(1)) >= 90, "until the app says where the lights end (mac-lights.js), room for them and a free gap"
     # full screen has no lights: the room is given back only there
     assert re.search(r"html\.desk-mac\.desk-fs header\{padding-left:12px\}", CSS)
 
@@ -67,16 +68,14 @@ def test_page_itself_keeps_the_room_even_if_the_app_files_are_old():
     assert "html.desk-mac.desk-fs header{padding-left:12px}" in css
 
 
-def test_lights_are_centred_on_the_header_line():
-    rs = (ROOT / "crates/mzlab-desktop/src/startup.rs").read_text(encoding="utf-8")
-    m = re.search(r"traffic_light_position\(tauri::LogicalPosition::new\((\d+)\.0, (\d+)\.0\)\)", rs)
-    assert m, "the lights have an explicit position"
-    h = int(re.search(r"html\.desk-mac header\{[^}]*min-height:(\d+)px", CSS).group(1))
-    # tao grows the title bar by y only (no exact centring formula); 23 was measured level with the header buttons, 19 sat ~4 px too high
-    assert 22 <= int(m.group(2)) <= h / 2 - 3, "the lights sit on the header line, not above it"
-    pad = int(re.search(r"html\.desk-mac header\{padding-left:(\d+)px", CSS).group(1))
-    assert int(m.group(1)) >= 24, "a generous margin to the window edge"
-    assert int(m.group(1)) + 3 * 14 + 2 * 9 + 28 <= pad, "a regular gap (about 28 px) after the lights, as in the Claude app"
+def test_lights_follow_the_header_and_not_a_fixed_number():
+    """The place of the lights comes from the page (mac-lights.js -> lights_mac.rs): the behaviour is in e2e_shim_titlebar.py and, on the real window, e2e_smoke.py."""
+    desk = ROOT / "crates/mzlab-desktop"
+    rs, js = (desk / "src/startup.rs").read_text(encoding="utf-8"), (desk / "shim/mac-lights.js").read_text(encoding="utf-8")
+    assert "traffic_light_position" not in rs and "lights_mac::start(&win)" in rs, "the window library would put them back at its own number"
+    assert 'invoke("mac_lights", { y })' in js and '"--mac-room"' in js
+    assert "mac-lights.js" in (desk / "prepare.py").read_text(encoding="utf-8") and "mac-lights.js" in (desk / "shim/desktop-shim.js").read_text(encoding="utf-8")
+    assert "lights_cmd::mac_lights" in (desk / "src/main.rs").read_text(encoding="utf-8")
 
 
 def test_desktop_dist_has_no_startup_packs(tmp_path):
@@ -90,6 +89,17 @@ def test_empty_header_drags_and_double_click_zooms():
     assert "header-drag.js" in (ROOT / "crates/mzlab-desktop/prepare.py").read_text(encoding="utf-8")
     cap = (ROOT / "crates/mzlab-desktop/capabilities/default.json").read_text(encoding="utf-8")
     assert "core:window:allow-start-dragging" in cap and "core:window:allow-toggle-maximize" in cap
+
+
+def test_every_window_call_of_the_shim_is_allowed():
+    """The window of the shim tests is a fake that allows everything: the real one refuses a call with no permission, and F11 did nothing on Windows and Linux."""
+    app = ROOT / "crates/mzlab-desktop"
+    allowed = json.loads((app / "capabilities/default.json").read_text(encoding="utf-8"))["permissions"]
+    js = "\n".join(p.read_text(encoding="utf-8") for p in sorted((app / "shim").glob("*.js")))
+    calls = set(re.findall(r"\b(?:W|win|getCurrentWindow\(\))\.([a-z][A-Za-z]+)\(", js)) - {"onResized"}   # listening to events is in core:default
+    assert {"setFullscreen", "close", "minimize", "startDragging"} <= calls
+    missing = {c for c in calls if "core:window:allow-" + re.sub("[A-Z]", lambda m: "-" + m[0].lower(), c) not in allowed}
+    assert not missing, f"no permission in capabilities/default.json: {sorted(missing)}"
 
 
 def test_free_space_of_tab_strip_and_toolbar_drags():
@@ -129,8 +139,8 @@ def test_window_opens_maximised_not_fullscreen():
 
 def test_mac_3d_readout_clears_the_traffic_lights():
     """dialog.m3d covers the whole window (the only full-window dialog): its read-out starts right of the lights, full screen gives the room back."""
-    m = re.search(r"html\.desk-mac dialog\.m3d \.m3d-read\{left:(\d+)px\}", CSS)
-    assert m and int(m.group(1)) >= 78, "the lights end at about 72 px"
+    m = re.search(r"html\.desk-mac dialog\.m3d \.m3d-read\{left:var\(--mac-room,(\d+)px\)\}", CSS)
+    assert m and int(m.group(1)) >= 90, "the lights end at about 84 px"
     assert re.search(r"html\.desk-mac\.desk-fs dialog\.m3d \.m3d-read\{left:12px\}", CSS)
     # the page rule it overrides is the one of mappa3d.js (left:12px): the specificity of the shim rule is higher
     assert re.search(r"\.m3d-read\{position:absolute;left:12px", (ROOT / "mzlab/web/mappa3d.js").read_text(encoding="utf-8"))

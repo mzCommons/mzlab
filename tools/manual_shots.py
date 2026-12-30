@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests_e2e"))
-from lib import Run, open_first, ready, sync_playwright, wait_for_js, stage  # noqa: E402
+from lib import Run, loaded, open_first, ready, sync_playwright, wait_for_js, stage  # noqa: E402
 from manual_shots_hr import SHOTS as HR_SHOTS  # noqa: E402  (series views and MS2 comparison)
 from manual_shots_draw import SHOTS as DRAW_SHOTS  # noqa: E402  (Draw cards)
 
@@ -53,6 +53,37 @@ def click_at_rt(pg, rt: float) -> None:
 
 def shot_start(pg) -> None:
     pg.screenshot(path=str(OUT / "start.png"))
+
+
+def shot_flow(pg) -> None:
+    """Show the initial selection with all five bundled full-scan examples."""
+    from playwright.sync_api import expect
+
+    pg.locator("#demobtn").click()
+    pg.locator('#demochoice [data-demo="full"]').click()
+    pg.wait_for_function("ST.files.length === 5")
+    loaded(pg)
+    pg.locator("#flow-start").click()
+    review = pg.locator("#flow-review")
+    start = review.get_by_role("button", name="Start", exact=True)
+    expect(start).to_be_enabled(timeout=60000)
+    review.locator("#flow-step-identify").click()
+    review.locator(".flow-goal label").filter(has_text="All signals").first.click()
+    expect(review.locator(".flow-goal input").first).to_be_checked()
+    expect(start).to_be_enabled(timeout=60000)
+    review.locator("#flow-step-files").click()
+    expect(review).to_contain_text("All 5 open files")
+    sample = review.get_by_role("checkbox", name="FullScan-5min.mzML", exact=True)
+    sample.uncheck()
+    expect(review).to_contain_text("4 of 5 open files")
+    sample.check()
+    expect(review).to_contain_text("All 5 open files")
+    expect(start).to_be_enabled(timeout=60000)
+    pg.mouse.move(2, 2)
+    # Frame the file selection above the separate preview charts.
+    files = review.locator(".flow-files").bounding_box()
+    clip = {"x": 0, "y": 0, "width": VIEW["width"], "height": round(files["y"] + files["height"] + 6)}
+    pg.screenshot(path=str(OUT / "flow-start.png"), clip=clip)
 
 
 def shot_full(pg) -> None:
@@ -100,11 +131,15 @@ def shot_tools(pg) -> None:
     pg.wait_for_timeout(500)
     pg.screenshot(path=str(OUT / "periodic-table.png"))
     pg.keyboard.press("Escape")
+
+
+def shot_search(pg) -> None:
+    """Show both commands available before opening a file."""
     pg.keyboard.press("Control+k")
-    pg.wait_for_timeout(500)
-    pg.keyboard.type("panel")
-    pg.wait_for_timeout(500)
-    pg.screenshot(path=str(OUT / "search.png"))
+    pg.wait_for_selector("#pal-in:focus")
+    pg.fill("#pal-in", "peptide")
+    pg.locator("#pal-l .pal-t").get_by_text("Peptide panel", exact=True).wait_for()
+    pg.locator("#paletta .pal-b").screenshot(path=str(OUT / "search.png"))
 
 
 def side(pg, tab: str, name: str) -> None:
@@ -121,6 +156,21 @@ def shot_side(pg) -> None:
     click_at_rt(pg, apex(pg))
     side(pg, "lists", "contaminants.png")
     side(pg, "addloss", "calculator.png")
+
+
+def shot_formulas_menu(pg) -> None:
+    load(pg, HR[:1])
+    pg.locator("#stbar [data-cmd=form]:visible .tb-car").click()
+    menu = pg.locator('[role="menu"]:visible').filter(has_text="Peptide search")
+    menu.screenshot(path=str(OUT / "formulas-menu.png"))
+
+
+def shot_scan_menu(pg) -> None:
+    load(pg, HR[:1])
+    scan = pg.locator("#stbar .tb-split:visible").filter(has_text="Scan")
+    scan.locator(".tb-car").click()
+    menu = pg.locator('[role="menu"]:visible').filter(has_text="Precursor tree")
+    menu.screenshot(path=str(OUT / "scan-menu.png"))
 
 
 def shot_scans(pg) -> None:
@@ -176,7 +226,7 @@ def shot_draw(pg) -> None:
     pg.screenshot(path=str(OUT / "draw.png"))
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
+SHOTS = {"start": shot_start, "flow": shot_flow, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "search": shot_search, "side": shot_side, "scans": shot_scans, "scan-menu": shot_scan_menu, "formulas-menu": shot_formulas_menu, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw, **HR_SHOTS, **DRAW_SHOTS}
 
 
 def main(names: list[str]) -> int:

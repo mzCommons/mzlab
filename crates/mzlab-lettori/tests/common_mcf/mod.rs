@@ -139,6 +139,8 @@ pub struct Pixel {
     pub date: String,
     pub counts: Vec<u32>,
     pub law: Option<[f64; 7]>,
+    /// `MOTPOS`, the place of the target.
+    pub motor: Option<String>,
     /// Declared as the largest count; -1 when nobody looked for it.
     pub most: Option<i64>,
 }
@@ -153,6 +155,7 @@ impl Pixel {
             date: format!("2031-02-03T04:05:{second:02}.500+01:00"),
             counts,
             law: Some(LAW),
+            motor: None,
             most: None,
         }
     }
@@ -183,6 +186,7 @@ impl Pixel {
                     (13, t("INVENTED.1")),
                     (14, t("flexControl 9.8.7")),
                     (15, t("<?xml version=\"1.0\"?><cs/>")),
+                    (16, self.motor.as_deref().map_or(X::Null, t)),
                 ]),
             ),
             (
@@ -237,6 +241,7 @@ fn declarations(more: &[(i64, &str)]) -> X {
         (13, "InstrID"),
         (14, "FCVer"),
         (15, "CalStat"),
+        (16, "MOTPOS"),
         (20, "DW"),
         (21, "ML1"),
         (22, "ML2"),

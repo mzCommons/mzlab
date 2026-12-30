@@ -57,6 +57,17 @@ try:
             assert "Candidate structure matches a listed substance (InChIKey)" in t, t
             assert '(MCL 4 ng/L), version of 2000-01-01' in t, t
         step("the table names every isomer, the lists and the list's own words", table)
+        def blanks():
+            assert "Blanks: no file of this run is a blank" in pg.inner_text("#rf-regulatory"), g["blanks_note"]
+            head = pg.eval_on_selector_all("#rf-regulatory th[scope=col]", "e => e.map(x => x.textContent)"); at = head.index("Blanks")
+            cells = lambda: pg.eval_on_selector_all("#rf-regulatory tbody tr", "(e, k) => e.map(r => r.children[k].textContent)", at)
+            assert set(cells()) == {"–"}, cells()
+            said = json.loads(json.dumps(run_doc)); said["regulatory"]["rows"][0]["blanks"] = "12 times the blanks"
+            pg.evaluate(R % json.dumps(said)); assert cells()[0] == "12 times the blanks", cells()
+            old = json.loads(json.dumps(run_doc)); del old["regulatory"]["blanks_column"], old["regulatory"]["blanks_note"]
+            pg.evaluate(R % json.dumps(old)); assert "Blanks" not in pg.inner_text("#rf-regulatory")
+            pg.evaluate(R % json.dumps(run_doc))
+        step("each candidate says how it compares with the blanks; a report without the roles has no such column", blanks)
         def words():
             t = pg.inner_text("#rf-regulatory"); m = FORBIDDEN.search(t); assert not m, m.group(0)
         step("no verdict word in the section", words)

@@ -37,6 +37,8 @@ pub struct Sample {
     pub reinjection: bool,
     /// The sample the file belongs to, as `samples/1` gives it (a re-injection shares it with its first injection).
     pub sample_id: String,
+    /// Of a blank, as `samples/1` gives it: `solvent`, `procedure` or `wash`.
+    pub blank_kind: Option<String>,
 }
 
 impl Sample {
@@ -90,11 +92,20 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
             note: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            blank_kind: c.blank_kind,
             file: c.file,
             sha256: c.sha256,
         });
     }
     out
+}
+
+/// Whether every file the samples know has a place of its own in the run (0 = not known).
+pub fn in_run_order<'a>(files: impl IntoIterator<Item = &'a Sample>) -> bool {
+    let known = files.into_iter().filter(|s| s.kind != "other");
+    let mut places: Vec<u32> = known.map(|s| s.order).collect();
+    crate::sortc::by(&mut places, |a, b| a.cmp(b));
+    places.first().is_some_and(|p| *p > 0) && places.windows(2).all(|w| w[0] != w[1])
 }
 
 /// The `samples/1` entry of one sample (a time is written by the user, so confirmed).
@@ -110,6 +121,7 @@ fn core_of(s: &Sample) -> samples::Sample {
     c.note = s.note.clone();
     c.reinjection = s.reinjection;
     c.sample_id = s.sample_id.clone();
+    c.blank_kind = s.blank_kind.clone();
     c
 }
 
@@ -127,14 +139,16 @@ pub fn propose_json(files: &[(String, String)]) -> String {
         .map(|(n, s)| (n.clone(), s.clone(), String::new()))
         .collect();
     let told = samples::propose(&named);
-    let series: std::collections::BTreeSet<&str> = told
+    let mut series: Vec<&str> = told
         .iter()
         .filter(|c| c.role() == "sample" && c.time_min.is_some())
         .map(|c| c.series.as_str())
         .collect();
+    crate::sortc::slice_ord(&mut series);
+    series.dedup();
     if series.len() > 1 {
         for (c, t) in list.iter_mut().zip(&told) {
-            if series.contains(t.series.as_str()) {
+            if series.contains(&t.series.as_str()) {
                 c.series.clone_from(&t.series);
             }
         }
@@ -189,6 +203,7 @@ pub fn from_json(bytes: &[u8]) -> Result<Vec<Sample>> {
             note: c.note,
             reinjection: c.reinjection,
             sample_id: c.sample_id,
+            blank_kind: c.blank_kind,
         });
     }
     Ok(out)
@@ -213,6 +228,7 @@ pub fn samples_of(bytes: &[u8]) -> Result<Vec<Sample>> {
             note: c.note,
             reinjection: c.reinjection,
             sample_id: c.sample_id,
+            blank_kind: c.blank_kind,
         })
         .collect())
 }
@@ -358,6 +374,7 @@ pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Result<Vec<Sample
         note: String::new(),
         reinjection: false,
         sample_id: String::new(),
+        blank_kind: None,
     };
     inputs
         .iter()

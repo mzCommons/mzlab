@@ -29,13 +29,25 @@ impl Ole {
     }
 
     /// `open` of a copy that may be cut short: a FAT sector past the end leaves its chains open instead of refusing the file, and `cut_short` counts it.
-    pub fn open_cut(data: Vec<u8>, name: &str, limits: &Limits) -> Result<Ole> {
+    /// A copy of the right length whose end was never written (zeros where the FAT has sectors in use) ends where its zeros start.
+    pub fn open_cut(mut data: Vec<u8>, name: &str, limits: &Limits) -> Result<Ole> {
         if data.len() as u64 > limits.byte {
             return Err(Error::fixed_limit("OLE file", limits.byte));
         }
         let len = data.len() as u64;
-        let src = Src(std::cell::RefCell::new(Box::new(data)), len);
-        Self::build(src, name, limits, true)
+        let end = blank::written(&mut data, len);
+        let build = |src: Box<dyn ReadAt>, len: u64| {
+            Self::build(Src(std::cell::RefCell::new(src), len), name, limits, true)
+        };
+        if end == len {
+            return build(Box::new(data), len);
+        }
+        // up to the end of the last sector with something in it first: a whole file whose last sectors are free ones is not a cut copy
+        let o = build(Box::new(data), end.next_multiple_of(blank::STEP).min(len))?;
+        let (cut, src) = (o.cut_short().is_some(), o.src.0.into_inner());
+        let mut o = build(src, if cut { end } else { len })?;
+        o.blank = len - o.src.len();
+        Ok(o)
     }
 
     /// `open` over `len` bytes read at offsets: only the FAT, the directory, the mini FAT and the mini stream are held (bounded by `limits.byte`), a stream is
@@ -84,6 +96,8 @@ impl Ole {
             long_heads: false,
             added: None,
             hole: 0,
+            unlisted: false,
+            blank: 0,
         };
         let mut difat: Vec<u32> = (0..109)
             .map(|i| u32_at(&data, 0x4C + 4 * i))
@@ -114,6 +128,7 @@ impl Ole {
         }
         let held = usize::try_from(limits.byte).unwrap_or(usize::MAX);
         o.dir = o.parse_dir(dir0, limits, cut)?;
+        o.unlisted = o.hole > 0;
         let root = o.dir.first().cloned().ok_or_else(bad)?;
         o.load_mini(&root, mfat0, held)?;
         o.streams = o.paths(limits)?;
@@ -310,7 +325,22 @@ impl Ole {
 
     /// Bytes of the container file.
     pub fn byte_len(&self) -> u64 {
+        self.src.len() + self.blank
+    }
+
+    /// Bytes of the container file before the end that was never written: all of them for every other file.
+    pub fn held_len(&self) -> u64 {
         self.src.len()
+    }
+
+    /// True when a part of the FAT or of the directory is past the end of the copy: a stream that is not listed may have been there.
+    pub fn tables_lost(&self) -> bool {
+        self.unlisted
+    }
+
+    /// The zeros at the end of a copy that was not written to its end, 0 for every other file.
+    pub fn blank_end(&self) -> u64 {
+        self.blank
     }
 
     /// SHA-1 (lower-case hex) of the whole container file.
@@ -318,8 +348,8 @@ impl Ole {
         if let Some(h) = self.sha1.borrow().as_ref() {
             return h.clone();
         }
-        let h =
-            crate::method::sha1_dyn(&mut **self.src.0.borrow_mut(), self.src.1).unwrap_or_default();
+        let h = crate::method::sha1_dyn(&mut **self.src.0.borrow_mut(), self.byte_len())
+            .unwrap_or_default();
         *self.sha1.borrow_mut() = Some(h.clone());
         h
     }
@@ -386,6 +416,7 @@ impl Ole {
     }
 }
 
+mod blank;
 mod chain;
 mod cut;
 mod heads;
@@ -393,6 +424,8 @@ mod heads;
 mod inventory;
 #[cfg(feature = "wiffwrite")]
 pub use inventory::{DirMeta, Info};
+
+pub use blank::written;
 
 #[cfg(test)]
 mod mini_tests;
@@ -431,6 +464,10 @@ pub struct Ole {
     added: Option<(String, Vec<u8>)>,
     /// The bytes the file needs to hold the farthest sector of its tables (DIFAT, FAT, directory) that is past its end; 0 when they are all there.
     hole: u64,
+    /// A part of the FAT or of the directory is not in the copy.
+    unlisted: bool,
+    /// Bytes of zeros after the end of a copy that was not written to its end (`open_cut`).
+    blank: u64,
 }
 
 fn u16_at(d: &[u8], at: usize) -> Result<u16> {

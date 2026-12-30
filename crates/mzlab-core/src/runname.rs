@@ -3,7 +3,7 @@
 
 /// Raw, converted and indexed files, lower case: `T5`, `T5.mzML`, `T5.mzML.gz` and `T5.lcd` name one run.
 /// `mzdata.xml` is the name MassHunter gives to its mzData.
-pub const EXT: [&str; 75] = [
+pub const EXT: [&str; 79] = [
     "mzidx",
     "mzml",
     "mzxml",
@@ -34,6 +34,7 @@ pub const EXT: [&str; 75] = [
     "h5",
     "t2d",
     "jpf",
+    "jsp",
     "jdx",
     "jcamp",
     "spc",
@@ -41,10 +42,12 @@ pub const EXT: [&str; 75] = [
     "animl",
     "mea",
     "qmp",
+    "ffc",
     "mzdb",
     "run",
     "peg",
     "smp",
+    "uep",
     "xms",
     "sms",
     "itmx",
@@ -57,6 +60,7 @@ pub const EXT: [&str; 75] = [
     "mcd",
     "im",
     "sac",
+    "datx",
     "icp",
     "op",
     "gcd",

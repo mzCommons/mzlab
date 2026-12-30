@@ -17,9 +17,8 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is no
 def build(tmp_path):
     out = tmp_path / "t.xlsx"
     code = f"""const x=require({str(JS)!r});
-const u8=x.xlsxBuild([{{name:"Dati: 1/2 [prova]",head:["RT (min)","Intensità (cps)","Nome"],rows:[[1.5,3400.25,"a & b <c>"],[2,null,"  spazi  "],[NaN,1e-7,{{v:"grassetto",b:true}}]]}},
- {{name:"Dati: 1/2 [prova]",rows:[[{{v:"Pendenza",b:true}},123456789.123]]}}]);
-require("fs").writeFileSync({str(out)!r},u8);"""
+x.xlsxBuild([{{name:"Dati: 1/2 [prova]",head:["RT (min)","Intensità (cps)","Nome"],rows:[[1.5,3400.25,"a & b <c>"],[2,null,"  spazi  "],[NaN,1e-7,{{v:"grassetto",b:true}}]]}},
+ {{name:"Dati: 1/2 [prova]",rows:[[{{v:"Pendenza",b:true}},123456789.123]]}}]).then(u8=>require("fs").writeFileSync({str(out)!r},u8));"""
     subprocess.run(["node", "-e", code], check=True)
     return out
 
@@ -27,8 +26,8 @@ require("fs").writeFileSync({str(out)!r},u8);"""
 def test_xlsx_zip_and_cells(tmp_path):
     f = build(tmp_path)
     z = zipfile.ZipFile(f)
-    assert z.testzip() is None                                   # CRC32 of every stored file is right
-    assert all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist())
+    assert z.testzip() is None                                   # CRC32 of every part is right
+    assert z.getinfo("xl/worksheets/sheet1.xml").compress_type == zipfile.ZIP_DEFLATED
     assert {"[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"} <= set(z.namelist())
     names = re.findall(r'<sheet name="([^"]*)"', z.read("xl/workbook.xml").decode())
     assert names == ["Dati- 1-2 -prova-", "Dati- 1-2 -prova-_2"]      # forbidden characters replaced, names unique
@@ -56,7 +55,7 @@ def node(code):
 
 def sheet_xml(tmp_path, sheet_js, n=1):
     out = tmp_path / "s.xlsx"
-    node(f"require('fs').writeFileSync({str(out)!r},x.xlsxBuild([{sheet_js}]))")
+    node(f"x.xlsxBuild([{sheet_js}]).then(b=>require('fs').writeFileSync({str(out)!r},b))")
     return zipfile.ZipFile(out).read(f"xl/worksheets/sheet{n}.xml").decode()
 
 
@@ -76,7 +75,7 @@ def test_header_frozen_and_widths(tmp_path):
 
 def test_sheet_names_and_text_cleanup(tmp_path):
     out = tmp_path / "n.xlsx"
-    node(f"""require('fs').writeFileSync({str(out)!r},x.xlsxBuild([{{rows:[["a\\u0001b\\nc"]]}},{{name:"x".repeat(40),rows:[]}},{{name:"x".repeat(40),rows:[]}},{{name:"X",rows:[]}},{{name:"x",rows:[]}}]))""")
+    node(f"""x.xlsxBuild([{{rows:[["a\\u0001b\\nc"]]}},{{name:"x".repeat(40),rows:[]}},{{name:"x".repeat(40),rows:[]}},{{name:"X",rows:[]}},{{name:"x",rows:[]}}]).then(b=>require('fs').writeFileSync({str(out)!r},b))""")
     z = zipfile.ZipFile(out)
     names = re.findall(r'<sheet name="([^"]*)"', z.read("xl/workbook.xml").decode())
     assert names[0] == "Foglio1" and names[1] == "x" * 31 and names[2] == "x" * 29 + "_2"
@@ -119,9 +118,27 @@ def test_a_text_longer_than_a_cell_is_cut_and_says_so(tmp_path):
     import openpyxl
     out = tmp_path / "long.xlsx"
     code = f"""const x=require({str(JS)!r});
-require("fs").writeFileSync({str(out)!r},x.xlsxBuild([{{name:"a",rows:[["b".repeat(32767),"b".repeat(32768),"\\u{{1f9ea}}".repeat(20000)]]}}]));"""
+x.xlsxBuild([{{name:"a",rows:[["b".repeat(32767),"b".repeat(32768),"\\u{{1f9ea}}".repeat(20000)]]}}]).then(b=>require("fs").writeFileSync({str(out)!r},b));"""
     subprocess.run(["node", "-e", code], check=True)
     full, cut, wide = (c.value for c in next(openpyxl.load_workbook(out).worksheets[0].iter_rows()))
     assert full == "b" * 32767                                    # the most Excel reads in a cell
     assert cut == "b" * 32758 + "... (cut)"
     assert wide == "\U0001f9ea" * 16379 + "... (cut)"             # two UTF-16 units each: never half of one
+
+
+def test_a_table_is_small_and_a_zip_gives_back_every_byte(tmp_path):
+    rows = "Array.from({length:3000},(_,i)=>[i,100+i*0.0137,i%7?'detected':'absent',i*31.7])"
+    small, plain = tmp_path / "small.xlsx", tmp_path / "plain.xlsx"
+    node(f"""const w=(f,b)=>require('fs').writeFileSync(f,b),s=[{{name:"a",head:["ID","m/z","State","Area"],rows:{rows}}}];
+(async()=>{{w({str(small)!r},await x.xlsxBuild(s));globalThis.CompressionStream=undefined;w({str(plain)!r},await x.xlsxBuild(s));}})()""")
+    a, b = zipfile.ZipFile(small), zipfile.ZipFile(plain)
+    assert a.testzip() is None and b.testzip() is None and a.namelist() == b.namelist()
+    assert all(a.read(n) == b.read(n) for n in a.namelist())       # without the stream of the browser: stored, same parts
+    assert {i.compress_type for i in b.infolist()} == {zipfile.ZIP_STORED}
+    assert small.stat().st_size * 4 < plain.stat().st_size
+    out = tmp_path / "z.zip"
+    node(f"""x.zipPack([["empty.txt",new Uint8Array(0)],["noise.bin",require('crypto').randomBytes(5000)],["ms2.mgf",new TextEncoder().encode("BEGIN IONS\\n".repeat(500))]])
+.then(b=>require('fs').writeFileSync({str(out)!r},b))""")
+    z = zipfile.ZipFile(out)
+    assert z.testzip() is None and [i.compress_type for i in z.infolist()] == [0, 0, 8]    # what does not shrink is stored
+    assert z.read("empty.txt") == b"" and len(z.read("noise.bin")) == 5000 and z.read("ms2.mgf") == b"BEGIN IONS\n" * 500

@@ -61,6 +61,15 @@ pub fn trial_report(app: AppHandle, ok: bool, detail: String) {
     } else {
         mzlab_cli::stderr::put(format_args!("mzlab: the updated web part did not start ({detail}): going back to the previous version\n"));
         if trial::roll_back(&data, "failed").is_some() {
+            // a new program is on trial too, and its watcher takes an end for a failure: the page of that program is loaded in the open window
+            let new_program = super::selfupdate_app::dir(&app)
+                .is_some_and(|d| mzlab_desktop::selfupdate::trial(&d).is_some());
+            if new_program && !data.join("web").exists() {
+                for w in app.webview_windows().values() {
+                    let _ = w.eval("location.reload()");
+                }
+                return;
+            }
             mzlab_desktop::crash_note::closed();
             app.restart();
         }

@@ -1,1 +1,1 @@
-{"schema":"llm-conv/1","provider":"mzlab-demo","model":"claude-sonnet-5-5","system":"You are the assistant of mzLab.","max_output_tokens":1500,"messages":[{"role":"user","parts":[{"text":"Explain these files"}]}]}
+{"schema":"llm-conv/1","provider":"mzlab-demo","model":"claude-sonnet-5-6","system":"You are the assistant of mzLab.","max_output_tokens":1500,"messages":[{"role":"user","parts":[{"text":"Explain these files"}]}]}

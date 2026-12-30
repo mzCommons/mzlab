@@ -1,10 +1,10 @@
 """Data icons align with their controls and follow the current theme and pressed state.
 Check the loaded toolbar at mouse and touch sizes, including the spectrum crosshair."""
-# covers: mzlab/web/app.css, mzlab/web/index.html, mzlab/web/explore.js, mzlab/web/icons-modi.js
+# covers: mzlab/web/app.css, mzlab/web/app-header.css, mzlab/web/index.html, mzlab/web/explore.js, mzlab/web/icons-modi.js
 import re
 
 from playwright.sync_api import expect
-from lib import Run, frames, mz, open_first, ready, stage, sync_playwright
+from lib import BROWSER, Run, frames, mz, open_first, ready, stage, sync_playwright
 
 GEOMETRY = """() => {
   const issues = [];
@@ -24,6 +24,13 @@ GEOMETRY = """() => {
     if (Math.abs(y) > 1 || (!b.innerText.trim() && Math.abs(x) > 1)) issues.push([id, x, y]);
     if (b.matches('#np-method,[data-a=dl],[data-a=max]') && s.getAttribute('aria-hidden') !== 'true') issues.push([id, 'decorative SVG']);
     if (!b.innerText.trim() && !(b.ariaLabel || b.title)) issues.push([id, 'unnamed']);
+    if (b.matches('#stbar .tb')) {
+      for (const path of s.querySelectorAll(':scope > :is(path,rect,circle,line,polyline):not([stroke-width])')) {
+        const style = getComputedStyle(path);
+        const width = b.dataset.cmd === 'ptable' && path.matches('rect') ? '1.1px' : '1.55px';
+        if (style.vectorEffect !== 'non-scaling-stroke' || style.strokeWidth !== width) issues.push([id, 'toolbar stroke']);
+      }
+    }
     if (b.matches('#sb-toggle,#fs-btn,[data-a=dl],[data-a=max]')) {
       const shape = getComputedStyle(s.firstElementChild);
       if (shape.vectorEffect !== 'non-scaling-stroke' || shape.strokeLinecap !== 'round') issues.push([id, 'stroke']);
@@ -41,6 +48,7 @@ COLORS = """() => {
     probe.style.color = active ? 'var(--accent)' : 'var(--muted)';
     const expected = getComputedStyle(probe).color;
     if (getComputedStyle(s).color !== expected) issues.push([id, active, expected, getComputedStyle(s).color]);
+    if (b.closest('#stbar') && (getComputedStyle(b).boxShadow !== 'none') !== active) issues.push([id, 'pressed marker']);
     if (active && id === '[data-a=xicp]') {
       probe.style.background = 'var(--tint)';
       if (getComputedStyle(b).backgroundColor !== getComputedStyle(probe).backgroundColor) issues.push([id, 'tint']);
@@ -49,6 +57,30 @@ COLORS = """() => {
   probe.remove();
   return issues;
 }"""
+
+def forced_marker(page, toggle, pressed):
+    button = page.locator("#stbar [data-cmd=file]")
+    expect(button).to_be_visible()
+    expect(button).to_have_attribute("aria-pressed", pressed)
+    size = button.evaluate("b => [b.offsetWidth, b.offsetHeight]")
+    page.emulate_media(forced_colors="active")
+    try:
+        frames(page)
+        assert page.evaluate("matchMedia('(forced-colors: active)').matches")
+        for target in (button, toggle):
+            target.focus()
+            expect(target).to_be_focused()
+            marked = button.evaluate("""b => {
+                const mark = getComputedStyle(b, '::after');
+                return mark.content !== 'none' && mark.borderBlockEndStyle === 'solid' &&
+                    parseFloat(mark.borderBlockEndWidth) >= 2 && mark.borderBlockEndColor === getComputedStyle(b).color;
+            }""")
+            assert marked == (pressed == "true"), (pressed, target, marked)
+            assert button.evaluate("b => [b.offsetWidth, b.offsetHeight]") == size
+    finally:
+        page.emulate_media(forced_colors="none")
+        frames(page)
+
 
 with sync_playwright() as pw:
     for touch, widths in [(False, (1440, 1280, 500)), (True, (1024, 768))]:
@@ -88,6 +120,8 @@ with sync_playwright() as pw:
                         frames(page)
                         issues = page.evaluate(COLORS)
                         assert not issues, (width, pressed, theme, bg, issues)
+                    if BROWSER == "chromium" and not touch:
+                        forced_marker(page, toggle, pressed)
             assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
         finally:
             run.close()

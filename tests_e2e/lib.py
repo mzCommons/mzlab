@@ -114,7 +114,10 @@ def open_first(pg, timeout=120000):
 def show_table(pg):
     """The sample table in place of the panels («Sample table», #samptab), after the first file is shown (open_first)."""
     open_first(pg)
-    if pg.is_hidden("#wtable"): _real_click(pg, "#samptab")
+    if pg.is_hidden("#wtable"):
+        if pg.is_hidden("#samptab"):
+            _real_click(pg, "#sb-toggle")
+        _real_click(pg, "#samptab")
     pg.wait_for_selector("#wtable", state="visible", timeout=10000)
 from lib_mzfinder import one_load, open_mzfinder      # noqa: E402,F401
 _real_click = _Page.click
@@ -212,9 +215,8 @@ def stage(pg, files, timeout=90000):
 
 
 def click_lists(pg):
-    """Known contaminants has no button of its own: it lives in the Libraries menu of the toolbar (the same row toggles the panel)."""
-    pg.click("#stbar [data-cmd=libraries]"); pg.wait_for_selector("#stmenu [data-cmd=lists]")
-    pg.click("#stmenu [data-cmd=lists]")
+    """Known contaminants has no button: in the app Search and the spectrum menu open its side panel (a second call closes it)."""
+    pg.evaluate("BARRA.toggle('lists')")
 
 
 def open_editor(pg):
@@ -442,7 +444,7 @@ class Run:
         if qaqc:       # QA/QC is hidden for now: only this switch (as ?qaqc=1) shows it
             pg.add_init_script("try{localStorage.setItem('mzlab.dev.qaqc','1');}catch(_){}")
         pg.on("pageerror", lambda e: None if "ResizeObserver loop" in str(e) else s.errs.append(("pageerror", str(e) + " @ " + " | ".join((getattr(e, "stack", "") or "").split("\n")[1:5]))))          # diagnostics: the first stack frames say which script threw. WebKit alone reports the ResizeObserver notice as an error; errori.js drops it too
-        pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text and "classified as a bounce tracker" not in m.text else None)       # not page errors: Firefox's own note on 127.0.0.1 when a page loads itself again; software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
+        pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text and "classified as a bounce tracker" not in m.text and "execution of microtasks on this page was reordered" not in m.text else None)       # Firefox says the last one at any CompressionStream, also in an empty page (xlsx.js uses it). Not page errors either: Firefox's own note on 127.0.0.1 when a page loads itself again; software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
         pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure))); pg.on("framenavigated", lambda f: s.navs.append(time.strftime("%H:%M:%S ") + f.url) if f == pg.main_frame else None)       # printed by report(): a page that started again under the test explains missing panels
         pg.on("response", lambda r: s.errs.append(("http%d" % r.status, r.url)) if r.status >= 400 else None)
         pg.goto(f"http://127.0.0.1:{s.port}/")

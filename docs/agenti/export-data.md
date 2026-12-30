@@ -40,7 +40,7 @@ Note: keys and folders are read BY NAME from the browser (like `reset.js`, no fi
 - Table files (`full*`, `quant`, `csv_semicolon`, `xlsx_rows`, `mztab*`): one `_to` writer (`export.rs`, pieces of 64 KiB) feeds the `.wasm` `export_table` sink (site), the flow steps `export.table_csv`/`export.mztab` (`flow_export::export_file`: straight to a `.part` file, hashed on the way, CLI and app Flow) the app's `feat/table` `export` and the `String` of `table_file` (tests); same bytes (`flow_export_tests.rs`, `feat_export_tests.rs`, `tests/feat_table_node.js`).
 - App `feat/table` `export` (`feat_export.rs`): to a temporary file hashed on the way, answer `{bytes, sha256, part}`; the page reads it by 8 MiB ranges (`export_bytes`) and drops it (`export_drop`); at most 4 parts are kept.
 - Test: `tests_e2e/e2e_esporta_pezzi.py` (byte by byte on small sources, 9 MB with a cut surrogate pair, 210 MB in chunks with SHA-256).
-- mzFinder (`TP_Mine/js/`): the exports go through the same `dl()` (`window.dl`): `G.dl` in `28_`, `30_`, `38_`, `42_`. A large string (full CSV, MGF, SIRIUS) beyond 8 MB goes to OPFS; the report ZIP (`zipStore`) and the engine strings stay in memory until the engine hands them over in chunks.
+- mzFinder (`TP_Mine/js/`): the exports go through the same `dl()` (`window.dl`): `G.dl` in `28_`, `30_`, `38_`, `42_`. A large string (full CSV, MGF, SIRIUS) beyond 8 MB goes to OPFS; the report ZIP (`zipPack` of `xlsx.js`, deflate as every .xlsx of the page) and the engine strings stay in memory until the engine hands them over in chunks.
 - In the app the table files reach `dl()` as the app's pieces (`tableFile` of `feat-desktop-pool.js`); the Excel rows and the FBMN zip join them (`PIPEX.blobOf`).
 
 ## Settings are kept by themselves

@@ -10,6 +10,7 @@ use super::{
     hashes, info, lcmsd, meta, metadata, method, AgilentD, Files, ScanRec, SCAN_FULL, SCAN_SIM,
 };
 use crate::error::{Error, Result};
+use crate::readers::text_end;
 
 fn bad(detail: String) -> Error {
     Error::new("err.file.agilent").with("detail", detail)
@@ -67,6 +68,8 @@ const STRING_AT: [(usize, &str); 6] = [
 const COUNT_AT: usize = 0x116;
 const START_AT: usize = 0x10A;
 const FIXED: usize = 14 + 10;
+/// What stands between the peaks of a record and its total: 5, 4 and 0.
+const TRAILER: [u8; 6] = [0, 5, 0, 4, 0, 0];
 
 /// The name of a Pascal string of the header, as `(label, text)`.
 pub fn string_label(offset: usize) -> String {
@@ -136,6 +139,10 @@ pub fn parse(b: &[u8]) -> Result<DataMs> {
             at += len;
         }
     }
+    if lost == Lost::None && ends_blank(b, at, &scans) {
+        scans.pop();
+        lost = Lost::Damaged;
+    }
     let left = n.saturating_sub(scans.len());
     let (cut, damaged) = if lost == Lost::Cut {
         (left, 0)
@@ -151,6 +158,19 @@ pub fn parse(b: &[u8]) -> Result<DataMs> {
         cut,
         damaged,
     })
+}
+
+/// The end of the last record, which ends at `at`, is blank (a disk that reserved the space first): it has no `5 4 0`, or a total below its own base peak.
+/// The record before it must have both.
+fn ends_blank(b: &[u8], at: usize, scans: &[DmScan]) -> bool {
+    let [.., before, last] = scans else {
+        return false;
+    };
+    let whole = |s: &DmScan, end: usize| {
+        let top = s.y.iter().copied().fold(0.0, f64::max);
+        b.get(end - 10..end - 4) == Some(&TRAILER[..]) && 2.0 * s.tic >= top
+    };
+    whole(before, at - (FIXED + 4 * (last.mz.len() + 1))) && !whole(last, at)
 }
 
 /// Why the records of `data.ms` stopped before the declared count: none, the file ends, or a record does not frame (the next one cannot be found).
@@ -242,7 +262,7 @@ fn whole_records_after(b: &[u8], mut at: usize, mut after_ms: u32) -> usize {
         let whole = peaks <= 20_000
             && 2 * words == FIXED + 4 * (peaks + 1)
             && at + 2 * words <= b.len()
-            && b.get(tail..tail + 6) == Some(&[0, 5, 0, 4, 0, 0][..])
+            && b.get(tail..tail + 6) == Some(&TRAILER[..])
             && ms >= after_ms;
         if !whole {
             break;
@@ -443,6 +463,7 @@ impl AgilentD {
             detectors_lost: 0,
             beside: None,
             traces_damaged: 0,
+            settings_cut: f.acqmeth.is_some_and(text_end::blank),
             unit: super::COUNTS,
             icp_quads: 0,
             rules: Vec::new(),

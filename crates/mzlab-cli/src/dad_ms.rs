@@ -99,7 +99,7 @@ fn ms_inner<T>(
     let l = if mzml {
         None
     } else {
-        Some(mzlab_lettori::open(
+        Some(crate::lock_mass_opt::open(
             crate::flow_set::file_set(file)?,
             &mzlab_core::readers::Limits::desktop(),
         )?)

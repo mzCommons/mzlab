@@ -456,6 +456,25 @@
           "ms1_rt": {
             "type": ["number", "null"]
           },
+          "isolated": {
+            "type": ["object", "null"],
+            "description": "Only when `at` was asked: what the scan nearest to that time isolated. Null when no scan of the precursor with a window of its own is near.",
+            "required": ["scan", "rt", "isotope", "monoisotopic", "better"],
+            "additionalProperties": false,
+            "properties": {
+              "scan": {"type": "integer"},
+              "rt": {"type": "number"},
+              "isotope": {"type": "integer", "minimum": 0, "description": "0 is M, 1 is M+1."},
+              "monoisotopic": {"type": "boolean", "description": "Whether M lies in the window."},
+              "better": {
+                "type": ["object", "null"],
+                "description": "The scan of the same chromatographic peak that isolated M where the precursor was highest.",
+                "required": ["scan", "rt"],
+                "additionalProperties": false,
+                "properties": {"scan": {"type": "integer"}, "rt": {"type": "number"}}
+              }
+            }
+          },
           "isotope_status": {
             "enum": ["ok", "low_resolution", "no_formula"]
           },

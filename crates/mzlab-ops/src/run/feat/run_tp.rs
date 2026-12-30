@@ -9,7 +9,7 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_feat::evid::parent_at::{places, t0_files};
+use mzlab_feat::hypo::chains::{self, PolymerSpec};
 use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{
     biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure, ADDUCTS,
@@ -17,8 +17,8 @@ use mzlab_feat::hypo::{
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
-use mzlab_feat::store::{read_table_from, Slice};
-use mzlab_feat::tp::{TpRoles, OFFSET_MAX};
+use mzlab_feat::store::Slice;
+use mzlab_feat::tp::TpRoles;
 use std::collections::BTreeSet;
 
 // `lib.rs` is at its line limit, so the Dig inputs of `tp.dig_lr` (shared by the CLI and the browser) hang here.
@@ -35,13 +35,15 @@ pub struct ParentFile {
     pub profile: String,
     /// The adduct of the parent ion when the file says a valid one, else `[M+H]+` (its sign is the polarity of the products).
     pub adduct: String,
+    /// A polymer parent (`{"polymer": {"smiles"|"unit", "n", "ends", "loss"}}`): the products of its short chains are searched (`hypo::chains`).
+    pub polymer: Option<PolymerSpec>,
 }
 
 pub fn read_parent(bytes: &[u8]) -> ParentFile {
     let text = String::from_utf8_lossy(bytes);
     let text = text.trim();
     let json = parse(text.as_bytes()).ok().filter(|v| {
-        ["rt", "formula", "neutral", "smiles"]
+        ["rt", "formula", "neutral", "smiles", "polymer"]
             .iter()
             .any(|k| v.get(k).is_some())
     });
@@ -67,9 +69,11 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             rt,
             profile: s("profile"),
             adduct,
+            polymer: PolymerSpec::read(v),
         };
     }
-    let line = text.lines().next().unwrap_or("").trim().to_string();
+    let line = text.lines().next().unwrap_or("").trim();
+    let line = mzlab_core::formula_any::typed_formula(line).into_owned();
     // a formula is written as the engine writes it ("C13H24N4O3S"); "CCO" and "CC(C)O" are SMILES
     let is_formula = elements::parse_formula(&line).is_ok_and(|f| elements::fmt(&f) == line);
     if is_formula {
@@ -79,6 +83,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             rt: None,
             profile: String::new(),
             adduct: "[M+H]+".into(),
+            polymer: None,
         }
     } else {
         ParentFile {
@@ -87,6 +92,7 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             rt: None,
             profile: String::new(),
             adduct: "[M+H]+".into(),
+            polymer: None,
         }
     }
 }
@@ -159,6 +165,18 @@ pub fn generate_text(
         biot::log_json(lists)
     };
     Ok(registry_of(rules, formula, structure, profile, &hp, &imported)?.to_json_with(&log))
+}
+
+/// `hypotheses/3` text of a polymer parent: every short chain of the polymer and the products of the rules from each one (`hypo::chains`). The polymer is a
+/// solid and its signal is not asked for, so there is no parent to find in the files; a text of this kind is for `tp.suspects`, not for `tp.link`.
+pub fn generate_polymer_text(
+    rules: &[u8],
+    spec: &PolymerSpec,
+    profile: Option<&str>,
+    hp: &HypoParams,
+) -> Result<String> {
+    let rules = Rules::parse_profile(rules, profile)?;
+    Ok(chains::generate(&rules, &spec.chains()?, hp)?.to_json())
 }
 
 /// The set of reactions of a link parent, `None` when it asks for none.
@@ -237,7 +255,11 @@ pub fn parent_json(p: &LinkParent, adduct: &str, rt: f64) -> String {
         o.raw("\"smiles\":").str(p.smiles);
     }
     o.raw(",\"adduct\":").str(adduct);
-    o.raw(",\"rt\":").num(rt).raw("}");
+    o.raw(",\"rt\":").num(rt);
+    if !p.profile.is_empty() {
+        o.raw(",\"profile\":").str(p.profile);
+    }
+    o.raw("}");
     o.0
 }
 
@@ -248,22 +270,15 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
     Ok(parent.mz)
 }
 
-/// The retention time of the parent when the file does not say it: the strongest row of the table with its ion within 5 ppm (on a unit-resolution
-/// table, within the offset the low-resolution Dig accepts for the parent, `OFFSET_MAX` Da) among the best places (`parent_at::places`: in the files `t0`
-/// first, and as a member of the row of its own fragment when no row has it as reference ion).
+#[path = "parent_check.rs"]
+mod parent_check;
+#[cfg(test)]
 fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
-    let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
-    let unit = meta
-        .get("recipe")
-        .and_then(Value::str)
-        .is_some_and(mzlab_feat::recipe::is_unit_text);
-    let tol = if unit { OFFSET_MAX } else { mz * 5e-6 };
-    let total = |r: usize| -> f64 { (0..t.n_files).filter_map(|k| t.measured(r, k)).sum() };
-    let best = places(&t, mz, tol, None, t0)
-        .into_iter()
-        .max_by(|a, b| total(a.row).total_cmp(&total(b.row)));
-    best.map(|p| p.rt)
-        .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
+    let roles = TpRoles {
+        t0: t0.to_vec(),
+        ..TpRoles::default()
+    };
+    parent_check::resolve(table, mz, None, &roles)
 }
 
 /// The default parameters of `tp.generate` under the polarity and resolution of the recipe.
@@ -444,8 +459,7 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let rt =
-        p.rt.map_or_else(|| parent_rt(table, mz, &t0_files(&roles.minutes)), Ok)?;
+    let rt = parent_check::resolve(table, mz, p.rt, roles)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,
@@ -453,6 +467,7 @@ pub fn link_evidence<I: ReadAt>(
         p.structure,
         p.formula,
         p.rt,
+        set(p),
         &hp,
         &imported,
     )?;

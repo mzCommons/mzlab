@@ -24,7 +24,7 @@ fn run(args: Vec<String>) -> Outcome {
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "commands",
-        "mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands; --find by task",
+        "mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands",
         crate::catalog::run,
     )
     .schema("commands/2")
@@ -55,7 +55,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mcp", "", super::mcp::run),
     Entry::new(
         "serve",
-        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   local mzLab site",
+        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   local site",
         super::serve::run,
     )
     .schema("serve/1")

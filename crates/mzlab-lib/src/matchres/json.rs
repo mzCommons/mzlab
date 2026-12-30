@@ -57,6 +57,14 @@ impl MatchResult {
         o.push_str(&super::polymer::json(&self.polymer));
         o.push_str(&super::compare::json(&self.compare));
         o.push_str(&super::flags::json(&self.flags));
+        if let Some(i) = &self.isotopes {
+            field(&mut o, "isotopes");
+            o.push('{');
+            int(&mut o, "isolated", i.isolated);
+            int(&mut o, "monoisotopic", i.mono);
+            flt(&mut o, "joined", i.joined);
+            o.push('}');
+        }
         field(&mut o, "query");
         o.push('{');
         floats(&mut o, "mz", &self.query_mz);
@@ -201,6 +209,25 @@ fn fragment_evidence(o: &mut String, e: &FragmentEvidence) {
         }
         o.push(']');
     }
+    if !e.chains.is_empty() {
+        field(o, "chains");
+        o.push('[');
+        for (i, c) in e.chains.iter().enumerate() {
+            if i > 0 {
+                o.push(',');
+            }
+            o.push('{');
+            txt(o, "chain", &c.chain);
+            flt(o, "mz", c.mz);
+            let _ = write!(
+                o,
+                ",\"in_query\":{},\"in_library\":{}",
+                c.in_query, c.in_library
+            );
+            o.push('}');
+        }
+        o.push(']');
+    }
     o.push('}');
 }
 
@@ -251,6 +278,15 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     flt(o, "entropy", m.entropy);
     flt(o, "cosine", m.cosine);
     opt(o, "entropy_denoised", m.entropy_denoised);
+    if let Some(s) = &m.measured {
+        field(o, "measured");
+        o.push('{');
+        opt(o, "entropy", s.entropy);
+        flt(o, "cosine", s.cosine);
+        opt(o, "explained", s.explained);
+        int(o, "matched", s.shared);
+        o.push('}');
+    }
     flt(o, "library_prec", m.library_prec);
     floats(o, "library_mz", &m.library_mz);
     floats(o, "library_it", &m.library_it);

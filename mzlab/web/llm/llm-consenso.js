@@ -6,6 +6,7 @@
 /** the classes of data a request may carry; a class that is not in the stored consent asks again. «peaks» (the MS2 peaks of a row) is not here: it is asked on its own, when a tool first needs it, so a consent given before stays whole (and so is «rows», for the demo) */
 export const CLASSES = ["plan", "summary", "names"];
 const DEMO = "mzlab-demo";
+const PAGES = "https://github.com/mzCommons/mzlab/blob/main/docs/users/";       // the terms and the privacy page: to be read before anything is sent
 /** the demo sends the reduced facts (`inspection/1`, `context/1`) and the plan; file names are always hidden */
 export const DEMO_CLASSES = ["inspection", "plan"];
 const KEY = "mzlab.llm.consensus";
@@ -43,16 +44,16 @@ export function grant(provider, classes) {
 export function revoke(provider) { const a = area(provider), o = current(a); delete o[provider]; writeConsent(a, o); }
 
 /** the price line of the model, or the words «unknown» when the program holds no price (it never invents one)
- * @param {{price?: {in?: number, out?: number, as_of?: string, currency?: string}}} model @param {(k: string, p?: any) => string} T */
+ * @param {{price?: any, price_per_mtok?: any}} model a model of the provider list, or `{price}` @param {(k: string, p?: any) => string} T */
 export function costLine(model, T) {
-  const p = model && model.price;
+  const p = model && (model.price || model.price_per_mtok);
   if (!p || !p.in || !p.out) return T("llm.consenso.cost.unknown");
   return T("llm.consenso.cost.price", { in: p.in, out: p.out, cur: p.currency || "USD", date: p.as_of || "?" });
 }
 
 /** The dialog. Resolves true when the user agrees (and stores the consent), false on «Cancel» or Esc. `classes`: only these, asked later on their own.
  * `preview`: the exact JSON that will be sent (shown by the demo).
- * @param {{provider: string, host: string, model: string, local: boolean, cost: string, classes?: string[], preview?: string, T: (k: string, p?: any) => string, opener?: HTMLElement | null}} o */
+ * @param {{provider: string, name?: string, host: string, model: string, local: boolean, cost: string, classes?: string[], preview?: string, T: (k: string, p?: any) => string, opener?: HTMLElement | null}} o */
 export function askConsent(o) {
   const { T } = o, classes = o.classes || classesOf(o.provider), late = !!o.classes, demo = o.provider === DEMO;
   return new Promise(done => {
@@ -60,23 +61,35 @@ export function askConsent(o) {
     d.setAttribute("aria-labelledby", "llm-c-title");
     const li = classes.map(k => `<li><b>${T(WORDS[/** @type {"plan"} */ (k)][0])}</b> &mdash; ${T(WORDS[/** @type {"plan"} */ (k)][1])}</li>`).join("");
     const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] || c));
-    const sent = `<details><summary>${T("llm.consenso.demo.sent")}</summary><pre id="llm-c-sent" tabindex="0" aria-label="${esc(T("llm.consenso.demo.sent"))}" style="white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(o.preview || "")}</pre></details>`;
-    const html = demo && !late ? `<h2 id="llm-c-title">${T("llm.consenso.demo.title")}</h2><p>${T("llm.consenso.demo.text")}</p>`
-      + `<p>${T("llm.consenso.model", { model: esc(o.model), provider: esc(o.provider) })} ${T("llm.consenso.demo.visit")}</p>${sent}`
+    const link = (/** @type {string} */ page, /** @type {string} */ k) => `<a href="${PAGES}${page}" target="_blank" rel="noopener noreferrer">${T(k)}</a>`;
+    const sent = `<details style="margin-bottom:12px"><summary style="padding:4px 0;cursor:pointer">${T("llm.consenso.demo.sent")}</summary><pre id="llm-c-sent" tabindex="0" aria-label="${esc(T("llm.consenso.demo.sent"))}" style="white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(o.preview || "")}</pre></details>`;
+    const html = demo && !late ? `<h2 id="llm-c-title">${T("llm.consenso.demo.title")}</h2><p>${T("llm.consenso.demo.text")}</p><p>${T("llm.consenso.demo.visit")}</p>`
+      + `<details style="margin-bottom:12px"><summary style="padding:4px 0;cursor:pointer">${T("llm.consenso.demo.more")}</summary><p>${T("llm.consenso.demo.privacy")}</p><p>${T("llm.consenso.model", { model: esc(o.model), provider: esc(o.provider) })}</p><p>${link("privacy.md", "llm.consenso.demo.page")}</p></details>${sent}`
+      + `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" id="llm-c-adult" required style="flex:none;width:20px;height:20px;margin:0"><label for="llm-c-adult" style="padding:10px 0">${T("llm.consenso.demo.adult", { terms: link("assistant-terms.md", "llm.consenso.demo.terms") })}</label></div>`
       + `<div class="row"><button type="button" id="llm-c-no">${T("llm.consenso.demo.cancel")}</button><button type="button" id="llm-c-ok">${T("llm.consenso.accept")}</button></div>`
-      : `<h2 id="llm-c-title">${T(late ? "llm.consenso.late.title" : "llm.consenso.title")}</h2>`
+      : !late ? `<h2 id="llm-c-title">${T("llm.consenso.title")}</h2><p>${T(o.local ? "llm.consenso.short.local" : "llm.consenso.short", { name: esc(o.name || o.provider), host: esc(o.host) })}</p>`
+      + `<p><b>${T("llm.consenso.raw")}</b></p><p>${T("llm.consenso.wrong")}</p>`
+      + `<details style="margin-bottom:12px"><summary style="padding:4px 0;cursor:pointer">${T("llm.consenso.more")}</summary><p>${T("llm.consenso.classes")}</p><ul>${li}</ul><p>${T("llm.consenso.model", { model: esc(o.model), provider: esc(o.name || o.provider) })} ${esc(o.cost)}</p><p>${T("llm.consenso.preview")}</p></details>`
+      + `<div class="row"><button type="button" id="llm-c-no">${T("llm.consenso.cancel")}</button><button type="button" id="llm-c-ok">${T("llm.consenso.accept")}</button></div>`
+      : `<h2 id="llm-c-title">${T("llm.consenso.late.title")}</h2>`
       + `<p>${demo ? T("llm.consenso.demo.where") : T(o.local ? "llm.consenso.where.local" : "llm.consenso.where", { host: esc(o.host) })}</p>`
       + `<p>${T("llm.consenso.model", { model: esc(o.model), provider: esc(o.provider) })}</p>`
       + `<p>${T("llm.consenso.classes")}</p><ul>${li}</ul>`
       + `<p><b>${T("llm.consenso.raw")}</b></p><p>${demo ? T("llm.consenso.demo.visit") : esc(o.cost)}</p>${demo ? "" : `<p>${T("llm.consenso.preview")}</p>`}`
       + `<div class="row"><button type="button" id="llm-c-no">${T("llm.consenso.cancel")}</button><button type="button" id="llm-c-ok">${T("llm.consenso.accept")}</button></div>`;
     d.innerHTML = html;
+    // the assistant paid by the project: never ticked in advance, asked at each visit
+    const adult = /** @type {HTMLInputElement | null} */ (d.querySelector("#llm-c-adult"));
+    if (adult) adult.onchange = () => adult.setCustomValidity("");
     const finish = (/** @type {boolean} */ ok) => { if (ok) grant(o.provider, classes); d.close(); d.remove(); if (o.opener && o.opener.isConnected) o.opener.focus(); done(ok); };
     // Esc closes only the dialog, not the settings behind it
     d.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.stopPropagation(); ev.preventDefault(); finish(false); } });
     d.addEventListener("cancel", ev => { ev.preventDefault(); finish(false); });
     /** @type {HTMLElement} */ (d.querySelector("#llm-c-no")).onclick = () => finish(false);
-    /** @type {HTMLElement} */ (d.querySelector("#llm-c-ok")).onclick = () => finish(true);
+    /** @type {HTMLElement} */ (d.querySelector("#llm-c-ok")).onclick = () => {
+      if (!adult || adult.checked) { finish(true); return; }
+      adult.setCustomValidity(T("llm.consenso.demo.tick")); adult.reportValidity();       // the browser says it and moves the focus to the box
+    };
     document.body.appendChild(d);
     d.showModal();
     /** @type {HTMLElement} */ (d.querySelector("#llm-c-no")).focus();

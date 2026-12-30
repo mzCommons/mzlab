@@ -53,6 +53,35 @@ try:
             z1 = pg.evaluate(f"{K}.editor.zoom()"); assert abs(z1 - z0) < 1e-6, f"zoom {z0} -> {z1}"
             assert pg.evaluate("scrollY") == 0, "scrollY after rotation"
         step("5 rotation", rotate)
+        def rotate_export():
+            frame = pg.frame_locator("#kframe")
+            more = frame.locator("[data-tp=more]")
+            pg.evaluate(f"{K}.setMolecule('C[C@H](N)C(=O)O')")
+            assert "@" in pg.evaluate(f"{K}.getSmiles()")
+            original = pg.evaluate(f"{K}.getKet()")
+            pg.evaluate(f"{K}.addFragment('CO')")
+            assert pg.evaluate(f"{K}.getKet()") != original
+            frame.locator("[data-testid=undo]").tap()
+            assert pg.evaluate(f"{K}.getKet()") == original
+            rings = frame.locator("#tp-bar [data-tp=rings]")
+            rings.press("ArrowDown")
+            pg.keyboard.press("Escape")
+            for w, h in ((1180, 820), (820, 1180)):
+                pg.set_viewport_size({"width": w, "height": h})
+                frames(pg, 8)
+                assert rings.evaluate("b => b.classList.contains('tp-sel')")
+                assert pg.evaluate(f"{K}.getKet()") == original
+            more.press("Enter")
+            pg.locator("#ctx").wait_for(state="visible")
+            pg.keyboard.press("End")
+            assert pg.evaluate("document.activeElement.dataset.row") == "export"
+            pg.keyboard.press("Enter")
+            assert pg.locator("#ex-save:focus").count() == 1
+            with pg.expect_download() as download:
+                pg.keyboard.press("Enter")
+            assert download.value.path().read_text() == original, "Export changed the drawing"
+            frame.locator("[data-tp=more]:focus").wait_for(state="visible", timeout=3000)
+        step("Export the whole drawing after an edit, touch undo and tablet rotation", rotate_export)
         ctx.close()
         def split():
             for w in (375, 440):

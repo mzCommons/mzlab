@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
+from lib_flow import add_library  # noqa: E402
 
 step = steps = lib.Steps()
 
@@ -60,7 +61,7 @@ try:
             go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(timeout=120000)
             if lib_bytes:
                 pg.get_by_role("tab", name="Identify").click()
-                pg.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "lib.msp", "mimeType": "text/plain", "buffer": lib_bytes})
+                add_library(pg, lib_bytes)
                 expect(pg.get_by_role("tab", name="Identify")).to_contain_text("1 librar"); expect(go).to_be_enabled(timeout=120000)
             go.click(); expect(pg.locator("#flow-review tbody tr").first).to_be_visible(timeout=120000)
         def leave(pg):
@@ -71,8 +72,8 @@ try:
         def open_row(pg, k=0, name=None):
             """Opens the page of row `k`, or of the one called `name`, with the keyboard and waits for its evidence: the numbers of the row in the table and the page."""
             place = leave(pg)
-            tr = pg.locator("#flow-review tbody tr[data-uid]"); tr = tr.filter(has=pg.get_by_role("button", name=name, exact=True)) if name else tr.nth(k); cells = tr.locator("td:first-child, td.num").all_inner_texts()   # name, m/z, retention time, area, detected
-            tr.locator("button").focus(); pg.keyboard.press("Enter")
+            tr = pg.locator("#flow-review tbody tr[data-uid]"); tr = tr.filter(has=pg.get_by_role("button", name=name, exact=True)) if name else tr.nth(k); cells = tr.locator("td:first-child, td[data-col=mz], td[data-col=rt]").all_inner_texts()   # name, m/z, retention time
+            tr.locator("button").focus(); pg.keyboard.press("Enter"); pg.locator("#flow-review .flow-inspector").get_by_role("button", name="All details").click()
             expect(place.get_by_role("heading", level=2)).to_be_focused(timeout=60000); expect(place.get_by_text("Reading the signal")).to_have_count(0, timeout=60000)
             return cells, place
         def edges(place):
@@ -88,10 +89,11 @@ try:
             facts = ran.locator("#flow-review .flow-files .flow-kind").first; expect(facts).to_contain_text("with MS2", timeout=120000)
             start(ran); more = ran.locator("#flow-review").get_by_role("button", name="Show more", exact=True)
             while more.is_visible(): more.click()   # the first rows of the table can stand below: the best ones come first
+            ran.locator("#flow-review .flow-sort[data-key=mz]").click(); ran.locator("#flow-review .flow-sort[data-key=mz]").click()   # smallest m/z first
             for k in range(6):
-                cells, place = open_row(ran, name=f"Signal {k + 1}"); apex, lo, hi = edges(place)
+                cells, place = open_row(ran, k); apex, lo, hi = edges(place)
                 assert abs(apex - float(cells[2])) < 0.02 and lo - 0.01 <= apex <= hi + 0.01, f"row {k}: the XIC is not the one of the row: {cells} {apex, lo, hi}"
-                assert place.locator("svg .band").count() == 1 and place.locator(".flow-mirror").count() == 0
+                assert place.locator("svg rect.window").count() >= 1 and place.locator("svg .band").count() == 0 and place.locator(".flow-mirror").count() == 0
             leave(ran); ran.get_by_role("tab", name="Identify").click()
             with ran.expect_download() as d: ran.get_by_role("button", name=re.compile("Save MS2 spectra")).click()
             made["lib"] = library(Path(d.value.path()).read_text()); assert made["lib"].count(b"NAME") > 6
@@ -110,12 +112,12 @@ try:
                 other = names.index(name.replace(" all", " half")); picks.nth(other).click()   # the same spectrum with half of its peaks
                 expect(card.locator("h4")).to_have_text(names[other])
                 expect(card.locator('[role="img"] svg')).to_be_visible()
-                card.get_by_role("button", name="Inspect library match").click()
+                card.get_by_role("button", name="Inspect match").click()
                 expect(pg.locator("#lw-detail h4")).to_have_text(names[other], timeout=15000)
                 expect(pg.locator("#lw-mol svg")).to_be_visible()
                 pg.locator("#lw-x").click()
                 if k == 0:
-                    inspect = card.get_by_role("button", name="Inspect library match")
+                    inspect = card.get_by_role("button", name="Inspect match")
                     dialog = pg.locator("#libwhat")
                     for width, height in ((1440, 900), (768, 1024), (390, 844)):
                         pg.set_viewport_size({"width": width, "height": height})
@@ -139,8 +141,8 @@ try:
 
         def installed():
             pg = made["inst"] = page(HR); go = pg.locator("#flow-review").get_by_role("button", name="Start", exact=True); pg.get_by_role("tab", name="Identify").click()
-            box = pg.get_by_role("group", name="Installed libraries"); expect(box).to_contain_text("No library is installed for these files", timeout=120000)
-            box.get_by_role("button", name="Download libraries").click(); expect(pg.locator("#libdlg")).to_be_visible(); pg.keyboard.press("Escape"); expect(pg.locator("#libdlg")).to_be_hidden()
+            box = pg.get_by_role("group", name="Installed libraries"); expect(box).to_contain_text("No library for these files", timeout=120000)
+            box.get_by_role("button", name="Libraries").click(); expect(pg.locator("#libdlg")).to_be_visible(); pg.keyboard.press("Escape"); expect(pg.locator("#libdlg")).to_be_hidden()
             add = """async ([name, text]) => { await LIB.call("add", { file: new File([text], name) }); }"""; text = made["lib"].decode()
             pg.evaluate(add, ["positive.msp", text]); pg.evaluate(add, ["negative.msp", text.replace("[M+H]+", "[M-H]-").replace("Positive", "Negative")])
             tick = box.get_by_role("checkbox"); expect(tick).to_have_count(1, timeout=60000); expect(tick).to_be_checked(); expect(box).to_contain_text(re.compile(r"positive.*[0-9.]+ MB", re.S)); expect(box).not_to_contain_text("negative")
@@ -175,7 +177,7 @@ try:
 
         def others():
             for names, text in ((("FullScan-0min.mzML", "FullScan-10min.mzML"), re.compile("^Chromatogram of each sample: top at .*peak from")), (("MRM-Sample-0min.mzML", "MRM-Sample-10min.mzML"), "This row is a transition")):
-                pg = page([DEMO / n for n in names]); start(pg); pg.locator("#flow-review tbody tr button").first.click()
+                pg = page([DEMO / n for n in names]); start(pg); pg.locator("#flow-review tbody tr button").first.click(); pg.locator("#flow-review .flow-inspector").get_by_role("button", name="All details").click()
                 one = pg.locator("#flow-review .flow-one")
                 if isinstance(text, str): expect(one).to_contain_text(text, timeout=60000)
                 else: expect(one.locator(".flow-figure svg").first).to_have_attribute("aria-label", text, timeout=60000)

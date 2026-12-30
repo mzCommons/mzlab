@@ -4,12 +4,15 @@ What the Data view calls what a Thermo `.raw` recorded besides the scans, and ho
 
 ## Names
 - The page composes the names. The ids and the engine `label` of `file channels` and `api/channels` do not change (`tic`, `bpc`, `ms:…`, `dd:N`; `TIC`, `MS¹`, `MS² DDA`), so CLI and MCP keep their words.
-- «TIC · all scans» and «Base Peak · all scans» when level rows sit beside them. Hover text: every scan added, all MS levels together.
+- A row draws the scans it names. A panel with no list (`p.channels` empty) plots the MS¹ scans, so its tick is on the MS¹ row; with several MS¹ rows (two polarities, functions, FAIMS voltages) that trace has a row of its own, «TIC, all MS¹ full scans» (`@ms1`, never saved). The sum of the levels is `p.channels = ["tic"]`. «Base Peak, MS¹» is the MS¹ base peak, alone or beside other traces.
+- «TIC, MS¹ + MS²» when level rows sit beside it («MS¹–MS⁴» from three levels, «all scans» with one level that is not the whole of TIC). Hover text: every scan added, all MS levels together.
+- Order: MS¹, the other levels, then the sums. With more than six level rows (DIA windows, precursors) the sums follow MS¹.
 - One level that is the whole of TIC (same points and same time span) gives one plain «TIC» row (and «Base Peak»), with that scan mode in its column. The level row is listed only while a saved choice holds it, so a saved panel still shows its tick.
-- A level row says it covers that level alone: «TIC · MS¹ (+) only», «TIC · MS² (+) only» (mode DDA in its own column). Different polarities stay separate rows.
+- A level row says what its scans are: «TIC, MS¹ full scans (+)», «TIC, MS² fragment scans (+)» (mode DDA in its own column). A row with a precursor keeps the engine's name («TIC, MS² 125 (+)»); precursor ion, neutral loss and lock-mass scans get no such words. Different polarities stay separate rows.
 
 ## Parameters and events
-- «Instrument parameters» (kind `reg`, series `status:<section>/<label>` and `trailer:<label>`): values the instrument SAMPLED over time, drawn as traces. The group is «Status and events»; the °C ones are also rows under «Instrument» (detail «Parameter · group · unit»).
+- «Instrument parameters» (kind `reg`, series `status:<section>/<label>` and `trailer:<label>`): values the instrument SAMPLED over time, drawn as traces. The group is «Status and events»; the °C ones are also rows under «Instrument» (detail «Parameter · group · unit»); two or more sit behind one closed row, «Temperatures», which opens by itself when one of them is plotted.
+- Pump pressure: the first pressure of each file is the one row «Pump pressure» (value `press`), so files with one pump share it. Files with several pumps list each as «Pump pressure, <name>». A panel saved as `an:<id>` on a file's first pressure becomes `press` (`pressKind` in `canali.js`).
 - The curve of a parameter is the value in the file, not scaled or smoothed (`method_raw/series.rs`, `decimate` keeps min and max per bucket above 4,000 points). Spray current follows the gradient (high in water, near zero in organic, back up when the run ends): a real reading, not an artefact.
 - «Instrument events» (value `events`, never a kind of a panel) is the error log of the `.raw` (`method/1.log`: `t_min`, `text`, `level`). Its row shows «N entries» and opens a table per file in the big dialog; a time moves the cursor of the first chromatogram, as in the Method window. Files without timed entries have no row (a `.wiff` lists its entries without times in the Method window only).
 

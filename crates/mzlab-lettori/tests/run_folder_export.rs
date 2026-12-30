@@ -98,6 +98,10 @@ fn runs() -> Vec<(&'static str, Files)> {
             common_flex::sample("S1", &common_flex::plate()),
         ),
         (
+            "bruker-mcf",
+            common_mcf::icr::run("x.d", &common_mcf::icr::image()),
+        ),
+        (
             "agilent-icp",
             vec![("x.D/DATA01.ICP".into(), common_rare::icp(3))],
         ),

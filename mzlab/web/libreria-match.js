@@ -14,8 +14,15 @@ async function openSet(/** @type {any} */ h, /** @type {any} */ w, /** @type {st
 let keys = /** @type {Promise<any[] | null> | null} */ (null);
 const contaminants = () => keys || (keys = fetch(new URL("contaminanti/chiavi.json", import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => (d && d.format === "contaminants/1" && Array.isArray(d.entries) ? d.entries : null)).catch(() => null));
 
-/** A DIA scan without a chosen MS1 peak: its precursor can be anywhere in the isolation window, so the engine searches all of it, as `spectrum match` does. */
-const windowOf = (/** @type {any} */ m) => (m.isolation?.source === "window_center" ? { acquisition: "DIA", window_lo: m.isolation.lo, window_hi: m.isolation.hi } : {});
+/** The isolation window of the scan, as `spectrum match` takes it. In a DIA scan without a chosen MS1 peak the precursor can be anywhere in it, so the engine searches all of it;
+ * with a precursor the engine joins the isotope peaks of the fragments when the window holds M+1 (docs/agenti/library-isotopes.md). */
+const windowOf = (/** @type {any} */ m) => { const w = m.ei ? null : m.isolation; return w ? { acquisition: w.acquisition, window_lo: w.lo, window_hi: w.hi, ms1_mz: w.source === "ms1_peak" ? m.prec : undefined } : {}; };
+
+// Only a caller with an explicit link can supply survey evidence. Never derive it from flags.ms1.
+function surveyOf(/** @type {any} */ m) {
+  if (m.coisolation === undefined) return {};
+  return { source_id: m.source_id, scan_id: m.scan_id, coisolation: m.coisolation };
+}
 
 /** @param {any} m the message (peaks, prec, pol, tol, frag, top, ids, rt, chrom, mode, isolation, charge; ei, ri, riWindow for a spectrum with no precursor) @param {any} h the worker's helpers */
 export async function runMatch(m, h) {
@@ -25,7 +32,7 @@ export async function runMatch(m, h) {
   const cont = m.noCont || m.ei ? null : await contaminants();      // `noCont`: the quick first answer of the spectrum header flags nothing and fetches nothing
   const [mz, it] = h.arrays(m.peaks), one = async (/** @type {string[]} */ part) => {
     const set = await openSet(h, w, part);
-    try { return set.matchText(JSON.stringify({ ...(m.ei ? { ei: true, ri: m.ri ?? undefined, ri_window: m.riWindow ?? undefined } : { prec: m.prec }), ...windowOf(m), charge: m.charge || undefined, pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.ei ? undefined : m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: m.ei ? undefined : true, compare: Array.isArray(m.compare) ? m.compare : undefined, flags: m.fl ? true : undefined, ms1: m.fl ? m.fl.ms1 : undefined, blank: m.fl ? m.fl.blank : undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: part.map((/** @type {string} */ id) => byId.get(id).name) })); } finally { set.free(); }
+    try { return set.matchText(JSON.stringify({ ...(m.ei ? { ei: true, ri: m.ri ?? undefined, ri_window: m.riWindow ?? undefined } : { prec: m.prec }), ...windowOf(m), ...surveyOf(m), charge: m.charge || undefined, pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.ei ? undefined : m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: m.ei ? undefined : true, compare: Array.isArray(m.compare) ? m.compare : undefined, flags: m.fl ? true : undefined, ms1: m.fl ? m.fl.ms1 : undefined, blank: m.fl ? m.fl.blank : undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: part.map((/** @type {string} */ id) => byId.get(id).name) })); } finally { set.free(); }
   };
   // the quick answer keeps one hit: over the limit of a set the libraries are asked in groups and the best first compound stays
   if (m.noCont && wIds.length > MAX_LIBS) {
@@ -68,7 +75,7 @@ export async function contRows(/** @type {any} */ m, /** @type {any} */ h, /** @
       set = await openSet(h, w, [id]);
       for (const n of list) {
         const Q = m.queries[n], [mz, it] = peaksAt(m, n, h.arrays), ik = keyOf(rows[n]);
-        const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, mz: [...mz], it: [...it], tol: Q.half || m.tol.v, tol_unit: !Q.half && h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
+        const doc = JSON.parse(set.matchText(JSON.stringify({ prec: Q.prec, pol: Q.pol, ...(Q.half ? {} : windowOf(Q)), charge: Q.z || undefined, mz: [...mz], it: [...it], tol: Q.half || m.tol.v, tol_unit: !Q.half && h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: 15, rt: typeof Q.rt === "number" ? Q.rt : null, mode: "exact",
           contaminants: cont.filter((/** @type {any} */ e) => e[0] === ik), contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks })));
         const c = (doc.compounds || []).find((/** @type {any} */ x) => String(x.inchikey14 || "").toUpperCase() === ik && x.contaminant);
         if (c) rows[n].cont = c.contaminant;

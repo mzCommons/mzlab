@@ -8,7 +8,7 @@ mod rows;
 #[path = "mobility_tops.rs"]
 mod tops;
 
-use crate::ccs::Gas;
+use crate::ccs::{Curve, Gas};
 use crate::error::{Error, Result};
 use crate::idxread::{ReadAt, Scan};
 use crate::json::{round, Out};
@@ -32,9 +32,10 @@ struct Found {
     seen: Seen,
 }
 
-/// The unit of the mobility, the scans that have one and the time of the first and the last.
+/// The unit of the mobility, the CCS calibration of the run, the scans that have a mobility and the time of the first and the last.
 struct Seen {
     unit: &'static str,
+    curve: Option<Curve>,
     scans: usize,
     rt: (f64, f64),
 }
@@ -115,7 +116,11 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
         .num(round(tol, 6));
     if let Some(z) = z {
         o.raw(",\"z\":").int(i64::from(z));
-        gas.write(&mut o);
+        // a calibration has its own gas and temperature
+        match f.seen.curve {
+            Some(c) => c.write(o.raw(",\"calibration\":")),
+            None => gas.write(&mut o),
+        }
     }
     o.raw(",\"apex\":");
     match crate::mobility_axis::apex(&f.axis.mob, &f.axis.sums) {
@@ -128,9 +133,9 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
                 Some(w) => o.num(round(w, 6)),
                 None => o.raw("null"),
             };
-            // a drift time in ms has no CCS without the calibration of the instrument
-            if let (Some(z), "k0") = (z, f.seen.unit) {
-                o.raw(",\"ccs\":").num(round(gas.ccs(p.mob, mz, z), 3));
+            let ccs = |z| crate::ccs::at(f.seen.unit, f.seen.curve, gas, p.mob, mz, z);
+            if let Some(v) = z.and_then(ccs) {
+                o.raw(",\"ccs\":").num(round(v, 3));
             }
             o.raw("}")
         }
@@ -285,6 +290,7 @@ fn each_scan<R: ReadAt, S: Scansioni + ?Sized>(
     f: &mut dyn FnMut(u32, &Scan, &SpectrumPoints),
 ) -> Result<Seen> {
     let (mut unit, mut rt, mut scans) = ("", (f64::INFINITY, f64::NEG_INFINITY), 0u32);
+    let mut curve = None;
     for k in chosen(r, ask.level, ask.rt)? {
         let Some(sc) = r.idx.scans.get(k) else {
             continue;
@@ -299,6 +305,7 @@ fn each_scan<R: ReadAt, S: Scansioni + ?Sized>(
         if p.unit != unit {
             continue;
         }
+        curve = curve.or(p.curve);
         f(scans, sc, &p);
         rt = (rt.0.min(sc.rt), rt.1.max(sc.rt));
         scans += 1;
@@ -308,6 +315,7 @@ fn each_scan<R: ReadAt, S: Scansioni + ?Sized>(
     }
     Ok(Seen {
         unit,
+        curve,
         scans: scans as usize,
         rt,
     })

@@ -1,7 +1,7 @@
 """The one combobox of the page (combobox.js): same keys in every field, the chip, the calm error note and the history of a field kind.
 Builds a plain field on the page with invented rows and checks the roles, the names a screen reader hears, ↑ ↓ (round), Enter, Tab, Esc (the list first,
 then the field), the chip and the note under the field, and the last 10 texts of a kind that survive a reload. Needs the built site. Synthetic rows only."""
-# covers: mzlab/web/combobox.js
+# covers: mzlab/web/combobox.js, mzlab/web/explore.js
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -110,7 +110,19 @@ try:
               text: r => r.full, kind: 'e2e-ask' } }).then(v => { window.__ans = v; }); 0""")
             pg.wait_for_selector("#askdlg[open]"); pg.fill("#askin", "gl"); pg.wait_for_selector("#asksug li")
             assert pg.get_attribute("#askin", "role") == "combobox" and pg.get_attribute("#asksug", "role") == "listbox"
-            pg.press("#askin", "ArrowDown"); pg.press("#askin", "Enter")
+            def composing(key):
+                assert pg.locator("#askin").evaluate("""(input, key) => {
+                    const active = input.getAttribute("aria-activedescendant");
+                    return input.dispatchEvent(new KeyboardEvent("keydown", {
+                        key, isComposing:true, bubbles:true, cancelable:true
+                    })) && input === document.activeElement && input.getAttribute("aria-activedescendant") === active;
+                }""", key), key
+                assert pg.input_value("#askin") == "gl" and pg.is_visible("#asksug") and pg.evaluate("window.__ans") == "pending"
+            for key in ("ArrowDown", "ArrowUp", "Escape", "Enter"):
+                composing(key)
+            pg.press("#askin", "ArrowDown")
+            composing("Enter")
+            pg.press("#askin", "Enter")
             assert pg.input_value("#askin") == "GlcA" and pg.evaluate("window.__ans") == "pending" and pg.evaluate("document.getElementById('askdlg').open"), "a pick fills the field, the dialog stays"
             pg.press("#askin", "Enter"); wait_for_js(pg, "window.__ans === 'GlcA'")
             pg.evaluate("window.__ans = 'pending'; void ask('Group', '', { suggest: { rows: q => [{ name: 'Glucuronide', formula: 'GlcA', full: 'GlcA' }], text: r => r.full } }).then(v => { window.__ans = v; }); 0")

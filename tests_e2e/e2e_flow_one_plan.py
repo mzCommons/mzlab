@@ -43,7 +43,7 @@ try:
         pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length >= 2")
         pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True)
-        find = pg.get_by_role("tab", name="Find signals"); custom = review.get_by_text("custom plan. It runs as it is")
+        find = pg.get_by_role("tab", name="Find peaks"); custom = review.get_by_text("custom plan; the settings below")
         def ready(): expect(start).to_be_enabled(timeout=120000)
         def advanced():
             pg.locator("#flow-advanced").click(); pg.wait_for_function(CANVAS)
@@ -104,6 +104,19 @@ try:
             q.close()
         step("the plan of the page comes late: an opened plan is not lost with its files, an edited canvas stays, and Advanced has the sample list", late)
 
+        def names():
+            """The page, the cards and the panel hold the form of the same step together: no id repeats, and a label of the panel names and focuses the field beside it."""
+            advanced(); pg.evaluate("FLOW.current.reveal('det', 'min_height')"); panel = pg.locator(".flx-insp .fl-form"); expect(panel.locator("[data-fk=fl-alg-det]")).to_be_visible()
+            assert pg.locator("[data-fk=fl-alg-det]").count() == 3, "the three places"
+            twice = pg.evaluate("() => { const n = {}; for (const e of document.querySelectorAll('[id^=\"fl-\"]')) n[e.id] = (n[e.id] || 0) + 1; return Object.keys(n).filter(k => n[k] > 1); }")
+            assert not twice, twice
+            lost = pg.evaluate("""() => [...document.querySelectorAll(':is(.fl-form, .fl-ports) :is([for], [aria-describedby], [aria-controls])')].filter(e => { const f = e.closest('.fl-form, .fl-ports');
+              return ['for', 'aria-describedby', 'aria-controls'].some(a => e.hasAttribute(a) && !f.contains(document.getElementById(e.getAttribute(a)))); }).map(e => e.outerHTML.slice(0, 160))""")
+            assert not lost, lost
+            field = panel.get_by_label("Algorithm", exact=True); expect(field).to_have_attribute("data-fk", "fl-alg-det")
+            panel.locator("label", has_text="Algorithm").first.click(); expect(field).to_be_focused(); back()
+        step("the fields of a step have their own name in each of the places that show them", names)
+
         def value():
             advanced(); edit("const d = S.plan.steps.find(s => s.id === 'det'); d.params = { ...d.params, min_height: 12345 };"); back()
             expect(find).to_contain_text("1 setting changed"); expect(custom).to_have_count(0)
@@ -123,14 +136,14 @@ try:
                 change = review.get_by_role("button", name="Change det.min_height"); expect(change).to_be_enabled()
                 if limit: expect(review).to_contain_text("under the minimum height " + limit)
                 change.click() if press == "click" else change.press(press)
-                field = pg.locator(".flx-insp #fl-p-det-min_height"); expect(field).to_be_focused(timeout=60000)
+                field = pg.locator(".flx-insp [data-fk=fl-p-det-min_height]"); expect(field).to_be_focused(timeout=60000)
                 assert pg.evaluate("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-0min.mzML')"), "the plan of the run"
                 field.fill("2000000"); field.press("Tab"); back(); expect(find).to_contain_text("1 setting changed")
             review.get_by_role("button", name="Reset").click(); expect(find).to_contain_text("Automatic"); ready()
         step("the setting named by a search that finds nothing opens Advanced on its field", aimed)
 
         def own():
-            review.get_by_label("All signals").check(); ready()   # the example files propose their molecule; the `flow batch --plan` below has none
+            review.locator("#flow-step-files").click(); review.get_by_label("All signals").check(); ready()   # the example files propose their molecule; the `flow batch --plan` below has none
             advanced(); edit("FLOW.addStep(S.plan, S.reg, 'export.table_csv').in.table = 'ali.table';"); back()
             expect(custom).to_have_count(1); expect(find).to_contain_text("Custom plan"); find.click()
             expect(pg.locator("#flow-panel-find")).to_contain_text("The plan of the canvas decides this step")
@@ -172,13 +185,13 @@ try:
             """Two groups (the second file of the series with its scans marked negative): each has its plan on the canvas, and a sample list changed there stays with its group."""
             other = tmp / "HRMS-neg.mzML"; other.write_bytes(RAW[1].read_bytes().replace(b"MS:1000130", b"MS:1000129").replace(b"positive scan", b"negative scan"))
             pg.evaluate("setView('data')"); pg.set_input_files("#pick", str(other)); pg.wait_for_function("E.files.some(f => f.file.startsWith('HRMS-neg'))"); pg.locator("#flow-start").click()
-            expect(pg.get_by_role("tab", name="Files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
+            expect(pg.locator("#flow-step-files")).to_contain_text("3 files", timeout=120000); ready(); advanced()
             pick = pg.locator("#flow-group"); expect(pick.locator("option")).to_have_text(["dda at hr resolution, HRMS-0min.mzML +1", "dda at hr resolution, HRMS-neg.mzML"])
             edit("const t = JSON.parse(S.samplesJson['samples.json']); Object.assign(t.samples[0], { kind: 'blank', time: null }); S.samplesJson['samples.json'] = JSON.stringify(t);")
             pick.select_option(index=1); pg.wait_for_function("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-neg.mzML')")
-            back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.get_by_role("tab", name="Files")).to_contain_text("1 blank, 2 sample")
+            back(); expect(custom).to_have_count(1); expect(review).to_contain_text("HRMS-0min.mzML +1: custom plan"); expect(pg.locator("#flow-step-files")).to_contain_text("1 blank, 2 sample")
             expect(find).to_contain_text("Automatic"); expect(find).to_contain_text("Custom plan")
-            review.get_by_role("button", name="Reset").click(); expect(custom).to_have_count(0); expect(pg.get_by_role("tab", name="Files")).not_to_contain_text("blank")
+            review.get_by_role("button", name="Reset").click(); expect(custom).to_have_count(0); expect(pg.locator("#flow-step-files")).not_to_contain_text("blank")
         step("two groups: each has its plan on the canvas, and a changed sample list stays with its group", groups)
         b.close()
 finally:

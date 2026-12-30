@@ -25,8 +25,9 @@ fn endings(step: &str) -> &'static [&'static str] {
         "features.union" => &[".csv", ".union.json"],
         "features.pair" => &[".csv", ".pair.json"],
         "quant.targets" => &[".csv", ".log.json"],
-        "quant.curve" => &[".json", ".csv"],
+        "quant.curve" | "table.conditions" => &[".json", ".csv"],
         "tp.scheme" => &[".csv", ".svg", ".json"],
+        "tp.chains" => &[".csv", ".json"],
         "quant.semi_estimate" => &[".semi.csv", ".semi.json"],
         "export.fbmn_bundle" => &[".fbmn.quant.csv", ".fbmn.mgf", ".fbmn.pairs.csv"],
         "features.table" | "export.table_csv" | "export.inclusion" | "export.annotations"

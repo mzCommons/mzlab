@@ -11,28 +11,29 @@ use crate::trace_cmd::{self, Answer, Thinning};
 
 /// The wide CSV of several traces that share their scans: `rt_min,xic:<mz>,...`. The cells are the route's number tokens, borrowed and pushed
 /// once each (no per-cell allocation: a list of 275 ions over 2400 scans is 660 000 cells).
-fn wide_csv(docs: &[(String, Vec<(&str, &str)>)]) -> Result<String> {
+fn wide_csv(rt: &[&str], docs: &[(String, Vec<&str>)]) -> Result<String> {
     let bad = || Error::new("error.badIndex");
-    let first = &docs.first().ok_or_else(bad)?.1;
-    let mut s = String::from("rt_min");
-    for (id, pts) in docs {
-        if pts.len() != first.len() || pts.iter().zip(first).any(|(a, b)| a.0 != b.0) {
-            return Err(bad());
-        }
+    if docs.is_empty() || docs.iter().any(|(_, v)| v.len() != rt.len()) {
+        return Err(bad());
+    }
+    let header_bytes: usize = 7 + docs.iter().map(|(id, _)| id.len() + 1).sum::<usize>();
+    let cells: usize = docs
+        .iter()
+        .map(|(_, v)| v.iter().map(|c| c.len() + 1).sum::<usize>())
+        .sum();
+    let rt_bytes: usize = rt.iter().map(|r| r.len() + 1).sum();
+    let mut s = String::with_capacity(header_bytes + cells + rt_bytes);
+    s.push_str("rt_min");
+    for (id, _) in docs {
         s.push(',');
         s.push_str(id);
     }
     s.push('\n');
-    let cells: usize = docs
-        .iter()
-        .map(|(_, p)| p.iter().map(|c| c.1.len() + 1).sum::<usize>())
-        .sum();
-    s.reserve(cells + first.iter().map(|c| c.0.len() + 1).sum::<usize>());
-    for (i, row) in first.iter().enumerate() {
-        s.push_str(row.0);
-        for (_, pts) in docs {
+    for (i, &t) in rt.iter().enumerate() {
+        s.push_str(t);
+        for (_, vals) in docs {
             s.push(',');
-            s.push_str(pts[i].1);
+            s.push_str(vals[i]);
         }
         s.push('\n');
     }
@@ -40,28 +41,43 @@ fn wide_csv(docs: &[(String, Vec<(&str, &str)>)]) -> Result<String> {
 }
 
 /// Keeps in every column the rows that `reduce_minmax` keeps in any column (they share their scans).
-fn thin_columns(cols: &mut [(String, Vec<(&str, &str)>)], n: usize) -> Thinning {
-    let before = cols.first().map_or(0, |c| c.1.len());
+fn thin_columns(rt: &mut Vec<&str>, cols: &mut [(String, Vec<&str>)], n: usize) -> Thinning {
+    let before = rt.len();
     let mut keep = vec![false; before];
-    for (_, pts) in cols.iter() {
-        let y: Vec<f64> = pts
-            .iter()
-            .map(|p| p.1.parse().unwrap_or(f64::NAN))
-            .collect();
-        for k in mzlab_core::analog::reduce_minmax_indices(pts.len(), &y, n) {
+    let mut y = Vec::with_capacity(before);
+    for (_, vals) in cols.iter() {
+        y.clear();
+        y.extend(vals.iter().map(|v| v.parse().unwrap_or(f64::NAN)));
+        for k in mzlab_core::analog::reduce_minmax_indices(vals.len(), &y, n) {
             if let Some(slot) = keep.get_mut(k) {
                 *slot = true;
             }
         }
     }
-    for (_, pts) in cols.iter_mut() {
+    let compact = |v: &mut Vec<&str>| {
         let mut i = 0;
-        pts.retain(|_| {
+        v.retain(|_| {
             i += 1;
             keep.get(i - 1).copied().unwrap_or(false)
         });
+    };
+    compact(rt);
+    for (_, vals) in cols.iter_mut() {
+        compact(vals);
     }
-    (n, before, keep.iter().filter(|&&k| k).count())
+    (n, before, rt.len())
+}
+
+/// Collects the values matching `mask` (or all values when `mask` is `None`).
+fn masked<'a>(vals: Vec<&'a str>, mask: Option<&[bool]>, kept: usize) -> Vec<&'a str> {
+    let Some(m) = mask else { return vals };
+    let mut out = Vec::with_capacity(kept);
+    for (v, &k) in vals.into_iter().zip(m) {
+        if k {
+            out.push(v);
+        }
+    }
+    out
 }
 
 /// How the cap is named on the standard error.
@@ -80,6 +96,62 @@ fn more(c: Cap) -> &'static str {
     } else {
         ""
     }
+}
+
+/// Builds the wide CSV sharing one `rt` column and computing the `--rt` window mask once.
+fn assemble_wide_csv(
+    j: &Job,
+    answers: &[(f64, Answer)],
+    split: Option<&ions::Split>,
+    id: impl Fn(f64) -> String,
+    what: &str,
+) -> Result<(String, String)> {
+    let bad = || Error::new("error.badIndex");
+    let first = answers.first().ok_or_else(bad)?;
+    let raw_rt = extract::tokens(&first.1.text, "rt").ok_or_else(bad)?;
+    let mask: Option<Vec<bool>> = j.win.map(|(lo, hi)| {
+        raw_rt
+            .iter()
+            .map(|a| a.parse::<f64>().is_ok_and(|v| v >= lo && v <= hi))
+            .collect()
+    });
+    let kept = mask
+        .as_ref()
+        .map_or(raw_rt.len(), |m| m.iter().filter(|&&k| k).count());
+    let mut rt = masked(raw_rt.clone(), mask.as_deref(), kept);
+    let mut cols = Vec::with_capacity(answers.len() * (1 + usize::from(split.is_some())));
+    let ions_of = |k: usize| split.and_then(|sp| sp.ions[k].as_deref());
+    for (k, (mz, a)) in answers.iter().enumerate() {
+        let x = extract::tokens(&a.text, "rt").ok_or_else(bad)?;
+        if x != raw_rt {
+            return Err(bad());
+        }
+        let y = extract::tokens(&a.text, "y").ok_or_else(bad)?;
+        if y.len() != x.len() {
+            return Err(bad());
+        }
+        cols.push((id(*mz), masked(y, mask.as_deref(), kept)));
+        if let Some(i) = ions_of(k) {
+            if i.len() != x.len() {
+                return Err(bad());
+            }
+            cols.push((
+                format!("ions:{}", extract::jnum(*mz)),
+                masked(i.to_vec(), mask.as_deref(), kept),
+            ));
+        }
+    }
+    let done = j.thin.n().map(|n| thin_columns(&mut rt, &mut cols, n));
+    let note = match done {
+        Some((n, b, k)) if k < b || !j.thin.quiet_if_whole() => format!(
+            "{what}: {} {n} kept {k} of {b} rows, the union of every column's ({} dropped){}\n",
+            cap_name(j.thin),
+            b - k,
+            more(j.thin)
+        ),
+        _ => String::new(),
+    };
+    Ok((wide_csv(&rt, &cols)?, note))
 }
 
 /// The document and the stderr lines of `--n` (or of the hint a big whole trace gets).
@@ -101,21 +173,28 @@ pub(super) fn assemble(
             Ok((d, trace_cmd::thinning_note(WHAT, j.thin, done)))
         }
         (n, false) => {
-            let mut docs = Vec::new();
+            let est: usize = answers
+                .iter()
+                .map(|(_, a)| a.text.len() + 128)
+                .sum::<usize>()
+                + 128;
+            let mut doc = String::with_capacity(est);
+            doc.push_str(&format!(
+                "{{\"schema\":\"trace-set/1\",{},\"n_traces\":{n},\"traces\":[",
+                trace_cmd::tail(&s.name, s)
+            ));
             let (mut kept, mut before) = (0, 0);
             for (k, (mz, a)) in answers.into_iter().enumerate() {
+                if k > 0 {
+                    doc.push(',');
+                }
                 let (d, done, b) =
                     trace_cmd::render_thin(a, s, j.win, false, &id(mz), ions_of(k), j.thin)?;
                 kept += done.map_or(b, |t| t.2);
                 before = before.max(b);
-                docs.push(d);
+                doc.push_str(&d);
             }
-            let doc = format!(
-                "{{\"schema\":\"trace-set/1\",{},\"n_traces\":{},\"traces\":[{}]}}",
-                trace_cmd::tail(&s.name, s),
-                docs.len(),
-                docs.join(",")
-            );
+            doc.push_str("]}");
             // one line for the set: the points of every trace together, or the hint when one trace is big
             let note = match j.thin.n() {
                 Some(t) if kept < before * n => format!(
@@ -133,33 +212,6 @@ pub(super) fn assemble(
             };
             Ok((doc, note))
         }
-        (_, true) => {
-            let mut cols = Vec::new();
-            for (k, (mz, a)) in answers.iter().enumerate() {
-                let x = extract::tokens(&a.text, "rt").ok_or(Error::new("error.badIndex"))?;
-                let y = extract::tokens(&a.text, "y").ok_or(Error::new("error.badIndex"))?;
-                cols.push((id(*mz), extract::pairs(&x, &y, j.win)));
-                if let Some(i) = ions_of(k) {
-                    if i.len() != x.len() {
-                        return Err(Error::new("error.badIndex"));
-                    }
-                    cols.push((
-                        format!("ions:{}", extract::jnum(*mz)),
-                        extract::pairs(&x, i, j.win),
-                    ));
-                }
-            }
-            let done = j.thin.n().map(|n| thin_columns(&mut cols, n));
-            let note = match done {
-                Some((n, b, k)) if k < b || !j.thin.quiet_if_whole() => format!(
-                    "{WHAT}: {} {n} kept {k} of {b} rows, the union of every column's ({} dropped){}\n",
-                    cap_name(j.thin),
-                    b - k,
-                    more(j.thin)
-                ),
-                _ => String::new(),
-            };
-            Ok((wide_csv(&cols)?, note))
-        }
+        (_, true) => assemble_wide_csv(j, &answers, split, id, WHAT),
     }
 }

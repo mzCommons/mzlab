@@ -185,7 +185,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             return Outcome::fail("--sheet reads a run folder and names its own file: not with --inclusion, --inputs, --map, --tables or --out");
         }
         let made = sheet(Path::new(&dir), samples.as_deref(), methods_workbook);
-        return match made.and_then(|b| std::fs::write(&book, b).map_err(io(&book))) {
+        return match made.and_then(|b| crate::emit::save(&book, &b)) {
             Ok(()) => Outcome::ok(Vec::new()),
             Err(e) => Outcome::fail_error(&e),
         };

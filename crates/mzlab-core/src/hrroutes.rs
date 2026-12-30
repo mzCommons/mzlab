@@ -147,14 +147,18 @@ impl<R: ReadAt> Routes<R> {
             o.raw(if n > 0 { "," } else { "" }).int(scans[i].number(i));
         }
         o.raw("],");
-        col(&mut o, "\"prec\":", &|i| scans[i].precursor.filter(|p| *p != 0.0), Some(d));
+        let selected = |i: usize| scans[i].precursor.filter(|p| *p != 0.0).map(|m| round(m, d));
+        col(&mut o, "\"prec\":", &selected, None);
         o.raw(",");
         col(&mut o, "\"tgt\":", &|i| scans[i].iso.map(|(a, b)| (a + b) / 2.0), Some(d));
-        // the ion a library search takes (`isolated_ion`), only for a file where it is not always the selected one
+        // only for a file where it is not always the selected one: the ion a library search takes (`ion`), the m/z the trio names an MS2 by (`named`)
         let ion = |i: usize| scans[i].isolated_ion().map(|m| round(m, d));
-        if ms2.iter().any(|&i| ion(i) != scans[i].precursor.filter(|p| *p != 0.0).map(|m| round(m, d))) {
-            o.raw(",");
-            col(&mut o, "\"ion\":", &ion, None);
+        let named = |i: usize| selected(i).and(scans[i].named_ion()).map(|m| round(m, d));
+        for (key, of) in [("\"ion\":", &ion as &dyn Fn(usize) -> Option<f64>), ("\"named\":", &named)] {
+            if ms2.iter().any(|&i| of(i) != selected(i)) {
+                o.raw(",");
+                col(&mut o, key, of, None);
+            }
         }
         o.raw(",\"parent\":[");
         for (n, &i) in ms2.iter().enumerate() {

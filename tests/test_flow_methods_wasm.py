@@ -40,9 +40,15 @@ def test_the_wasm_gives_the_bytes_of_the_cli(package, tmp_path, with_samples):
     (tmp_path / "steps.json").write_text(cli("flow", "steps", "--json").stdout)
     extra = ["--samples", str(samples)] if with_samples else []
     cli("flow", "report", str(folder), "--sheet", str(tmp_path / "cli.xlsx"), *extra)
+    facts = cli("flow", "report", str(folder), "--facts", *extra).stdout
+    (tmp_path / "methods.md").write_text(facts)    # the facts themselves are a text with no number of its own
+    checked = cli("flow", "report", str(folder), "--check", str(tmp_path / "methods.md"), *extra).stdout
     tables = cli("flow", "report", str(folder), "--tables", *extra).stdout
     run("node", str(ROOT / "tests" / "flow_methods_node.js"), str(package), str(tmp_path / "report.json"), str(samples) if with_samples else "",
-        str(tmp_path / "steps.json"), "", str(tmp_path / "web.xlsx"), str(tmp_path / "web.json"))
+        str(tmp_path / "steps.json"), "", str(tmp_path / "web.xlsx"), str(tmp_path / "web.json"),
+        str(tmp_path / "methods.md"), str(tmp_path / "web.md"), str(tmp_path / "web.check"))
+    assert (tmp_path / "web.md").read_text().rstrip("\n") == facts.rstrip("\n") and "spectra.match" in facts
+    assert (tmp_path / "web.check").read_text() == checked.removesuffix("\n") and json.loads(checked)["ok"]
     assert (tmp_path / "web.xlsx").read_bytes() == (tmp_path / "cli.xlsx").read_bytes()
     assert (tmp_path / "web.json").read_text() == tables.removesuffix("\n")   # the CLI ends its output with one newline
     doc = json.loads(tables)

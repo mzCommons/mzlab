@@ -6,10 +6,10 @@ Generated from `mzlab-cli commands --json features`. Every command also has `--j
 
 ## `features`
 
-Non-targeted feature table.
+Feature table.
 
 ```
-mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]
+mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]
 ```
 
 | Argument | Kind | Required |
@@ -20,11 +20,11 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 |---|---|---|
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--centroid` | auto\|on\|off | profile scans |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
-| `--rt-ref` | string | RT reference |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
+| `--rt-ref` | string | rt-ref |
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--notes` | path | features-notes/1 |
 | `--preset` | auto\|pos\|neg | preset (default auto) |
 | `--params` | path | numbers |

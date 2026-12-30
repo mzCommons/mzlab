@@ -168,3 +168,79 @@ fn the_isotope_pool_names_how_many_it_scored() {
         "no observed peaks: nothing is scored, nothing to report"
     );
 }
+
+/// A neutral with an odd number of electrons is listed after the others, whatever its score; the ions taken as they are keep the order of the score.
+#[test]
+fn a_radical_neutral_goes_after_the_others() {
+    for (ion, demoted) in [("[M+H]+", true), ("[M]+", false)] {
+        let o = Opts {
+            elements: Some(parse_elements("C:0-20,H:0-40,N:0-6,O:0-8,S:0-2").unwrap()),
+            ion,
+            tol: 8.0,
+            max_results: 100,
+            obs: vec![(285.0790, 100.0), (286.0820, 17.0)],
+            ..Opts::default()
+        };
+        let j: Value = serde_json::from_str(&compose(285.0790, &o).unwrap()).unwrap();
+        let rows: Vec<(bool, f64)> = j["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| {
+                let failed = r["rules_failed"].as_array().unwrap();
+                let total = r["score"]["total"].as_f64().unwrap();
+                (failed.iter().any(|f| f == "LEWIS"), total)
+            })
+            .collect();
+        let by_score = rows.windows(2).all(|w| w[0].1 >= w[1].1);
+        if demoted {
+            let first = rows.iter().position(|r| r.0).unwrap();
+            assert!(first > 0 && rows[first..].iter().all(|r| r.0), "{rows:?}");
+            assert!(rows[first].1 > rows[first - 1].1, "nothing was moved");
+            for part in [&rows[..first], &rows[first..]] {
+                assert!(part.windows(2).all(|w| w[0].1 >= w[1].1), "{rows:?}");
+            }
+        } else {
+            assert!(by_score, "{ion}: {rows:?}");
+        }
+    }
+}
+
+#[test]
+fn non_finite_or_overflowing_mz_and_tol_are_refused() {
+    let base = Opts::default();
+    for (mz, want) in [
+        (f64::NAN, "err.comp.mz"),
+        (f64::INFINITY, "err.comp.mz"),
+        (f64::NEG_INFINITY, "err.comp.mz"),
+        (0.0, "err.comp.mz"),
+        (-1.0, "err.comp.mz"),
+        (1e20, "err.comp.query"),
+        (1e308, "err.comp.query"),
+    ] {
+        assert_eq!(compose(mz, &base).unwrap_err().key, want, "mz={mz}");
+    }
+    for tol in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0] {
+        let o = Opts {
+            tol,
+            ..Opts::default()
+        };
+        assert_eq!(compose(180.0634, &o).unwrap_err().key, "err.comp.query");
+    }
+    let huge_tol = Opts {
+        tol: 1e308,
+        ..Opts::default()
+    };
+    assert_eq!(
+        compose(180.0634, &huge_tol).unwrap_err().key,
+        "err.comp.query"
+    );
+    let min_z = Opts {
+        z: Some(i32::MIN),
+        ..Opts::default()
+    };
+    assert_eq!(
+        compose(180.0634, &min_z).unwrap_err().key,
+        "err.comp.charge"
+    );
+}

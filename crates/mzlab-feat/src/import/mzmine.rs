@@ -2,6 +2,7 @@
 
 use super::chem::{check_structure, clean_name, norm_adduct, ppm_of};
 use super::delim::{cell, each_row, num, txt, Cols};
+use super::lipids::{evidence, InTable, Place};
 use super::model::{Edge, Iin, Rec, Table, V};
 use super::ImportError;
 
@@ -56,6 +57,7 @@ struct Full {
     m: [Option<usize>; 12],
     samples: Vec<(String, usize)>,
     states: Vec<(String, usize)>,
+    lipids: InTable,
     unread: Vec<String>,
 }
 
@@ -92,6 +94,7 @@ fn full_columns(h: &[String]) -> Result<Full, ImportError> {
         m,
         samples: vec![],
         states: vec![],
+        lipids: InTable::new(h),
         unread: vec![],
     };
     for (i, col) in h.iter().enumerate() {
@@ -112,7 +115,8 @@ fn full_columns(h: &[String]) -> Result<Full, ImportError> {
             "mzMine table: columns id, mz and rt not found",
         ));
     }
-    let read: Vec<usize> = x.samples.iter().chain(&x.states).map(|s| s.1).collect();
+    let files = x.samples.iter().chain(&x.states).map(|s| s.1);
+    let read: Vec<usize> = files.chain(x.lipids.at.iter().copied()).collect();
     x.unread = c.unread(h, &read);
     Ok(x)
 }
@@ -164,12 +168,14 @@ fn library_match(x: &Full, r: &[String], mz: f64) -> Option<Rec> {
     Some(a)
 }
 
-fn full_row(t: &mut Table, x: &Full, r: &[String]) {
+fn full_row(t: &mut Table, x: &Full, r: &[String], row: usize) {
     let (id, mz, rt) = (txt(cell(r, x.id)), num(cell(r, x.mz)), num(cell(r, x.rt)));
     let (Some(mz), Some(rt), false) = (mz, rt, id.is_empty()) else {
         t.left.lines += 1;
+        x.lipids.take(t, r, row, id, None);
         return;
     };
+    x.lipids.take(t, r, row, id, Some(t.features.len()));
     let ann = library_match(x, r, mz);
     let f = t.add_feature(id, mz, rt);
     for (s, i) in &x.samples {
@@ -219,14 +225,34 @@ pub fn read_full(
     pol: i32,
     max_features: usize,
 ) -> Result<Table, ImportError> {
+    read_rows(text, name, pol, max_features, false)
+}
+
+pub(super) fn read_rows(
+    text: &str,
+    name: &str,
+    pol: i32,
+    max_features: usize,
+    check_detected: bool,
+) -> Result<Table, ImportError> {
     let mut t = Table::new("mzmine", name, pol);
-    let state = each_row(text, b',', None, full_columns, |x, r, _| {
+    let header = |fields: &[String]| {
+        let x = full_columns(fields)?;
+        let pairs = if check_detected {
+            super::area_columns(&x.samples, &x.states)
+        } else {
+            Vec::new()
+        };
+        Ok((x, pairs))
+    };
+    let state = each_row(text, b',', None, header, |(x, pairs), r, row| {
+        super::validate_areas(pairs, r, row)?;
         if max_features == 0 || t.features.len() < max_features {
-            full_row(&mut t, x, r);
+            full_row(&mut t, x, r, row);
         }
         Ok(())
     })?;
-    let Some(x) = state else {
+    let Some((x, _)) = state else {
         return Err(ImportError::new("empty", "empty table"));
     };
     t.samples = x.samples.iter().map(|s| s.0.clone()).collect();
@@ -236,6 +262,7 @@ pub fn read_full(
         "withMatch",
         t.features.iter().filter(|f| !f.ann.is_empty()).count() as f64,
     );
+    super::lipids::count(&mut t);
     Ok(t)
 }
 
@@ -304,7 +331,7 @@ pub(super) fn merge_source(
     text: &str,
     source: (&str, &str),
 ) -> Result<(), ImportError> {
-    let (mut merged, mut rows, mut unlinked) = (0.0, 0.0, 0.0);
+    let (mut merged, mut rows) = (0.0, 0.0);
     let mut ambiguous = None;
     let state = each_row(
         text,
@@ -314,18 +341,14 @@ pub(super) fn merge_source(
         |(c, headers), r, row| {
             let col = |k: &[&str]| c.pick(k);
             rows += 1.0;
-            if txt(cell(r, col(&["method"])))
-                .to_lowercase()
-                .contains("matchedlipid")
-            {
-                let id = txt(cell(r, col(&["id"])));
-                let link = super::lipids::link(t, id, &mut ambiguous);
-                unlinked += f64::from(link.is_none());
-                t.lipid_annotations
-                    .push(super::lipids::evidence(source, row, headers, r, link));
+            let (method, id) = (cell(r, col(&["method"])), txt(cell(r, col(&["id"]))));
+            if super::lipids::is_lipid(method) {
+                let feature = super::lipids::link(t, id, &mut ambiguous);
+                let at = Place::new(source, row, id, method, feature);
+                t.lipid_annotations.push(evidence(&at, c, headers, r));
                 return Ok(());
             }
-            let Some(fi) = t.feature(txt(cell(r, col(&["id"])))) else {
+            let Some(fi) = t.feature(id) else {
                 return Ok(());
             };
             let nm = txt(cell(r, col(&["compound_name"])));
@@ -376,7 +399,7 @@ pub(super) fn merge_source(
     if let Some((c, h)) = state.filter(|_| merged > 0.0) {
         t.leave(unread_annotations(&c, &h));
     }
-    super::lipids::totals(t, rows, merged, unlinked);
+    super::lipids::totals(t, rows, merged);
     check_structures(t);
     Ok(())
 }

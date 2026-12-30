@@ -7,7 +7,9 @@ use super::index::Names;
 use super::params::{epoch_ms, Params, MAX_SIZE};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
+use mzlab_core::scantable::raster::Stop;
 use mzlab_core::scantable::{place, PIXEL};
+use mzlab_core::sortc::SortC as _;
 use std::collections::BTreeMap;
 
 /// Where the counts and the parameters of a spectrum are.
@@ -23,6 +25,10 @@ pub enum Data {
     Blobs(Box<Spectrum>),
 }
 
+/// The zeros at the end of a `fid` that are looked at, and how many times longer they must be than any other row of zeros in it (`Row::ends_blank`).
+const BLANK: usize = 256;
+const LONGER: usize = 16;
+
 /// One spectrum.
 pub struct Row {
     pub data: Data,
@@ -33,6 +39,8 @@ pub struct Row {
     polarity: i8,
     pub parent: Option<f64>,
     pub spot: Option<String>,
+    /// `MOTPOS`, the place of the target in micrometres: `(-1250.0,300.0)`.
+    motor: Option<[f64; 2]>,
     pub shots: Option<String>,
     pub date: Option<String>,
     epoch: Option<i64>,
@@ -73,6 +81,12 @@ pub fn sample_folder(name: &str) -> String {
     parts[..n].join("/")
 }
 
+/// `(-1250.0,300.0)`
+fn pair(t: &str) -> Option<[f64; 2]> {
+    let (x, y) = t.strip_prefix('(')?.strip_suffix(')')?.split_once(',')?;
+    Some([x.trim().parse().ok()?, y.trim().parse().ok()?])
+}
+
 fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
     if m.dim > most {
         return Err(broken(format!("{} is too large", m.name)));
@@ -82,19 +96,34 @@ fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
     Ok(b)
 }
 
-/// The pixel a spot of an image stands for: flexImaging names it by the region, the column and the row, `R00X012Y034`.
-pub fn pixel(spot: &str) -> Option<[(String, String); 2]> {
+/// Region, column and row of a spot of an image: `R00X012Y034`.
+fn cell(spot: &str) -> Option<[u32; 3]> {
     let (region, at) = spot.split_once('X')?;
     let (x, y) = at.split_once('Y')?;
-    let number = |s: &str| s.parse::<u32>().ok().map(f64::from);
-    number(region.strip_prefix('R')?)?;
-    Some(place(PIXEL, number(x)?, number(y)?))
+    let number = |s: &str| s.parse::<u32>().ok();
+    Some([number(region.strip_prefix('R')?)?, number(x)?, number(y)?])
+}
+
+/// The pixel a spot of an image stands for: flexImaging names it by the region, the column and the row.
+pub fn pixel(spot: &str) -> Option<[(String, String); 2]> {
+    let [_, x, y] = cell(spot)?;
+    Some(place(PIXEL, x.into(), y.into()))
 }
 
 impl Row {
     /// The pixel of an image.
     pub fn pixel(&self) -> Option<[(String, String); 2]> {
         pixel(self.spot.as_deref()?)
+    }
+
+    /// The pixel with the place of the target.
+    pub fn stop(&self) -> Option<Stop> {
+        let [region, x, y] = cell(self.spot.as_deref()?)?;
+        Some(Stop {
+            region: region.into(),
+            at: [x.into(), y.into()],
+            motor: self.motor?,
+        })
     }
 
     pub fn read(members: &mut [Member], files: Pair, sample: &str, limits: &Limits) -> Result<Row> {
@@ -168,6 +197,7 @@ impl Row {
             },
             parent: p.number("Parent").filter(|m| lift && *m > 0.0),
             spot: p.text("SPOTNO").map(str::to_string),
+            motor: p.text("MOTPOS").and_then(pair),
             shots: p.text("NoSHOTS").filter(|n| *n != "0").map(str::to_string),
             date: p.text("AQ_DATE").map(str::to_string),
             epoch: p.text("AQ_DATE").and_then(epoch_ms),
@@ -187,6 +217,26 @@ impl Row {
             }
             Data::Blobs(s) => s.params(members, names, limits),
         }
+    }
+
+    /// The end of the `fid` is blank, as in a copy that did not arrive: its last counts are zeros, many more in a row than anywhere else in it. The digitizer
+    /// writes its noise up to the last count; a run without noise has long rows of zeros in other places too.
+    pub fn ends_blank(&self, members: &mut [Member], limits: &Limits) -> bool {
+        let Data::Files { fid, points, .. } = &self.data else {
+            return false;
+        };
+        let mut last = [0u8; BLANK * 4];
+        let from = (*points as u64 * 4).checked_sub(last.len() as u64);
+        let read = from.is_some_and(|at| members[*fid].data.read_at(at, &mut last).is_ok());
+        if !read || last.iter().any(|b| *b != 0) {
+            return false;
+        }
+        let Ok(counts) = self.counts(members, limits) else {
+            return false;
+        };
+        let end = counts.iter().rposition(|v| *v != 0).map_or(0, |i| i + 1);
+        let rows = counts[..end].split(|v| *v != 0).map(<[i32]>::len);
+        counts.len() - end > LONGER * rows.max().unwrap_or(0)
     }
 
     pub fn counts(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<i32>> {
@@ -252,7 +302,7 @@ impl Row {
 
 /// Sorts by time, then by folder, and gives the time of the first; the spectra without a date come last.
 pub fn in_order(rows: &mut [Row]) -> Option<i64> {
-    rows.sort_by(|a, b| {
+    rows.sortc_by(|a, b| {
         let key = |r: &Row| (r.epoch.is_none(), r.epoch);
         key(a).cmp(&key(b)).then_with(|| a.place.cmp(&b.place))
     });

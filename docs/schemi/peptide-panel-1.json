@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peptide-panel/1",
+  "title": "peptide-panel/1: peptides of a list measured in SRM and PRM runs",
+  "description": "The answer of `mzlab-cli quant peptides` and of the Peptide panel window (crates/mzlab-core/src/peptide_panel/route.rs, same bytes in the site, the app and the CLI). Times in minutes. A flag tells a doubt and removes nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "params",
+    "peptides",
+    "standards_not_found",
+    "runs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "peptide-panel/1"
+    },
+    "model": {
+      "type": "string",
+      "description": "tables and rules of the masses"
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mz_tol",
+        "min_sn",
+        "min_r",
+        "share_tol",
+        "ppm",
+        "min_points",
+        "weight",
+        "model"
+      ],
+      "properties": {
+        "mz_tol": {
+          "type": "number"
+        },
+        "min_sn": {
+          "type": "number"
+        },
+        "min_r": {
+          "type": "number"
+        },
+        "share_tol": {
+          "type": "number"
+        },
+        "ppm": {
+          "type": "number"
+        },
+        "min_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "weight": {
+          "enum": [
+            "1",
+            "1/x",
+            "1/x2",
+            "1/y",
+            "1/y2"
+          ]
+        },
+        "model": {
+          "enum": [
+            "linear",
+            "quadratic"
+          ]
+        }
+      }
+    },
+    "peptides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "charge",
+          "rt",
+          "window",
+          "ions",
+          "versions"
+        ],
+        "properties": {
+          "charge": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rt": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "expected time, min"
+          },
+          "window": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "width of the time window, min"
+          },
+          "ions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "versions": {
+            "type": "array",
+            "description": "the light and labelled forms",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "peptide",
+                "mz",
+                "standard",
+                "amount",
+                "transitions",
+                "curve"
+              ],
+              "properties": {
+                "peptide": {
+                  "type": "string",
+                  "description": "ProForma"
+                },
+                "mz": {
+                  "type": "number",
+                  "description": "computed m/z of the precursor"
+                },
+                "standard": {
+                  "type": "boolean",
+                  "description": "this version is the labelled standard of the others"
+                },
+                "amount": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "the amount the list gives"
+                },
+                "transitions": {
+                  "type": "array",
+                  "description": "one for each of ions",
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "null when the list does not give this ion for this version",
+                    "additionalProperties": false,
+                    "required": [
+                      "mz",
+                      "q1",
+                      "q3",
+                      "quantifier"
+                    ],
+                    "properties": {
+                      "mz": {
+                        "type": "number",
+                        "description": "computed m/z of the ion"
+                      },
+                      "q1": {
+                        "type": "number",
+                        "description": "the precursor to look for: that of the list, else the computed one"
+                      },
+                      "q3": {
+                        "type": "number",
+                        "description": "the product to look for"
+                      },
+                      "quantifier": {
+                        "type": "boolean",
+                        "description": "marked as quantifier in the list; when no ion is, all of them enter the ratio"
+                      }
+                    }
+                  }
+                },
+                "curve": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "null without calibration runs and for a labelled standard",
+                  "additionalProperties": false,
+                  "required": [
+                    "response",
+                    "left_out"
+                  ],
+                  "properties": {
+                    "response": {
+                      "enum": [
+                        "ratio",
+                        "area"
+                      ],
+                      "description": "what is calibrated: the ratio to the labelled standard, or the summed area"
+                    },
+                    "a": {
+                      "type": "number",
+                      "description": "response = a + b x + c x^2"
+                    },
+                    "b": {
+                      "type": "number"
+                    },
+                    "c": {
+                      "type": "number"
+                    },
+                    "r2": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "calibration runs in the fit"
+                    },
+                    "from": {
+                      "type": "number",
+                      "description": "lowest amount in the fit"
+                    },
+                    "to": {
+                      "type": "number",
+                      "description": "highest amount in the fit"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "why there is no curve: a key of the texts"
+                    },
+                    "left_out": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "calibration runs without a value, or that the weight cannot take"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "standards_not_found": {
+      "type": "array",
+      "description": "rows of the calibration list that no file is",
+      "items": {
+        "type": "string"
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "kind",
+          "standard_amount",
+          "peptides"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "srm",
+              "prm"
+            ]
+          },
+          "standard_amount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "its amount when it is a calibration run"
+          },
+          "peptides": {
+            "type": "array",
+            "description": "as in peptides",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rt",
+                "from",
+                "to",
+                "flags",
+                "versions"
+              ],
+              "properties": {
+                "rt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "top of the peak, min"
+                },
+                "from": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "to": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "not_in_run",
+                      "no_peak",
+                      "window_cut",
+                      "peak_cut",
+                      "few_points",
+                      "second_peak",
+                      "no_standard",
+                      "standard_low",
+                      "several_traces"
+                    ]
+                  }
+                },
+                "versions": {
+                  "type": "array",
+                  "description": "as in peptides",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "area",
+                      "ratio",
+                      "ratio_clean",
+                      "ions_used",
+                      "amount",
+                      "range",
+                      "ions"
+                    ],
+                    "properties": {
+                      "area": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "sum of the detected ions that count, signal x s"
+                      },
+                      "ratio": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "area over the labelled standard"
+                      },
+                      "ratio_clean": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "the same without the ions that carry a share flag; null when none has one, or when no ion is left"
+                      },
+                      "ions_used": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "ions in the ratio"
+                      },
+                      "amount": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "on the curve, or ratio times the amount of the standard"
+                      },
+                      "range": {
+                        "enum": [
+                          "inside",
+                          "below",
+                          "above",
+                          null
+                        ],
+                        "description": "where the amount is in the calibrated range"
+                      },
+                      "ions": {
+                        "type": "array",
+                        "description": "one for each of ions",
+                        "items": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": false,
+                          "required": [
+                            "state",
+                            "area",
+                            "height",
+                            "sn",
+                            "counted",
+                            "rt",
+                            "r",
+                            "deviation",
+                            "points",
+                            "flags"
+                          ],
+                          "properties": {
+                            "state": {
+                              "enum": [
+                                "detected",
+                                "low",
+                                "not_measured"
+                              ],
+                              "description": "low: under min_sn; not_measured: the run has no trace of it"
+                            },
+                            "area": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "signal x s above the background"
+                            },
+                            "height": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "sn": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "counted": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "ions in the peak above the background; null when the trace does not show the size of one"
+                            },
+                            "rt": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "min"
+                            },
+                            "r": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "correlation with the tallest ion across the peak"
+                            },
+                            "deviation": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "relative difference of its share from the reference"
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "points across the peak"
+                            },
+                            "flags": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "share_high",
+                                  "share_low",
+                                  "share_unclear",
+                                  "missing",
+                                  "shape",
+                                  "shifted"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

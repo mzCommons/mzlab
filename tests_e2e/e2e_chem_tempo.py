@@ -68,7 +68,7 @@ try:
             assert got == want, "the .wasm fukui_fixed(water) differs from the native golden (crates/mzlab-chem/tests/data/fukui_fixed_water.json)"
         step("the .wasm fixed-geometry answer for water is the native golden, byte for byte", fixed)
         def view():
-            for name in ("fukui_view.json", "fukui_view_butyne.json"):
+            for name in ("fukui_view.json", "fukui_view_butyne.json", "fukui_view_volume.json"):
                 fx = json.loads((ROOT / "tests/dati" / name).read_text(encoding="utf-8"))
                 got = pg.evaluate("""async q => { const m = await import('/chem/mzlab_chem_wasm.js'); await m.default(); return m.fukui_view(q); }""", fx["drawn"])
                 assert got == fx["view"], f"the .wasm fukui_view of the drawing differs from the native answer (tests/dati/{name})"

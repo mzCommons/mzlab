@@ -1,6 +1,6 @@
 """Panel headers (HR): one low row, never wrapped or cut at 1280/1440/1680 px, at 700/900/1200 px, with the drawer open or pinned and on iPad
 (1024×1366 and 1366×1024, also rotating); below the usable width the header controls go into the «⋯» menu (and come back with the space); the tool buttons live only in the shared bar; the chart stays at least 100 px tall."""
-# covers: mzlab/web/banco.js, mzlab/web/pannelli.js
+# covers: mzlab/web/panel-header.js, mzlab/web/banco.js, mzlab/web/pannelli.js
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -74,8 +74,37 @@ try:
             assert pg.evaluate(f"!{sel}.querySelector('.hmore').hidden && {sel}.querySelector('.hmore').children.length>0 && {sel}.querySelector('[data-a=more]').getAttribute('aria-expanded')==='true'")
             pg.keyboard.press("Escape"); wait_for_js(pg, f"{sel}.querySelector('.hmore').hidden")
             assert pg.evaluate(f"{sel}.querySelector('.hmore').hidden")
-            pg.set_viewport_size({"width": 1680, "height": 900}); settle(pg)
-            assert pg.evaluate(f"{sel}.querySelector('[data-a=more]').hidden && {sel}.querySelector('.hmore').children.length===0"), "with room again everything is back in the header"
+            trigger = f"{sel}.querySelector('[data-a=more]')"
+            popup = f"{sel}.querySelector('.hmore')"
+            assert pg.evaluate(f"document.activeElement === {trigger}")
+            pg.keyboard.press("Enter")
+            pg.evaluate(f"""() => {{
+                const controls = [...{popup}.querySelectorAll('button,input,select,[tabindex]')];
+                controls.filter(n => n.tabIndex >= 0 && n.offsetWidth && !n.disabled).at(-1).focus();
+            }}""")
+            assert pg.evaluate(f"{popup}.contains(document.activeElement)")
+            pg.keyboard.press("Tab")
+            assert pg.evaluate(f"{popup}.hidden && {trigger}.getAttribute('aria-expanded') === 'false'")
+            assert pg.evaluate("document.activeElement.matches('[data-a=dl]')")
+            pg.keyboard.press("Escape")
+            assert pg.evaluate("document.activeElement.matches('[data-a=dl]')")
+            pg.keyboard.press("Shift+Tab")
+            assert pg.evaluate(f"document.activeElement === {trigger}")
+            pg.keyboard.press("Enter")
+            pg.evaluate(f"fitHd(E.panels.find(p=>p.id=={cid}))")      # a late part of the header fits it again: the focus and the open menu stay
+            assert pg.evaluate(f"!{popup}.hidden && document.activeElement === {trigger}")
+            pg.keyboard.press("Shift+Tab")
+            assert pg.evaluate(f"{popup}.hidden && document.activeElement !== {trigger}")
+            for opened in (False, True):
+                if opened:
+                    pg.set_viewport_size({"width": 700, "height": 900}); settle(pg)
+                pg.evaluate(f"{trigger}.focus()")
+                if opened:
+                    pg.keyboard.press("Enter")
+                assert pg.evaluate(f"document.activeElement === {trigger} && {popup}.hidden === {str(not opened).lower()}")
+                pg.set_viewport_size({"width": 1680, "height": 900}); settle(pg)
+                assert pg.evaluate(f"{trigger}.hidden && {popup}.children.length===0"), "with room again everything is back in the header"
+                assert pg.evaluate(f"document.activeElement === {sel}.querySelector('[data-a=dl]')"), "focus stays in the same header when More disappears"
         step("narrow: header controls go into «⋯» (opens, closes with Esc, comes back with room); 1200, 900, 700 px", strette)
 
         def smoothing():

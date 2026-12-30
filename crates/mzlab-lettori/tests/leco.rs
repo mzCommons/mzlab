@@ -3,6 +3,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_leco;
 
@@ -118,6 +120,27 @@ fn a_cut_peg_keeps_the_masses_it_has_and_says_it_is_cut() {
     assert!(e.contains("err.file.lecoDamaged"), "{e}");
 }
 
+/// A copy with the right length whose end is zeros is a cut one: the date at the end of the run says it, alone and inside a `.smp`.
+#[test]
+fn a_peg_whose_end_is_blank_is_told_as_a_cut_one() {
+    let run = peg();
+    for (name, whole) in [("run.peg", run.bytes()), ("run.smp", run.smp())] {
+        let end = whole.iter().rposition(|v| *v != 0).unwrap();
+        for zeros in [40, 200, 500] {
+            let mut b = whole.clone();
+            b[end - zeros..].fill(0);
+            let mut l = open(name, b).unwrap();
+            let lost = l.losses(0).unwrap();
+            assert_eq!((lost.partial(), lost.cause), (true, TRUNCATED), "{name}");
+            let held = header(&mut *l, "masses in the file");
+            let held = held.map_or(run.masses, |n| n.parse().unwrap());
+            same_matrix(&mut *l, &run, held);
+        }
+        let mut l = open(name, whole).unwrap();
+        assert!(!l.losses(0).unwrap().partial(), "{name}");
+    }
+}
+
 /// Spectrum `k` of `l` against the points of the run, over the bins of `range`; the others are zero.
 fn same_points(l: &mut dyn Reader, want: &[f64], k: usize, range: std::ops::Range<usize>) {
     let s = l.scan_profile(0, k).unwrap().unwrap();
@@ -220,6 +243,7 @@ fn a_damaged_tile_loses_its_spectra_and_no_other() {
     for x in &mut b[end - 60..end - 20] {
         *x ^= 0x5A;
     }
+    via_session::loses_the_same(|| open("run.smp", b.clone()).unwrap());
     let points = run.points();
     let mut l = open("run.smp", b).unwrap();
     same_points(&mut *l, &points[50], 50, 0..420);
@@ -327,6 +351,7 @@ fn smp_omits_a_bad_summary_without_shifting_times_or_ids() {
     let next = good.index(0).unwrap()[11].clone();
     let offset = 200 + 400 + 10 * 16;
     b[offset..offset + 8].copy_from_slice(&1e30f64.to_le_bytes());
+    via_session::loses_the_same(|| open("run.smp", b.clone()).unwrap());
     let mut l = open("run.smp", b).unwrap();
     assert_eq!(l.samples()[0].scansioni, 229);
     let e = &l.index(0).unwrap()[10];

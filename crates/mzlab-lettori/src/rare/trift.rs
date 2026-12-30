@@ -213,6 +213,11 @@ fn walk(file: &mut File, start: u64, law: Law) -> Result<Run> {
         let kind = u16::from_le_bytes([head[0], head[1]]);
         let (written, len) = (u64::from(word(head, 2)), u64::from(word(head, 12)));
         at += BLOCK_HEAD as u64;
+        // the blocks are written one after the other: one written before the last is damaged (a head of zeros reads as the end)
+        if written < before {
+            run.cut = true;
+            break;
+        }
         match (kind, len) {
             (LAST, 0) => break,
             (PASS_END | PASS_START, 0) => {}

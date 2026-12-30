@@ -177,7 +177,7 @@ def shot_mech(pg) -> None:
 
 
 def shot_reactivity(pg) -> None:
-    """The Reactivity tab with the density of phenol: needs `chem` and `molkit` in site/static/wasm-feat."""
+    """The Reactivity tab with the atom values of phenol: needs `chem` and `molkit` in site/static/wasm-feat."""
     _open_draw(pg)
     _draw(pg, "Oc1ccccc1")
     pg.click("#draw-reactivity")

@@ -5,6 +5,8 @@ mzlab-feat-wasm/run_tab.rs::flow_export_annot
 mzlab-feat-wasm/run_tab.rs::flow_fbmn
 mzlab-feat-wasm/run_tab.rs::flow_semi
 mzlab-feat-wasm/run_tab.rs::flow_series_csv
+# the sheet of conditions/1: one line for each row and condition, smaller than the JSON it is written from, which the page already holds
+mzlab-feat-wasm/run_conditions.rs::flow_conditions_csv
 # the inclusion list of one Dig: one row per precursor, capped by its length argument (a few thousand rows)
 # the targets CSV of one quant run: one row per target compound (hundreds of rows)
 mzlab-feat-wasm/run_quant.rs::csv
@@ -14,3 +16,12 @@ mzlab-msngrafo-wasm/lib.rs::msn_graph_export
 mzlab-lib-wasm/lib.rs::spectrum_export
 # the options of the export dialog (spectrum-export-options/1): formats, adducts and one instrument type, under 1 KB
 mzlab-lib-wasm/lib.rs::spectrum_export_options
+# the CSV of a table of peptides or spectra, made from the answer the page already holds: one row per match, a few MB at most, saved at once
+mzlab-pepsearch-wasm/lib.rs::peptide_csv
+# the same for the protein groups or the peptide ions
+mzlab-proteins-wasm/lib.rs::protein_csv
+# the answer of a study of proteins: groups and peptide ions, a few MB; the mzIdentML and the mzTab go out in pieces
+mzlab-proteins-wasm/lib.rs::json
+# the answer of an extraction from DIA runs and its tables, as `quant dia` gives them
+mzlab-pepdia-wasm/lib.rs::quant_dia
+mzlab-pepdia-wasm/lib.rs::dia_csv

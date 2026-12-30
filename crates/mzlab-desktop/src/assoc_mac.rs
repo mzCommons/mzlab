@@ -1,7 +1,10 @@
-//! macOS: the program that opens a kind of file, through Launch Services (the call the Finder uses for «Change All…»). The only `unsafe` of the feature:
-//! four system calls and the release of the strings they hand back. A kind is touched only when its type is a dynamic one (`dyn.…`): no other program
-//! declares it, so nothing else loses its files (a photo RAW has a real type and is never taken).
+//! macOS: the program that opens a kind of file, through Launch Services (the call the Finder uses for «Change All…»). The only `unsafe` of the feature on a
+//! Mac: system calls and the release of what they hand back. The Finder sees only the last extension, and a type can cover more than data: macOS itself
+//! declares `.raw` as a photo, so turning Thermo on also takes the photos with that name (the page says so). A type that nobody declares (`dyn.…`) cannot be
+//! given to a program: `Info.plist` declares the ones of mzLab, and those that no other program opens are then of mzLab without any change.
 
+use crate::assoc::{offered, Kind, Seen, KINDS};
+use std::collections::BTreeMap;
 use std::ffi::{c_char, c_void, CStr, CString};
 
 type CfRef = *const c_void;
@@ -13,6 +16,9 @@ unsafe extern "C" {
     fn CFStringCreateWithCString(alloc: CfRef, s: *const c_char, enc: u32) -> CfRef;
     fn CFStringGetCString(s: CfRef, buf: *mut c_char, size: isize, enc: u32) -> u8;
     fn CFRelease(p: CfRef);
+    fn CFArrayGetCount(a: CfRef) -> isize;
+    fn CFArrayGetValueAtIndex(a: CfRef, i: isize) -> CfRef;
+    fn CFURLCopyLastPathComponent(url: CfRef) -> CfRef;
 }
 
 #[link(name = "CoreServices", kind = "framework")]
@@ -20,9 +26,11 @@ unsafe extern "C" {
     fn UTTypeCreatePreferredIdentifierForTag(class: CfRef, tag: CfRef, conforming: CfRef) -> CfRef;
     fn LSSetDefaultRoleHandlerForContentType(uti: CfRef, roles: u32, bundle: CfRef) -> i32;
     fn LSCopyDefaultRoleHandlerForContentType(uti: CfRef, roles: u32) -> CfRef;
+    fn LSCopyAllRoleHandlersForContentType(uti: CfRef, roles: u32) -> CfRef;
+    fn LSCopyApplicationURLsForBundleIdentifier(bundle: CfRef, error: *mut CfRef) -> CfRef;
 }
 
-/// An owned Core Foundation string, released when it goes out of scope.
+/// An owned Core Foundation object, released when it goes out of scope.
 struct Cf(CfRef);
 
 impl Cf {
@@ -39,16 +47,21 @@ impl Cf {
     }
 
     fn text(&self) -> Option<String> {
-        let mut buf = [0 as c_char; 512];
-        // SAFETY: `self.0` is a live CFString, `buf` is writable for its whole length
-        let ok = unsafe { CFStringGetCString(self.0, buf.as_mut_ptr(), buf.len() as isize, UTF8) };
-        // SAFETY: on success the buffer holds a NUL-terminated string
-        (ok != 0).then(|| {
-            unsafe { CStr::from_ptr(buf.as_ptr()) }
-                .to_string_lossy()
-                .into_owned()
-        })
+        text_of(self.0)
     }
+}
+
+/// The text of a live CFString, borrowed.
+fn text_of(s: CfRef) -> Option<String> {
+    let mut buf = [0 as c_char; 512];
+    // SAFETY: `s` is a live CFString, `buf` is writable for its whole length
+    let ok = unsafe { CFStringGetCString(s, buf.as_mut_ptr(), buf.len() as isize, UTF8) };
+    // SAFETY: on success the buffer holds a NUL-terminated string
+    (ok != 0).then(|| {
+        unsafe { CStr::from_ptr(buf.as_ptr()) }
+            .to_string_lossy()
+            .into_owned()
+    })
 }
 
 impl Drop for Cf {
@@ -82,3 +95,101 @@ pub fn set_handler(uti: &str, bundle: &str) -> bool {
     // SAFETY: both strings are live for the call
     unsafe { LSSetDefaultRoleHandlerForContentType(u.0, ROLES_ALL, b.0) == 0 }
 }
+
+/// The bundle identifiers of every program that opens the type.
+fn handlers_of(uti: &str) -> Vec<String> {
+    let Some(u) = Cf::new(uti) else {
+        return Vec::new();
+    };
+    // SAFETY: `u` is live; the answer is an owned array of strings or null
+    let Some(all) = Cf::owned(unsafe { LSCopyAllRoleHandlersForContentType(u.0, ROLES_ALL) })
+    else {
+        return Vec::new();
+    };
+    // SAFETY: `all` is a live array, read within its count; its strings are borrowed while it lives
+    (0..unsafe { CFArrayGetCount(all.0) })
+        .filter_map(|i| text_of(unsafe { CFArrayGetValueAtIndex(all.0, i) }))
+        .collect()
+}
+
+/// The name of a program as the Finder shows it.
+fn name_of(bundle: &str) -> Option<String> {
+    let b = Cf::new(bundle)?;
+    // SAFETY: `b` is live, no error is asked for; the answer is an owned array of URLs or null
+    let urls =
+        Cf::owned(unsafe { LSCopyApplicationURLsForBundleIdentifier(b.0, std::ptr::null_mut()) })?;
+    // SAFETY: `urls` is live
+    if unsafe { CFArrayGetCount(urls.0) } < 1 {
+        return None;
+    }
+    // SAFETY: the first URL is borrowed while the array lives; the name is owned (Copy rule)
+    let name = Cf::owned(unsafe { CFURLCopyLastPathComponent(CFArrayGetValueAtIndex(urls.0, 0)) })?;
+    let name = name.text()?;
+    Some(name.strip_suffix(".app").unwrap_or(&name).to_string())
+}
+
+/// Who opens each of `KINDS`.
+pub fn seen(app_id: &str) -> Vec<Seen> {
+    let one = |k: &Kind| {
+        let who = uti_of(&k.ext()).and_then(|u| handler_of(&u));
+        Seen {
+            ours: who
+                .as_deref()
+                .is_some_and(|w| w.eq_ignore_ascii_case(app_id)),
+            by: who.as_deref().and_then(name_of),
+        }
+    };
+    KINDS.iter().map(one).collect()
+}
+
+/// Turns `kinds` on or off. Off gives a type to the program in `before`, else to another one that opens it; without any, mzLab keeps it (the page says so).
+pub fn set(app_id: &str, kinds: &[&Kind], on: bool, before: &mut BTreeMap<String, String>) {
+    let mut asked = Vec::new();
+    for k in kinds.iter().filter(|k| offered("mac", k)) {
+        let ext = k.ext();
+        let Some(uti) = uti_of(&ext) else {
+            continue;
+        };
+        let now = handler_of(&uti);
+        let ours = |b: &String| b.eq_ignore_ascii_case(app_id);
+        if now.as_ref().is_some_and(ours) == on {
+            continue;
+        }
+        let to = if on {
+            if let Some(other) = now {
+                before.insert(ext, other);
+            }
+            Some(app_id.to_string())
+        } else {
+            let others = || handlers_of(&uti).into_iter().find(|b| !ours(b));
+            // kept in `before`: the user can still say no to the system
+            before
+                .get(&ext)
+                .cloned()
+                .filter(|b| name_of(b).is_some())
+                .or_else(others)
+        };
+        if let Some(to) = to.filter(|to| set_handler(&uti, to)) {
+            asked.push((uti, to));
+        }
+    }
+    settled(&asked);
+}
+
+/// The system can answer with the old program for a moment: waits for the new one of every type, at most a second and a half in all. From macOS 26.4 the user
+/// must confirm each change in a window of the system: then the answer comes later, and the page reads it when it has the focus again.
+fn settled(asked: &[(String, String)]) {
+    let done = |(uti, bundle): &(String, String)| {
+        handler_of(uti).is_some_and(|h| h.eq_ignore_ascii_case(bundle))
+    };
+    (0..15).any(|i| {
+        if i > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        asked.iter().all(done)
+    });
+}
+
+#[cfg(test)]
+#[path = "assoc_mac_tests.rs"]
+mod tests;

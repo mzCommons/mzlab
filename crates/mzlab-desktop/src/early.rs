@@ -12,7 +12,9 @@ use std::time::SystemTime;
 use mzlab_core::early_scan::{self, mzml};
 use mzlab_core::rawreader::{Warm, Which as RawWhich};
 use mzlab_core::readers::{Limits, Reader};
-use mzlab_core::{readers_centroids, Error, Result};
+use mzlab_core::{Error, Result};
+
+use crate::shape::Shape;
 use serde_json::Value;
 
 use crate::engine::State;
@@ -85,7 +87,7 @@ struct Ask {
 /// The members as they are now on the disk: a file written again under the same path is opened again.
 type Stamp = Vec<(PathBuf, u64, Option<SystemTime>)>;
 /// The reader kept open, with what it was opened for: dataset, sample, id, centroiding and the stamp of its files.
-type Kept = ((String, usize, u32, bool, Stamp), Source);
+type Kept = ((String, usize, u32, Shape, Stamp), Source);
 
 enum Source {
     Raw(Box<Warm>),
@@ -96,7 +98,7 @@ impl Source {
     fn new(nat: &Nat) -> Result<Self> {
         if nat.c == 0
             && nat.id == 1
-            && !nat.centroid
+            && !nat.shape.centroid
             && nat
                 .members
                 .iter()
@@ -154,11 +156,7 @@ fn stamp(nat: &Nat) -> Stamp {
 fn open(nat: &Nat) -> Result<Box<dyn Reader>> {
     let fs = crate::in_order::fileset(&nat.members)?;
     let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
-    Ok(if nat.centroid {
-        readers_centroids::centroidato(l)
-    } else {
-        l
-    })
+    Ok(nat.shape.of(l))
 }
 
 /// The thread of the early reader: one reader at a time, the one of the last sample asked; it ends when the `State` drops its sender.
@@ -179,7 +177,7 @@ impl Early {
                     a.nat.ds.clone(),
                     a.nat.c,
                     a.nat.id,
-                    a.nat.centroid,
+                    a.nat.shape,
                     stamp(&a.nat),
                 );
                 if held.as_ref().is_none_or(|(k, _)| *k != key) {

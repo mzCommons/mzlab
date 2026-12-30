@@ -33,6 +33,30 @@ async function withCcs(pending, ccs, deltaOf) {
   }
   return result;
 }
+function libraryAlternatives() {
+  const nameKey = (/** @type {LibHit} */ c, raw = false) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); if (raw) return w.join(" "); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  // Keep in sync with livelli.js. Shorthand punctuation carries structural resolution (Rust: flow_level/identity.rs).
+  function confidenceLipid(/** @type {LibHit} */ c) {
+    if (!String(c.name || "").includes(":")) return "";
+    const m = /^(FA|CAR|CE|NAE|LPC|LPE|LPA|LPG|LPI|LPS|MG|PC|PE|PA|PG|PI|PS|DG|BMP|TG|LCL|CL|SPB|CER|CERP|HEXCER|HEX2CER|HEX3CER|SHEXCER|SM)(?= |\()(.+)$/.exec(nameKey(c, true).toUpperCase());
+    if (!m) return "";
+    let tail = m[2].replace(/ /g, "");
+    if (tail.startsWith("(") && tail.endsWith(")")) tail = tail.slice(1, -1);
+    if (!/^(?:O-|P-|[DTM])?\d+:\d/.test(tail)) return "";
+    return m[1] + " " + (tail.includes("/") ? tail : tail.split("_").sort().join("_"));
+  }
+  const same = (/** @type {LibHit} */ a, /** @type {LibHit} */ b) => {
+    const left = confidenceLipid(a), right = confidenceLipid(b);
+    if (left || right) return left === right && String(a.ik || "").toUpperCase() === String(b.ik || "").toUpperCase();
+    const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+  const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", ent: r.ent, entDn: r.entDn, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib, explained: r.explained });
+  // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
+  function withAlt(/** @type {LibHit[]} */ cands) {
+    const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
+    const a = l.slice(1).find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
+  }
+  return withAlt;
+}
 function unpackIndex(/** @type {ArrayBuffer} */ buf) {
   const h = new Uint32Array(buf, 0, 4); if (h[0] !== MAGIC) throw Object.assign(new Error("invalid archive"), { key: "lib.err.archive" });
   const n = h[1], o1 = 16, o2 = o1 + n * 8, o3 = o2 + pad8(n * 4), o4 = o3 + pad8(n);
@@ -70,15 +94,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     else await idbDo("readwrite", s => s.delete(id));
     closeLib(id);
   }
-  // one compound, as `same` of livelli.js (the worker cannot read it): same first InChIKey block, or same name without adduct, case and punctuation
-  const nameKey = (/** @type {LibHit} */ c) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
-  const same = (/** @type {LibHit} */ a, /** @type {LibHit} */ b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
-  const lightOf = (/** @type {LibHit} */ r) => ({ name: r.name, ik: r.ik || "", ent: r.ent, entDn: r.entDn, cos: r.cos, shared: r.shared, dprec: r.dprec, lib: r.lib, nlib: r.nlib, explained: r.explained });
-  // the best candidate and, in `alt`, the best one of ANOTHER structure: the lead is the «distinct» gate of the confidence levels (livelli.js)
-  function withAlt(/** @type {LibHit[]} */ cands) {
-    const l = cands.filter(Boolean).sort((a, b) => b.ent - a.ent); if (!l.length) return null;
-    const a = l.slice(1).find(x => !same(l[0], x)); return { ...l[0], alt: a ? lightOf(a) : null };
-  }
+  const withAlt = libraryAlternatives();
   // A local winner can match the global winner by key and a third hit by name.
   // Compare all shortlisted hits directly with the global winner, including that third hit.
   function addHits(/** @type {LibHit[]} */ found, /** @type {any} */ r, /** @type {string} */ lib) {
@@ -87,7 +103,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     found.push({ ...best, lib });
     for (const hit of rivals || (alt ? [alt] : [])) found.push({ ...hit, lib });
   }
-  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
+  const rowOf = (/** @type {LibMsg} */ Q, /** @type {LibHit | null} */ best) => ({ key: Q.key, rt: Q.rt, prec: Q.prec, name: best ? best.name : "", formula: best ? best.formula : "", ik: best ? best.ik || "" : "", whole: !!Q.half, dprec: best && !Q.half ? best.dprec : null, lib: best ? best.lib : "", ent: best ? best.ent : null, entDn: best ? best.entDn ?? null : null, cos: best ? best.cos : null, measured: best ? best.measured || null : null, shared: best ? best.shared : null, nlib: best ? best.nlib : null, explained: best ? best.explained : null, alt: best ? best.alt || null : null,
     // record, authors and licence of the best entry: «Identify all» and the untargeted tables cite them
     accession: best ? best.accession || "" : "", authors: best ? best.authors || "" : "", license: best ? best.license || "" : "", smiles: best ? best.smiles || "" : "", ce: best ? best.ce || "" : "", inst: best ? best.inst || "" : "", type: best ? best.type || "" : "" });
   // every MS2 of a file: the best result of each (the query list comes from the page)
@@ -329,7 +345,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // old archives the engine could not convert: they stay listed with the reason (`legacyError`) and are not searched
   const MIGFAIL = /** @type {Map<string, { key: string, detail: string }>} */ (new Map());
   const ppmOf = (/** @type {{ unit: string }} */ t) => t.unit === "ppm";
-  const arrays = (/** @type {number[][]} */ peaks) => { const p = peaks.filter(x => x[1] > 0 && x[0] > 0); return [Float64Array.from(p, x => x[0]), Float64Array.from(p, x => x[1])]; };
+  const arrays = (/** @type {number[][]} */ peaks) => { const p = peaks.filter(x => x[1] > 0 && x[0] > 0); return [Float64Array.from(p, x => x[0]), Float64Array.from(p, x => x[1])]; }; const windowIn = (/** @type {any} */ w) => Float64Array.from(w && w.source !== "window_center" ? [w.lo, w.hi] : []);      // [low, high] of a scan with a precursor: the engine joins the isotope peaks when it holds M+1
   async function selection(/** @type {LibMsg} */ m) {
     const infos = await everyLibrary(), byId = new Map(infos.map(i => [i.id, i])), ids = /** @type {string[]} */ (m.ids && m.ids.length ? m.ids : infos.map(i => i.id));
     // an archive that is not converted (no engine, or it failed) has no search here: it is listed with its reason
@@ -343,7 +359,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), weak = 0;
     for (const id of wIds) {
       // spectra with no shared peak or only scores under 0.1 (`Hit::is_weak`) are not candidates: they are counted in `weak`
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge));
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1, m.charge, windowIn(m.isolation)));
       weak += r.weak || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
@@ -357,7 +373,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const w = await wasm(); if (!w) throw needWasm();
     const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]), top = m.max || 10; let query = /** @type {LibSpecOut | null | undefined} */ (null);
     for (const id of wIds) {
-      const lib = await wlib(id), r = JSON.parse(lib.analogs(m.prec, m.pol, mz, it, m.frag, m.maxDelta ?? 200, top));
+      const lib = await wlib(id), r = JSON.parse(lib.analogs(m.prec, m.pol, mz, it, m.frag, m.maxDelta ?? 200, top, m.charge, windowIn(m.isolation)));
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
     }
@@ -373,7 +389,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     for (let n = 0; n < m.queries.length; n++) {
       const Q = m.queries[n], [mz, it] = M.peaksAt(m, n, arrays), found = /** @type {LibHit[]} */ ([]); let top = -1; from.push("");
       for (const L of libs) {
-        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag));
+        const r = JSON.parse(L.lib.best(Q.prec, Q.pol, mz, it, Q.half || m.tol.v, !Q.half && ppmOf(m.tol), m.frag, Q.z ?? undefined, windowIn(Q.isolation)));
         addHits(found, r, L.name); if (r && r.ent > top) { top = r.ent; from[n] = L.id; }      // the library of the best hit: the first of equals, as the sort of withAlt
       }
       rows.push(rowOf(Q, withAlt(found)));
@@ -414,6 +430,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin
     find: async m => (await import("./libreria-find.js")).runFind(m, { selection, wasm, needWasm, wlib }), flow: m => import("./libreria-flow.js").then(f => f.run(m, { wasm, needWasm, everyLibrary, isW, mzlibBlob, wlib, sha256Of: CARTELLA.sha256Of })),   // lib-find/1 (mzlab_lib::find), no JavaScript twin
     mspedit: async m => (await import("./libreria-msp.js")).runEdit(m, { wasm, needWasm }), pick: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.lib_pick(m.catalog, m.counts) }; },   // msp-edit/1 (mzlab_lib::mspedit) and lib-default/1 (mzlab_lib::pick), no JavaScript twin
+    isoSimulate: async m => ({ text: (await isoMod()).iso_simulate(m.request) }),
     isofit: async m => ({ text: (await isoMod()).iso_fit(m.request) }),   // iso-fit/1 (mzlab_core::isofit) of the `isofit` module, no JavaScript twin
     isofitBytes: async m => ({ bytes: (await isoMod()).iso_fit_bytes(m.request) }),   // the same request as bytes: the .xlsx workbook (mzlab_core::isofit_json::fit_bytes)
     specdeconv: async m => ({ text: (await lazyMod("specdeconv")).spec_deconv(m.request) }),   // spec-deconv/1 (mzlab_core::specdeconv) of the lazy `specdeconv` module

@@ -5,11 +5,11 @@
 //! tolerance `0.005 Da + 10 ppm` are not reproduced (a plain 10 ppm window is used). The result is a hypothesis with its proofs, never an identity.
 
 use crate::attributio::frame::Frame;
-use crate::attributio::review::fragmenter::fragment_molecule;
+use crate::attributio::review::fragmenter::{fragment_molecule, ExplainedPeak};
 use crate::chem::fragment_tree::{self, FragmentTree, Tolerance};
 use crate::chem::graph::Mol;
 use crate::sortc::SortC;
-use mzlab_core::elements;
+use mzlab_core::elements::{self, Formula};
 use mzlab_core::score_terms::ScoreTerms;
 
 const PROTON: f64 = mzlab_core::elements::PROTON;
@@ -37,6 +37,8 @@ pub struct InSilicoOpts {
     pub top: usize,
     /// Each ranked candidate also carries its score as a weighted sum of named terms (`score_terms`).
     pub terms: bool,
+    /// Each ranked candidate also names the fragment that explains each peak (`fragments`).
+    pub fragments: bool,
     /// Rounds of cuts of the combinatorial score (`chem::fragment_tree`, 2 is the measured choice); `None` ranks by the single cuts of `fragmenter`.
     pub tree_depth: Option<usize>,
 }
@@ -49,9 +51,20 @@ impl Default for InSilicoOpts {
             max_bonds: 200,
             top: 5,
             terms: false,
+            fragments: false,
             tree_depth: None,
         }
     }
+}
+
+/// The fragment that explains a peak: the formula of its ion (charge left out), what the ion of the whole molecule lost to give it, and the mass error.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PeakFragment {
+    pub mz: f64,
+    pub formula: String,
+    pub mz_th: f64,
+    pub ppm: f64,
+    pub loss: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,6 +74,7 @@ pub struct Ranked {
     pub explained: Vec<f64>,
     pub mass_ppm: f64,
     pub terms: Option<ScoreTerms>,
+    pub fragments: Option<Vec<PeakFragment>>,
 }
 
 /// Candidates of a CSV list (`,` or `;`): `Identifier`, `CompoundName`/`Name`, `SMILES`, `MolecularFormula`/`Formula`, `MonoisotopicMass`/`ExactMass`,
@@ -204,53 +218,20 @@ pub fn rank_ion(
         if ppm.abs() > o.db_ppm {
             continue;
         }
-        if let Some(depth) = o.tree_depth {
-            // a structure that cannot be held (too large) stays in the list, unexplained
-            let quality = FragmentTree::new(&c.smiles)
-                .map(|t| t.explain(depth, pol, &mz, tol))
-                .unwrap_or_else(|| vec![0.0; mz.len()]);
-            let score = fragment_tree::weigh(peaks, &quality);
-            out.push(Ranked {
-                candidate: c.clone(),
-                score,
-                explained: mz
-                    .iter()
-                    .zip(&quality)
-                    .filter(|x| *x.1 > 0.0)
-                    .map(|x| *x.0)
-                    .collect(),
-                mass_ppm: ppm,
-                terms: o.terms.then(|| {
-                    ScoreTerms::over_pairs(
-                        "fragment_tree_score",
-                        score,
-                        fragment_tree::contributions(peaks, &quality),
-                        6,
-                        "score/fragment_tree",
-                    )
-                }),
-            });
-            continue;
-        }
-        let Ok(fr) = fragment_molecule(&c.smiles, pol, &mz, o.frag_ppm, o.max_bonds) else {
+        let found = match o.tree_depth {
+            Some(depth) => Some(by_tree(&c.smiles, depth, pol, peaks, tol, o.terms)),
+            None => by_cuts(&c.smiles, pol, peaks, o),
+        };
+        let Some((score, explained, terms)) = found else {
             continue;
         };
-        let explained: Vec<f64> = fr.explained.iter().map(|e| e.peak).collect();
         out.push(Ranked {
             candidate: c.clone(),
-            score: fragmenter_score(peaks, &explained),
-            terms: o.terms.then(|| {
-                let c = fragmenter_contributions(peaks, &explained);
-                ScoreTerms::over_pairs(
-                    "fragmenter_score",
-                    fragmenter_score(peaks, &explained),
-                    c,
-                    6,
-                    "score/fragmenter",
-                )
-            }),
+            score,
             explained,
             mass_ppm: ppm,
+            terms,
+            fragments: None,
         });
     }
     out.sortc_by(|a, b| {
@@ -259,5 +240,140 @@ pub fn rank_ion(
             .then(a.candidate.id.cmp(&b.candidate.id))
     });
     out.truncate(o.top.max(1));
+    if o.fragments {
+        for r in &mut out {
+            r.fragments = Some(name_fragments(&r.candidate.smiles, pol, &mz, tol, o));
+        }
+    }
+    out
+}
+
+/// Score, explained peaks and terms of a structure.
+type Scored = (f64, Vec<f64>, Option<ScoreTerms>);
+
+/// By `chem::fragment_tree`; a structure that cannot be held (too large) stays in the list, unexplained.
+fn by_tree(
+    smiles: &str,
+    depth: usize,
+    pol: &str,
+    peaks: &[(f64, f64)],
+    tol: Tolerance,
+    terms: bool,
+) -> Scored {
+    let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+    let quality = FragmentTree::new(smiles)
+        .map(|t| t.explain(depth, pol, &mz, tol))
+        .unwrap_or_else(|| vec![0.0; mz.len()]);
+    let score = fragment_tree::weigh(peaks, &quality);
+    let explained = mz.iter().zip(&quality).filter(|x| *x.1 > 0.0);
+    let explained = explained.map(|x| *x.0).collect();
+    let terms = terms.then(|| {
+        let parts = fragment_tree::contributions(peaks, &quality);
+        ScoreTerms::over_pairs(
+            "fragment_tree_score",
+            score,
+            parts,
+            6,
+            "score/fragment_tree",
+        )
+    });
+    (score, explained, terms)
+}
+
+/// By the single cuts of `fragmenter`; `None` for a structure it cannot read.
+fn by_cuts(smiles: &str, pol: &str, peaks: &[(f64, f64)], o: &InSilicoOpts) -> Option<Scored> {
+    let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+    let fr = fragment_molecule(smiles, pol, &mz, o.frag_ppm, o.max_bonds).ok()?;
+    let explained: Vec<f64> = fr.explained.iter().map(|e| e.peak).collect();
+    let score = fragmenter_score(peaks, &explained);
+    let terms = o.terms.then(|| {
+        let parts = fragmenter_contributions(peaks, &explained);
+        ScoreTerms::over_pairs("fragmenter_score", score, parts, 6, "score/fragmenter")
+    });
+    Some((score, explained, terms))
+}
+
+/// The fragments that explain the peaks, by the algorithm that ranked the candidate.
+fn name_fragments(
+    smiles: &str,
+    pol: &str,
+    mz: &[f64],
+    tol: Tolerance,
+    o: &InSilicoOpts,
+) -> Vec<PeakFragment> {
+    let whole = smiles
+        .split('.')
+        .filter_map(|p| Mol::parse(p).ok())
+        .max_by_key(|m| m.atoms.len());
+    let Some(whole) = whole.map(|m| with_hydrogens(m.formula(), if pol == "POS" { 1 } else { -1 }))
+    else {
+        return Vec::new();
+    };
+    let named = |mz: f64, ion: Formula, mz_th: f64| PeakFragment {
+        mz,
+        mz_th,
+        ppm: (mz - mz_th) / mz_th * 1e6,
+        loss: loss(&whole, &ion),
+        formula: elements::fmt(&ion),
+    };
+    if let Some(depth) = o.tree_depth {
+        let Some(t) = FragmentTree::new(smiles) else {
+            return Vec::new();
+        };
+        let found = t.fragments(depth, pol, mz, tol);
+        let pairs = mz
+            .iter()
+            .zip(&found)
+            .filter_map(|(m, f)| Some((*m, f.as_ref()?)));
+        return pairs
+            .map(|(m, f)| named(m, t.ion_formula(f, pol), f.mz))
+            .collect();
+    }
+    let Ok(fr) = fragment_molecule(smiles, pol, mz, o.frag_ppm, o.max_bonds) else {
+        return Vec::new();
+    };
+    let ions = fr.explained.iter().filter_map(|e| Some((e, cut_ion(e)?)));
+    ions.map(|(e, ion)| named(e.peak, ion, e.mz_th)).collect()
+}
+
+/// The ion of a single cut: `fragmenter` writes the neutral piece and its loss (`C7H6O2-CO`), the hydrogen of the charge is in the m/z only.
+fn cut_ion(e: &ExplainedPeak) -> Option<Formula> {
+    let mut f =
+        elements::parse_formula(e.formula.strip_suffix(&e.loss).unwrap_or(&e.formula)).ok()?;
+    if let Some(lost) = e.loss.strip_prefix('-') {
+        // `-2H2O` is the only loss with a number in front
+        let (n, lost) = lost.strip_prefix('2').map_or((1, lost), |x| (2, x));
+        for (el, k) in elements::parse_formula(lost).ok()? {
+            let held = f.iter_mut().find(|x| x.0 == el)?;
+            // the hydrogen of the charge may be among those lost: it is counted below
+            held.1 = held.1.saturating_sub(n * k);
+        }
+    }
+    let h = (e.mz_th - elements::mass(&f)) / elements::mass_of("H")?;
+    Some(with_hydrogens(f, h.round() as i64))
+}
+
+fn with_hydrogens(mut f: Formula, n: i64) -> Formula {
+    match f.iter_mut().find(|x| x.0 == "H") {
+        Some(h) => h.1 = h.1.saturating_add_signed(n),
+        None if n > 0 => f.push(("H".into(), n as u64)),
+        None => {}
+    }
+    f
+}
+
+/// `whole` without `ion`; hydrogens the fragment gained are written after a minus (`Cl-H`: a chlorine left, a hydrogen came).
+fn loss(whole: &Formula, ion: &Formula) -> String {
+    let count = |f: &Formula, e: &str| f.iter().find(|x| x.0 == e).map_or(0, |x| x.1);
+    let left: Formula = whole
+        .iter()
+        .map(|(e, n)| (e.clone(), n.saturating_sub(count(ion, e))))
+        .collect();
+    let gained = count(ion, "H").saturating_sub(count(whole, "H"));
+    let mut out = elements::fmt(&left);
+    if gained > 0 {
+        out.push('-');
+        out.push_str(&elements::fmt(&vec![("H".into(), gained)]));
+    }
     out
 }

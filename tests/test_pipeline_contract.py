@@ -56,7 +56,7 @@ def test_the_keys_of_the_row_are_in_the_row_and_its_traces(outs):
 
 
 def test_the_page_names_no_key_the_contract_does_not_list():
-    src = (JS / "36_feature_qc.js").read_text() + (JS / "37_feature_table.js").read_text() + (JS / "38_feature_export.js").read_text()
+    src = (JS / "36_feature_qc.js").read_text() + (JS / "36_feature_qc_lists.js").read_text() + (JS / "37_feature_table.js").read_text() + (JS / "38_feature_export.js").read_text()
     for key in [k for ks in contract().values() for k in ks]:
         assert key in src, key
 

@@ -28,6 +28,21 @@ try:
             wait_for_js(pg, f"(()=>{{const s={S1};return markLvl(s)===1&&{BTN}.getAttribute('aria-pressed')==='true'}})()")
         step("clicks go 1 (this scan) -> 2 (+ nearby scans) -> 0 (off) -> 1", toggles)
         def near_only_at_two():
+            # A selected MS2 from a nearby scan keeps its open marker even at level 1.
+            # Follow that MS2 to its own Full Scan before checking the ordinary flags.
+            wait_for_js(pg, f"""() => {{
+                const s={S1}, ms2=E.panels.find(p=>p.id===s.duo), d=DDA.ready(s.k);
+                const own=d.parent[d.idx.get(ms2.sid)]===s._a.data[0].d.sid;
+                return s._a.nearN===(own ? 0 : 1);
+            }}""")
+            parent = pg.evaluate(f"""async () => {{
+                const s={S1}, ms2=E.panels.find(p=>p.id===s.duo), d=DDA.ready(s.k);
+                const parent=d.parent[d.idx.get(ms2.sid)];
+                if (!await DDA.selectMs2(ms2, ms2.sid, {{zoom:false}})) return null;
+                return parent;
+            }}""")
+            assert parent is not None
+            wait_for_js(pg, f"{S1}._a.data[0].d.sid==={parent}")
             wait_for_js(pg, f"{S1}._a.nearN===0")
             pg.evaluate(f"(()=>{{const s={S1};s.mk=2;draw(s)}})()")
             wait_for_js(pg, f"(()=>{{const s={S1},a=s._a;return a.nearN===a.lbls.filter(b=>b.nb&&b.tip.includes('±0.5')).length}})()")

@@ -71,6 +71,8 @@ struct FlexReader {
     container: Vec<usize>,
     /// Spectra that cannot be read.
     missing: usize,
+    /// Spectra whose last counts did not arrive (`Row::ends_blank`).
+    blank: usize,
     sha1: Option<Vec<Option<String>>>,
 }
 
@@ -117,6 +119,8 @@ impl FlexReader {
         }
         let start = listing::in_order(&mut rows);
         let (names, container) = found.map_or_else(Default::default, |c| (c.names, c.members));
+        let blank = |r: &&Row| r.ends_blank(&mut members, limits);
+        let blank = rows.iter().filter(blank).count();
         let head = rows[0].params(&mut members, &names, limits)?;
         let index: Vec<ScanEntry> = (1..).zip(&rows).map(|(n, r)| r.entry(n, start)).collect();
         Ok(FlexReader {
@@ -128,6 +132,7 @@ impl FlexReader {
             }],
             header: FlexHeader::new(&head, &rows),
             missing: all - rows.len(),
+            blank,
             names,
             container,
             limits: *limits,
@@ -202,7 +207,11 @@ impl Reader for FlexReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.rows.len();
-        Ok(Losses::of(n + self.missing, n, SPECTRUM_DAMAGED))
+        Ok(Losses::of(
+            n + self.missing,
+            n - self.blank,
+            SPECTRUM_DAMAGED,
+        ))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {

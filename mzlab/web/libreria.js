@@ -213,7 +213,7 @@ const LIB = (() => {
   // for the tests: the state of the engine, and a way to kill it
   const engine = { info: async () => { core = core || await body(); return core.engine.info(); }, crash: async () => { core = core || await body(); return core.engine.crash(); } };
   const ensureCss = (/** @type {unknown[]} */ ...a) => { if (core) return core.ensureCss(...a); return body().then((/** @type {Bag} */ c) => { core = c; return c.ensureCss(...a); }); };
-  return { hasLib, open: (/** @type {unknown[]} */ ...a) => told(fwd("open")(...a)), addFiles: fwd("addFiles"), queryOf, isolationQuery, libraryWindow, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
+  return { hasLib, open: (/** @type {unknown[]} */ ...a) => told(fwd("open")(...a)), addFiles: fwd("addFiles"), queryOf, isolationQuery, libraryWindow, profOf, searchFrom, whatIs, isHr, mirror, cosVis, call: fwd("call"), offer: fwd("offer"), take: fwd("take"), counts: fwd("counts"), identifyAll, groupRows, groupAssess, assess, scansOf: fwd("scansOf"), engine, ensureCss };
 })();
 window.LIB = LIB;
 

@@ -9,16 +9,26 @@ use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{damages_one, ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
 use crate::scantable::Sharp;
 
+#[cfg(not(target_os = "unknown"))]
+mod shared;
+#[cfg(not(target_os = "unknown"))]
+pub use shared::Shared;
+
 pub struct Centroidato {
     l: Box<dyn Reader>,
     params: Vec<Option<Estimate>>,
     /// Values given in place of the estimate.
     over: Over,
-    /// Per sample the scan after the last one whose flagged centroids were counted: a scan read again is not counted twice.
-    counted: Vec<usize>,
+    /// Per sample the scans whose flagged centroids were counted: one read again, or looked at before the others, is counted once.
+    counted: Vec<Vec<bool>>,
     buf: Buf,
     /// The scan last given by `grezza`, kept for the `scansione` that asks for the same one (the two versions of an index from one decoding).
     last: Option<(usize, usize, Spectrum)>,
+    /// Per sample, whether its profile scans are too many for an index (`readers_heavy`), asked once; `None`: every sample is reduced.
+    heavy: Option<Vec<Option<bool>>>,
+    /// What the readers of the other threads of a build know too (`Reader::share`).
+    #[cfg(not(target_os = "unknown"))]
+    shared: Option<std::sync::Arc<Shared>>,
 }
 
 impl Centroidato {
@@ -28,9 +38,45 @@ impl Centroidato {
             l,
             params: vec![None; n],
             over: Over::default(),
-            counted: vec![0; n],
+            counted: vec![Vec::new(); n],
             buf: Buf::default(),
             last: None,
+            heavy: None,
+            #[cfg(not(target_os = "unknown"))]
+            shared: None,
+        }
+    }
+
+    /// A reader that reduces only the samples whose profile would make too large an index (`readers_heavy::fitted`).
+    pub(crate) fn only_heavy(l: Box<dyn Reader>) -> Centroidato {
+        let heavy = Some(vec![None; l.samples().len()]);
+        Centroidato {
+            heavy,
+            ..Centroidato::with(l, crate::readers_heavy::picking())
+        }
+    }
+
+    /// Are the profile scans of sample `c` reduced?
+    fn takes(&mut self, c: usize) -> Result<bool> {
+        let Some(v) = &mut self.heavy else {
+            return Ok(true);
+        };
+        match v.get(c) {
+            Some(Some(known)) => Ok(*known),
+            Some(None) => {
+                let l = &mut *self.l;
+                let mut look = || crate::readers_heavy::too_heavy(l, c);
+                #[cfg(not(target_os = "unknown"))]
+                let heavy = match &self.shared {
+                    Some(s) => s.heavy(c, look)?,
+                    None => look()?,
+                };
+                #[cfg(target_os = "unknown")]
+                let heavy = look()?;
+                v[c] = Some(heavy);
+                Ok(heavy)
+            }
+            None => Ok(false),
         }
     }
 
@@ -78,13 +124,38 @@ impl Centroidato {
         if let Some(Some(p)) = self.params.get(c) {
             return Ok(p.params.clone());
         }
-        let mut e = stima(&mut *self.l, c)?;
-        self.over.apply(&mut e.params);
+        let (l, over) = (&mut *self.l, &self.over);
+        let mut make = || {
+            let mut e = stima(l, c)?;
+            over.apply(&mut e.params);
+            Ok(e)
+        };
+        #[cfg(not(target_os = "unknown"))]
+        let e = match &self.shared {
+            Some(s) => s.params(c, make)?,
+            None => make()?,
+        };
+        #[cfg(target_os = "unknown")]
+        let e: Estimate = make()?;
         let p = e.params.clone();
         if let Some(slot) = self.params.get_mut(c) {
             *slot = Some(e);
         }
         Ok(p)
+    }
+
+    /// Adds the flagged centroids of scan `k`, once.
+    fn count(&mut self, c: usize, k: usize, (merged, saturated): (usize, usize)) {
+        if let (Some(done), Some(Some(e))) = (self.counted.get_mut(c), self.params.get_mut(c)) {
+            if done.len() <= k {
+                done.resize(k + 1, false);
+            }
+            if std::mem::replace(&mut done[k], true) {
+                return;
+            }
+            e.merged += merged;
+            e.saturated += saturated;
+        }
     }
 }
 
@@ -223,10 +294,14 @@ impl Reader for Centroidato {
     fn worker_cache_bytes(&self) -> usize {
         self.l.worker_cache_bytes()
     }
+    fn leave_lock_mass(&mut self, c: usize) -> Result<bool> {
+        self.last = None;
+        self.l.leave_lock_mass(c)
+    }
     fn leave_profiles(&mut self) -> usize {
         // the scans have other numbers from here on
         self.last = None;
-        self.counted.fill(0);
+        self.counted.fill(Vec::new());
         self.l.leave_profiles()
     }
     fn format(&self) -> Format {
@@ -246,32 +321,42 @@ impl Reader for Centroidato {
         let joined = self.l.join_moving_windows(c)?;
         if joined.is_some() {
             self.params[c] = None;
-            self.counted[c] = 0;
+            self.counted[c].clear();
             self.last = None;
         }
         Ok(joined)
     }
-    // Centroid estimation is serial and must never pass through an uncentroided worker result.
-    fn worker_scan(&mut self, _c: usize, _k: usize, _input_limit: usize) -> Option<Spectrum> {
-        None
+    #[cfg(not(target_os = "unknown"))]
+    fn share(&mut self, with: &std::sync::Arc<Shared>) {
+        self.shared = Some(with.clone());
+    }
+    // An uncentroided worker result must never pass: without a `Shared` a reduced sample is the caller's.
+    fn worker_scan(&mut self, c: usize, k: usize, input_limit: usize) -> Option<Spectrum> {
+        match self.takes(c) {
+            Ok(false) => self.l.worker_scan(c, k, input_limit),
+            #[cfg(not(target_os = "unknown"))]
+            Ok(true) => self.reduced_scan(c, k, input_limit),
+            _ => None,
+        }
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
         let mut s = match self.last.take() {
             Some((cc, kk, s)) if cc == c && kk == k => s,
             _ => self.l.scan(c, k)?,
         };
-        if s.profile {
+        if s.profile && self.takes(c)? {
             let p = self.params(c)?;
-            let (merged, saturated) = picchi(&mut s, &p, &mut self.buf);
-            if let (Some(next), Some(Some(e))) = (self.counted.get_mut(c), self.params.get_mut(c))
-                && k >= *next
-            {
-                *next = k + 1;
-                e.merged += merged;
-                e.saturated += saturated;
-            }
+            let flagged = picchi(&mut s, &p, &mut self.buf);
+            self.count(c, k, flagged);
         }
         Ok(s)
+    }
+    fn scan_data(&mut self, c: usize, k: usize) -> Result<Spectrum> {
+        if self.takes(c)? {
+            self.scan(c, k)
+        } else {
+            self.l.scan_data(c, k)
+        }
     }
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.l.scan_header(c, k)
@@ -290,7 +375,8 @@ impl Reader for Centroidato {
         self.l.refused(c)
     }
     fn losses(&mut self, c: usize) -> Result<crate::readers::Losses> {
-        self.l.losses(c)
+        let reduced = self.heavy.is_some() && self.used(c).is_some();
+        Ok(self.l.losses(c)?.with_reduced(reduced))
     }
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.l.chromatogram(c, id)
@@ -300,16 +386,18 @@ impl Reader for Centroidato {
     }
     /// The header of the reader, marked as centroided (the step of the processing the mzML names).
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
+        let centroided = self.takes(c)?;
         let h = self.l.mzml_header(c)?;
         Ok(h.map(|h| Header {
-            centroided: true,
+            centroided: centroided || h.centroided,
             ..h
         }))
     }
     fn table_header(&mut self, c: usize) -> Result<Option<Header>> {
+        let centroided = self.takes(c)?;
         let h = self.l.table_header(c)?;
         Ok(h.map(|h| Header {
-            centroided: true,
+            centroided: centroided || h.centroided,
             ..h
         }))
     }
@@ -335,7 +423,10 @@ impl Reader for Centroidato {
         self.l.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.l.unindexed() }
-    #[rustfmt::skip]    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> { self.l.decoded_elsewhere(c, k, s) }
+    #[cfg(not(target_os = "unknown"))]
+    fn decoded_elsewhere(&mut self, c: usize, k: usize, s: &Spectrum) -> Result<()> {
+        self.reduced_elsewhere(c, k, s)
+    }
     #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.l.listing() }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {

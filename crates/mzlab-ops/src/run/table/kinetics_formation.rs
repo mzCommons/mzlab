@@ -8,7 +8,8 @@ use mzlab_core::jsonb::{num, opt, text, Obj};
 use mzlab_core::kinetics::{at_slowest, fit_consecutive, tmax};
 use mzlab_core::stats::wspearman;
 
-use super::kinetics::{data_of, r2_of, unfit, Choice, File, Pt};
+use super::kinetics::{Choice, File, Pt};
+use super::kinetics_fits::{data_of, r2_of, unfit};
 use super::kinetics_read::Set;
 
 /// The extra `params` keys: none for the default (first-order only), so the default bytes do not change.

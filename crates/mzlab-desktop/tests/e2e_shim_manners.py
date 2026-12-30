@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
-PAGE_PORT = 8861
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -24,7 +23,8 @@ if not (DIST / "index.html").exists():
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PAGE_PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 FAKE = (Path(__file__).with_name("fake_tauri.js")).read_text().replace("__LR_PICK__", "[]")
 UA = {"windows": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",

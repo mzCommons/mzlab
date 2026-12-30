@@ -87,6 +87,7 @@ Tests: `flow/run_tests.rs` (10 seeds × 1 and 4 threads), `crates/mzlab-feat/tes
 - **Detection**: the detection of a profile file reads the `.cen.mzidx` (`x.source`), never the profile index; the file's mode enters the scheduler identity (`index:mode`).
 - **Tab and table**: the tab says "k of n files centroided, m already centroided" (`F.live.centroidNote`); the "Files" table has the "Mode" column (`F.live.modeOf`).
 - **Record**: `Outcome.file` → `Activity.files` → `prov/1` key `files` (per file name: `via` = `centroided` | `passthrough`, with `fwhm` and `threshold` used and `fwhm_basis` = `measured` | `fallback` | `given`) and `run-report/2` `steps[].files`; `via` at activity level stays the memory mode. The job cache (`flow_cache.rs`) keeps `file_info`. Tests: `cargo test -p mzlab-cli --lib flow_centroid` (mixed series), `e2e_flow_live.py` (section C).
+- **No second copy**: a `passthrough` file has no copy in the run folder when another step reads it: that step reads the input itself (`FileRunner::hands_on`, `flow_hash.rs`), and the record keeps the name `cen-NAME.mzML` with the SHA-256 of the input. The copy is written only when the centroid step is the last of its branch.
 
 ## MSn steps in the mixed plan (site)
 - Even a plan of only MSn steps runs in the scheduler (Run retries the MSn jobs in error). `spectra.msn_graph`, `msn.library_export`, `msn.table_export` and `spectra.match` (`tree`) are scheduler jobs with a single job per step (`item = None`): the `msn` executor of `flow-live-jobs.js` calls `F.webMsn.one` (`F.webMsn.run` is the same code without the scheduler, test reference); the fraction counts only real stages (library read 0.2, engine answered 0.8), never an estimate on the infusion open in Data (`F.webMsn.infusion`).
@@ -120,6 +121,4 @@ A per-file step that estimates on each file (`features.detect`: floor, mass defe
 
 ## The page of Flow during a run
 
-`flow-button-wait.js` (`U.wait`) shows one bar `#flow-running` (percentage, the step at work with the line of `F.nameOf`, Cancel) and the five cards as a list. The bar stands above the cards and moves to the other pages while the
-user is there. `track` holds the numbers and has no DOM: the percentage is the share of the steps that ended and of the files already read, a long step (`LONG`) counts for four, each group by its files. It never goes back and stops at 99 until the
-results are drawn. The events of `F.batch.start` carry `frac`, the part of the files a running step has read (`flow-live.js`, `flow-batch-desktop.js`). A step without a count moves only the strip of its card. Export is done after the other cards, also when the table is written before the searches end.
+`flow-button-wait.js`, the percentage and what moves: `flow-wait-drawing.md`.

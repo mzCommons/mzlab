@@ -74,7 +74,7 @@ fn group_fits(group: &str, n: &dyn Fn(&str) -> i64) -> bool {
         "ring_hetero_saturated" => any(&["N", "O", "S"]),
         "halogen" => any(&["F", "Cl", "Br", "I"]),
         "fluoro" => n("F") > 0,
-        "chloro" => n("Cl") > 0,
+        "chloro" | "chloro_beta_h" => n("Cl") > 0,
         "bromo" => n("Br") > 0,
         "iodo" => n("I") > 0,
         _ => true,

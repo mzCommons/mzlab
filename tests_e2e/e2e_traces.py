@@ -3,6 +3,7 @@ a Chromeleon backup is a sample for each injection, with its mass spectra when i
 Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/agilent-d.js, mzlab/web/shell.js, crates/mzlab-lettori/src/traces/mod.rs, crates/mzlab-lettori/src/traces/empower.rs, crates/mzlab-lettori/src/traces/chromeleon, crates/mzlab-lettori/src/traces/clarity.rs, crates/mzlab-lettori/src/traces/ezchrom.rs, crates/mzlab-lettori/src/traces/unicorn, crates/mzlab-core/src/zipread/result.rs, crates/mzlab-lettori/src/bruker/lc_only.rs
 import gzip, io, os, shutil, struct, subprocess, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cli_cmd import raw_command
 from lib import *
 step = steps = Steps()
 
@@ -164,7 +165,7 @@ try:
         step("Clarity, EZChrom and the zip of UNICORN open", later)
         def mixed():
             n = len(pg.evaluate("ST.files")); (d / "mixed").mkdir(); f = d / "mixed" / "run.raw"
-            subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(f), "--scans", "60", "--peaks", "40"], cwd=ROOT, check=True)
+            subprocess.run([*raw_command(), str(f), "--scans", "60", "--peaks", "40"], cwd=ROOT, check=True)
             cmbx(d / "mixed" / "masses.cmbx", f.read_bytes())
             pg.set_input_files("#pick", [str(f), str(d / "mixed" / "masses.cmbx")])
             pg.wait_for_function("n => UPBUSY === 0 && ST.files.length === n + 3", arg=n, timeout=120000)

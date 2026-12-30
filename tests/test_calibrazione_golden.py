@@ -83,6 +83,23 @@ def test_the_golden_json_and_csv_agree_with_an_independent_weighted_fit():
         for (a, s) in EXCLUDED:
             if a == an:
                 assert pts[s]["used"] is False and pts[s]["reason"] == "excluded_by_user"
+        # the checks (ICH M10: 15 %, 20 % at the lowest standard), recomputed from the same line
+        back_of = lambda s: (area[(an, s["sample"])] / area[(ISTD, s["sample"])] - f["a"]) / f["b"]  # noqa: E731
+        near = lambda s: abs(back_of(s) / s["conc"] - 1) <= (0.2 if s["conc"] <= lo else 0.15)  # noqa: E731
+        above = [s for s in stds if s["role"] == "standard" and s["conc"] > 0]
+        assert c["checks"]["standards"] == {"n": len(above), "within": sum(near(s) for s in used if s["conc"] > 0)}
+        # the highest standard on the line of those under it
+        under = [i for i, xi in enumerate(x) if xi < max(x)]
+        g = _fit([x[i] for i in under], [y[i] for i in under])
+        top = [yi for xi, yi in zip(x, y) if xi == max(x)]
+        _close(c["checks"]["highest"]["pct"], 100 * (sum(top) / len(top) - g["a"]) / g["b"] / max(x), f"{an} highest")
+        for level in c["checks"]["qc"]:
+            qcs = [s for s in stds if s["role"] == "qc" and s["conc"] == level["x"]]
+            assert (level["n"], level["within"]) == (len(qcs), sum(map(near, qcs)))
+            _close(level["bias_pct"], 100 * (sum(map(back_of, qcs)) / len(qcs) / level["x"] - 1), f"{an} QC bias")
+        low = [area[(an, s["sample"])] for s in used if s["conc"] == lo]
+        for b in c["checks"]["blanks"]:
+            _close(b["lloq_pct"], 100 * area[(an, b["sample"])] / (sum(low) / len(low)), f"{an} blank")
         # every sample of the CSV: (ratio − a)/b × dilution, and the range flag of the unknowns
         for s in stds:
             row = rows[(an, s["sample"])]

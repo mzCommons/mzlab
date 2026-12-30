@@ -88,7 +88,7 @@ pub(super) fn samples_of(
         taken.push(name);
         return Ok(vec![s]);
     }
-    let mut l = mzlab_lettori::open(crate::flow_set::file_set(p)?, &Limits::desktop())?;
+    let mut l = crate::lock_mass_opt::open(crate::flow_set::file_set(p)?, &Limits::desktop())?;
     let stem = name.rsplit_once('.').map_or(name.as_str(), |s| s.0);
     let wiff = name.to_lowercase().ends_with(".wiff");
     let list: Vec<(u32, String, usize)> = l

@@ -60,6 +60,37 @@ fn a_data_ms_record_that_does_not_frame_ends_the_read() {
     assert_eq!((d.records.len(), d.missing, d.damaged), (2, 1, 0));
 }
 
+/// The end of the file is blank inside the last record: without its `5 4 0`, or with a total below its base peak, the scan is left out and counted.
+#[test]
+fn a_last_data_ms_record_that_ends_blank_is_counted() {
+    let scans = [
+        (60000, vec![(1019, 10)]),
+        (60300, vec![(1680, 20)]),
+        (60600, vec![(1700, 30)]),
+    ];
+    let bytes = encode_data_ms(&scans);
+    let read = |b: &[u8]| {
+        let files = Files {
+            data_ms: Some(b),
+            ..Default::default()
+        };
+        let d = AgilentD::open("old.D", &files).unwrap();
+        (d.records.len(), d.missing, d.damaged)
+    };
+    // the encoder adds 20 bytes after the records: blank, they take no scan away
+    let end = bytes.len() - 20;
+    for at in end - 14..bytes.len() {
+        let mut b = bytes.clone();
+        b[at..].fill(0);
+        let want = if at < end { (2, 0, 1) } else { (3, 0, 0) };
+        assert_eq!(read(&b), want, "blank from {at} of {end}");
+    }
+    // a scan without ions has no total
+    let mut empty = scans;
+    empty[2].1.clear();
+    assert_eq!(read(&encode_data_ms(&empty)), (3, 0, 0));
+}
+
 /// `bytes` of `encode_data_ms` with every record flagged as a SIM scan (low byte of the flag word 3, as ChemStation writes `dataSim.ms`).
 fn as_sim(mut bytes: Vec<u8>, records: usize) -> Vec<u8> {
     let mut at = 0x140;

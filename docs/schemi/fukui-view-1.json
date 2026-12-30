@@ -157,6 +157,77 @@
           }
         }
       }
+    },
+    "volume": {
+      "type": "object",
+      "description": "Only when the request has `\"volume\": true` or `{\"step\": angstrom}` (0.1 to 1, default 0.25). Signed densities of f+ and f- in space, in the frame of the x, y, z of `atoms`; f0 is their mean. Point (i, j, k) lies at origin + step * (i, j, k) and is value i + n[0] * (j + n[1] * k). At most 1000000 points.",
+      "required": [
+        "unit",
+        "step",
+        "n",
+        "origin",
+        "axes",
+        "f_plus",
+        "f_minus"
+      ],
+      "properties": {
+        "unit": {
+          "const": "e/A3"
+        },
+        "step": {
+          "type": "number"
+        },
+        "n": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Points along x, y, z."
+        },
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "x, y, z of the first point in angstrom."
+        },
+        "axes": {
+          "const": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          "description": "Unit vectors of the three directions of the grid."
+        },
+        "f_plus": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "f_minus": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
     }
   }
 }

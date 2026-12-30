@@ -13,8 +13,8 @@ pub(crate) fn nativo(h: &[u8]) -> Option<bool> {
             .map(u32::from_le_bytes)
     };
     match (w(8)?, w(12)?) {
-        (3..=6, 0) => Some(false),
-        (3..=6, READER_FLAG) => Some(true),
+        (3..=7, 0) => Some(false),
+        (3..=7, READER_FLAG) => Some(true),
         _ => None,
     }
 }

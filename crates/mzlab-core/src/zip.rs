@@ -73,6 +73,14 @@ fn u32le(o: &mut Vec<u8>, v: u32) {
 /// The archive holding `files` (name, bytes) in order, every entry stored. Errors (a message, not a key: the caller is the
 /// export, which only builds names and sizes it controls): more than 65535 entries, a name over 65535 bytes, a total over 4 GiB.
 pub fn zip_stored(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
+    zip_with(files, None)
+}
+
+/// The deflate stream of an entry.
+type Deflate = fn(&[u8]) -> Vec<u8>;
+
+/// `zip_stored`, with `deflate` for the entries it makes smaller. A function, not a flag: a module that writes only stored archives does not carry the deflate.
+fn zip_with(files: &[(&str, &[u8])], deflate: Option<Deflate>) -> Result<Vec<u8>, String> {
     if files.len() > MAX_ENTRIES {
         return Err("zip: too many entries".into());
     }
@@ -83,37 +91,46 @@ pub fn zip_stored(files: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
     if total > MAX_BYTES {
         return Err("zip: archive over 4 GiB".into());
     }
-    let mut out = Vec::with_capacity(total as usize / 2);
+    // a deflated archive is a fraction of its data: room for all of it would only hold memory
+    let mut out = Vec::with_capacity(if deflate.is_some() {
+        0
+    } else {
+        total as usize / 2
+    });
     let mut central = Vec::new();
     for (name, data) in files {
         let nl = u16::try_from(name.len()).map_err(|_| "zip: name too long".to_string())?;
         let crc = crc32(data);
         let offset = out.len() as u32;
         let size = data.len() as u32;
+        let small = deflate.map(|f| f(data)).filter(|p| p.len() < data.len());
+        let method = if small.is_some() { 8 } else { 0 };
+        let held = small.as_deref().unwrap_or(data);
+        let packed = held.len() as u32;
         // local header
         u32le(&mut out, 0x0403_4B50);
         u16le(&mut out, 20);
         u16le(&mut out, FLAG_UTF8);
-        u16le(&mut out, 0);
+        u16le(&mut out, method);
         u16le(&mut out, 0);
         u16le(&mut out, DOS_DATE);
         u32le(&mut out, crc);
-        u32le(&mut out, size);
+        u32le(&mut out, packed);
         u32le(&mut out, size);
         u16le(&mut out, nl);
         u16le(&mut out, 0);
         out.extend_from_slice(name.as_bytes());
-        out.extend_from_slice(data);
+        out.extend_from_slice(held);
         // central directory entry
         u32le(&mut central, 0x0201_4B50);
         u16le(&mut central, 20);
         u16le(&mut central, 20);
         u16le(&mut central, FLAG_UTF8);
-        u16le(&mut central, 0);
+        u16le(&mut central, method);
         u16le(&mut central, 0);
         u16le(&mut central, DOS_DATE);
         u32le(&mut central, crc);
-        u32le(&mut central, size);
+        u32le(&mut central, packed);
         u32le(&mut central, size);
         u16le(&mut central, nl);
         u16le(&mut central, 0);
@@ -199,6 +216,14 @@ fn safe_name(n: &str) -> bool {
 /// The entries of an archive made of "stored" entries (what `zip_stored` writes, and any other tool's uncompressed ZIP without ZIP64): name and bytes, the CRC-32 of
 /// every entry checked. Errors (a message): not a ZIP, compressed or encrypted entry, ZIP64, bad CRC, a name that leaves the archive, entries that share bytes.
 pub fn unzip_stored(z: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    unzip_with(z, None)
+}
+
+/// Unpacks a deflated entry (its bytes, its declared size, what the whole archive may still take).
+type Inflate = fn(&[u8], usize, usize) -> Result<Vec<u8>, String>;
+
+/// `unzip_stored`, with `inflate` for the compressed entries. A function, not a flag: a module that reads only stored archives does not carry the inflate.
+fn unzip_with(z: &[u8], inflate: Option<Inflate>) -> Result<Vec<(String, Vec<u8>)>, String> {
     let lo = z.len().saturating_sub(22 + u16::MAX as usize);
     let end = (lo..=z.len().saturating_sub(22))
         .rev()
@@ -209,24 +234,29 @@ pub fn unzip_stored(z: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
     let mut out = Vec::with_capacity(n);
     // the bytes of every entry, which a "stored" archive holds once: entries that share bytes would copy the archive many times over
     let mut spans = Vec::with_capacity(n);
+    let mut total = 0usize;
     for _ in 0..n {
         if le32(z, p)? != 0x0201_4B50 {
             return Err("zip: bad central directory".into());
         }
-        let (flags, method, crc, size, nl, el, cl, off) = (
+        let (flags, method, crc, packed, size, nl, el, cl, off) = (
             le16(z, p + 8)?,
             le16(z, p + 10)?,
             le32(z, p + 16)?,
+            le32(z, p + 20)?,
             le32(z, p + 24)?,
             le16(z, p + 28)?,
             le16(z, p + 30)?,
             le16(z, p + 32)?,
             le32(z, p + 42)?,
         );
-        if method != 0 || flags & 1 != 0 {
+        let inflate = inflate.filter(|_| method == 8);
+        if (method != 0 && inflate.is_none()) || flags & 1 != 0 {
             return Err("zip: entry is compressed or encrypted".into());
         }
-        if size == 0xFFFF_FFFF || off == 0xFFFF_FFFF {
+        // a stored entry has one size: the declared one, whatever the other field says
+        let packed = if method == 0 { size } else { packed };
+        if size == 0xFFFF_FFFF || packed == 0xFFFF_FFFF || off == 0xFFFF_FFFF {
             return Err("zip: ZIP64 is not supported".into());
         }
         let name = std::str::from_utf8(z.get(p + 46..p + 46 + nl).ok_or("zip: truncated")?)
@@ -239,14 +269,19 @@ pub fn unzip_stored(z: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
         }
         let start = off + 30 + le16(z, off + 26)? + le16(z, off + 28)?;
         let data = start
-            .checked_add(size)
+            .checked_add(packed)
             .and_then(|e| z.get(start..e))
             .ok_or("zip: truncated data")?;
-        spans.push((off, start + size));
-        if crc32(data) as usize != crc {
+        spans.push((off, start + packed));
+        let data = match inflate {
+            Some(f) => f(data, size, deflated::MOST - total.min(deflated::MOST))?,
+            None => data.to_vec(),
+        };
+        total += data.len();
+        if crc32(&data) as usize != crc {
             return Err("zip: CRC mismatch".into());
         }
-        out.push((name.to_string(), data.to_vec()));
+        out.push((name.to_string(), data));
         p += 46 + nl + el + cl;
     }
     crate::sortc::slice_ord(&mut spans);
@@ -266,6 +301,9 @@ pub fn unzip_packed(z: &[u8]) -> Result<Vec<u8>, String> {
             .collect::<Vec<_>>(),
     ))
 }
+
+mod deflated;
+pub use deflated::{unzip, zip_deflated};
 
 #[cfg(test)]
 mod tests;

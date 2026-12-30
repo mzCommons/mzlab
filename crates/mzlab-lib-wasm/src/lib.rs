@@ -5,8 +5,11 @@
 use js_sys::{Function, Uint8Array};
 use mzlab_lib::error::{Error, Result};
 use mzlab_lib::io::{Sink, Source};
+use mzlab_lib::isofold::Isolation;
 use mzlab_lib::read::{cache_budget, Library};
-use mzlab_lib::search::{analogs, identity, AnalogHit, AnalogOpts, Hit, IdentityOpts, Query, Tol};
+use mzlab_lib::search::{
+    analogs, identity, AnalogHit, AnalogOpts, Hit, IdentityOpts, Measured, Query, Tol,
+};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
@@ -216,6 +219,35 @@ fn merge(mut a: Value, b: Value) -> Value {
     a
 }
 
+/// The isolation window of the scan when the page knows it (`window`: lowest and highest m/z).
+fn scan_of(prec: f64, charge: Option<f64>, window: &[f64]) -> Option<Isolation> {
+    let [lo, hi] = *window else { return None };
+    let charge = charge.unwrap_or_default().abs().min(100.0) as u32;
+    Some(Isolation {
+        prec,
+        lo,
+        hi,
+        charge,
+    })
+}
+
+/// The scores before the isotope peaks were joined, as the page reads them; `null` when they were not.
+pub(crate) fn measured_json(m: &Option<Measured>) -> Value {
+    m.as_ref().map_or(Value::Null, |m| {
+        json!({"ent": m.entropy, "cos": m.cosine, "explained": m.explained, "shared": m.shared})
+    })
+}
+
+/// The answer of a search with the query as compared, and what its window held when its isotope peaks were joined.
+fn answer(q: &Query, mut doc: Value) -> String {
+    doc["query"] = json!({"mz": q.spec.mz, "it": q.spec.it});
+    if let Some((_, i)) = &q.measured {
+        doc["isotopes"] =
+            json!({"isolated": i.isolated, "monoisotopic": i.mono, "joined": i.joined});
+    }
+    doc.to_string()
+}
+
 fn scope_json(lib: &Library<JsIo>, i: u32, analog: bool, tol: Tol) -> Value {
     let m = lib.meta(i).unwrap_or_default();
     let s = mzlab_lib::evidence_scope::Scope::ms2(&m.inchikey, analog, lib.info().kind, tol);
@@ -230,7 +262,7 @@ fn hit_json(lib: &Library<JsIo>, h: &Hit, (charge, pol): (f64, i8), tol: Tol) ->
         json!({
             "pos": h.index, "scope": scope_json(lib, h.index, false, tol), "prec": h.prec, "polarity": h.pol, "lic": h.licence,
             "query_charge": z.query, "library_charge": z.reference, "charge_check": z.status(),
-            "ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "forward": h.forward, "reverse": h.reverse, "shared": h.shared, "explained": h.explained, "nlShared": h.nl_shared,
+            "ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "forward": h.forward, "reverse": h.reverse, "shared": h.shared, "explained": h.explained, "measured": measured_json(&h.measured), "nlShared": h.nl_shared,
             "dprec": h.dprec, "pairs": h.pairs.iter().map(|p| json!([p.0, p.1])).collect::<Vec<_>>(), "mz": h.spec.mz, "it": h.spec.it,
         }),
     )
@@ -241,7 +273,7 @@ fn analog_json(lib: &Library<JsIo>, h: &AnalogHit) -> Value {
         meta_json(lib, h.index),
         json!({
             "pos": h.index, "scope": scope_json(lib, h.index, true, Tol::Ppm(0.0)), "prec": h.prec, "polarity": h.pol, "lic": h.licence,
-            "mcos": h.mc.cosine, "matched": h.mc.matched, "shifted": h.mc.shifted, "delta": h.mc.delta, "coinc": h.coinc, "hybrid": h.hybrid,
+            "mcos": h.mc.cosine, "matched": h.mc.matched, "shifted": h.mc.shifted, "delta": h.mc.delta, "coinc": h.coinc, "measured": measured_json(&h.measured), "hybrid": h.hybrid,
             "mz": h.spec.mz, "it": h.spec.it,
             "pairs": h.mc.pairs.iter().map(|p| json!([p.0, p.1, p.2])).collect::<Vec<_>>(),
             "qa": {"mz": h.mc.a_top.mz, "it": h.mc.a_top.it}, "la": {"mz": h.mc.b_top.mz, "it": h.mc.b_top.it},
@@ -290,9 +322,11 @@ impl Lib {
         top: u32,
         min_shared: u32,
         charge: Option<f64>,
+        window: &[f64],
     ) -> std::result::Result<String, JsValue> {
         let w = tol_of(tol, ppm).window(prec);
-        let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
+        let scan = (scan_of(prec, charge, window), frag.into());
+        let Some(q) = Query::of_scan(prec, w, pol as i8, (mz, it), scan) else {
             return Ok(
                 json!({"results": [], "weak": 0, "query": {"mz": [], "it": []}}).to_string(),
             );
@@ -310,7 +344,10 @@ impl Lib {
         .map_err(js_err)?;
         let (kept, weak): (Vec<&Hit>, Vec<&Hit>) =
             hits.iter().partition(|h| min_shared == 0 || !h.is_weak());
-        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, (charge.unwrap_or_default(), pol as i8), tol_of(tol, ppm))).collect::<Vec<_>>(), "weak": weak.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        Ok(answer(
+            &q,
+            json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, (charge.unwrap_or_default(), pol as i8), tol_of(tol, ppm))).collect::<Vec<_>>(), "weak": weak.len()}),
+        ))
     }
 
     /// Best identity and its rivals (the next seven spectra and, when they are all the same compound, the first of another), without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
@@ -326,9 +363,12 @@ impl Lib {
         tol: f64,
         ppm: bool,
         frag: f64,
+        charge: Option<f64>,
+        window: &[f64],
     ) -> std::result::Result<String, JsValue> {
         let w = tol_of(tol, ppm).window(prec);
-        let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
+        let scan = (scan_of(prec, charge, window), frag.into());
+        let Some(q) = Query::of_scan(prec, w, pol as i8, (mz, it), scan) else {
             return Ok("null".into());
         };
         let o = IdentityOpts {
@@ -352,8 +392,11 @@ impl Lib {
         frag: f64,
         max_delta: f64,
         top: u32,
+        charge: Option<f64>,
+        window: &[f64],
     ) -> std::result::Result<String, JsValue> {
-        let Some(q) = Query::new(prec, pol as i8, mz, it) else {
+        let scan = (scan_of(prec, charge, window), frag.into());
+        let Some(q) = Query::of_scan(prec, 0.0, pol as i8, (mz, it), scan) else {
             return Ok(json!({"results": [], "query": {"mz": [], "it": []}}).to_string());
         };
         let o = AnalogOpts {
@@ -364,7 +407,10 @@ impl Lib {
             ..AnalogOpts::default()
         };
         let hits = analogs(&self.inner, &q, &o).map_err(js_err)?;
-        Ok(json!({"results": hits.iter().map(|h| analog_json(&self.inner, h)).collect::<Vec<_>>(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        Ok(answer(
+            &q,
+            json!({"results": hits.iter().map(|h| analog_json(&self.inner, h)).collect::<Vec<_>>()}),
+        ))
     }
 }
 

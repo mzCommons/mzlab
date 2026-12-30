@@ -15,12 +15,17 @@ from cargo_util import cli_bin
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 from bench import dilution_quality as D  # noqa: E402
+from bench import flow_identity as I  # noqa: E402
+from bench import flow_study as S  # noqa: E402
 from bench import flow_large as L  # noqa: E402
+from bench import flow_mixtures as X  # noqa: E402
 from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
 from bench import flow_suite as U  # noqa: E402
+from bench import flow_suspects as P  # noqa: E402
 from bench import flow_tp as T  # noqa: E402
+from bench import identity_series as IS  # noqa: E402
 from bench import masscube_quality as C  # noqa: E402
 from bench import run_flow as F  # noqa: E402
 
@@ -177,6 +182,7 @@ def test_dilution_files_give_standards_lines_and_pairs(tmp_path):
     assert m["standards"] == {"visible": 2, "found": 1, "share": 0.5, "linear": 1, "raw_linear": 2}
     assert (m["linearity"]["spike"]["rows"], m["linearity"]["spike"]["linear"], m["linearity"]["yeast"]["rows"]) == (1, 1, 0)
     assert (m["pairs"]["visible"], m["pairs"]["found"], m["pairs"]["decoy"]) == (1, 1, 0)
+    assert m["cells"] == {"visible": 4, "detected": 4, "filled": 0, "empty": 0}
     assert m["labels"] == {"39": 0.9, "40": 0.0, "41": 0.0}                             # vial 39 holds the sample: its name is wrong
 
 
@@ -206,6 +212,23 @@ def test_names_one_outcome_per_standard_and_rows_without_an_ms2_of_their_own():
     other = {**_hit(5, c), "ion": {"mz": 517.1265, "role": "adduct", "library": "[M+H]+"}}                         # the row at 500.1 is named by another of its ions
     whole = {"name": "whole", "mz": 517.1265, "rt": 9.0, "inchikey": c}
     assert N.score(rows, [other], [], [whole])["each"] == {"whole": "top1"} and N.score(rows, [], [], [whole])["each"] == {"whole": "no_row"}
+
+
+def test_suspects_count_each_kind_against_its_own_answer():
+    files = P.sequence()
+    assert [f["name"] for f in files if f["after"]] == [f"B{b}_{n}" for b in (1, 2) for n in ("Blank_wash", "Blank_end")]
+    known = [("spiked1", "spiked", True, 1.0), ("spiked2", "spiked", False, 2.0), ("contaminant1", "contaminant", False, 3.0), ("absent1", "absent", False, 4.0), ("absent2", "absent", False, 5.0)]
+    truth = {"instrument": "qtof", "seed": 0, "files": files, "suspects": [{"name": n, "what": w, "carried": c, "mz": 200.0, "rt": rt} for n, w, c, rt in known]}
+
+    def hit(row, name, rt, fold, pct=None):
+        return {"feature": row, "rt": rt, "adduct": "[M+H]+", "candidates": [{"name": name}], "presence": {"blank_fold": fold, "carryover": pct and {"pct": pct}}}
+    # spiked2 is found only at a wrong time, so it is not recovered; absent1 has a hit by chance
+    screen = {"hits": [hit(1, "spiked1", 1.05, 60.0, 3.5), hit(2, "spiked2", 7.0, None), hit(3, "contaminant1", 3.0, 1.1), hit(4, "absent1", 4.4, None)]}
+    areas = {f["name"]: 100.0 * f["spike"] for f in files}
+    r = P.score(truth, screen, {str(i): areas for i in range(1, 5)})
+    assert (r["recovery"], r["background_told"], r["spiked_as_background"], r["absent_with_a_hit"]) == (0.5, 1.0, 0.0, 1)
+    assert (r["carried"], r["carryover_measured"], r["carryover_error_pct"]) == (1, 1, 0.5)
+    assert {m: v["matrix_effect"] for m, v in r["matrices"].items()} == P.SUPPRESSION and r["broken"] == ["recovery"]
 
 
 def test_a_series_copy_keeps_the_mz_and_changes_heights_and_times(tmp_path):
@@ -287,3 +310,131 @@ def test_flow_tp_reference_of_the_public_series(tmp_path):
     files = {"0mV": points(("C10H12O", 9000), ("C10H10O2", 400)), "1000mV": points(("C10H12O2", 500), ("C10H10O2", 900), ("C9H9NO", 900))}
     got = T.etplib(T.read_library(lib), files, points(("C10H12O2", 100)))
     assert {k: [p["formula"] for p in v["products"]] for k, v in got.items()} == {"A": ["C10H12O2"]}
+
+
+def _identity_case():
+    """Two molecules and their rows: one named, with its sodium ion joined; one with no record that got the name of an isomer, and its sodium ion as a row."""
+    a, b = "AAAAAAAAAAAAAA-UHFFFAOYSA-N", "BBBBBBBBBBBBBB-UHFFFAOYSA-N"
+    comp = [{"id": "1", "class": "weak", "formula": "C9H9NO", "inchikey": a, "mz": 200.1, "rt": 3.0, "ions": [{}, {"mz": 222.08, "adduct": "[M+Na]+"}]},
+            {"id": "2", "class": "absent", "formula": "C8H9NO2", "inchikey": b, "mz": 300.1, "rt": 5.0, "ions": [{}, {"mz": 322.08, "adduct": "[M+Na]+"}]}]
+    rows = [{"id": i, "mz": mz, "rt": rt, "state": {"r1": "DETECTED", "r2": last}} for i, mz, rt, last in (("1", 200.1, 3.0, "UNKNOWN"), ("2", 300.1, 5.0, "DETECTED"), ("3", 322.08, 5.0, "DETECTED"))]
+    hits = [{**_hit(1, "A" * 14), "formula": "C9H9NO"}, {**_hit(2, "C" * 14), "formula": "C8H9NO2"}]
+    ions = {"id": ["1", "2", "3"], "ion": ["[M+H]+", "[M+K]+", None]}
+    m = I.score({"instrument": "orbitrap", "compounds": comp, "files": ["r1", "r2"]}, rows, hits, [{"id": "1", "level": "3"}, {"id": "2", "level": "2a"}], ions,
+                {"1": ["C1", "C9H9NO"], "2": ["C1"]}, {"1": ["C9H9NO"], "2": ["C1"]})
+    return {"series": "s", "instrument": "orbitrap", **m}
+
+
+def test_identity_counts_names_false_names_formulas_ions_and_gaps():
+    m = _identity_case()
+    assert m["names"] == {"weak": {"top1": 1}} and m["false"] == {"count": 1, "isomer": 1, "sure": 1} and m["false_names"] == 1.0
+    assert (m["formulas"]["ms1"], m["formulas"]["ms2"]) == ({"count": 2, "top1": 0.0, "top5": 0.5}, {"count": 2, "top1": 0.5, "top5": 0.5})
+    assert m["ions"] == {"count": 2, "joined": 1, "loose": 1} and m["false_labels"] == 1 and m["gaps"] == {"empty": 1}
+
+
+def test_identity_limits_name_the_series_and_what_could_not_be_measured():
+    m = _identity_case()
+    said = " ".join(I.failed(m))
+    assert all(k in said for k in ("s: false_names 1.0", "twins_kept None", "ions_joined 0.5", "ms2_top5 0.5")) and "recall_top5" not in said and "gaps" not in said
+    good = {**m, "false_names": 0.0, "twins": {"count": 2, "kept": 2}, "ions": {"count": 2, "joined": 2}, "false_labels": 0, "formulas": {k: {"count": 2, "top1": 1.0, "top5": 1.0} for k in ("ms1", "ms2")}}
+    assert I.failed(good) == [] and I.failed({**good, "gaps": {"detected": 1}}) and I.failed({"series": "s", "error": "no table"}) == ["s: no table"]
+
+
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="needs cargo to build mzlab-cli")
+def test_identity_runs_the_same_mixture_in_dda_and_in_dia(tmp_path, monkeypatch):
+    monkeypatch.setattr(IS, "COUNT", {"known": 6, "twin": 1, "coeluting": 1, "weak": 1, "absent": 2, "absent_isomer": 1})
+    done = I.one(tmp_path, "orbitrap", 1, cli_bin())
+    assert [r["mode"] for r in done] == ["dda", "dia"] and not any("error" in r for r in done), done
+    for r in done:
+        assert r["false_names"] == 0 and r["recall_top5"] >= 0.8 and r["formulas"]["ms2"]["count"] >= 11, r
+    truth = json.loads((tmp_path / "orbitrap-1" / "truth.json").read_text(encoding="utf-8"))
+    assert IS.build("orbitrap", 1)[0]["compounds"] == truth["compounds"]                                       # same seed, same mixture
+
+
+def _mixture_trace(mz, apex, height=5000.0):
+    """Points of one file: an ion that elutes at `apex` (min) over 120 scans, and a second one far away that gives the median."""
+    rt = np.arange(120) / 60
+    y = height * np.exp(-0.5 * ((rt - apex) / 0.03) ** 2)
+    n = len(rt)
+    return {"mz": np.tile([mz, 900.0], n), "i": np.column_stack([y, np.full(n, 10.0)]).ravel(), "scan": np.repeat(np.arange(n), 2), "rt": rt, "sign": 1, "median": 10.0}
+
+
+def test_a_mixture_gives_the_time_of_its_standards_and_a_shifted_series_its_own():
+    std = lambda mix, name, formula, key: {"mix": mix, "name": name, "formula": formula, "inchikey": key}  # noqa: E731
+    standards = [std("1", "a", "C10H12N2O", "AAAA-X-N"), std("2", "b", "C9H10O3", "BBBB-X-N"), std("2", "c", "C9H10O3", "CCCC-X-N"), std("4", "d", "C8H8O", "DDDD-X-N")]
+    mz = X.ion_mz("C10H12N2O")
+    assert mz == pytest.approx(177.1022, abs=1e-4)
+    files = {"PestMix1_1ng": _mixture_trace(mz, 1.0), "PestMix2_1ng": _mixture_trace(X.ion_mz("C9H10O3"), 0.5), "Blank": _mixture_trace(400.0, 1.0)}
+    a, b, c = X.times(standards, files)
+    assert a["rt"] == pytest.approx(1.0, abs=0.02) and not a["isomers"] and b["isomers"] and c["isomers"] and b["rt"] is None
+    assert X.times(standards, {**files, "Blank": _mixture_trace(mz, 1.0)})[0]["rt"] is None                  # as high in the blank: no time
+    late, same = X.shifted([a, b], [_mixture_trace(mz, 1.3)])
+    assert late["rt"] == pytest.approx(1.3, abs=0.02) and same["rt"] is None
+    assert X.shifted([a], [_mixture_trace(mz, 1.7)])[0]["rt"] == a["rt"]                                      # too far: another compound
+
+
+def test_a_time_of_the_authors_counts_only_when_the_ion_is_seen_there_and_not_in_a_blank():
+    std = lambda name, key, formula, rt: {"name": name, "formula": formula, "inchikey": key, "rt": rt}  # noqa: E731
+    standards = [std("a", "AAAAAAAAAAAAAA-X-N", "C10H12N2O", "1.0"), std("b", "BBBBBBBBBBBBBB-X-N", "C9H10O3", "1.0"), std("c", "CCCCCCCCCCCCCC-X-N", "C9H10O3", "1.2")]
+    mz = X.ion_mz("C10H12N2O", negative=True)
+    assert mz == pytest.approx(175.0877, abs=1e-4)
+    files = {"mix": _mixture_trace(mz, 1.05), "Blank": _mixture_trace(400.0, 1.0)}
+    a, b, c = X.given(standards, files, True)
+    assert a["rt"] == pytest.approx(1.05, abs=0.02) and not a["isomers"] and b["isomers"] and c["isomers"] and b["rt"] is None
+    assert X.given(standards, {**files, "Blank": _mixture_trace(mz, 1.05)}, True)[0]["rt"] is None
+
+
+def test_the_library_without_the_standards_keeps_the_other_isomers(tmp_path):
+    rec = lambda name, key, formula: f"Name: {name}\nPrecursor_type: [M+H]+\nSpectrum_type: MS2\nInChIKey: {key}\nFormula: {formula}\nNum Peaks: 1\n50 1\n"  # noqa: E731
+    lib = tmp_path / "l.msp"
+    lib.write_text("\n".join([rec("a", "AAAAAAAAAAAAAA-X-N", "C2H6O"), rec("isomer", "ZZZZZZZZZZZZZZ-X-N", "C2H6O"), rec("no key", "", "C2H6O"), rec("other", "", "CH4")]), encoding="utf-8")
+    inside = X.split_library(lib, [{"inchikey": "AAAAAAAAAAAAAA-Y-N", "formula": "C2H6O"}, {"inchikey": "QQQQQQQQQQQQQQ-Y-N", "formula": "C3H8"}], tmp_path / "bare.msp")
+    assert inside == {"A" * 14}
+    assert [r["name"] for _, r in X.records(tmp_path / "bare.msp")] == ["isomer", "other"]
+
+
+def _study_run(name, before, after, protocol="p", **over):
+    side = lambda v, m: {"version": v, "sha256": v, "run": {"code": 0, "seconds": 1.0, "cpu_s": 1.0, "peak_mb": 10.0},  # noqa: E731
+                         "measure": {"rows": 9, "standards": {"visible": 100, "found": m[0], "raw_linear": 50, "linear": m[1]}, "pairs": {"visible": 200, "found": m[2], "decoy": 4},
+                                     "cells": {"visible": 4, "detected": 2, "filled": 1, "empty": 1}}}
+    return {"format": "flow-study-run/1", "protocol": protocol, "series": name, "sides": {"base": side("1", before), "candidate": side("2", after), **over}}
+
+
+STUDY = {"format": "flow-study-protocol/1", "id": "p", "max_drop_pp": 2, "limits": {"orbitrap": {"found": 90, "linear": 60, "pairs": 45}}, "ppm": {"orbitrap": 10},
+         "series": [{"id": "a", "instrument": "orbitrap", "split": "dev"}, {"id": "b", "instrument": "orbitrap", "split": "holdout"}]}
+
+
+def test_a_study_falls_only_past_the_limits_of_its_protocol():
+    good = (90, 30, 90)                                                      # the limits themselves: 90 %, 60 %, 45 %
+    r = S.compare(STUDY, [_study_run("a", (50, 10, 50), (48, 9, 46)), _study_run("b", good, good)])
+    assert r["verdict"] == "pass" and r["series"][0]["shares"]["linear"]["delta_pp"] == -2.0 and r["series"][0]["shares"]["found"]["limit_pct"] is None
+    r = S.compare(STUDY, [_study_run("a", (50, 10, 50), (47, 8, 45)), _study_run("b", (89, 29, 89), (89, 29, 89))])
+    assert [x["failures"] for x in r["series"]] == [["found fell", "linear fell", "pairs fell"], ["found under the limit", "linear under the limit", "pairs under the limit"]]
+
+
+def test_a_study_never_drops_a_missing_or_failed_series():
+    full = _study_run("a", (90, 30, 90), (90, 30, 90))
+    r = S.compare(STUDY, [full, _study_run("b", (90, 30, 90), (0, 0, 0), candidate={"version": "2", "sha256": "2", "error": "no table"})])
+    assert r["verdict"] == "fail" and r["series"][1]["failures"] == ["candidate run failed"]
+    assert S.compare(STUDY, [full])["series"][1]["failures"] == ["not run"]
+    late = _study_run("b", (90, 30, 90), (90, 30, 90))                       # the table was written, then a later step failed
+    late["sides"]["candidate"]["run"]["code"] = 1
+    row = S.compare(STUDY, [full, late])["series"][1]
+    assert row["failures"] == ["candidate run ended with exit 1"] and row["shares"]["found"]["candidate"] == 90
+
+
+@pytest.mark.parametrize("runs", [
+    [_study_run("a", (1, 1, 1), (1, 1, 1), protocol="other")],
+    [_study_run("z", (1, 1, 1), (1, 1, 1))],
+    [_study_run("a", (1, 1, 1), (1, 1, 1))] * 2,
+    [_study_run("a", (1, 1, 1), (1, 1, 1)), _study_run("b", (1, 1, 1), (1, 1, 1), base={"version": "0", "sha256": "0", "error": "x"})],
+])
+def test_a_study_refuses_runs_it_cannot_compare(runs):
+    with pytest.raises(ValueError):
+        S.compare(STUDY, runs)
+
+
+def test_the_frozen_study_has_a_limit_for_each_instrument_and_a_held_out_series():
+    p = S.load_protocol(ROOT / "tools" / "bench" / "studies" / "pr002464-1.json")
+    assert {s["instrument"] for s in p["series"] if s["split"] == "holdout"} == set(p["limits"]) == set(p["ppm"])
+    assert all(set(x) == set(S.SHARES) for x in p["limits"].values())

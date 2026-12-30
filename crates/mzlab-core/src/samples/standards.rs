@@ -29,8 +29,6 @@ fn match_files(samples: &[Sample], files: &[String]) -> Vec<Option<usize>> {
 
 /// The header of the table (`curve_read::parse_standards` reads it).
 pub const HEAD: &str = "sample,concentration,unit,role\n";
-/// The same with the dilution factors, when the sample table has one.
-const HEAD_DILUTED: &str = "sample,concentration,unit,role,dilution\n";
 
 /// The free columns of the sample table that hold the dilution factor.
 const DILUTION: [&str; 3] = ["dilution", "dilution_factor", "dilution factor"];
@@ -85,7 +83,16 @@ pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Ve
         }
     }
     let diluted = matched.iter().flatten().any(|s| dilution(s).is_some());
-    let mut out = String::from(if diluted { HEAD_DILUTED } else { HEAD });
+    let batched = matched.iter().flatten().any(|s| !s.batch.is_empty());
+    let mut out = String::from(HEAD.trim_end());
+    // the dilution factors and the batches, when the sample table has them
+    for (_, name) in [(diluted, ",dilution"), (batched, ",batch")]
+        .iter()
+        .filter(|c| c.0)
+    {
+        out.push_str(name);
+    }
+    out.push('\n');
     for (n, sample) in names.iter().zip(matched) {
         let Some(s) = sample else { continue };
         if matches!(s.kind.as_str(), "std" | "calibration") && s.conc.is_none() {
@@ -97,6 +104,10 @@ pub fn standards_with_notes(samples: &[Sample], names: &[String]) -> (String, Ve
         if diluted {
             out.push(',');
             out.push_str(&cell(&dilution(s).unwrap_or_default()));
+        }
+        if batched {
+            out.push(',');
+            out.push_str(&cell(&s.batch));
         }
         out.push('\n');
     }

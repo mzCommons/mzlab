@@ -287,7 +287,9 @@ impl Out {
     }
     /// A finite number; NaN and infinities become `null` (never valid JSON otherwise).
     pub fn num(&mut self, v: f64) -> &mut Self {
-        if v.is_finite() {
+        if v.to_bits() == 0 {
+            self.0.push('0');
+        } else if v.is_finite() {
             // writing to a `String` never fails
             let _ = write!(self.0, "{v}");
         } else {
@@ -307,6 +309,7 @@ impl Out {
     }
     /// A list of numbers as they are.
     pub fn floats(&mut self, a: &[f64]) -> &mut Self {
+        self.0.reserve(a.len() * 8 + 2);
         self.0.push('[');
         for (i, &v) in a.iter().enumerate() {
             if i > 0 {
@@ -319,12 +322,17 @@ impl Out {
     }
     /// A list of numbers, each rounded to `nd` decimals like Python's `round(x, nd)` (the correctly rounded decimal of the exact double).
     pub fn rounded(&mut self, a: &[f64], nd: usize) -> &mut Self {
+        self.0.reserve(a.len() * (nd + 3).clamp(4, 12) + 2);
         self.0.push('[');
         for (i, &v) in a.iter().enumerate() {
             if i > 0 {
                 self.0.push(',');
             }
-            self.num(round(v, nd));
+            if v.to_bits() == 0 {
+                self.0.push('0');
+            } else {
+                self.num(round(v, nd));
+            }
         }
         self.0.push(']');
         self

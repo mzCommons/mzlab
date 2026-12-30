@@ -24,12 +24,15 @@ enum Kind {
     Contaminant,
 }
 
+mod antistatic;
+
 struct Hit {
     kind: Kind,
     id: String,
     reference: f64,
     delta: f64,
     formula: Option<String>,
+    antistatic: Option<antistatic::Member>,
 }
 
 fn field<'a>(v: &'a Value, k: &str) -> Result<&'a Value> {
@@ -104,6 +107,7 @@ fn losses(r: &Value, q: &Req, hits: &mut Vec<Hit>) -> Result<()> {
         let (x, tol) = q.neutral();
         if q.z != Some(0) && m > 0.0 && (x - m).abs() <= tol {
             hits.push(Hit {
+                antistatic: None,
                 kind: Kind::Loss,
                 id: id.to_string(),
                 reference: m,
@@ -135,6 +139,7 @@ fn adducts(r: &Value, q: &Req, hits: &mut Vec<Hit>) -> Result<()> {
         let shift = formula_mass(get("add"))? - formula_mass(get("sub"))? - z * ELECTRON;
         if (q.dm() - shift).abs() <= q.tol_dm {
             hits.push(Hit {
+                antistatic: None,
                 kind: Kind::Adduct,
                 id: field(a, "id")?.str().unwrap_or("").to_string(),
                 reference: shift,
@@ -146,12 +151,15 @@ fn adducts(r: &Value, q: &Req, hits: &mut Vec<Hit>) -> Result<()> {
     Ok(())
 }
 
-fn contaminants(r: &Value, q: &Req, hits: &mut Vec<Hit>) -> Result<()> {
+fn contaminants(r: &Value, q: &Req, hits: &mut Vec<Hit>, builtin: bool) -> Result<()> {
     if q.charged_pair() {
         return Ok(());
     }
     let (ppm, v) = q.cont_window();
     let tol = if ppm { q.dm().abs() * v * 1e-6 } else { v };
+    if builtin && q.pol >= 0 {
+        antistatic::candidates(q.dm(), tol, hits);
+    }
     for c in field(r, "contam")?.arr() {
         let mz = field(c, "mz")?.f64().unwrap_or(f64::NAN);
         let p = c.get("pol").and_then(Value::f64).unwrap_or(0.0);
@@ -160,6 +168,7 @@ fn contaminants(r: &Value, q: &Req, hits: &mut Vec<Hit>) -> Result<()> {
         }
         if (q.dm() - mz).abs() <= tol {
             hits.push(Hit {
+                antistatic: None,
                 kind: Kind::Contaminant,
                 id: field(c, "id")?.str().unwrap_or("").to_string(),
                 reference: mz,
@@ -187,6 +196,9 @@ fn hit_json(h: &Hit, q: &Req, n_loss: usize) -> Value {
             "error_ppm",
             opt(q.hr.then_some(h.delta / h.reference * 1e6)),
         );
+    if let Some(member) = &h.antistatic {
+        o = member.describe(o);
+    }
     if let Some(f) = &h.formula {
         o = o
             .put("formula", text(f))
@@ -307,12 +319,12 @@ fn request(r: &Value) -> Result<Req> {
     Ok(q)
 }
 
-/// The request with the built-in tables of the search box (its losses and the adducts of the calculator, no contaminants) when it carries none:
+/// Supply default losses and adducts and flag whether to search the built-in antistatic family:
 /// the spectrum of the page and `ion match` without `--tables` ask for a number with no table of their own.
-fn with_tables(req: &str) -> Result<String> {
+fn with_tables(req: &str) -> Result<(String, bool)> {
     let probe = parse(req.as_bytes())?;
     if probe.get("losses").is_some() {
-        return Ok(req.to_string());
+        return Ok((req.to_string(), false));
     }
     let cat = crate::search_box::catalog("")?;
     let mut t = String::from(r#","losses":["#);
@@ -342,17 +354,17 @@ fn with_tables(req: &str) -> Result<String> {
         .trim_end()
         .strip_suffix('}')
         .ok_or_else(|| Error::new("err.search.request").with("field", "body"))?;
-    Ok(format!("{body}{t}}}"))
+    Ok((format!("{body}{t}}}"), probe.get("contam").is_none()))
 }
 
 pub fn match_number(req: &str) -> Result<String> {
-    let req = &with_tables(req)?;
+    let (req, builtin) = with_tables(req)?;
     let r = parse(req.as_bytes())?;
     let q = request(&r)?;
     let mut hits = Vec::new();
     losses(&r, &q, &mut hits)?;
     adducts(&r, &q, &mut hits)?;
-    contaminants(&r, &q, &mut hits)?;
+    contaminants(&r, &q, &mut hits, builtin)?;
     let tol_mda = r.get("tol_mda").and_then(Value::f64).unwrap_or(3.0);
     let related = related::related(&r, q.x, q.hr, tol_mda, q.pol)?;
     Ok(render(hits, &q, related))

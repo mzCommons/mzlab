@@ -56,12 +56,42 @@ try:
             open_kind(pg, kind); ready(pg); wait_for_js(pg, P + "&&" + P + "._a")
             pg.evaluate("(()=>{if(window.__menuAt!==undefined)return;window.__menuAt=null;const m=window.menu;window.menu=(ev,items)=>{window.__menuAt=[ev.clientX,ev.clientY];return m(ev,items)}})()")     # where the menu was asked for
             keyboard(P); kb = pg.evaluate(LABELS); at = pg.evaluate("window.__menuAt")
+            menu = pg.locator("#ctx")
+            title = menu.locator(":scope > .dim:first-child")
+            assert title.is_visible()
+            name = title.inner_text().strip()
+            assert name and pg.get_by_role("menu", name=name, exact=True).count() == 1
+            assert not menu.get_by_role("menuitem", name=name, exact=True).count()
+            commands = menu.locator("[role^=menuitem][tabindex]:visible")
+            assert commands.first.evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowDown")
+            assert commands.nth(1).evaluate("el=>el===document.activeElement")
+            pg.keyboard.press("ArrowUp")
+            assert commands.first.evaluate("el=>el===document.activeElement")
+            expected = pg.evaluate(IDS)
+            scroll = pg.evaluate("[scrollX,scrollY]")
             close(); assert pg.evaluate(f"document.activeElement==={P}.cv"), "Esc gives the focus back to the graph"
+            trigger = pg.locator("#pbar .pbmenu[aria-haspopup=menu][aria-controls=ctx]")
+            assert trigger.is_visible() and trigger.get_attribute("aria-label")
+            for key in ("Enter", "Space"):
+                trigger.evaluate("b=>b.focus({preventScroll:true})")
+                pg.keyboard.press(key); wait_for_js(pg, OPEN)
+                assert pg.evaluate(LABELS) == kb and pg.evaluate(IDS) == expected, key
+                assert pg.evaluate("window.__menuAt") == at, (key, at, pg.evaluate("window.__menuAt"))
+                assert pg.evaluate("document.querySelector('#ctx').contains(document.activeElement)")
+                close(); assert trigger.evaluate("b=>b===document.activeElement"), key
+                assert pg.evaluate("[scrollX,scrollY]") == scroll, key
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
             right_at(P, at[0] - b[0], at[1] - b[1]); ms = pg.evaluate(LABELS); close()
             assert kb and kb == ms, (kb, ms)
         step("chromatogram (Full Scan): Shift+F10 = right click at the same point", lambda: same("E.panels.find(q=>q.type==='chrom'&&q.tab==='full')", "full"))
         SP = "E.panels.find(q=>q.type==='spec'&&q.el&&q.el.offsetParent)"
+        def surface():
+            keyboard(SP)      # the graph menu wears the same surface and rows as the file menu
+            got = pg.evaluate("(()=>{const m=document.querySelector('#ctx'),row=m.querySelector('[data-azione]'),c=getComputedStyle(m),r=getComputedStyle(row);return [c.borderTopLeftRadius,c.paddingTop,r.borderTopLeftRadius,r.minHeight]})()")
+            close()
+            assert got == ["16px", "7px", "9px", "44px"] or got == ["16px", "7px", "9px", "39px"], got
+        step("spectrum menu: the shared menu surface and rows", surface)
         step("spectrum: Shift+F10 = right click at the same peak", lambda: same(SP, "full"))
         def spec_ids():
             pg.evaluate(f"(()=>{{const p={SP};p.zoom=null;p.zoomY=null;p.anns=[];draw(p)}})()")
@@ -209,6 +239,23 @@ try:
             r_ = pg2.evaluate(SHAPE); ctx.close()
             assert r_["panel"] and r_["sep"] and not r_["bad"] and r_["top"] <= 12 and not r_["keyless"], ("the full menu one tick later", r_)
         step("a right click before the lazy menu file has loaded waits for it and still gets the full menu", early_click)
+        def touch_trigger():
+            open_kind(pg, "full"); ready(pg)
+            pg.evaluate(f"setActive({SP})")
+            try:
+                for w, h in [(1024, 768), (768, 1024), (390, 844)]:
+                    pg.set_viewport_size({"width": w, "height": h}); frames(pg, 5)
+                    button = pg.locator("#pbar .pbmenu")
+                    b = button.bounding_box()
+                    assert b and min(b["width"], b["height"]) >= 44, (w, b)
+                    pg.touchscreen.tap(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+                    wait_for_js(pg, OPEN)
+                    box = pg.locator("#ctx").bounding_box()
+                    assert box and 0 <= box["x"] <= w - box["width"] and 0 <= box["y"] <= h - box["height"], (w, box)
+                    close(); assert button.evaluate("b=>b===document.activeElement"), w
+            finally:
+                pg.set_viewport_size({"width": 1440, "height": 1000})
+        step("the chart menu stays directly reachable on touch screens in both orientations", touch_trigger)
         def every_action():
             r = pg.evaluate("""(()=>{const none=AZIONI.actions.filter(a=>!a.svg&&!(a.iconKey&&AZIONI_ICONE.DISEGNI[a.iconKey])).map(a=>a.id);
               const bad=AZIONI.actions.filter(a=>a.iconKey&&!AZIONI_ICONE.DISEGNI[a.iconKey]).map(a=>a.id);

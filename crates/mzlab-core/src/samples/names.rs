@@ -6,37 +6,35 @@
 //! `t0` `T0` `t=0` `t 0` `t30` (minutes), a number with a unit `0h` `3h` `3 h` `3hr` `8hrs` `3 hours` `30min` `30 min` `15 mins` `90s` `1d` `2 days` `1,5h`
 //! (units `s sec secs second(s)`, `min mins minute(s)`, `h hr hrs hour(s) ore`, `d day(s) gg giorno giorni`; `m` only after a `t`), `t=3h`, a day written
 //! before its number `d1` (only when the name has no other time) and hours with minutes `1 h 30`, `1h30`, `1h 30min`. The LAST one wins (`Smp_01_30h_2` is 30 h).
-//! A series `C0` `C2` `C5` is read from the whole set (`letter_times.rs`). A bare number (`Run_5`, `80-20`) is never a time; what is not one of these is no time (never a guess). The user edits every proposed time.
+//! A concentration with a reaction time or reagent suggests a dose. The marker `C0__` alone suggests time zero.
+//! A series of bare numbers (`C0` `C2` `C5`) is read from the whole set (`letter_times.rs`). A bare number alone (`Run_5`, `80-20`) is never a time; what is not one of these is no time. The user edits every proposed time.
 
 use super::blank_words::is_blank_name;
 use super::json::role_alias;
 use super::letter_times::letter_times;
 use super::positions::{self, Proposal};
 use super::role_words::{set_role, use_of, Hit, RoleWordUse, RoleWords};
-use super::time_token::{is_sep, time_of};
+use super::time_token::{self, is_sep};
 use super::{minutes_per, number_replicates, Sample};
 use crate::project::{
     guess_conc, guess_sample as guess_stem, guess_type, has_standard_word, series_conc,
 };
 use crate::readers::label::without_tie;
+use dose::time_of;
 
-/// `project::guess_sample` plus the blank words of `data/blank-names.json` (`MQ_Wash_1`), which the parity with `project.py` does not carry.
-/// The stem and the type of a name (`blank`, `standard`, `sample`) without reading its time, with the blank words of `blank-names.json`.
-fn guess_kind(name: &str) -> (String, &'static str) {
-    let (stem, guess) = guess_type(name);
-    if guess == "sample" && is_blank_name(&stem.to_lowercase()) {
-        return (stem, "blank");
-    }
-    (stem, guess)
-}
+#[path = "dose.rs"]
+mod dose;
+pub use dose::dose_signals;
 
-/// `guess_stem` with the blank words, on the name of the sample alone (`without_tie`): what the file list of the page and the sample table read.
+/// Read the sample name alone, ignoring any tie-break supplied by the reader.
 #[inline(never)]
 pub(crate) fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
-    let (stem, time, guess) = guess_stem(&without_tie(name));
+    let name = without_tie(name);
+    let (stem, time, guess) = guess_stem(&name);
     if guess == "sample" && is_blank_name(&stem.to_lowercase()) {
         return (stem, None, "blank");
     }
+    let (guess, time) = dose::adjust(&name, &stem, guess, time);
     (stem, time, guess)
 }
 
@@ -99,6 +97,13 @@ pub(super) fn lone_d(stem: &[char]) -> Option<(usize, usize)> {
     None
 }
 
+/// Suggest a baseline from the file alone. Never infer a clock or confirmation.
+fn suggest_phase(c: &mut Sample, low: &str) {
+    if has_any(crate::runname::base(low), &["cads"]) {
+        c.phase = "adsorbed".into();
+    }
+}
+
 /// A word of the name with its folders (letters and digits) equal to one of `words`, or one followed by digits only (one pass over the name).
 fn has_any(low: &str, words: &[&str]) -> bool {
     low.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
@@ -126,8 +131,8 @@ fn base_kind(low: &str, stem: &[char], guess: &str, time_min: Option<f64>) -> &'
 
 /// The role a name gets in the table model of mzlab-feat, which has no infusion role: the one `propose` would give without the infusion words.
 pub fn table_kind_of_name(name: &str) -> &'static str {
-    let name = &without_tie(name);
     let (stem, time, guess) = guess_sample(name);
+    let name = &without_tie(name);
     let stem: Vec<char> = stem.to_lowercase().chars().collect();
     base_kind(&name.to_lowercase(), &stem, guess, time)
 }
@@ -298,8 +303,8 @@ fn assign_matrix(out: &mut [Sample]) {
 
 /// The role (`propose` names) and the time of one name as `(minutes, start, end)`, the span in characters of the file stem: what `variables` needs.
 pub(crate) fn role_and_time(name: &str) -> (&'static str, Option<(f64, usize, usize)>) {
+    let (stem, _, guess) = guess_sample(name);
     let name = &without_tie(name);
-    let (stem, guess) = guess_kind(name);
     let lowc: Vec<char> = stem.to_lowercase().chars().collect();
     let time = (guess == "sample").then(|| time_of(&lowc)).flatten();
     let minutes = time.as_ref().map(|t| t.value * minutes_per(t.unit));
@@ -380,14 +385,15 @@ pub fn propose_with_roles(files: &[(String, String, String)], roles: &[&str]) ->
     with_positions(samples, reads)
 }
 
-/// The names (lower case, without extension) that say no time and no role of their own; None for the others.
+/// Keep C0__ available to anchor a series. A concentration alone may also belong to that series.
 fn plain_names(files: &[(String, String, String)]) -> Vec<Option<Vec<char>>> {
     let of = |(name, _, file_kind): &(String, String, String)| {
         let (stem, _, guess) = guess_sample(name);
         let low: Vec<char> = stem.to_lowercase().chars().collect();
         let all = without_tie(name).to_lowercase();
         let kind = kind_of(&all, &low, guess, None, file_kind == "msn");
-        (kind == "sample" && time_of(&low).is_none()).then_some(low)
+        let level = kind == "std" && !has_standard_word(&all);
+        ((kind == "sample" || level) && time_token::time_of(&low).is_none()).then_some(low)
     };
     files.iter().map(of).collect()
 }
@@ -432,6 +438,11 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         let (stem, _, guess) = guess_sample(name);
         let lowc: Vec<char> = stem.to_lowercase().chars().collect();
         let low = bare.to_lowercase();
+        let guess = if letters[i].is_some() {
+            "sample"
+        } else {
+            guess
+        };
         let mut time = if guess == "sample" {
             time_of(&lowc)
         } else {
@@ -441,7 +452,8 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
             time = Some(t);
             rest
         });
-        let mut c = Sample::new(name, sha, i as u32 + 1);
+        let mut c = Sample::new(name, sha, 0);
+        suggest_phase(&mut c, &low);
         if let Some(t) = &time {
             c.set_time(Some(t.value), t.unit);
         }

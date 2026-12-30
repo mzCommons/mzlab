@@ -123,18 +123,31 @@ impl FormBank {
 
     /// Best fit of every shape on the columns `cols` of `y`, ordered by `AICc` (ties keep the order of `Form::ALL`). Empty under 3 points.
     pub fn fit_cols(&self, y: &[f64], cols: &[usize]) -> Vec<FormFit> {
-        if cols.len() < 3 {
-            return Vec::new();
-        }
-        let (yt, ymax) = Bank::normalise(y, cols);
-        let mut hits = self.bank.fit_groups(cols, &yt, GROUPS);
-        hits[1] = better(hits[1], hits[ADDED_BELL as usize]);
-        let mut out: Vec<FormFit> = Form::ALL
-            .iter()
-            .filter_map(|&f| hits[f as usize].map(|h| self.make(f, h, ymax, cols.len())))
-            .collect();
+        let mut out: Vec<_> = self.candidates(y, cols).collect();
         crate::sortc::any_by(&mut out, |a, b| a.aicc.total_cmp(&b.aicc));
         out
+    }
+
+    fn candidates(&self, y: &[f64], cols: &[usize]) -> impl Iterator<Item = FormFit> + '_ {
+        let n = cols.len();
+        let (hits, ymax) = if n < 3 {
+            (vec![None; GROUPS], 0.0)
+        } else {
+            let (yt, ymax) = Bank::normalise(y, cols);
+            let mut hits = self.bank.fit_groups(cols, &yt, GROUPS);
+            hits[1] = better(hits[1], hits[ADDED_BELL as usize]);
+            (hits, ymax)
+        };
+        Form::ALL
+            .into_iter()
+            .filter_map(move |f| hits[f as usize].map(|h| self.make(f, h, ymax, n)))
+    }
+
+    /// Keep the first minimum in Form::ALL order, just like the stable full ranking.
+    pub(super) fn winner(&self, y: &[f64], cols: &[usize]) -> Option<Form> {
+        self.candidates(y, cols)
+            .min_by(|a, b| a.aicc.total_cmp(&b.aicc))
+            .map(|fit| fit.form)
     }
 
     fn make(&self, form: Form, h: Hit, ymax: f64, n: usize) -> FormFit {

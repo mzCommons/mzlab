@@ -1,0 +1,54 @@
+//! Tests of `columns` through `Source::open`: the headers of public lists and the formula of a SMILES. The compounds are textbook ones.
+
+use super::super::source::{Entry, Source};
+
+fn rows(csv: &str) -> (Vec<Entry>, usize) {
+    let s = Source::open("list.csv", csv.as_bytes(), ("", "")).unwrap();
+    (s.search(500.0, 1e6), s.skipped)
+}
+
+#[test]
+fn the_header_of_a_public_list_gives_names_and_formulas() {
+    let (r, skipped) = rows(
+        "DTXSID,PREFERRED_NAME,CASRN,INCHIKEY,SMILES,MOLECULAR_FORMULA,MONOISOTOPIC_MASS\n\
+         X1,Resorcinol,1,GHMLBKRAJCXXBS-UHFFFAOYSA-N,OC1=CC(O)=CC=C1,C6H6O2,110.036779\n\
+         X2,Hydroquinone,2,QIGBRXMKCJKVMJ-UHFFFAOYSA-N,OC1=CC=C(O)C=C1,C6H6O2,110.036779\n",
+    );
+    let of: Vec<_> = r
+        .iter()
+        .map(|e| (e.name.as_str(), e.formula.as_str()))
+        .collect();
+    assert_eq!(of, [("Resorcinol", "C6H6O2"), ("Hydroquinone", "C6H6O2")]);
+    assert_eq!(skipped, 0);
+}
+
+#[test]
+fn the_names_of_mzlab_win_over_the_others() {
+    let (r, _) =
+        rows("Compound,name,Molecular formula,formula,smiles\nwrong,right,CH4,C2H6O,CCO\n");
+    assert_eq!(
+        (r[0].name.as_str(), r[0].formula.as_str()),
+        ("right", "C2H6O")
+    );
+    // no name of mzLab: the preferred one, wherever it stands
+    let (r, _) =
+        rows("Substance name,Preferred name,Canonical SMILES,Exact mass\nb,a,CCO,46.0419\n");
+    assert_eq!(r[0].name, "a");
+}
+
+#[test]
+fn a_row_with_only_a_smiles_is_searched_by_its_formula() {
+    let (r, skipped) =
+        rows("name,smiles\nethanol,CCO\nsalt,CC(=O)[O-].[Na+]\ncation,C[N+](C)(C)C\n");
+    assert_eq!((r.len(), skipped), (1, 2));
+    assert_eq!(r[0].formula, "C2H6O");
+    assert!((r[0].mass - 46.041865).abs() < 1e-5);
+}
+
+/// The mass of the list stays; a formula that does not have that mass is not written.
+#[test]
+fn the_formula_of_a_smiles_must_have_the_mass_of_the_list() {
+    let (r, _) = rows("name,smiles,mass\nethanol,CCO,46.042\nother,CCO,60.0\n");
+    let of: Vec<_> = r.iter().map(|e| (e.formula.as_str(), e.mass)).collect();
+    assert_eq!(of, [("C2H6O", 46.042), ("", 60.0)]);
+}

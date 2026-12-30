@@ -335,12 +335,10 @@ fn interpret(
         registry.hidden[4].push(t.id(w.row));
     }
     let pooled = time("pool", || ms2link::pool_with(&w.scans, inp.link));
-    let files_with_ms2 = w
-        .scans
-        .iter()
-        .map(|s| s.file)
-        .collect::<std::collections::BTreeSet<_>>()
-        .len();
+    let mut files: Vec<_> = w.scans.iter().map(|s| s.file).collect();
+    crate::sortc::slice_ord(&mut files);
+    files.dedup();
+    let files_with_ms2 = files.len();
     let delta = delta_mass(&inp.parent.neutral, own, mz, inp.parent.mz);
     let (vs_parent, tree) = time("compare", || {
         compare(inp, dda, nodes, entries, &w.scans, &pooled, mz, delta)

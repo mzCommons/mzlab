@@ -12,9 +12,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
+use mzlab_core::peakq::local_evidence::{across_files, measure, Evidence, Support};
 
 use super::candidates::{element_fit, formula_text, formulas_near, limits_of, sub_masses, KEPT};
-use super::{FitCandidate, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED};
+use super::{
+    FitCandidate, LocalTrace, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED,
+};
 use crate::aligned::Aligned;
 use crate::evid::producers::{neutral_of, Peaks};
 use crate::hypo::Hypothesis;
@@ -61,6 +64,8 @@ pub struct Rank<'a> {
 
 #[path = "score_groups.rs"]
 mod groups;
+#[path = "nitrogen_loss.rs"]
+mod nitrogen_loss;
 #[path = "score_scale.rs"]
 mod weights;
 
@@ -239,11 +244,8 @@ impl<'r, 'a> Ranker<'r, 'a> {
     /// The conjugation group the MS2 of the row loses from its precursor, when one of the groups named in `LOST` does. Evidence only.
     fn lost(&self, mz: f64, peaks: &[(f64, f64)]) -> Option<&'static str> {
         let sorted: Vec<f64> = peaks.iter().map(|p| p.0).collect();
-        LOST.iter().copied().find(|name| {
-            self.groups
-                .iter()
-                .any(|(g, _, m)| g == name && near(&sorted, mz - m))
-        })
+        let seen = |m: f64| near(&sorted, mz - m);
+        (LOST.iter().copied()).find(|n| self.groups.iter().any(|(g, _, m)| g == n && seen(*m)))
     }
 
     /// The formulas of the row: in the elements of the parent, those of the hypotheses it does not reach, and those of a conjugate of a formula of the parent.
@@ -301,14 +303,16 @@ impl<'r, 'a> Ranker<'r, 'a> {
             _ => None,
         };
         let rest = group.map(|(_, gc, _)| minus(c, gc));
-        let near = rest.as_ref().unwrap_or(c);
+        let own = rest.as_ref().unwrap_or(c);
         let piece = match &self.pieces {
             _ if via == Via::Hypothesis => Some((1, 0, 0)),
-            Some(p) => p.nearest(near),
-            None => (skeleton(near) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
+            Some(p) => p.nearest(own),
+            None => (skeleton(own) == skeleton(&counts_of(&self.parent))).then_some((0, 0, 0)),
         }
         .map(|p| (p.0 + u8::from(group.is_some()), p.1, p.2));
         let expected = isotope_ratios(c).0;
+        let seen = |m: f64| row.peaks.iter().any(|p| near(&[p.0], row.mz - m));
+        let oxide = nitrogen_loss::of(c, &self.parent, seen);
         Ranked {
             score: 0.0,
             cuts: piece.map(|p| p.0),
@@ -320,7 +324,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
             shape: row.shape,
             group: group.map(|(name, _, _)| (*name).to_string()),
-            loss: row.lost.map(str::to_string),
+            loss: row.lost.or(oxide).map(str::to_string),
         }
     }
 
@@ -421,9 +425,45 @@ fn quantile(sorted: &[f64], q: f64) -> Option<f64> {
 }
 
 impl TpBlock {
+    /// Inspect every treatment file, even after finding a credible peak. Report
+    /// missing measurements explicitly and never use controls as positive support.
+    pub fn rank_with_traces<'a>(
+        &mut self,
+        inp: &Rank,
+        treated: &[usize],
+        mut trace: impl FnMut(usize, usize) -> Option<LocalTrace<'a>>,
+        mut inspect: impl FnMut(usize, usize, Option<Evidence>),
+    ) {
+        let mut support = vec![Support::Uncertain; self.status.len()];
+        let mut evidence = Vec::with_capacity(treated.len());
+        for (row, &status) in self.status.iter().enumerate() {
+            if !matches!(status, ST_TP | ST_UNEXPLAINED) {
+                continue;
+            }
+            evidence.clear();
+            for &file in treated {
+                let measured = if file < inp.aligned.n_files {
+                    trace(row, file).and_then(|x| measure(x.time, x.signal, x.centre, x.radius))
+                } else {
+                    None
+                };
+                inspect(row, file, measured);
+                evidence.push(measured);
+            }
+            support[row] = across_files(evidence.iter().copied());
+        }
+        self.rank_with_support(inp, &support);
+    }
+
     /// Scores the rows that formed and says which are products (see the module header). Nothing is done for a parent whose formula cannot be read or whose
     /// products are not searched as the protonated or deprotonated ion.
     pub fn rank(&mut self, inp: &Rank) {
+        self.rank_with_support(inp, &[]);
+    }
+
+    /// Keep candidate scores for inspection, including rows ineligible for
+    /// automatic promotion. Missing evidence does not change eligibility.
+    pub fn rank_with_support(&mut self, inp: &Rank, support: &[Support]) {
         let plain = if inp.polarity < 0 { "[M-H]-" } else { "[M+H]+" };
         if inp.hyps.first().is_some_and(|h| h.adduct != plain) {
             return;
@@ -431,6 +471,7 @@ impl TpBlock {
         let Some(ranker) = Ranker::new(inp) else {
             return;
         };
+        self.clear_review();
         self.fit_candidates.clear();
         self.scale = Some(ranker.scale_key());
         let mut scores: Vec<(usize, f64)> = Vec::new();
@@ -446,6 +487,7 @@ impl TpBlock {
                 self.fit_candidates.push((r as u32, c));
             }
         }
+        scores.retain(|(r, _)| support.get(*r) != Some(&Support::NoProminence));
         let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
         let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();
         let mut shown = shown_rows(&alone, inp.min_score);
@@ -464,6 +506,9 @@ impl TpBlock {
                 self.via[r] |= VIA_FORMULA;
             } else if self.via[r] & VIA_IMPORTED == 0 {
                 self.status[r] = ST_UNEXPLAINED;
+                if support.get(r) == Some(&Support::NoProminence) {
+                    self.via[r] = (self.via[r] & !VIA_FORMULA) | crate::tp_block::VIA_NO_PROMINENCE;
+                }
             }
         }
     }

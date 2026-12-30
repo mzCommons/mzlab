@@ -1,13 +1,15 @@
 //! The targets table of `quant.targets`: a CSV (`,`, `;` or tab, header first, `#` and empty lines skipped) or JSON (an array of objects, or
 //! `{"targets": [...]}`) with `id`, `mz`, `rt_min`, `rt_max` and optional `polarity` (+, -, empty = every scan) and `role` (`target`, `standard`,
 //! `parent`: the last two are where `offset = auto` measures the m/z offset; `quantifier` and `qualifier` are the ions of one `compound`, the
-//! optional column that names it, for the ion ratios of `ratio.rs`). A wrong row refuses the table with its source line (the line of
+//! optional column that names it, for the ion ratios of `ratio.rs`). `precursor` makes `mz` a product ion of that precursor (`precursor.rs`). A wrong row refuses the table with its source line (the line of
 //! the CSV file, header included, or the 1-based item of the JSON list) and the reason.
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
 use crate::lists::csv::{delimiter, split};
+
+const PRECURSOR_KEYS: &[&str] = &["precursor", "precursor_mz", "q1"];
 
 /// What a row is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +38,8 @@ pub struct Target {
     /// The compound the ion belongs to (empty: not said) and its part in the ion ratio.
     pub compound: String,
     pub ion: Option<Ion>,
+    /// The precursor of a product ion: `mz` is then read only in the MS2 scans that selected it (PRM), whatever `ms_level` says.
+    pub precursor: Option<f64>,
     /// Where the row is in the table: its line in the CSV file (1 = the first line), or its 1-based item in the JSON list.
     pub line: usize,
 }
@@ -67,8 +71,8 @@ fn role(t: &str, line: usize) -> Result<(Role, Option<Ion>)> {
 
 /// One row from its cells (text), checked: a name without control characters (a line break would split a row of the table), a positive
 /// m/z, 0 <= rt_min < rt_max.
-fn row(cells: [&str; 7], line: usize) -> Result<Target> {
-    let [id, mz, lo, hi, pol, r, compound] = cells;
+fn row(cells: [&str; 8], line: usize) -> Result<Target> {
+    let [id, mz, lo, hi, pol, r, compound, precursor] = cells;
     let id = id.trim();
     if id.is_empty() {
         return Err(bad(line, "no_id"));
@@ -86,6 +90,14 @@ fn row(cells: [&str; 7], line: usize) -> Result<Target> {
         _ => return Err(bad(line, "bad_rt")),
     };
     let (role, ion) = role(r, line)?;
+    let precursor = match precursor.trim() {
+        "" => None,
+        t => Some(
+            num(t)
+                .filter(|v| *v > 0.0)
+                .ok_or_else(|| bad(line, "bad_precursor"))?,
+        ),
+    };
     Ok(Target {
         id: id.to_string(),
         mz,
@@ -95,6 +107,7 @@ fn row(cells: [&str; 7], line: usize) -> Result<Target> {
         role,
         compound: compound.trim().to_string(),
         ion,
+        precursor,
         line,
     })
 }
@@ -121,20 +134,30 @@ fn csv(text: &str) -> Result<Vec<Target>> {
         col(&["polarity"]),
         col(&["role"]),
         col(&["compound"]),
+        col(PRECURSOR_KEYS),
     ];
     let mut out = Vec::new();
     for (line, l) in lines {
         let mut cells = split(l, d);
         // `;` or tab: the comma of a number is the decimal one (a spreadsheet in Italian or German)
         if d != ',' {
-            for i in at[1..4].iter().flatten() {
+            for i in at[1..4].iter().chain(&at[7..]).flatten() {
                 if let Some(c) = cells.get_mut(*i) {
                     *c = c.replace(',', ".");
                 }
             }
         }
         let get = |k: usize| at[k].and_then(|i| cells.get(i)).map_or("", |s| s.as_str());
-        let cells = [get(0), get(1), get(2), get(3), get(4), get(5), get(6)];
+        let cells = [
+            get(0),
+            get(1),
+            get(2),
+            get(3),
+            get(4),
+            get(5),
+            get(6),
+            get(7),
+        ];
         out.push(row(cells, line)?);
     }
     Ok(out)
@@ -168,6 +191,7 @@ fn json(text: &str) -> Result<Vec<Target>> {
                 &c("polarity"),
                 &c("role"),
                 &c("compound"),
+                &cell(PRECURSOR_KEYS.iter().find_map(|key| o.get(key))),
             ],
             k + 1,
         )?);

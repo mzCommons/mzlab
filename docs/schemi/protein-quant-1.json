@@ -1,0 +1,766 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protein-quant/1",
+  "title": "protein-quant/1: protein groups of data-dependent runs and their amount in each run",
+  "description": "The answer of `mzlab-cli quant proteins` and of the Proteins window (crates/mzlab-core/src/proteins, same bytes in the site, the app and the CLI). Rules, limits and how it was checked: docs/agenti/proteins.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "mzlab",
+    "fasta",
+    "settings",
+    "proteins_q",
+    "normalized",
+    "common",
+    "runs",
+    "accepted",
+    "proteins",
+    "ions",
+    "exports"
+  ],
+  "properties": {
+    "schema": {
+      "const": "protein-quant/1"
+    },
+    "model": {
+      "type": "string",
+      "description": "the rules of the groups and of the amounts: it changes when a rule or a default changes"
+    },
+    "mzlab": {
+      "type": "string",
+      "description": "version of mzLab"
+    },
+    "fasta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "proteins",
+        "peptides",
+        "left"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "of the file as it was given"
+        },
+        "proteins": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "entries searched"
+        },
+        "peptides": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "different peptides, each with one decoy"
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decoys",
+            "damaged",
+            "damaged_names",
+            "unknown_residue",
+            "no_decoy"
+          ],
+          "properties": {
+            "decoys": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "entries whose accession is one of a decoy"
+            },
+            "damaged": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "entries with no residue or a character that is not one"
+            },
+            "damaged_names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "the first 20"
+            },
+            "unknown_residue": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "peptides with B, X or Z"
+            },
+            "no_decoy": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "peptides with no decoy of their own"
+            }
+          },
+          "description": "what was left out"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enzyme",
+        "missed",
+        "length",
+        "fixed",
+        "variable",
+        "max_variable",
+        "precursor",
+        "fragment",
+        "isotopes",
+        "charges",
+        "series",
+        "depth",
+        "min_ions",
+        "q",
+        "decoys"
+      ],
+      "properties": {
+        "enzyme": {
+          "enum": [
+            "trypsin",
+            "trypsin/p",
+            "lys-c",
+            "arg-c",
+            "glu-c",
+            "asp-n",
+            "chymotrypsin"
+          ]
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "cuts the enzyme may have missed"
+        },
+        "length": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "shortest and longest peptide, residues"
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "NAME@SITES"
+        },
+        "variable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "NAME@SITES"
+        },
+        "max_variable": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "variable modifications on one peptide"
+        },
+        "precursor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tol",
+            "unit",
+            "auto"
+          ],
+          "properties": {
+            "tol": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "ppm",
+                "Da"
+              ]
+            },
+            "auto": {
+              "type": "boolean",
+              "description": "true when the request gave none and the resolution of the scans chose it"
+            }
+          },
+          "description": "half width"
+        },
+        "fragment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tol",
+            "unit",
+            "auto"
+          ],
+          "properties": {
+            "tol": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "ppm",
+                "Da"
+              ]
+            },
+            "auto": {
+              "type": "boolean",
+              "description": "true when the request gave none and the resolution of the scans chose it"
+            }
+          },
+          "description": "half width"
+        },
+        "isotopes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "most 13C the selected peak may have above the first one"
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "tried when the file does not say the charge"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "tallest peaks used in each 100 m/z"
+        },
+        "min_ions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "ions a match needs"
+        },
+        "q": {
+          "type": "number",
+          "description": "the highest error rate listed"
+        },
+        "decoys": {
+          "type": "boolean",
+          "description": "decoys are listed too"
+        }
+      }
+    },
+    "proteins_q": {
+      "type": "number",
+      "description": "the highest error rate of the protein groups listed"
+    },
+    "normalized": {
+      "type": "boolean",
+      "description": "the runs were brought to the same level"
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "ions"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "asked for in the accessions"
+        },
+        "ions": {
+          "type": "integer",
+          "description": "peptide ions of those proteins"
+        }
+      },
+      "description": "when asked: only these proteins set the level of the samples"
+    },
+    "common": {
+      "type": "integer",
+      "description": "peptide ions two runs must share to be compared"
+    },
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "corrected",
+        "purity",
+        "plexes",
+        "bridged"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "tmt6, itraq8, silac:K8+R10 and so on"
+        },
+        "corrected": {
+          "type": "boolean",
+          "description": "a table of the impurities of the reagents was used: yours, or for iTRAQ that of the maker; the overlap of SILAC forms is always removed"
+        },
+        "purity": {
+          "type": "number",
+          "description": "reporters: least share of the isolated signal; SILAC: least share of the traces the forms explain"
+        },
+        "plexes": {
+          "type": "integer",
+          "description": "mixtures"
+        },
+        "bridged": {
+          "type": "boolean",
+          "description": "the mixtures were brought together through their bridge channels"
+        }
+      },
+      "description": "only with a label"
+    },
+    "samples": {
+      "type": "array",
+      "description": "only with a label: every list of amounts has this order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "plex",
+          "channel",
+          "role",
+          "areas",
+          "signal",
+          "low",
+          "factor"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "plex": {
+            "type": "string",
+            "description": "its mixture"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "sample",
+              "bridge",
+              "blank"
+            ]
+          },
+          "areas": {
+            "type": "integer",
+            "description": "peptide ions with an amount"
+          },
+          "signal": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "sum of those amounts"
+          },
+          "low": {
+            "type": "boolean",
+            "description": "less than a tenth of the usual signal of its mixture: probably an empty channel"
+          },
+          "factor": {
+            "type": "number",
+            "description": "its amounts are multiplied by it"
+          }
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "description": "the runs, in the order given: every list by run has this order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256",
+          "ms2",
+          "searched",
+          "left",
+          "accepted",
+          "ions",
+          "shift_ppm"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "of the file"
+          },
+          "ms2": {
+            "type": "integer",
+            "description": "MS2 scans"
+          },
+          "searched": {
+            "type": "integer"
+          },
+          "left": {
+            "type": "object",
+            "description": "MS2 scans not searched, by reason",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "accepted": {
+            "type": "integer",
+            "description": "spectra with a peptide"
+          },
+          "ions": {
+            "type": "integer",
+            "description": "peptide ions with a spectrum"
+          },
+          "areas": {
+            "type": "integer",
+            "description": "peptide ions with an area; without a label"
+          },
+          "shift_ppm": {
+            "type": "number",
+            "description": "median error of the precursors"
+          },
+          "factor": {
+            "type": "number",
+            "description": "the areas of the run are multiplied by it; without a label"
+          },
+          "plex": {
+            "type": "string",
+            "description": "its mixture; with a label"
+          },
+          "impure": {
+            "type": "integer",
+            "description": "peptide ions not measured because their share is under `label.purity`; with a label"
+          },
+          "reporters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ms3",
+              "shift"
+            ],
+            "properties": {
+              "ms3": {
+                "type": "boolean",
+                "description": "read in the MS3 scans, else in MS2"
+              },
+              "shift": {
+                "type": "number",
+                "description": "median error of the reporters, m/z"
+              }
+            },
+            "description": "with TMT or iTRAQ"
+          }
+        }
+      }
+    },
+    "accepted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "peptides",
+        "peptide_decoys",
+        "proteins",
+        "protein_decoys",
+        "proteins_left"
+      ],
+      "properties": {
+        "peptides": {
+          "type": "integer"
+        },
+        "peptide_decoys": {
+          "type": "integer"
+        },
+        "proteins": {
+          "type": "integer",
+          "description": "groups listed"
+        },
+        "protein_decoys": {
+          "type": "integer",
+          "description": "decoy groups under the same limit"
+        },
+        "proteins_left": {
+          "type": "integer",
+          "description": "target groups over the limit"
+        }
+      },
+      "description": "over all the runs together"
+    },
+    "proteins": {
+      "type": "array",
+      "description": "protein groups, from the best score",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accessions",
+          "description",
+          "length",
+          "score",
+          "q",
+          "peptides",
+          "own",
+          "only",
+          "coverage",
+          "spectra",
+          "areas",
+          "sum",
+          "abundance",
+          "explained"
+        ],
+        "properties": {
+          "accessions": {
+            "type": "array",
+            "description": "proteins the peptides do not tell apart",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string",
+            "description": "of the first"
+          },
+          "length": {
+            "type": "integer",
+            "description": "residues of the first"
+          },
+          "score": {
+            "type": "number",
+            "description": "of the best peptide of its own"
+          },
+          "q": {
+            "type": "number",
+            "description": "error rate of a list that ends here"
+          },
+          "peptides": {
+            "type": "integer"
+          },
+          "own": {
+            "type": "integer",
+            "description": "peptides in no other group"
+          },
+          "only": {
+            "type": "integer",
+            "description": "peptides in no other protein, the explained ones included"
+          },
+          "coverage": {
+            "type": "number",
+            "description": "share of the residues of the first protein, 0 to 1"
+          },
+          "spectra": {
+            "type": "array",
+            "description": "spectra of its own peptides, one for each run",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "description": "its own peptide ions with an area, one for each run, or for each sample with a label",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "sum": {
+            "type": "array",
+            "description": "sum of those areas, as measured, one for each run, or for each sample with a label; null where there is none, never 0",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "abundance": {
+            "type": "array",
+            "description": "amount that can be compared between the samples, one for each run, or for each sample with a label; null where there is none, never 0",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "explained": {
+            "type": "array",
+            "description": "proteins whose peptides are all in listed or other kept groups: not proved, not excluded",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "accession",
+                "whole"
+              ],
+              "properties": {
+                "accession": {
+                  "type": "string"
+                },
+                "whole": {
+                  "type": "boolean",
+                  "description": "this group has all its peptides; else other groups are needed too"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ions": {
+      "type": "array",
+      "description": "accepted peptide ions",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "variable",
+          "charge",
+          "mz",
+          "q",
+          "groups",
+          "in_proteins",
+          "proteins",
+          "spectra",
+          "area"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "string"
+          },
+          "variable": {
+            "type": "array",
+            "description": "its variable modifications; forms that differ in the site alone are one ion",
+            "items": {
+              "type": "string"
+            }
+          },
+          "charge": {
+            "type": "integer"
+          },
+          "mz": {
+            "type": "number"
+          },
+          "q": {
+            "type": "number",
+            "description": "error rate of the peptide"
+          },
+          "groups": {
+            "type": "integer",
+            "description": "groups that hold it, listed or not"
+          },
+          "in_proteins": {
+            "type": "array",
+            "description": "places in `proteins`, from 0",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "proteins": {
+            "type": "array",
+            "description": "every protein that holds it",
+            "items": {
+              "type": "string"
+            }
+          },
+          "spectra": {
+            "type": "array",
+            "description": "spectra, one for each run",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "area": {
+            "type": "array",
+            "description": "amount, one for each run, or for each sample with a label: area in the survey scans, counts x s, or the sum of the reporter peaks; null where there is none, never 0",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "purity": {
+            "type": "array",
+            "description": "with a label, one for each run: the share that `label.purity` limits; null where it is not known",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "exports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mzid",
+        "mztab"
+      ],
+      "properties": {
+        "mzid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "lost"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "description": "version of the format"
+            },
+            "lost": {
+              "type": "array",
+              "description": "fields of this answer the format has no place for",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "mztab": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "lost"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "description": "version of the format"
+            },
+            "lost": {
+              "type": "array",
+              "description": "fields of this answer the format has no place for",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "description": "mzIdentML and mzTab for proteomics, written from the same results"
+    }
+  }
+}

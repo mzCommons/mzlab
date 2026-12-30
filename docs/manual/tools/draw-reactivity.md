@@ -2,7 +2,7 @@
 
 The Reactivity tab of the Drawing view shows where a molecule may react. mzLab computes it on your computer when you open the tab.
 
-![The Reactivity tab beside a drawn phenol: the density of f⁻, its scale and the atoms with the highest values](../img/draw-reactivity.png)
+![The Reactivity tab beside a drawn phenol: the value of each atom for f⁻, the scale and the atoms with the highest values](../img/draw-reactivity.png)
 
 ## Read the picture
 
@@ -14,11 +14,12 @@ Choose the index above the picture:
 | f⁺ | the molecule takes an electron | likely sites for a nucleophile |
 | f⁰ | mean of the two | likely sites for a radical |
 
-- "Density" shows the index as electron density, summed through the molecule along the view. Orange is positive, violet is negative. The scale is under the picture.
-- "Atom values" shows one number for each atom, from its Mulliken charges.
+- "2D" is the flat drawing. The larger and darker the disc, the higher the value of that atom, from its Mulliken charges. The three highest atoms have their name and value. Point at any atom to read its value.
+- "3D" shows the same discs as balls on the 3D shape. Drag to turn it. The cloud marks where the density of the index is highest: orange is positive, violet is negative, and the level is under the picture. It holds 40% of the positive density. Hydrogens on carbon and their part of the cloud are not shown.
+- "Density" shows the index as electron density, summed through the molecule along the view.
 - "Highest atoms" lists the three heavy atoms with the highest values. The number after the symbol is the position of the atom in the structure.
 
-The scale is the same for the three indices, so you can compare them.
+The colours of each index run up to its own highest value, which is written at the end of the scale. To compare two indices, compare the numbers and not the colours.
 
 ## Save it
 
@@ -40,4 +41,4 @@ The calculation uses the molecule alone. The other reagent, steric hindrance and
 
 ## From the command line
 
-`mzlab-cli mol fukui` gives the same numbers as JSON: see [mzlab-cli mol](../cli/ref-mol.md).
+`mzlab-cli mol fukui` gives the same numbers as JSON. With `"volume": true` in the request it also gives the two densities in space, for a 3D viewer of your own: see [mzlab-cli mol](../cli/ref-mol.md).

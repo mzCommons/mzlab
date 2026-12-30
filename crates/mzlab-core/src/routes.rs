@@ -10,9 +10,10 @@ use crate::json::Out;
 pub(crate) mod chrom;
 mod exact_scan;
 mod nearest_scan;
+mod scanlist;
 
 /// `a=1&b=x%20y` as a list of pairs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Query(pub Vec<(String, String)>);
 
 impl Query {
@@ -74,6 +75,8 @@ pub struct Routes<R: ReadAt> {
     pub idx: Index<R>,
     /// The last whole-file maps of the session grid (the grid, the cells), each with the tick of its last use (`next_tick`): a difference asks for the same map up to three times.
     pub(crate) maps: Vec<(String, std::sync::Arc<Vec<f32>>, u64)>,
+    /// The sparse cells of the Preview of Flow, for the resolution they were made at (`flowpreview.rs`).
+    pub(crate) preview: Option<(bool, std::sync::Arc<crate::flowpreview::Cells>)>,
     /// The spacing of the points of a profile level, worked out once (`Item._step`).
     pub(crate) steps: Vec<(u8, Option<f64>)>,
     /// The pyramid of map tiles of each level (`maptiles`), built on first use; `None` = the level has none.
@@ -100,6 +103,7 @@ impl<R: ReadAt> Routes<R> {
         Routes {
             idx,
             maps: Vec::new(),
+            preview: None,
             steps: Vec::new(),
             tiles: Vec::new(),
             cells: Default::default(),
@@ -261,79 +265,22 @@ impl<R: ReadAt> Routes<R> {
         o.raw("]}");
         Ok(o.0)
     }
-
-    fn scanlist(&mut self, q: &Query) -> Result<Option<String>> {
-        let level = q.level();
-        let filt = q.some("filt");
-        let mut o = Out::default();
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            o.raw("{\"level\":").int(level as i64);
-            o.raw(",\"n\":0,\"sid\":[],\"no\":[],\"rt\":[],\"tic\":[],\"prec\":[],\"bpmz\":[],\"bpint\":[]}");
-            return Ok(Some(o.0));
-        };
-        let fl = self.filtro(filt)?;
-        let untimed = self.idx.no_times();
-        let (ar, scans) = self.idx.arrays_scans(si)?;
-        let sel: Vec<usize> = (0..ar.scan_ids.len())
-            .filter(|&j| {
-                fl.as_ref().is_none_or(|f| {
-                    f.passes(ar.scan_ids[j] as usize, &scans[ar.scan_ids[j] as usize])
-                })
-            })
-            .collect();
-        let sc = |j: usize| &scans[ar.scan_ids[j] as usize];
-        o.raw("{\"level\":")
-            .int(level as i64)
-            .raw(",\"n\":")
-            .int(sel.len() as i64);
-        o.raw(",\"sid\":[");
-        for (i, &j) in sel.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).int(ar.scan_ids[j]);
-        }
-        o.raw("],\"no\":[");
-        for (i, &j) in sel.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .int(sc(j).number(ar.scan_ids[j] as usize));
-        }
-        o.raw("],\"rt\":");
-        let rt = |j: usize| if untimed { f64::NAN } else { sc(j).rt };
-        o.rounded(&sel.iter().map(|&j| rt(j)).collect::<Vec<_>>(), 4);
-        o.raw(",\"tic\":");
-        // a scan whose header gives no total ion current (0) takes the sum of its points, as the TIC trace does
-        o.floats(
-            &sel.iter()
-                .map(|&j| {
-                    if sc(j).tic == 0.0 {
-                        ar.sumint[j]
-                    } else {
-                        sc(j).tic
-                    }
-                })
-                .collect::<Vec<_>>(),
-        );
-        o.raw(",\"prec\":[");
-        for (i, &j) in sel.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" });
-            let p = sc(j).prec(f64::NAN);
-            o.opt(if p.is_nan() {
-                None
-            } else {
-                Some(crate::json::round(p, 5))
-            });
-        }
-        o.raw("],\"bpmz\":");
-        o.rounded(&sel.iter().map(|&j| ar.bp_mz[j]).collect::<Vec<_>>(), 5);
-        o.raw(",\"bpint\":");
-        o.levels(&sel.iter().map(|&j| ar.bp_inten[j]).collect::<Vec<_>>());
-        o.raw("}");
-        Ok(Some(o.0))
-    }
 }
 
 pub(crate) fn trace(rt: &[f64], y: &[f64]) -> String {
     let mut o = Out::default();
     o.raw("{\"rt\":")
         .rounded(rt, 4)
+        .raw(",\"y\":")
+        .levels(y)
+        .raw("}");
+    o.0
+}
+
+pub(crate) fn trace_with_rt(rt_json: &str, y: &[f64]) -> String {
+    let mut o = Out(String::with_capacity(rt_json.len() + y.len() * 6 + 16));
+    o.raw("{\"rt\":")
+        .raw(rt_json)
         .raw(",\"y\":")
         .levels(y)
         .raw("}");

@@ -157,7 +157,7 @@ fn footer(o: &mut H, i: &Input, c: &Ctx) {
     }
     o.t("</table>").p(true).t("Made with mzLab; please cite: ");
     o.e(&mzlab_core::cite::text_for(i.build));
-    o.t(". The page holds no date or time, so the site, the app and the CLI write the same bytes.</p></footer>");
+    o.t(".</p></footer>");
 }
 
 /// The `feature-card-docs/1` of a row: its slots, `row/2`, `kin-series/1`, the recipe of the table and its files (name, SHA-256, kind, time) in the table's order.
@@ -238,6 +238,7 @@ fn files_of(d: &Value) -> Vec<Sample> {
             condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
+            blank_kind: None,
         })
         .collect()
 }

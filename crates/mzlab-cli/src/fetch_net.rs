@@ -12,6 +12,10 @@ use mzlab_core::publink::{allowed, read, Archive, Check, Record, Remote, Run};
 
 use crate::pack_read_cmd::DirFiles;
 
+#[path = "fetch_zip.rs"]
+mod zip;
+pub use zip::look;
+
 /// A list of files is text: more than this is not one.
 const LIST_MAX: u64 = 64 << 20;
 /// The waits before a request is made again (a busy server, a lost connection); a `Retry-After` of the server counts instead, up to a minute.
@@ -21,6 +25,10 @@ const WAITS: [u64; 3] = [2, 8, 30];
 pub trait Net {
     /// The body of `url`.
     fn get(&self, url: &str) -> Result<Box<dyn Read>>;
+    /// The body of `url` from the byte `from` on.
+    fn from(&self, url: &str, from: u64) -> Result<Box<dyn Read>>;
+    /// The size of the file at `url`, when its server tells it.
+    fn size(&self, url: &str) -> Result<Option<u64>>;
 }
 
 pub struct Web(ureq::Agent);
@@ -44,7 +52,7 @@ fn host(url: &str) -> &str {
 struct Failed(Error, Option<u64>);
 
 impl Web {
-    fn once(&self, url: &str) -> std::result::Result<Box<dyn Read>, Failed> {
+    fn once(&self, url: &str, from: Option<u64>) -> std::result::Result<ureq::Response, Failed> {
         let mut url = url.to_string();
         let net = |detail: String, url: &str| {
             Error::new("err.publink.net")
@@ -58,7 +66,11 @@ impl Web {
                     None,
                 ));
             }
-            let r = match self.0.get(&url).call() {
+            let mut ask = self.0.get(&url);
+            if let Some(n) = from {
+                ask = ask.set("Range", &format!("bytes={n}-"));
+            }
+            let r = match ask.call() {
                 Ok(r) => r,
                 Err(ureq::Error::Status(400 | 401 | 404 | 410, _)) => {
                     return Err(Failed(
@@ -85,7 +97,14 @@ impl Web {
                 Err(e) => return Err(Failed(net(e.to_string(), &url), Some(0))),
             };
             if !(300..400).contains(&r.status()) {
-                return Ok(Box::new(r.into_reader()));
+                // a server that sends the whole file has not understood the question
+                if from.is_some_and(|n| n > 0) && r.status() != 206 {
+                    return Err(Failed(
+                        Error::new("err.publink.whole").with("host", host(&url)),
+                        None,
+                    ));
+                }
+                return Ok(r);
             }
             let to = r.header("location").unwrap_or("");
             url = if to.starts_with('/') && !to.starts_with("//") {
@@ -98,10 +117,10 @@ impl Web {
     }
 }
 
-impl Net for Web {
-    fn get(&self, url: &str) -> Result<Box<dyn Read>> {
+impl Web {
+    fn ask(&self, url: &str, from: Option<u64>) -> Result<ureq::Response> {
         for wait in WAITS {
-            match self.once(url) {
+            match self.once(url, from) {
                 Ok(r) => return Ok(r),
                 Err(Failed(e, None)) => return Err(e),
                 Err(Failed(_, Some(asked))) => {
@@ -109,7 +128,21 @@ impl Net for Web {
                 }
             }
         }
-        self.once(url).map_err(|f| f.0)
+        self.once(url, from).map_err(|f| f.0)
+    }
+}
+
+impl Net for Web {
+    fn get(&self, url: &str) -> Result<Box<dyn Read>> {
+        Ok(Box::new(self.ask(url, None)?.into_reader()))
+    }
+    fn from(&self, url: &str, from: u64) -> Result<Box<dyn Read>> {
+        Ok(Box::new(self.ask(url, Some(from))?.into_reader()))
+    }
+    fn size(&self, url: &str) -> Result<Option<u64>> {
+        // the head of a plain GET, its body left: not every archive answers HEAD
+        let r = self.ask(url, None)?;
+        Ok(r.header("content-length").and_then(|n| n.parse().ok()))
     }
 }
 
@@ -168,6 +201,9 @@ pub fn save(
 ) -> Result<()> {
     let files = || runs.iter().flat_map(|r| &r.files);
     sink.room(files().filter_map(|f| f.bytes).sum())?;
+    if let Some(far) = r.far() {
+        return zip::save(net, far, &files().collect::<Vec<_>>(), sink, stop, on);
+    }
     for (i, f) in files().enumerate() {
         if i > 0 && r.link.archive == Archive::Massive {
             std::thread::sleep(PAUSE);

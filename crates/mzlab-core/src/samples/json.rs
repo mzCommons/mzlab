@@ -53,12 +53,16 @@ pub(super) fn opt_text(v: &Value, k: &str, allowed: &[&str]) -> Result<Option<St
     }
 }
 
+/// The place of an injection: 0 = not known.
+fn place(v: &Value) -> Result<u32> {
+    match number(v, "injection_order")? {
+        Some(0.0) => Ok(0),
+        _ => whole(v, "injection_order"),
+    }
+}
+
 fn read_one(v: &Value) -> Result<Sample> {
-    let mut c = Sample::new(
-        &text(v, "file")?,
-        &text(v, "sha256")?,
-        whole(v, "injection_order")?,
-    );
+    let mut c = Sample::new(&text(v, "file")?, &text(v, "sha256")?, place(v)?);
     c.kind = text(v, "kind")?;
     c.time_unit = text(v, "time_unit")?;
     if !TYPES.contains(&c.kind.as_str()) || !TIME_UNITS.contains(&c.time_unit.as_str()) {
@@ -86,7 +90,7 @@ fn read_one(v: &Value) -> Result<Sample> {
 }
 
 /// Reads a `samples/1` document: the roles, kinds of blank and units must be the ones of the schema; `time_min` is derived again from
-/// `time` and `time_unit` (a time zero without a time has 0 minutes).
+/// `time` and `time_unit` (a time zero without a time has 0 minutes). When no file has a place in the run, the start times give it (`Sample::follow_start`).
 pub fn from_json(bytes: &[u8]) -> Result<Vec<Sample>> {
     from_value(&parse(bytes)?)
 }
@@ -96,12 +100,12 @@ pub fn from_value(doc: &Value) -> Result<Vec<Sample>> {
     if doc.get("schema").and_then(|v| v.str()) != Some(SCHEMA) {
         return Err(bad());
     }
-    doc.get("samples")
-        .map(|a| a.arr())
-        .unwrap_or(&[])
-        .iter()
-        .map(read_one)
-        .collect()
+    let rows = doc.get("samples").map(|a| a.arr()).unwrap_or(&[]);
+    let mut all: Vec<Sample> = rows.iter().map(read_one).collect::<Result<_>>()?;
+    if all.iter().all(|s| s.order == 0) {
+        Sample::follow_start(&mut all);
+    }
+    Ok(all)
 }
 
 /// A role written as a synonym (`standard`, `control`, ...) in the roles the program knows; None when unknown.

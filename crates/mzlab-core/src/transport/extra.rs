@@ -267,6 +267,7 @@ impl In<'_> {
             intensity: column()?,
             mobility: column()?,
             array,
+            curve: None,
         })
     }
     fn arrays(&mut self) -> Result<Vec<crate::mzml::Extra>> {

@@ -25,7 +25,7 @@ mod own;
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
 usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]...
-                            [--lib FILE]... [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--max-runtime TIME]
+                            [--lib FILE]... [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed] [--tp-n N [--tp-unit F] [--tp-ends P] [--tp-loss M]]] [--max-runtime TIME]
                             [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
@@ -37,7 +37,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
                    sample of a .wiff, NAME for all of them
   --file-time F=M  the sampling time of the sample F in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib FILE       a spectral library for the MS2 match (repeatable)
-  --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
+  --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable); a CSV row with smiles *CC* and n 3-12 is a polymer
   --lists FILE     the regulatory lists (normative.mzsus, then the lists you imported) to look up the compounds --lib names, by InChIKey (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
   --plan G=FILE    group G runs your plan (mzflow/2) as it is, not the automatic one; its other inputs (samples.json, parent.json, libraries, suspect lists) are read beside it,
@@ -45,8 +45,12 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --tp MOLECULE    the TP chain of one molecule, as `flow auto --tp`
   --tp-adduct A    the adduct of its products (default: by the polarity of the group)
   --tp-max N       formulas kept per generation (default 100)
-  --tp-profile P   the set of reactions: photocatalysis (default) or metabolism_I_II
+  --tp-profile P   the set of reactions: photocatalysis (default), metabolism_I_II, nitrate_photolysis, chlorination or ozonation; join sets with + (photocatalysis+chlorination)
   --tp-confirmed   the roles and times of the files are confirmed: the kinetics step is planned
+  --tp-n N         the molecule is a polymer with chains of this length (5 or 3-8), as in `flow auto`
+  --tp-unit F      the repeat unit as a formula (C2H3Cl), when MOLECULE is a name
+  --tp-ends P      the two ends of a chain, as H/OH;H/acid
+  --tp-loss M      a molecule a chain may lose: HCl or HCl:5
   --workers N      threads of each group (default: the cores but one, 1 to 4); the outputs do not depend on it
   --budget-mb N    working memory of the alignment in MB (default: a share of the RAM)
   --max-runtime T  stop starting jobs after T (90s, 20m, 2h) in the whole batch: the groups and files not reached are `not processed`; exit 9
@@ -188,9 +192,14 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    /// The limit for the next run: what is left of `--max-runtime`, or the Cancel of the page.
+    /// The limit for the next run: what is left of `--max-runtime`, or a stop requested by Ctrl-C or the page.
     fn limit(&self) -> Option<Limit> {
-        let stop = self.a.host.as_ref().map(|h| h.stop.clone());
+        let stop = self
+            .a
+            .host
+            .as_ref()
+            .map(|h| h.stop.clone())
+            .or_else(crate::entry::batch_interrupt::flag);
         if self.a.max_runtime.is_none() && stop.is_none() {
             return None;
         }
@@ -199,10 +208,11 @@ impl Ctx<'_> {
         Some(Limit::new(left.max(0.000_001), self.a.clock.clone()).or_when(stop))
     }
 
-    /// The time is up, or the page asked to stop: no other group starts.
+    /// The time is up, or the user asked to stop: no other group starts.
     fn over(&self) -> bool {
         let a = self.a;
         a.host.as_ref().is_some_and(page::Host::stopped)
+            || crate::entry::batch_interrupt::stopped()
             || a.max_runtime.is_some_and(|t| (a.clock)() - a.start >= t)
     }
 
@@ -264,6 +274,10 @@ fn pass_of(batch: &Batch, k: usize, g: &Group, run: &Run) -> Pass {
         let Some(e) = a.error.as_ref().filter(|e| e.error_key != limit::KEY) else {
             continue;
         };
+        if e.error_key == "err.flow.cancelled" {
+            p.stopped = true;
+            continue;
+        }
         // a step that reads the files of the group in one job (`features.mrm`) names the file it stopped at in its error
         let named = e
             .params
@@ -328,6 +342,10 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
 /// Pairs the tables of the groups that differ only by the polarity; a pairing that fails leaves the tables and is named in the answer.
 fn pair_polarities(ctx: &Ctx, batch: &mut Batch) {
     for t in batch.twins() {
+        if ctx.over() {
+            batch.twins_failed(&t.csv, "err.flow.cancelled");
+            continue;
+        }
         let side = |p: &str| std::fs::read(ctx.out.join(p)).map_err(|_| "err.pair.table");
         let made = side(&t.pos).and_then(|pos| {
             let neg = side(&t.neg)?;
@@ -451,7 +469,13 @@ fn answer(ctx: &Ctx, batch: &Batch) -> Outcome {
         return Outcome::fail_error(&crate::emit::output_error(&ctx.out, e));
     }
     let text = if a.json { doc } else { batch.text() };
-    let mut res = Outcome::ok(text.into_bytes());
+    let mut res =
+        if batch.code() == crate::exit::TIMEOUT && crate::entry::batch_interrupt::stopped() {
+            Outcome::fail_error(&Error::new("err.flow.cancelled"))
+        } else {
+            Outcome::ok(Vec::new())
+        };
+    res.stdout = text.into_bytes();
     res.code = batch.code();
     if batch.auto.groups.is_empty() {
         res.stderr = super::flow_auto::none_planned(&batch.auto);

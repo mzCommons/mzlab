@@ -141,7 +141,9 @@ fn put_role(
     confirmed: bool,
 ) -> (Option<String>, Option<f64>) {
     let role = text(sample.get("kind"));
-    let order = num(sample.get("injection_order")).or(rank.map(|r| r as f64));
+    // 0 = a place nobody knows
+    let place = num(sample.get("injection_order")).filter(|n| *n > 0.0);
+    let order = place.or(rank.map(|r| r as f64));
     o.put("role", role.clone().map(Value::Str));
     if role.is_some() {
         o.put(

@@ -80,7 +80,7 @@ try:
         def damaged():
             r = pg.evaluate("() => { const r = CONVROWS.rows.find(r => r.name.startsWith('danno')); return r && { s: r.state, t: CONVROWS.label(r) }; }")
             assert r and r["s"] == "done", r
-            assert "1 of 30 scans damaged" in r["t"] or "1 of 30 scans danneggiate" in r["t"], r      # the scan left out stays in the list with no points
+            assert "(30 scans" in r["t"] and "Damaged scans: 1." in r["t"], r      # the scan stays in the list with no points
         step("the .D with one scan that does not decode loads, its row counts the scan left out", damaged)
         def badRecord():
             r = pg.evaluate("() => { const r = CONVROWS.rows.find(r => r.name.startsWith('guasto')); return r && { s: r.state, t: CONVROWS.label(r) }; }")

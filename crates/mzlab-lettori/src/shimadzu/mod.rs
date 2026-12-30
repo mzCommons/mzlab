@@ -20,9 +20,9 @@ mod rec;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::method_fields::Field;
-use mzlab_core::ole::Ole;
+use mzlab_core::ole::{written, Ole};
 use mzlab_core::readers::{
-    Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, Sample, CONTRATTO,
+    Fiducia, FileSet, Limits, Losses, Member, Reader, ReaderEntry, Sample, CONTRATTO, TRUNCATED,
 };
 
 use load::{Data, Fam};
@@ -113,19 +113,39 @@ fn refusal(detail: &str) -> Error {
 
 /// A copy cut before its directory or inside it (its header or its FAT point past the end): the same notice as a cut found after `open`.
 fn cut_before(m: &mut Member) -> Option<Error> {
-    let need = Ole::header_cut_at(&mut m.data, m.dim)
+    let held = written(&mut m.data, m.dim);
+    let need = Ole::header_cut_at(&mut m.data, held)
         .into_iter()
         .chain(dir::listed(m).map(|l| l.1))
         .max()?;
-    (need > m.dim).then(|| cut_short(&m.name, m.dim, need))
+    (need > held).then(|| cut_short(&m.name, (m.dim, m.dim - held), need))
 }
 
-/// The refusal of a copy cut short that holds nothing to open.
-fn cut_short(name: &str, size: u64, needed: u64) -> Error {
+/// The refusal of a copy cut short that holds nothing to open: its bytes, and how many at its end are zeros that were never written.
+fn cut_short(name: &str, (size, blank): (u64, u64), needed: u64) -> Error {
+    if blank > 0 {
+        return refusal(&format!(
+            "the copy is not whole: its last {blank} bytes of {size} are zeros; copy the whole file again"
+        ));
+    }
     Error::new("err.file.cutShort")
         .with("name", name)
         .with("size", size)
         .with("needed", needed)
+}
+
+/// The streams of `ole` past the end of a copy cut short, and all its streams.
+fn lost_streams(ole: &Ole) -> (usize, usize) {
+    (ole.lost_streams(), ole.paths_list().count())
+}
+
+/// `l` of the scans, or the streams the copy lost when every scan is there: an instrument name or a method is told as a cut too.
+fn with_streams(l: Losses, (lost, total): (usize, usize)) -> Losses {
+    if l.partial() || lost == 0 {
+        l
+    } else {
+        Losses::of(total, total - lost, TRUNCATED).in_streams()
+    }
 }
 
 /// The file name without its folder, as the other readers keep it.
@@ -213,7 +233,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut d = match (load::load(&ole, fam, cut.is_some(), limits), cut) {
         // the times, the TIC or the places of the records are past the cut, or no record is before it
         (Err(e), Some(need)) if e.key == "err.file.shimadzu" => {
-            return Err(cut_short(&m.name, m.dim, need));
+            return Err(cut_short(&m.name, (m.dim, ole.blank_end()), need));
         }
         (d, _) => d?,
     };
@@ -230,7 +250,7 @@ fn without_masses(ole: Ole, m: &Member, limits: &Limits) -> Result<Box<dyn Reade
     let lss = Lss::read(&ole, &mut meta, limits)?;
     if lss.is_empty() {
         return Err(match ole.cut_short() {
-            Some(need) => cut_short(&m.name, m.dim, need),
+            Some(need) => cut_short(&m.name, (m.dim, ole.blank_end()), need),
             None => refusal("the file holds no mass spectra and no trace of a detector"),
         });
     }
@@ -258,7 +278,7 @@ fn reader(ole: &Ole, m: &Member, fam: Fam, d: Data, lss: Lss, meta: Meta) -> Box
         lss,
         meta,
         cut: ole.cut_short().is_some(),
-        streams: (ole.lost_streams(), ole.paths_list().count()),
+        streams: lost_streams(ole),
     })
 }
 

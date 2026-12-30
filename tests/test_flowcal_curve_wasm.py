@@ -35,9 +35,10 @@ def wasm(pkg, params, resp=DATA / "responses.csv", stds=DATA / "standards.csv"):
     return json.loads(run("node", str(ROOT / "tests" / "flowcal_wasm_node.js"), str(pkg / "pkg"), json.dumps(params), str(resp), str(stds)).stdout)
 
 
-def native(tmp_path, params):
+def native(tmp_path, params, data=DATA):
     for f in ("responses.csv", "standards.csv"):
-        shutil.copy2(DATA / f, tmp_path / f)
+        if data != tmp_path:
+            shutil.copy2(data / f, tmp_path / f)
     plan = {"format": "mzflow/2", "inputs": [{"name": "responses.csv", "type": "report"}, {"name": "standards.csv", "type": "report"}],
             "steps": [{"id": "c", "step": "quant.curve@1", "in": {"responses": "file:responses.csv", "standards": "file:standards.csv"}, "params": params}]}
     (tmp_path / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
@@ -56,6 +57,26 @@ def test_wasm_and_cli_give_the_same_bytes(pkg, tmp_path, params):
     if params == PARAMS:
         assert j == (DATA / "golden.json").read_text(encoding="utf-8") and c == (DATA / "golden.csv").read_text(encoding="utf-8")
         assert "warn.flow.curve.excluded" in got["warnings"]
+
+
+@needs
+def test_a_line_for_each_batch_is_the_same(pkg, tmp_path):
+    """Two invented batches, the second with twice the response: the same bytes, and each unknown comes back at its own amount."""
+    resp, stds = "sample,name,area\n", "sample,concentration,unit,role,batch\n"
+    for b, k in (("one", 100), ("two", 200)):
+        for name, x, role in (("s1", 1, "standard"), ("s2", 2, "standard"), ("s3", 8, "standard"), ("q1", 4, "qc"), ("q2", 4.4, "qc"), ("u", 6, "sample")):
+            resp += f"{b}-{name},A,{k * x}\n"
+            stds += f"{b}-{name},{'' if role == 'sample' else 4 if role == 'qc' else x},ng/mL,{role},{b}\n"
+    (tmp_path / "responses.csv").write_text(resp, encoding="utf-8")
+    (tmp_path / "standards.csv").write_text(stds, encoding="utf-8")
+    params = {"batches": "separate"}
+    got = wasm(pkg, params, tmp_path / "responses.csv", tmp_path / "standards.csv")
+    assert (got["calibration"], got["concentrations"]) == native(tmp_path, params, tmp_path)
+    rows = [r.split(",") for r in got["concentrations"].splitlines()]
+    amount = {r[1]: float(r[7]) for r in rows[1:]}
+    assert abs(amount["one-u"] - 6) < 1e-9 and abs(amount["two-u"] - 6) < 1e-9
+    doc = json.loads(got["calibration"])
+    assert [c["batch"] for c in doc["curves"]] == ["one", "two"] and doc["qc_batches"][0]["n"] == 4
 
 
 @needs

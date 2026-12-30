@@ -10,6 +10,8 @@
     files: "flow.step.files", find: "flow.step.find", align: "flow.step.align", identify: "flow.step.identify", export: "flow.step.export",
   };
   const STEPS = Object.keys(NAMES);
+  /** What the user sets most often in the detection: the rest of its parameters is under «More». */
+  const FIND = ["floor", "peak_width_s", "min_width", "min_height"];
   /** the step a panel is about; the others of the plan wait under «Other steps» */
   const MAIN = /^(features\.(detect|mrm|align)|table\.match)/;
   /** @type {Record<string, string>} */
@@ -42,8 +44,18 @@
       for (const p of doc.pairs || []) for (const g of doc.groups) if (g.group === p.positive || g.group === p.negative) of.set(g, g.group === p.positive ? 1 : -1);
       for (const [g, sign] of of) if (sign && [...of].some(([x, other]) => x.preset === g.preset && other === -sign)) g.sign = sign > 0 ? "positive" : "negative";
     },
-    /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
-    group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + [g.preset && say.preset(g.preset), g.sign && I18N.t("flow.file." + g.sign)].filter(Boolean).join(", "),
+    /** The name of a group: its preset and its polarity, with its number only when another group has the same name. @param {any} g @param {any[]} all */
+    group(g, all) {
+      const name = (/** @type {any} */ x) => [x.preset && say.preset(x.preset), x.sign && I18N.t("flow.file." + x.sign)].filter(Boolean).join(", "), own = name(g);
+      return all.length < 2 || (own && all.filter(x => name(x) === own).length < 2) ? own : [I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }), own].filter(Boolean).join(", ");
+    },
+    /** What tells a group from the others during the run, in the fewest words: nothing, the polarity, or its name. @param {string} id @param {any[]} plans */
+    side(id, plans) {
+      if (plans.length < 2) return "";
+      const all = plans.map(p => { const v = say.polarity(p); return { group: p.id, preset: p.preset, sign: v ? v > 0 ? "positive" : "negative" : "" }; }), g = all.find(x => x.group === id);
+      if (!g) return "";
+      return all.every(x => x.sign && (x === g || x.sign !== g.sign)) ? I18N.t(g.sign === "positive" ? "flow.group.positive" : "flow.group.negative") : say.group(g, all);
+    },
     /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */
     reason: g => /^\S+ at \S+ resolution$|^preset \S+ chosen$/.test(g.reason || "") ? "" : g.reason || "",
   };
@@ -63,10 +75,10 @@
 
   /** Why a card has no step: the MRM table aligns its own peaks, so «Align» has no step but does have a result. A key of the texts, and the one of the reason.
    * @param {string} id the card @param {any[]} steps the steps of the plans */
-  const absent = (id, steps) => id === "align" && steps.some(s => /^features\.mrm(@|$)/.test(s.step)) ? ["flow.step.joined", "flow.step.joined.why"] : ["flow.step.none", "flow.step.none.why"];
+  const absent = (id, steps) => id === "align" && steps.some(s => /^features\.mrm(@|$)/.test(s.step)) ? ["flow.step.joined", "flow.step.joined.why"] : ["flow.step.none", ""];
 
-  /** @param {boolean} [shut] no panel is open at first */
-  function row(shut) {
+  /** @param {boolean} [shut] no panel is open at first @param {boolean} [setup] the cards of the settings, which stack on a narrow container */
+  function row(shut, setup) {
     const box = node("div"), list = node("div"), panels = new Map(), tabs = new Map(), waiting = new Map();
     list.className = "flow-steps";
     list.setAttribute("role", "tablist");
@@ -80,6 +92,7 @@
         panels.get(k).hidden = k !== id;
       }
       if (focus) tabs.get(id).focus();
+      it.onopen?.(id);
       for (const job of waiting.get(id) || []) void job();
       waiting.delete(id);
     }
@@ -100,16 +113,25 @@
       list.append(tab);
       box.append(panel);
     }
+    // The setup grid stacks by container width, independently of the viewport.
+    if (setup) new ResizeObserver((_, observer) => {
+      if (!list.isConnected) return observer.disconnect();
+      const stacked = tabs.get(STEPS[0]).offsetTop !== tabs.get(STEPS[1]).offsetTop;
+      list.setAttribute("aria-orientation", stacked ? "vertical" : "horizontal");
+    }).observe(list);
     list.onkeydown = (/** @type {KeyboardEvent} */ e) => {
       const at = STEPS.findIndex(id => tabs.get(id) === document.activeElement);
-      const to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? STEPS.length - 1 : -9;
+      const vertical = list.getAttribute("aria-orientation") === "vertical";
+      const next = vertical ? "ArrowDown" : "ArrowRight", previous = vertical ? "ArrowUp" : "ArrowLeft";
+      const to = e.key === next ? at + 1 : e.key === previous ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? STEPS.length - 1 : -9;
       if (at < 0 || to === -9) return;
       e.preventDefault();
       open(STEPS[(to + STEPS.length) % STEPS.length], true);
     };
-    open(shut ? "" : "files");
-    return {
-      box, open,
+    /** @type {any} */ const it = {
+      box, open, list,
+      /** Whether the choice of a step is on its card, in the place of the value. @param {string} id @param {boolean} on */
+      picked(id, on) { tabs.get(id).classList.toggle("picked", on); },
       panel: (/** @type {string} */ id) => panels.get(id),
       /** Work that waits for the first time a panel opens. @param {string} id @param {() => Promise<void>} job */
       whenOpen(id, job) { if (panels.get(id).hidden) waiting.set(id, [...waiting.get(id) || [], job]); else void job(); },
@@ -120,6 +142,8 @@
         n.textContent = note;
       },
     };
+    open(shut ? "" : "files");
+    return it;
   }
 
   /** the text of a value in a `--set` line; null for one that a line cannot hold @param {any} v */
@@ -171,6 +195,7 @@
     // an edit draws the forms again: the focus stays on the same control, which can be the one after the field just left
     const controls = () => /** @type {HTMLElement[]} */ ([...view.box.querySelectorAll(".flow-forms :is(button,input,select,summary)")]);
     const seen = new Set(), at = controls().indexOf(/** @type {any} */ (document.activeElement));
+    const more = new Set([...view.box.querySelectorAll("details[data-more][open]")].map(d => d.dataset.more));
     const open = new Set(["find", "align", "identify"].filter(id => view.panel(id).querySelector(".flow-rest[open]")));
     const hosts = Object.fromEntries(["find", "align", "identify"].map(id => {
       let host = view.panel(id).querySelector(".flow-forms");
@@ -193,8 +218,9 @@
       }, {
         edited: (/** @type {string} */ name) => sets.has(inst.id + "." + name),
         hides: (/** @type {string} */ name) => tolerance.hides(inst.id + "." + name),
+        first: step.id === "features.detect" ? FIND : undefined,
         reset: (/** @type {string} */ name) => { sets.delete(inst.id + "." + name); changed(); },   // automatic again: the engine writes its own value
-      }, F.inDa(plan, byId)), note);
+      }, F.inDa(plan, byId), "page"), note);
       if (MAIN.test(inst.step)) { host.append(box); continue; }
       let rest = host.querySelector(".flow-rest");
       if (!rest) {
@@ -209,13 +235,21 @@
     for (const host of Object.values(hosts)) { const rest = host.querySelector(".flow-rest"); if (rest) host.append(rest); }   // last, whatever the order of the plan
     for (const [id, host] of Object.entries(hosts)) {
       if (host.querySelector("section") || plans.length && id === "identify") continue;   // Identify has its libraries, which say what is missing
-      host.append(node("p", I18N.t(plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why")));
+      const why = plans.length ? absent(id, plans.flatMap(p => p.plan.steps))[1] : "flow.canvas.card.why";
+      if (why) host.append(node("p", I18N.t(why)));
     }
+    for (const d of view.box.querySelectorAll("details[data-more]")) if (more.has(d.dataset.more)) d.open = true;
     if (at >= 0) controls()[at]?.focus();
   }
 
   /** What Identify looks for when asked: the step of the plan and its word on the card. */
   const CARD = [["formula.ms1@", "flow.formulas.card"], ["table.background@", "flow.traits.card.background"], ["table.halogen@", "flow.traits.card.halogen"], ["table.trend@", "flow.course.card.trend"], ["table.plausible@", "flow.course.card.odd"], ["screen.suspects@", "flow.suspects.card"]];
+  /** How many settings of a step the user changed. @param {any[]} all the steps of the plans @param {Map<string, string>} sets @param {string} id the card @param {any} tolerance as in `forms` */
+  function changed(all, sets, id, tolerance) {
+    const ids = new Set(all.filter(s => stage(s.step) === id).map(s => s.id));
+    return [...sets.keys()].filter(k => ids.has(k.split(".")[0]) && !tolerance.repeats(k)).length;
+  }
+  const edits = (/** @type {number} */ n) => count("flow.step.changed.one", "flow.step.changed", n);
   /** The cards before the run.
    * @param {any} view @param {any} preview @param {any[]} plans @param {Map<string, string>} sets @param {number} libraries @param {string} molecule
    * @param {Set<string>} own the groups that run the plan of the canvas @param {any} tolerance as in `forms` */
@@ -231,9 +265,8 @@
       return;
     }
     for (const id of ["find", "align"]) {
-      const mine = all.filter(s => stage(s.step) === id), ids = new Set(mine.map(s => s.id));
-      const n = [...sets.keys()].filter(k => ids.has(k.split(".")[0]) && !tolerance.repeats(k)).length;
-      view.say(id, !mine.length ? I18N.t(absent(id, all)[0]) : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
+      const n = changed(all, sets, id, tolerance);
+      view.say(id, !all.some(s => stage(s.step) === id) ? I18N.t(absent(id, all)[0]) : n ? edits(n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
       [molecule, ...CARD.map(([step, word]) => all.some(s => s.step.startsWith(step)) && I18N.t(word)), all.some(s => s.step.startsWith(U.lists.STEP)) && I18N.t("flow.lists.card")].filter(Boolean).join(", "));
@@ -267,5 +300,5 @@
     for (const id of ["find", "align", "identify"]) if (!view.panel(id).childElementCount) view.panel(id).append(node("p", I18N.t(id === "identify" ? "flow.step.identify.none" : absent(id, plans.flatMap(p => p.plan.steps))[1])));
   }
   U.words = say;
-  U.steps = { row, used, unsearched, noLibrary, forms, plan, found, named, record, stage, word, absent, names: NAMES };
+  U.steps = { row, used, unsearched, noLibrary, forms, plan, changed, edits, found, named, record, stage, word, absent, names: NAMES };
 })();

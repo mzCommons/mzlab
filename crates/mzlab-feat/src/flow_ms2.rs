@@ -5,7 +5,7 @@
 use crate::dia::{pseudo_ms2, DiaParams, DiaScan, Prec};
 use crate::flow_ms2_index::FeatureIndex;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::isolated_ion::isolated_ion_of;
+use mzlab_core::isolated_ion::{isolated_ion_of, isotope_reach};
 use mzlab_core::json::Value;
 use mzlab_core::lockmass::{function, Head, Scans};
 use mzlab_core::mzml::{Run, Spectrum};
@@ -13,99 +13,12 @@ use mzlab_core::mzml_estimate;
 
 use crate::flow_src::Extra;
 pub use crate::flow_src::{manifest_of, Data, Source};
+pub use table::{read_table, row_ions, RowIon, Table};
+
+mod table;
 
 /// A file the step reads: its name and its bytes.
 pub type Named<'a> = (&'a str, &'a [u8]);
-
-/// The feature table as the CSV "full": header and rows; the area columns are `datafile:NAME:area`.
-pub struct Table {
-    pub id: usize,
-    pub mz: usize,
-    pub rt: usize,
-    /// The columns of the edges of the peak (`rt_range:min`, `rt_range:max`), when the table has them.
-    pub edges: Option<(usize, usize)>,
-    pub charge: Option<usize>,
-    pub areas: Vec<(String, usize)>,
-    pub rows: Vec<Vec<String>>,
-}
-
-/// The table of a `.mzfeat` as `Table`, with the cells the CSV "full" of `export.table_csv` writes (same digits), so both wirings give the same rows. The sample of a
-/// column is the stem of the input name the table records; a table that records none has no named area, and the files are then matched by position.
-fn from_mzfeat(bytes: &[u8]) -> Result<Table> {
-    use crate::export::{area_text, fix};
-    let (t, meta) = crate::store_read::read_table(bytes)?;
-    let names = crate::store_read::input_names(&meta);
-    let areas = (0..t.n_files)
-        .map(|k| {
-            (
-                names.get(k).map_or(String::new(), |n| stem(n).to_string()),
-                6 + k,
-            )
-        })
-        .collect();
-    let edge = |v: &[f32], r: usize| {
-        let x = v.get(r).copied().filter(|x| x.is_finite());
-        x.map_or(String::new(), |x| fix(f64::from(x), 4))
-    };
-    let rows = (0..t.len())
-        .map(|r| {
-            let mut row = vec![
-                t.id(r).to_string(),
-                fix(t.mz[r], 5),
-                fix(t.rt[r], 4),
-                edge(&t.meta.rt_lo, r),
-                edge(&t.meta.rt_hi, r),
-                t.meta.charge.get(r).map_or(String::new(), i8::to_string),
-            ];
-            row.extend((0..t.n_files).map(|k| area_text(crate::norm::measured(&t, r, k))));
-            row
-        })
-        .collect();
-    Ok(Table {
-        id: 0,
-        mz: 1,
-        rt: 2,
-        edges: Some((3, 4)),
-        charge: Some(5),
-        areas,
-        rows,
-    })
-}
-
-pub fn read_table(bytes: &[u8]) -> Result<Table> {
-    if bytes.starts_with(b"MZFEAT") {
-        return from_mzfeat(bytes);
-    }
-    let text = mzlab_core::csv_safe::decoded(bytes);
-    let text = mzlab_core::csv_safe::sheet(&text);
-    let mut lines = mzlab_core::csv_safe::records(&text)
-        .filter(|(_, l)| !l.trim().is_empty())
-        .map(|(_, l)| crate::lists::csv::split(l, ','));
-    let head = lines.next().unwrap_or_default();
-    let col = |n: &str| {
-        head.iter()
-            .position(|h| h.eq_ignore_ascii_case(n))
-            .ok_or_else(|| Error::new("err.flow.formula.table").with("column", n))
-    };
-    let areas = head
-        .iter()
-        .enumerate()
-        .filter_map(|(k, h)| {
-            h.strip_prefix("datafile:")?
-                .strip_suffix(":area")
-                .map(|n| (n.to_string(), k))
-        })
-        .collect();
-    Ok(Table {
-        id: col("id")?,
-        mz: col("mz")?,
-        rt: col("rt")?,
-        edges: col("rt_range:min").ok().zip(col("rt_range:max").ok()),
-        charge: col("charge").ok(),
-        areas,
-        rows: lines.collect(),
-    })
-}
 
 /// The parameters of the step that change the text; a missing one has the default of the descriptor.
 #[derive(Debug, Clone, PartialEq)]
@@ -165,8 +78,17 @@ pub fn num(params: &[(String, Value)], name: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
-fn stem(name: &str) -> &str {
+pub(crate) fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |p| p.0)
+}
+
+/// Widest isolation window written with a spectrum (Da): a wider one is a DIA window, whose middle is no ion.
+pub(crate) const WIDEST: f64 = 5.0;
+
+/// The line that tells the library search what the scan isolated, only when the window holds an isotope peak of the precursor (`mzlab_lib::isofold`).
+pub(crate) fn window_line(prec: f64, charge: Option<i64>, w: (f64, f64)) -> Option<String> {
+    isotope_reach(prec, charge, w).filter(|_| w.1 - w.0 <= WIDEST)?;
+    Some(format!("ISOLATION_WINDOW={:.4} {:.4}", w.0, w.1))
 }
 
 fn record(
@@ -202,6 +124,16 @@ fn record(
     }
     if !mode.is_empty() {
         out.push_str(&format!("IONMODE={mode}\n"));
+    }
+    if let Some(l) = ion
+        .zip(e.iso)
+        .and_then(|(p, w)| window_line(p, e.charge, w))
+    {
+        out.push_str(&l);
+        out.push('\n');
+    }
+    if let Some((lo, hi)) = e.scan_window {
+        out.push_str(&format!("SCAN_WINDOW={lo:.4} {hi:.4}\n"));
     }
     for (m, i) in peaks {
         out.push_str(&format!("{m:.5} {i:.1}\n"));
@@ -279,6 +211,10 @@ pub fn ms2_text_of(p: &Ms2Params, files: &mut [Source], features: Option<&[u8]>)
                 .filter(|p| p.1 >= floor && p.1 > 0.0)
                 .collect();
             if !peaks.is_empty() {
+                let e = Extra {
+                    scan_window: None,
+                    ..e
+                };
                 record(&mut out, (&title, &id), (s, ion), e, &peaks);
             }
         }
@@ -326,14 +262,19 @@ fn unknown_charge(z: &[u32]) -> u32 {
 }
 
 /// The features of the table present in the file `file` (area above zero) as precursors, and their charges. The RT range is `rt ± rt_tol`, wider when the peak of the
-/// table is; the edges of that peak, when the row has them, say which peak of the range is the feature.
+/// table is; the edges of that peak, when the row has them, say which peak of the range is the feature. The other ions of a row follow it, with its times.
 fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<u32>) {
     let num = |row: &Vec<String>, k: usize| row.get(k).and_then(|v| v.parse::<f64>().ok());
     let area = t.areas.iter().find(|a| a.0 == file).map(|a| a.1);
     let all = charges(t);
     let unknown = unknown_charge(&all);
     let (mut precs, mut known) = (Vec::new(), Vec::new());
-    for (r, &charge) in t.rows.iter().zip(&all) {
+    let mut ions = t.ions.iter().peekable();
+    for (k, (r, &charge)) in t.rows.iter().zip(&all).enumerate() {
+        let mut own = Vec::new();
+        while let Some(i) = ions.next_if(|i| i.row == k) {
+            own.push(i);
+        }
         let (Some(mz), Some(rt), Some(id)) = (num(r, t.mz), num(r, t.rt), r.get(t.id)) else {
             continue;
         };
@@ -346,15 +287,20 @@ fn precursors(t: &Table, file: &str, rt_tol: f64) -> (Vec<Prec>, Vec<u32>) {
             .filter(|(a, b)| a < b);
         // half a width of baseline on each side of a peak wider than the tolerance
         let (lo, hi) = edges.map_or((rt, rt), |(a, b)| (1.5 * a - 0.5 * b, 1.5 * b - 0.5 * a));
-        precs.push(Prec {
-            id: id.clone(),
-            mz,
-            max_charge: if charge == 0 { unknown } else { charge },
-            rt_lo_s: lo.min(rt - rt_tol) * 60.0,
-            rt_hi_s: hi.max(rt + rt_tol) * 60.0,
-            peak_s: edges.map(|(a, b)| (a * 60.0, b * 60.0)),
-        });
-        known.push(charge);
+        let mut push = |id: &str, mz: f64, charge: u32| {
+            precs.push(Prec {
+                id: id.to_string(),
+                mz,
+                max_charge: if charge == 0 { unknown } else { charge },
+                rt_lo_s: lo.min(rt - rt_tol) * 60.0,
+                rt_hi_s: hi.max(rt + rt_tol) * 60.0,
+                peak_s: edges.map(|(a, b)| (a * 60.0, b * 60.0)),
+            });
+            known.push(charge);
+        };
+        push(id, mz, charge);
+        // the table does not give the charge of the other ions
+        own.iter().for_each(|i| push(&i.tag, i.mz, 0));
     }
     (precs, known)
 }
@@ -413,7 +359,7 @@ fn dia_scans<'a>(run: &'a Run, extra: &[Extra], ints: &'a [Vec<f64>]) -> Vec<Dia
         .collect()
 }
 
-/// With `dia_pseudo`: one record per feature with a pseudo spectrum (`dia::pseudo_ms2`), `TITLE` `<file>.<id>.pseudo`, `PEPMASS` the m/z of the feature,
+/// With `dia_pseudo`: one record per feature, and per other ion of its row (`row_ions`), with a pseudo spectrum (`dia::pseudo_ms2`), `TITLE` `<file>.<id>.pseudo`, `PEPMASS` the m/z of the feature,
 /// `RTINSECONDS` the apex. A feature takes part for a file where its area is above zero.
 fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Result<String> {
     let p = DiaParams {
@@ -442,10 +388,9 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
             let Some(k) = precs.iter().position(|q| q.id == ps.id) else {
                 continue;
             };
-            let at = run
-                .spectra
-                .iter()
-                .find(|s| s.level == 2 && s.rt * 60.0 == ps.apex_rt_s);
+            let found =
+                (run.spectra.iter()).position(|s| s.level == 2 && s.rt * 60.0 == ps.apex_rt_s);
+            let at = found.map(|i| &run.spectra[i]);
             let head = Spectrum {
                 index: at.map_or(0, |s| s.index),
                 level: 2,
@@ -462,6 +407,8 @@ fn dia_text(m: &Ms2Params, files: &mut [Source], t: &Table, rt_tol: f64) -> Resu
                 (&head, head.precursor),
                 Extra {
                     charge: Some(known[k].into()),
+                    // the library search leaves out the peaks the scan could not see
+                    scan_window: found.and_then(|i| extra[i].scan_window),
                     ..Extra::default()
                 },
                 &peaks,

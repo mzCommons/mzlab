@@ -37,6 +37,9 @@ pub fn noise_level(y: &[f64]) -> f64 {
     if y.len() < 4 {
         return 0.0;
     }
+    if crate::sortc::mostly_flat(y) {
+        return 0.0;
+    }
     let mut buf: Vec<f64> = y.windows(2).map(|w| w[1] - w[0]).collect();
     // one buffer for both medians: a selection reorders it, and the sort of the NaN fallback depends on the order, so that case is rebuilt
     let (m, reordered) = match crate::sortc::select_median(&mut buf) {
@@ -261,13 +264,23 @@ pub fn savgol_d(y: &[f64], window: usize, poly: usize, deriv: usize) -> Vec<f64>
     let (first, last) = (half.min(n), n.saturating_sub(half).max(half.min(n)));
     let mut out = Vec::with_capacity(n);
     out.extend((0..first).map(edge));
-    out.extend((first..last).map(|i| {
-        y[i - half..i - half + window]
-            .iter()
-            .zip(c.iter().rev())
-            .map(|(&v, &ck)| v * ck)
-            .sum::<f64>()
-    }));
+    // The points whose window lies inside the trace, a block of them at a time: each adds its taps from the first to the last on a sum that starts
+    // where `Iterator::sum` does, so the bits are those of a dot product per point, and the block loop runs as vector code from the cache.
+    const BLOCK: usize = 256;
+    let start = std::iter::empty::<f64>().sum::<f64>();
+    let mut acc = [start; BLOCK];
+    for lo in (first..last).step_by(BLOCK) {
+        let len = BLOCK.min(last - lo);
+        acc[..len].fill(start);
+        for k in 0..window {
+            let ck = c[window - 1 - k];
+            let from = lo + k - half;
+            for (a, &v) in acc[..len].iter_mut().zip(&y[from..from + len]) {
+                *a += v * ck;
+            }
+        }
+        out.extend_from_slice(&acc[..len]);
+    }
     out.extend((last..n).map(edge));
     out
 }

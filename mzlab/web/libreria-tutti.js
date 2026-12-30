@@ -4,6 +4,7 @@
 // of the Data view, so the panels stay in view and usable; one click brings back the window over the page. The choice is remembered. Docked, a row
 // moves the MS2 panel of the DDA trio (and so the chromatogram cursor) to its scan, and the hovered row marks its time on the chromatogram.
 
+import { measuredColumns } from "./libreria-misurato.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
 const IC_DOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M9.5 2.5v11" /><path d="M10.5 4.5h3M10.5 6.5h3M10.5 8.5h3" stroke-width="1.1"/></svg>';
@@ -37,8 +38,9 @@ async function intensities(/** @type {number} */ k2) {
 }
 /** The excel sheets of the table; `word` gives the decision of a row, `which` says which rows these are. */
 function allXlsx(/** @type {any} */ f, /** @type {any[]} */ rows, /** @type {number} */ total, /** @type {boolean} */ hasK, /** @type {(g: any) => string} */ word, /** @type {string} */ which) {
+  const mc = measuredColumns(rows.map(x => x.g.best));
   dlx(t("lib.all.xlsxPrefix") + String(f.label || f.file || "file").replace(/[^\w.-]+/g, "_") + ".xlsx", [
-    { name: t("lib.all.sheetCand"), head: ["RT (min)", t("lib.all.precMz"), t("lib.col.name"), t("lst.col.formula"), t("lib.all.bestEntropy"), t("lib.all.ms1Int"), t("lib.all.scans"), t("lv.proposed"), t("lv.decided"), t("lv.evidence"), t("lib.col.adduct"), t("lib.col.library"), "InChIKey", "SMILES"].concat(hasK ? [t("lib.all.contaminant")] : [], [t("lw.tri.col")]), rows: rows.map((/** @type {any} */ x) => [+x.g.rt.toFixed(3), +x.g.prec.toFixed(5), x.g.best.name || "", x.g.best.formula || "", x.g.best.ent != null ? +x.g.best.ent.toFixed(3) : "", x.int != null ? x.int : "", x.g.n, x.v.proposed, x.v.decided || "", x.v.lines.concat([x.v.decisive]).join(" | "), x.g.best.type || "", x.g.best.lib || "", x.g.best.ik || "", x.g.best.smiles || ""].concat(hasK ? [x.k || ""] : [], [word(x.g)])), widths: [10, 14, 40, 20, 14, 14, 10, 12, 12, 60, 12, 20, 28, 30] },
+    { name: t("lib.all.sheetCand"), head: ["RT (min)", t("lib.all.precMz"), t("lib.col.name"), t("lst.col.formula"), t("lib.all.bestEntropy"), t("lib.all.ms1Int"), t("lib.all.scans"), t("lv.proposed"), t("lv.decided"), t("lv.evidence"), t("lib.col.adduct"), t("lib.col.library"), "InChIKey", "SMILES"].concat(hasK ? [t("lib.all.contaminant")] : [], [t("lw.tri.col")], mc.head), rows: rows.map((/** @type {any} */ x) => [+x.g.rt.toFixed(3), +x.g.prec.toFixed(5), x.g.best.name || "", x.g.best.formula || "", x.g.best.ent != null ? +x.g.best.ent.toFixed(3) : "", x.int != null ? x.int : "", x.g.n, x.v.proposed, x.v.decided || "", x.v.lines.concat([x.v.decisive]).join(" | "), x.g.best.type || "", x.g.best.lib || "", x.g.best.ik || "", x.g.best.smiles || ""].concat(hasK ? [x.k || ""] : [], [word(x.g)], mc.cells(x.g.best))), widths: [10, 14, 40, 20, 14, 14, 10, 12, 12, 60, 12, 20, 28, 30] },
     { name: t("lib.all.sheetPar"), head: [t("lib.all.parameter"), t("lib.all.value")], rows: [[t("lib.table.file"), f.label || f.file || ""], [t("lib.all.precTol"), `${W_.LIBWIN.winOf(f).ppm} ppm`], [t("lib.all.peakTol"), `${W_.LIBWIN.winOf(f).frag} Da`], [t("lib.all.shown"), t("lib.all.shownVal", { n: rows.length, total })], [t("lib.all.level"), t("lib.all.levelVal")], [t("lw.tri.xlsxFilter"), which]], widths: [28, 70] }], { table: "library-all", file: String(f.label || f.file || "") });
 }
 

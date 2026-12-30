@@ -2,7 +2,7 @@
 // «What is it?» and «Identify all the MS2» (high resolution): one large resizable window, master/detail. Left the candidates (or the analogs, or the precursors
 // of the file) as a sortable table, right the selected one: 2D structure, mirror plot with hover, evidence behind «Details». Rare settings in «Options…»,
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
-import { candidateFields, copyCss } from "./libreria-copia.js";
+import { candidateFields, copyCss } from "./libreria-copia.js"; import { measuredColumns } from "./libreria-misurato.js";
 import { mount, selected, explain } from "./libreria-revisione.js";
 import { reviewButton } from "./libreria-review.js";
 import { wireStrip, lossCands } from "./libreria-fascia.js"; import { wireZoom } from "./libreria-zoom.js";
@@ -66,8 +66,19 @@ function dialog() {
     // the size the user drags to is remembered (not the default, not the maximised one)
     let tm = 0; FRAME.ro(d, () => { if (!dd.open || !dd.style.width || dd.classList.contains("lw-dock")) return; clearTimeout(tm); tm = setTimeout(() => sizeSave(dd.offsetWidth, dd.offsetHeight), 300); });
     d.addEventListener("cancel", e => { if (dd.querySelector("#li-big")) { e.preventDefault(); closeBig(dd); return; } const o = dd.querySelector(".lw-pop[open]"); if (o) { e.preventDefault(); o.removeAttribute("open"); /** @type {HTMLElement} */ (o.querySelector("summary")).focus(); } });
-    // one popup at a time; a click outside closes it
-    d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (x.classList && x.classList.contains("lw-pop") && x.open) dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); }); }, true);
+    d.addEventListener("toggle", e => { const x = /** @type {HTMLDetailsElement} */ (e.target); if (!x.open || !x.classList.contains("lw-pop")) return;
+      dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (o !== x) o.removeAttribute("open"); });
+      const menu = /** @type {HTMLElement | null} */ (x.querySelector("#lw-dl > .lw-menu")); if (!menu) return;
+      const r = x.getBoundingClientRect(); W_.PLACE.at(menu, r.right - menu.offsetWidth, r.bottom + 4, r.top - 4, 8);
+    }, true);
+    d.addEventListener("keydown", e => { const dl = /** @type {HTMLElement} */ (e.target).closest("details#lw-dl");
+      if (!dl || !["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+      const rows = [...dl.querySelectorAll("button")], i = rows.findIndex(b => b === e.target), n = rows.length;
+      if (!n || (i < 0 && !(e.key || "").startsWith("Arrow"))) return;
+      e.preventDefault(); e.stopPropagation(); dl.setAttribute("open", "");
+      const next = e.key === "ArrowDown" ? (i + 1) % n : (Math.max(i, 0) + n - 1) % n;
+      rows[e.key === "Home" ? 0 : e.key === "End" ? n - 1 : next].focus();
+    });
     d.addEventListener("click", e => { const tg = /** @type {HTMLElement} */ (e.target); dd.querySelectorAll(".lw-pop[open]").forEach(o => { if (!o.contains(tg)) o.removeAttribute("open"); }); });
   }
   return Object.assign(d, { _lwOwn: null });   // whoever opens the shared dialog again takes it over
@@ -146,7 +157,7 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
   };
 }
 /** @typedef {{ peaks: number[][], isolation?: any, sid?: number, no?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
-/** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void }} View */
+/** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void, open: (q: Query, ctx: any) => void }} View */
 const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
 // the headline (badge + best candidate) and, behind «Details», the evidence and the chemist's decision
 function showVerdict(/** @type {View} */ V) {
@@ -289,21 +300,21 @@ function dlBind(/** @type {View} */ V) {
   const { q, ctx, st, $, msg } = V;
   // with a panel the provenance takes the file from it; otherwise from the query
   const p = ctx.p, file = p ? undefined : String((q.f && (q.f.label || q.f.file)) || ""), meta = { p, table: "library-analogs", file, ...LIB().libraryWindow.windowMeta(q) };
-  const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided"), t("lw.charge.file"), t("lw.charge.library"), t("lw.charge.check")];
-  const rowsOf = () => { const [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", r === st.lv?.best ? pr : "", r === st.lv?.best ? de : "", r.query_charge ?? "", r.library_charge ?? "", r.charge_check || ""]) : []; };
+  const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided"), t("lw.charge.file"), t("lw.charge.library"), t("lw.charge.check")], MC = () => measuredColumns(st.res?.results || []);
+  const rowsOf = () => { const mc = MC(), [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", r === st.lv?.best ? pr : "", r === st.lv?.best ? de : "", r.query_charge ?? "", r.library_charge ?? "", r.charge_check || "", ...mc.cells(r)]) : []; };
   const analogHead = ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")];
   const analogRows = () => st.an && st.res?.libs ? st.an.results.map((/** @type {any} */ r, /** @type {number} */ i) =>
     [i + 1, r.name, +r.delta.toFixed(4), deltaKnown(r.delta) || "", r.mcos, r.matched, r.shifted, r.lib]) : [];
   $("#lw-copy").onclick = () => {
     $("#lw-dl").removeAttribute("open");
     if (st.tab === "an") copyTable(analogHead, analogRows(), meta, msg);
-    else copyTable(hd, rowsOf(), meta, msg);
+    else copyTable(hd.concat(MC().head), rowsOf(), meta, msg);
   };
   $("#lw-xlsx").onclick = () => {
     $("#lw-dl").removeAttribute("open");
     const rs = rowsOf(), an = analogRows();
     if (!rs.length && !an.length) return msg(t("lib.nothingSave"));
-    dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
+    dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd.concat(MC().head), rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
       { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file, ...LIB().libraryWindow.windowMeta(q) });
   };
 }
@@ -340,7 +351,7 @@ export function showQuery(q, ctx) {
   const msg = (/** @type {string | undefined} */ x) => { $("#lw-msg").textContent = x || ""; };
   $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };
   if (ctx.back) { $("#lw-back").onclick = ctx.back; $("#lw-goto").onclick = ctx.show; }
-  /** @type {View} */ const V = { q, ctx, d, L, st, $, msg };
+  /** @type {View} */ const V = { q, ctx, d, L, st, $, msg, open: showQuery };
   mount(V);
   d.querySelectorAll("[role=tab]").forEach((/** @type {HTMLElement} */ b) => {
     b.onclick = () => { st.tab = String(b.dataset.tab); const A = st.tab === "an" ? st.an : st.res; if (A && A.results && A.results.length && st.sel.k !== st.tab) st.sel = { k: st.tab, i: st.tab === "id" ? (st.groups && st.groups[0] ? st.groups[0][0]._i : 0) : 0 }; showList(V); showDetail(V); showVerdict(V); };
@@ -358,7 +369,7 @@ export function showQuery(q, ctx) {
     try {
       const dda = q.sid != null && q.f?.k != null ? W_.DDA?.ready?.(q.f.k) : null;
       const charge = whole ? undefined : ctx.charge ?? dda?.z?.[dda.idx.get(q.sid)] ?? ctx.p?._scan?.charge;
-      const [a, b] = await Promise.all([L.call("search", { charge, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: whole ? { v: (q.isolation.hi - q.isolation.lo) / 2, unit: "da" } : { v: st.v, unit: "ppm" }, frag: st.frag }), whole ? { results: [] } : L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
+      const [a, b] = await Promise.all([L.call("search", { charge, isolation: q.isolation, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: whole ? { v: (q.isolation.hi - q.isolation.lo) / 2, unit: "da" } : { v: st.v, unit: "ppm" }, frag: st.frag }), whole ? { results: [] } : L.call("analogs", { charge, isolation: q.isolation, peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
       if (whole) a.results.forEach((/** @type {any} */ r) => { r.dprec = null; });     // the centre of the window is no precursor: no mass error, no shift
       if (id !== search || !detail.isConnected) return;
       st.res = a; st.an = b; msg("");   // the counts are on the tabs: one datum, one place

@@ -2,7 +2,7 @@
 //! of the steps that run natively (`EXECUTORS`) and the `FileRunner` that gives `mzlab_core::flow::execute` its files and its clock. Used by
 //! `mzlab-cli flow run`, the route `flow/run` of the desktop app, `examples/flow.rs` and the tests; native and WASI.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -184,6 +184,8 @@ pub struct FileRunner {
     meter: Option<Meter>,
     pub(crate) made: Mutex<HashMap<String, PathBuf>>,
     pub(crate) lineage: Mutex<trace::Traced>,
+    /// The instances another step of the plan reads (`read_by`).
+    pub(crate) read_on: Mutex<HashSet<String>>,
     /// Instance ids in the order of the run: one line per job on stderr when set.
     pub(crate) progress: Option<Vec<String>>,
     /// Called after each job (the desktop app shows the steps as they finish).
@@ -212,6 +214,7 @@ impl FileRunner {
             meter,
             made: Mutex::new(HashMap::new()),
             lineage: Mutex::default(),
+            read_on: Mutex::default(),
             progress: None,
             done: None,
             cache: None,
@@ -434,11 +437,12 @@ fn dispatch(r: &FileRunner, job: &Job) -> Result<Made> {
     let views = crate::flow_export::view::resolve(r, job)?;
     let job = views.as_ref().unwrap_or(job);
     let exec = all_executors().find(|(k, _)| *k == job.step.id);
-    match exec.map(|e| &e.1) {
+    let off = crate::flow_base::lock_mass_off(r, job)?.then(Arc::default);
+    crate::lock_mass_opt::with(off, || match exec.map(|e| &e.1) {
         Some(Exec::File(port, f)) => Ok(Made::new(port, f(r, job)?)),
         Some(Exec::Made(f)) => f(r, job),
         None => Err(Error::new("err.flow.unknownStep").with("step", job.step.id)),
-    }
+    })
 }
 
 impl Runner for FileRunner {

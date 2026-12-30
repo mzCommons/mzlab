@@ -54,7 +54,7 @@
     dlg.querySelector("#unt-x-gnps").onclick = async () => {
       const { s, feats } = pick(), enc = new TextEncoder();
       if (G.loadScript) await G.loadScript("xlsx.js");
-      G.dl("gnps2_" + stem(s) + ".zip", G.zipStore(gnps(s.table, feats).map(([n, t]) => [n, enc.encode(t)])), "application/zip");
+      G.dl("gnps2_" + stem(s) + ".zip", await G.zipPack(gnps(s.table, feats).map(([n, t]) => [n, enc.encode(t)])), "application/zip");
     };
     dlg.querySelector("#unt-x-sirius").onclick = async () => {
       const { s, feats } = pick(), doc = await sirius(s.table, feats);

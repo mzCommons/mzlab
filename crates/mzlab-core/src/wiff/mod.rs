@@ -396,7 +396,7 @@ impl Wiff {
                 // a table a copy cut short lost is not a layout the reader does not know
                 let e = match ole.cut_short() {
                     Some(n) if matches!(e.key, "err.file.wiff" | "err.file.wiffMassRange") => {
-                        container::truncated(name, ole.byte_len(), n)
+                        container::truncated(name, ole.held_len(), n)
                     }
                     _ => e,
                 };

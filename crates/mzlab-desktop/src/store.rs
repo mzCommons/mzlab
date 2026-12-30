@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use crate::path_text::real;
+use crate::shape::Shape;
 use mzlab_core::Error;
 use serde_json::{json, Value};
 
@@ -261,6 +262,22 @@ impl Store {
         files.and(self.save_kv()) // both are attempted; the first error is the answer
     }
 
+    /// «Forget everything», after `clear`: what is the user's and no part of a session goes too, as on the site: the saved molecules, the keys of the assistant,
+    /// the note of the opened zips and the copies of damaged files set aside. Files the user saved elsewhere are never touched.
+    pub fn forget_user(&mut self) -> Result<()> {
+        let dir = self.dir();
+        let mut first = Ok(());
+        for name in [MOLECULES_FILE, crate::llm::KEYS_FILE, crate::zip_back::ZIPS, "files.json.bad", "kv.json.bad", "molecules.json.bad"] {
+            if let Err(e) = std::fs::remove_file(dir.join(name))
+                && !is_absent(&e)
+                && first.is_ok()
+            {
+                first = Err(io_error(&e));
+            }
+        }
+        first
+    }
+
     pub fn kv_get(&mut self, key: &str) -> Option<String> {
         self.load();
         self.kv.get(key).cloned()
@@ -283,7 +300,7 @@ impl Store {
     }
 
     /// The molecules of the user, one canonical `molecules/1` document in `molecules.json` (the same bytes as `to_json`): `read` gives it (an empty one when there
-    /// is none yet), `write` checks the document, writes it in canonical form and keeps nothing else. Not touched by `clear`: they are not part of a session.
+    /// is none yet), `write` checks the document, writes it in canonical form and keeps nothing else. Only «Forget everything» removes them (`forget_user`), not `clear`.
     pub fn molecules(&mut self, op: &str, body: &str) -> Result<String> {
         let dir = self.dir();
         match op {
@@ -325,20 +342,20 @@ pub(crate) fn stamp(path: &Path) -> Option<(u64, u64)> {
 }
 
 /// A sample of a maker's file: which sample (`c`) of which dataset (`ds`, one key for the samples that share the members), the members as
-/// `(name relative to the dataset, path)` and whether the profile scans are read as centroids.
+/// `(name relative to the dataset, path)` and how its scans are read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Nat {
     pub ds: String,
     pub c: usize,
     pub id: u32,
-    pub centroid: bool,
+    pub shape: Shape,
     pub members: Vec<(String, PathBuf)>,
 }
 
 impl Nat {
     fn to_json(&self) -> Value {
         let members: Vec<Value> = self.members.iter().map(|(n, p)| json!([n, p.to_string_lossy()])).collect();
-        json!({ "ds": self.ds, "c": self.c, "id": self.id, "centroid": self.centroid, "members": members })
+        json!({ "ds": self.ds, "c": self.c, "id": self.id, "centroid": self.shape.centroid, "measured": self.shape.measured, "members": members })
     }
 
     fn from_json(v: &Value) -> Option<Nat> {
@@ -347,7 +364,7 @@ impl Nat {
             ds: v["ds"].as_str().unwrap_or("").to_string(),
             c: v["c"].as_u64().unwrap_or(0) as usize,
             id: v["id"].as_u64().unwrap_or(0) as u32,
-            centroid: v["centroid"].as_bool().unwrap_or(false),
+            shape: Shape::from_json(v),
             members,
         })
     }

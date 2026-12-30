@@ -4,6 +4,7 @@
 import { G, TXT, rootText, useCandidate, fetchStrutture } from "./infusione-grafo-stato.js";
 import { rulesPanel } from "./infusione-grafo-regole.js";
 import { breaksPanel } from "./infusione-grafo-rotture.js";
+import { lossGroupsPanel } from "./infusione-grafo-gruppi.js";
 import { formulaHtml, prettyFormula, splitCharge } from "./msngrafo-vista.js";
 import { molSvg, pieceOf } from "./infusione-grafo-mol.js";
 
@@ -61,7 +62,7 @@ function lossLine(/** @type {any} */ n) {
     const alt = p.alternative.length ? ", " + I18N.t("msngrafo.int.alt", { list: p.alternative.join(", ") }) : "";
     return h`<li>${I18N.t("msngrafo.int.line", { name, f: p.formula ? prettyFormula(p.formula) : "–", mass: p.mass.toFixed(4), ppm: ppmTxt(p.error_ppm), conf: I18N.t(/** @type {any} */ (TXT.conf)[p.confidence]), act: a.activations.map((/** @type {string} */ x) => x.toUpperCase()).join("/") })}${alt}</li>`;
   });
-  return h`<div class="ig-int"><b class="sm">${I18N.t("msngrafo.int.title")}</b><ul class="sm">${rows.map((/** @type {string} */ r) => raw(r))}</ul><p class="muted sm">${I18N.t("msngrafo.int.hyp")}</p></div>`;
+  return h`<div class="ig-int"><b class="sm">${I18N.t("msngrafo.int.title")}</b><ul class="sm">${rows.map((/** @type {string} */ r) => raw(r))}</ul></div>`;
 }
 
 /** How the ion was reached: the activation (CID/HCD) and the collision energy of each spectrum where it shows, from `measurements` of the arcs that end in the node. */
@@ -114,7 +115,7 @@ async function fillCuts(/** @type {HTMLElement} */ host, /** @type {any} */ n) {
   const s = await fetchStrutture(n);
   if (!s || !box.isConnected) return;
   const warn = s.warnings.map((/** @type {string} */ a) => h`<p class="sm ig-warn">${I18N.t(/** @type {any} */ (TXT.warn)[a])}</p>`).join("");
-  box.innerHTML = hypothesis(s) + h`<b class="sm">${I18N.t("msngrafo.str.title")}</b>` + warn + cutsTable(s) + h`<p class="muted sm">${I18N.t("msngrafo.str.hyp")}</p>`;
+  box.innerHTML = hypothesis(s) + h`<b class="sm">${I18N.t("msngrafo.str.title")}</b>` + warn + cutsTable(s);
   box.querySelectorAll(".ig-cut").forEach(b => b.addEventListener("click", () => {
     const d = /** @type {HTMLElement} */ (b).dataset;
     const cut = s.candidates[+(d.i || 0)].cuts[+(d.k || 0)];
@@ -150,7 +151,7 @@ async function saveDrawing(/** @type {any} */ n) {
 /** Fills the panel of a node. `redo` asks for the graph again (a candidate was chosen), `again` draws the panel again. */
 export function nodePanel(/** @type {HTMLElement} */ host, /** @type {any} */ n, /** @type {{ redo: () => void, again: () => void }} */ cb) {
   if (!n) { host.innerHTML = ""; return; }
-  host.innerHTML = h`<h4>${I18N.t("msngrafo.node.title", { level: n.level, mz: n.mz.toFixed(4) })}</h4>` + candidates(n) + activationLine(n) + lossLine(n) + rulesPanel(n) + breaksPanel(n) + isolation(n) + unexplained(n) + warnings(n) + roNote() + drawBox(n);
+  host.innerHTML = h`<h4>${I18N.t("msngrafo.node.title", { level: n.level, mz: n.mz.toFixed(4) })}</h4>` + candidates(n) + activationLine(n) + lossLine(n) + rulesPanel(n) + lossGroupsPanel(n) + breaksPanel(n) + isolation(n) + unexplained(n) + warnings(n) + roNote() + drawBox(n);
   fillCuts(host, n);
   host.querySelectorAll(".ig-use").forEach(b => b.addEventListener("click", () => {
     useCandidate(n, /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.f)); cb.redo();

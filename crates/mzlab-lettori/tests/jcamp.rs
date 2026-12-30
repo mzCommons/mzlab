@@ -29,6 +29,18 @@ fn points(l: &mut dyn Reader, k: usize) -> Vec<(f64, f64)> {
     pairs.map(|(m, y)| (*m, f64::from(*y))).collect()
 }
 
+#[test]
+fn a_jsp_is_read_like_a_jpf_and_a_web_page_is_named() {
+    let mut l = open("day/a.jsp", jpf()).unwrap();
+    assert_eq!(
+        (l.format().id(), points(&mut *l, 0).len()),
+        ("jcamp", profile().len())
+    );
+    let page = b"\xef\xbb\xbf\n<%@ page language=\"java\" %><html></html>".to_vec();
+    let e = open("web/index.jsp", page).err().unwrap();
+    assert!(e.contains("err.file.notMass"), "{e}");
+}
+
 /// A mass spectrum with this in place of its points.
 fn one(points: &str) -> String {
     format!("##TITLE=x\n##JCAMP-DX=5\n##DATA TYPE=MASS SPECTRUM\n{points}")
@@ -163,6 +175,27 @@ fn a_cut_file_gives_what_comes_before_the_cut() {
         }
     }
     assert!(partial > 100, "{partial}");
+}
+
+/// A block ends with `##END=`. Cut, or filled with zeros, between two spectra, the last one read is counted; a program that never writes `##END=` is not a cut file.
+#[test]
+fn a_file_that_ends_inside_a_block_is_told() {
+    let lost = |t: Vec<u8>| open("lib.jdx", t).unwrap().losses(0).unwrap();
+    let whole = library();
+    assert!(!lost(whole.clone()).partial());
+    let last = whole.windows(6).rposition(|w| w == b"##END=").unwrap();
+    let mut blank = whole.clone();
+    blank[last..].fill(0);
+    for t in [whole[..last].to_vec(), blank] {
+        let told = lost(t);
+        assert_eq!((told.lost(), told.cause), (1, TRUNCATED));
+    }
+    let never = String::from_utf8(whole).unwrap().replace("##END=", "");
+    assert!(!lost(never.into_bytes()).partial());
+    let points = "##NPOINTS=2\n##PEAK TABLE=(XY..XY)\n50,1 60,2\n";
+    assert!(!lost(one(points).into_bytes()).partial());
+    let points = points.replace("##NPOINTS=2\n", "");
+    assert!(lost(one(&points).into_bytes()).partial());
 }
 
 #[test]

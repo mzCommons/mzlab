@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
-PAGE_PORT, ENGINE_PORT = 8851, 8852
+ENGINE_PORT = lib.free_port()
 PARENT = "C21H32N2O2"
 steps = []
 def step(name, fn):
@@ -58,7 +58,8 @@ for line in eng.stdout:
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PAGE_PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 
 FAKE_TAURI = """try { if (!sessionStorage.getItem("mzlab.run")) sessionStorage.setItem("mzlab.run", "1"); } catch (_) {}    // a running app: no cold start

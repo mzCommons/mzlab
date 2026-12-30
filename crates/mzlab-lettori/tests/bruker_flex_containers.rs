@@ -3,6 +3,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_baf;
 mod common_mcf;
@@ -11,6 +13,7 @@ mod common_sqlite;
 use common_mcf::*;
 use mzlab_core::error::Error;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED};
+use mzlab_core::scantable::SIZE;
 use reader_text::mzml;
 
 type Members = Vec<(String, Vec<u8>)>;
@@ -123,6 +126,7 @@ fn a_damaged_pixel_is_counted_and_the_others_are_read() {
     // counts that do not decode to what the file declares
     p[1].most = Some(4999);
     let whole = run("img.d", &p);
+    via_session::loses_the_same(|| open(&whole));
     let mut l = open(&whole);
     let loss = l.losses(0).unwrap();
     assert_eq!(
@@ -135,6 +139,7 @@ fn a_damaged_pixel_is_counted_and_the_others_are_read() {
     let k = cut.iter().position(|m| m.0.ends_with("_1.mcf")).unwrap();
     let n = cut[k].1.len();
     cut[k].1.truncate(n - 20);
+    via_session::loses_the_same(|| open(&cut));
     let mut l = open(&cut);
     assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (2, 1));
     // and one with nothing left
@@ -198,4 +203,28 @@ fn the_folder_is_a_run_whatever_its_name() {
         assert_eq!(lost_suffix(&dir), lost);
     }
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// Two columns and two rows, 25 µm by 60 µm, with the target at `motor` of each.
+fn raster(motor: impl Fn(i32, i32) -> Option<String>) -> Vec<(String, String)> {
+    let spots = ["R00X012Y034", "R00X013Y034", "R00X012Y035", "R00X013Y035"];
+    let pixel = |(k, spot): (i32, &'static str)| Pixel {
+        motor: motor(k % 2, k / 2),
+        ..Pixel::new(spot, 10 + k as u32)
+    };
+    let pixels: Vec<Pixel> = (0..).zip(spots).map(pixel).collect();
+    let mut l = open(&run("img.d", &pixels));
+    let mut all = l.mzml_header(0).unwrap().unwrap().run_params;
+    all.retain(|(n, _)| SIZE.contains(&n.as_str()));
+    all
+}
+
+#[test]
+fn the_places_of_the_target_give_the_size_of_a_pixel() {
+    let at = |x, y| Some(format!("({}.0,{}.0)", 25 * x - 4000, 900 - 60 * y));
+    let size = [(SIZE[0], "25"), (SIZE[1], "60")].map(|(n, v)| (n.into(), v.into()));
+    assert_eq!(raster(at), size);
+    // no place, or one that is no pair of numbers: no size, and the image is there
+    assert_eq!(raster(|_, _| None), []);
+    assert_eq!(raster(|_, _| Some("()".into())), []);
 }

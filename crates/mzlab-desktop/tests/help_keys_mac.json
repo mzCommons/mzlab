@@ -16,8 +16,12 @@
     "combo": "Cmd+1"
   },
   {
-    "id": "view.draw",
+    "id": "view.flow",
     "combo": "Cmd+2"
+  },
+  {
+    "id": "view.draw",
+    "combo": "Cmd+3"
   },
   {
     "id": "view.sidebar",

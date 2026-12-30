@@ -215,6 +215,11 @@ impl Offsets {
         let g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         g.get(k).copied().unwrap_or(0.0)
     }
+
+    /// The offsets of all the files (empty: none).
+    pub(crate) fn all(&self) -> Vec<f64> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
 }
 
 /// What the steps did, shared by the threads of one run. Not part of the recipe text: it never changes a byte of a table.
@@ -380,6 +385,14 @@ pub fn centroids_of_file<'a, R: ReadAt>(
     let Some(&wanted) = r.screen.centroid_files.get(k) else {
         return centroids_of(index, r);
     };
+    centroids_decided(index, wanted)
+}
+
+/// `centroids_of_file` when the decision is in hand.
+pub(crate) fn centroids_decided<R: ReadAt>(
+    index: &mut Index<R>,
+    wanted: bool,
+) -> Result<Option<Centroids<'_>>> {
     if !wanted {
         return Ok(None);
     }
@@ -396,10 +409,7 @@ fn centroids_built<R: ReadAt>(index: &mut Index<R>) -> Result<Option<Centroids<'
     let Some(c) = centroid_index(index, Over::default())? else {
         return Ok(None);
     };
-    let size = c.bytes.len() as u64;
-    Ok(Some(Centroids {
-        index: Index::open(Box::new(c.bytes) as Box<dyn ReadAt>, size)?,
-    }))
+    Ok(Some(Centroids { index: c.index }))
 }
 
 /// `r` for the centroids of the file when it is centroided: the channel defect and the floors come from the centroid points (a per-point floor of a

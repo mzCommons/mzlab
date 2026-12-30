@@ -106,10 +106,7 @@ fn the_kmd_matches_the_golden_of_the_javascript_reference() {
             })
             .collect();
         let mut o = KmdOpts::default();
-        o.unit = ["CF2", "CF2O", "C2F4", "CH2"]
-            .into_iter()
-            .find(|u| Some(*u) == inp["unit"].as_str())
-            .unwrap_or("CF2");
+        o.unit = mzlab_core::kendrick::unit_of(inp["unit"].as_str().unwrap_or("CF2")).unwrap();
         o.tol_mda = inp["tolMDa"].as_f64().unwrap_or(o.tol_mda);
         o.min_members = inp["minMembers"]
             .as_u64()

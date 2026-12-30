@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "methods-check/1",
+ "title": "methods-check/1: the numbers of a methods text against the run",
+ "description": "The answer of `mzlab-cli flow report RUNDIR --check TEXT.md`, of `flow_methods_check` of the `flowtab` .wasm and of the app route `flow/methods?op=check`. Every number of the text is looked for among the facts of the run (`--facts`). Code: crates/mzlab-feat/src/methods/check.rs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "ok",
+  "numbers",
+  "unknown_total",
+  "unknown"
+ ],
+ "properties": {
+  "schema": {
+   "const": "methods-check/1"
+  },
+  "ok": {
+   "type": "boolean"
+  },
+  "numbers": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "words of the text with a digit"
+  },
+  "unknown_total": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "unknown": {
+   "type": "array",
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "value",
+     "line"
+    ],
+    "properties": {
+     "value": {
+      "type": "string"
+     },
+     "line": {
+      "type": "string",
+      "description": "where it stands, at most 160 characters"
+     }
+    }
+   }
+  }
+ }
+}

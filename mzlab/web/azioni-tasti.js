@@ -48,7 +48,7 @@
   /** @param {string} k @param {string} v @param {string} code @param {() => string} name */
   const view = (k, v, code, name) => reg({ id: "app." + k, group: "tools", views: ["*"], iconKey: "side", shortcut: { code, alt: true, where: "view", label: "scorc." + k },
     name, tip: () => T("scorc.vista.tip"), available: () => typeof setView === "function", run: () => setView(v) });
-  view("dati", "data", "Digit1", () => T("scorc.dati")); view("disegno", "draw", "Digit2", () => T("scorc.disegno"));
+  view("dati", "data", "Digit1", () => T("scorc.dati")); view("flow", "flow", "Digit2", () => T("scorc.flow")); view("disegno", "draw", "Digit3", () => T("scorc.disegno"));
   // Shift+H shows/hides the side panels like Ctrl/Cmd+B; Alt+Left/Right step through the files like the arrows next to the file menu (not while typing: the field keeps its keys)
   const inField = () => !!(document.activeElement && document.activeElement.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
   reg({ id: "app.pannelli", group: "view", views: ["*"], iconKey: "side", shortcut: { key: "h", shift: true, where: "view", label: "scorc.pannelli" },

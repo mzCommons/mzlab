@@ -72,8 +72,8 @@ The WASM bridge of the L1-L9 pipeline of `mzlab-feat` (formats and levels: `mzfe
 ## Tests
 - `tests/test_feat_wasm.py` (+ `tests/feat_wasm_node.js`): `.mzfeatf`, `.mzfeat` and `evid` of the WASM have the same SHA-256 as the native on the synthetic `piccolo` series.
 - `crates/mzlab-feat-wasm/tests/degenerate_detection.rs`: estimate, `detect` and `detect_weak` on degenerate HR indexes (no peak, one scan, intensities all zero or negative, a repeated m/z, one compound, different counts per scan) give bytes, equal in two rounds and with the spare cores busy (`spare::busy`); NaN/inf in the intensities are refused at load with `err.file.nonFinite`, never a panic.
-- `tests_e2e/feat_site.py` builds the `.wasm` and the server for the two e2e.
-- `tests_e2e/e2e_feat_worker.py`: builds the `.wasm`, pool on OPFS, killed worker and trap, archive without `.part`, sizes.
+- `tests_e2e/feat_site.py` builds `hr` as the site ships it (features, optimiser passes and cap of `tools/moduli/hr.toml`) and the server for the e2e.
+- `tests_e2e/e2e_feat_worker.py`: builds the `.wasm`, pool on OPFS, killed worker and trap, archive without `.part`, the size of `hr` against its cap (checked when `wasm-opt` can run).
 
 ## "Pipeline" panel (`TP_Mine/js/32_pipeline.js` = `window.PIPE`, opened from "Pipeline..." in the `#unt` window)
 - Panel details (form `PIPEFORM`, `params.rs`, gate, `PIPER`/`PIPEV`, recipe `PIPEREC`, steps 5-8, `family_record`, weak tier, `target/join.rs`, close isomers): `docs/agenti/mzfeat-wasm-panel.md`.

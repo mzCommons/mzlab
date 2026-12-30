@@ -1,5 +1,5 @@
 //! `table.halogen@1`: rows of an aligned high-resolution table that carry chlorine or bromine (the M+2, M+4, M+6 rows at the 37Cl/81Br step with the
-//! intensity ratios of the isotope pattern) and the homologous series that differ by CH2 or CF2 (mass step within ppm, retention time rising).
+//! intensity ratios of the isotope pattern) and the homologous series that differ by CH2, CF2 or any other unit (mass step within ppm, retention time rising).
 //! Candidates with their numbers, never identifications: no row is merged, removed or named. Text: `halogen/1` (`text.rs`).
 
 mod cluster;
@@ -8,8 +8,9 @@ mod text;
 
 use crate::aligned::Aligned;
 use crate::store::read_table;
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::json::Value;
+use mzlab_core::kendrick::{common_units, unit_of, units, Unit, ALL, MAX_CHARGE};
 
 pub use cluster::{find_groups, pattern, Group};
 pub use series::{find_series, Series};
@@ -40,34 +41,63 @@ pub struct Params {
     pub rt_min_step: f64,
     pub rt_max_step: f64,
     pub min_members: usize,
+    /// Members that may be missing between two rows of a series.
+    pub max_missing: usize,
+    /// Charge of the ions of the series: the m/z step is unit/charge.
+    pub series_charge: usize,
+}
+
+impl Params {
+    /// Whether the report names the two parameters above: a run on CH2 and CF2 with none of them keeps its text.
+    pub fn names_series_rules(&self) -> bool {
+        !self.series.is_plain() || self.max_missing > 0 || self.series_charge > 1
+    }
 }
 
 /// Which series units are searched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Units {
+    /// CH2 and CF2.
     Both,
-    Ch2,
-    Cf2,
+    /// Every common unit.
+    All,
+    One(Unit),
     Off,
 }
 
 impl Units {
-    fn of(s: &str) -> Option<Units> {
-        match s {
-            "both" => Some(Units::Both),
-            "CH2" => Some(Units::Ch2),
-            "CF2" => Some(Units::Cf2),
-            "off" => Some(Units::Off),
-            _ => None,
+    fn of(s: &str) -> Result<Units> {
+        Ok(match s {
+            "both" => Units::Both,
+            "off" => Units::Off,
+            ALL => Units::All,
+            _ => Units::One(unit_of(s)?),
+        })
+    }
+
+    pub fn name(&self) -> &str {
+        match self {
+            Units::Both => "both",
+            Units::All => ALL,
+            Units::One(u) => &u.id,
+            Units::Off => "off",
         }
     }
 
-    pub fn name(self) -> &'static str {
+    /// CH2, CF2, both or none: the units whose series have no missing member unless asked.
+    fn is_plain(&self) -> bool {
+        matches!(self.name(), "both" | "CH2" | "CF2" | "off")
+    }
+
+    fn list(&self) -> Vec<Unit> {
         match self {
-            Units::Both => "both",
-            Units::Ch2 => "CH2",
-            Units::Cf2 => "CF2",
-            Units::Off => "off",
+            Units::Both => {
+                let [cf2, _, _, ch2] = units();
+                vec![ch2, cf2]
+            }
+            Units::All => common_units(),
+            Units::One(u) => vec![u.clone()],
+            Units::Off => Vec::new(),
         }
     }
 }
@@ -77,16 +107,12 @@ fn num(params: &[(String, Value)], k: &str, d: f64) -> f64 {
     found.and_then(|(_, v)| v.f64()).unwrap_or(d)
 }
 
-fn bad(name: &str, value: &str) -> Error {
-    Error::new("error.stats.param")
-        .with("name", name)
-        .with("value", value)
-}
-
-/// The parameters from the canonical parameters of the plan; an unknown `series` is `error.stats.param`.
+/// The parameters from the canonical parameters of the plan; a `series` that is no unit is `err.stat.kmd.unit`.
 pub fn params_of(params: &[(String, Value)]) -> Result<Params> {
     let s = params.iter().find(|(n, _)| n == "series");
     let s = s.and_then(|(_, v)| v.str()).unwrap_or("both");
+    let series = Units::of(s)?;
+    let missing = if series.is_plain() { 0.0 } else { 1.0 };
     Ok(Params {
         halogens: !matches!(
             params
@@ -95,7 +121,7 @@ pub fn params_of(params: &[(String, Value)]) -> Result<Params> {
                 .and_then(|(_, v)| v.bool()),
             Some(false)
         ),
-        series: Units::of(s).ok_or_else(|| bad("series", s))?,
+        series,
         ppm: num(params, "ppm", 5.0).max(0.0),
         rt_tol: num(params, "rt_tol", 0.1).max(0.0),
         min_corr: num(params, "min_corr", 0.7),
@@ -108,6 +134,8 @@ pub fn params_of(params: &[(String, Value)]) -> Result<Params> {
         rt_min_step: num(params, "rt_min_step", 0.02).max(0.0),
         rt_max_step: num(params, "rt_max_step", 3.0).max(0.0),
         min_members: num(params, "min_members", 3.0).max(2.0) as usize,
+        max_missing: num(params, "max_missing", missing).clamp(0.0, 3.0) as usize,
+        series_charge: num(params, "series_charge", 1.0).clamp(1.0, MAX_CHARGE) as usize,
     })
 }
 
@@ -119,6 +147,8 @@ pub struct Found {
     pub rejected_total: usize,
     pub series: Vec<Series>,
     pub short_chains: usize,
+    /// Series left out because all their rows are in a longer series of another unit.
+    pub contained: usize,
 }
 
 /// The `halogen/1` text of the `.mzfeat` bytes `table` under the parameters of the plan: what `flow run` and the `flowtab` `.wasm` both call.
@@ -139,9 +169,7 @@ pub fn find(t: &Aligned, p: &Params) -> Found {
         f.rejected_total = c.rejected_total;
     }
     if p.series != Units::Off {
-        let (s, short) = find_series(t, p);
-        f.series = s;
-        f.short_chains = short;
+        (f.series, f.short_chains, f.contained) = find_series(t, p);
     }
     f
 }

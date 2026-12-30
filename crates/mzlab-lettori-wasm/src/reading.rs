@@ -278,7 +278,8 @@ pub(crate) fn with_sessions<T>(
 /// Opens a dataset and keeps it under a handle (`close` frees it); `samples(h)` says what it holds.
 #[wasm_bindgen]
 pub fn open(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<u32, JsValue> {
-    open_members(Members::new(names, sizes, read)?.fileset())
+    let m = Members::new(names, sizes, read)?;
+    open_members(m.fileset(), &m.read)
 }
 /// `open` with the SHA-1 of each member when the page took it while copying the file (empty text: unknown): the header of the mzML uses it instead of
 /// reading the file again.
@@ -298,15 +299,30 @@ pub fn open_with_sha1(
     read: Function,
     sha1: js_sys::Array,
 ) -> Result<u32, JsValue> {
-    let mut fs = Members::new(names, sizes, read)?.fileset();
+    let m = Members::new(names, sizes, read)?;
+    let mut fs = m.fileset();
     for (x, v) in fs.members.iter_mut().zip(sha1.iter()) {
         x.sha1 = v.as_string().filter(|t| !t.is_empty());
     }
-    open_members(fs)
+    open_members(fs, &m.read)
 }
-fn open_members(fs: FileSet) -> Result<u32, JsValue> {
+/// The choice of the page for the lock mass correction (`read.measured`, rust-nativo.js): the m/z as measured (`Reader::leave_lock_mass`). Only the module with such a reader.
+pub(crate) fn as_measured(
+    #[cfg_attr(not(feature = "misc"), allow(unused_variables))]
+    l: &mut dyn mzlab_core::readers::Reader,
+    #[cfg_attr(not(feature = "misc"), allow(unused_variables))] c: usize,
+    #[cfg_attr(not(feature = "misc"), allow(unused_variables))] read: &Function,
+) {
+    #[cfg(feature = "misc")]
+    if js_sys::Reflect::get(read, &"measured".into()).is_ok_and(|v| v.is_truthy()) {
+        // a sample that cannot be read says why when it is: the choice holds for the whole reader before the answer
+        let _ = l.leave_lock_mass(c);
+    }
+}
+fn open_members(fs: FileSet, read: &Function) -> Result<u32, JsValue> {
     // as it is, without the SRM traces of `mzlab_lettori::open`: the engine reads the module through `ExternalReader` and decides itself what it does with them
-    let l = mzlab_lettori::open_bare(fs, &Limits::sito()).map_err(|e| error_json(&e))?;
+    let mut l = mzlab_lettori::open_bare(fs, &Limits::sito()).map_err(|e| error_json(&e))?;
+    as_measured(&mut *l, 0, read);
     with_sessions(|s| Ok(s.insert(l)))
 }
 #[wasm_bindgen]
@@ -361,7 +377,12 @@ pub fn scan_profile(h: u32, c: u32, k: u32) -> Result<Option<Vec<u8>>, JsValue> 
     with_sessions(|s| s.scan_profile(h, c as usize, k as usize))
 }
 /// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
-#[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
+#[cfg(any(
+    feature = "aperti",
+    feature = "bruker",
+    feature = "agilent",
+    feature = "waters"
+))]
 #[wasm_bindgen]
 pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.frame(h, c as usize, k as usize))
@@ -392,6 +413,11 @@ pub fn leave_profiles(h: u32) -> Result<u32, JsValue> {
 #[wasm_bindgen]
 pub fn missing(h: u32, c: u32) -> Result<u32, JsValue> {
     with_sessions(|s| s.missing(h, c as usize)).map(|n| n.min(u32::MAX as usize) as u32)
+}
+/// The spectra the file declares, read or not (`Losses::declared`).
+#[wasm_bindgen]
+pub fn declared(h: u32, c: u32) -> Result<u32, JsValue> {
+    with_sessions(|s| s.declared(h, c as usize)).map(|n| n.min(u32::MAX as usize) as u32)
 }
 /// Why the sample has scans `missing` (`Losses::cause`: `warn.file.truncated`, `warn.wiff.damaged`, `warn.raw.eventsRefused`), empty when none.
 #[wasm_bindgen]

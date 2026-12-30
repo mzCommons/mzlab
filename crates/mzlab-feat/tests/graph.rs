@@ -78,6 +78,30 @@ fn groups_of_the_parent() {
     assert_eq!(g, sorted);
 }
 
+/// Nitro is an N on a C (or N) with two terminal O. Nitrite and nitrate esters and nitrate salts are not nitro compounds (#9548).
+#[test]
+fn nitro_is_not_an_ester() {
+    for s in [
+        "c1ccccc1[N+](=O)[O-]",
+        "c1ccccc1N(=O)=O",
+        "C[N+](=O)[O-]",
+        "CN(C)[N+](=O)[O-]",
+        "O=[N+]([O-])c1ccc(OCC)cc1",
+    ] {
+        assert!(has(s, "nitro"), "{s} is a nitro compound");
+    }
+    for s in [
+        "CCON=O",
+        "CCO[N+](=O)[O-]",
+        "c1ccccc1ON=O",
+        "c1ccccc1O[N+](=O)[O-]",
+        "O[N+](=O)[O-]",
+        "c1ccccc1N=O",
+    ] {
+        assert!(!has(s, "nitro"), "{s} is not a nitro compound");
+    }
+}
+
 #[test]
 fn groups_one_by_one() {
     for (s, g) in [
@@ -96,6 +120,7 @@ fn groups_one_by_one() {
         ("CSC", "sulfide"),
         ("c1ccccc1[N+](=O)[O-]", "nitro"),
         ("Clc1ccccc1", "chloro"),
+        ("CC(Cl)C", "chloro_beta_h"),
         ("Brc1ccccc1", "halogen"),
         ("C1CCOCC1", "ring_hetero_saturated"),
         ("C1CCNCC1", "ring_hetero_saturated"),
@@ -115,6 +140,10 @@ fn groups_one_by_one() {
         ("C1CCCCC1", "ring_hetero_saturated"),
         ("c1ccncc1", "ring_hetero_saturated"),
         ("c1ccccc1", "alpha_ch_hetero"),
+        // an aryl chloride, a benzyl chloride and a neopentyl chloride have no hydrogen to leave with the chlorine
+        ("Cc1ccc(Cl)cc1", "chloro_beta_h"),
+        ("ClCc1ccccc1", "chloro_beta_h"),
+        ("CC(C)(C)CCl", "chloro_beta_h"),
         ("CC(=O)O", "alcohol"),
         // one plain ether, and an acetal with a carbon of its own: neither is the -O-CH2-O- of a methylenedioxy ring
         ("CCOCC", "methylenedioxy"),

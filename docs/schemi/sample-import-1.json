@@ -12,6 +12,19 @@
       "type": "object",
       "required": ["status", "rows", "matched", "unmatched_rows", "unmatched_files", "duplicates", "unknown_roles", "shared_names", "choices"],
       "properties": {
+        "columns": {
+          "description": "One entry per input column in header order. An ignored column has an empty target. Custom columns report their declared type.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["header", "target", "usage"],
+            "properties": {
+              "header": {"type": "string"},
+              "target": {"type": "string"},
+              "usage": {"enum": ["identity", "field", "text", "category", "number", "ignored"]}
+            }
+          }
+        },
         "status": {"enum": ["complete", "partial"]},
         "rows": {"type": "integer", "description": "Rows of the table (blank rows skipped)."},
         "matched": {"type": "integer", "description": "Files that got a row."},

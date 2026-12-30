@@ -1,5 +1,5 @@
 // @ts-check
-// Flow (administrator mode): quant.calibrate, quant.curve and quant.kinetics in this browser (kinetics is `flow_kinetics` of the `flowcal` .wasm, `kinetics::kinetics_text`). Applying the imported calibration curves to the areas is `flow_quant` of the `flowcal` .wasm (`mzlab_ops::run::table::quant::quant_text`,
+// Flow (administrator mode): quant.calibrate, quant.curve and quant.kinetics in this browser (kinetics is `flow_kinetics_needed`, `flow_kinetics_fit` and `flow_kinetics` of the `flowcal` .wasm, the engine of `kinetics::kinetics_text`). Applying the imported calibration curves to the areas is `flow_quant` of the `flowcal` .wasm (`mzlab_ops::run::table::quant::quant_text`,
 // the function `flow run` calls), so the concentrations CSV is the same bytes. The table is the alignment (or gap filling) of the same plan kept in OPFS, or the table a `table.filter` view of it
 // stands for (`F.liveJobs.tableOf`); `curves` and `samples` are files of the plan (their text in S.samplesJson). quant.curve is `flow_curve` of the same module (`curve::curve_text`): its responses are a file of the plan or the
 // text an earlier step of the plan kept (chrom.transitions), its standards too; both outputs (`<id>.json`, `<id>.csv`) are kept, the CSV also under `<id>.concentrations` for a later step wired to that port. The warnings go to the card of the step. The text is kept under the key of the job. English only.
@@ -68,7 +68,25 @@
     });
   };
 
-  /** quant.kinetics: areas (the table of quant.targets), samples (a file of the plan) and the optional UV peaks, one JSON out under `<id>.json` @param {any} x @param {any} spec @param {any} inst */
+  /** the series of points of `flow_kinetics_needed` (each after the count of its numbers) in at most `parts` runs of about the same length @param {Float64Array} points @param {number} parts */
+  const shares = (points, parts) => {
+    const out = [];
+    for (let from = 0, i = 0; i < points.length;) {
+      i += 1 + points[i];
+      if (i === points.length || i - from >= points.length / parts) { out.push(points.slice(from, i)); from = i; }
+    }
+    return out;
+  };
+
+  /** the answers of `fit(share, step)` for every share of `points`, a job of the pool each, in order; the step says how far they are @param {any} x @param {any} job @param {any} p @param {Float64Array} points @param {(share: Float64Array, step: (d: number, n: number) => void) => Promise<any>} fit */
+  const inShares = (x, job, p, points, fit) => {
+    const parts = shares(points, p.limit * 4), done = parts.map(() => 0);
+    return Promise.all(parts.map((share, k) => fit(share, (d, n) => {
+      done[k] = d / n; x.call("progress", { job, frac: done.reduce((a, b) => a + b, 0) / parts.length }).catch(() => {});
+    }).then(r => { done[k] = 1; return r; })));
+  };
+
+  /** quant.kinetics: the points to fit, then their fits, each share a job of the pool, then the text; areas (the table of quant.targets), samples (a file of the plan) and the optional UV peaks, one JSON out under `<id>.json` @param {any} x @param {any} spec @param {any} inst */
   const kinetics = async (x, spec, inst) => {
     const j = J().job(spec), p = await kit().getPool(), areas = portText(x, inst, "areas"), samples = fileText(x, inst, "samples");
     const wired = F.refs(inst, "uv").length > 0, uv = wired ? portText(x, inst, "uv") : "";
@@ -79,7 +97,12 @@
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst), true), ...(inst.params || {}) });
     return J().detached(x, spec, inst, async () => {
       let made;
-      try { made = JSON.parse(await p.ident("flowcal", "flow_kinetics", { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) })); } catch (e) { throw asError(e); }
+      try {
+        const ask = { params, areas: enc(areas), samples: enc(samples), uv: enc(uv) };
+        const { points } = await p.ident("flowcal", "flow_kinetics_needed", ask, true);
+        const fits = await inShares(x, j, p, points, (share, step) => p.ident("flowcal", "flow_kinetics_fit", { params, share }, false, step));
+        made = JSON.parse(await p.ident("flowcal", "flow_kinetics", { ...ask, shares: fits }));
+      } catch (e) { throw asError(e); }
       const r = { name: inst.id + ".json", text: made.kinetics }, warnings = made.warnings || [];
       await F.webMsn.keep(r.name, r.text); await J().remember(p, key, { ...r, warnings }); note(x, inst, warnings);
       x.files.set(inst.id, { id: inst.id, ...r, warnings });
@@ -87,5 +110,5 @@
     });
   };
 
-  F.webQuant = { run, curve, kinetics, STEPS };
+  F.webQuant = { run, curve, kinetics, shares, inShares, STEPS };
 })();

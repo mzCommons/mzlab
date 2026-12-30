@@ -52,6 +52,7 @@ impl Rules {
         Some(Spec {
             mz: k.iter().map(|&i| mz[i]).collect(),
             it: k.iter().map(|&i| it[i]).collect(),
+            wide: false,
         })
     }
 
@@ -168,6 +169,8 @@ pub enum Ratio {
 pub struct Spec {
     pub mz: Vec<f64>,
     pub it: Vec<f64>,
+    /// Scan of a wide (DIA) window: its peaks come from every ion in it, so one of them says nothing about which ion it is a fragment of.
+    pub wide: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -290,10 +293,11 @@ fn readings_of(t: &Tables, r: &Rules, p: &Pair) -> Vec<Reading> {
         .into_iter()
         .filter(|x| x.kind != RKind::Isotope)
         .collect();
+    // only a narrow window shows that an ion is a fragment of another one when no table names the step (#9603)
     if readings.is_empty()
         && p.mz_up - p.mz_lo >= MIN_UNLISTED_LOSS
         && p.ms2_up
-            .is_some_and(|s| r.near(s, p.mz_lo, p.mz_up).is_some())
+            .is_some_and(|s| !s.wide && r.near(s, p.mz_lo, p.mz_up).is_some())
     {
         let step = p.mz_up - p.mz_lo;
         readings.push(Reading {
@@ -409,6 +413,13 @@ pub fn edge_evidence(t: &Tables, r: &Rules, p: &Pair) -> Edge {
         && p.ms2_lo.is_none()
         && p.ms2_up.is_none()
         && matches!(kind, EdgeKind::Adduct | EdgeKind::Isf)
+    {
+        kind = EdgeKind::Undetermined;
+    }
+    // A formate adduct loses formic acid in its MS2 and shows [M-H]-: that fragment alone does not say which ion derives from which (#9518).
+    if kind == EdgeKind::Isf
+        && !adduct_rels.is_empty()
+        && loss_rels.iter().all(|x| Tables::is_formate(&x.name))
     {
         kind = EdgeKind::Undetermined;
     }

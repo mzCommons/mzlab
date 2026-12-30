@@ -1,6 +1,8 @@
 #![cfg(feature = "shimadzu")]
 //! The photodiode array of a `.lcd` on containers built here (invented numbers): the matrix, its trace, and what a damaged stream leaves.
 mod common;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 use common::file_set;
 use common::shimadzu::lcd2020_with;
@@ -64,6 +66,7 @@ fn a_damaged_spectrum_is_left_out_and_told() {
         let mut s = pda(4);
         stream(&mut s, "3D Raw Data")[size + at] ^= bit;
         for b in [lcd2020_with(2, s.clone()), lcd_qtof_with(RUN, s)] {
+            via_session::loses_the_same(|| open(b.clone()));
             let mut l = open(b);
             holds(&mut *l, &[0, 2, 3]);
             assert_eq!(l.losses(0).unwrap().cause, SPECTRUM_DAMAGED);

@@ -31,6 +31,14 @@ impl Picked {
             kind: Kind::Own,
         }
     }
+
+    /// What a table calls it: the chosen sample, else the file.
+    pub(crate) fn name(&self) -> String {
+        match self.column.is_empty() {
+            true => file_name(&self.path),
+            false => self.column.clone(),
+        }
+    }
 }
 
 fn file_name(p: &Path) -> String {

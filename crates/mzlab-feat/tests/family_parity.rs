@@ -133,6 +133,11 @@ fn edge_evidence_like_python() {
             other += 1;
             continue;
         }
+        if w["kind"] == "isf" && e.readings.iter().any(|x| x.name == "[M+FA-H]-") {
+            // a formate adduct shows [M-H]- in its MS2: Rust leaves open which ion derives from which (#9518)
+            assert_eq!(e.kind, EdgeKind::Undetermined, "kind of {what}");
+            continue;
+        }
         assert_eq!(
             kind_name(e.kind),
             w["kind"].as_str().unwrap(),

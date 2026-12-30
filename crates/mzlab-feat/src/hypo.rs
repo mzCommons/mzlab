@@ -5,6 +5,7 @@
 //! A hypothesis is a place to look, never a verdict: what it finds is graded by `target`.
 
 pub mod biot;
+pub mod chains;
 mod filter;
 pub mod m2obs;
 mod rules;
@@ -448,6 +449,10 @@ fn generations_json(o: &mut Out, g: &GenLog) {
     o.raw(",\"max_per_generation\":").int(i64::from(g.cap));
     if g.network {
         o.raw(",\"rule_network\":true");
+    }
+    if g.chains > 0 {
+        o.raw(",\"chains\":").int(i64::from(g.chains));
+        o.raw(",\"chains_cut\":").int(i64::from(g.chains_cut));
     }
     o.raw(",\"rules_skipped\":").int(i64::from(g.skipped));
     o.raw(",\"rules\":[");

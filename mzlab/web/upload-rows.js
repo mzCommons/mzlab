@@ -52,19 +52,19 @@ const UPROWS = /** @type {any} */ ((() => {
   let fresh = /** @type {string | null} */ (null);
   /** the rows, for renderFileList */
   const html = () => { const now = known(), batch = onceBatch(); inList = now.open; const hd = head(), rs = rows(now); fresh = shape(hd, rs); return `<div id="fl-up">${hd}${rs.map(r => one(r, batch)).join("")}</div>`; };
-  // × on a running row: the engine stops that file (lr_cancel) and it is not opened; on an error: the row goes
+  // × takes the row out at once; `skip` keeps a loading file out of the list at any stage
   async function cancel(/** @type {string} */ name) {
     const r = CONVROWS.find(name); if (!r) return;
-    if (r.state === "fail") { CONVROWS.drop(name); return; }
+    if (r.state === "fail") return CONVROWS.drop(name);
+    CONVROWS.skip.add(name); CONVROWS.drop(name);
+    // read, and about to be opened: removed like an open file, with its Undo
+    const f = r.state === "done" && ST.files.find((/** @type {FileRiga} */ x) => x.name === name);
+    if (f) return removeSourceRow(f);
     // not started yet (the engine is still starting): the file leaves the queue of the drop
-    if (r.state === "engine") { CONVROWS.skip.add(name); CONVROWS.drop(name); return; }
+    if (r.state === "engine") return;
     OPENNOW.hold([name]); FILETAB.soon();
-    if (ConvUI.stop(name)) { paint(); return; }
-    // still queued in the page: upload0 (shell.js) ends it at its turn
-    if (r.state === "wait") CONVROWS.skip.add(name);
-    const rb = window.MZLAB_RUST;
-    if (rb && rb.rpc) try { await rb.rpc({ op: "lr_cancel", names: [name] }); } catch (_) { /* already read: it stays in the table, unticked */ }
-    paint();
+    if (ConvUI.stop(name)) return;
+    try { await window.MZLAB_RUST?.rpc?.({ op: "lr_cancel", names: [name] }); } catch (_) { /* read already: upload0 takes it out */ }
   }
   function wire(/** @type {HTMLElement} */ box) {
     const all = /** @type {HTMLElement | null} */ (box.querySelector("[data-up-all]")); if (all) all.onclick = () => { if (CONVROWS.onCancel) CONVROWS.onCancel(); };
@@ -82,7 +82,17 @@ const UPROWS = /** @type {any} */ ((() => {
     const b = /** @type {any} */ (box), hd = head(), rs = rows(), k = shape(hd, rs), batch = onceBatch();
     if (b._k === undefined && fresh != null) b._k = fresh;
     fresh = null;
-    if (b._k !== k) { box.innerHTML = hd + rs.map(r => one(r, batch)).join(""); b._k = k; wire(box); }
+    if (b._k !== k) {
+      // Keep the same file on redraw. When it leaves, follow its neighbour, never the batch cancel button.
+      const active = document.activeElement;
+      const index = active?.hasAttribute("data-up-x") ? Array.from(box.querySelectorAll("[data-up-x]")).indexOf(active) : -1;
+      box.innerHTML = hd + rs.map(r => one(r, batch)).join(""); b._k = k; wire(box);
+      if (index >= 0 && document.activeElement === document.body) {
+        const buttons = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll("button[data-up-x]"));
+        const same = rs.findIndex(r => r.name === active?.getAttribute("data-up-x"));
+        (buttons[same < 0 ? Math.min(index, buttons.length - 1) : same] || document.getElementById("addf"))?.focus();
+      }
+    }
     else {
       const at = new Map([...box.children].map(e => [/** @type {HTMLElement} */ (e).dataset.up, e]));
       rs.forEach(r => { const el = at.get(r.name); if (el) fillRow(el, r, batch); });
@@ -92,8 +102,8 @@ const UPROWS = /** @type {any} */ ((() => {
   }
   /** a new percent: only its bar and its text */
   function fill(/** @type {ConvRow} */ r) {
-    // A failure can arrive via fill while other files are still running. Rebuild the row with its actions.
-    if (r.state === "fail") { paint(); return; }
+    // A failure or a cancel can arrive via fill: write the rows again.
+    if (/^(fail|cancel)$/.test(r.state)) return paint();
     const el = document.querySelector(`#fl-up [data-up="${CSS.escape(r.name)}"]`); if (!el) { paint(); return; }
     fillRow(el, r);
   }

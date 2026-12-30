@@ -11,7 +11,8 @@ The steps, each a short run, so no runner waits for another and main never stops
   open     enough changes and a tested commit: branch release/X.Y.Z from it, version and changelog there, then its checks and its build (CHECKS) all at once
   publish  all of them green: the draft goes out, the site, the stores and the package indexes start
   land     version and changelog come back to main by a pull request whose checks are those of the branch; `clean` then drops the branch
-  reds     the red night was explained: only its red tests again, on the head of main
+  reds     the red night was explained and the product is the same since: only its red tests again, on the head of main
+  night    the product changed since the last whole night: a new whole night on the head of main
   stop     something is red: that release waits, in an issue with the label `release-blocker`. Main goes on. `drop`: the issue is closed, the next step starts from newer code
 Any open issue with that label holds the release. Rules and numbers: docs/agenti/release.md. Exit codes: 0 a step to take (or taken), 3 nothing to do now, 2 usage or a step that failed, 4 network."""
 from __future__ import annotations
@@ -45,6 +46,9 @@ START_AGAIN_MIN = 20            # a check that never started is started again af
 # all of these green on the commit of the branch, or nothing goes out. desktop.yml is the app with every installer and update; release.yml builds the files, makes
 # the draft and compares the readers with the last version; the first three carry the required checks of main, so the pull request back needs no other run
 CHECKS = ("test.yml", "rust.yml", "sito-rust.yml", "desktop.yml", "release.yml")
+# paths that never reach a user: a later commit that differs from a tested one only here is as tested as that one
+NOT_PRODUCT = re.compile(r"^(tests|tests_e2e|\.claude|docs/(agenti|adr|release|inventories))/|^crates/[^/]+/tests/|^crates/.*_tests\.rs$|^(AGENTS|CLAUDE|CHANGELOG)\.md$|^tools/verifica\.py$")
+COMPARE_MAX = 300               # the comparison of GitHub lists no more files than this
 BRANCH = re.compile(r"^release/(\d+\.\d+\.\d+)$")
 
 
@@ -152,9 +156,26 @@ def checks_step(f: dict, b: dict) -> dict:
     return step("publish", f"{v}: every check is green", **more)
 
 
+def same_product(f: dict, sha: str) -> bool:
+    """`sha` has the product of the commit of the last whole night. A comparison that is missing or cut counts as a change."""
+    return sha == f["night"]["sha"] or f.get("product", {}).get(sha) == []
+
+
+def whole_night(f: dict) -> dict:
+    """The product changed since the last whole night, so its red tests alone prove nothing. One night at a time, in the hours of a release."""
+    why = "the product changed since the last whole night"
+    if f.get("night_going"):
+        return nothing(f"{why}: a new one is running, {f['night_going']}")
+    now = parse_time(f["now"])
+    gap = (now - parse_time(f["last"]["published_at"])).total_seconds() / 3600
+    if gap < GAP_MIN_H or not in_hours(now):
+        return nothing(f"{why}: a new one starts between {HOURS[0]}:00 and {HOURS[1]}:00 of Rome, {GAP_MIN_H} h after the last release")
+    return step("night", f"{why}: a new one runs on main", sha=f["main_sha"])
+
+
 def candidate(f: dict) -> dict:
-    """The commit of main to release, with `sha`; or the step that gives one (stop, reds, nothing). The night proves it: green, or red, explained (its
-    issue closed) and with its red tests green on a later commit. After a defect is corrected the commit must hold the correction."""
+    """The commit of main to release, with `sha`; or the step that gives one (stop, reds, nothing). A whole night proves it: green on that very commit, or
+    red, explained (its issue closed) and with its red tests green on a later commit whose product is the same. After a defect is corrected the commit must hold the correction."""
     night, now, since = f.get("night"), parse_time(f["now"]), fixed_after(f)
     if not night:
         return nothing("no finished night run on main")
@@ -164,7 +185,7 @@ def candidate(f: dict) -> dict:
     if night["conclusion"] == "success":
         if night["created_at"] > since:
             return step("candidate", "the night is green", sha=night["sha"])
-        return step("candidate", "the night is green and a defect was corrected since", sha=f["main_sha"])
+        return step("candidate", "the night is green and only tests or notes changed since", sha=f["main_sha"]) if same_product(f, f["main_sha"]) else whole_night(f)
     again = [r for r in f.get("reds", []) if r["of"] == night["id"]]      # newest first
     red = next((r for r in again if r["status"] == "completed" and r["conclusion"] != "success"), None)
     if red and again[0] is not red and again[0]["status"] == "completed":
@@ -179,8 +200,10 @@ def candidate(f: dict) -> dict:
         return nothing(f"the night is red, #{old['number']} is open")
     if again and again[0]["status"] != "completed":
         return nothing(f"the red tests of the night run again: {again[0]['url']}")
-    if done and again[0]["created_at"] > since:
+    if done and again[0]["created_at"] > since and same_product(f, again[0]["sha"]):
         return step("candidate", "the red tests of the night are green on a later commit", sha=again[0]["sha"])
+    if not same_product(f, f["main_sha"]):
+        return whole_night(f)
     return step("reds", "the red night is explained: its red tests run again on main", sha=f["main_sha"], key=str(night["id"]))
 
 
@@ -253,6 +276,16 @@ def run_facts(r: dict) -> dict:
     return {"id": r["id"], "status": r["status"], "conclusion": r["conclusion"], "created_at": r["created_at"], "url": r["html_url"], "sha": r["head_sha"]}
 
 
+def product_changes(repo: str, tested: str, sha: str) -> list[str]:
+    """The files of the product that differ between two commits of main."""
+    if tested == sha:
+        return []
+    got = api(f"repos/{repo}/compare/{tested}...{sha}")
+    names = [n for x in got.get("files", []) for n in (x["filename"], x.get("previous_filename")) if n]
+    cut_short = len(got.get("files", [])) >= COMPARE_MAX or got["status"] != "ahead"
+    return [n for n in names if not NOT_PRODUCT.search(n)] or (["(the comparison is not complete)"] if cut_short else [])
+
+
 def runs_of(repo: str, sha: str) -> dict[str, dict]:
     """The newest run of each workflow started by hand on a commit."""
     out: dict[str, dict] = {}
@@ -287,6 +320,8 @@ def gather(repo: str = REPO, root: Path = ROOT) -> dict:
     whole = [r for r in nights if r["display_title"] == "notte" and r["status"] == "completed"]
     f["night"] = run_facts(whole[0]) if whole else None
     f["reds"] = [run_facts(r) | {"of": int(m[1])} for r in nights if (m := re.fullmatch(r"notte, reds of (\d+)", r["display_title"]))]
+    f["night_going"] = next((r["html_url"] for r in nights if r["display_title"] == "notte" and r["status"] != "completed"), None)
+    f["product"] = {s: product_changes(repo, f["night"]["sha"], s) for s in {f["main_sha"], *(r["sha"] for r in f["reds"][:1])}} if f["night"] else {}
     c = candidate(f) if f["landed"] and not try_of(f) else None
     f["changelog"] = None
     if c and c["do"] == "candidate":
@@ -375,6 +410,9 @@ def act(s: dict) -> str:
     if do == "reds":
         dispatch("notte.yml", "main", reds_of=s["key"])
         return "the red tests of the night started"
+    if do == "night":
+        dispatch("notte.yml", "main")
+        return "a whole night started on main"
     if do == "open":
         try:
             cut(s["sha"], v, branch)

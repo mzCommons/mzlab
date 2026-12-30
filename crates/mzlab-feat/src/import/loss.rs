@@ -117,6 +117,8 @@ pub fn losses(t: &Table, a: &Aligned, repeated: usize) -> Vec<Loss> {
         kept: false,
         names: names.to_vec(),
     };
+    // the lipids of the full table are not lines of the annotations file
+    let beside = stat("lipidRowsDropped") + stat("lipidRowsRetained") - stat("lipidRowsInTable");
     let mut all = vec![
         list("files", &t.ignored),
         list("columns", &columns),
@@ -132,9 +134,7 @@ pub fn losses(t: &Table, a: &Aligned, repeated: usize) -> Vec<Loss> {
         one("polarity", usize::from(t.pol == 0), false),
         one(
             "annotation_rows",
-            stat("annotationRows").saturating_sub(
-                stat("annotationsMerged") + stat("lipidRowsDropped") + stat("lipidRowsRetained"),
-            ),
+            stat("annotationRows").saturating_sub(stat("annotationsMerged") + beside),
             false,
         ),
         one("no_ms2_names", t.left.unproven, false),

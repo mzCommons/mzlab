@@ -97,6 +97,36 @@ fn the_document_says_what_is_missing_and_why() {
 }
 
 #[test]
+fn a_drift_time_has_the_ccs_of_the_calibration_of_its_file() {
+    let of = |rows: &str, more: &str| {
+        quoted(&format!(
+            r#"{{"schema":"mobility-rows/1","unit":"ms","ppm":20,"gas":28.0134,"temp":305{more},"rows":[{rows}]}}"#
+        ))
+    };
+    let cal = r#"{"coefficient":300,"exponent":0.5,"t0":-1.5}"#;
+    let with = of("[1,5.5,0.5,120.25]", &format!(r#","calibration":{cal}"#));
+    let without = of("[2,6.5,0.5,null],[3,7.5,null,null]", "");
+    let doc = |a: &str| {
+        let req = format!(
+            r#"{{"op":"join","z":0,"answers":[{{"file":0,"answer":{without}}},{{"file":1,"answer":{a}}}]}}"#
+        );
+        let text = route(&table(), &samples(), &req).unwrap();
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let v = doc(&with);
+    let want: serde_json::Value = serde_json::from_str(&format!(r#"{{"1":{cal}}}"#)).unwrap();
+    assert_eq!(v["calibrations"], want);
+    assert_eq!(v["rows"]["1"]["ccs"], 120.25);
+    // no calibration, and no charge
+    assert_eq!(
+        (&v["rows"]["2"]["why"], &v["rows"]["3"]["why"]),
+        (&"unit".into(), &"charge".into())
+    );
+    let v = doc(&of("[1,5.5,0.5,null]", ""));
+    assert!(v.get("calibrations").is_none());
+}
+
+#[test]
 fn the_exports_get_the_columns_and_a_plain_view_keeps_its_bytes() {
     let (t, s) = (table(), samples());
     let doc = joined(0, r#"{"file":1,"error":"err.mobility.none"}"#);

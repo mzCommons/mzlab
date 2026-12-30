@@ -3,17 +3,20 @@
 //! interpreted (`interp::run::run_to_with`: modification, linked MS2, comparison with the parent). The `.mzfeat` that comes out holds the blocks
 //! `tp/2` and `interp/1` that `tp.network` reads. The table has to be one this plan made: its lineage gives the `.mzfeatf` of the files and the recipe.
 
-use std::path::PathBuf;
+use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
+use mzlab_core::pace::Pace;
 use mzlab_feat::interp::ms2link::LinkParams;
-use mzlab_feat::interp::run::run_to_with;
+use mzlab_feat::interp::run::run_observed;
 use mzlab_feat::parent::parent_of;
 use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
+use mzlab_ops::run::feat::link_pace::{self, Part, Told};
 use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
 
 use crate::flow::{all_inputs, read_all, read_one, FileRunner, Lineage, Made};
@@ -73,7 +76,7 @@ fn link_bytes(
     series: &Series,
     files: [&[u8]; 4],
     rules: Option<&[u8]>,
-) -> Result<Vec<u8>> {
+) -> Result<(Vec<u8>, Option<String>)> {
     let [table, samples, parent, hypotheses] = files;
     let (lin, ixs) = (&series.lineage, &series.indexes);
     let mut recipe = rebuild_fixed(lin, ixs)?;
@@ -85,7 +88,23 @@ fn link_bytes(
     let polarity = given_polarity(job);
     let clock = Instant::now();
     let (mut stored, mut again) = (Files(lin.peaks.clone()), Files(lin.peaks.clone()));
-    let mut reopen = |k: usize| ixs.get(k);
+    let gate = r.gate(job);
+    let mut tell = gate.pace();
+    let pace = RefCell::new(Pace::new(&mut tell));
+    let part = Cell::new(Part::Rows);
+    let said = |p: Part, k: usize| {
+        let done = link_pace::at(p, k, ixs.all().len());
+        pace.borrow_mut().at(done, link_pace::WHOLE);
+    };
+    let mut reopen = |k: usize| {
+        said(part.get(), k);
+        ixs.get(k)
+    };
+    let hypotheses_at = |k: usize| said(Part::Hypotheses, k);
+    let mut stored = Told {
+        peaks: &mut stored,
+        tell: &hypotheses_at,
+    };
     let mut laps = Vec::new();
     let made = link_evidence(
         rules.unwrap_or(RULES),
@@ -110,9 +129,11 @@ fn link_bytes(
         &MemBudget::mb(r.budget.job_mb()),
         &mut |_| laps.push(clock.elapsed()),
     )?;
+    part.set(Part::Interpretation);
     let mut infusion = made.infusion.map(|k| ixs.get(k)).transpose()?;
     let mut out = Vec::new();
-    run_to_with(
+    let mut document = None;
+    run_observed(
         &mut Slice(&made.with_tp),
         made.with_tp.len() as u64,
         (&made.parent, &made.registry, made.polarity),
@@ -120,11 +141,15 @@ fn link_bytes(
         &mut reopen,
         infusion.as_mut(),
         &mut out,
+        |input, output| {
+            document = mzlab_feat::row::hypotheses::document(input, output, &mut ix)?;
+            Ok(())
+        },
     )?;
     if let [hypo, evidence] = laps[..] {
         report_phases(hypo, evidence, clock.elapsed());
     }
-    Ok(out)
+    Ok((out, document))
 }
 
 /// `tp.link`: the `.mzfeat` with `tp/2` and `interp/1` of the series and the `tp-pairing/1` of its samples; no t0 among the samples adds `warn.flow.link.noT0` to the run.
@@ -150,7 +175,7 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     ];
     let roles = TpRoles::for_table(&String::from_utf8_lossy(files[1]), files[0])?;
     crate::flow_digl::pairnotes::print(&roles.notes);
-    let bytes = link_bytes(
+    let (bytes, document) = link_bytes(
         r,
         job,
         &series,
@@ -159,6 +184,12 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     )?;
     let out = r.work.join(format!("{}.mzfeat", job.instance.id));
     crate::flow_out::lock::put(&out, bytes)?;
+    let path = r.work.join(hypothesis_name(&job.instance.id));
+    if let Some(text) = document {
+        crate::flow_out::lock::put(&path, text)?;
+    } else {
+        clear_document(&path).map_err(|e| crate::emit::output_error(&path, e))?;
+    }
     let mut made = Made::new("tp", r.keep(out, DataType::Tp)?);
     // the `.mzfeat` cannot carry the notes without changing its bytes: they are a document of their own, the same one the page writes
     let notes = r.work.join(format!("{}.pairing.json", job.instance.id));
@@ -188,4 +219,63 @@ pub(crate) const WARN_NO_TIMES: &str = "warn.flow.link.noTimes";
 /// Treated files and no t0: the gate of the formation then runs on blank and dark only.
 pub(crate) fn no_t0(roles: &TpRoles) -> bool {
     !roles.treated.is_empty() && roles.t0.is_empty()
+}
+
+/// The optional hypothesis document is a companion of the link table, not another plan port.
+fn hypothesis_name(id: &str) -> String {
+    if id == "tpl" {
+        "tp-hypotheses.json".to_owned()
+    } else {
+        format!("{id}.tp-hypotheses.json")
+    }
+}
+
+/// Only a missing file means absence. Never accept a link or unreadable document as a cache hit.
+fn hypotheses_digest(work: &Path, id: &str) -> Option<String> {
+    let path = work.join(hypothesis_name(id));
+    match path.symlink_metadata() {
+        Ok(meta) if meta.is_file() => crate::flow_hash::file_sha256(&path)
+            .ok()
+            .map(|(_, sha)| sha),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(String::new()),
+        _ => None,
+    }
+}
+
+/// Record the companion only for the link step, identified by its table and pairing ports.
+pub(crate) fn record_document(work: &Path, made: &Made, file: &str) -> Option<String> {
+    if made.port != "tp" || !matches!(&made.extra, Some(("pairing", _))) {
+        return None;
+    }
+    hypotheses_digest(work, file.strip_suffix(".mzfeat")?)
+}
+
+/// A legacy link entry cannot tell whether a missing document was expected.
+pub(crate) fn verify_document(work: &Path, job: &Job, expected: Option<&str>) -> Option<()> {
+    if job.step.id == "tp.link" && expected? != hypotheses_digest(work, &job.instance.id)? {
+        return None;
+    }
+    Some(())
+}
+
+/// A formula-only rerun must not inherit the previous structure's rows. Only retire
+/// the native writer's output, refusing unrelated files and symbolic links.
+fn clear_document(path: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind, Read};
+    let meta = match path.symlink_metadata() {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    const HEADER: &[u8] = br#"{"schema":"tp-hypotheses/1","rows":{"#;
+    let mut prefix = [0; HEADER.len()];
+    if meta.is_file() {
+        std::fs::File::open(path)?.read_exact(&mut prefix)?;
+        if prefix == HEADER {
+            return std::fs::remove_file(path);
+        }
+    }
+    Err(Error::new(
+        ErrorKind::AlreadyExists,
+        "unexpected hypothesis output",
+    ))
 }

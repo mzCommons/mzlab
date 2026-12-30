@@ -4,7 +4,7 @@ Search lists both tools under "High resolution", as "Elemental composition" and 
 
 ## Elemental composition
 
-Give an m/z and mzLab lists candidate formulas with their mass error, the evidence for each (observed isotopes, rules) and the parameters used. The list is ordered by the evidence and keeps every candidate.
+Give an m/z and mzLab lists candidate formulas with their mass error, the evidence for each (observed isotopes, rules) and the parameters used. The list is ordered by the evidence and keeps every candidate. For an adduct ion, formulas whose neutral molecule would be a radical (an odd number of electrons) come after the others.
 
 ## Isotope pattern
 

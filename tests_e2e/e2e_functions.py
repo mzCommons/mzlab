@@ -34,6 +34,10 @@ try:
             assert pg.evaluate(PARTS)[:2] + pg.evaluate(PARTS)[4:] == ["lock.mzML#LOCK", "lock.mzML#MS1", "mse.mzML#MS1", "mse.mzML#MS2"], pg.evaluate(PARTS)
             open_menu(pg, "lock.mzML")
             actions = pg.locator("#ctx > [role=menuitem]")
+            assert pg.locator("#ctx > .menu-title b").inner_text() == pg.evaluate("E.files.find(f => f.file.startsWith('lock.mzML')).label")
+            assert pg.locator("#ctx").bounding_box()["width"] == 302
+            assert actions.evaluate_all("rows => rows.every(r => r.getBoundingClientRect().height >= 39)")
+            assert pg.locator("#ctx > hr + [role=menuitem]:has(.remove)").inner_text() == "Remove all files from session"
             assert actions.count() == actions.locator(":scope > .ic[aria-hidden=true] > svg.file-action").count() > 0
             assert not pg.locator("#ctx > hr:is(:first-child, :last-child), #ctx > hr + hr").count()
             pg.locator("#ctx > *").filter(has_text="Scan functions").first.hover(); pg.wait_for_selector("#ctx .ctxsub [role=menuitemcheckbox]", state="visible", timeout=10000)
@@ -76,12 +80,16 @@ try:
             assert pg.evaluate(HASH, "ms1.mzML") == auto1, "the automatic index is not back"
         step("A lock mass written as MS1 (#7266): to MS1 and back", ms1)
         def keyboard():
-            for w, h in ((1024, 768), (768, 1024), (1440, 900)):
+            for w, h in ((1024, 768), (768, 1024), (1440, 900), (390, 844), (640, 320)):
                 pg.set_viewport_size({"width": w, "height": h}); drawer(pg); wait_still(pg, "#flst"); open_menu(pg, "lock.mzML")
                 pg.evaluate("[...document.querySelectorAll('#ctx > *')].find(x => x.textContent.startsWith('Scan functions')).focus()"); pg.keyboard.press("ArrowRight")
                 pg.wait_for_selector("#ctx .ctxsub [role=menuitemcheckbox]", state="visible", timeout=5000)
                 assert pg.evaluate("document.activeElement.getAttribute('role')") == "menuitemcheckbox"
                 b = pg.evaluate("(r => [r.left, r.right, r.top, r.bottom])([...document.querySelectorAll('#ctx .ctxsub')].find(x => !x.hidden).getBoundingClientRect())")
+                assert pg.evaluate("""() => {
+                    const child = document.querySelector('#ctx .ctxsub:not([hidden])'), r = child.getBoundingClientRect();
+                    return child.contains(document.elementFromPoint(r.right - 12, r.bottom - 12));
+                }"""), (w, h, b)
                 assert b[0] >= 0 and b[1] <= w and b[2] >= 0 and b[3] <= h, (w, h, b)
                 assert pg.evaluate("[...document.querySelectorAll('#ctx .ctxsub [role=menuitemcheckbox]')].every(x => x.getBoundingClientRect().height < 36)"), f"a row of the submenu wraps at {w} px"
                 shot(pg, f"menu-{w}"); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")

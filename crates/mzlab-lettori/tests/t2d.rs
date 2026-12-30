@@ -100,8 +100,13 @@ fn a_cut_file_gives_the_points_before_the_cut_and_says_so() {
     let whole = f.bytes();
     let (mz, y) = want(&f);
     let mut partial = 0;
-    for n in 0..whole.len() - 28 {
-        match open(whole[..n].to_vec()) {
+    for (n, blank) in (0..whole.len() - 28).flat_map(|n| [(n, false), (n, true)]) {
+        let mut copy = whole[..n].to_vec();
+        if blank {
+            // a copy of the right length that was not written to its end
+            copy.resize(whole.len(), 0);
+        }
+        match open(copy) {
             Err(e) => assert!(e.contains("err.file."), "{n}: {e}"),
             Ok(mut l) => {
                 let s = l.scan(0, 0).unwrap();
@@ -114,7 +119,23 @@ fn a_cut_file_gives_the_points_before_the_cut_and_says_so() {
             }
         }
     }
-    assert!(partial > 20, "{partial}");
+    assert!(partial > 40, "{partial}");
+}
+
+/// A copy that lacks only the checksum of the counts, or a part of it, holds every point: they are given, with the notice.
+#[test]
+fn a_copy_without_its_last_bytes_keeps_every_point() {
+    let f = msms();
+    let whole = f.bytes();
+    let end = whole.len() - 28;
+    let mut blank = whole.clone();
+    blank[end - 4..].fill(0);
+    let short = (1..=4).map(|n| whole[..end - n].to_vec());
+    for (k, copy) in short.chain([blank]).enumerate() {
+        let mut l = open(copy).unwrap();
+        assert_eq!(l.scan(0, 0).unwrap().intensity, want(&f).1, "{k}");
+        assert_eq!(l.losses(0).unwrap().cause, TRUNCATED, "{k}");
+    }
 }
 
 #[test]

@@ -102,6 +102,7 @@ pub fn drift(points: &[Point], step: f64, mz: impl Fn(u32) -> Option<f64>) -> Fr
             .collect::<Vec<_>>()
             .into(),
         array: mzmlwrite::DRIFT_ARRAY,
+        curve: None,
     }
 }
 

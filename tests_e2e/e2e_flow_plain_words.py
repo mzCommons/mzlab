@@ -83,7 +83,7 @@ try:
             pg.set_input_files("#pick", [str(RAW[0])]); expect(none).to_contain_text("1 of 2 files are ready"); expect(review).to_have_count(0)
             none.get_by_role("button", name="Go on with the ready file").click()
             start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); expect(review).to_contain_text("Start leaves out 1 file still opening")
-            review.get_by_text("Transformation products of one molecule").click(); preset = review.get_by_label("Preset").first; preset.select_option("hrms")
+            review.get_by_text("One molecule").click(); preset = review.get_by_label("Preset").first; preset.select_option("hrms")
             box = review.locator(".flow-molecule [role=combobox]"); box.fill("C6H"); pg.evaluate("window.box = document.querySelector('#flow-review')")
             pg.set_input_files("#pick", [str(RAW[1])]); pg.wait_for_function("E.files.length >= 2"); expect(review).to_contain_text("leaves out 2 files")
             assert pg.evaluate("window.box === document.querySelector('#flow-review')"), "the settings started again at a new file"
@@ -116,17 +116,17 @@ try:
 
         def in_da():
             pg = page([ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML"]); review = pg.locator("#flow-review"); panel = review.get_by_role("tabpanel")
-            for name in ("Find signals", "Align"):
-                review.get_by_role("tab", name=re.compile("^" + name)).click(); expect(panel.get_by_label("Preset").first).to_be_visible(); expect(panel.locator("label:visible", has_text="(ppm)")).to_have_count(0)
-            review.get_by_role("tab", name=re.compile("^Find signals")).click(); one = panel.get_by_label("m/z tolerance", exact=True); expect(one).to_have_attribute("placeholder", "0.5"); expect(one).to_have_accessible_description("Da"); pg.context.close()
+            for name in ("Find peaks", "Align"):
+                review.get_by_role("tab", name=re.compile("^" + name)).click(); expect(panel.locator(".fl-form:visible").first).to_be_visible(); expect(panel.locator("label:visible", has_text="(ppm)")).to_have_count(0)
+            review.get_by_role("tab", name=re.compile("^Find peaks")).click(); one = panel.get_by_label("m/z tolerance", exact=True); expect(one).to_have_attribute("placeholder", "0.5"); expect(one).to_have_accessible_description("Da"); pg.context.close()
         step("unit-resolution files have their tolerance in Da: the engine refuses one in ppm", in_da)
 
         def trend():
             """The table of a series: a curve for each row in the place of an empty Level and of a column that repeats the names."""
             pg = page([ROOT / "mzlab" / "web" / "esempi" / f"FullScan-{t}min.mzML" for t in (0, 5, 30)]); review = pg.locator("#flow-review")
             review.get_by_role("button", name="Start", exact=True).click(); expect(review.get_by_role("button", name=re.compile(r"^TP \("))).to_be_visible(timeout=120000)
-            assert review.locator(".flow-table thead th").all_inner_texts() == ["Signal", "m/z", "RT (min)", "Largest area", "Detected", "Trend, 0 to 30 min"]
-            first = review.locator(".flow-table tbody tr").first; expect(first).to_contain_text("flufenacet, C14H13F4N3O2S"); expect(first).not_to_contain_text("Parent")
+            heads = review.locator(".flow-table thead th").all_inner_texts(); assert heads == ["Signal", "m/z", "Δm/z", "Formula", "RT (min)", "Highest sample", "Trend, 0 to 30 min", "Detected"], heads
+            first = review.locator(".flow-table tbody tr").first; expect(first).to_contain_text("flufenacet"); expect(first.locator("td[data-col=formula]")).to_have_text("C14H13F4N3O2S"); expect(first).not_to_contain_text("Parent")
             curve = first.get_by_role("img", name="Largest at 0 min"); expect(curve.locator("circle")).to_have_count(3); expect(review.locator(".flow-table td small", has_text="Possible product").first).to_be_visible()
             ys = curve.locator("circle").evaluate_all("c => c.map(x => +x.getAttribute('cy'))"); assert ys[0] == min(ys) and ys[0] < ys[2], ys
             assert first.bounding_box()["height"] < 56, first.bounding_box(); pg.context.close()
@@ -136,7 +136,7 @@ try:
             pg = page([MUTE]); review = pg.locator("#flow-review")
             expect(review).to_contain_text("mute.mzML is left out: the file does not say if it is in positive or negative mode."); expect(review).to_contain_text("so Start is off")
             expect(review.get_by_role("button", name="Start", exact=True)).to_be_disabled(); expect(review).not_to_contain_text("unknown_polarity")
-            review.locator(".flow-files > summary").click(); review.locator(".flow-files").get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
+            review.locator(".flow-files").get_by_role("checkbox").first.uncheck(); expect(review).to_contain_text("Select at least one file."); pg.context.close()
         step("a file left out has its reason in words", left_out)
 
         def same_as_cli(pg, file, *option):
@@ -152,7 +152,7 @@ try:
             return page_notes
 
         def electron_ionization():
-            pg = page([GC]); review = pg.locator("#flow-review"); review.locator(".flow-files > summary").click(); expect(review.locator(".flow-files").get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
+            pg = page([GC]); review = pg.locator("#flow-review"); expect(review.locator(".flow-files").get_by_role("checkbox").first).to_have_accessible_name(re.compile("positive \\(electron ionization\\)"))
             expect(review.get_by_label("Some files do not say their ion mode")).to_be_hidden(); assert any("deduced from electron ionization" in n for n in same_as_cli(pg, GC)); pg.context.close()
         step("a file that says electron ionization runs as positive, and the record says it is deduced", electron_ionization)
 
@@ -174,7 +174,7 @@ try:
 
         def no_library(size):
             pg = page(RAW, viewport=size); review = pg.locator("#flow-review"); tab = lambda name: review.get_by_role("tab", name=re.compile("^" + name))
-            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); expect(review.get_by_role("heading", name="High resolution, MS1 and DDA")).to_be_visible(); expect(review).to_contain_text("The files are")
+            expect(tab("Files")).to_contain_text("1 time zero, 1 sample"); kind = review.get_by_role("heading", name="High resolution, MS1 and DDA"); expect(kind).to_be_visible(); expect(kind).to_have_attribute("title", re.compile("^The files are"))
             for raw in ("hrms", "hr resolution", "Budget", "no library given"): expect(review).not_to_contain_text(raw)
             review.get_by_role("button", name="Choose a library").click(); expect(tab("Identify")).to_have_attribute("aria-selected", "true"); expect(tab("Identify")).to_be_focused()
             review.get_by_role("button", name="Start", exact=True).click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)

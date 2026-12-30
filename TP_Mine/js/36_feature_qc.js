@@ -8,7 +8,7 @@
   const esc = (/** @type {any} */ s) => String(s ?? "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   /** keys of the JSON of the engine that the page shows or uses */
   const CONTRACT = {
-    qc: ["schema", "file", "groups", "standard_cv", "blanks", "m1_over_m", "discarded"], blank: ["file", "rows", "rows_with_peak"], m1: ["rows", "min", "median", "max"], rejected: ["rule", "rows"], qcFile: ["file", "detected", "targeted", "filled", "absent", "total_area"], qcGroup: ["kind", "group", "time_min", "file", "rows", "median_cv"],
+    qc: ["schema", "file", "groups", "standard_cv", "blanks", "m1_over_m", "discarded", "blank_peaks"], blankPeak: ["id", "column", "area", "previous_column", "carryover_pct"], blank: ["file", "rows", "rows_with_peak"], m1: ["rows", "min", "median", "max"], rejected: ["rule", "rows"], qcFile: ["file", "detected", "targeted", "filled", "absent", "total_area"], qcGroup: ["kind", "group", "time_min", "file", "rows", "median_cv"],
     view: ["digest", "rows", "factors", "counts"],
     row: ["schema", "id", "mz", "rt", "rt_lo", "rt_hi", "charge", "quality", "iso_m1", "ms2", "ident", "cells"], rowQuality: ["shape", "snr", "fwhm", "flags"], rowMs2: ["file", "purity"], rowIdent: ["neutral", "adduct", "sources"], rowCell: ["file", "type", "time", "area", "height", "apex_rt", "width", "state"],
     traces: ["schema", "id", "mz", "ppm", "xic", "ms1", "ms2"], traceXic: ["file", "rt", "y"], traceMs1: ["file", "rt", "mz", "y"], traceMs2: ["file", "prec", "own", "mz", "y"], counts: ["rows", "kept", "discarded"],
@@ -42,8 +42,8 @@
     doc.samples.forEach((/** @type {any} */ s, /** @type {number} */ i) => {
       const c = cs[i], inf = c.kind === "infusion";
       s.kind = inf ? "sample" : c.kind; s.time_min = s.time = inf ? null : c.time_min; s.time_unit = "min"; s.time_confirmed = s.time != null;
-      // without its series a file would count as a replicate of the other series at the same time
-      for (const k of ["series", "group", "replicate", "concentration", "concentration_unit", "istd", "sample_id", "reinjection"]) if (c[k] !== undefined) s[k] = c[k];
+      // without its series a file would count as a replicate of the other series at the same time; without its place and its batch a blank has no injection before it
+      for (const k of ["injection_order", "acquired", "batch", "series", "group", "replicate", "concentration", "concentration_unit", "istd", "sample_id", "reinjection"]) if (c[k] !== undefined) s[k] = c[k];
     });
     return JSON.stringify(doc);
   }
@@ -142,6 +142,10 @@
       plausible: () => JSON.parse(run(() => m.table_plausible(read, size, plausibleOptions(a)))),
       // the fifteen checks (`tabcheck/1`) the assistant of the Flow reads
       check: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_check(read, size, samples, spec, a.pol, ""))),
+      // the series file by file (`series-qc/1`, `mzlab-cli table qc --series`); `asked`: {control, control_change}
+      seriesQc: (/** @type {any} */ asked) => JSON.parse(run(() => m.table_series_qc(read, size, samples, "", JSON.stringify(asked || {})))),
+      // the evidence of the rows joined by id, or the shortlist (`row-evidence/1`, `mzlab-cli table evidence`); `asked`: {ids, shortlist, keep, candidates, formulas}
+      evidence: (/** @type {any} */ asked) => JSON.parse(run(() => m.table_row_evidence(read, size, samples, JSON.stringify(asked)))),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: (/** @type {string} */ spec, /** @type {string} */ kind) => sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, kind, w)),
@@ -203,6 +207,8 @@
       tpTable: async () => JSON.parse(await V("tp_table", "")),
       plausible: async () => JSON.parse(await V("plausible", "", { options: plausibleOptions(a) })),
       check: async (/** @type {string} */ spec) => JSON.parse(await V("check", spec, { options: "" })),
+      seriesQc: async (/** @type {any} */ asked) => JSON.parse(await V("series_qc", "", { options: JSON.stringify(asked || {}) })),
+      evidence: async (/** @type {any} */ asked) => JSON.parse(await V("row_evidence", "", { options: JSON.stringify(asked) })),
       traces: async (/** @type {number} */ id, /** @type {number} */ ppm) => JSON.parse(await tracesVia(a, bytes, samples, id, ppm)),
       composition: (/** @type {number[]} */ mz, /** @type {number[]} */ y, /** @type {number} */ featureMz, /** @type {string} */ params) => compositionVia(a, mz, y, featureMz, params),
       file: F,
@@ -251,7 +257,7 @@
   }
   const qcCss = `#pipe svg.qcl{display:inline;width:12px;vertical-align:-1px}#pipe .qcb{stroke:var(--panel)}#pipe .qcb0{fill:var(--pv-d)}#pipe .qcb1{fill:var(--pv-t)}#pipe .qcb2{fill:var(--pv-f)}#pipe .qcb3{fill:var(--pv-a)}#pipe .qc table{border-collapse:collapse;font-size:12px;margin:6px 0}#pipe .qc td,#pipe .qc th{padding:2px 8px;text-align:left}#pipe .qc .n{text-align:right}#pipe .qc-pl h4{margin:10px 0 4px;font-size:13px}#pipe .qc-pl ul{margin:4px 0;padding-left:18px}#pipe .qc-pl-bad{border-left:4px solid var(--warn);padding-left:8px;color:var(--ink)}`;
 
-  /** renders the step into `box`; `o` = { session, chart (PIPE.chart: box, svg, title, desc, table) } */
+  /** renders the step into `box`; `o` = { session, chart (PIPE.chart: box, svg, title, desc, table), open (id): shows a feature in the table } */
   async function render(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
     const q = await o.session.qc(""), files = q.file;
     box.innerHTML = `<details open class="qc"><summary>Quality control</summary><p class="mut">Numbers of the engine for the whole table; no threshold is applied. D detected, T targeted, F filled, A absent.</p>
@@ -261,10 +267,11 @@
       ${files.map((/** @type {any} */ f) => `<tr><td>${esc(f.file)}</td>${KINDS.map(k => `<td class="n">${f[k[0]]}</td>`).join("")}<td class="n">${fmt(f.total_area)}</td></tr>`).join("")}</table>
       ${q.groups.length ? `<table><caption class="mut">Agreement of the replicates: median CV (fraction) of the rows with a peak in every replicate</caption><tr><th>Type</th><th>Group</th><th class="n">Time (min)</th><th class="n">Files</th><th class="n">Rows</th><th class="n">CV</th></tr>
       ${q.groups.map((/** @type {any} */ g) => `<tr><td>${esc(g.kind)}</td><td>${esc(g.group)}</td><td class="n">${fmt(g.time_min)}</td><td class="n">${g.file}</td><td class="n">${g.rows}</td><td class="n">${fmt(g.median_cv)}</td></tr>`).join("")}</table>` : `<p class="mut">No condition has two or more replicates: no agreement to report.</p>`}
-      ${q.blanks.file ? `<p class="mut">Rows with a peak in a blank: ${q.blanks.rows_with_peak.toLocaleString("en")} of ${q.blanks.rows.toLocaleString("en")} (${q.blanks.file} blank file${q.blanks.file > 1 ? "s" : ""}).</p>` : `<p class="mut">No blank file in the series.</p>`}
+      ${q.blanks.file ? `<p class="mut">Rows with a peak in a blank: ${q.blanks.rows_with_peak.toLocaleString("en")} of ${q.blanks.rows.toLocaleString("en")} (${q.blanks.file} blank file${q.blanks.file > 1 ? "s" : ""}).</p>` : `<p class="mut">No blank file in the series.</p>`}<div id="qc-carry"></div>
       ${q.m1_over_m ? `<p class="mut">M+1/M of ${q.m1_over_m.rows.toLocaleString("en")} rows: median ${fmt(q.m1_over_m.median)} (from ${fmt(q.m1_over_m.min)} to ${fmt(q.m1_over_m.max)}).</p>` : ""}
       <p class="mut">Stability of the internal standard (CV of its area): ${q.standard_cv == null ? "no standard chosen" : fmt(q.standard_cv)}</p>
       <div id="qc-plausible"></div></details>`;
+    G.PIPEQCL.mount(box.querySelector("#qc-carry"), G.PIPEQCL.carryover(q), { key: "carryover", num: 3, open: o.open });
     try { box.querySelector("#qc-plausible").innerHTML = plausibleHtml(await o.session.plausible()); } catch (_) { /* the other numbers stay */ }
     o.chart(box.querySelector("#qc-m"), matrixSvg(files), "Cells per file", `Stacked bars of the cells of each of the ${files.length} files: detected, targeted, filled and absent.`,
       { head: ["File", ...KINDS.map(k => k[2])], rows: files.map((/** @type {any} */ f) => [f.file, ...KINDS.map(k => String(f[k[0]]))]) });

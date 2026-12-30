@@ -140,8 +140,8 @@ fn sample_routes(file: &Path, label: &str, tmp: &Path) -> Result<Routes<File>> {
 }
 
 /// A file the reader opens is read once for its SHA-256 and SHA-1 together: the reader keeps the SHA-1 for the mzML header, the cache names its entry by the SHA-256.
-fn taken_sha(file: &Path, mzml: bool) -> Result<Option<String>> {
-    if mzml && crate::flow_pace::reads_as_mzml(file) {
+fn taken_sha(file: &Path, plain_mzml: bool) -> Result<Option<String>> {
+    if plain_mzml {
         return Ok(None);
     }
     Ok(Some(crate::flow_set::digest_for(file, true)?.1))
@@ -160,6 +160,29 @@ fn routes_taken(
     }
 }
 
+/// Check isolation metadata in the same pass that finds the end of the scan data.
+fn scan_bounds(routes: &Routes<File>, name: &str) -> (u64, String) {
+    let (end, invalid) = routes
+        .idx
+        .scans
+        .iter()
+        .fold((0, 0_usize), |(end, n), scan| {
+            (end.max(scan.end), n + usize::from(scan.invalid_isolation))
+        });
+    let mut note = String::new();
+    if invalid > 0 {
+        let warning = crate::error_text::notice_text(
+            "warn.scan.invalidIsolation",
+            vec![
+                ("name".into(), name.into()),
+                ("n".into(), invalid.to_string()),
+            ],
+        );
+        note += &format!("warning: {warning}\n");
+    }
+    (end, note)
+}
+
 /// Sample `sample` of `file` (the first when `None`), its index built in `tmp`. An id the file does not have is `err.sample.unknown` (exit 5).
 pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Result<Sample> {
     let name = file
@@ -169,14 +192,18 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
     // an mzML with MS-Numpress arrays is read through the registry's `mzml-numpress` reader (the core reads plain arrays only), shown as an mzML
-    let taken = taken_sha(file, mzml)?;
-    let l = match mzml && crate::flow_pace::reads_as_mzml(file) {
+    let plain_mzml = mzml && crate::flow_pace::reads_as_mzml(file);
+    let taken = taken_sha(file, plain_mzml)?;
+    let l = match plain_mzml {
         true => None,
-        false => Some(mzlab_lettori::open_sample(
-            crate::flow_set::file_set(file)?,
-            &mzlab_core::readers::Limits::desktop(),
-            sample,
-        )?),
+        // its scans as its index has them
+        false => Some(mzlab_core::readers_heavy::fitted(
+            crate::lock_mass_opt::open_sample(
+                crate::flow_set::file_set(file)?,
+                &mzlab_core::readers::Limits::desktop(),
+                sample,
+            )?,
+        )),
     };
     let ids: Vec<u32> = l
         .iter()
@@ -200,7 +227,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
         mzlab_core::readers::selection::resolve(&ids, &[id])?;
     }
     let mut routes = routes_taken(file, &label, tmp, taken)?;
-    let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
+    let (end, warning) = scan_bounds(&routes, &name);
     let reads = l.is_some();
     let (mut m, k) = open_mzml(file, l, &label, &ids)?;
     let (mut chroms, mut facts) = traces_of(&routes, &mut m, end, mzml && reads)?;
@@ -219,11 +246,12 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     if optical.is_some() {
         routes.idx.layout = mzlab_core::layout::Layout::from_shell(facts);
     }
-    let note = if !mzml && sample.is_none() {
+    let mut note = if !mzml && sample.is_none() {
         several_note(&name, &ids, k)
     } else {
         String::new()
     };
+    note += &warning;
     Ok(Sample {
         name,
         sample: if mzml { None } else { Some(ids[k]) },
@@ -378,6 +406,8 @@ pub(crate) struct SampleRequest {
     pub file: PathBuf,
     pub sample: Option<Vec<u32>>,
     pub out: Option<PathBuf>,
+    /// The `.sld` whose row of this run goes into the answer (`file method`).
+    pub sequence: Option<PathBuf>,
 }
 
 /// The arguments of the two commands that read one file and answer per sample (`cmd` names the command in the messages; `json` accepts `--json`);
@@ -387,13 +417,18 @@ pub(crate) fn sample_request(
     cmd: &str,
     json: bool,
 ) -> std::result::Result<Option<SampleRequest>, String> {
-    let (mut file, mut out, mut sample) = (None, None, None);
+    let (mut file, mut out, mut sample, mut sequence) = (None, None, None, None);
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--help" | "-h" => return Ok(None),
             "--json" if json => {}
             "--out" => out = Some(PathBuf::from(it.next().ok_or("--out needs a path")?)),
+            "--sequence" if cmd == "method" => {
+                sequence = Some(PathBuf::from(
+                    it.next().ok_or("--sequence needs a .sld file")?,
+                ))
+            }
             "--sample" => {
                 let v = it.next().ok_or("--sample needs a sample id or list")?;
                 sample = Some(
@@ -415,12 +450,13 @@ pub(crate) fn sample_request(
         file: file.ok_or(format!("{cmd} needs a file"))?,
         sample,
         out,
+        sequence,
     }))
 }
 
 #[path = "extract_text.rs"]
 mod text;
-pub(crate) use text::{jnum, jstr, pairs, points_csv, points_doc, tokens};
+pub(crate) use text::{array_body, jnum, jstr, pairs, points_csv, points_doc, tokens};
 #[cfg(test)]
 #[path = "extract_tests.rs"]
 pub(crate) mod tests;

@@ -18,7 +18,7 @@ NODE = """const [dir, params, names, targets, ...paths] = process.argv.slice(1);
 const w = require(dir + '/mzlab_feat_wasm.js'), fs = require('fs');
 const fds = paths.map(p => fs.openSync(p, 'r')), sizes = paths.map(p => fs.statSync(p).size);
 const read = (k, off, len) => { const b = new Uint8Array(len); fs.readSync(fds[k], b, 0, len, off); return b; };
-try { const r = w.flow_quant_targets(read, sizes, names, fs.readFileSync(targets), params); process.stdout.write(JSON.stringify({ csv: r.csv(), log: r.log() })); }
+try { const list = fs.readFileSync(targets), passes = sizes.map((size, k) => w.flow_quant_targets_pass((_, off, len) => read(k, off, len), size, k, names, list, params, 3)), r = w.flow_quant_targets(passes, names, list, params); process.stdout.write(JSON.stringify({ csv: r.csv(), log: r.log() })); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 TARGETS = "id,mz,rt_min,rt_max\nT1,229.1,0.2,1.0\nAway,555.5,0.2,1.0\n"
 

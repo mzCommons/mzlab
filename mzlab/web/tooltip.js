@@ -93,6 +93,8 @@
   document.addEventListener("pointerdown", () => { byKey = false; }, true);
   document.addEventListener("focusin", e => {
     const el = /** @type {HTMLElement} */ (e.target), t = /** @type {HTMLElement | null} */ (el.closest && el.closest(SEL));
+    // A background tooltip must not consume Escape after focus enters a modal.
+    if (el.closest?.("dialog:modal")) return hide();
     if (!byKey || !t || t === cur || t.closest("dialog[open]")) return;
     hide();
     // the title stays: it is the accessible name of icon-only buttons, and the browser's own tooltip shows only on hover

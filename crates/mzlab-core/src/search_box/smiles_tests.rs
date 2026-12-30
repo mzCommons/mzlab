@@ -37,10 +37,27 @@ fn the_formula_of_a_smiles() {
         ("CCOC(=O)C", "C4H8O2"),
         ("C1CCCCC1", "C6H12"),
         ("CS(=O)(=O)C", "C2H6O2S"),
+        ("C[N+](=O)[O-]", "CH3NO2"),
+        ("[O-][N+](=O)c1ccccc1", "C6H5NO2"),
+        ("C[N+](C)(C)[O-]", "C3H9NO"),
+        ("[NH3+]CC(=O)[O-]", "C2H5NO2"),
     ] {
         assert_eq!(smiles::formula_of(t).as_deref(), Some(f), "{t}");
     }
-    for t in ["C1CC", "C(C", "CC)", "CX", "[NH4+]", "C%1", "(C)"] {
+    for t in [
+        "C1CC",
+        "C(C",
+        "CC)",
+        "CX",
+        "[NH4+]",
+        "[Fe+2]",
+        "[Fe++]",
+        "C[N+](C)(C)C",
+        "CC(=O)[O-]",
+        "[C+-]",
+        "C%1",
+        "(C)",
+    ] {
         assert!(smiles::formula_of(t).is_none(), "{t}");
     }
 }

@@ -31,14 +31,20 @@ def binary():
 # Exercise the real dispatcher, including commands with their own writers.
 # Keep arguments local and deterministic, with no vendor data or network.
 CASES = {
+    "ion simulate": "simulation.json",
     "lib edit": "small.msp --fix",
     "quant union": "targets.csv",
     "quant targets": "--targets targets.csv msn.mzML",
+    "quant peptides": f"--targets {ROOT}/tests/data/peptide_panel/list.csv {ROOT}/tests/data/peptide_panel/sample.mzML",
+    "search glyco": f"{ROOT}/tests/data/glycopepsearch/run.mzML --fasta {ROOT}/tests/data/glycopepsearch/proteins.fasta",
+    "search peptides": f"{ROOT}/tests/data/pepsearch/run.mzML --fasta {ROOT}/tests/data/pepsearch/proteins.fasta",
+    "quant proteins": f"{ROOT}/tests/data/pepsearch/run.mzML --fasta {ROOT}/tests/data/pepsearch/proteins.fasta",
     "table pfas": "tablediff/a.mzfeat",
     "table row": "tablediff/a.mzfeat --id 1",
     "table slots": "tablediff/a.mzfeat --id 1",
     "table card": "tablediff/a.mzfeat --id 1",
     "table kinetics": "tablediff/a.mzfeat --id 1",
+    "table qc": "tablediff/a.mzfeat",
     "table pair": "pair/pos.mzfeat pair/neg.mzfeat",
     "table polpair": "polpair/pos.mzfeat polpair/neg.mzfeat",
     "table diff": "tablediff/a.mzfeat tablediff/b.mzfeat",
@@ -73,9 +79,11 @@ CASES = {
     "raw ms2": "list msn.mzML",
     "llm tools": "--json",
     "msn lib build": "",
+    "msn tree": "msn.mzML",
     "file convert": "",
     "table compare": "tablediff/a.mzfeat --ref s1",
     "quant semi": "tablediff/a.mzfeat --standards standards.csv",
+    "quant lipids": f"{ROOT}/tests/data/untargeted/mzmine/tabella_pos.csv --polarity positive --standards lipid_standards.csv",
     "quant carryover": "areas.csv --samples RUN/../samples.json",
     "sample design propose": "msn.mzML",
     "sample design canonical": "design.json",
@@ -84,12 +92,14 @@ CASES = {
     "file figure": "scene.json --format svg",
     "table long": "RUN/../saved.mzflow --kind areas",
     "flow report": "RUN",
+    "flow results": "RUN",
     "flow record": "RUN --roles RUN/../samples.json",
     "flow bp4nta": "RUN/../record.json",
     "flow import": f"{ROOT}/tests/data/untargeted/msdial/allineamento.txt --polarity positive",
     "flow save": "RUN --force",
     "flow archive": "RUN --force",
     "flow signals": "RUN/../signals.mzfeatf",
+    "flow preview": "signal msn.mzML",
 }
 # Commands whose --out is a folder: a file already in it stays, and no other file has a final name.
 FOLDERS = {
@@ -113,8 +123,10 @@ ELSEWHERE = {
     "file fetch": "downloads from an archive (fetch_cmd_tests.rs writes the files, with invented answers)",
 }
 SMALL = {
+    "simulation.json": '{"formula":"C6H12O6","adducts":[{"name":"[M+H]+","percent":100}],"scale":420}',
     "small.msp": "Name: Alpha\nPrecursorMZ: 177.1022\nNum Peaks: 2\n60.5 10\n50.5 100\n",
     "standards.csv": "id,conc\n1,10\n2,20\n",
+    "lipid_standards.csv": "id,class,conc,unit\n1,PC,10,nM\n",
     "areas.csv": "file,id,area,state\nmsn.mzML,1,10,detected\n",
     "design.json": '{"schema":"design/1","conditions":[{"name":"a","replicates":3,"levels":{}}],"reference":null,'
                    '"comparisons":[],"factors":[],"batches":[]}',
@@ -296,3 +308,22 @@ def test_mcp_plan_short_write(binary, tmp_path):
     assert Path(error["params"]["path"]) == target
     assert target.read_bytes() == OLD
     assert not list(plans.glob("*.part"))
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file limits")
+@pytest.mark.parametrize("existing", [True, False])
+def test_flow_sheet_short_write_preserves_destination(binary, flow_run, tmp_path, existing):
+    target = tmp_path / "methods.xlsx"
+    command = [binary, "flow", "report", str(flow_run), "--sheet", str(target)]
+    if existing:
+        target.write_bytes(OLD)
+    result = subprocess.run([sys.executable, "-c", LIMIT, "64", *command], capture_output=True, text=True)
+    assert result.returncode == 6, result.stderr
+    assert str(target) in result.stderr
+    if existing:
+        assert target.read_bytes() == OLD
+    else:
+        assert not target.exists()
+    assert not list(tmp_path.glob("*.part"))
+    subprocess.run(command, check=True)
+    assert zipfile.is_zipfile(target)

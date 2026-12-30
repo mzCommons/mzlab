@@ -20,7 +20,7 @@
 - High precision (`HPClUse` yes, coefficients in `NTBCal`): `m - w * poly(m)`, with `w` = 1 inside the range and `exp(-d^2)` outside, `d` in m/z from the edge. The fade is a guess that fits: within 1 m/z below the range the only reference differs by up to 0.4 ppm.
 - LIFT (`SPType` 2, `ML1..3` zero): a polynomial of sqrt(m/z) in `NTBCal` gives the time after `T0`, the second of the two times before the precursor (the first is the one of the method, 16 ns away in a real spectrum); it is solved by bisection inside its range and goes on along the tangent outside.
 - An unknown calibrator or `SPType` is read with the constants of the file and carries a warning (`meta.missing`).
-- A folder with only one of the two files, or with parameters that do not end with `##END=` (every real one does) or hold a byte zero (a block never written), is a damaged spectrum: counted, the others are read. A cut parameter file may have lost the calibration, so its m/z are not shown. The counts have no checksum: a `fid` overwritten in place cannot be recognised.
+- A folder with only one of the two files, or with parameters that do not end with `##END=` (every real one does) or hold a byte zero (a block never written), is a damaged spectrum: counted, the others are read. A cut parameter file may have lost the calibration, so its m/z are not shown. The counts have no checksum: a `fid` overwritten in place cannot be recognised, unless its end is zeros (`Row::ends_blank`): the last 256 counts, in a row over 16 times longer than any other row of zeros in it. That spectrum stays, with the counts that arrived, and is counted as damaged.
 - `libm::exp`, not the one of the system: the same bits in the site and in the app.
 
 ## Containers of flexImaging (`container.rs`, `blob.rs`)

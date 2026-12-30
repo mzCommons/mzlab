@@ -129,10 +129,7 @@ fn window_with(
         |p: Option<i64>| p.is_some_and(|p| p >= 0 && (p as usize) < scans.len() && ms1[p as usize]);
     let key = |i: usize| {
         let s = &scans[i];
-        s.precursor
-            .filter(|p| *p != 0.0)
-            .or(s.iso.map(|(a, b)| (a + b) / 2.0))
-            .map(|v| round(v, d))
+        s.named_ion().map(|v| round(v, d))
     };
     let mut kids: Vec<(f64, usize)> = (0..scans.len())
         .filter(|&i| {

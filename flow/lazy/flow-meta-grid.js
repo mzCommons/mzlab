@@ -35,7 +35,7 @@
 .mg-chips{display:flex;flex-wrap:wrap;gap:4px}.mg-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:12px;padding:0 4px 0 8px;min-height:24px}.mg-panel{border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .mg-panel table{border-collapse:collapse}.mg-panel td,.mg-panel th{padding:2px 6px;text-align:left}.mg-panel mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:var(--ink)}.mg-panel sub{color:var(--muted)}`;
 
-  const blankRow = (/** @type {number} */ n) => ({ acquired: null, sub_sample: "", sample_id: "", compound: "", concentration: null, extra: {}, file: "", group: "", istd: false, batch: "", matrix: "", note: "", injection_order: n, polarity: null,
+  const blankRow = () => ({ acquired: null, sub_sample: "", sample_id: "", compound: "", concentration: null, extra: {}, file: "", group: "", istd: false, batch: "", matrix: "", note: "", injection_order: 0, polarity: null,
     reinjection: false, replicate: 1, series: "", sha256: "", time: null, time_confirmed: false, time_min: null, kind: "sample", blank_kind: null, concentration_unit: null, time_unit: "min" });
   const emptyDoc = () => ({ schema: "samples/1", columns: [], samples: [] });
   const call = async (/** @type {string} */ op, /** @type {any} */ body) => {
@@ -452,7 +452,7 @@
     mg.genOf = () => { const none = !F.dataFiles().length; mg.gen.disabled = none; mg.gen.title = none ? "No file is open in the Data tab" : genTitle; };
     mg.genOf();
     mg.bar.append(mg.gen, F.btn("file", "Read polarity, ranges and scans from files open in Data", mg.readFiles, "Read file data"),
-      F.btn("plus", "Add empty row", () => { mg.commit({ ...mg.doc, samples: [...mg.doc.samples, blankRow(mg.doc.samples.length + 1)] }); mg.act = { r: mg.view.length - 1, c: 0 }; mg.anc = { ...mg.act }; mg.move(0, 0, false); }, "Add row"),
+      F.btn("plus", "Add empty row", () => { mg.commit({ ...mg.doc, samples: [...mg.doc.samples, blankRow()] }); mg.act = { r: mg.view.length - 1, c: 0 }; mg.anc = { ...mg.act }; mg.move(0, 0, false); }, "Add row"),
       F.btn("minus", "Remove selected rows", () => { const r0 = Math.min(mg.act.r, mg.anc.r), r1 = Math.max(mg.act.r, mg.anc.r), gone = new Set(mg.view.slice(r0, r1 + 1)); mg.commit({ ...mg.doc, samples: mg.doc.samples.filter((/** @type {any} */ _, /** @type {number} */ i) => !gone.has(i)) }); }, "Remove rows"),
       F.btn("search", "Fill grid from file names with pattern", mg.patternPanel, "Fill from name pattern…"), F.btn("search", G.I18N.t("flow.samplepair.do"), async () => mg.panel.replaceChildren(await F.samplesPair(mg.S, mg.doc)), G.I18N.t("flow.samplepair.label")), F.btn("flow", "Add, rename, retype or delete free columns", mg.columnsPanel, "Columns…"),
       F.btn("import", "Read CSV or TSV table", () => mg.fileIn.click(), "Import CSV"), mg.fileIn, mg.sepSel, F.btn("export", "Download grid as CSV", mg.exportCsv, "Export CSV"),

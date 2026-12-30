@@ -165,10 +165,95 @@ def test_concentration_units_of_a_table_are_never_guessed():
     keys = js("vm.runInContext('this.K=CONC_MGL',ctx);console.log(JSON.stringify(ctx.K))")
     assert keys == UNITS_MGL, "the page and the engine know the same units"
     seen = [("10 ng/mL", 10, "µg/L"), ("10 ppb", 10, "µg/L"), ("10 ug/L", 10, "µg/L"), ("10 \u03bcg/L", 10, "µg/L"), ("10 \u00b5g L-1", 10, "µg/L"), ("10 MG/L", 10, "mg/L"),
-            ("10 ug/mL", 10, "mg/L"), ("10 mcg/mL", 10, "mg/L"), ("10 pg/mL", 10, "ng/L"), ("10 mg/mL", 10, "g/L"), ("10 pg/L", 0.01, "ng/L"), ("0,5 ng/µL", 0.5, "mg/L")]
-    lost = ["10 nM", "10 ppq", "10 mg/kg", "10 xyz"]
+            ("10 ug/mL", 10, "mg/L"), ("10 mcg/mL", 10, "mg/L"), ("10 pg/mL", 10, "ng/L"), ("10 mg/mL", 10, "g/L"), ("10 pg/L", 0.01, "ng/L"), ("0,5 ng/µL", 0.5, "mg/L"),
+            ("10 nM", 10, "nM"), ("0,5 \u03bcM", 0.5, "µM"), ("20 nmol/L", 20, "nM"), ("3 mmol/L", 3, "mM")]
+    lost = ["10 nm", "10 ppq", "10 mg/kg", "10 xyz"]
     text = "filename;concentration;concentration_unit\n" + "".join(f"f{i}.mzML;{c.replace(' ', ';', 1)}\n" for i, c in enumerate([c for c, *_ in seen] + lost))
     p = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
     assert [(r["conc"], r["cunit"]) for r in p["rows"][:len(seen)]] == [(v, u) for _, v, u in seen]
     assert all(r["conc"] is None and r["bad"] for r in p["rows"][len(seen):])
     assert p["warnings"] == [f"f{len(seen) + i}.mzML: {c}" for i, c in enumerate(lost)]
+
+
+@needs_node
+def test_replicates_stay_in_their_experiment():
+    result = js("""
+    ctx.window = {};
+    const files = ['A|1', 'B', 'A|1', '', null].map((series, i) =>
+      ({file: 'f'+i, time: 2, cx: series == null ? {} : {series}, ugrp: String(i)}));
+    const groups = xs => C.groups(xs, ()=>'sample').map(g => g.files.map(f=>f.file));
+    const auto = groups(files), saved = JSON.parse(JSON.stringify(files)).reverse();
+    saved.forEach(f => f.ugrp = 'same');
+    const named = files.map(f => ({...f, rep:'R1'}));
+    named[2].time = 3;
+    if (C.repLabel(C.repOf(named[0])) !== 'A|1 · R1' || C.shownRep(named[0]) !== 'R1'
+        || C.shownRep(files[0]) !== 'A|1 · sample 2 ' || C.shownRep({file:'x'}) !== '') throw Error('label');
+    const keys = [files[0], {...files[0], rep:'sample|2|'}, {file:'x'}, {rep:'#x'},
+                  {cx:{series:'A'}, rep:'1|R1'}, named[0]].map(C.repOf);
+    console.log(JSON.stringify([auto, groups(saved), groups(named), new Set(keys).size]));
+    """)
+    expected = [["f0", "f2"], ["f1"], ["f3", "f4"]]
+    assert result == [expected, [["f4", "f3"], ["f2", "f0"], ["f1"]], expected, 6]
+
+
+@needs_node
+@pytest.mark.parametrize("header, columns", [("filename,time,Time", "2, 3"), ("filename,sample-type,Sample Type", "2, 3"), ("filename,,time", "2")])
+def test_reject_ambiguous_headers_before_accessing_open_files(header, columns):
+    text = header + "\na,0,1\n"
+    result = js(f"console.log(JSON.stringify(C.importTsv({json.dumps(text)})))")
+    assert result["changed"] == 0 and result["rows"] == []
+    assert result["headerError"] == columns
+
+
+@needs_node
+@pytest.mark.parametrize("broken", ["b", "b,1,5"])
+def test_reject_wrong_width_without_applying_valid_prefix(broken):
+    text = "filename,time\na,0\n" + broken
+    result = js(f"console.log(JSON.stringify(C.importTsv({json.dumps(text)})))")
+    assert result["changed"] == 0 and result["rows"] == []
+    assert result["widthError"] == 2
+
+
+@needs_node
+def test_quoted_separator_zero_and_explicit_empty_are_valid():
+    text = 'filename,time\n"α, ""one""",0\nb,\n'
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert [(r["filename"], r["time"]) for r in result["rows"]] == [('α, "one"', 0), ("b", None)]
+
+
+@needs_node
+@pytest.mark.parametrize("alias", ["file", "file_name"])
+def test_cli_file_aliases_and_quoted_multiline_records(alias):
+    text = f'{alias},replicate,time\na.mzML,"α, ""one""\n#still data\n\nlast",0\nb.mzML,R2,3\n'
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert result["cols"] == ["filename", "replicate", "time"]
+    assert [(r["filename"], r["rep"], r["time"]) for r in result["rows"]] == [
+        ("a.mzML", 'α, "one"\n#still data\n\nlast', 0), ("b.mzML", "R2", 3)
+    ]
+
+
+@needs_node
+@pytest.mark.parametrize("text, error, position", [
+    ("file,filename,time\na,b,0\n", "headerError", "1, 2"),
+    ('filename,replicate\na,R1\nb,"unclosed\nc,R3\n', "widthError", 2),
+])
+def test_preview_rejects_the_whole_table_on_invalid_mapping_or_quoting(text, error, position):
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert result["rows"] == []
+    assert result[error] == position
+
+
+@needs_node
+@pytest.mark.parametrize("key", ["sha256", "sub_sample"])
+def test_keyed_cli_table_cannot_fall_back_to_a_file_alias(key):
+    text = f"file,{key},time\na.mzML,unknown,1\n"
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert result["rows"] == [] and result["warnings"] == ["filename"]
+
+
+@needs_node
+@pytest.mark.parametrize("sep", [",", ";", "\t"])
+def test_preview_round_trip_preserves_zero_and_missing_times(sep):
+    text = f"file{sep}time\nα.mzML{sep}0\nb.mzML{sep}\n"
+    result = js(f"const p=C.parseTsv({json.dumps(text)}); console.log(JSON.stringify(C.parseTsv(C.toTsv(p.rows))))")
+    assert [(r["filename"], r["time"]) for r in result["rows"]] == [("α.mzML", 0), ("b.mzML", None)]

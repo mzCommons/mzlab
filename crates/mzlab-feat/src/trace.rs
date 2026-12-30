@@ -24,6 +24,8 @@ pub use crate::trace_base::{FLOOR, MIN_HEIGHT, SLAB_PEAKS, TOUCH_HEIGHT};
 /// The old path of the parameters of the detection, which live in `trace_params` so that `channels`, `quality` and `centwave` do not depend on `trace`.
 pub use crate::trace_params::{Params, LONG_TRACE, MAX_GAP, MIN_POINTS};
 
+mod topsnap;
+
 pub const CHANNEL_PPM: f64 = 4e-6;
 /// Scans of a series for the common mode: the shortest trace that `TraceBank` counts as persistent.
 const PERSISTENT_SCANS: usize = 400;
@@ -47,18 +49,25 @@ struct Slab {
     pos: Vec<u32>,
 }
 
-fn run_slab(slab: &Slab, rt: &[f64], dt: f64, p: &Params, rows: &mut [Vec<Row>; 2]) -> Result<()> {
+fn run_slab(
+    slab: &Slab,
+    rt: &[f64],
+    dt: f64,
+    p: &Params,
+    lmz: &mut Vec<f64>,
+    rows: &mut [Vec<Row>; 2],
+) -> Result<()> {
     if slab.mz.is_empty() {
         return Ok(());
     }
-    let mut lmz: Vec<f64> = Vec::new();
-    reserve(&mut lmz, slab.mz.len())?;
+    lmz.clear();
+    reserve(lmz, slab.mz.len())?;
     let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
     lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
     let (low, high) = rows.split_at_mut(1);
     let (r0, r1) = mzlab_core::spare::join2(
-        || one_grid(slab, &lmz, (rt, dt), p, 0, &mut low[0]),
-        || one_grid(slab, &lmz, (rt, dt), p, 1, &mut high[0]),
+        || one_grid(slab, lmz, (rt, dt), p, 0, &mut low[0]),
+        || one_grid(slab, lmz, (rt, dt), p, 1, &mut high[0]),
     );
     r0.and(r1)
 }
@@ -80,8 +89,11 @@ fn one_grid(
         segs = centwave::refine(segs, &slab.mz, &slab.it, &slab.pos, dt, p, cw)?;
     }
     for s in segs {
-        if s.n >= p.min_points && s.mx >= p.min_height {
-            reserve(rows, 1)?;
+        if s.n >= p.points_needed(s.mx, dt) && s.mx >= p.min_height {
+            if rows.len() == rows.capacity() {
+                let extra = rows.capacity().max(64);
+                reserve(rows, extra)?;
+            }
             rows.push(Row {
                 mz: s.mzc,
                 rt: rt[s.apex as usize],
@@ -144,8 +156,9 @@ pub(crate) fn grid_rows<R: ReadAt>(
     let with_gt = common_mode_params(index, si, rt.len(), p)?;
     let p = with_gt.as_ref().unwrap_or(p);
     let mut rows: [Vec<Row>; 2] = [Vec::new(), Vec::new()];
+    let mut lmz: Vec<f64> = Vec::new();
     each_slab(index, si, p, rt.len(), progress, &mut |slab| {
-        run_slab(slab, &rt, dt, p, &mut rows)
+        run_slab(slab, &rt, dt, p, &mut lmz, &mut rows)
     })?;
     Ok(Some((rows, dt)))
 }
@@ -183,11 +196,12 @@ fn blank_bank<R: ReadAt>(index: &mut Index<R>, p: &Params) -> Result<Option<Arc<
     let rt: Vec<f64> = index.arrays(si)?.rt.clone();
     let mut bank = BlankBank::default();
     let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
+    let mut lmz: Vec<f64> = Vec::new();
     each_slab(index, si, p, rt.len(), &mut |_, _| {}, &mut |slab| {
         if slab.mz.is_empty() {
             return Ok(());
         }
-        let mut lmz: Vec<f64> = Vec::new();
+        lmz.clear();
         reserve(&mut lmz, slab.mz.len())?;
         lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
         let mut segs = Vec::new();
@@ -210,6 +224,19 @@ fn blank_bank<R: ReadAt>(index: &mut Index<R>, p: &Params) -> Result<Option<Arc<
     Ok(bank.finish().map(Arc::new))
 }
 
+fn grow_slab(slab: &mut Slab) -> Result<()> {
+    let extra = slab.mz.len().clamp(4096, 1 << 18);
+    reserve(&mut slab.mz, extra)?;
+    reserve(&mut slab.it, extra)?;
+    reserve(&mut slab.pos, extra)
+}
+
+/// Same predicate as the original slab filter: NaN intensities fail `it >= floor` and are skipped.
+#[inline]
+fn keeps_peak(it: f64, floor: f64, pos: usize, nscan: usize) -> bool {
+    it >= floor && pos < nscan
+}
+
 /// Feeds `f` the slabs of the section: peaks above the floor in m/z order, a slab ending only at a gap of `SLAB_GAP_PPM` once it is full.
 fn each_slab<R: ReadAt>(
     index: &mut Index<R>,
@@ -221,6 +248,8 @@ fn each_slab<R: ReadAt>(
 ) -> Result<()> {
     let n_peaks = index.sections[si].n_peaks;
     let max_slab = p.slab_peaks();
+    // a Fourier analyzer does not clip: its tops stay where they are
+    let clips = !crate::post::is_fourier(index, p.polarity);
     let mut slab = Slab {
         mz: Vec::new(),
         it: Vec::new(),
@@ -228,37 +257,51 @@ fn each_slab<R: ReadAt>(
     };
     const STEP: u64 = 1 << 16;
     let mut a = 0u64;
-    let mut chunk: Vec<(u32, f64, f64)> = Vec::new();
+    let mut err: Option<Error> = None;
     while a < n_peaks {
         let b = (a + STEP).min(n_peaks);
-        chunk.clear();
         index.each_peak(si, a, b, |pos, mz, it| {
-            if it >= p.floor {
-                chunk.push((pos as u32, mz, it));
-            }
-        })?;
-        for &(pos, mz, it) in &chunk {
-            if (pos as usize) >= nscan {
-                continue;
+            if err.is_some() || !keeps_peak(it, p.floor, pos, nscan) {
+                return;
             }
             if slab.mz.len() >= max_slab {
                 let last = slab.mz[slab.mz.len() - 1];
                 if (mz - last) / mz * 1e6 >= SLAB_GAP_PPM {
-                    f(&slab)?;
+                    let res = (|| {
+                        if clips {
+                            topsnap::snap(&mut slab, p)?;
+                        }
+                        f(&slab)
+                    })();
+                    if let Err(e) = res {
+                        err = Some(e);
+                        return;
+                    }
                     slab.mz.clear();
                     slab.it.clear();
                     slab.pos.clear();
                 }
             }
-            reserve(&mut slab.mz, 1)?;
-            reserve(&mut slab.it, 1)?;
-            reserve(&mut slab.pos, 1)?;
+            if (slab.mz.len() == slab.mz.capacity()
+                || slab.it.len() == slab.it.capacity()
+                || slab.pos.len() == slab.pos.capacity())
+                && let Err(e) = grow_slab(&mut slab)
+            {
+                err = Some(e);
+                return;
+            }
             slab.mz.push(mz);
             slab.it.push(it);
-            slab.pos.push(pos);
+            slab.pos.push(pos as u32);
+        })?;
+        if let Some(e) = err {
+            return Err(e);
         }
         a = b;
         progress(a as usize, n_peaks as usize);
+    }
+    if clips {
+        topsnap::snap(&mut slab, p)?;
     }
     f(&slab)
 }
@@ -280,11 +323,12 @@ fn common_mode_params<R: ReadAt>(
     let mut bank = TraceBank::new(nscan, cw.broad.decimate);
     let min_len = PERSISTENT_SCANS.min(libm::ceil(0.3 * nscan as f64) as usize);
     let den = libm::log1p(CHANNEL_PPM * p.mz_scale);
+    let mut lmz: Vec<f64> = Vec::new();
     each_slab(index, si, p, nscan, &mut |_, _| {}, &mut |slab| {
         if slab.mz.is_empty() {
             return Ok(());
         }
-        let mut lmz: Vec<f64> = Vec::new();
+        lmz.clear();
         reserve(&mut lmz, slab.mz.len())?;
         lmz.extend(slab.mz.iter().map(|&m| p.axis.coord(m, den)));
         let mut segs = Vec::new();
@@ -307,4 +351,20 @@ fn common_mode_params<R: ReadAt>(
         c.broad.common = share(Some(cm));
     }
     Ok(Some(q))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keeps_peak;
+
+    #[test]
+    fn keeps_peak_skips_nan_and_below_floor_and_out_of_range() {
+        assert!(keeps_peak(10.0, 10.0, 0, 5));
+        assert!(keeps_peak(100.0, 10.0, 4, 5));
+        assert!(keeps_peak(f64::INFINITY, 10.0, 0, 5));
+        assert!(!keeps_peak(f64::NAN, 10.0, 0, 5));
+        assert!(!keeps_peak(f64::NEG_INFINITY, 10.0, 0, 5));
+        assert!(!keeps_peak(9.99, 10.0, 0, 5));
+        assert!(!keeps_peak(100.0, 10.0, 5, 5));
+    }
 }

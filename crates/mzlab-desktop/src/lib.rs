@@ -3,9 +3,12 @@
 //! (little-endian `f64` arrays with the layout of `mzlab-wasm`, no JSON) except errors and file summaries.
 
 pub mod assoc;
+pub mod assoc_linux;
 #[cfg(target_os = "macos")]
 mod assoc_mac;
 pub mod assoc_os;
+#[cfg(windows)]
+mod assoc_win;
 pub mod awake;
 pub mod busy;
 pub mod cli_mode;
@@ -62,6 +65,7 @@ pub mod insilico;
 pub mod kept;
 mod kept_nat;
 pub mod libraries;
+pub mod lights;
 pub mod links;
 mod llm;
 pub mod mapped;
@@ -82,6 +86,7 @@ pub mod path_text;
 pub mod portable;
 pub mod protocol;
 mod ram;
+mod read_ahead;
 pub mod recent;
 #[cfg(test)]
 mod recent_tests;
@@ -97,20 +102,23 @@ mod rpc_msn;
 mod rpc_mzpeak;
 mod rpc_nat;
 mod rpc_peaks;
+mod rpc_pepdia;
+mod rpc_pepsearch;
 mod rpc_pfas;
+mod rpc_proteins;
 mod rpc_sequence;
 mod rpc_source;
 mod rpc_upload;
 mod rpc_warm;
 pub mod selfupdate;
 pub mod selfupdate_admin;
-pub mod selfupdate_channel;
 pub mod selfupdate_pending;
 pub mod selfupdate_place;
 pub mod session_last;
 #[cfg(test)]
 mod session_last_tests;
 pub mod session_work;
+mod shape;
 pub mod store;
 pub mod sys_command;
 mod temp_mzml;

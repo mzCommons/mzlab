@@ -11,7 +11,8 @@ of the private data repository, so any chat, cloud container or workflow can fet
 
 One item = one run: its files (a .raw; a .wiff with its .wiff.scan; a whole .d folder) or one conversion of it. The item's metadata
 (`library-item/1`, with the SHA-256 and size of every original file) is the asset `<id>.json`; its bytes are the assets `<id>.00`,
-`<id>.01`, ...: the file itself cut in parts under the 2 GB asset limit, or, for several files, an uncompressed tar of them. A release
+`<id>.01`, ...: the file itself cut in parts under the 2 GB asset limit, or, for several files, an uncompressed tar of them. An asset may
+have a readable name in the release instead: it is recognized by its SHA-256, and every command keeps calling it by its code. A release
 holds at most 1000 assets: when `library` is full, `add` opens `library-2` and so on, and every command reads them all. `list` and `fetch`
 keep the list of the assets for an hour (`--fresh` reads it again): GitHub counts the requests of the whole account. Nothing is ever
 rewritten: a fetched copy is accepted only when every file has its catalog SHA-256. Data on stdout, progress on stderr; exit 0 ok, 1 a hash
@@ -19,8 +20,10 @@ mismatch or a failed transfer, 2 usage, 3 not found. A dev tool (standard librar
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -36,6 +39,8 @@ REPO = os.environ.get("MZLAB_LIBRARY_REPO", "Freeesta/mzlab-dati")
 TAG = os.environ.get("MZLAB_LIBRARY_TAG", "library")
 CACHE = Path(os.environ.get("MZLAB_LIBRARY_CACHE") or Path.home() / ".cache" / "mzlab-library")
 SHELF = int(os.environ.get("MZLAB_LIBRARY_SHELF", "1000"))  # GitHub's cap of assets per release
+CODE = re.compile(r"[0-9a-f]{16}\.(\d\d|json)")  # the name that `add` gives to an asset
+CARDS, TOGETHER = "schede.json?ref=prove-notturne", 50  # the metadata of the whole library in one file, asked when more than these are missing
 LIST_AGE = 3600               # seconds a saved list of the assets stays good for the commands that only read
 SCHEMA = "library-item/1"
 FIELDS = ("access", "vendor", "instrument", "mode", "polarity", "resolution", "source", "license", "notes")
@@ -95,12 +100,54 @@ def assets_of(rel: dict) -> dict[str, dict]:
         page += 1
 
 
+def card_path(asset: dict) -> Path:
+    """The cached copy of a metadata asset, by its SHA-256: another name in the release does not make it another file."""
+    return CACHE / "meta" / f"{digest(asset) or 'asset-' + str(asset['id'])}.json"
+
+
+def cards(have: dict[str, dict]) -> dict[str, dict]:
+    """The metadata among these assets, by the name of the asset. Many that are not in the cache come together, from the copy that the nightly
+    workflow keeps in a branch (one request instead of thousands); the others are downloaded, several at once."""
+    (CACHE / "meta").mkdir(parents=True, exist_ok=True)
+    found = {n: a for n, a in sorted(have.items()) if n.endswith(".json") and a["state"] == "uploaded"}
+
+    def missing() -> list[dict]:
+        return [a for a in found.values() if not (p := card_path(a)).exists() or p.stat().st_size != a["size"]]
+
+    if len(missing()) > TOGETHER:
+        try:
+            kept = json.loads(gh("api", "-H", "Accept: application/vnd.github.raw", f"repos/{REPO}/contents/{CARDS}"))
+            for text in (r["text"].encode() for r in kept.values()):
+                (CACHE / "meta" / f"{hashlib.sha256(text).hexdigest()}.json").write_bytes(text)
+        except (Fail, ValueError, KeyError, AttributeError, TypeError) as e:
+            log(f"no copy of the metadata in {CARDS} ({e}): asking for each")
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda a: download(a, card_path(a)), missing()))
+    return {n: json.loads(card_path(a).read_text(encoding="utf-8")) for n, a in found.items()}
+
+
+def by_code(have: dict[str, dict]) -> dict[str, dict]:
+    """The same assets under the codes that the metadata uses (`<id>.json`, `<id>.00`), whatever names they have in the release: a part is
+    the asset with its SHA-256 and size. An asset that no item names keeps its own name."""
+    if all(CODE.fullmatch(n) for n in have):
+        return have
+    items_here = cards(have)
+    out = {f"{item['id']}.json": have[n] for n, item in items_here.items()}
+    left = {n: a for n, a in have.items() if n not in items_here}
+    same = {(digest(a), a["size"]): n for n, a in left.items() if digest(a)}
+    for p in (p for item in items_here.values() for p in item["parts"]):
+        n = p["asset"] if p["asset"] in left else same.get((p["sha256"], p["size"]))
+        if n in left:
+            out[p["asset"]] = left.pop(n)
+    return {**left, **out}
+
+
 def saved_list() -> Path:
     return CACHE / f"assets-{REPO.replace('/', '-')}-{TAG}.json"
 
 
 def assets(max_age: float = 0) -> dict[str, dict]:
-    """The assets of every shelf by name. The list takes some twenty requests of the hourly limit that every chat of the account shares, so
+    """The assets of every shelf by code (`by_code`). The list takes some twenty requests of the hourly limit that every chat of the account shares, so
     it is saved: a command that only reads gives `max_age`, the seconds a saved one stays good."""
     path = saved_list()
     if max_age and path.exists() and time.time() - path.stat().st_mtime < max_age:
@@ -109,7 +156,7 @@ def assets(max_age: float = 0) -> dict[str, dict]:
     if not have:
         raise Fail(f"no release {TAG} in {REPO} (or no access)", 3)
     keep = ("id", "name", "size", "state", "digest")
-    out = {n: {k: a[k] for k in keep if k in a} for rel in have for n, a in assets_of(rel).items()}
+    out = by_code({n: {k: a[k] for k in keep if k in a} for rel in have for n, a in assets_of(rel).items()})
     CACHE.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
     tmp.write_text(json.dumps(out), encoding="utf-8")
@@ -119,8 +166,16 @@ def assets(max_age: float = 0) -> dict[str, dict]:
 
 def download(asset: dict, dst: Path) -> None:
     tmp = dst.with_name(f"{dst.name}.{os.getpid()}.part")  # two fetches at once each keep their own
-    with open(tmp, "wb") as f:
-        gh("api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{asset['id']}", stdout=f)
+    call = ("api", "-H", "Accept: application/octet-stream", f"repos/{REPO}/releases/assets/{asset['id']}")
+    raw = "--allow-escape-sequences"
+    try:
+        with open(tmp, "wb") as f:
+            gh(*call, stdout=f)
+    except Fail as e:
+        if raw not in str(e):
+            raise
+        with open(tmp, "wb") as f:  # a recent gh takes some binary files for a text and asks for this option, which the older ones do not know
+            gh(*call, raw, stdout=f)
     if tmp.stat().st_size != asset["size"]:
         raise Fail(f"{asset['name']}: {tmp.stat().st_size} bytes instead of {asset['size']}")
     tmp.rename(dst)
@@ -155,15 +210,8 @@ def incomplete(item: dict, have: dict[str, dict]) -> list[str]:
 
 
 def items(have: dict[str, dict] | None = None) -> list[dict]:
-    """Every item's metadata, read from its `<id>.json` asset (kept in the cache: an id names fixed bytes), several downloads at once."""
-    have = assets() if have is None else have
-    meta = CACHE / "meta"
-    meta.mkdir(parents=True, exist_ok=True)
-    names = [n for n, a in sorted(have.items()) if n.endswith(".json") and a["state"] == "uploaded"]
-    todo = [n for n in names if not (meta / n).exists() or (meta / n).stat().st_size != have[n]["size"]]
-    with ThreadPoolExecutor(8) as ex:
-        list(ex.map(lambda n: download(have[n], meta / n), todo))
-    return [json.loads((meta / n).read_text(encoding="utf-8")) for n in names]
+    """Every item's metadata, read from its `.json` asset (kept in the cache: a SHA-256 names fixed bytes)."""
+    return list(cards(assets() if have is None else have).values())
 
 
 def pick(all_items: list[dict], keys: list[str]) -> list[dict]:

@@ -74,6 +74,24 @@ fn functions_of(members: &[&Facts]) -> String {
     all.join(",")
 }
 
+/// What the user chose for the reading of these files, as the params of a step that reads them.
+fn choices_of(step: &str, members: &[&Facts]) -> Vec<(String, Value)> {
+    let id = step.split('@').next().unwrap_or("");
+    let states = members
+        .iter()
+        .map(|f| (f.name.as_str(), f.lock_mass.as_str()));
+    let (mut functions, mut lock) = (String::new(), String::new());
+    if id == "index.mzidx" {
+        functions = functions_of(members);
+    }
+    if ["index.mzidx", "spectra.centroid", "convert.mzml"].contains(&id) {
+        lock = crate::lock_mass::of_files(states);
+    }
+    let all = [("functions", functions), ("lock_mass", lock)];
+    let set = all.into_iter().filter(|p| !p.1.is_empty());
+    set.map(|(k, v)| (k.to_string(), Value::Str(v))).collect()
+}
+
 /// The `mzflow/2` text of the preset for these files.
 fn plan_text(
     def: &PresetDef,
@@ -122,13 +140,11 @@ fn plan_text(
             o.raw("]");
         }
         o.raw("}");
-        let readings = match g("step").starts_with("index.mzidx@") {
-            true => functions_of(members),
-            false => String::new(),
-        };
-        if !readings.is_empty() {
-            o.raw(",\"params\":{\"functions\":").str(&readings).raw("}");
-        } else if let Some(Value::Obj(ps)) = s.get("params") {
+        let mut ps: Vec<(String, Value)> = choices_of(g("step"), members);
+        if let Some(Value::Obj(own)) = s.get("params") {
+            ps.extend(own.iter().map(|(k, v)| (k.to_string(), v.clone())));
+        }
+        if !ps.is_empty() || s.get("params").is_some() {
             o.raw(",\"params\":{");
             for (k, (name, v)) in ps.iter().enumerate() {
                 let v = if v.str() == Some("@polarity") {
@@ -223,7 +239,7 @@ fn instance_decisions(
             continue;
         }
         let (origin, reason) =
-            if edited(name) || (inst.step == "index.mzidx" && name == "functions") {
+            if edited(name) || ["functions", "lock_mass"].contains(&name.as_str()) {
                 ("edit", "set by the user".to_string())
             } else if name == "polarity" {
                 ("group", "polarity of the files of the group".to_string())
@@ -344,7 +360,7 @@ pub(super) fn group(
     tp: Option<&Parent>,
     reg: &[Step],
 ) -> Result<Group> {
-    let (list, roles_list) = roles(members);
+    let (list, roles_list, no_order) = roles(members);
     let samples_json = samples::to_json(&list);
     let sha = sha256_hex(samples_json.as_bytes());
     let chain = chain_of(tp, opts, members, pol, &list);
@@ -371,12 +387,8 @@ pub(super) fn group(
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
     notes.extend(given_notes(&plan, def, members, opts));
-    if roles_list.iter().any(|r| r.doubtful) {
-        notes.push(
-            "some roles are doubtful: no word of the name decided them, those files are samples"
-                .to_string(),
-        );
-    }
+    super::auto_roles::role_notes(members, &roles_list, &mut notes);
+    notes.extend(no_order);
     if let Some(f) = members
         .iter()
         .find(|f| f.samples > 1 && !f.name.contains('@'))

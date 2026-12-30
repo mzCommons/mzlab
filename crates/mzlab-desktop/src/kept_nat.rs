@@ -10,7 +10,7 @@ const PROBE: u64 = 64 << 10;
 
 /// SHA-256 (hex) of what makes `nat` the same sample as before; None when a member is gone or unreadable (the build then says why).
 pub(crate) fn fingerprint(nat: &Nat) -> Option<String> {
-    let mut text = format!("{} {} {}\n", nat.c, nat.id, nat.centroid);
+    let mut text = format!("{} {} {}\n", nat.c, nat.id, nat.shape.sign());
     let mut members = nat.members.clone();
     members.sort();
     for (name, path) in &members {

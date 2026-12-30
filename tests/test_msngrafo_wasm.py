@@ -34,6 +34,8 @@ def pkg(tmp_path_factory):
     ("formula=C14H15N3O5%2B&choices=%5B%7B%22mz%22%3A177.0546%2C%22formula%22%3A%22C9H8NO2%2B%22%7D%5D", ["--formula", "C14H15N3O5+", "--pick", "177.0546=C9H8NO2+"]),
     ("formula=C14H15N3O5%2B&smiles=CCOC%28%3DO%29c1c%5BnH%5Dc2ccccc12&structures=n3", ["--formula", "C14H15N3O5+", "--smiles", "CCOC(=O)c1c[nH]c2ccccc12", "--structures", "n3"]),
     ("formula=C14H15N3O5%2B&smiles=CCOC%28%3DO%29c1c%5BnH%5Dc2ccccc12&structures=3&struct_ppm=5", ["--formula", "C14H15N3O5+", "--smiles", "CCOC(=O)c1c[nH]c2ccccc12", "--structures", "3", "--struct-ppm", "5"]),
+    ("formula=C14H14N3O5%2BH&loss_groups=1", ["--formula", "C14H14N3O5+H", "--loss-groups"]),
+    ("formula=C14H15N3O5%2B&loss_groups=1", ["--formula", "C14H15N3O5+", "--loss-groups"]),
 ])
 def test_wasm_and_cli_give_the_same_graph(pkg, query, args):
     got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), query).stdout
@@ -41,6 +43,7 @@ def test_wasm_and_cli_give_the_same_graph(pkg, query, args):
     assert got + "\n" == want  # the command line ends its output with a newline
     assert '"schema":"msn-graph/1"' in got
     assert ('"structures":{' in got) == ("structures=" in query)
+    assert ('"loss_groups":{' in got) == ("loss_groups=" in query)
 
 
 @pytest.mark.parametrize("case", ROOT_CASES, ids=[c["name"] for c in ROOT_CASES])
@@ -155,6 +158,18 @@ def test_the_atoms_behind_the_peaks_are_the_same_bytes(pkg):
     fixture = ROOT / "tests" / "data" / "frag_atoms" / "analog.json"     # the command line and the app are checked on the same file, in Rust
     got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), str(fixture), "atoms").stdout
     assert got == json.loads(fixture.read_text(encoding="utf-8"))["answer"]
+
+
+def test_the_groups_behind_the_losses_of_a_product_are_the_bytes_of_the_cli(pkg, tmp_path):
+    fx = json.loads((ROOT / "tests" / "data" / "tp_structures" / "cases.json").read_text(encoding="utf-8"))
+    cases = [c for c in fx["cases"] if c["request"].get("loss_groups")]
+    assert cases
+    for case in cases:
+        rq = case["request"]
+        asked = json.dumps({k: rq[k] for k in ("product", "ms2", "positive", "resolution") if k in rq})
+        got = run("node", str(ROOT / "tests" / "msngrafo_wasm_node.js"), str(pkg / "pkg"), str(pkg / "msn.mzidx"), str(MZML), asked, "lossgroups").stdout
+        mark = ',"loss_groups":'
+        assert case["answer"].endswith(got + "}") and mark + got + "}" in case["answer"], case["about"]   # the key of `mzlab-cli mol product`, the same bytes
 
 
 def test_a_bad_number_is_a_keyed_error(pkg):

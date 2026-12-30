@@ -27,8 +27,9 @@ pub(crate) fn set(asked: Option<Asked>) {
     ASKED.with(|a| *a.borrow_mut() = asked);
 }
 
-/// Takes `--function` out of `args`. `flow run` takes them from its plan, which records them.
+/// Takes `--function` out of `args`, and `--lock-mass`, the other choice of how a file is read. `flow run` takes them from its plan, which records them.
 pub(crate) fn take_flag(name: &str, args: &mut Vec<String>) -> std::result::Result<(), Outcome> {
+    crate::lock_mass_opt::take_flag(name, args)?;
     set(None);
     let usage = |m: &str| Outcome::fail_error(&Error::new("err.cli.usage").with("message", m));
     let mut list = Vec::new();
@@ -101,6 +102,7 @@ pub(crate) fn apply(path: &Path, idx: &Path) -> Result<()> {
 
 /// The outcome of a command that succeeded, or the refusal when a correction reached no file.
 pub(crate) fn finish(o: Outcome) -> Outcome {
+    let o = crate::lock_mass_opt::finish(o);
     let Some(asked) = current().filter(|_| o.code == 0) else {
         return o;
     };

@@ -224,7 +224,7 @@ impl Service {
         }
     }
 
-    fn json(&self, verb: &str, path: &str, body: Option<&str>) -> Result<Value> {
+    pub(super) fn json(&self, verb: &str, path: &str, body: Option<&str>) -> Result<Value> {
         let text = self.call(verb, path, body).map_err(|r| match r {
             Refusal::Closed => Error::new("err.sirius.closed"),
             Refusal::Status(401 | 403, _) => Error::new("err.sirius.api"),
@@ -403,4 +403,4 @@ pub fn status_json(version: &str, projects: &[String]) -> String {
 
 #[cfg(test)]
 #[path = "sirius_send_tests.rs"]
-mod tests;
+pub(super) mod tests;

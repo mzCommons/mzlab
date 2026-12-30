@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 27] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 29] = [
     (
         ".raw",
         [
@@ -103,6 +103,13 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 27] = [
         ],
     ),
     (
+        ".jsp",
+        [
+            ("MS:1003974", "JEOL JPF format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
         ".peg",
         [
             ("MS:1003973", "LECO PEG format"),
@@ -175,6 +182,7 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 27] = [
         ".itmx",
         [("", ""), ("MS:1000776", "scan number only nativeID format")],
     ),
+    (".uep", [("", ""), ("MS:1000769", "Waters nativeID format")]),
     (
         ".itax",
         [("", ""), ("MS:1000776", "scan number only nativeID format")],

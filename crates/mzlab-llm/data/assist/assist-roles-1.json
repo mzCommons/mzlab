@@ -1,9 +1,9 @@
 {"schema":"assist-roles/1","roles":[
-{"role":"router","prompt":"02_router.md","model":"claude-haiku-5-5","effort":"low","max_tokens":200,"demo_max_tokens":200,"output_schema":"router/1","input_sources":["state","message"]},
-{"role":"metadati","prompt":"03_metadati.md","model":"claude-sonnet-5-5","effort":"medium","max_tokens":4000,"demo_max_tokens":2000,"output_schema":"reading/1","input_sources":["inspection/1"]},
-{"role":"cromatografia","prompt":"04_cromatografia.md","model":"claude-sonnet-5-5","effort":"medium","max_tokens":4000,"demo_max_tokens":2000,"output_schema":"reading/1","input_sources":["inspection/1","qc/1"]},
-{"role":"parametri","prompt":"05_parametri.md","model":"claude-sonnet-5-5","effort":"medium","max_tokens":4000,"demo_max_tokens":2000,"output_schema":"param-choices/1","input_sources":["param-proposal/1","answers","plan"]},
-{"role":"interprete","prompt":"07_interprete.md","model":"claude-sonnet-5-5","effort":"medium","max_tokens":4000,"demo_max_tokens":2000,"output_schema":"reading/1","input_sources":["tabcheck/1","rows","answers","resolution"]},
-{"role":"grafici","prompt":"08_grafici.md","model":"claude-haiku-5-5","effort":"low","max_tokens":1000,"demo_max_tokens":800,"output_schema":"grafico/1","input_sources":["request","views"]},
-{"role":"structures","prompt":"09_structures.md","model":"claude-sonnet-5-5","effort":"medium","max_tokens":4000,"demo_max_tokens":2000,"output_schema":"structure-answer/1","input_sources":["structure-task/1"]}
-],"orchestrator":{"prompt":"01_sistema.md","phase_prompt":"06_piano.md","model":"claude-sonnet-5-5","effort":"medium","max_tokens":3000,"max_tokens_plan":6000,"demo_max_tokens":1500,"demo_max_tokens_plan":3000}}
+{"role":"router","prompt":"02_router.md","model":"claude-haiku-5-5","effort":"low","max_tokens":1000,"demo_max_tokens":1000,"output_schema":"router/1","input_sources":["state","message"]},
+{"role":"metadati","prompt":"03_metadati.md","model":"claude-sonnet-5-6","effort":"medium","max_tokens":4000,"demo_max_tokens":4000,"output_schema":"reading/1","input_sources":["inspection/1"]},
+{"role":"cromatografia","prompt":"04_cromatografia.md","model":"claude-sonnet-5-6","effort":"medium","max_tokens":4000,"demo_max_tokens":4000,"output_schema":"reading/1","input_sources":["inspection/1","qc/1"]},
+{"role":"parametri","prompt":"05_parametri.md","model":"claude-sonnet-5-6","effort":"medium","max_tokens":4000,"demo_max_tokens":4000,"output_schema":"param-choices/1","input_sources":["param-proposal/1","answers","plan"]},
+{"role":"interprete","prompt":"07_interprete.md","model":"claude-sonnet-5-6","effort":"medium","max_tokens":4000,"demo_max_tokens":4000,"output_schema":"reading/1","input_sources":["tabcheck/1","rows","answers","resolution"]},
+{"role":"grafici","prompt":"08_grafici.md","model":"claude-haiku-5-5","effort":"low","max_tokens":2000,"demo_max_tokens":2000,"output_schema":"grafico/1","input_sources":["request","views"]},
+{"role":"structures","prompt":"09_structures.md","model":"claude-sonnet-5-6","effort":"medium","max_tokens":4000,"demo_max_tokens":4000,"output_schema":"structure-answer/1","input_sources":["structure-task/1"]}
+],"orchestrator":{"prompt":"01_sistema.md","phase_prompt":"06_piano.md","model":"claude-sonnet-5-6","effort":"medium","max_tokens":3000,"max_tokens_plan":6000,"demo_max_tokens":3000,"demo_max_tokens_plan":6000}}

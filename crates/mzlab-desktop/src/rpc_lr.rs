@@ -48,6 +48,22 @@ impl State {
         Ok((m, chroms, slot))
     }
 
+    /// `lr_peptide_panel`: the peptides of a list in the runs `files` of the session (rust-peptide-panel.js; `mzlab-cli quant peptides`).
+    fn peptide_panel(&self, eng: &mut Eng, body: &str) -> Result<Answer> {
+        let mut session = mzlab_core::peptide_panel::route::Session::new(body)?;
+        let ask = session.request();
+        let doc = json::parse(body.as_bytes())?;
+        for name in doc.get("files").map_or(&[][..], |v| v.arr()).iter().filter_map(|v| v.str()) {
+            let slot = self.open_lr(eng, name)?;
+            let idx = &eng.idx[&slot].idx;
+            let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
+            let mut m = Mzml::new(rd, size);
+            let chroms = idx.layout.chromatograms(&mut m, idx.scans.last().map_or(0, |s| s.end))?;
+            session.add(name, &mzlab_core::target_traces::answer(&mut m, &chroms, &idx.scans, &ask)?)?;
+        }
+        text(session.answer())
+    }
+
     /// `lr_pda_sub`: file `name` minus the DAD of file `ref`: the map, a UV spectrum or a trace, with the report `sub`.
     fn pda_sub(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
         let s = |k: &str| p[k].as_str().unwrap_or("");
@@ -176,6 +192,7 @@ impl State {
     /// `lr_remove`: the file leaves the list and its indexes leave the folder with it, as on the site.
     fn forget_lr(&self, name: &str) -> Result<()> {
         self.store.lock().unwrap_or_else(|e| e.into_inner()).remove(name)?;
+        self.abandon(Some(name))?;
         self.indexer()?.remove_all(name);
         Ok(())
     }
@@ -232,7 +249,8 @@ impl State {
             "lr_ion_pattern" => text(mzlab_core::ionpattern::route_mass(s("f"), s("adduct"), s("mass"))?),
             "lr_adduct_table" => text(mzlab_core::adduct_table::table(s("f"), s("obs"), s("tol"), s("delta"))?),
             "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?), "lr_layout_check" => text(mzlab_core::viewlayout::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
-            "lr_read" => text(mzlab_core::textread::route(s("body"))?), "lr_querychk" => text(mzlab_feat::interp::querychk_route::route(s("body"))?), "lr_ms2annot" => text(mzlab_core::composition::annot_route::route(s("body"))?),
+            "lr_peptide" => text(mzlab_core::peptide::route::route_body(s("body"))?),
+            "lr_read" => text(mzlab_core::textread::route(s("body"))?), "lr_querychk" => text(mzlab_feat::interp::querychk_route::route(s("body"))?), "lr_glycan" => text(mzlab_core::glycan::route(s("body"))?), "lr_ms2annot" => text(mzlab_core::composition::annot_route::route(s("body"))?),
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),
             "lr_cmd_fuzzy" => text(mzlab_core::cmdfuzzy::route(s("body"))?),
             "lr_cascade_figure" => text(mzlab_core::mapcascade::figure_json::from_answer(s("body"))?),
@@ -254,6 +272,15 @@ impl State {
         }
     }
 
+    /// The work of a file that left the list (of every file with none) stops: its index builds and its conversion.
+    fn abandon(&self, name: Option<&str>) -> Result<()> {
+        if self.indexer()?.abandon(name) {
+            crate::job_signal::note_cancel();
+        }
+        self.queue.forget(name);
+        Ok(())
+    }
+
     /// Empties the store. A cold start first keeps the files of the run that ends as the last session; `stay`: they could not be kept, nothing is cleared.
     fn clear_lr(&self, eng: &mut Eng, p: &Value) -> Result<Answer> {
         eng.idx.retain(|k, _| *k < LR_BASE);
@@ -266,6 +293,7 @@ impl State {
         if !self.clear_store(p)? {
             return text(json!({ "stay": true }).to_string());
         }
+        self.abandon(None).and_then(|()| self.forget_all(p)).map(|()| self.queue.reset(p))?;
         text(self.clear_indexes(p)?) // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
     }
 
@@ -361,6 +389,7 @@ impl State {
             }
             "lr_pda_sub" => self.pda_sub(eng, p), "lr_pda_purity" => self.pda_purity(eng, p),
             "lr_pda_peaks" => self.pda_peaks(eng, p), "lr_pda_uv" => self.pda_uv(eng, p),
+            "lr_peptide_panel" => self.peptide_panel(eng, s("body")),
             "lr_delay" => {
                 let name = s("name").split('#').next().unwrap_or("");
                 let slot = self.open_lr(eng, name)?;
@@ -409,6 +438,7 @@ impl State {
             "pfas" => Some(self.op_pfas(p)),
             "lr_functions" => Some(self.op_functions(p)),                              // lock mass or MS2, function by function, and the user's correction (`rpc_functions.rs`)
             "lr_functions_set" => Some(self.op_functions_set(p)),
+            "lr_lock_mass_set" => Some(self.op_lock_mass_set(p)), // the lock mass correction of a maker's file left out, or back (`rpc_functions.rs`)
             "sequence" => Some(self.op_sequence(p)),                                   // the rows of a Thermo sequence file (`rpc_sequence.rs`)
             "lr_estimate_opt" => Some(self.estimate_opt(p)),                           // «Variants» of the map feature table: minutes of detection (`feat_estimate.rs`)
             "peaks" => Some(crate::rpc_peaks::run(p)),                                 // the peak measures of qualita.js, no engine .wasm in the app (`rpc_peaks.rs`)
@@ -462,7 +492,7 @@ impl State {
             ds: nat["key"].as_str().unwrap_or("").to_string(),
             c: nat["c"].as_u64().unwrap_or(0) as usize,
             id: nat["id"].as_u64().unwrap_or(0) as u32,
-            centroid: nat["centroid"].as_bool().unwrap_or(false),
+            shape: crate::shape::Shape::from_json(nat),
             members,
         };
         let e = self.store.lock().unwrap_or_else(|e| e.into_inner()).put_nat(name, n, turn)?;

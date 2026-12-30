@@ -95,6 +95,17 @@ pub struct Spectrum {
     pub ri: Option<f64>,
     /// The record is an electron-ionisation spectrum (its ionisation or spectrum type says EI).
     pub ei: bool,
+    /// What a query says of its scan (the MGF the Flow writes).
+    pub isolation: Option<ScanRange>,
+}
+
+/// The m/z ranges of the scan a query comes from.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ScanRange {
+    /// Isolation window (`ISOLATION_WINDOW`).
+    pub isolated: Option<(f64, f64)>,
+    /// The range the scan recorded (`SCAN_WINDOW`).
+    pub recorded: Option<(f64, f64)>,
 }
 
 /// Licence classes of the `u8` in the spectra table (the exact text stays in the metadata).

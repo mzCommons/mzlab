@@ -16,18 +16,26 @@ const PRUNE: f64 = 1e-9;
 const MAX_OFFSET: i32 = 2000;
 const MIN_REL: f64 = 0.05;
 
-/// offset -> (probability, probability x mass)
-type Dist = BTreeMap<i32, (f64, f64)>;
+/// offset -> (probability, probability x mass), kept sorted by offset so convolution matches BTreeMap order without its WASM code size.
+type Dist = Vec<(i32, (f64, f64))>;
+
+fn dist_slot(d: &mut Dist, o: i32) -> &mut (f64, f64) {
+    let i = d.partition_point(|e| e.0 < o);
+    if d.get(i).is_none_or(|e| e.0 != o) {
+        d.insert(i, (o, (0.0, 0.0)));
+    }
+    &mut d[i].1
+}
 
 fn conv(a: &Dist, b: &Dist) -> Dist {
     let mut out = Dist::new();
-    for (oa, (pa, ma)) in a {
-        for (ob, (pb, mb)) in b {
+    for &(oa, (pa, ma)) in a {
+        for &(ob, (pb, mb)) in b {
             let (o, p) = (oa + ob, pa * pb);
             if o > MAX_OFFSET || p < PRUNE {
                 continue;
             }
-            let cur = out.entry(o).or_insert((0.0, 0.0));
+            let cur = dist_slot(&mut out, o);
             cur.0 += p;
             cur.1 += ma * pb + mb * pa;
         }
@@ -41,16 +49,14 @@ fn element_dist(el: &str) -> Result<Dist> {
     let a0 = iso.iter().map(|i| i.0.round() as i32).min().unwrap_or(0);
     let mut out = Dist::new();
     for &(m, p) in iso.iter().filter(|i| i.1 > 0.0) {
-        out.insert(m.round() as i32 - a0, (p, m * p));
+        *dist_slot(&mut out, m.round() as i32 - a0) = (p, m * p);
     }
     Ok(out)
 }
 
-/// The pattern of no atom: one line at 0 (inserted: `Dist::from` brings a sort of its own, #7045).
+/// The pattern of no atom: one line at 0 (no std sort, #7045).
 fn unit() -> Dist {
-    let mut d = Dist::new();
-    d.insert(0, (1.0, 0.0));
-    d
+    vec![(0, (1.0, 0.0))]
 }
 
 fn power(d: Dist, mut n: i64) -> Dist {
@@ -82,10 +88,10 @@ pub fn unit_pattern(counts: &BTreeMap<String, i64>, z: i32) -> Result<Vec<UnitPe
             dist = conv(&dist, &power(element_dist(el)?, k));
         }
     }
-    let top = dist.values().map(|v| v.0).fold(f64::MIN, f64::max);
+    let top = dist.iter().map(|&(_, (p, _))| p).fold(f64::MIN, f64::max);
     let mut out: Vec<UnitPeak> = dist
         .iter()
-        .map(|(&off, &(p, mp))| UnitPeak {
+        .map(|&(off, (p, mp))| UnitPeak {
             off,
             mz: (mp / p - f64::from(z) * ELECTRON) / f64::from(z.abs()),
             rel: 100.0 * p / top,

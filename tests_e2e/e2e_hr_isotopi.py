@@ -52,6 +52,32 @@ try:
             assert abs(v["mx"] - 100) < 1e-6 and abs(v["mz"] - v["top"]) < 0.005 and v["n"] > 100, v
             assert abs(v["w10"] - 1.8227) < 1e-3
         step("Gaussian profile: maximum 100 on the most intense peak", curve)
+        def replace():
+            result = pg.evaluate("""async () => {
+                const call = LIB.call, requests = [];
+                LIB.call = async (name, args) => {
+                    if (name === 'isoSimulate') requests.push(JSON.parse(args.request));
+                    return call(name, args);
+                };
+                try {
+                    const iso = {formula: 'C6H12O6', ad: '[M+H]+', style: 'profilo', pts: 6,
+                        adds: [{ad:'[M+H]+', c:100}, {ad:'[M+Na]+', c:35}]};
+                    const f = {res2:30000};
+                    const profile = await HR.isoAsSpectrum({iso, level:2}, f, {mz:[11,22], y:[12,420]});
+                    const expected = await HR.isoPat(iso, HR.fwhmFn(iso, f, 2));
+                    const sticks = await HR.isoAsSpectrum({iso:{...iso, R:0, cd:{z0:2, hw:1}}}, f, {y:[]});
+                    return [requests, profile.mode, Math.max(...profile.py), sticks.mode, Math.max(...sticks.y),
+                        expected.length === profile.mz.length && expected.every((r,i) =>
+                            Math.abs(r.mz-profile.mz[i]) < 1e-8 && Math.abs(4.2*r.rel-profile.y[i]) < 1e-7)];
+                } finally { LIB.call = call; }
+            }""")
+            requests, mode, peak, fallback, height, same = result
+            base = {"formula": "C6H12O6", "adducts": [{"name": "[M+H]+", "percent": 100}, {"name": "[M+Na]+", "percent": 35}]}
+            assert requests == [dict(base, scale=420, profile_points=6, r200=30000),
+                                dict(base, scale=1e6, charges={"center": 2, "width": 1})], requests
+            assert mode == "profile" and abs(peak - 420) < 1e-7 and same, result
+            assert fallback == "centroid" and abs(height - 1e6) < 1e-7, result
+        step("Replace sends only synthetic settings and scale, preserving weighted peaks", replace)
         def ui():
             pg.evaluate("BARRA.setTab('iso')")
             pg.fill("#hri-f", "C13H24N4O3S"); pg.select_option("#hri-st", "profilo"); pg.fill("#hri-r", "60000")

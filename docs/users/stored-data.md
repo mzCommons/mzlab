@@ -4,13 +4,13 @@ mzLab has no account and no server for your data. What it needs to remember stay
 
 **How to remove it**
 
-- "New session", then **Delete everything**: removes everything on this page.
-- "New session", then **Files**: removes the loaded samples and their indexes. Your drawings, lists, libraries and settings stay.
-- The site data in your browser settings: same effect as Delete everything.
+- "New session", then **Forget everything**: removes everything on this page.
+- Choose **New session**, then **Close the files** to remove the loaded samples and their indexes. Your drawings, lists, libraries and settings stay.
+- The site data in your browser settings: same effect as Forget everything.
 
-"Until reset" below means until you use Delete everything or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full. Safari does it after seven days of use without a visit to the site. After your first sample or saved work, mzLab asks the browser to keep the data. Firefox shows you the question; the other browsers decide alone and can refuse. So this is not a backup: export the results you need. Files you exported, your originals and your browser history are outside mzLab and are not removed.
+"Until reset" below means until you use Forget everything or clear the site data. There is no expiry date. A browser can also delete site data by itself, for example when the disk is full. Safari does it after seven days of use without a visit to the site. After your first sample or saved work, mzLab asks the browser to keep the data. Firefox shows you the question; the other browsers decide alone and can refuse. So this is not a backup: export the results you need. Files you exported, your originals and your browser history are outside mzLab and are not removed.
 
-On a shared computer, use Delete everything when you finish. The next person who opens mzLab in the same browser profile can see what is stored.
+On a shared computer, use Forget everything when you finish. The next person who opens mzLab in the same browser profile can see what is stored.
 
 ## Samples and results
 
@@ -57,7 +57,6 @@ All in localStorage, until reset. They hold choices, not measurements.
 | `mzlab.draw.boxes`, `mzlab.draw.font`, `mzlab.draw.tabs`, `mzlab.draw.tools` | Layout of the drawing page |
 | `mzlab.pal.recent` | The last commands you used from the command palette |
 | `mzlab.llm`, `mzlab.llm.consensus` | Assistant: settings and consent. Written only if you turn it on |
-| `mzlab.build.on` | Whether to tell you about new builds |
 
 ## Notices already shown
 
@@ -66,7 +65,7 @@ All in localStorage, until reset. Without them the same notice would come back a
 | Item | What it holds |
 |---|---|
 | `mzlab.tour.lr`, `mzlab.opening.imported`, `mzlab.browserNotice`, `mzlab.newfile.asked` | Guided tour, start page and browser notice already seen, file versions already asked about |
-| `mzlab.build.last`, `mzlab.build.seen`, `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.rel.box.seen`, `mzlab.rel.box.at`, `mzlab.rel.pending`, `mzlab.rolled.seen`, `mzlab.upd.bad`, `mzlab.upd.reopen` | Date of the last update check, the versions already announced, and whether the session reopens after an update |
+| `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.rel.box.seen`, `mzlab.rel.box.at`, `mzlab.rel.pending`, `mzlab.rolled.seen`, `mzlab.upd.bad`, `mzlab.upd.reopen` | Date of the last update check, the versions already announced, and whether the session reopens after an update |
 | `mzlab.logo.gold` | A color of the logo |
 
 ## How the program runs
@@ -80,7 +79,7 @@ All in localStorage, until reset. Without them the same notice would come back a
 | `mzlab.memBudget` | localStorage | A memory limit set by hand in old versions | mzLab only deletes it | Removed at start |
 | `mzlab.admin`, `mzlab.dev.*` | localStorage | Switches for developers | Not present in normal use | Until reset |
 | `mzlab.run`, `mzlab.coiReload`, `mzlab.engineRecover`, `mzlab.memProbe`, `mzlab.memLevel`, `mzlab.phone`, `mzlab.unopen`, `mzlab.home.season.*` | sessionStorage | Marks of this visit: restart already tried, memory test, phone view, groups of files already asked about, order of the pictures on the start page | The page does not repeat a step after a reload | Until you close the tab |
-| `mzlab.bg.off`, `mzlab.light` | localStorage | Settings of old versions | mzLab only deletes them | Removed at start |
+| `mzlab.bg.off`, `mzlab.build.on`, `mzlab.build.last`, `mzlab.build.seen`, `mzlab.light` | localStorage | Settings of old versions | mzLab only deletes them | Removed at start |
 | `mzlab-app-*`, `mzlab-big-*`, `mzlab-opz` | Cache storage | A copy of the program. No data of yours | mzLab opens quickly and works offline | Replaced by the next version, or until reset |
 | `mzlab-libs` | Cache storage | Public compound and regulatory packages you downloaded | You download them once | Until reset |
 | `mzlab_llm` | IndexedDB | The key of an assistant provider, encrypted. Written only if you choose to keep it | You type it once | Until you press "Forget key", or until reset |

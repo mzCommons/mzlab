@@ -5,7 +5,7 @@
 //   F.batch.fromData(names?)     the files open in Data as { files, unreadable }
 //   F.batch.roles(files)         gives them the roles set in the sample table; true when one changed
 //   F.batch.preflight(request)   before Start: { doc, json, groups: [{ group, files, input_mb, budget_mb, workers, align, detect, high_mb }] }, nothing is run or written
-//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, askMore }
+//   F.batch.start(request, o)    runs it: { doc, json, groups: [{ group, files, record }] }; o = { onEvent, onStage, askMore }
 //   F.batch.retry(o)             the last request again: only the missing work is done
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
 //   F.batch.signals(group, files, most)   while it runs: the strongest signals of the files already read
@@ -75,7 +75,7 @@
       const src = idx ? await kit().ask({ op: "source", paths: [idx.path] }).catch(() => null) : null;      // the source the index was made from: SHA-256 and size
       const sha256 = (src && src.sha256) || f.sha256 || row.sha256 || "", hr = (/** @type {any} */ i) => [i.prof1, i.prof2].some(q => !!(q && q.hr));      // as `is_hr` of the engine: a file opened in Data has no field of its own for it
       const mine = itemsOf(name).map(info => ({ info: { ...info, sha256 }, hr: hr(info) }));
-      const doc = enc(JSON.stringify({ files: [{ samples: [{ items: { items: mine } }] }] }));
+      const doc = enc(JSON.stringify({ files: [{ samples: [{ acquired: await F.startOf(name), items: { items: mine } }] }] }));
       files[at] = await F.planWasm.facts({ name: disk, kind: /\.mzml$/i.test(disk) ? "mzml" : "raw", bytes: (src && src.size) || row.size || -1, info: doc });
       files[at].container = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || "";      // the samples of one .wiff: its size counts once
     };
@@ -211,6 +211,39 @@
     await put(run + "prov.json", record && record.prov);
   };
 
+  /** Offer a temporary reader only to the current pass. Never put preview data
+   * in progress events, the batch record or the export folder.
+   * @param {any} S @param {string} group @param {any} notify */
+  const stages = (S, group, notify) => {
+    let latest = 0;
+    return (/** @type {any} */ ev) => {
+      if (!notify || (ev.stato !== "done" && ev.stato !== "reused")) return;
+      const x = F.live.state();
+      if (!x || x.S !== S || !now || now.cancelled || now.S !== S) return;
+      const inst = x.inst(ev.passo);
+      if (!inst) return;
+      const step = base(inst);
+      const order = step === "tp.link" || step === "tp.dig_lr" ? 2 : step === "features.gapfill" ? 1 : 0;
+      if (order <= latest) return;
+      // tp.dig_lr gives a text (tpd.json), the other stages a table kept in OPFS
+      const dig = step === "tp.dig_lr", key = dig ? "" : order === 2 ? x.keys.get(x.jk({ instance: inst.id, item: null })) : x.tableKey(inst);
+      if (dig ? !x.files.get(inst.id) : !key) return;
+      latest = order;
+      const path = F.liveJobs.DIR + key + (order === 2 ? ".tp.mzfeat" : ".mzfeat");
+      const current = () => latest === order && now && !now.cancelled && now.S === S && F.live.state() === x;
+      const read = async () => {
+        if (!current()) return null;
+        if (dig) return enc(x.files.get(inst.id).text);
+        const pool = await kit().getPool();
+        if (!current()) return null;
+        const bytes = await pool.fs.read(path);
+        return current() ? bytes.slice() : null;
+      };
+      // A preview failure must not interrupt scheduling or delay the final record.
+      Promise.resolve().then(() => current() && notify({ group, stage: dig ? "dig" : order === 2 ? "products" : "groups", read })).catch(() => {});
+    };
+  };
+
   /** runs group `k`, again without the files that failed while there are some @param {any} b @param {number} k @param {any} q @param {any} o */
   const runGroup = async (b, k, q, o) => {
     const reg = await registry(), done = { paths: /** @type {string[]} */ ([]), files: /** @type {any[]} */ ([]) }, me = /** @type {any} */ (now);
@@ -233,7 +266,8 @@
       me.S = S; me.group = g.id;
       await empty(g.id);      // also of the pass before this one, which had the files that failed
       /** @type {any} */ let err = null;
-      if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
+      const preview = stages(S, g.id, o.onStage);
+      if (!me.cancelled) try { await F.live.run(S, { askMore: o.askMore || G.mzlabAskMore, onEvent: (/** @type {any} */ ev) => { preview(ev); if (o.onEvent) o.onEvent({ ...ev, group: g.id, k, of: b.groups() }); } }); } catch (e) { err = e; }
       const s = F.live.state(), x = s && s.S === S ? s : null;
       try {
         const again = b.report(k, JSON.stringify(await passOf(x, err)));
@@ -249,7 +283,7 @@
   const pair = async (b, p, me) => {
     const out = [];
     for (const t of JSON.parse(b.twins())) {
-      if (me.cancelled) break;
+      if (me.cancelled) { b.twins_failed(t.csv, "err.flow.cancelled"); continue; }
       try {
         const [pos, neg] = await Promise.all([t.pos, t.neg].map(async path => (await p.fs.read(OUT + path)).slice()));
         const doc = await p.ident("flowtab", "flow_pair", { params: JSON.stringify(t.params), posName: t.pos, negName: t.neg, pos, neg });
@@ -265,7 +299,7 @@
     return out;
   };
 
-  /** @param {any} q @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [o] */
+  /** @param {any} q @param {{ onEvent?: (e: any) => void, onStage?: (stage: any) => void, askMore?: (i: any) => Promise<boolean> }} [o] */
   const start = async (q, o = {}) => {
     if (now) throw oops("err.cli.run.busy", { path: OUT });
     const me = now = { S: null, cancelled: false, stored: {} }, L = G.LAVORI, off = L ? L.hold("flow") : () => {};

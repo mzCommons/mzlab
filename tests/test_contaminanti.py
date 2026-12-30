@@ -158,6 +158,8 @@ def test_more_lists_are_computed_labelled_and_apart_from_calibration():
             ids = [x["id"] for x in e["entries"]]
             assert len(ids) == len(set(ids))
             for x in e["entries"]:                      # even-electron neutrals: the double-bond count is an integer
+                if x.get("family"):                     # generated members: test_plastic_additives_list
+                    continue
                 f = parse_formula(x["formula"])
                 if "series" in x or x["ions"] == ["[M]+"]:
                     continue
@@ -165,6 +167,37 @@ def test_more_lists_are_computed_labelled_and_apart_from_calibration():
                 assert (2 * f.get("C", 0) + 2 + n - h) % 2 == 0, x["id"]
     ls = links()
     assert ls and all(x["url"].startswith("https://") and x["license"] and x["note"] for x in ls)
+
+
+def test_plastic_additives_list():
+    """CONT-PLASTIC-ADDITIVES: use and source on every entry, CAS check digits, and the generated family of ethoxylated alkylamines."""
+    from mzlab.chem.contaminants import more
+    from mzlab.chem.elements import mass, parse_formula
+    data = next(x for x in json.loads((CHEM / "contaminants_more.json").read_text(encoding="utf-8"))["lists"] if x["id"] == "additives")
+    assert data["name"] == "Plastic additives"
+    for e in data["entries"]:
+        assert e["use"] and e["source"] and e["ions"], e["id"]
+        if "cas" in e:
+            digits = e["cas"].replace("-", "")
+            assert sum(i * int(d) for i, d in enumerate(digits[-2::-1], 1)) % 10 == int(digits[-1]), e["id"]
+    items = next(x for x in more() if x["id"] == "additives")["items"]
+    family = {(i["id"], i["formula"]): i for i in items if i["id"].startswith("alkylamine_eo_c") and i["adduct"] == "[M+H]+"}
+    assert len(family) == 11 * 3
+    for c in range(8, 19):
+        for k in (2, 3, 4):
+            fm = f"C{c + 2 * k}H{2 * (c + 2 * k) + 3}NO{k}"
+            i = family[f"alkylamine_eo_c{c}", fm]
+            assert i["mz"] == pytest.approx(mass(parse_formula(fm)) + 1.007276, abs=2e-4)
+            assert i["use"] == "Antistatic agent" and i["series"]["n"] == k
+            # diethanolamine ion, its water loss, and the loss of water from [M+H]+
+            assert i["frags"] == pytest.approx([88.07569, 106.08626, i["mz"] - 18.01056], abs=2e-4)
+    dodecyl = family["alkylamine_eo_c12", "C16H35NO2"]
+    assert dodecyl["name"] == "N,N-bis(2-hydroxyethyl)dodecylamine" and dodecyl["cas"] == "1541-67-9"
+    assert dodecyl["mz"] == pytest.approx(274.2741, abs=5e-5)
+    mz = {(i["id"], i["adduct"]): i["mz"] for i in items}
+    assert mz["dtbp", "[M-H]-"] == pytest.approx(205.1598, abs=5e-4)
+    assert mz["palmitamide", "[M+H]+"] == pytest.approx(256.2635, abs=5e-4)
+    assert mz["irganox3114", "[M+Na]+"] == pytest.approx(806.5079, abs=5e-4)
 
 
 def test_predicted_negative_adducts_are_computed_and_marked():

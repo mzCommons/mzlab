@@ -42,7 +42,7 @@ try:
             assert pg.is_visible("#backwork") and pg.is_visible("#drop")
             pg.click("#backwork"); pg.wait_for_timeout(600)
             assert pg.is_visible("#v-data")
-        step("«+» shows the landing with «Back to work!», which goes back", adding)
+        step("«+» shows the landing with «Back», which goes back", adding)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

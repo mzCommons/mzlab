@@ -27,7 +27,7 @@ Download one file on a computer that is online, check it, and copy it to a USB s
 - **Mac**: the normal `.dmg`.
 - **Linux**: the `.AppImage`. The `.deb` can need packages from the network. If the AppImage asks for FUSE, run it with `--appimage-extract-and-run`.
 
-For the spectral libraries, take `mzLab-libraries-<version>.zip` from the same release. In the app use **Libraries**, **Install from file…**.
+Download `mzLab-libraries-<version>.zip` from the same release. In the desktop app, press **Libraries**. On the **Spectra** tab, select **Install from file…** and pick the ZIP file.
 
 ### Behind a proxy
 In many universities and companies the network goes through a proxy. After version 1.3.0 the app and the command line use the proxy of Windows or macOS, or the variables `HTTPS_PROXY` and `NO_PROXY`, and they trust the certificates installed on the computer. A proxy set by an automatic script (PAC) or with a separate login is not supported: ask your IT office for a direct address.

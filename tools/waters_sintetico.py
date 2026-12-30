@@ -146,6 +146,76 @@ def write_continuum(root: Path, name: str = "continuum.raw", n: int = 12) -> Pat
     return d
 
 
+BINS, PUSHER_HZ = 60, 16000
+
+
+def drift_points(k: int) -> list:
+    """The points of frame `k` of `write_drift` as (channel, bin, counts): each peak of the scan over three bins, the last one of a peak in the first bin of the next."""
+    out = []
+    for j, y in enumerate((1000 + 10 * k, 5000, 250 * (k + 1))):
+        b = 10 + 2 * j
+        out += [(40000 + 70000 * j, b, y // 4), (40000 + 70000 * j, b + 1, y // 2), (40000 + 70000 * j, b + 2, y - y // 4 - y // 2)]
+    return out
+
+
+def packed(values, signed: bool) -> tuple:
+    """(LZRW3 block of literals with the 16-bit differences inside each bin, their exceptions, bytes of exceptions per bin)."""
+    near, far, wide = bytearray(), bytearray(), []
+    for column in values:
+        last, start = 0, len(far)
+        for i, v in enumerate(column):
+            d, last = v - last, v
+            fits = -0x8000 <= d < 0x8000 if signed else 0 <= d < 0x10000
+            near += struct.pack("<H", d & 0xFFFF if fits else 0)
+            far += b"" if fits else struct.pack("<Ii", i, d)
+        wide.append(len(far) - start)
+    return literals(near), bytes(far), wide
+
+
+def literals(b: bytes) -> bytes:
+    return bytes(4) + b"".join(bytes(2) + bytes(b[i : i + 16]) for i in range(0, len(b), 16))
+
+
+MOB_CAL = "* Coefficient: 300\r\n* Exponent: 0.5\r\n* RMS % CCS: 0.25\r\n* t0: 1\r\n* tc,OmegaC,m/z\r\n3,600,500.5\r\n8,900,900.25\r\n"
+
+
+def write_drift(root: Path, name: str = "drift.raw", n: int = 6, version: int = 2, mob_cal: str = "") -> Path:
+    """An ion-mobility folder (as `drift_folder` of crates/mzlab-lettori/tests/common_waters): function 1 has its frames over 60 drift bins of 0.0625 ms in `_func001.ind`
+    and `_func001.cdt`, plain (version 0) or packed (version 2), and the same points summed over the bins in `_FUNC001.DAT`. `mob_cal` (`MOB_CAL`) is its CCS calibration."""
+    d = root / name
+    d.mkdir(parents=True, exist_ok=True)
+    dat, idx, ind, cdt = bytearray(), bytearray(), bytearray(), bytearray()
+    ind += bytes((2, 1, 2, 0x22) if version == 2 else (0, 1, 1, 0)) + struct.pack("<I", BINS) + bytes(28)
+    for k in range(n):
+        rt = 0.5 + 0.25 * k
+        points = drift_points(k)
+        counts = [sum(p[2] for p in points if p[0] == c) for c in sorted({p[0] for p in points})]
+        idx += idx_row(len(dat), len(counts), float(sum(counts)), rt)
+        for mz, y in zip((150.0 + k, 300.25, 450.5), counts):
+            dat += struct.pack("<II", word_int(y), word_mz(mz))
+        bins = [sorted(p for p in points if p[1] == b) for b in range(BINS)]
+        channels, values = [[p[0] for p in b] for b in bins], [[p[2] for p in b] for b in bins]
+        flags, wide = bytes(len(points)), []
+        if version == 2:
+            (a, far_a, wide_a), (c, far_c, wide_c) = packed(channels, False), packed(values, True)
+            flags, wide = literals(flags), wide_a + wide_c
+        else:
+            a, c = (struct.pack(f"<{len(points)}I", *sum(v, [])) for v in (channels, values))
+            far_a = far_c = b""
+        ind += struct.pack(f"<{3 + len(wide)}I", len(a), len(c), len(flags), *wide) + struct.pack("<f", rt * 60) * BINS
+        ind += struct.pack(f"<{BINS}I", *map(len, bins)) + bytes(4 * BINS)
+        cdt += a + far_a + c + far_c + flags
+    sts = struct.pack("<HHHH", 80, 0, 2, 1) + bytes(24) + struct.pack("<HHH", 0x4C, 1, 0) + b"Pusher Frequency".ljust(42, b"\0") + struct.pack("<h", PUSHER_HZ) * n
+    head = "$$ Acquired Name: DRIFT_001\r\n$$ Instrument: SYNAPTG2#SYN0004\r\n$$ Cal Function 1: 0,1,T1\r\n"
+    title = "Function Parameters - Function 1 - TOF PARENT FUNCTION\r\n[MOBILITY]\r\nMaintain Mobility Separation\t\t\tYES\r\nPolarity\t\t\tES+\r\n"
+    files = {"_FUNCTNS.INF": func_record(0x12, 0x25, 1.0, [(100.0, 1000.0, 0.0)]), "_FUNC001.DAT": dat, "_FUNC001.IDX": idx, "_FUNC001.STS": sts}
+    files |= {"_func001.ind": ind, "_func001.cdt": cdt, "_HEADER.TXT": head.encode(), "_extern.inf": title.encode()}
+    files |= {"mob_cal.csv": mob_cal.encode()} if mob_cal else {}
+    for f, b in files.items():
+        (d / f).write_bytes(bytes(b))
+    return d
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     print(write(out, *(sys.argv[2:3] or ["synt.raw"]), *(int(x) for x in sys.argv[3:4])))

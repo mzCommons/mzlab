@@ -193,6 +193,23 @@ const KNOWN: &[(&str, &str)] = &[
         "table.stats.table <- table.kinetic_class.features",
         "err.flow.port.missing",
     ),
+    // `table.conditions` reads and writes what its siblings above do: a report and its CSV, which these consumers refuse by their own rules.
+    (
+        "export.fbmn_bundle.groups <- table.conditions.report",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "export.fbmn_bundle.groups <- table.conditions.sheet",
+        "err.flow.fbmn.groups",
+    ),
+    (
+        "formula.ms1.features <- table.conditions.sheet",
+        "err.flow.formula.table",
+    ),
+    (
+        "table.conditions.table <- table.kinetic_class.features",
+        "err.flow.port.missing",
+    ),
 ];
 
 /// The pairs the formats of the ports close (`format` / `formats`, `err.flow.port.format`): the check refuses each, with that key.

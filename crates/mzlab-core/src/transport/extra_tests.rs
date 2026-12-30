@@ -38,6 +38,7 @@ fn full() -> SpectrumExtra {
             intensity: vec![3.0, 4.0, 5.5].into(),
             mobility: Column::of(vec![1.25, 1.125, 0.7]),
             array: crate::mzmlwrite::DRIFT_ARRAY,
+            curve: None,
         }),
         base_peak: Some((200.25, 7.0)),
         ..SpectrumExtra::default()

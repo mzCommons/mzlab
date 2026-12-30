@@ -21,6 +21,35 @@ cells = lambda pg: pg.evaluate("[...document.querySelectorAll('dialog[open] tbod
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        def assignments():
+            pg.evaluate("LISTE.open({})")
+            btn = pg.locator("#lst-check-btn")
+            btn.click()
+            dlg = pg.locator("dialog[open]").filter(has=pg.locator("[data-check]"))
+            table = "name;formula;ion;measured mz;RT\n<a>;C2H6O;[M+H]+;47,049141;1\nB;C2H6O;[M+H]+;47,049141;1"
+            inp = dlg.locator("textarea")
+            inp.fill(table)
+            dlg.locator("[data-check]").click()
+            dlg.locator("tbody tr").nth(1).wait_for()
+            assert "No findings" in dlg.locator("tbody tr").first.inner_text()
+            assert "line 2" in dlg.locator("tbody tr").last.inner_text()
+            assert not dlg.locator("tbody a").count()
+            with pg.expect_download() as download:
+                dlg.locator("[data-save]").click()
+            import json
+            report = json.loads(download.value.path().read_text())
+            assert report["rows"][1]["duplicate_line"] == 2
+            assert report["rows"][0]["cells"][0] == "<a>"
+            inp.fill("changed")
+            assert not dlg.locator("[data-save]").is_visible()
+            dlg.locator("input").set_input_files({"name": "sample.csv", "mimeType": "text/csv", "buffer": table.encode()})
+            dlg.locator("[data-check]").click()
+            dlg.locator("tbody tr").nth(1).wait_for()
+            assert inp.input_value() == table
+            pg.keyboard.press("Escape")
+            dlg.wait_for(state="detached")
+            assert btn.evaluate("el => document.activeElement === el")
+        step("assignment checks accept pasted and uploaded tables and export the original cells", assignments)
         def open_review():
             pg.evaluate("LISTE.open({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(src)); pg.wait_for_selector(rows, timeout=20000)

@@ -5,6 +5,10 @@ use crate::error::{Error, Result};
 use crate::json::{round, Out};
 use crate::routes::Query;
 
+#[path = "ccs_curve.rs"]
+mod curve;
+pub use curve::Curve;
+
 /// Constants of the SI (2019) and the atomic mass constant of CODATA 2022.
 const E: f64 = 1.602_176_634e-19;
 const KB: f64 = 1.380_649e-23;
@@ -79,6 +83,15 @@ impl Gas {
         o.raw(",\"gas\":").num(self.mass);
         o.raw(",\"temp\":").num(self.kelvin);
     }
+}
+
+/// The CCS of an ion at the mobility `mob`: with the gas from 1/K0 (`unit` `k0`), with the calibration of the run from a drift time; `None` for a drift
+/// time without one.
+pub fn at(unit: &str, curve: Option<Curve>, gas: Gas, mob: f64, mz: f64, z: u32) -> Option<f64> {
+    if unit == "k0" {
+        return Some(gas.ccs(mob, mz, z));
+    }
+    curve?.ccs(mob, mz, z)
 }
 
 fn positive(name: &str, v: f64) -> Result<f64> {

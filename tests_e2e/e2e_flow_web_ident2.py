@@ -98,13 +98,15 @@ PLAN = {"format": "mzflow/2", "inputs": inputs(LIBSHA), "steps": BASE + [
     {"id": "f1", "step": "formula.ms1@1", "in": {"features": "csv.report", "index": FILES}, "params": {"tol_ppm": 5, "max_results": 5}},
     {"id": "f3", "step": "formula.ms1@1", "in": {"features": "gap.table", "index": ["idx.index"]}, "params": {"tol_ppm": 5, "max_results": 5}},      # as the add-on wires it: the table and the indexes of the plan
     {"id": "f2", "step": "formula.ms2@1", "in": {"spectra": "ms2.spectra", "formulas": "f1.formulas"}},
+    {"id": "f4", "step": "formula.ms2@1", "in": {"spectra": "ms2.spectra", "formulas": "f1.formulas"}, "params": {"by_feature": True}},      # as flow auto plans it
     {"id": "lv", "step": "annot.level@1", "in": {"candidates": "mat.hits", "formulas": "f1.formulas"}},
     {"id": "lv2", "step": "annot.level@1", "in": {"candidates": ["mat.hits", "file:screen.json"], "formulas": "f1.formulas", "standards": "file:std.csv", "spectra": "ms2.spectra"}},
     {"id": "lv3", "step": "annot.level@1", "in": {"candidates": "mat.hits"}}]}      # what an automatic run with a library writes: no formula step
 PLAN["inputs"] += [{"name": "std.csv", "sha256": sha_(STD), "type": "library"}, {"name": "screen.json", "sha256": sha_(SCREEN), "type": "candidates"}]
 out = native(PLAN, "plan")
-OUTS = ["ms2.mgf", "f1.json", "f3.json", "f2.json", "lv.json", "lv2.json", "lv3.json"]
+OUTS = ["ms2.mgf", "f1.json", "f3.json", "f2.json", "f4.json", "lv.json", "lv2.json", "lv3.json"]
 NAT = {n: (out / n).read_bytes() for n in OUTS}
+assert any(f.get("ms2") for f in json.loads(NAT["f4.json"])["features"]), "no feature ordered with its MS2"
 WEB = json.loads(json.dumps(PLAN))
 # the page widens the one scan input of a plan to every file it holds
 WEB["inputs"] = [i for i in WEB["inputs"] if i["type"] != "raw" or i["name"] == NAMES[0] + ".mzML"]
@@ -204,7 +206,7 @@ def same(name, web, nat):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = open_page(b, NAMES, NAMES)
-        IDS = ["ms2", "f1", "f3", "f2", "lv", "lv2", "lv3"]
+        IDS = ["ms2", "f1", "f3", "f2", "f4", "lv", "lv2", "lv3"]
         FILES_WEB = {"samples.json": SAMPLES, "lib.msp": LIB, **EXTRA}
         def first():
             r = pg.evaluate(RUN, [WEB, FILES_WEB]); check(r, IDS, "done")

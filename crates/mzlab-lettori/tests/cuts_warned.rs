@@ -250,3 +250,106 @@ fn a_shimadzu_file_that_lost_a_part_of_its_directory_is_never_misread() {
     assert!(have.len() > 700 && have.len() + missing == 905);
     assert_eq!(cut(&late_data).err(), Some("err.file.cutShort"));
 }
+
+/// `file` with zeros from `at` on: the copy of an interrupted download that took its whole length first.
+fn blank(file: &[u8], at: usize) -> Vec<u8> {
+    let mut b = file.to_vec();
+    b[at..].fill(0);
+    b
+}
+
+/// A copy whose end was never written reads as the copy cut there: the first scans, equal to those of the whole file, and the others counted.
+#[test]
+fn a_shimadzu_file_with_a_blank_end_opens_with_its_first_scans() {
+    for (name, file) in [
+        ("x.qgd", common::shimadzu::qgd(900)),
+        ("x.lcd", common::shimadzu::lcd2020(400)),
+    ] {
+        let file = growing(&file, false);
+        let (want, _) = read(name, &file).unwrap();
+        for tenth in 2..10 {
+            let at = file.len() * tenth / 10 + 77;
+            let copy = blank(&file, at);
+            let (have, missing) = read(name, &copy).unwrap();
+            assert_eq!(have.len() + missing, want.len(), "{name} blank from {at}");
+            assert!(have.len() * 10 / want.len() + 1 >= tenth - 1, "{name} {at}");
+            assert!(
+                have.iter().zip(&want).all(|(a, b)| a.id == b.id
+                    && a.rt == b.rt
+                    && a.mz == b.mz
+                    && a.intensity == b.intensity),
+                "{name} blank from {at}: a scan differs"
+            );
+            let l = mzlab_lettori::open(fs(name, &copy), &Limits::sito()).unwrap();
+            assert_eq!(l.samples()[0].scansioni, have.len());
+        }
+        // with nothing to read the message says why, and never that the file is longer than it needs to be
+        for at in (512..file.len() - 4096).step_by(4099) {
+            if let Err(e) = mzlab_lettori::open(fs(name, &blank(&file, at)), &Limits::sito()) {
+                assert_eq!(e.key, "err.file.shimadzu", "{name} blank from {at}");
+                assert!(e.to_string().contains("zeros"), "{name} {at}: {e}");
+            }
+        }
+    }
+}
+
+/// The same for MRM: no cycle of the blank part becomes a point of 0 counts.
+#[test]
+fn a_shimadzu_mrm_file_with_a_blank_end_has_no_point_of_zero() {
+    for (name, file) in [
+        ("x.qgd", common::shimadzu::qgd_mrm(1500)),
+        ("x.lcd", common::shimadzu::lcd_tlm(900)),
+    ] {
+        let file = growing(&file, false);
+        let (want, _) = traces(name, &file).unwrap();
+        for tenth in 3..10 {
+            let at = file.len() * tenth / 10 + 77;
+            let (have, loss) = traces(name, &blank(&file, at)).unwrap();
+            assert_eq!(have.len(), want.len());
+            for ((a, x), (b, y)) in have.iter().zip(&want) {
+                assert!(
+                    a == b && x.len() < y.len() && *x == y[..x.len()],
+                    "{name} blank from {at}: {a}"
+                );
+            }
+            assert!(loss.partial() && loss.cause == "warn.file.truncated");
+        }
+    }
+}
+
+/// Free sectors of zeros at the end of a whole file are no loss, and its SHA-1 is the one of all its bytes.
+#[test]
+fn a_whole_shimadzu_file_that_ends_with_free_sectors_has_no_notice() {
+    let file = common::shimadzu::qgd(900);
+    let (want, _) = read("x.qgd", &file).unwrap();
+    let longer = [file, vec![0; 9000]].concat();
+    let (have, missing) = read("x.qgd", &longer).unwrap();
+    assert_eq!((have.len(), missing), (want.len(), 0));
+    let mut l = mzlab_lettori::open(fs("x.qgd", &longer), &Limits::sito()).unwrap();
+    assert!(!l.losses(0).unwrap().partial());
+    let mut sum = longer.clone();
+    let sum = mzlab_core::method::sha1_dyn(&mut sum, longer.len() as u64).unwrap();
+    assert!(l.method(0).unwrap().contains(&sum));
+}
+
+/// The Q-TOF and the IT-TOF tell a lost side stream too, in a copy cut short and in one with a blank end.
+#[test]
+fn a_shimadzu_tof_file_that_lost_only_a_side_stream_says_so() {
+    use common::{shimadzu_ittof as it, shimadzu_qtof as q};
+    let side = vec![("Side/Notes", vec![7u8; 9000])];
+    for file in [
+        q::lcd_qtof_with(q::RUN, side.clone()),
+        it::lcd_ittof_of(2, &[it::MS, it::MS2, it::MS_NEG], side, ""),
+    ] {
+        let (want, _) = read("x.lcd", &file).unwrap();
+        let at = file.len() - 5000;
+        for copy in [file[..at].to_vec(), blank(&file, at)] {
+            let (have, missing) = read("x.lcd", &copy).unwrap();
+            assert_eq!((have.len(), missing), (want.len(), 0));
+            let mut l = mzlab_lettori::open(fs("x.lcd", &copy), &Limits::sito()).unwrap();
+            let loss = l.losses(0).unwrap();
+            assert_eq!((loss.unit, loss.lost()), ("streams", 1));
+            assert_eq!(loss.cause, "warn.file.truncated");
+        }
+    }
+}

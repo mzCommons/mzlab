@@ -66,14 +66,14 @@ def plan(stat):
                {"id": "pa", "step": "table.pca@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"scaling": "auto", "ncomp": 3}},
                {"id": "kf", "step": "table.kmd@1", "in": {"table": "gap.table"}},
                {"id": "kc", "step": "table.kmd@1", "in": {"table": "gap.table"}, "params": {"unit": "CH2", "tol_mda": 2}},
-               {"id": "hg", "step": "table.halogen@1", "in": {"table": "gap.table"}, "params": {"series": "CH2"}},
+               {"id": "hg", "step": "table.halogen@1", "in": {"table": "gap.table"}, "params": {"series": "C2H4O"}},
                {"id": "bg", "step": "table.background@1", "in": {"table": "gap.table", "samples": "file:samples.json"}},
                {"id": "cm", "step": "table.compare@1", "in": {"table": "gap.table"}, "params": {"ref": "ST_R*", "blank": "ST_B*"}},
                {"id": "cs", "step": "table.compare@1", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"ref": "ST_R*", "blank": "role:blank"}},
                {"id": "flt", "step": "table.filter@2", "in": {"table": "gap.table", "samples": "file:samples.json"}, "params": {"min_detected": 4, "normalize": "sum"}},
                {"id": "vst", "step": "table.stats@1", "in": {"table": "flt.table", "samples": "file:samples.json", "design": "file:design.json"}},
                {"id": "vpc", "step": "table.pca@1", "in": {"table": "flt.table", "samples": "file:samples.json"}},
-               {"id": "vkm", "step": "table.kmd@1", "in": {"table": "flt.table"}, "params": {"unit": "CH2", "tol_mda": 2}},
+               {"id": "vkm", "step": "table.kmd@1", "in": {"table": "flt.table"}, "params": {"unit": "all", "tol_mda": 2}},
                {"id": "vcm", "step": "table.compare@1", "in": {"table": "flt.table"}, "params": {"ref": "ST_R*", "blank": "ST_B*"}}]
     return {"format": "mzflow/2", "inputs": inputs, "steps": st}
 

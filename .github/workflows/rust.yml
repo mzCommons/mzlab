@@ -1,6 +1,6 @@
 # Rust engine (crates/): tests, WASM build and a check of the dependencies in the WASM graph.
 # The only check of the protected main branch for the Rust engine is the always-on job `rust-ok`. fmt, clippy and deny block this workflow (clippy and fmt against tools/clippy_base.json, which can only shrink).
-# Cache: every run restores the newest one; runs on main save a new one when the Rust sources changed (key on crates/, vendor/, Cargo.lock) and the newest one of main is older than 6 h (tools/ci_cache_fresca.py), a pull request never saves: a cache saved on a pull request is not visible to the other pull requests and would only push the ones of main out of the 10 GB of the repository.
+# Cache: every run restores the newest one; runs on main save a new one when the Rust sources changed (key on crates/, Cargo.lock) and the newest one of main is older than 6 h (tools/ci_cache_fresca.py), a pull request never saves: a cache saved on a pull request is not visible to the other pull requests and would only push the ones of main out of the 10 GB of the repository.
 name: rust
 
 on:
@@ -72,8 +72,8 @@ jobs:
           echo "affected crates: $aff"
           if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(attributio-wasm|chem|chem-wasm|llm|llm-wasm) '; then echo "misca=true" >> "$GITHUB_OUTPUT"; else echo "misca=false" >> "$GITHUB_OUTPUT"; fi
           echo "wasm=$PRW" >> "$GITHUB_OUTPUT"
-          # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, .cargo/deny.toml, vendor/ or this workflow changed
-          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^\.cargo/deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
+          # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, .cargo/deny.toml, crates/vendor/ or this workflow changed
+          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^\.cargo/deny\.toml$|^crates/vendor/|^\.github/workflows/rust\.yml$'; then
             echo "deny=true" >> "$GITHUB_OUTPUT"
           else
             echo "deny=false" >> "$GITHUB_OUTPUT"
@@ -93,23 +93,7 @@ jobs:
           python-version: "3.13"
       - name: Toolchain (version pinned in rust-toolchain.toml)
         run: rustup show
-      - id: rcache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            ~/.cargo/bin/cargo-machete
-            target
-          key: rust-v3-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
-          # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
-          restore-keys: |
-            rust-v3-${{ runner.os }}-lint-
-      # cargo rebuilds a crate whose source mtime is newer than its cached output, and a checkout touches every file: restore the old mtime of the unchanged ones (tools/ci_cargo_mtime.py)
-      - id: mtime
-        name: Reuse the compiled crates of the cache
-        run: python3 tools/ci_cargo_mtime.py restore
+      # no `target` cache here: 3.5 GB of the 10 GB of the repository to save about 1 min (CI-CACHE-QUOTA)
       - name: fmt and clippy against the base (tools/controlla_rust.py, tools/clippy_base.json)
         run: python3 tools/controlla_rust.py
       # the determinism proof does not run on a pull request: without this check a module gated out of WASI breaks the build of main unseen
@@ -122,27 +106,6 @@ jobs:
         run: |
           python3 tools/ci_tool.py cargo-machete --version 0.9.2
           cargo machete
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
-      - id: fresca
-        name: Skip the save while the cache of main is fresh
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_cache_fresca.py "rust-v3-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-"
-      # saved last and also after a red step (main only)
-      - name: Record the tree of the cache
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        run: python3 tools/ci_cargo_mtime.py record
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ !cancelled() && steps.rcache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && steps.fresca.outputs.fresh != 'true' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/wasm-bindgen
-            ~/.cargo/bin/cargo-machete
-            target
-          key: ${{ steps.rcache.outputs.cache-primary-key }}
 
   # builds and the dependency check
   rust-wasm:
@@ -165,7 +128,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-wasm-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-wasm-
@@ -190,7 +153,7 @@ jobs:
               echo "::error::forbidden dependency in the WASM graph of $p"; exit 1
             fi
           done
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
@@ -231,7 +194,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testfeat-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testfeat-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testfeat-
@@ -260,7 +223,7 @@ jobs:
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-core --no-default-features --features mappa-dad,precursori,statcmp,thermo,agilent-d,wiff-reader --test agilent_path --test agilent_datams
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
@@ -301,7 +264,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testcore-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testcore-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testcore-
@@ -333,7 +296,7 @@ jobs:
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-lettori --no-default-features --features aperti --test open_zstd_module
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
@@ -374,7 +337,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testmisca-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testmisca-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testmisca-
@@ -402,7 +365,7 @@ jobs:
           python3 tools/ci_binari_test.py -j 4 -- --locked --release -p mzlab-chem --features record --test mol3d_record
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}
@@ -443,7 +406,7 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/wasm-bindgen
             target
-          key: rust-v3-${{ runner.os }}-testmiscb-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', 'vendor/**', '.cargo/**') }}
+          key: rust-v3-${{ runner.os }}-testmiscb-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('crates/**', '.cargo/**') }}
           # the kind-specific caches first, then any older cache (the one of the single job) so the first run is not cold
           restore-keys: |
             rust-v3-${{ runner.os }}-testmiscb-
@@ -468,7 +431,7 @@ jobs:
           python3 tools/ci_binari_test.py -j 4 -- --locked --release --workspace --exclude mzlab-feat --exclude mzlab-core --exclude mzlab-lettori --exclude mzlab-lib --exclude mzlab-mol --exclude mzlab-rawsynth --exclude mzlab-attributio-wasm --exclude mzlab-chem --exclude mzlab-chem-wasm --exclude mzlab-llm --exclude mzlab-llm-wasm --features mzlab-lettori-wasm/tutte,mzlab-lettori-wasm/thermo,mzlab-feat-wasm/untargeted
           # every #[test] of the crates of this job is in one of the programs above
           python3 tools/ci_tests_ran.py "$MZLAB_TESTS_RAN"
-      # main saves at most once every 6 h per job kind (tools/ci_cache_fresca.py), a pull request never saves
+      # main saves at most once a day per job kind (tools/ci_cache_fresca.py), a pull request never saves
       - id: fresca
         name: Skip the save while the cache of main is fresh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.rcache.outputs.cache-hit != 'true' }}

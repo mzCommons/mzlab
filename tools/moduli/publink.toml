@@ -3,6 +3,6 @@ pacchetto = "mzlab-publink-wasm"
 chiavi = { publink = 38 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 139264
-misura = 122565
-nota = "file fetch: the link to a public record, its list of files, the check of each; lazy, loaded when a link is given (PUBLIC-LINK-OPEN). Joined to `pack` it added 76 kB (48 at opt-level s) for everyone who opens a .zip; alone, mzlab-core at opt-level z, 122,565 B; cap = measurement x 1.10 rounded to 4 KiB"
+tetto = 151552
+misura = 146279
+nota = "file fetch: the link to a public record, its list of files, the check of each; lazy, loaded when a link is given (PUBLIC-LINK-OPEN). Joined to `pack` it added 76 kB (48 at opt-level s) for everyone who opens a .zip; alone, mzlab-core at opt-level z, 122,565 B; cap = measurement x 1.10 rounded to 4 KiB. One file out of a .zip (28 Dec 2026) added the reading of an archive's directory: 146,279 B; cap 1.10 x the one before, down to 4 KiB"

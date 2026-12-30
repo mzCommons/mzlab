@@ -2,8 +2,6 @@
 //! (`scantable::undeclared`) and for the steps that decode a whole mzML (`spectra.ms2` with `dia_pseudo`).
 //! The rule is strict: a sparse MSe function is as rare as a lock mass, so its energy and its peaks are looked at.
 
-use std::collections::BTreeMap;
-
 /// A lock-mass function has at most one scan for this many survey scans (an MSe function has about one for each).
 const LOCK_SHARE: usize = 10;
 /// Its window covers at least this share of the survey window, or this width (m/z) when the survey declares none.
@@ -102,15 +100,18 @@ impl<'a> Scans<'a, '_> {
 
     /// The scans of the MS1 function that has the most.
     fn main_survey(&self) -> usize {
-        let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut count: Vec<(&str, usize)> = Vec::new();
         for f in self
             .iter()
             .filter(|r| r.level == 1)
             .filter_map(|r| r.function)
         {
-            *count.entry(f).or_default() += 1;
+            match count.iter_mut().find(|e| e.0 == f) {
+                Some((_, n)) => *n += 1,
+                None => count.push((f, 1)),
+            }
         }
-        count.into_values().max().unwrap_or(0)
+        count.into_iter().map(|(_, n)| n).max().unwrap_or(0)
     }
 }
 

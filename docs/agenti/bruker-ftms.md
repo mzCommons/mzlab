@@ -22,6 +22,8 @@ The signals follow one another, `TD` integers of 32 bits each, little endian, 2 
 - Level 2 needs an isolation and something that breaks the ions (CID, ECD, IRMPD, ETD). The precursor, the width and the energy are those of the method. A run that chooses its ions by itself (Auto MS/MS) does not say them here: `not_carried.rs`.
 - Detection other than `Broadband` is refused: its signal is mixed with a carrier, and the frequencies are not those of the ions.
 - A last signal cut short is computed from what is left when that is a quarter or more. The read is partial.
+- Signals that end with 128 zeros or more are read as cut there (`written`): the runs of zeros in a real signal are much shorter.
+- A method or a list of the scans whose root element is not closed was cut: the spectra are read and the cause is `warn.file.settingsCut`. In a real method the constants of the masses come before `TD`, so a cut that takes them is an error.
 
 ## Checks
 - `tests/bruker_ftms.rs` and the fuzz target `lettori_brukerftms` use `tests/common_ftms`, with invented ions: the masses, and the heights against the definition of the transform. `tests/test_lettori_parita_ftms.py`: the module and the CLI write the same mzML. Browser: `tests_e2e/e2e_bruker_ftms.py`.

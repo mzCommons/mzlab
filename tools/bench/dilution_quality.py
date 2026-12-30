@@ -6,6 +6,7 @@ MZML_FOLDER holds the centroid mzML of one batch, vials 1-12, 23, 24 and 39-41; 
 The reference comes from the raw points and not from mzLab: a trace is at least 5 scans within the tolerance with an apex 20 times the median point of the file.
 
 - **standards**: compounds with an ion visible in vial 9 (apex 10 times the blanks), and those of them with a DETECTED cell of a row at that m/z and RT.
+- **cells**: for the standards found, the vials 9-12 whose raw points show the tallest ion: the cell is detected, filled or empty.
 - **linearity**: rows detected at the top level and 3 times over the blanks, in spike (vials 9-12), plasma (1-4) and yeast (5-8): the share under 20 % of mean
   relative residual (`flow_quality.linearity`). `raw_linear` is the same measure on the raw apexes of the same rows: what the files allow (plasma is not linear).
 - **pairs**: a trace only in vial 23 (12C) and one only in vial 24 (13C), same RT, n x 1.00335 apart
@@ -181,7 +182,7 @@ def reference(files: dict, formulas: list[str], ppm: float) -> dict:
 def measure(t: dict, files: dict, ref: dict, ppm: float) -> dict:
     col = {int(VIAL.search(n)[1]): c for c, n in enumerate(t["files"])}
     std, light, heavy, pairs = (ref[k] for k in ("standards", "light", "heavy", "pairs"))
-    top, found, residual, raw = SERIES["spike"], 0, [], []
+    top, found, residual, raw, cells = SERIES["spike"], 0, [], [], {"visible": 0, "detected": 0, "filled": 0, "empty": 0}
     levels = np.array(list(top.values()), float)
     for s in std:
         best = max(s["ions"], key=lambda x: x["height"])
@@ -190,8 +191,15 @@ def measure(t: dict, files: dict, ref: dict, ppm: float) -> dict:
         found += bool(rows)
         if rows:
             residual.append(linearity(t["area"][rows[0], [col[v] for v in top]], levels))
+            row = _row(t, col[9], best["mz"], best["rt"], ppm, RT_TOL)
+            for v in top:                                      # what the table has where the raw file shows the ion
+                if height_at(files[v], best["mz"], best["rt"], ppm) >= OVER_MEDIAN * files[v]["median"]:
+                    k = row if row >= 0 else rows[0]
+                    state = "detected" if t["detected"][k, col[v]] else "filled" if t["area"][k, col[v]] > 0 else "empty"
+                    cells["visible"] += 1
+                    cells[state] += 1
     good = lambda r: sum(x is not None and x < LINEAR_RESIDUAL for x in r)  # noqa: E731
-    out = {"rows": len(t["mz"]), "standards": {"visible": len(std), "found": found, "share": _share(found, len(std)), "linear": good(residual), "raw_linear": good(raw)}, "linearity": {}}
+    out = {"rows": len(t["mz"]), "standards": {"visible": len(std), "found": found, "share": _share(found, len(std)), "linear": good(residual), "raw_linear": good(raw)}, "cells": cells, "linearity": {}}
     area = np.nan_to_num(t["area"])
     blank = area[:, [col[b] for b in BLANKS]].max(axis=1)
     for name, vials in SERIES.items():
@@ -208,6 +216,19 @@ def measure(t: dict, files: dict, ref: dict, ppm: float) -> dict:
     return out
 
 
+def formulas_of(standards: Path) -> list[str]:
+    return [x.rsplit(",", 1)[1].strip() for x in standards.read_text(encoding="utf-8").splitlines()[1:]]
+
+
+def vials_of(folder: Path) -> dict[int, Path]:
+    """The file of each vial. Vial 39 of these studies is injected again at the end of a batch, with fragment scans: the first injection is the MS1 run."""
+    need = {*LEVEL_VIALS, LIGHT, HEAVY, *BLANKS}
+    paths = {int(v[1]): p for p in sorted(folder.glob("*.mzML"), reverse=True) if (v := VIAL.search(p.name)) and int(v[1]) in need}
+    if missing := sorted(need - set(paths)):
+        raise SystemExit(f"missing vials: {missing}")
+    return paths
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("table", type=Path, nargs="+", help="one or more tables of the same files")
@@ -215,11 +236,7 @@ def main(argv=None) -> int:
     ap.add_argument("standards", type=Path)
     ap.add_argument("--ppm", type=float, default=10.0, help="10 for Orbitrap, 25 for Q-TOF")
     a = ap.parse_args(argv)
-    formulas = [x.rsplit(",", 1)[1].strip() for x in a.standards.read_text(encoding="utf-8").splitlines()[1:]]
-    need = {*LEVEL_VIALS, LIGHT, HEAVY, *BLANKS}
-    paths = {int(v[1]): p for p in sorted(a.folder.glob("*.mzML")) if (v := VIAL.search(p.name)) and int(v[1]) in need}
-    if missing := sorted(need - set(paths)):
-        raise SystemExit(f"missing vials: {missing}")
+    formulas, paths = formulas_of(a.standards), vials_of(a.folder)
     with tempfile.TemporaryDirectory(dir=a.folder) as keep:
         files = {v: read_points(p, Path(keep)) for v, p in paths.items()}
         ref = reference(files, formulas, a.ppm)

@@ -2,6 +2,7 @@
 use mzlab_core::samples::{propose, to_json};
 use mzlab_core::zip::pack;
 use mzlab_desktop::State;
+use mzlab_feat::methods::check;
 use mzlab_feat::methods::sheets::{methods_tables, methods_workbook};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin, Slice};
@@ -94,4 +95,26 @@ fn the_app_gives_the_sheets_of_the_engine() {
         assert_eq!(tables.contains("t = 10 min, Cu"), products.is_some());
     }
     assert_ne!(get("sheet", &[]).status, 200);
+}
+
+#[test]
+fn the_app_gives_the_facts_and_the_check_of_the_engine() {
+    let state = State::new();
+    let (run, samples) = (RUN.as_bytes(), Some(SAMPLES.as_bytes()));
+    let get = |op: &str, text: &str| {
+        let files = [
+            ("report.json", run),
+            ("samples.json", SAMPLES.as_bytes()),
+            ("text.md", text.as_bytes()),
+        ];
+        let q = format!("op={op}");
+        let a = mzlab_desktop::protocol::handle_body(&state, "flow/methods", &q, &pack(&files));
+        assert_eq!(a.status, 200);
+        String::from_utf8(a.body).unwrap()
+    };
+    assert_eq!(get("facts", ""), check::facts(run, samples).unwrap());
+    let text = "A minimum S/N of 4, a gap of 0.37 min.";
+    let made = check::check(run, samples, text).unwrap();
+    assert!(made.contains("\"value\":\"0.37\"") && made.contains("\"unknown_total\":1"));
+    assert_eq!(get("check", text), made);
 }

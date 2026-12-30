@@ -153,7 +153,8 @@ impl Items<'_> {
     /// A start tag, `empty` when it closes itself. `false` when it is a broken place.
     fn start(&mut self, e: &BytesStart, empty: bool) -> Result<bool> {
         let name = local(e.local_name().into_inner());
-        let (a, bad) = attrs(e);
+        let (attrs_buf, bad) = attrs(e);
+        let a = attrs_buf.as_slice();
         let item = matches!(name, "spectrum" | "chromatogram");
         match name {
             TORN => {
@@ -163,11 +164,11 @@ impl Items<'_> {
             "mzML" => self.opened = true,
             "analyzer" if !empty => self.in_analyzer = true,
             "cvParam" if self.in_analyzer => self.out.item(
-                Item::Analyzer(get(&a, "name").unwrap_or("").to_string()),
+                Item::Analyzer(get(a, "name").unwrap_or("").to_string()),
                 self.f,
             )?,
             "spectrumList" | "chromatogramList" => {
-                let c = list_count(&a);
+                let c = list_count(a);
                 self.declared += c;
                 // the first list, as in the scan table: a second one is a copy of a damaged file
                 if name == "spectrumList" && self.spec_declared == 0 {
@@ -181,7 +182,7 @@ impl Items<'_> {
             _ => {}
         }
         if !self.skipping {
-            self.rd.start(name, &a, empty && !item);
+            self.rd.start(name, a, empty && !item);
         }
         // `<spectrum .../>` is a whole item with nothing in it
         if item && empty {

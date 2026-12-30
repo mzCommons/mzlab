@@ -15,7 +15,7 @@ CHECKED = {
     FEAT + "tp/groups.rs": 1, FEAT + "untargeted/flow_align.rs": 1, FEAT + "view_table.rs": 1, "crates/mzlab-ops/src/run/table/rows_ions.rs": 1,
     # they look at the state of the same cell, or keep only positive areas (row_split: it shares out only the cells that `measured` lets through)
     FEAT + "row_split.rs": 2,
-    FEAT + "attrib/mod.rs": 3, FEAT + "attributio/from_untargeted.rs": 1, FEAT + "flow_compare.rs": 1, FEAT + "flow_stat.rs": 2, FEAT + "groups/presence.rs": 1,
+    FEAT + "attrib/against.rs": 1, FEAT + "attrib/mod.rs": 2, FEAT + "attributio/from_untargeted.rs": 1, FEAT + "flow_compare.rs": 1, FEAT + "flow_stat.rs": 2, FEAT + "groups/presence.rs": 1,
     FEAT + "groups/prev.rs": 1, FEAT + "lrscreen_dedup.rs": 2, FEAT + "massacc/correct.rs": 3, FEAT + "plausible.rs": 1, FEAT + "polpair.rs": 1,
     FEAT + "tabcheck/cells.rs": 2, FEAT + "tablediff/mod.rs": 3, FEAT + "tp/tmax.rs": 1, FEAT + "untargeted/ident.rs": 2, FEAT + "value_state.rs": 1,
     "crates/mzlab-ops/src/run/table/quant.rs": 1,

@@ -162,3 +162,10 @@ fn a_file_that_ends_early_does_not_choose_the_parent() {
     let early = parent_rt(&table((f64::NAN, CELL_NA)), 300.0, &[0]).unwrap();
     assert_eq!((whole, early), (5.0, 5.0));
 }
+
+#[test]
+fn a_parent_line_with_subscript_counts_is_a_formula() {
+    let p = read_parent("C₁₃H₂₄N₄O₃S\n".as_bytes());
+    assert_eq!((p.formula.as_str(), p.smiles.as_str()), ("C13H24N4O3S", ""));
+    assert_eq!(read_parent(b"CC(C)O").smiles, "CC(C)O");
+}

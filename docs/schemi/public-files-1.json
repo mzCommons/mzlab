@@ -12,6 +12,7 @@
     "title",
     "license",
     "wanted",
+    "inside",
     "scan",
     "saved",
     "runs"
@@ -44,6 +45,13 @@
       "type": "string"
     },
     "wanted": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "inside": {
+      "description": "The .zip of the record whose files these are (`--in`), null for the files of the record itself.",
       "type": [
         "string",
         "null"

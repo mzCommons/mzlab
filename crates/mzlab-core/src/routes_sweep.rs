@@ -189,7 +189,17 @@ impl<R: ReadAt> Routes<R> {
         level: u8,
         smooth: Option<usize>,
     ) -> Result<Vec<String>> {
+        let turns = self.turns(level)?;
         let m = self.sweep_by_type(centres, tols, level, smooth)?;
+        if turns.is_none() && !centres.is_empty() {
+            let mut rt_o = crate::json::Out::default();
+            let (rt0, _) = m.column(0);
+            rt_o.rounded(&rt0, 4);
+            let rt_json = &rt_o.0;
+            return Ok((0..centres.len())
+                .map(|i| crate::routes::trace_with_rt(rt_json, &m.column(i).1))
+                .collect());
+        }
         let one = |i: usize| {
             let (rt, y) = m.column(i);
             trace(&rt, &y)
@@ -225,24 +235,43 @@ impl<R: ReadAt> Routes<R> {
             Some(_) => return Ok(None),
         };
         let tols = vec![tol; centres.len()];
-        let texts = self.sweep_traces(&centres, &tols, q.level(), smooth)?;
-        let mut o = format!(
-            "{{\"schema\":\"trace-set/1\",\"n_traces\":{}{},\"traces\":[",
-            texts.len(),
-            off.map_or(String::new(), |f| f.members().replacen('"', ",\"", 1))
-        );
-        for (i, (c, t)) in centres.iter().zip(&texts).enumerate() {
-            let mut num = crate::json::Out::default();
-            num.num(*c).raw(",\"tolerance_da\":").num(tol);
-            o += &format!(
-                "{}{{\"id\":\"xic:{}\",\"mz\":{},{}",
-                if i > 0 { "," } else { "" },
-                c,
-                num.0,
-                &t[1..]
-            );
+        let turns = self.turns(q.level())?;
+        let m = self.sweep_by_type(&centres, &tols, q.level(), smooth)?;
+        let mut o = crate::json::Out::default();
+        o.raw("{\"schema\":\"trace-set/1\",\"n_traces\":")
+            .int(centres.len() as i64);
+        if let Some(f) = off {
+            o.raw(&f.members().replacen('"', ",\"", 1));
         }
-        Ok(Some(o + "]}"))
+        o.raw(",\"traces\":[");
+        let rt_json = if turns.is_none() && !centres.is_empty() {
+            let mut rt_o = crate::json::Out::default();
+            rt_o.rounded(&m.column(0).0, 4);
+            Some(rt_o.0)
+        } else {
+            None
+        };
+        for (i, &c) in centres.iter().enumerate() {
+            if i > 0 {
+                o.raw(",");
+            }
+            o.raw("{\"id\":\"xic:");
+            let _ = std::fmt::Write::write_fmt(&mut o.0, format_args!("{c}"));
+            o.raw("\",\"mz\":")
+                .num(c)
+                .raw(",\"tolerance_da\":")
+                .num(tol)
+                .raw(",\"rt\":");
+            if let Some(rj) = rt_json.as_deref() {
+                o.raw(rj).raw(",\"y\":").levels(&m.column(i).1);
+            } else {
+                let (rt, y) = m.column(i);
+                o.rounded(&rt, 4).raw(",\"y\":").levels(&y);
+            }
+            o.raw("}");
+        }
+        o.raw("]}");
+        Ok(Some(o.0))
     }
 }
 
@@ -259,10 +288,8 @@ fn walk_runs<R: ReadAt>(
     let nc = w.len();
     let mut a = Vec::with_capacity(nc);
     let mut b = Vec::with_capacity(nc);
-    for k in 0..nc {
-        a.push(idx.search(si, lo[k], false)?);
-        b.push(idx.search(si, hi[k], true)?);
-    }
+    idx.search_sorted(si, lo, false, &mut a)?;
+    idx.search_sorted(si, hi, true, &mut b)?;
     // the windows are cut into runs that overlap (peak ranges of centres in order): each run is one walk, so the peaks between two far-apart
     // ions are never read
     let mut c0 = 0;

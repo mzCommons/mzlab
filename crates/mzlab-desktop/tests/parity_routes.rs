@@ -190,6 +190,10 @@ fn plan() -> Vec<Value> {
         json!({"op": "route", "slot": 0, "path": "/api/nearest_scan", "query": "?k=0&rt=0.5&level=1&exact=1&native=no-such-scan"}),
         json!({"op": "route", "slot": 0, "path": "/api/nearest_scan", "query": "?k=0&rt=0.5&level=1&exact=1&scank=-1"}),
     ]);
+    // the ion of a TIC peak: on the peak, where nothing rises, and by nominal mass
+    for q in ["rt=14.36", "rt=9", "rt=14.36&hr=0"] {
+        steps.push(json!({"op": "mzmlroute", "slot": 0, "path": "/api/tic_ion", "query": format!("?k=0&{q}")}));
+    }
     steps.extend([
         json!({"op": "tic", "slot": 8, "level": 1, "px": 0}),
         json!({"op": "xic", "slot": 8, "level": 1, "mz": 300.0, "tol": 0.5, "px": 0}),

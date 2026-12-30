@@ -114,7 +114,9 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc
 { // a reset deleted the caches, and the page it reloads finds this same worker: a deleted cache that is still open answers in a browser, so the worker must drop it, and fill the new one
   const w = mondo();
   await w.get("static/app.js");
-  const fill = async () => { for (const f of w.timers.splice(0).filter(f => f.ms <= 2500)) f(); await new Promise(r => setTimeout(r, 50)); };
+  const fill = async () => {      // until the cache is whole: a fixed wait was missed on a loaded macOS runner
+    for (let i = 0; i < 200 && !w.stores.get("mzlab-app-abc")?.has(O + ".fill-done"); i++) { for (const f of w.timers.splice(0).filter(f => f.ms <= 2500)) f(); await new Promise(r => setTimeout(r, 10)); }
+  };
   await fill();
   assert.ok(w.stores.get("mzlab-app-abc").has(O + ".fill-done"), "filled");
   await (await w.ctx.caches.open("mzlab-app-abc")).put(O + "static/app.js", new Response("broken()"));

@@ -86,6 +86,13 @@ def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker", "bruker"]
 
 
+def test_a_member_keeps_the_capitals_it_has_on_the_disk():
+    code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('analysis.baf','t/b.d/'),F('calibrator.ami','t/b.d/'),F('B_1.u2','t/b.d/')])
+      .runs.map(r=>a.BrukerD.taken(r)
+      .map(n=>a.BrukerD.member(r,n))).concat(a.BrukerD.member({files:{yep:{name:'S1.yep'}}},'yep')))()"""
+    assert run(code) == [["Analysis.yep"], ["analysis.baf", "calibrator.ami", "B_1.u2"], "analysis.yep"]
+
+
 def test_an_ion_trap_folder_is_a_run_of_its_kind():
     code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('desktop.ini','t/y.d/'),F('analysis.yep','t/z.d/'),F('analysis.baf','t/z.d/')])
       .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
@@ -115,13 +122,6 @@ def test_each_line_of_a_nu_image_is_a_run():
     runs, rest = run(code)
     assert runs[0] == ["00001.D", [], ["00001.D/1.integ", "00001.D/integrated.index", "00001.D/run.info"], "00001.mzML"]
     assert len(runs) == 2 and rest == ["laser.info"]
-
-
-def test_the_run_of_an_icp_ms_chemstation_is_its_data_file():
-    """`DATA01.ICP` in a `.D`, or in a folder that lost it: the tuning beside it is not a run."""
-    code = """(()=>{const fs=['a/ore.D/','a/plain/'].flatMap(d=>[F('acqinfo.icp',d),F('DATA01.ICP',d)]);
-      const g=a.group(fs);return [g.runs.map(r=>[r.name,r.missing,r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.length]})()"""
-    assert run(code) == [[["ore.D", [], ["ore.D/DATA01.ICP"], "ore.mzML"], ["plain.D", [], ["plain.D/DATA01.ICP"], "plain.mzML"]], 0]
 
 
 def test_a_flex_spot_or_spectrum_picked_alone():

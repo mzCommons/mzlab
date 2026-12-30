@@ -17,6 +17,7 @@ fn name_of(code: u16) -> &'static str {
         0x09 => "Aim X Position",
         0x0a => "Aim Y Position",
         0x3e => "Collision Energy",
+        0x4c => "Pusher Frequency",
         0x4d => "Set Mass",
         _ => "",
     }
@@ -90,6 +91,20 @@ impl Table {
         Some(t)
     }
 
+    /// The table without the records of zeros at its end, which the copy never wrote (an `.EE` record always has the kind of its channel; an `.STS` may be all zeros).
+    pub(super) fn written(mut self) -> Table {
+        let last = self.data.iter().rposition(|b| *b != 0);
+        self.data
+            .truncate(last.map_or(0, |i| (i / self.rec + 1) * self.rec));
+        self
+    }
+
+    /// Whether the places of the stage of an imaging run stop before the last of its `n` scans.
+    pub(super) fn stage_cut(&self, n: usize) -> bool {
+        let blank = |r: Option<&[u8]>| r.is_none_or(|r| r.iter().all(|b| *b == 0));
+        self.moved && n > 0 && blank(self.data.get((n - 1) * self.rec..n * self.rec))
+    }
+
     /// Where the stage was at scan `k` of an imaging run (DESI), in mm.
     pub(super) fn place(&self, k: usize) -> Option<[f64; 2]> {
         let [x, y] = STAGE.map(|n| self.value(n, k).filter(|v| v.is_finite()));
@@ -129,13 +144,15 @@ impl Table {
     }
 }
 
-/// The names of `_FUNCnnn.CMP`: 12 bytes of header, then records of 1024 bytes that begin with the name.
+/// The names of `_FUNCnnn.CMP`: 12 bytes of header, then records of 1024 bytes that begin with the name. Records of zeros at the end were never written.
 pub(super) fn compound_names(b: &[u8], limits: &Limits) -> Vec<String> {
     if b.len() < 12 || limits.ok_entries(((b.len() - 12) / 1024) as u64).is_err() {
         return Vec::new();
     }
+    let end = b.iter().rposition(|x| *x != 0).map_or(0, |i| i + 1);
     b[12..]
         .chunks_exact(1024)
+        .take(end.saturating_sub(12).div_ceil(1024))
         .map(|r| {
             let n: Vec<u8> = r.iter().copied().take_while(|&c| c != 0).collect();
             super::folder::text(&n).trim().to_string()

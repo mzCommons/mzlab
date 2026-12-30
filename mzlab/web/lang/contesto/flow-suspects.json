@@ -1,8 +1,14 @@
 {
-  "flow.suspects.columns": "Under the file field of the suspect lists; inchikey, smiles, formula, mass, name, rt and fragments are column names of the CSV and stay as they are.",
+  "flow.suspects.add.tip": "Tooltip of the button that adds suspect lists; inchikey, smiles, formula and mass are column names of the CSV and stay as they are.",
+  "flow.suspects.files": "Accessible name of the file field of the suspect lists.",
+  "flow.suspects.example": "Button that downloads a small CSV suspect list to fill in.",
+  "flow.suspects.series.rises": "Beside a suspect that is an oligomer of a polymer: other signals fit other chain lengths n, and their retention time grows with n; {list} = the lengths found.",
+  "flow.suspects.series.falls": "The same when the retention time falls as n grows.",
   "flow.suspects.card": "Card of the step Identify before the run: the run also searches the suspect lists.",
   "flow.suspects.fits": "Under the name of a row of the results; {n} = the suspects whose mass fits the signal.",
   "flow.suspects.more": "After the first five suspects with one formula; {n} = how many are not written.",
   "flow.suspects.rt": "One suspect in the page of a compound: {min} = minutes between its listed retention time and the signal.",
-  "flow.suspects.fragments": "One suspect in the page of a compound: {n} of its {all} listed fragments are in the MS2 spectrum."
+  "flow.suspects.fragments": "One suspect in the page of a compound: {n} of its {all} listed fragments are in the MS2 spectrum.",
+  "flow.suspects.blank": "One suspect in the page of a compound: {fold} = the best sample area over the mean area of the blanks.",
+  "flow.suspects.blank.none": "One suspect in the page of a compound: the blank files have no area for its signal."
 }

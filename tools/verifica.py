@@ -38,7 +38,7 @@ LOG = OUT / "log"
 E2E = ROOT / "tests_e2e"
 
 # the slowest e2e (seconds, measured in the CI): they start first, so the pool does not end waiting for one of them
-SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione"]; SOLI = ["e2e_chem_tempo", "e2e_carica_grandi", "e2e_sw_versione", "e2e_disegno_click", "e2e_budget_avvio", "e2e_calc_qui", "e2e_transizioni", "e2e_disegno_longtask", "e2e_apri_subito", "e2e_infusione_albero"]      # SOLI run alone after the pool: carica_grandi fills the browser storage and memory on purpose, sw_versione checks that a deploy shows at the first reload inside the 3 s navigation budget of the worker (a loaded machine spends it), disegno_click times the slowest event of a click at CPU x4 (96-152 ms alone, up to 208 ms beside three busy processes, 216-696 ms on the CI pool); budget_avvio takes the best long task at CPU x4 (113 ms in the pool of a slow CI runner against a 100 ms budget, 10 s test; the rounds of the same run spread 110-164 ms), so it runs alone like disegno_click; calc_qui (30 ms a keystroke), transizioni (150 ms a frame) and disegno_longtask read a ceiling too and went red at random in the pool of the night (18-21 Dec 2026); the tests beside them never starve; chem_tempo builds the chem .wasm (cargo, LTO) when no site is there and starved e2e_integra_hr past its cap beside it; apri_subito (first progress row within 100 ms) takes about 30 ms alone and took 130 ms in the pool of a CI runner; infusione_albero reads a ceiling of 50 ms on the redraw of its table and took 70 ms there (22 Dec 2026)
+SLOW = ["e2e_giro_intestazione", "e2e_giro_intestazione_flow", "e2e_giro_intestazione_campione"]; SOLI = ["e2e_chem_tempo", "e2e_carica_grandi", "e2e_sw_versione", "e2e_disegno_click", "e2e_budget_avvio", "e2e_calc_qui", "e2e_transizioni", "e2e_disegno_longtask", "e2e_apri_subito", "e2e_infusione_albero", "e2e_progresso"]      # SOLI run alone after the pool: e2e_progresso asks a step of every loading row within 400 ms, with five files read at once (516 ms once beside the pool); carica_grandi fills the browser storage and memory on purpose, sw_versione checks that a deploy shows at the first reload inside the 3 s navigation budget of the worker (a loaded machine spends it), disegno_click times the slowest event of a click at CPU x4 (96-152 ms alone, up to 208 ms beside three busy processes, 216-696 ms on the CI pool); budget_avvio takes the best long task at CPU x4 (113 ms in the pool of a slow CI runner against a 100 ms budget, 10 s test; the rounds of the same run spread 110-164 ms), so it runs alone like disegno_click; calc_qui (30 ms a keystroke), transizioni (150 ms a frame) and disegno_longtask read a ceiling too and went red at random in the pool of the night (18-21 Dec 2026); the tests beside them never starve; chem_tempo builds the chem .wasm (cargo, LTO) when no site is there and starved e2e_integra_hr past its cap beside it; apri_subito (first progress row within 100 ms) takes about 30 ms alone and took 130 ms in the pool of a CI runner; infusione_albero reads a ceiling of 50 ms on the redraw of its table and took 70 ms there (22 Dec 2026)
 # A test that is long by construction gets a cap of its own (seconds), never lower than --timeout: e2e_impaginazione sweeps 16 page configurations
 # (13 with an MRM panel, 3 full scan) and every menu of each; 179 s on a fast machine (129 + 50), over the 150 s of `e2e-cambiati` on a CI runner.
 # The three Flow «This browser» tests build a site, run the native `flow run` and the page for every case: e2e_flow_neg_lr alone is 9 min per case (6 cases),
@@ -65,7 +65,7 @@ BENIGN = [r"allow-scripts and allow-same-origin", r"/api/(ping|bye|live)", r"ERR
 
 
 NOT_RUN = "TIMEOUT budget, not run"      # the marks of a test the --budget kept from running or cut: never read as a known red (NOTO) or as a pass
-CARGO_MARKS = ("cargo", "cli_command")      # a test source with one of these starts the CLI or the native example: the binaries are built once before the e2e
+CARGO_MARKS = ("cargo", "cli_command", "raw_command")      # a test source with one of these starts the CLI or the native example: the binaries are built once before the e2e
 CUT = "TIMEOUT budget, cut"
 PROGRESS = False                          # a line when each e2e starts and one when it ends, on stderr: only with --budget / --part / --only / --changed (the CI), a normal run stays short
 HEARTBEAT = 120                           # seconds between the "still running" lines of a long step
@@ -370,14 +370,15 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         if rc:
             results.append(("site for the e2e (tools/prepara_sito.py)", "FAIL", dt, ["see .verifica/log/prepara_sito.log"])); return
     if shutil.which("cargo") and any(any(m in (E2E / f"{n}.py").read_text(encoding="utf-8") for m in CARGO_MARKS) for n in todo):      # the tests that call `cargo run` would each wait on cargo's build-folder lock, or rebuild a stale tree, inside the timeout of their own: build the two binaries once
-        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"], *([["-p", "mzlab-lettori", "--example", "thermo_synthetic"]] if any("thermo_synthetic" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) else [])):      # the generator of the synthetic .raw only for the tests that run it
+        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"], *([["-p", "mzlab-lettori", "--example", "thermo_synthetic"]] if any("raw_command" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) else [])):      # the generator of the synthetic .raw only for the tests that run it
             rc, _out, dt = sh(["cargo", "build", "--release", "-q", *pkg], LOG / "precompila.log", 3000, env=env)
             print(f"[{time.time() - T0:5.0f} s] cargo build {' '.join(pkg)} before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)      # the CI log shows what the build cost
             if rc:
                 results.append((f"cargo build {' '.join(pkg)} (before the e2e)", "FAIL", dt, ["see .verifica/log/precompila.log"])); return
-        exe = ROOT / "target" / "release" / ("mzlab-cli.exe" if os.name == "nt" else "mzlab-cli")
-        if exe.is_file():      # the tests start this binary (tests_e2e/cli_cmd.py cli_command) instead of a `cargo run` each
-            env["MZLAB_CLI"] = env_sint["MZLAB_CLI"] = str(exe)
+        for var, name in (("MZLAB_CLI", "mzlab-cli"), ("MZLAB_THERMO_SYNTH", "examples/thermo_synthetic")):      # the tests start these binaries (tests_e2e/cli_cmd.py) instead of a `cargo run` each
+            exe = ROOT / "target" / "release" / (name + ".exe" * (os.name == "nt"))
+            if exe.is_file():
+                env[var] = env_sint[var] = str(exe)
     man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     if shutil.which("cargo") and shutil.which("wasm-bindgen") and any("build_feat(" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) and not (man.is_file() and '"feat"' in man.read_text(encoding="utf-8")):
         failure = prepare_feat(ROOT, LOG, env, sh)

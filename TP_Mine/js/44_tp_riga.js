@@ -345,7 +345,7 @@
   }
 
   /** the words of the quality flags of the engine */
-  const FLAG = /** @type {Record<string, string>} */ ({ shape: "peak shape", snr: "low S/N", "s/n": "low S/N", points: "few points", few_points: "few points", "few points": "few points" });
+  const FLAG = /** @type {Record<string, string>} */ ({ shape: "peak shape", snr: "low S/N", "s/n": "low S/N", points: "few points", top: "top of the peak not in the row", few_points: "few points", "few points": "few points" });
   /** presence in the blank or in t0: a flag, a ratio or both @param {any} v */
   function presence(v) {
     if (v == null) return "–";

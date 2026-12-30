@@ -27,6 +27,7 @@ fn set() -> LibSet<Vec<u8>> {
         rt: None,
         ri: None,
         ei: false,
+        isolation: None,
     };
     let (b, _) = build_in_memory(&[sp("Beta", 300.2)], BuildOpts::default()).unwrap();
     LibSet::new(vec![Library::open(b, CACHE_BYTES).unwrap()]).unwrap()

@@ -25,7 +25,7 @@ export function ctxSub(/** @type {HTMLElement} */ m, /** @type {string} */ text,
   let t = 0;
   // Touch synthesizes mouse events after a tap. Only an actual mouse may
   // open on hover, and leaving must not dismiss a keyboard-owned submenu.
-  const compact = () => innerWidth < 520 || matchMedia("(pointer: coarse)").matches;
+  const compact = () => m.firstElementChild?.hasAttribute("data-scroll-menu") || innerWidth < 520 || matchMedia("(pointer: coarse)").matches;
   const back = ctxRow(sub, "‹ " + text, () => /** @type {any} */ (sub)._up.close(true));
   back.addEventListener("click", ev => ev.stopPropagation());
   back.dataset.back = "";
@@ -85,6 +85,12 @@ export function ctxSub(/** @type {HTMLElement} */ m, /** @type {string} */ text,
 export function ctxShow(/** @type {any} */ m, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {boolean} */ kbd) {
   m.setAttribute("role", "menu"); m._ret = kbd ? document.activeElement : null; m._lp = false;
   m.hidden = false;
+  // The shared menu replaces its rows between uses. Only a tall menu needs
+  // scrolling and the compact submenu, since overflow clips side flyouts.
+  const first = m.firstElementChild;
+  first?.removeAttribute("data-scroll-menu");
+  if (m.offsetHeight > innerHeight - 8) first?.setAttribute("data-scroll-menu", "");
+  m.scrollTop = 0;
   // with a finger the menu opens beside it (above it when there is no room below): the finger never rests on a row
   const off = document.documentElement.classList.contains("touch") ? 16 : 0, h = m.offsetHeight;
   let top = y + off; if (off && top + h > innerHeight - 8) top = y - off - h;
@@ -150,6 +156,16 @@ menuAdd({ id: "scheme", order: 40, when: "whole", label: "draw.scheme.open",
   run: (/** @type {any} */ c) => import("./disegno-schema.js").then(m => m.openScheme(c.K, c.sel))
     .catch(() => toast(I18N.t("draw.scheme.failed"))) });
 // The Reactivity tab of the side panel (disegno-fukui.js), also when the panel is hidden.
-menuAdd({ id: "fukui", when: "whole", order: 75, label: "draw.ctx.fukui", title: "draw.ctx.fukui.title",
+menuAdd({ id: "fukui", when: "whole", order: 75, label: "draw.ctx.fukui",
   run: () => { if (document.getElementById("v-draw")?.classList.contains("noside")) document.getElementById("side-toggle")?.click();
     document.getElementById("draw-reactivity")?.click(); } });
+
+// Export always saves the entire canvas. Reuse the sidebar dialog even when its card is hidden.
+menuAdd({ id: "export", when: "whole", order: 80, label: "draw.export.heading", run: () => {
+  const view = document.getElementById("v-draw"), dialog = document.getElementById("ex-dlg");
+  if (!view || !dialog) return;
+  if (dialog.parentElement !== view) view.append(dialog);
+  const back = /** @type {any} */ (document.getElementById("ctx"))._ret;
+  if (back) dialog.addEventListener("close", () => back.focus(), { once: true });
+  document.getElementById("ex-open")?.click();
+} });

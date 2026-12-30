@@ -49,7 +49,7 @@
 
   /** The columns of the table that have something to say. @param {any[]} rows @param {(row: any) => any} of `found` @returns {{ head: HTMLElement, cell: (row: any) => HTMLElement }[]} */
   function columns(rows, of) {
-    const head = (/** @type {string} */ key) => Object.assign(node("th", t(key)), { title: t(key + ".tip") }), all = [];
+    const head = (/** @type {string} */ key) => node("th", t(key)), all = [];
     if (rows.some(r => of(r).course)) all.push({ head: head("title"), cell: (/** @type {any} */ r) => node("td", of(r).course ? t(of(r).course) : "") });
     if (rows.some(r => of(r).link.length)) all.push({
       head: head("link"),
@@ -121,8 +121,9 @@
   }
 
   /** One inspector across the table and the expanded graph, inside the active dialog.
-   * @param {SVGElement} svg @param {any[]} points @param {string} unit @param {(p:any)=>number} fraction @param {boolean} [parent] */
-  function inspect(svg, points, unit, fraction, parent = false) {
+   * @param {SVGElement} svg @param {any[]} points @param {string} unit @param {(p:any)=>number} fraction @param {boolean} [parent]
+   * @param {(p: any, unit: string, parent: boolean) => string} [say] the words of a point */
+  function inspect(svg, points, unit, fraction, parent = false, say = detail) {
     const tip = document.createElement("div");
     tip.className = "flow-point";
     tip.id = "flow-point-detail";
@@ -150,7 +151,7 @@
       index = n;
       const p = points[n], box = svg.getBoundingClientRect();
       svg.querySelectorAll("circle")[n]?.classList.add("flow-current");
-      tip.textContent = detail(p, unit, parent);
+      tip.textContent = say(p, unit, parent);
       tip.scrollTop = 0;
       // Bounding boxes include CSS zoom. Percentages keep the offset in viewport coordinates.
       const { width, height } = tip.getBoundingClientRect();

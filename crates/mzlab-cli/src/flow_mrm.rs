@@ -57,8 +57,11 @@ fn mrm_job(r: &FileRunner, job: &Job) -> Result<Made> {
 fn chromatograms(path: &Path, a: &Artifact) -> Result<(Vec<u8>, Losses)> {
     let label = a.label.as_deref().unwrap_or("");
     let id = crate::flow_set::split_sample(label).1;
-    let mut l =
-        mzlab_lettori::open_sample(crate::flow_set::file_set(path)?, &Limits::desktop(), id)?;
+    let mut l = crate::lock_mass_opt::open_sample(
+        crate::flow_set::file_set(path)?,
+        &Limits::desktop(),
+        id,
+    )?;
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
     let k = crate::flow_set::sample_index(label, &ids)?;
     let shell = guscio(&mut *l, k)?;

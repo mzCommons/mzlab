@@ -5,7 +5,7 @@
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_core::zip::{unzip_stored, zip_stored};
+use mzlab_core::zip::{unzip, zip_deflated};
 
 pub mod folder;
 pub mod long;
@@ -300,12 +300,12 @@ pub fn write(mut parts: Vec<Part>) -> Result<Vec<u8>> {
             .map(String::as_str)
             .zip(parts.iter().map(|p| p.bytes.as_slice())),
     );
-    zip_stored(&files).map_err(|e| Error::new("err.run.output").with("detail", e))
+    zip_deflated(&files).map_err(|e| Error::new("err.run.output").with("detail", e))
 }
 
-/// Reads a package: every member must be listed with its SHA-256 and pass the checks of `write`. A later format is `error.newerFormat`.
+/// Reads a package, its members stored (older releases) or deflated: every member must be listed with its SHA-256 and pass the checks of `write`. A later format is `error.newerFormat`.
 pub fn read(zip: &[u8]) -> Result<Package> {
-    let mut files = unzip_stored(zip).map_err(unreadable)?;
+    let mut files = unzip(zip).map_err(unreadable)?;
     let at = files
         .iter()
         .position(|f| f.0 == MANIFEST)
@@ -382,7 +382,8 @@ impl Package {
 
 /// The one route of the site and the app. `write`: `body` = the members packed as in `zip::unpack`, named by their path; answers the package. `read`: `body` =
 /// a package; answers its members packed. `info`: `body` = a package, `params` `{"have":[sha256]}`; answers `flowpkg-info/1`. `long`: `body` = an `attrib/1`,
-/// `params` `{"kind":...,"tab":bool}`; answers the CSV or TSV. A run folder is packed by `folder::save`, which needs the table engine (`native`).
+/// `params` `{"kind":...,"tab":bool}`; answers the CSV or TSV. `results`: `body` = the table, the samples, the documents of the run and `request.json`, packed;
+/// answers the results table (`flow-results/1`). A run folder is packed by `folder::save`, which needs the table engine (`native`).
 pub fn route(op: &str, params: &str, body: &[u8]) -> Result<Vec<u8>> {
     let bad = |detail: &str| Error::new("err.run.input").with("detail", detail);
     let p = parse(params.as_bytes()).map_err(|_| bad("the parameters are not JSON"))?;
@@ -418,8 +419,42 @@ pub fn route(op: &str, params: &str, body: &[u8]) -> Result<Vec<u8>> {
             let tab = p.get("tab").and_then(Value::bool).unwrap_or(false);
             long::write(body, field(&p, "kind"), tab).map(String::into_bytes)
         }
-        _ => Err(bad("the operation is write, read, info or long")),
+        "results" => results(body),
+        _ => Err(bad("the operation is write, read, info, long or results")),
     }
+}
+
+/// `results`: the table of the results of a run as a file (`mzlab_feat::flow_results`, `flow results`). `body` = the packed `table.mzfeat`, `samples.json`,
+/// `parent.json` (when there is a molecule), `request.json` (`{"format":"csv"|"xlsx"|"ids","filter":..,"ids":..,"left_out":..}`) and the outputs of the steps.
+fn results(body: &[u8]) -> Result<Vec<u8>> {
+    use mzlab_feat::flow_results::{build, Inputs};
+    let files = mzlab_core::zip::unpack(body).map_err(unreadable)?;
+    let member = |name: &str| files.iter().find(|f| f.0 == name).map(|f| f.1);
+    let text = |name: &str| std::str::from_utf8(member(name).unwrap_or(&[])).unwrap_or("");
+    let table = member("table.mzfeat").ok_or_else(|| missing(Role::Table))?;
+    let samples = mzlab_feat::samples::from_json(text("samples.json").as_bytes())?;
+    let request = text("request.json");
+    let format = parse(request.as_bytes())
+        .ok()
+        .and_then(|v| v.get("format").and_then(Value::str).map(String::from))
+        .unwrap_or_default();
+    let docs: Vec<(&str, &str)> = files
+        .iter()
+        .filter(|f| {
+            !matches!(
+                f.0,
+                "table.mzfeat" | "samples.json" | "parent.json" | "request.json"
+            )
+        })
+        .filter_map(|f| Some((f.0, std::str::from_utf8(f.1).ok()?)))
+        .collect();
+    let input = Inputs {
+        table,
+        samples: &samples,
+        parent: text("parent.json"),
+        files: &docs,
+    };
+    build(&input, request, &format)
 }
 
 /// `route` where the table engine is in the same program: also `save` (`body` = the packed files of a run folder; answers the package).

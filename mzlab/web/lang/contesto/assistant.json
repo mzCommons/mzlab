@@ -1,0 +1,17 @@
+{
+  "llm.consenso.where": "Late consent (rows or MS2 peaks) for a cloud provider; {host} = its server.",
+  "llm.consenso.where.local": "Consent window for a local model; {host} = address on the user's computer (e.g. localhost:11434).",
+  "llm.consenso.model": "Consent window; {model} = model identifier, {provider} = provider.",
+  "llm.consenso.demo.adult": "Tick box of the consent of the assistant paid by the project; {terms} = a link with the words of llm.consenso.demo.terms.",
+  "llm.consenso.cost.price": "Model price per million tokens; {in} = input, {out} = output, {cur} = currency, {date} = price date.",
+  "llm.spend": "Demo spending counter in the panel; {spent} = spent, {cap} = cap, in dollars with two decimals.",
+  "llm.consenso.short": "Consent window of a cloud provider; {name} = the provider in words, {host} = its server.",
+  "llm.consenso.short.local": "Consent window for a local model; {host} = address on the user's computer (e.g. localhost:11434).",
+  "aiapps.connect.aria": "Accessible name of the Connect button; {app} = name of the AI app.",
+  "aiapps.disconnect.aria": "Accessible name of the Disconnect button; {app} = name of the AI app.",
+  "aiapps.state.used": "State of an AI app; {date} = date and time in the user's format.",
+  "aiapps.state.other": "State of an AI app registered with another folder; {folder} = its path.",
+  "aiapps.state.claude.used": "State of Claude Desktop, which mzLab cannot read; {date} = date and time of the last use.",
+  "aiapps.done.on": "Message after Connect; {app} = name of the AI app.",
+  "aiapps.done.off": "Message after Disconnect; {app} = name of the AI app."
+}

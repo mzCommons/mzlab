@@ -144,7 +144,9 @@ fn default_reference(names: &[String], cols: &[Col], blank: &[usize]) -> R<Vec<u
     };
     let mut found = pick(&|i| cols[i].role.as_deref() == Some("t0") || cols[i].time == Some(0.0));
     if found.is_empty() {
-        found = pick(&|i| crate::samples::role_and_minutes(&names[i]).1 == Some(0.0));
+        found = pick(&|i| {
+            cols[i].time.is_none() && crate::samples::role_and_minutes(&names[i]).1 == Some(0.0)
+        });
     }
     if found.is_empty() {
         let list = names

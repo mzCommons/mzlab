@@ -1,0 +1,564 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "row-evidence/1",
+ "title": "row-evidence/1: the evidence of a row in one record, and the shortlist",
+ "description": "The answer of `mzlab-cli table evidence`, of `table_row_evidence` of the `table` .wasm and of the app route `feat/table` (kind `row_evidence`). It joins `tptab/1`, `candidates/1` and `formulas/1` by the id of the row. A source without the row is null, never zero; no name or number is made here. `rows` for the ids asked for, `shortlist` for a shortlist. Code: crates/mzlab-feat/src/row_evidence.rs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "sources"
+ ],
+ "oneOf": [
+  {
+   "required": [
+    "rows"
+   ]
+  },
+  {
+   "required": [
+    "shortlist"
+   ]
+  }
+ ],
+ "properties": {
+  "schema": {
+   "const": "row-evidence/1"
+  },
+  "sources": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "products",
+    "candidates",
+    "formulas"
+   ],
+   "properties": {
+    "products": {
+     "type": "boolean",
+     "description": "the table has the products of `tp.link`"
+    },
+    "candidates": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "formulas": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "description": "what was joined: an empty list says that the source was not given, not that it has nothing"
+  },
+  "rows": {
+   "type": "array",
+   "description": "one record per id, under 1.5 KB each",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "mz",
+     "rt",
+     "agreement",
+     "product",
+     "library",
+     "formula",
+     "controls",
+     "time",
+     "in_source"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "mz": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "rt": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "min"
+     },
+     "agreement": {
+      "enum": [
+       "agree",
+       "disagree",
+       "not_comparable",
+       "product_only",
+       "library_only",
+       null
+      ],
+      "description": "the formula of the product table against the one of the best library match; `not_comparable` when both have the row but one gives no formula or the match is an analogue; null when neither has the row"
+     },
+     "product": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+       "status",
+       "kinship",
+       "by",
+       "change",
+       "link"
+      ],
+      "properties": {
+       "status": {
+        "enum": [
+         "tp",
+         "control",
+         "in-source fragment",
+         "unexplained",
+         "parent",
+         "none"
+        ]
+       },
+       "kinship": {
+        "enum": [
+         "none",
+         "doubtful",
+         "possible",
+         "probable",
+         "certain"
+        ]
+       },
+       "by": {
+        "type": "array",
+        "description": "what ties the row to the parent",
+        "items": {
+         "enum": [
+          "rule",
+          "cleavage",
+          "imported",
+          "ms2",
+          "network",
+          "formula",
+          "family"
+         ]
+        }
+       },
+       "change": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+         "delta"
+        ],
+        "properties": {
+         "delta": {
+          "type": "string"
+         },
+         "neutral_formula": {
+          "type": "string"
+         },
+         "ppm": {
+          "type": "number"
+         },
+         "source": {
+          "type": "string"
+         },
+         "from": {
+          "type": "integer",
+          "description": "row the network ties this one to"
+         }
+        },
+        "description": "the modification of interp/1"
+       },
+       "link": {
+        "type": "string",
+        "description": "where the fact comes from: `NAME#/hits/3` (a JSON pointer in the document given) or `tptab/1#id=7` (a row of `table products`)"
+       }
+      },
+      "description": "null for a table without the products of `tp.link`"
+     },
+     "library": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "formula",
+       "score",
+       "shared_peaks",
+       "mass_error_ppm",
+       "analogue",
+       "library",
+       "candidates",
+       "link"
+      ],
+      "properties": {
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "formula": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "score": {
+        "type": "number"
+       },
+       "shared_peaks": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "mass_error_ppm": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "analogue": {
+        "type": "boolean",
+        "description": "the entry has another precursor mass: a similar compound"
+       },
+       "library": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "candidates": {
+        "type": "integer",
+        "description": "matches of the row"
+       },
+       "link": {
+        "type": "string",
+        "description": "where the fact comes from: `NAME#/hits/3` (a JSON pointer in the document given) or `tptab/1#id=7` (a row of `table products`)"
+       }
+      },
+      "description": "the best match of the row; null without one"
+     },
+     "formula": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+       "neutral",
+       "ppm",
+       "candidates",
+       "link"
+      ],
+      "properties": {
+       "neutral": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "ppm": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "candidates": {
+        "type": "integer"
+       },
+       "link": {
+        "type": "string",
+        "description": "where the fact comes from: `NAME#/hits/3` (a JSON pointer in the document given) or `tptab/1#id=7` (a row of `table products`)"
+       }
+      },
+      "description": "the first formula candidate of the row; null without one"
+     },
+     "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "in_t0",
+       "t0_ratio",
+       "in_blank",
+       "blank_ratio",
+       "link"
+      ],
+      "properties": {
+       "in_t0": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "null = not measured"
+       },
+       "t0_ratio": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "in_blank": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "null = not measured"
+       },
+       "blank_ratio": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "link": {
+        "type": "string",
+        "description": "where the fact comes from: `NAME#/hits/3` (a JSON pointer in the document given) or `tptab/1#id=7` (a row of `table products`)"
+       }
+      }
+     },
+     "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "files_with_peak",
+       "max_area",
+       "max_at_min",
+       "link"
+      ],
+      "properties": {
+       "files_with_peak": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "max_area": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "largest area in the treated files; null without a peak in one"
+       },
+       "max_at_min": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "link": {
+        "type": "string",
+        "description": "where the fact comes from: `NAME#/hits/3` (a JSON pointer in the document given) or `tptab/1#id=7` (a row of `table products`)"
+       }
+      }
+     },
+     "in_source": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "an ion made in the source from another row; null for a table without the products"
+     }
+    }
+   }
+  },
+  "shortlist": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "considered",
+    "limits",
+    "kept",
+    "left_out"
+   ],
+   "properties": {
+    "considered": {
+     "type": "integer",
+     "description": "kept plus left out"
+    },
+    "limits": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "mz_tol_da",
+      "blank_ratio",
+      "formula_share",
+      "parent_ion"
+     ],
+     "properties": {
+      "mz_tol_da": {
+       "type": "number",
+       "description": "two rows are the same ion within it"
+      },
+      "blank_ratio": {
+       "type": "number",
+       "description": "treated over blank, for a table without the products"
+      },
+      "formula_share": {
+       "type": "number",
+       "description": "least share of heavy atoms in common with the parent"
+      },
+      "parent_ion": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    },
+    "kept": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "mz",
+       "rt",
+       "agreement",
+       "formula",
+       "library",
+       "put_back"
+      ],
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "mz": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "rt": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "agreement": {
+        "enum": [
+         "agree",
+         "disagree",
+         "not_comparable",
+         "product_only",
+         "library_only",
+         null
+        ],
+        "description": "the formula of the product table against the one of the best library match; `not_comparable` when both have the row but one gives no formula or the match is an analogue; null when neither has the row"
+       },
+       "formula": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "library": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "name of the best match"
+       },
+       "put_back": {
+        "enum": [
+         "in_source",
+         "blank",
+         "dark",
+         "t0",
+         "no_evidence",
+         "formula_far",
+         "same_ion",
+         null
+        ],
+        "description": "the reason that would leave the row out, for a row the user keeps"
+       }
+      }
+     }
+    },
+    "left_out": {
+     "type": "array",
+     "description": "the groups that hold a row, by the first reason that applies",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "reason",
+       "rows"
+      ],
+      "properties": {
+       "reason": {
+        "enum": [
+         "in_source",
+         "blank",
+         "dark",
+         "t0",
+         "no_evidence",
+         "formula_far",
+         "same_ion"
+        ]
+       },
+       "rows": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "mz",
+          "rt"
+         ],
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "mz": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "rt": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "ratio": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "control over the largest treated area"
+          },
+          "formula": {
+           "type": "string"
+          },
+          "share": {
+           "type": "number"
+          },
+          "kept_id": {
+           "type": "integer",
+           "description": "the row of the same ion that stays"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "description": "a proposal: nothing is deleted and no saved result changes"
+  }
+ }
+}

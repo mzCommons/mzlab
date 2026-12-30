@@ -95,6 +95,10 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     assert json.loads((nat / "qc.json").read_text())["schema"] == "qc/2"
     check = json.loads((nat / "check.json").read_text())
     assert check["schema"] == "tabcheck/1" and [c["id"] for c in check["checks"]][:3] == ["size", "blank", "contaminants"]
+    series = json.loads((nat / "series_qc.json").read_text())
+    assert series["schema"] == "series-qc/1" and series["control"]["id"] == 1 and len(series["files"]) == len(idx)
+    evidence = json.loads((nat / "row_evidence.json").read_text())
+    assert evidence["schema"] == "row-evidence/1" and [r["agreement"] for r in evidence["rows"]] == ["library_only", None]
     plaus = json.loads((nat / "plausible.json").read_text())
     assert plaus["schema"] == "plausible/1" and [c["id"] for c in plaus["checks"]][0] == "non_finite"
     assert (nat / "features.csv").read_text().splitlines()[0].startswith("id;mz;rt;")
@@ -347,5 +351,9 @@ def test_qc_keeps_injection_metadata_with_table_files(built):
         report = (out / "report.json").read_bytes()
         assert json.loads(report)["qc"] == json.loads(qc)
         assert [(f["file"], f["kind"], f["injection_order"]) for f in json.loads(qc)["file"]] == expected
+        # the reversed order puts the blank (column 0) last: the injection before it is the file of column 1
+        peaks = json.loads(qc)["blank_peaks"]
+        assert peaks and all((p["column"], p["previous_column"], p["position"]) == (0, 1, 1) for p in peaks)
         outputs.append((qc, report))
     assert outputs[0] == outputs[1]
+    assert cli("table", "qc", str(table), "--samples", str(sheet)).stdout.encode() == outputs[0][0] + b"\n"

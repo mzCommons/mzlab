@@ -96,7 +96,7 @@ fn tokens(body: &str) -> Option<Vec<(String, i64)>> {
 
 /// Monoisotopic neutral mass of a formula (`C10H12N2O`, `C9H8O4.Na`); `None` for an unknown element or an empty text.
 pub fn formula_mass(formula: &str) -> Option<f64> {
-    let f = formula.trim().replace(' ', "");
+    let f = mzlab_core::formula_any::plain_counts(formula.trim()).replace(' ', "");
     let f = f
         .trim_start_matches('[')
         .trim_end_matches(['+', '-'])
@@ -141,7 +141,7 @@ fn term_mass(term: &str) -> Option<f64> {
 
 /// `(n molecules, mass added to n*M, charge with sign)` of an adduct, or `None` if unreadable. Electrons are accounted for.
 pub fn parse_adduct(adduct: &str) -> Option<(i64, f64, i64)> {
-    let a = adduct.trim();
+    let a = &*mzlab_core::formula_any::plain_counts(adduct.trim());
     if a.is_empty() {
         return None;
     }

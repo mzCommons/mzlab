@@ -124,7 +124,13 @@ fn params(v: Option<&Value>) -> Vec<Param> {
             out.unit = text(p, "x-unit");
             out.estimate = flag(p, "x-estimate");
             out.noresult = flag(p, "x-noresult");
-            out.list = ["transformations", "adducts"]
+            out.examples = p
+                .get("examples")
+                .map_or(&[][..], Value::arr)
+                .iter()
+                .filter_map(|e| e.str().map(leak))
+                .collect();
+            out.list = ["transformations", "adducts", "unit"]
                 .into_iter()
                 .find(|k| p.get("x-liste").and_then(Value::str) == Some(*k));
             out

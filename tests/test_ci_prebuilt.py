@@ -85,6 +85,31 @@ def test_a_listed_build_is_installed_and_an_unlisted_one_is_recorded(prebuilt, t
     assert (tmp_path / "misses.txt").read_text().split() == ["host|mzlab-cli|||"]
 
 
+def test_prebuilt_cli_survives_a_stale_cargo_family_mirror(prebuilt, tmp_path, monkeypatch):
+    """Another worker can mirror its cached CLI between choosing a path and executing it."""
+    monkeypatch.setattr(cu, "_cli_copy", None)
+    d = tmp_path / "pre"
+    key = "host|mzlab-cli|||"
+    artifact = d / cp.stored(key)
+    artifact.parent.mkdir(parents=True)
+    artifact.write_bytes(b"current")
+    (d / "manifest-native.json").write_text(json.dumps({key: cp.stored(key)}))
+
+    argv = cu.cli_argv("flow", "report", "--facts")
+    assert argv[1:] == ["flow", "report", "--facts"]
+    binary = cu.cli_bin()
+    shared = prebuilt / "target/release/mzlab-cli"
+    shared.parent.mkdir(parents=True, exist_ok=True)
+    stale = tmp_path / "cached-cli"
+    stale.write_bytes(b"stale")
+    stale.replace(shared)
+
+    assert Path(argv[0]).read_bytes() == b"current"
+    assert binary.read_bytes() == b"current"
+    assert Path(cu.cli_argv("table", "diff")[0]).read_bytes() == b"current"
+    assert cu.cli_bin().read_bytes() == b"current"
+
+
 def test_without_the_variable_nothing_is_installed(prebuilt, monkeypatch):
     monkeypatch.delenv("MZLAB_PREBUILT")
     assert not cu.installed("--target", W, "-p", "mzlab-wasm")
@@ -126,31 +151,11 @@ def test_every_cargo_util_helper_a_test_calls_is_imported_or_defined():
     assert not bad, bad
 
 
-def test_the_prebuilt_jobs_cache_only_third_party_crates():
-    """The lanes keep no `target` cache of the workspace (the largest save of the repository, seldom restored): only the third-party crates, stripped before
-    the save, saved by a push to main alone, never touched by ci_cargo_mtime (test.yml, comment of the job)."""
+def test_the_prebuilt_jobs_keep_no_cache():
+    """A cache of these jobs gained no time and pushed the useful caches out of the 10 GB of the repository (test.yml, comment of the job)."""
     lines = (ROOT / ".github/workflows/test.yml").read_text(encoding="utf-8").splitlines()
     job = "\n".join(lines[lines.index("  prebuilt:"):lines.index("  pytest-shard:")])
-    assert "ci_cargo_mtime" not in job
-    assert job.count("actions/cache/") == 2 and job.count("path: target/fam") == 2
-    assert "key: prebuilt-deps-${{ matrix.parte }}-" in job
-    restore, build, strip, save = (job.index(x) for x in ("actions/cache/restore", 'ci_prebuilt.py build "${{ matrix.parte }}"', 'ci_prebuilt.py strip "${{ matrix.parte }}"', "actions/cache/save"))
-    assert restore < build < strip < save
-    main_only = "github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true'"
-    assert job[strip - 300:strip].count(main_only) == 1 and job[save - 10:save + 300].count(main_only) == 1
-
-
-def test_strip_keeps_only_the_third_party_crates(tmp_path, monkeypatch):
-    monkeypatch.setattr(cp, "ROOT", tmp_path)
-    monkeypatch.setitem(cp.LANES, "g", [["build -p a"]])
-    prof = cp.lane_dir("g", 0) / W / "release"
-    ours = ["deps/libmzlab_core-1a.rlib", "deps/mzlab_core-1a.d", ".fingerprint/mzlab-core-1a/x", "build/mzlab-cli-2b/out/v", "examples/table", "incremental/x/y", "mzlab_wasm.wasm"]
-    theirs = ["deps/libserde-3c.rlib", "deps/liblibc-4d.rlib", ".fingerprint/serde-3c/x", "build/libc-5e/out/v", "build/mzlab-core-ish-6f/x"]
-    for f in ours + theirs:
-        (prof / f).parent.mkdir(parents=True, exist_ok=True)
-        (prof / f).write_text("x")
-    assert cp.strip("g", {"mzlab-core", "mzlab_core", "mzlab-cli", "mzlab_cli"}) == 0
-    assert sorted(f.relative_to(prof).as_posix() for f in prof.rglob("*") if f.is_file()) == sorted(theirs)
+    assert "actions/cache/" not in job and 'ci_prebuilt.py build "${{ matrix.parte }}"' in job
 
 
 def test_the_lanes_hold_every_build_once():
@@ -198,9 +203,3 @@ def test_build_makes_the_shared_target_directory_before_the_lanes(lanes, monkeyp
     monkeypatch.setattr(cp, "build_lane", lambda g, i, out: (ready.append(cp.lane_dir(g, i).parent.is_dir()), real(g, i, out))[1])
     cp.build("g", lanes)
     assert ready and all(ready)
-
-
-def test_workspace_crates_needs_no_third_party_manifest():
-    """A lane fetched only the crates of its target: the path packages come from the workspace alone (--no-deps), vendor/ included."""
-    names = cp.workspace_crates()
-    assert {"mzlab-core", "mzlab_core", "opentfraw"} <= names and "serde" not in names

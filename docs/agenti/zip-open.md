@@ -11,10 +11,11 @@ A `.zip` opens like the files inside it, on the site, in the app and on the comm
 - No known file: `err.zip.noKnown` ("This .zip holds no mass-spectrometry file we know: a.txt, b.csv, c.pdf").
 
 ## Checks (all before or while writing; a file is kept only when whole)
-- Stored (0), deflate (8) and Deflate64 (9, `zipread/inflate64.rs`, feature `deflate64`: Windows packs a file over 2 GB with it) entries, ZIP64. Encrypted or another method: `err.zip.unsupported`. Names with `..`, absolute, `:` or NUL: `err.zip.unsafe` (the whole archive is refused). Bad directory or cut: `err.zip.bad`. Entries that overlap: `err.zip.bad`.
-- Bombs: an entry that declares more than deflate can give (1032 x its packed size, 29,128 x with Deflate64) or that inflates beyond its declared size is `err.zip.bomb`, stopped within 64 KiB; the kept files may not inflate to more than the limit (`err.zip.tooBig`; native default 64 GiB, `--max-bytes`; the site uses 90 % of the free room of the browser storage).
+- Stored (0), deflate (8) and Deflate64 (9, `zipread/inflate64.rs`, feature `deflate64`: Windows packs a file over 2 GB with it) and XZ (95, `zipread/unxz.rs` and `unxz/lzma.rs`, feature `zip-xz`: LZMA2 blocks without other filters) entries, ZIP64. Encrypted or another method: `err.zip.unsupported`. Names with `..`, absolute, `:` or NUL: `err.zip.unsafe` (the whole archive is refused). Bad directory or cut: `err.zip.bad`. Entries that overlap: `err.zip.bad`.
+- Bombs: an entry that declares more than deflate can give (1032 x its packed size, 29,128 x with Deflate64, 7,200 x with XZ) or that inflates beyond its declared size is `err.zip.bomb`, stopped within 64 KiB; the kept files may not inflate to more than the limit (`err.zip.tooBig`; native default 64 GiB, `--max-bytes`; the site uses 90 % of the free room of the browser storage).
 - Density: below that limit, kept files that inflate to more than 4 GiB AND 250 times their packed size are `err.zip.dense` (measured on synthetic mzML: 182 times at most, every intensity zero); `--max-bytes` lifts this rule, and an `.mzML.zip` opened as one file has it too.
 - Room: CLI and app ask the disk for the room before the first file (`FileSink::room`, `err.run.output`; not on Windows, where the write error stops the run).
+- XZ: the stream may ask for a dictionary of 256 MiB at most (the highest level of 7-Zip), else `err.zip.unsupported`, and no more than the size of the entry is set aside for it. Another filter is `err.zip.unsupported` too. The checksums inside the stream and its index are not read: the CRC-32 of the entry covers every byte.
 - Size and CRC-32 of each entry are checked: `err.zip.crc`.
 - Without `--force` an existing file is `err.pack.exists` before anything is written.
 

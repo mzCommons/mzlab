@@ -42,7 +42,7 @@ impl FormBank {
         if m < 4 || y.len() != self.n_times() {
             return None;
         }
-        let best = self.fit_cols(y, &all).first()?.form;
+        let best = self.winner(y, &all)?;
         let mut st = Stability {
             best,
             n: 0,
@@ -57,17 +57,22 @@ impl FormBank {
             Resample::LeaveOneOut => m as u32,
             Resample::Bootstrap { draws, .. } => draws,
         };
+        let mut cols = Vec::with_capacity(m);
         for r in 0..runs as usize {
-            let cols: Vec<usize> = match mode {
-                Resample::LeaveOneOut => all.iter().copied().filter(|&j| j != all[r]).collect(),
-                Resample::Bootstrap { .. } => (0..m)
-                    .map(|_| all[(rng.next() % m as u64) as usize])
-                    .collect(),
-            };
-            if let Some(f) = self.fit_cols(y, &cols).first() {
+            cols.clear();
+            match mode {
+                Resample::LeaveOneOut => {
+                    cols.extend_from_slice(&all[..r]);
+                    cols.extend_from_slice(&all[r + 1..]);
+                }
+                Resample::Bootstrap { .. } => {
+                    cols.extend((0..m).map(|_| all[(rng.next() % m as u64) as usize]))
+                }
+            }
+            if let Some(f) = self.winner(y, &cols) {
                 st.n += 1;
-                st.counts[f.form as usize] += 1;
-                st.same += (f.form == best) as u32;
+                st.counts[f as usize] += 1;
+                st.same += (f == best) as u32;
             }
         }
         Some(st)

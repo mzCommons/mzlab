@@ -1,9 +1,11 @@
 // @ts-check
 // One saved Flow result (`flowpkg/1`), written or read off the UI thread. The package and its rules are the `flowpkg` .wasm; the attribution table comes from `table`.
 //   { op: "save", body }        the packed files of a run folder: answers { bytes }
-//   { op: "import", what, polarity, body }   the packed tables of another program: `report` answers { info }, a flow-import/1; `result` answers { bytes }, the package
+//   { op: "import", what, polarity, body }   the packed tables of another program: `report` answers { info }, a flow-import/1; `result` answers { bytes }, the package;
+//       `lipids` and `lipids.csv` answer { info }, the amounts by class (the body also holds lipids/standards.csv)
 //   { op: "write", body }       the packed members of a package: answers { bytes }
 //   { op: "open", body, have }  a package and the SHA-256 of the files at hand: answers { info, bytes }, the packed members
+//   { op: "results", body }     the packed table and files of a run with a request.json: answers { bytes }, the table of the results as CSV or workbook, or the ids a filter keeps
 //   { op: "needs" | "revise", body }  a packed run (and a new library): answers { text }, what the page must bring or `library-revision/1` (docs/agenti/flow-library-revision.md)
 //   { op: "sheet" | "tables", run, samples, registry, table }  a run-report/2, its samples/1, the step/1 list and, when it searched for products, the .mzfeat with them: answers { bytes }, the workbook of its methods and results, or { text }, the same sheets as JSON
 import { load } from "./worker-flow-wasm.js";
@@ -32,9 +34,9 @@ self.onmessage = async ({ data }) => {
     }
     const pack = await load("flowtab");
     if (data.op === "save" || data.op === "import") {
-      const from = data.op === "import" ? await load("import") : null, report = data.what === "report";
-      const body = from ? from.flow_import(report ? "report" : "folder", data.polarity, data.body) : data.body;
-      if (report) { self.postMessage({ info: new TextDecoder().decode(body) }); return; }
+      const from = data.op === "import" ? await load("import") : null, text = data.op === "import" && data.what !== "result";
+      const body = from ? from.flow_import(text ? data.what : "folder", data.polarity, data.body) : data.body;
+      if (text) { self.postMessage({ info: new TextDecoder().decode(body) }); return; }
       const table = await load("table");
       const attrib = (/** @type {Uint8Array} */ t, /** @type {string} */ samples, /** @type {string} */ request) =>
         table.table_attrib((/** @type {any} */ _, /** @type {number} */ off, /** @type {number} */ len) => t.subarray(off, off + len), t.length, samples, request);
@@ -42,8 +44,8 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ bytes }, [bytes.buffer]);
       return;
     }
-    if (data.op === "write") {
-      const bytes = pack.flow_package("write", "{}", data.body);
+    if (data.op === "write" || data.op === "results") {
+      const bytes = pack.flow_package(data.op, "{}", data.body);
       self.postMessage({ bytes }, [bytes.buffer]);
       return;
     }

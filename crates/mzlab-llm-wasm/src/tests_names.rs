@@ -12,7 +12,7 @@ fn agent(level: &str) -> Agent {
     let mut a = Agent::new(
         &read("docs/schemi/tools-1.json"),
         "anthropic",
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         level,
         true,
     )
@@ -102,7 +102,7 @@ fn a_question_to_the_user_has_the_real_names_and_without_names_nothing_changes()
     let mut b = Agent::new(
         &read("docs/schemi/tools-1.json"),
         "anthropic",
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "L1",
         true,
     )
@@ -120,7 +120,7 @@ fn names_said_before_the_option_leave_the_conversation() {
     let mut a = Agent::new(
         &read("docs/schemi/tools-1.json"),
         "anthropic",
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         "L1",
         true,
     )

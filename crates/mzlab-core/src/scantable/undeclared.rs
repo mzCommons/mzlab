@@ -3,7 +3,6 @@
 //! functions, and every function after the second as MS1 scans.
 //! Both rules are strict: a file they do not fit stays as it was read (`crate::lockmass` says when a function is a lock mass).
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::{Row, Source, Table};
@@ -46,29 +45,31 @@ pub(super) fn mark_lock_mass<R: ReadAt>(src: &mut Source<'_, R>, t: &mut Table) 
 /// Names the MS1 scans of a file with more than one MS1 function in one polarity over the same stretch of the run: the filter, which the header
 /// leaves empty, says `function N MS` as it does when mzLab reads the folder, so each function is a channel of its own. Functions that follow each other in time stay one survey.
 pub(super) fn name_functions(rows: &mut [Row]) {
-    let mut spans: BTreeMap<(&str, i8), (f64, f64)> = BTreeMap::new();
+    let mut spans: Vec<(&str, i8, f64, f64)> = Vec::new();
     for r in rows.iter().filter(|r| r.level == 1) {
         let Some(f) = function(&r.native).filter(|_| r.filter.trim().is_empty()) else {
             return;
         };
-        let s = spans.entry((f, r.polarity)).or_insert((r.rt, r.rt));
-        *s = (s.0.min(r.rt), s.1.max(r.rt));
+        match spans.iter_mut().find(|e| e.0 == f && e.1 == r.polarity) {
+            Some(s) => (s.2, s.3) = (s.2.min(r.rt), s.3.max(r.rt)),
+            None => spans.push((f, r.polarity, r.rt, r.rt)),
+        }
     }
     let together = |p: (f64, f64), q: (f64, f64)| {
         let shorter = (p.1 - p.0).min(q.1 - q.0);
         shorter > 0.0 && 2.0 * (p.1.min(q.1) - p.0.max(q.0)) >= shorter
     };
-    let mixed = spans.iter().any(|((f, p), a)| {
+    let mixed = spans.iter().any(|&(f, p, a0, a1)| {
         spans
             .iter()
-            .any(|((g, q), b)| f != g && p == q && together(*a, *b))
+            .any(|&(g, q, b0, b1)| f != g && p == q && together((a0, a1), (b0, b1)))
     });
     if !mixed {
         return;
     }
     let names: Vec<(String, Arc<str>)> = spans
-        .keys()
-        .map(|(f, _)| (f.to_string(), Arc::from(format!("function {f} MS"))))
+        .iter()
+        .map(|&(f, _, _, _)| (f.to_string(), Arc::from(format!("function {f} MS"))))
         .collect();
     for r in rows.iter_mut().filter(|r| r.level == 1) {
         if let Some(n) = function(&r.native).and_then(|f| names.iter().find(|n| n.0 == f)) {

@@ -38,7 +38,7 @@ try:
 
         pg.wait_for_selector("#tour-invito", timeout=30000)      # shown once the data are up: on a loaded machine that takes longer than 5 s
         inv_text = pg.inner_text("#tour-invito")
-        assert "First time?" in inv_text and "minut" not in inv_text, inv_text
+        assert "Guided tour" in inv_text and "minut" not in inv_text, inv_text
 
         # bottom-left corner of the window, compact, non-modal dialog
         bb = pg.locator("#tour-invito").bounding_box()
@@ -89,7 +89,7 @@ try:
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
         assert "Step 1 of 7 · Your data" in hd, hd
-        assert ttl == "Your loaded files are here", ttl
+        assert ttl == "Loaded files", ttl
         assert pg.get_attribute("#tour-btn-back", "disabled") is not None, "back disabled on step 1"
 
         # Advance to Step 2: gruppi
@@ -114,7 +114,7 @@ try:
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
         assert "Step 3 of 7 · Your data" in hd, hd
-        assert ttl == "The TIC: all the signal over time", ttl
+        assert ttl == "The total ion chromatogram (TIC)", ttl
         # Screenshot step 3 (light theme)
         pg.screenshot(path=str(HERE / "shots" / "tour_passo3.png"))
 
@@ -124,7 +124,7 @@ try:
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
         assert "Step 4 of 7 · Your data" in hd, hd
-        assert ttl == "Pick a moment", ttl
+        assert ttl == "Spectrum at a time", ttl
         assert pg.is_visible("#tour-dialog .tour-try"), "try-it row visible"
 
         # Try it: click anywhere on TIC canvas -> should auto-advance to Step 5
@@ -221,7 +221,7 @@ try:
         wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 4 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
         assert "Step 4 of 8 · Tools and moving around" in hd, hd
-        assert pg.inner_text("#tour-dialog h3") == "Place charts side by side"
+        assert pg.inner_text("#tour-dialog h3") == "Put two plots side by side"
 
         # Step 5: panel
         pg.click("#tour-btn-next")
@@ -303,7 +303,7 @@ try:
         btn_txt = pg.inner_text("#tour-btn-next")
         skip_txt = pg.inner_text("#tour-btn-skip")
         assert "Step 1 of 7 · Your data" in hd, hd
-        assert ttl == "Your loaded files are here", ttl
+        assert ttl == "Loaded files", ttl
         assert btn_txt == "Next", btn_txt
         assert skip_txt == "Skip tour", skip_txt
         pg.click("#tour-btn-skip")
@@ -348,7 +348,7 @@ try:
             hd = pg.inner_text("#tour-dialog .tour-hd")
             ttl = pg.inner_text("#tour-dialog h3")
             assert f"Step 1 of {count} · Your data" in hd, hd
-            assert ttl == "Pick the samples here", ttl
+            assert ttl == "Choose your samples", ttl
             assert pg.evaluate("E.files.length") == 1, f"expected 1 file, got {pg.evaluate('E.files.length')}"
             assert pg.is_visible("#flst .fl[data-k]") == files_open
             pg.click("#tour-btn-skip")

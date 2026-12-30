@@ -149,6 +149,8 @@ pub struct Table {
     pub no_times: bool,
     /// Where the scans of an imaging run lie on the sample.
     pub pixels: Pixels,
+    /// The lock mass correction the reader applied, or left out (`lock_mass`); `None`: the file has none.
+    pub lock_mass: Option<&'static str>,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -179,8 +181,9 @@ impl Table {
         });
         let list = crate::chromlist::run_part(self.chromatograms.as_deref());
         let untimed = ["", ",\"no_times\":true"][usize::from(self.no_times)];
+        let lock = (self.lock_mass).map_or(String::new(), |s| format!(",\"lock_mass\":\"{s}\""));
         format!(
-            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}{}}}",
+            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}{}{lock}}}",
             self.nce,
             self.hr1,
             self.n_chromatograms,
@@ -201,6 +204,7 @@ mod json;
 mod listed_check;
 mod offsets;
 mod pixels;
+pub mod raster;
 pub use pixels::{place, Pixels, PIXEL, SECTION, SIZE, STAGE};
 mod rows;
 mod terms;

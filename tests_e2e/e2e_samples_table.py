@@ -1,6 +1,6 @@
 # e2e_samples_table: the sample table of Data (synthetic data) - headers with room (Time + its unit select, Size), file names not underlined, a header with only the count,
 # ONE toolbar row (count, Columns, Groups, download, Remove all), the last column always in view (also in a narrow window), the download icon with a menu of the three formats,
-# «Remove all files» with a confirmation, and «Back to work!» right under the toolbar of the work area (no blank band, desktop and narrow)
+# «Remove all files» with a confirmation, and «Back» right under the toolbar of the work area (no blank band, desktop and narrow)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -58,10 +58,28 @@ try:
             b = pg.locator("#flist [data-dl]").first; assert b.inner_text().strip() == "" and b.get_attribute("aria-label"), "icon only, with a name"
             b.click(); frames(pg, 2)
             assert pg.locator(".dlmenu button").all_inner_texts() == ["mzML", "mzML + Numpress", "mzPeak"], pg.locator(".dlmenu button").all_inner_texts()
+            for key, fmt in (("End", "mzpeak"), ("ArrowDown", "standard"), ("ArrowUp", "mzpeak"), ("Home", "standard")):
+                pg.keyboard.press(key)
+                assert pg.locator(".dlmenu :focus").get_attribute("data-dlfmt") == fmt, key
             pg.keyboard.press("Escape"); frames(pg, 2); assert pg.locator(".dlmenu").count() == 0
+            assert b.evaluate("el => el === document.activeElement")
             pg.click("#dlall"); frames(pg, 2); assert pg.locator(".dlmenu button").count() == 3
             pg.keyboard.press("Escape"); frames(pg, 2)
         step("the download icons open a menu with mzML, mzML + Numpress and mzPeak", menu)
+        def tab_from_menu():
+            for trigger in (pg.locator("#dlall"), pg.locator("#flist [data-dl]").first):
+                for key in ("Tab", "Shift+Tab"):
+                    trigger.press(key)
+                    neighbor = pg.evaluate_handle("document.activeElement")
+                    assert neighbor.evaluate("el => el !== document.body")
+                    trigger.press("Enter")
+                    pg.keyboard.press("End")
+                    assert pg.locator(".dlmenu :focus").get_attribute("data-dlfmt") == "mzpeak"
+                    pg.keyboard.press(key)
+                    assert not pg.locator(".dlmenu").count()
+                    assert trigger.get_attribute("aria-expanded") == "false"
+                    assert neighbor.evaluate("el => el === document.activeElement"), (trigger, key)
+        step("Tab and Shift+Tab leave each download menu in the trigger's tab order", tab_from_menu)
         def pick_numpress():
             pg.locator("#flist [data-dl]").first.click()
             with pg.expect_download(timeout=30000): pg.click(".dlmenu [data-dlfmt=smallest]")
@@ -70,9 +88,9 @@ try:
         def gap(w):
             pg.set_viewport_size({"width": w, "height": 900}); pg.evaluate("STATO.aggiunta(true, 'test'); applyView(); scrollTo(0, 0)"); frames(pg, 4)
             g = pg.evaluate("document.getElementById('backwork').getBoundingClientRect().top - document.getElementById('tools').getBoundingClientRect().bottom")
-            assert 0 <= g < 40, (w, "blank band between the toolbar and «Back to work!»", g)
-        step("«Back to work!» sits right under the toolbar (1400 px)", lambda: gap(1400))
-        step("«Back to work!» sits right under the toolbar (700 px)", lambda: gap(700))
+            assert 0 <= g < 40, (w, "blank band between the toolbar and «Back»", g)
+        step("«Back» sits right under the toolbar (1400 px)", lambda: gap(1400))
+        step("«Back» sits right under the toolbar (700 px)", lambda: gap(700))
         def remove_all():
             pg.set_viewport_size({"width": 1400, "height": 900}); frames(pg, 3)
             pg.click("#rmall"); pg.wait_for_selector("#askdlg[open]"); pg.click("#askno"); frames(pg, 3)

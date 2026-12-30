@@ -19,9 +19,9 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 NAMES = ["LR_bench-noise-s1.mzML", "LR_bench-blank-s1.mzML", "LR_bench-s1.mzML"]
 LISTS = ROOT / "mzlab/web/contaminanti.json"
 NODE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
-const [dir, params, table, samples, lists, hits, keys, levels] = process.argv.slice(1);
+const [dir, params, table, samples, lists, hits, keys, levels, spectra] = process.argv.slice(1);
 const read = p => (p ? fs.readFileSync(p) : new Uint8Array(0));
-try { process.stdout.write(w.flow_background(params, fs.readFileSync(table), read(samples), fs.readFileSync(lists), read(hits), read(keys), read(levels))); }
+try { process.stdout.write(w.flow_background(params, fs.readFileSync(table), read(samples), fs.readFileSync(lists), read(hits), read(keys), read(levels), read(spectra))); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 
@@ -59,8 +59,8 @@ def work(tmp_path_factory):
     return d
 
 
-def wasm(work, params, samples=None, hits=None, keys=None, levels=None):
-    return run("node", "-e", NODE, str(work / "pkg"), json.dumps(params), str(work / "run" / "gap.mzfeat"), str(samples) if samples else "", str(LISTS), str(hits) if hits else "", str(keys) if keys else "", str(levels) if levels else "").stdout
+def wasm(work, params, samples=None, hits=None, keys=None, levels=None, spectra=None):
+    return run("node", "-e", NODE, str(work / "pkg"), json.dumps(params), str(work / "run" / "gap.mzfeat"), str(samples) if samples else "", str(LISTS), str(hits) if hits else "", str(keys) if keys else "", str(levels) if levels else "", str(spectra) if spectra else "").stdout
 
 
 def test_the_step_of_the_flow_and_the_wasm_write_the_same_bytes(work):
@@ -103,6 +103,18 @@ def test_the_identities_are_the_same_bytes_in_the_wasm(work):
     doc = json.loads(got)
     assert doc["rows"] and all(r["bg_identity"] == "Invented" and r["bg_identity_level"] == "2a" and r["bg_level"] == "" for r in doc["rows"]), got
     assert not list(Draft202012Validator(json.loads((ROOT / "docs/schemi/background-1.json").read_text(encoding="utf-8"))).iter_errors(doc))
+
+
+def test_the_spectra_are_the_same_bytes_in_the_wasm(work):
+    plan = json.loads((work / "plan.json").read_text(encoding="utf-8"))
+    (work / "ms2.mgf").write_text("BEGIN IONS\nPEPMASS=274.27406\nRTINSECONDS=60\n88.0757 100\nEND IONS\n", encoding="utf-8")
+    plan["inputs"].append({"name": "ms2.mgf", "type": "spectra"})
+    plan["steps"].append({"id": "bs", "step": "table.background@1", "in": {"table": "gap.table", "spectra": "file:ms2.mgf"}, "params": {"da": 5.0, "polarity": "pos"}})
+    (work / "plan_ms2.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(work / "plan_ms2.json"), "--in", str(work), "--out", str(work / "run_ms2"))
+    got = wasm(work, {"da": 5.0, "polarity": "pos"}, spectra=work / "ms2.mgf")
+    assert not got.startswith("ERROR"), got
+    assert (work / "run_ms2" / "bs.json").read_text(encoding="utf-8") == got
 
 
 def test_hits_without_the_set_are_the_same_error(work):

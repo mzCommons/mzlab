@@ -72,6 +72,20 @@ pub(super) fn keep_previous(data: &Path, prev_version: &str, version: &str) {
     );
 }
 
+/// The updated folder `web` goes on with a new binary: it is tried again, and the page to go back to is the one of that binary (`own`).
+pub(super) fn keep_embedded(data: &Path, own: &str, web: &Path) {
+    let version = folder_manifest(web).map(|m| m.version).unwrap_or_default();
+    let _ = fs::remove_dir_all(data.join("web.old"));
+    keep_previous(data, own, &version);
+}
+
+/// The version to go back to and the trial belonged to a binary that is gone.
+pub(super) fn forget(data: &Path) {
+    let _ = fs::remove_dir_all(data.join("web.prev"));
+    let _ = fs::remove_file(data.join(PREV));
+    let _ = fs::remove_file(data.join(TRIAL));
+}
+
 /// The version the user can go back to, if any.
 pub fn previous(data: &Path) -> Option<Prev> {
     let p: Prev = read(data, PREV)?;
@@ -110,16 +124,13 @@ pub fn confirm(data: &Path) {
 /// again). Writes `rolled.json` and returns it; `None` when there is nothing to go back to. Takes effect at the next start.
 pub fn roll_back(data: &Path, reason: &str) -> Option<Rolled> {
     let prev = previous(data)?;
+    ready::drop_ready(data); // made over the folder that goes
     let (web, back, bad) = (
         data.join("web"),
         data.join("web.prev"),
         data.join("web.bad"),
     );
-    let from = fs::read(web.join(MANIFEST))
-        .ok()
-        .and_then(|b| parse_manifest(&b).ok())
-        .map(|m| m.version)
-        .unwrap_or_default();
+    let from = folder_manifest(&web).map(|m| m.version).unwrap_or_default();
     let _ = fs::remove_dir_all(&bad);
     if web.is_dir() && fs::rename(&web, &bad).is_err() {
         // a locked folder (Windows): without the rename the old folder cannot come back, so the current one stays

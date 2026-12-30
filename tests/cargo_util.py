@@ -93,14 +93,27 @@ def build(*cargo_args, runner=run):
     return runner("cargo", "build", "--release", "--locked", "-q", *cargo_args)
 
 
+def _prebuilt_cli() -> Path | None:
+    """Run the artifact itself. A concurrent Cargo family build can mirror an older CLI over target/release."""
+    if not installed("-p", "mzlab-cli"):
+        return None
+    folder = directory()
+    assert folder is not None and _manifest is not None
+    path = folder / _manifest["host|mzlab-cli|||"]
+    path.chmod(0o755)  # Downloaded artifacts lose their executable bit.
+    return path
+
+
 def cli_bin() -> Path:
     """The release `mzlab-cli`, built, as a file that no later cargo run rewrites: the path to give to `subprocess`. On macOS cargo deletes target/release/mzlab-cli and copies
     it again at every `cargo build` or `cargo run` of the package, also when nothing changed (it does not hard-link there), so a worker that starts the binary while another
     worker runs cargo finds no file (night of 2026-12-07, three macOS halves). The copy under target/test-bin/ is taken while holding cargo's own lock of target/release
-    (no cargo is writing the binary then) and replaced atomically. Windows hard-links (the file is never removed) and a prebuilt binary is installed atomically: no copy there."""
+    (no cargo is writing the binary then) and replaced atomically. Windows hard-links (the file is never removed) and CI runs its prebuilt artifact directly: no copy there."""
     global _cli_copy
     src = ROOT / "target/release" / ("mzlab-cli.exe" if os.name == "nt" else "mzlab-cli")
-    if installed("-p", "mzlab-cli") or os.name == "nt":
+    if (artifact := _prebuilt_cli()) is not None:
+        return artifact
+    if os.name == "nt":
         if not src.exists():
             build("-p", "mzlab-cli")
         return src
@@ -120,8 +133,8 @@ def cli_bin() -> Path:
 
 def cli_argv(*args):
     """The command line of `mzlab-cli ARGS` (release): the installed binary, else `cargo run`."""
-    if installed("-p", "mzlab-cli"):
-        return [str(ROOT / "target/release/mzlab-cli"), *args]
+    if (artifact := _prebuilt_cli()) is not None:
+        return [str(artifact), *args]
     return ["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-cli", "--", *args]
 
 

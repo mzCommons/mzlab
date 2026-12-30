@@ -61,13 +61,25 @@ try:
             pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length>=3", timeout=30000)
             assert "c.mzML" in rows(pg), rows(pg)
         step("a file added to the folder appears when the tab is shown again", added)
+        def kept():
+            # the scan every 20 s: nothing new leaves the page as it is, a new file (here one row above) gives the focus back to the same row
+            pg.focus('.cprow:has-text("c.mzML")'); pg.evaluate("window.__row = document.activeElement; 0"); pg.evaluate("CartPunt.rescan()")
+            assert pg.evaluate("document.activeElement === window.__row"), "a scan with nothing new redrew the list"
+            pg.evaluate(PUT, ["aa.mzML", A, None]); pg.evaluate("CartPunt.rescan()"); pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length>=4", timeout=30000)
+            assert pg.evaluate("document.activeElement.matches('.cprow') && document.activeElement.textContent.includes('c.mzML')"), pg.evaluate("document.activeElement.outerHTML.slice(0,200)")
+            pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.removeEntry('aa.mzML'))"); pg.evaluate("CartPunt.rescan()")
+            pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length===3", timeout=30000)
+        step("a scan of the folder keeps the keyboard focus on its row", kept)
         def removed():
             # one file, then a whole subfolder: gone from the list (also after a reload), never from the folder, and back on request
             pg.focus('.cprow:has-text("a.mzML")'); pg.keyboard.press("Delete")
             assert rows(pg) == ["c.mzML", "b.mzML"], rows(pg)
             assert pg.evaluate("document.activeElement.textContent.includes('c.mzML')"), "the focus stays on the list"
             # the list is asked to redraw while the button is pressed: the click still counts
-            pg.hover(".cpgx"); pg.mouse.down(); pg.evaluate("CartPunt.render()"); pg.mouse.up(); assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), rows(pg)
+            pg.evaluate("window.__on = []; for (const t of ['pointerdown', 'click']) addEventListener(t, e => __on.push(t + ' ' + e.target.outerHTML.slice(0, 120) + ' ' + e.clientX + ',' + e.clientY), { capture: true })")
+            box = lambda: pg.evaluate("(r => r && [r.x, r.y, r.width, r.height])(document.querySelector('.cpgx')?.getBoundingClientRect())")
+            pg.hover(".cpgx"); at = box(); pg.mouse.down(); pg.evaluate("CartPunt.render()"); pg.mouse.up()
+            assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), (rows(pg), "the button at", at, "now at", box(), pg.evaluate("__on"))
             pg.reload(); pg.wait_for_selector("#cartrestore", timeout=60000); assert rows(pg) == ["c.mzML"], rows(pg)
             assert "2 files removed" in pg.inner_text("#cartbody")
             assert pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.getFileHandle('a.mzML')).then(() => true)")

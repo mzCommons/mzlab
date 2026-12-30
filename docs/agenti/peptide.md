@@ -1,6 +1,8 @@
 # Peptides (`peptide-model/1`)
 
-Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear peptide written in PSI ProForma 2.1 (final, 9 June 2026), writes it back, and gives its forms, composition, masses, isotopes and expected fragments. No command, page or `.wasm` module uses it yet: the CLI command, the MCP tool, the site and the app are the next part of #8899.
+Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear peptide written in PSI ProForma 2.1 (final, 9 June 2026), writes it back, and gives its forms, composition, masses, isotopes and expected fragments.
+
+`route.rs` answers with `peptide/1` (`docs/schemi/peptide-1.json`) or the CSV of the fragments, the same bytes in `mzlab-cli ion peptide`, the MCP tool made from it, the site (POST `api/peptide`, op `lr_peptide`, `.wasm` `peptide` of `mzlab-peptide-wasm`) and the app (`rpc_lr.rs`). The window is `mzlab/web/peptide.js`, in the reference dialog of `tables.js` (`QQQRef.open("pep")`).
 
 | File | What |
 |---|---|
@@ -8,7 +10,8 @@ Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear p
 | `mods.rs` | 41 modifications (Unimod number, name, formula, usual sites, neutral losses) and the text between brackets |
 | `residues.rs`, `atoms.rs` | residue formulas, signed element counts, mass, m/z, isotope pattern |
 | `forms.rs` | every form an ambiguous text stands for |
-| `fragments.rs` | a, b, c, x, y, z and z. ions |
+| `fragments.rs` | a, b, c, x, y, z, z. and z' ions |
+| `route.rs` | the request, `peptide/1`, the CSV |
 
 `MODEL` names the tables and the rules below. Change it when a mass, a site or a rule changes, and save it with each result.
 
@@ -30,10 +33,29 @@ Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear p
 - `<13C>` changes every atom without a written isotope, in the modifications too. It cannot change a mass written as a number.
 - Fragments: one broken bond. `forms` lists the forms that give the ion: an ion of some forms only is what tells them apart. No c or z before proline. No cut inside a part with no order. What is labile is in the molecule and in no fragment.
 - An a or x ion shares the CO carbon with the residue before the bond, a c or z ion the nitrogen of the residue after it. When that residue has only heavy atoms of the element (`K[Label:13C(6)15N(2)]`), the shared atom is heavy.
-- Losses, one for each ion: H2O from S, T, E, D and NH3 from R, K, N, Q without a modification (a, b and y only), and the losses of the table (H3PO4 from phosphoserine and phosphothreonine, CH4OS from oxidised methionine, SO3).
+- Losses, one for each ion: H2O from S, T, E, D, and from every y ion with a free acid; NH3 from R, K, N, Q without a modification (a, b and y only), and the losses of the table (H3PO4 from phosphoserine and phosphothreonine, CH4OS from oxidised methionine, SO3).
 - Charges are from 1 to the one asked. Whether the fragment can hold them is not checked. There are no intensities.
+- z' is z. with one hydrogen more. MaxQuant uses the same name.
+- Forms times residues over 400,000: `err.peptide.forms`, or the fragments would take minutes.
 
 ## How it was checked
-`tools/peptide_reference.py` (Pyteomics and a Unimod file, no mzLab code) compares the 41 rows with Unimod and writes `tests/data/peptide/reference.json`: masses and all seven series at charge 1 and 2. The test asks for 2 µDa: the two tables of atomic masses differ by less. Pyteomics has no rule for the heavy atom at the bond, so the script adds it: that rule has no outside check. The losses are checked only against Unimod formulas.
+`tools/peptide_reference.py` (Pyteomics and a Unimod file, no mzLab code) compares the 41 rows with Unimod and writes `tests/data/peptide/reference.json`: masses and all eight series at charge 1 and 2. The test asks for 2 µDa: the two tables of atomic masses differ by less. Pyteomics has no rule for the heavy atom at the bond, so the script adds it: that rule has no outside check. The losses are checked only against Unimod formulas.
 
 In section 11.3.1 the standard counts 75 carbons in `ATPEILTVNSIGQLK`. The residues have 70, by hand and by Pyteomics.
+
+### On measured spectra (28 December 2026)
+Public spectra, read outside the repository. The masses of the other program come from its annotation of each peak.
+
+| Spectra | Compared with | Result |
+|---|---|---|
+| 41 Orbitrap HCD (NIST and SpectraST, examples of HUPO-PSI/mzSpecLib) | 1,279 annotated a, b, y ions and their losses | same mass within the rounding of the file (0.06 ppm, 0.0001 Da) |
+| 725 ion trap CID (NIST BSA library) | 39,700 annotated ions | same within the two decimals of the file |
+| 4,771 Orbitrap ETD, EThcD and ETciD identifications (ProteomeTools, PXD004732, one pool, MaxQuant) | 19,073 c, 24,731 y, 30,600 z. and 12,315 z' ions | same mass (0.0001 Da) |
+
+Control with shuffled sequences, b and y without losses: median explained intensity 0.42 against 0.03 (NIST HCD), 0.32 against 0.02 (SpectraST), 0.40 against 0.04 (BSA), 0.60 against 0.03 (6,000 spectra of a PRIDE library of the fruit fly).
+
+These spectra changed two rules. The first version had no z', 14 % of the matched intensity in EThcD. It gave the water loss of a y ion only with S, T, E or D; in the HCD spectra the loss is as frequent without them, and y1 shows it in 40 to 80 % of the cases against 0 to 3 % by chance.
+
+What MaxQuant writes as `b` in those files is y minus two hydrogens, not a b ion: 1,010 of 1,010.
+
+Not measured: x and plain z (rare in these spectra), labelled peptides, the losses of phosphorylated peptides.

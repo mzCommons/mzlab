@@ -23,8 +23,13 @@ pub fn program_path() -> PathBuf {
         .unwrap_or_else(|| std::env::current_exe().unwrap_or_default())
 }
 
+/// The program to register and whether it needs `cli` first (the app).
+pub(super) fn program() -> (PathBuf, bool) {
+    (program_path(), VIA_APP.load(Ordering::Relaxed))
+}
+
 /// The arguments after the program: `[cli] mcp --root ROOT --share SHARE`.
-fn arguments(via_app: bool, root: &str, share: &str, peaks: bool) -> Vec<String> {
+pub(super) fn arguments(via_app: bool, root: &str, share: &str, peaks: bool) -> Vec<String> {
     let mut a: Vec<String> = if via_app { vec!["cli".into()] } else { vec![] };
     a.extend(["mcp", "--root", root, "--share", share].map(String::from));
     if peaks {
@@ -79,7 +84,7 @@ pub(crate) fn answer(
     peaks: bool,
     json: bool,
 ) -> Result<String, String> {
-    let (exe, via) = (program_path(), VIA_APP.load(Ordering::Relaxed));
+    let (exe, via) = program();
     // an absolute root: the assistant starts the server from another folder
     let root = std::path::absolute(root).map_err(|e| format!("--root {root}: {e}"))?;
     let root = root.to_string_lossy();

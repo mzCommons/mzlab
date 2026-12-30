@@ -31,24 +31,23 @@ fn is_name(flag: &str, help: &str) -> bool {
     flag.strip_prefix("--") == Some(help)
 }
 
-/// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) that two or more commands carry and all give the same type: said once at the top of the compact listing (`flag_type`).
+/// The type of each flag whose placeholder does not give it (`FLAG_TYPE`) when every command that carries it gives the same type: said once at the top of the compact listing (`flag_type`).
 fn shared_types() -> BTreeMap<String, &'static str> {
-    let mut seen: BTreeMap<String, (usize, Option<&'static str>)> = BTreeMap::new();
+    let mut seen: BTreeMap<String, Option<&'static str>> = BTreeMap::new();
     for e in entries() {
         for f in usage_of(e)
             .flags
             .into_iter()
             .filter(|f| f.kind != f.value_kind)
         {
-            let s = seen.entry(f.name).or_insert((0, Some(f.kind)));
-            s.0 += 1;
-            if s.1 != Some(f.kind) {
-                s.1 = None;
+            let s = seen.entry(f.name).or_insert(Some(f.kind));
+            if *s != Some(f.kind) {
+                *s = None;
             }
         }
     }
     seen.into_iter()
-        .filter_map(|(n, (c, k))| k.filter(|_| c > 1).map(|k| (n, k)))
+        .filter_map(|(n, k)| k.map(|k| (n, k)))
         .collect()
 }
 
@@ -83,11 +82,16 @@ struct Show {
     own_first: bool,
 }
 
-/// Commands whose flags `--tol`, `--max`, `--ref` and the like mean something else than the shared table says: the detail form takes their own help.
-const OWN_HELP_FIRST: &[&str] = &["lib edit", "ms2 annotate"];
+/// Commands whose flags `--tol`, `--max`, `--ref`, `--series` and the like mean something else than the shared table says: the detail form takes their own help.
+const OWN_HELP_FIRST: &[&str] = &["flow report", "lib edit", "ms2 annotate", "table qc"];
 
 /// Flags whose unit is the same in every command that has it: the compact listing says it once at the top (`flag_unit`).
-const SHARED_UNITS: &[(&str, &str)] = &[("--at", "min"), ("--from", "min"), ("--to", "min")];
+const SHARED_UNITS: &[(&str, &str)] = &[
+    ("--at", "min"),
+    ("--from", "min"),
+    ("--max-shift", "min"),
+    ("--to", "min"),
+];
 
 fn shared_unit(f: &Flag) -> bool {
     SHARED_UNITS
@@ -117,6 +121,8 @@ fn flag_json(f: &Flag, show: Show) -> Value {
     if show.help {
         let h = if show.global {
             global_help(&f.name)
+        } else if let Some(note) = f.duration_help {
+            note
         } else {
             match (help_of(&f.name), &f.help) {
                 (_, Some(own)) if show.own_first => own.as_str(),
@@ -155,6 +161,13 @@ fn stdout_json(e: &Entry, compact: bool) -> Value {
     // like every other member, a schema that is not there is left out
     let schema = (!e.schema.is_empty()).then_some(e.schema);
     if compact {
+        // the schema that has the name of the command is only its version
+        let own = e.name.replace(' ', "-");
+        let schema = schema.map(|s| {
+            s.strip_prefix(own.as_str())
+                .filter(|v| v.starts_with('/'))
+                .unwrap_or(s)
+        });
         // one string of words, told apart by their form: a format has no `/`, a schema has one, `--json` stands for `json_flag`
         let words: Vec<&str> = [format, schema, json_flag.then_some("--json")]
             .into_iter()
@@ -205,7 +218,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
     };
     add(
         e.name.starts_with("flow ")
-            || crate::contract::VERDICT.contains(&e.name)
+            || (crate::contract::VERDICT.contains(&e.name) && !e.name.starts_with("raw "))
             || crate::partial_read::PARTIAL.contains(&e.name),
         exit::INTEGRITY,
     );
@@ -215,6 +228,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
             || has("--id")
             || e.name.starts_with("sample ")
             || e.name.starts_with("dad ")
+            || e.name.starts_with("raw ")
             || e.name.starts_with("msn graph"),
         exit::SELECTOR,
     );
@@ -227,7 +241,7 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
 /// with a flag that their short usage line does not show.
 fn noted_exits(e: &Entry, u: &Usage) -> Vec<u8> {
     let mut v = derived_exits(e, u);
-    let writes = ["mol ", "msn ", "table "]
+    let writes = ["mol ", "msn ", "raw ", "table "]
         .iter()
         .any(|g| e.name.starts_with(g));
     if writes && !v.contains(&exit::OUTPUT) {
@@ -418,7 +432,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                 name: n.to_string(),
                 kind: match *n {
                     "--cache" => "path",
-                    "--max-runtime" | "--function" => "string",
+                    "--max-runtime" | "--function" | "--lock-mass" => "string",
                     _ => "bool",
                 },
                 ..Flag::default()
@@ -462,7 +476,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .done();
         doc = doc
             .b("compact", true)
-            .put("detail", text("commands --json PATH...: full"))
+            .put("detail", text("commands --json PATH..."))
             .put("flag_help", shared)
             .put("flag_type", types_json)
             .put(
@@ -472,10 +486,10 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
                     .done(),
             )
-            .put("flag_help_note", text("path: first a-z0-9- words; help: flag_help, else name; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: operands, path if name has FILE PATH DIR TRACE RECORD PLAN GRAPH MOLFILE REQUEST CSV INPUT OUT RUNDIR TABLE REG CASES LINES .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
-            .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out/mol/msn/table"))
+            .put("flag_help_note", text("path:leading a-z0-9-; help:flag_help|name; type:flag_type|value (none bool,a|b enum,LIST list,= set,FILE PATH DIR FOLDER .json .wiff path,else string); required outside [] (); ... repeats; unit:flag_unit; args:path if contains FILE PATH DIR RECORD CSV INPUT OUT TABLE .json .csv .mzML .wiff,else value,... rest; stdin:NAME|-; bare flags:synopsis"))
+            .put("exit_codes_note", text("012 +3 flow/VERDICT(!raw)/partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/raw/msn graph +6 --out/mol/msn/raw/table"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
-            .put("stdout_note", text("words: format, schema (has /), --json (flag read); no format: json, text with --json; absent: json, no schema"));
+            .put("stdout_note", text("format,schema (/; bare /N:path with -),--json if read; no format:json or text with --json; absent:schemaless json"));
     }
     write(&doc.put("commands", Value::Arr(commands)).done()) + "\n"
 }

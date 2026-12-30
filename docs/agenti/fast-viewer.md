@@ -36,6 +36,7 @@
 - A new XIC panel is drawn once: its first draw (`!p._a`) waits up to 12 ms for the peak labels (`ETPK.ready`, called in `drawLines` before `setup`, so the canvas does not empty while waiting); a slower engine does not block the draw, the labels arrive later with `drawSoon`. Later redraws (zoom, pan) do not wait.
 
 ## XIC lens on hovering a peak
+- **Loading**: not a start-up script; `xic-spettro.js` asks for it with the first spectrum drawn (`OPENING` in `tools/site_packs.py`).
 - **Module**: `mzlab/web/xic-lente.js` (`window.XICLENS`: `move`, `leave`, `show`, `sync`, `close`, `closeAll`, `trace`, `shown`, `cands`); hooks in `eventi.js` (`cv.onmousemove`, `cv.onmouseleave` of the `spec` chart), `xic-spettro.js` (`target`, `lensArgs`, `commit` exposed in `XICBTN`; `choose` shows the lens, `extract` closes it, `sync` closes it if scan or zoom change). Preference `UIP.xicLens` (on; Settings "Appearance" and button `data-a="xicp"` of the bar, `XICBTN.setLens`; off on infusions). Test: `tests_e2e/e2e_xic_lente.py`.
 - **What it does**: on the peak snapped as the click does (label within 34 px, then `p._a.snap`) a 176 × 96 px box appears with the XIC of that ion for the spectrum's file, window and tolerance of the click (`XICBTN.lensArgs`), the current scan line.
 - **Resolution**: MS1 spectra of any file, unit resolution too (window n-0.2 to n+0.8, as the XIC button).

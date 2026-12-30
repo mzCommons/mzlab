@@ -58,7 +58,7 @@ Before writing any script, ask the CLI: `mzlab-cli commands --find TASK WORDS --
 | a compound by name, synonym, formula or mass (pesticides, pharmaceuticals, contaminants) | `mol find dimethomorph`; with your own saved compounds `mol find NAME --user mine.csv` (each hit has a `level`) |
 | structure picture (SVG, PNG, CDXML, KET, molfile) | `mol draw SMILES --format svg --out a.svg`; pathway: Flow step `tp.network` |
 | calibration curve, LOD, LOQ | Flow step `quant.curve` |
-| rough concentration of every feature from my own standards, with an interval | `quant semi TABLE.mzfeat --standards S.csv` or Flow step `quant.semi_estimate` (`docs/agenti/semiquant.md`) |
+| rough concentration and interval of each feature from my standards (lipids: `quant lipids`) | `quant semi TABLE.mzfeat --standards S.csv` or Flow step `quant.semi_estimate` (`docs/agenti/semiquant.md`) |
 | first-order rate constant k of a time series, with UV injection check | Flow step `quant.kinetics` (`docs/agenti/kinetics-series.md`) |
 | export | `export.table_csv`, `export.mztab`, `export.annotations`, `export.fbmn_bundle` (steps); `peak table --columns sn,fig,quality` |
 | provenance | `flow record RUN --roles roles.json`, `flow verify`, `flow bp4nta` (BP4NTA); `prov.json` is in every run; one ZIP to keep: `flow archive RUN --out a.zip` |

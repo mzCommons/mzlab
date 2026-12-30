@@ -1,5 +1,5 @@
 //! The canonical JSON of `samples/1` (`docs/schemi/samples-1.json`) and its reader: `schema` first, then the keys in alphabetical
-//! order, files sorted by injection order (then by their own bytes), columns and free values by name, so equal metadata give the same bytes
+//! order, files sorted by injection order (then by their own bytes; as given when it is not known), columns and free values by name, so equal metadata give the same bytes
 //! and the same SHA-256 whatever the order they were written in.
 
 use super::json::{bad, number, opt_text, text};
@@ -35,18 +35,34 @@ fn file_data(j: &mut Out, d: &FileData) {
     j.raw(",\"scans\":").opt(d.scans.map(f64::from)).raw("}");
 }
 
+fn optional_id(j: &mut Out, key: &str, value: &str) {
+    if !value.is_empty() {
+        j.raw(",").str(key).raw(":").str(value);
+    }
+}
+
 /// One file, keys in alphabetical order.
 fn one(c: &Sample) -> String {
     let mut j = Out::default();
     j.raw("{\"acquired\":");
     opt_str(&mut j, c.acquired.as_deref());
+    super::phase_fields::write_clock(
+        &mut j,
+        "adsorption_time",
+        "adsorption_time_unit",
+        c.adsorption_time,
+        &c.adsorption_time_unit,
+    );
     j.raw(",\"batch\":").str(&c.batch);
     j.raw(",\"blank_kind\":");
     opt_str(&mut j, c.blank_kind.as_deref());
+    optional_id(&mut j, "channel_id", &c.channel_id);
     j.raw(",\"compound\":").str(&c.compound);
     j.raw(",\"concentration\":").opt(c.conc);
     j.raw(",\"concentration_unit\":");
     opt_str(&mut j, c.unit.as_deref());
+    optional_id(&mut j, "condition_id", &c.condition_id);
+    optional_id(&mut j, "experiment_id", &c.experiment_id);
     j.raw(",\"extra\":{");
     let mut x: Vec<&(String, Cell)> = c.extra.iter().collect();
     crate::sortc::slice_by(&mut x, |a, b| a.0.cmp(&b.0));
@@ -60,13 +76,28 @@ fn one(c: &Sample) -> String {
         file_data(&mut j, d);
     }
     j.raw(",\"group\":").str(&c.group);
+    optional_id(&mut j, "injection_id", &c.injection_id);
     j.raw(",\"injection_order\":").int(c.order as i64);
+    super::phase_fields::write_clock(
+        &mut j,
+        "irradiation_time",
+        "irradiation_time_unit",
+        c.irradiation_time,
+        &c.irradiation_time_unit,
+    );
     j.raw(",\"istd\":")
         .raw(if c.istd { "true" } else { "false" });
     j.raw(",\"kind\":").str(&c.kind);
     j.raw(",\"matrix\":").str(&c.matrix);
     j.raw(",\"note\":").str(&c.note);
+    if !c.phase.is_empty() {
+        optional_id(&mut j, "phase", &c.phase);
+        j.raw(r#","phase_confirmed":"#)
+            .raw(if c.phase_confirmed { "true" } else { "false" });
+    }
+    optional_id(&mut j, "phase_id", &c.phase_id);
     j.raw(",\"polarity\":").opt(c.polarity.map(f64::from));
+    optional_id(&mut j, "reactor_id", &c.reactor_id);
     j.raw(",\"reinjection\":")
         .raw(if c.reinjection { "true" } else { "false" });
     j.raw(",\"replicate\":").int(c.replicate as i64);
@@ -101,10 +132,16 @@ fn column(j: &mut Out, c: &Column) {
     j.raw("}");
 }
 
-/// `{"schema":"samples/1","columns":[...],"samples":[...]}`; the files are sorted by `injection_order`, then by their own bytes.
+/// `{"schema":"samples/1","columns":[...],"samples":[...]}`; the files are sorted by `injection_order`, then by their own bytes; the ones without a place come last, in the order given.
 pub fn table_to_json(t: &Table) -> String {
     let mut files: Vec<(u32, String)> = t.samples.iter().map(|c| (c.order, one(c))).collect();
-    crate::sortc::slice_ord(&mut files);
+    // the files without a place come after the others, as they were given
+    crate::sortc::slice_by(&mut files, |a, b| match (a.0, b.0) {
+        (0, 0) => std::cmp::Ordering::Equal,
+        (0, _) => std::cmp::Ordering::Greater,
+        (_, 0) => std::cmp::Ordering::Less,
+        _ => a.cmp(b),
+    });
     let mut cols: Vec<&Column> = t.columns.iter().collect();
     crate::sortc::slice_by(&mut cols, |a, b| a.name.cmp(&b.name));
     let mut j = Out::default();
@@ -149,6 +186,13 @@ fn range_of(d: &Value, hi: &str, lo: &str) -> Result<Option<(f64, f64)>> {
 /// The fields `samples/1` adds, all optional (a `samples/1` has none): read into `c`.
 pub(super) fn read_new(v: &Value, c: &mut Sample) -> Result<()> {
     let s = |k: &str| -> Result<String> { Ok(opt_text(v, k, &[])?.unwrap_or_default()) };
+    c.channel_id = s("channel_id")?;
+    c.condition_id = s("condition_id")?;
+    c.experiment_id = s("experiment_id")?;
+    c.injection_id = s("injection_id")?;
+    c.phase_id = s("phase_id")?;
+    c.reactor_id = s("reactor_id")?;
+    super::phase_fields::read(v, c)?;
     c.sub = s("sub_sample")?;
     c.reinjection = v.get("reinjection").and_then(|x| x.bool()).unwrap_or(false);
     c.sample_id = s("sample_id")?;

@@ -32,18 +32,92 @@ pub fn write_sig8(out: &mut String, v: f64) {
         buf: [0; 40],
         len: 0,
     };
-    let parsed = write!(s, "{v:.7e}").ok().and_then(|()| {
-        std::str::from_utf8(&s.buf[..s.len])
-            .ok()?
-            .parse::<f64>()
-            .ok()
-    });
+    if write!(s, "{v:.7e}").is_err() {
+        out.push('0');
+        return;
+    }
+    let b = &s.buf[..s.len];
+    if write_sci_as_plain(out, b) {
+        return;
+    }
+    let parsed = std::str::from_utf8(b)
+        .ok()
+        .and_then(|t| t.parse::<f64>().ok());
     match parsed {
         Some(x) => {
             let _ = write!(out, "{x}");
         }
         None => out.push('0'),
     }
+}
+
+/// Rewrites `{v:.7e}` ASCII bytes directly into Rust's `Display for f64` form (no `parse::<f64>()`).
+/// Returns `false` outside `-12..=20` so extreme exponents fall back to `parse::<f64>()`.
+fn write_sci_as_plain(out: &mut String, b: &[u8]) -> bool {
+    let (neg, rest) = match b.first() {
+        Some(b'-') => (true, &b[1..]),
+        _ => (false, b),
+    };
+    let Some(epos) = rest.iter().position(|&c| c == b'e') else {
+        return false;
+    };
+    let mant = &rest[..epos];
+    let exp_bytes = &rest[epos + 1..];
+    if mant.len() != 9 || mant[1] != b'.' || exp_bytes.is_empty() {
+        return false;
+    }
+    let (exp_neg, exp_digits) = match exp_bytes[0] {
+        b'-' => (true, &exp_bytes[1..]),
+        b'+' => (false, &exp_bytes[1..]),
+        _ => (false, exp_bytes),
+    };
+    let mut exp: i32 = 0;
+    for &d in exp_digits {
+        if !d.is_ascii_digit() {
+            return false;
+        }
+        exp = exp * 10 + i32::from(d - b'0');
+    }
+    if exp_neg {
+        exp = -exp;
+    }
+    if !(-12..=20).contains(&exp) {
+        return false;
+    }
+    let mut digits = [0u8; 8];
+    digits[0] = mant[0];
+    digits[1..].copy_from_slice(&mant[2..9]);
+    let mut n = 8;
+    while n > 1 && digits[n - 1] == b'0' {
+        n -= 1;
+    }
+    if n == 1 && digits[0] == b'0' {
+        out.push('0');
+        return true;
+    }
+    if neg {
+        out.push('-');
+    }
+    if exp >= 0 {
+        let int_digits = (exp + 1) as usize;
+        if int_digits >= n {
+            out.push_str(std::str::from_utf8(&digits[..n]).unwrap_or(""));
+            for _ in 0..(int_digits - n) {
+                out.push('0');
+            }
+        } else {
+            out.push_str(std::str::from_utf8(&digits[..int_digits]).unwrap_or(""));
+            out.push('.');
+            out.push_str(std::str::from_utf8(&digits[int_digits..n]).unwrap_or(""));
+        }
+    } else {
+        out.push_str("0.");
+        for _ in 0..((-exp - 1) as usize) {
+            out.push('0');
+        }
+        out.push_str(std::str::from_utf8(&digits[..n]).unwrap_or(""));
+    }
+    true
 }
 
 /// Appends `v` rounded to `d` decimals, without trailing zeros (the way the page writes `+x.toFixed(d)`).
@@ -110,4 +184,52 @@ pub(crate) fn columns(samples: &[crate::samples::Sample]) -> impl Iterator<Item 
             name
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn old_sig8(v: f64) -> String {
+        if v == 0.0 || !v.is_finite() {
+            return "0".into();
+        }
+        format!("{v:.7e}")
+            .parse::<f64>()
+            .map_or_else(|_| "0".into(), |x| format!("{x}"))
+    }
+
+    #[test]
+    fn sig8_fast_path_matches_parse_display() {
+        let mut vals = vec![
+            0.0,
+            -0.0,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            1.0,
+            -1.0,
+            9.9999999,
+            9.99999995,
+            9.99999999,
+            0.0000001,
+            12345678.0,
+            12345678.9,
+            -0.000123456789,
+            f64::MIN_POSITIVE,
+            1e-310,
+        ];
+        for e in -15..=25 {
+            let p = 10f64.powi(e);
+            for m in [1.0, 1.2345678, 1.2000004, 3.45678901, 9.99999996, -7.5] {
+                vals.push(m * p);
+            }
+        }
+        let mut out = String::new();
+        for v in vals {
+            out.clear();
+            write_sig8(&mut out, v);
+            assert_eq!(out, old_sig8(v), "v={v:e}");
+        }
+    }
 }

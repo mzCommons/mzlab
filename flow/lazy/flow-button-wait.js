@@ -7,9 +7,45 @@
   const { node, button } = U;
   /** @type {Record<string, string>} */
   const STATES = { waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
+  /** A bounded, read-only sample outside the result model. A slower read cannot
+   * replace a newer stage or restore a cancelled preview. @param {any} F */
+  function preview(F) {
+    const host = node("div");
+    let version = 0;
+    function clear() { version++; host.replaceChildren(); host.hidden = true; }
+    clear();
+    /** @param {any} item */
+    async function stage(item) {
+      clear();
+      const ticket = version;
+      try {
+        const bytes = await item.read();
+        if (!bytes || ticket !== version) return;
+        const data = /** @type {any} */ (window).PIPEV.readFeat(bytes);
+        const table = node("table"), head = node("tr"), shown = Math.min(10, data.rows);
+        const step = item.stage === "products" ? "tp.link" : "features.gapfill";
+        const label = [F.nameOf(step)[0], I18N.t(STATES.running), I18N.t("flow.dig.rows", { shown, total: data.rows })];
+        head.append(node("th", "#"), node("th", "m/z"), node("th", I18N.t("flow.one.rt")));
+        table.append(node("caption", label.join(", ")), head);
+        for (let i = 0; i < shown; i++) {
+          const row = node("tr");
+          row.append(node("th", String(i + 1)), node("td", data.mz[i].toFixed(5)), node("td", data.rt[i].toFixed(2)));
+          table.append(row);
+        }
+        host.replaceChildren(table);
+        host.hidden = false;
+      } catch { /* A missing preview must never interrupt a run. */ }
+    }
+    return { host, stage, clear };
+  }
   const ENDED = /^(done|reused|skipped|error|refused|cancelled)$/;
-  /** The steps that take most of a run count for four of the others, so that the percentage follows the time better. */
-  const LONG = /^(features\.(detect|mrm|table)|tp\.dig|(table|spectra)\.match)/;
+  /** How long each step takes against the others, from runs of DDA files in the app and in the browser (docs/agenti/flow-wait-drawing.md). The first match counts.
+   * @type {[RegExp, number][]} */
+  const TIMES = [
+    [/^quant\.targets/, 14], [/^tp\.link/, 12], [/^quant\.kinetics/, 6], [/^table\.kinetic_class/, 3], [/^(table|spectra)\.match/, 4], [/^features\.(detect|mrm|table)/, 3], [/^features\.group/, 2],
+    [/^(features\.(estimate|align|gapfill)|spectra\.centroid|index\.|import\.|convert\.|tp\.(pillars|dig))/, 1],
+  ];
+  const timeOf = (/** @type {string} */ step) => TIMES.find(([name]) => name.test(step))?.[1] ?? .2;
   /** The files of a plan: a large group moves the percentage more than a small one. @param {any} plan */
   const filesOf = plan => (plan.inputs || []).filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").length || 1;
 
@@ -17,11 +53,11 @@
    * @param {any[]} plans @param {(step: string) => string} stage the card of a step */
   function track(plans, stage) {
     const all = plans.flatMap(p => p.plan.steps.map((/** @type {any} */ s) => ({
-      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: (LONG.test(s.step) ? 4 : 1) * filesOf(p.plan), state: "waiting", reported: 0, part: 0, of: 0, share: 0, counted: false,
+      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: timeOf(s.step) * filesOf(p.plan), state: "waiting", reported: 0, part: 0, of: 0, share: 0, counted: false,
     })));
     let percent = 0;
-    /** the step to name, of the ones at work: the longest @param {any[]} list */
-    const lead = list => list.filter(s => s.state === "running").sort((a, b) => b.weight - a.weight)[0];
+    /** The step to name, of the ones at work: one that says how far it is before one that may still wait for its files, then the longest. @param {any[]} list */
+    const lead = list => list.filter(s => s.state === "running").sort((a, b) => Number(b.share > 0) - Number(a.share > 0) || b.weight - a.weight)[0];
     const share = (/** @type {any[]} */ list) => list.reduce((n, s) => n + s.weight * s.share, 0) / (list.reduce((n, s) => n + s.weight, 0) || 1);
     /** @param {string} id */
     const card = id => {
@@ -53,15 +89,15 @@
 
   const counted = (/** @type {any} */ s) => s.of > 1 ? I18N.t("flow.wait.files", { k: s.part, n: s.of }) : "";
 
-  /** The five cards as a list to read, not to open. @param {any} F @param {any} run from `track` @param {number} files */
-  function board(F, run, files) {
-    const list = node("ol"), cards = new Map(), names = U.steps.names;
+  /** The five cards as a list to read, not to open: the cards of the settings, with what each step found. @param {any} F @param {any} run from `track` @param {number} files
+   * @param {(id: string) => string} found what a card found so far, "" when nothing says it */
+  function board(F, run, files, found) {
+    const host = node("div"), row = node("div"), list = node("ol"), cards = new Map(), names = U.steps.names;
     list.className = "flow-steps";
     list.setAttribute("aria-label", I18N.t("flow.step.list"));
     for (const id of Object.keys(names)) {
       const card = node("li"), strip = node("i");
       strip.append(node("b"));
-      strip.hidden = true;
       card.append(node("span", I18N.t(names[id])), node("strong"), node("small"), strip);
       cards.set(id, card);
       list.append(card);
@@ -69,21 +105,28 @@
     const first = cards.get("files");
     first.children[1].textContent = I18N.t(files === 1 ? "flow.step.count.one" : "flow.step.count", { n: files });
     first.dataset.state = "done";
+    host.className = "flow-setup";
+    row.className = "flow-row";
+    row.append(list);
+    host.append(row);
     cards.delete("files");
     // the bar names the longest step at work: a card names its own only when it is another one
     const draw = () => {
       for (const [id, card] of cards) {
         const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
         card.dataset.state = c.state;
-        value.textContent = I18N.t(STATES[c.state] || run.none(id));
+        value.textContent = c.state !== "waiting" && found(id) || I18N.t(STATES[c.state] || run.none(id));
         note.textContent = busy && c.now !== run.now() ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
-        strip.hidden = c.state !== "running";
-        strip.classList.toggle("uncounted", !c.counted);
-        strip.firstElementChild.style.transform = c.counted ? `scaleX(${c.share})` : "";
+        strip.hidden = c.state === "none";
+        strip.classList.toggle("uncounted", c.state === "running" && !c.counted);
+        strip.firstElementChild.style.transform = c.state === "running" ? c.counted ? `scaleX(${c.share})` : "" : `scaleX(${c.state === "done" ? 1 : 0})`;
       }
     };
-    return { list, draw };
+    return { host, draw };
   }
+
+  /** Some steps give no count and can work for a minute or more: only a silence well beyond that is worth a word. */
+  const SILENT = 180000;
 
   /** Time is not progress. Only worker events change the meter or refresh the last report.
    * @param {HTMLElement} bar @param {HTMLElement} stamp @param {any} run */
@@ -95,9 +138,9 @@
     function tick() {
       if (finished) return;
       const now = performance.now(), silence = now - (run.now()?.reported ?? latest);
-      const stale = silence >= 30000;
+      const stale = silence >= SILENT;
       bar.dataset.activity = stale ? "stale" : "live";
-      stamp.textContent = " · " + I18N.t(stale ? "flow.wait.quiet" : "flow.wait.elapsed", {
+      stamp.textContent = " " + I18N.t(stale ? "flow.wait.quiet" : "flow.wait.elapsed", {
         time: duration(now - start), age: duration(silence),
       });
     }
@@ -114,9 +157,10 @@
 
   /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
   function show(guide, F, choice, cancel) {
-    const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
+    const run = track(choice.plans, U.steps.stage), box = node("div"), drawing = U.signals(F, choice, () => cards.draw()), cards = board(F, run, choice.request.files.length, id => id === "find" ? drawing?.found() || "" : "");
     box.className = "flow-wait";
-    box.append(cards.list, ...(drawing ? [drawing.box] : []), node("p", I18N.t("flow.page.running")));
+    const sample = preview(F);
+    box.append(cards.host, ...(drawing ? [drawing.box] : []), sample.host);
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
     const progress = document.createElement("progress");
@@ -131,6 +175,7 @@
     const clock = activity(bar, stamp, run);
     const stop = button(I18N.t("flow.start.cancel"), () => {
       stop.disabled = true;
+      sample.clear();
       clock.end();
       box.classList.add("flow-stopped");
       say(I18N.t("flow.start.stopping.flow"));
@@ -155,11 +200,11 @@
         return say(I18N.t(stopped === "cancelled" ? "flow.wait.cancelled" : stopped ? "flow.page.failed.run" : "flow.wait.results"));
       }
       if (!now) return;      // between two steps the last one stays
-      const [name, , reason] = F.nameOf(now.step), group = choice.plans.length > 1 ? U.words.group({ group: now.group }, choice.plans) + ": " : "";
-      say(group + name, counted(now), reason);
+      const [name, , reason] = F.nameOf(now.step), group = U.words.side(now.group, choice.plans);
+      say(group ? group + ": " + name : name, counted(now), reason);
     }
-    // One bar: on the page above the cards, over the other pages while the user works there.
-    const place = () => { if (guide.visible()) box.prepend(bar); else document.body.append(bar); };
+    // One bar: on the page under the cards, over the other pages while the user works there.
+    const place = () => { if (guide.visible()) cards.host.after(bar); else document.body.append(bar); };
     draw();
     guide.host.append(box);
     place();
@@ -167,13 +212,15 @@
     if (guide.visible()) stop.focus();
     let closed = false;
     return {
+      /** @param {any} item */
+      stage(item) { if (!closed && !stop.disabled) void (drawing ? drawing.stage(item) : sample.stage(item)); },
       /** @param {any} ev */
       event(ev) { if (!closed && !stop.disabled) { run.event(ev); clock.report(); draw(); drawing?.event(ev); } },
       /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
        * @param {HTMLElement} title @param {string} text */
       end(title, text) {
         document.removeEventListener("tpview", place);
-        closed = true;
+        closed = true; sample.clear();
         clock.end();
         drawing?.end();
         box.remove();
@@ -191,5 +238,5 @@
       },
     };
   }
-  U.wait = { show, track };
+  U.wait = { show, track, preview };
 })();

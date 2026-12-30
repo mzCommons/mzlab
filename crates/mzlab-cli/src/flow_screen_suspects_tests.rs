@@ -264,6 +264,59 @@ fn fragments_decide_with_min_fragments() {
 }
 
 #[test]
+fn repeated_fragments_do_not_supply_extra_evidence() {
+    let table = table_bytes(1);
+    let single = mgf().replace("150.0551 500\n", "");
+    let two = mgf();
+    let cases = [
+        ("single", "120.0808", &single, vec![120.0808]),
+        ("repeat", "120.0808;120.0808", &single, vec![120.0808]),
+        ("distinct", ROWS[0].4, &two, vec![120.0808, 150.055]),
+        (
+            "mixed",
+            "150.055;120.0808; 150.0550",
+            &two,
+            vec![150.055, 120.0808],
+        ),
+    ];
+    let out = std::env::var_os("MZLAB_FRAGMENT_PARITY").map(std::path::PathBuf::from);
+    if let Some(dir) = &out {
+        std::fs::write(dir.join("alpha.mzfeat"), &table).unwrap();
+    }
+    for (case, cell, spectrum, expected) in cases {
+        let csv = csv().replace(ROWS[0].4, cell);
+        let lists = [("list.csv", csv.as_bytes())];
+        if let Some(dir) = &out {
+            std::fs::write(dir.join(format!("{case}.csv")), &csv).unwrap();
+            std::fs::write(dir.join(format!("{case}.mgf")), spectrum).unwrap();
+        }
+        let expected: Vec<_> = expected.into_iter().map(Value::Num).collect();
+        for min in [0, 2] {
+            let mut p = params(r#"{"ppm":5}"#);
+            p.min_fragments = (min > 0).then_some(min);
+            let text =
+                screen_text(&p, &table, (&lists, &[]), Some(spectrum.as_bytes()), &[]).unwrap();
+            let v = json::parse(text.as_bytes()).unwrap();
+            if expected.len() < min {
+                assert!(hits(&v).is_empty(), "{case}");
+            } else {
+                let hit = &hits(&v)[0];
+                assert_eq!(names(hit), ["Alpha"]);
+                let c = hit.get("candidates").unwrap().at(0).unwrap();
+                assert_eq!(
+                    c.get("fragments_matched").unwrap().f64(),
+                    Some(expected.len() as f64)
+                );
+                assert_eq!(c.get("fragment_mz").unwrap().arr(), expected, "{case}");
+            }
+            if let Some(dir) = &out {
+                std::fs::write(dir.join(format!("{case}-{min}.json")), text).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
 fn rt_window_drops_the_row_that_lists_a_far_rt() {
     let list = csv();
     let off = run("{}", &[("list.csv", list.as_bytes())], None, false);

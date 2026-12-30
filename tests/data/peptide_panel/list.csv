@@ -1,0 +1,7 @@
+peptide,charge,ion,rt,window,amount
+AGLTSVEK,2,y4,10.1,0.5,
+AGLTSVEK,2,y5,10.1,0.5,
+AGLTSVEK,2,y6,10.1,0.5,
+AGLTSVEK[Label:13C(6)15N(2)],2,y4,10.1,0.5,50
+AGLTSVEK[Label:13C(6)15N(2)],2,y5,10.1,0.5,50
+AGLTSVEK[Label:13C(6)15N(2)],2,y6,10.1,0.5,50

@@ -46,6 +46,7 @@ fn make_targets(r: &mut u64) -> Vec<Spectrum> {
             rt: None,
             ri: None,
             ei: false,
+            isolation: None,
         });
     }
     targets

@@ -25,6 +25,7 @@ fn table(areas: bool, rows: &[(f64, f64, f64)]) -> Table {
                 ]
             })
             .collect(),
+        ions: Vec::new(),
     }
 }
 

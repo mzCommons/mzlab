@@ -152,6 +152,9 @@ fn spectrum_summary(ask: &Ask, n_scans: usize, cells: &[(i64, f64)], losses: &[&
     s.0
 }
 
+/// Times of the scans and one trace per window.
+pub type ProductTraces = (Vec<f64>, Vec<Vec<f64>>);
+
 impl<R: ReadAt> Routes<R> {
     /// The ion quantum of the product-ion level (`raw info`'s rule) with its JSON.
     pub(crate) fn ms2_counting(&mut self) -> Result<Counting> {
@@ -218,10 +221,13 @@ impl<R: ReadAt> Routes<R> {
         } else {
             &sums
         };
-        let ions = match by.q {
-            Some(q) => counts.iter().map(|(&k, s)| (k, s / q)).collect(),
-            None => BTreeMap::new(),
-        };
+        // filled one by one: `collect` brings a std sort of its own (`.wasm` weight)
+        let mut ions = BTreeMap::new();
+        if let Some(q) = by.q {
+            for (&k, s) in counts {
+                ions.insert(k, s / q);
+            }
+        }
         Ok(Bins {
             sums,
             present,
@@ -295,6 +301,32 @@ impl<R: ReadAt> Routes<R> {
             })?;
         }
         Ok(y)
+    }
+
+    /// The traces of the product windows `mzs` over the MS2 scans whose precursor is within `tol` Da of `precursor`, in scan order; `None`
+    /// without such a scan.
+    pub fn product_traces(
+        &mut self,
+        precursor: f64,
+        tol: f64,
+        mzs: &[(f64, f64)],
+    ) -> Result<Option<ProductTraces>> {
+        let Some(si) = self.idx.section_of(LEVEL, self.pol) else {
+            return Ok(None);
+        };
+        let (ar, scans) = self.idx.arrays_scans(si)?;
+        let (rt, pos): (Vec<f64>, Vec<usize>) = (ar.rt.iter().zip(&ar.scan_ids).enumerate())
+            .filter(|&(_, (_, &id))| {
+                let ion = scans.get(id as usize).map_or(f64::NAN, |s| s.ion(f64::NAN));
+                (ion - precursor).abs() <= tol
+            })
+            .map(|(j, (&t, _))| (t, j))
+            .unzip();
+        if pos.is_empty() {
+            return Ok(None);
+        }
+        let y = self.traces(si, &pos, mzs)?;
+        Ok(Some((rt, y)))
     }
 
     /// The MS1 trace of `mz` (± `da`) over the scans inside `(a, b)`: times and intensities; `None` without MS1 scans.

@@ -60,6 +60,7 @@ const sources = JSON.parse(process.argv[1]);
 let disk, mode, closed;
 const said = (data, at) => ({zero:0, large:4294967288, short:at ? 0 : 1, fraction:1.5})[mode] ?? data.length;
 const dir = {
+  async *entries() { for (const n of [...disk.keys()]) yield [n, { kind: "file", getFile: async () => ({ lastModified: n === "old" ? 0 : Date.now() }) }]; },
   removeEntry: async n => { assert(disk.delete(n), "nothing to remove: " + n); },
   getFileHandle: async (n, o) => {
     if (o && o.create) disk.set(n, disk.get(n) || 0);
@@ -86,10 +87,14 @@ const { writeFile, exportTo, describe } = new Function("dirOf", sources + "\nret
     const label = m + " " + what;
     assert.equal(key, m.startsWith("ok") ? "" : "flow.start.no.space", label);
     assert.equal(/no space left/.test(words), !m.startsWith("ok"), label);   // the words of the Pipeline panel
-    assert.deepEqual([...disk], m.startsWith("ok") ? [["t.mzfeat", 3]] : [], label);
+    assert.deepEqual([...disk].map(([n, size]) => [what === "export" ? n.replace(/^[\da-f-]{36}-/, "") : n, size]), m.startsWith("ok") ? [["t.mzfeat", 3]] : [], label);
     assert(closed || m === "quota folder", label);
     if (what === "export" && m === "ok") assert.deepEqual(out, { file: { size: 3 }, summary: "done" });
   }
+  // two exports of one kind at once write a file each; one left there long ago goes away
+  disk = new Map([["old", 5]]); mode = "ok";
+  await Promise.all([exportTo("export-mztab.tmp", wasm), exportTo("export-mztab.tmp", wasm)].map(p => p.catch(e => assert.fail(e))));
+  assert.deepEqual([disk.size, disk.has("old")], [2, false]);
 })().catch(e => { console.error(e); process.exitCode = 1; });
 """
 

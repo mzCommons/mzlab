@@ -15,6 +15,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | SCIEX | `.t2d` | MALDI TOF/TOF 4700, 4800 and 5800: linear, reflector and MS/MS spectra |
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
+| Waters UNIFI | `.uep` packages | Vion IMS QTof (MSe without ion mobility), UNIFI 1.9 |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
 | Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
 | Bruker | `.d` folders with `ser` or `fid` and no `analysis.baf` | FT-ICR: solariX, spectra computed from the signal |
@@ -30,12 +31,13 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
 | Elementar, Isoprime | `.iarc` of ionOS and IonVantage | one isotope-ratio instrument with an elemental analyser |
 | IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
-| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.icp`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Agilent 7500 ICP-MS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
+| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.datx`, `.icp`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Advion expression CMS, Agilent 7500 ICP-MS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
-| JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
+| JEOL | `MsData.FFC` with `MsData.FFT` | first AccuTOF, with a FastFlight digitizer |
+| JEOL | `.jpf` and `.jsp`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV, JMS-T100LC, JMS-T100LP |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
 | Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
-| G.A.S. | `.mea` | FlavourSpec GC-IMS: chromatograms |
+| G.A.S. | `.mea`, `.mea.gz` | FlavourSpec GC-IMS: chromatograms |
 | Hiden Analytical | `.dat` of MASsoft with its `.scn`, `.exp` and `.env` | HAL RC gas analysers: traces and mass sweeps |
 | Shimadzu | `.run` with its `.raw` and `.cal` | Axima Resonance (MALDI): MS, MS2 and MS3 spectra |
 | Any maker | spectra saved as text: MGF, MS2, DTA, PKL, two columns | peak lists of older instruments, MALDI spectra |
@@ -53,7 +55,7 @@ These are the files we would most like to see:
 - **Varian**: `.sms` files with MS/MS or selected ion scans, and any file from a 4000 series ion trap.
 - **Shimadzu**: the `.lcd` files that mzLab still refuses (some LabSolutions versions).
 - **Agilent**: 6470 and 6495 triple quads, 6546 and 6560 Q-TOF.
-- **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
+- **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, ion mobility runs, and `.uep` packages of UNIFI with ion mobility, MRM or a UV detector.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
 Two kinds of file cannot be read whatever we receive, because they are encrypted: SCIEX `.wiff2` and Thermo Qtegra `.imexp`. Export the first to mzML and the LabBook of Qtegra to CSV, with the instrument software.

@@ -232,6 +232,23 @@ pub struct ChromatogramEntry {
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
+/// Peak rows with nonfinite masses were discarded. Other peaks in the spectrum survive.
+pub const INVALID_PEAK: &str = "warn.file.invalidPeak";
+/// Lines or header values of a text of spectra were not read. The rest of the spectrum survives.
+pub const UNREAD_LINES: &str = "warn.file.unreadLines";
+
+/// For a cause that keeps part of each spectrum concerned: what was lost and what stays.
+fn spectra_kept(cause: &str) -> Option<(&'static str, &'static str)> {
+    match cause {
+        INVALID_PEAK => Some(("discarded invalid peak rows", "Valid peaks were retained")),
+        UNREAD_LINES => Some((
+            "unreadable lines or header values",
+            "What could be read was kept",
+        )),
+        _ => None,
+    }
+}
+
 pub use outcome::DETECTOR_LOST; // on its own line: the list above is edited by every new cause
 pub use outcome::{
     cause_key, losses_if_cut, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH,
@@ -239,11 +256,14 @@ pub use outcome::{
     EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, NO_TIMES, RAW_DAMAGED,
     RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
-pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE};
+pub use outcome::{
+    AGILENT_MASS_CAL, AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE,
+};
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
-pub use shown::{CUT_END, TEXT_COPY, TRACES_ONLY};
+pub use reduced::PROFILE_REDUCED;
+pub use shown::{CUT_END, SETTINGS_CUT, TEXT_COPY, TRACES_ONLY};
 pub use sim::filter_with_ions;
-pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
+pub use skips::{damages_one, Skips, NO_CALIBRATION, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
 /// An error is a key (`err.file.*`), never a panic; what a file lacks is absent from the answer, not an error.
@@ -255,8 +275,8 @@ pub trait Reader {
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]>;
     /// The rows of `indice` for a caller that does not read their `tic`: a reader that sums it from the points of spectra it must decode (Bruker MS2) may leave it 0.
     #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
-    /// Joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
-    #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) }
+    #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) } // joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
+    #[rustfmt::skip]    fn leave_lock_mass(&mut self, _c: usize) -> Result<bool> { Ok(false) } // gives from here on the m/z as they were measured, without the lock mass correction the reader applies. False: sample `c` has no such correction to leave.
     #[rustfmt::skip]    fn leave_profiles(&mut self) -> usize { 0 } // leaves the profile scans out of the index, where the sample has centroid scans too, and counts them as lost (`NO_ROOM`); asked before the index by the site, when the browser has no room for them. How many
     /// Scan `k` of the index of sample `c`.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum>;
@@ -313,13 +333,13 @@ pub trait Reader {
     #[rustfmt::skip]    fn row_extra(&mut self, c: usize, k: usize, s: &Spectrum) -> SpectrumExtra { self.scan_extra(c, k, s) }
     /// What the format holds and the mzML of the conversion does not carry, as (field, reason) with the reasons of `conv`: the account `conversion/1` gives.
     #[rustfmt::skip]    fn not_carried(&self) -> &'static [(&'static str, &'static str)] { &[] }
-    #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }
+    #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { (0, 0) }    #[cfg(not(target_os = "unknown"))] #[rustfmt::skip]    fn share(&mut self, _with: &std::sync::Arc<crate::readers_centroids::Shared>) {} // the readers of the threads of one build (`mzidx_par`) are given the same `Shared` before they read a scan
     #[rustfmt::skip]    fn decoded_elsewhere(&mut self, _c: usize, _k: usize, _s: &Spectrum) -> Result<()> { Ok(()) } // scan `k` of sample `c`, decoded by a reader of another thread (`mzidx_par`): a wrapper that counts or stops does it here and forwards it, a reader that notes something of its scans takes it from `s`
     #[rustfmt::skip]    fn listing(&mut self) -> Listing { Listing::default() } // `unindexed`: data sections the index lacks (an incomplete copy): (recovered, left out); `listing`: what `list_samples` adds, from the index alone; a wrapper forwards it
     #[rustfmt::skip]    fn centroids_note(&self, _c: usize) -> Option<String> { None } // `centroids::Note::json` of the profile scans of sample `c` this reader has reduced so far (`Centroidato`): its index keeps it
     #[rustfmt::skip]    fn missing(&mut self, _c: usize) -> usize { 0 } // scans of sample `c` the index lists beyond the end of the data file (a truncated copy): not in the index
     #[rustfmt::skip]    fn refused(&mut self, _c: usize) -> Option<Error> { None } // why sample `c` will not be read (its method, a damaged block): the listing carries it; a wrapper forwards it
-    /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. Default: the rows of `index_without_tic` plus `missing`.
+    /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. `declared` counts every scan of the file; `read` those with their points; a scan not read may keep a row of the index with no points or have none, whatever the cause: the site gets `declared` too (`external.rs`). Default: the rows of `index_without_tic` plus `missing`.
     fn losses(&mut self, c: usize) -> Result<Losses> {
         outcome::default_losses(self, c)
     }
@@ -433,11 +453,13 @@ mod optical;
 mod outcome;
 pub mod plausible;
 pub mod ranges;
+mod reduced;
 pub mod report;
 pub mod selection;
 mod shown;
 pub(crate) mod sim;
 mod skips;
+pub mod text_end;
 
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,9 @@
+{
+  "gly.against": "Evidence cell of the glycan table: why a composition is excluded. {residue} is a monosaccharide class (NeuAc, NeuGc), {mz} the m/z of its marker ion.",
+  "gly.ambiguous": "Result line of the glycan dialog when the data do not separate {n} compositions (always 2 or more).",
+  "gly.frag.tip": "Tooltip of the button of one composition: opens the table of its fragments. {name} is the composition, such as Hex5HexNAc4.",
+  "gly.frag.title": "Title of the table of fragments. {name} is the composition, such as Hex5HexNAc4.",
+  "gly.partial": "Evidence cell of the glycan table. {list} are the residue classes that fragments show, separated by commas.",
+  "gly.single": "Result line of the glycan dialog with MS² peaks. {name} is the one composition that leads.",
+  "gly.single.ms1": "Result line of the glycan dialog without MS² peaks. {name} is the one composition with this mass."
+}

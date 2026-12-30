@@ -141,9 +141,10 @@ KEYS = """async () => {
   for await (const [n, h] of d.entries()) if (n.endsWith(".cen.key")) out.push(await (await h.getFile()).text());
   return out;
 }"""
-# a formula that fits a row of the table, looked for in the page, so no identity of an example file is written in the repository
+# a formula that fits the strongest row of the first file, looked for in the page, so no identity of an example file is written in the repository
 FORMULA = """async csv => {
   const a = await import(new URL('molecules-archive.js', QTOOLS.ctx.base).href), [head, ...rows] = csv.trim().split('\\n').map(l => l.split(',')), at = head.findIndex(h => /^"?mz"?$/.test(h.trim()));
+  const first = head.findIndex(h => /:area"?$/.test(h.trim())); rows.sort((x, y) => y[first] - x[first]);      // the parent is in the first file, the one at time zero
   for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
   return null;
 }"""
@@ -167,7 +168,7 @@ def blank(v):
     if isinstance(v, list): return [blank(x) for x in v]
     return v
 def index_facts(v, profile=False):
-    """A record without the hash and the size of each index and what is computed from them: the index names the mzML it was read from (`cen-NAME.mzML` in the folder of the CLI, `NAME.mzML` in the page), and the
+    """A record without the hash and the size of each index and what is computed from them: the index names the mzML it was read from (of a profile file `cen-NAME.mzML` in the folder of the CLI, `NAME.mzML` in the page), and the
     links hold the hashes of the indexes. `digest` is the hash of the report itself. Of a `profile` file the CLI keeps the centroid mzML and the page its index only: another name, size and hash."""
     if isinstance(v, list): return [index_facts(x, profile) for x in v]
     if not isinstance(v, dict): return v

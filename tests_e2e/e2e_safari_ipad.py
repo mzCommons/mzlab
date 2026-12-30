@@ -5,7 +5,7 @@ keeps its width at Split View 1/3 and 1/2 and after a rotation; a tap outside cl
 lacks) compat.js stands in and an OPFS file written through createWritable reads back the same. No browser errors and no answer of 400 or more.
 The real engine of Safari is WebKit: with --browser webkit (the nightly round on macOS) every step runs in WebKit; the cloud has only Chromium, which
 emulates the iPad (touch, coarse pointer, mobile viewport) and the output says so."""
-# covers: mzlab/web/compat, mzlab/web/capacita, mzlab/web/tooltip.js
+# covers: mzlab/web/app-sidebar.css, mzlab/web/compat, mzlab/web/capacita, mzlab/web/tooltip.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
@@ -92,7 +92,7 @@ try:
             pg.evaluate("BARRA.show('file',{noFocus:true,instant:true}); document.getElementById('samptab').click()")
             wait_for_js(pg, "(t => !!t && t.offsetWidth > 0)(document.querySelector('#flist .ldtab'))", 20000); frames(pg, 2)
             fw = pg.evaluate("(t => [...t.rows[0].cells].find(c => /^File$/.test(c.textContent.trim())).offsetWidth)(document.querySelector('#flist .ldtab'))")
-            pg.evaluate("document.getElementById('backwork').click()")                   # back to the charts: «Back to work!»
+            pg.evaluate("document.getElementById('backwork').click()")                   # back to the charts: «Back»
             pg.evaluate("BARRA.show('calc',{noFocus:true,instant:true})"); wait_for_js(pg, "document.querySelector('#al-tabs').offsetWidth > 0", 20000); frames(pg, 2)
             tabs = pg.evaluate("(a => [a.clientWidth, a.scrollWidth])(document.querySelector('#al-tabs'))")
             pg.evaluate("BARRA.close()"); pg.set_viewport_size({"width": 1180, "height": 820}); wait_for_js(pg, "innerWidth === 1180")
@@ -203,6 +203,18 @@ try:
         def touch_css():
             pg = S["pg"]
             pg.evaluate("BARRA.show('file',{noFocus:true,instant:true})"); wait_for_js(pg, "(h => !!h && h.offsetWidth > 0)(document.getElementById('sidebar-resize-handle'))", 20000); frames(pg, 2)
+            original = pg.evaluate("document.querySelector('#v-data').classList.contains('sb-right') ? 'right' : 'left'")
+            try:
+                for side in ("left", "right"):
+                    pg.evaluate("s => BARRA.setSide(s, {announce:false})", side)
+                    frames(pg, 3)
+                    assert pg.locator("#samptab").evaluate("""button => {
+                        const r = button.getBoundingClientRect();
+                        return [r.left + 1, r.right - 1].every(x =>
+                            button.contains(document.elementFromPoint(x, r.top + r.height / 2))) && r.height >= 44;
+                    }"""), f"sample table button needs both touch edges clear of the {side} sidebar handle"
+            finally:
+                pg.evaluate("s => BARRA.setSide(s, {announce:false})", original)
             hw = pg.evaluate("document.getElementById('sidebar-resize-handle').getBoundingClientRect().width")
             ta = pg.evaluate("""[...document.querySelectorAll('#tools button, header button, #sb-header button, #flist input, select')].filter(e => e.offsetWidth > 0)
                 .map(e => [e.id || e.tagName, getComputedStyle(e).touchAction]).filter(([, t]) => t !== 'manipulation')""")

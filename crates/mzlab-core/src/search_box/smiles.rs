@@ -1,6 +1,6 @@
 //! A SMILES typed in the search box: its formula by counting atoms and implicit hydrogens (organic subset with the usual valences, aromatic atoms,
 //! bracket atoms with explicit hydrogens). The rows are the ones of the formula, with a «from SMILES» row first. A text this small reader does not
-//! understand (charges, stereo-only forms it cannot count, bad rings) gives nothing, so the drawing code stays the reference for chemistry.
+//! understand (an ion, stereo-only forms it cannot count, bad rings) gives nothing, so the drawing code stays the reference for chemistry.
 
 use super::{Answer, Req, Row};
 use crate::elements::{fmt, Formula};
@@ -34,10 +34,30 @@ struct Atom {
     el: String,
     aromatic: bool,
     bracket_h: Option<u32>,
+    charge: i32,
     bonds: u32,
 }
 
-/// A bracket atom `[13CH4]`: isotope, symbol, explicit hydrogens; a charge or class is not counted here.
+/// The charge that ends a bracket atom: `+`, `-`, `++`, `+2`; nothing is 0, any other text is not read.
+fn charge(t: &str) -> Option<i32> {
+    let Some(sign) = t.chars().next() else {
+        return Some(0);
+    };
+    let one = match sign {
+        '+' => 1,
+        '-' => -1,
+        _ => return None,
+    };
+    let more = t.trim_start_matches(sign);
+    let n = (t.len() - more.len()) as i32;
+    match more {
+        "" => Some(one * n),
+        d if n == 1 => Some(one * i32::from(d.parse::<u8>().ok()?)),
+        _ => None,
+    }
+}
+
+/// A bracket atom `[13CH4]`: isotope, symbol, explicit hydrogens, charge; a class is not read here.
 fn bracket(inner: &str) -> Option<Atom> {
     let digits = inner.bytes().take_while(u8::is_ascii_digit).count();
     let iso = &inner[..digits];
@@ -59,9 +79,7 @@ fn bracket(inner: &str) -> Option<Atom> {
         h = if d == 0 { 1 } else { r[..d].parse().ok()? };
         after = &r[d..];
     }
-    if !after.is_empty() {
-        return None;
-    }
+    let charge = charge(after)?;
     let mut el = sym.to_string();
     el[..1].make_ascii_uppercase();
     if !iso.is_empty() {
@@ -71,6 +89,7 @@ fn bracket(inner: &str) -> Option<Atom> {
         el,
         aromatic,
         bracket_h: Some(h),
+        charge,
         bonds: 0,
     })
 }
@@ -113,11 +132,13 @@ fn organic(c: &[char], i: &mut usize) -> Atom {
         el,
         aromatic,
         bracket_h: None,
+        charge: 0,
         bonds: 0,
     }
 }
 
-/// The formula of a SMILES, `None` when it is not one this reader counts.
+/// The formula of a SMILES, `None` when it is not one this reader counts. Charges that cancel out are part of a neutral molecule (a nitro group, an N-oxide);
+/// an ion gives nothing.
 pub(crate) fn formula_of(t: &str) -> Option<String> {
     let c: Vec<char> = t.chars().collect();
     let mut atoms: Vec<Atom> = Vec::new();
@@ -185,6 +206,9 @@ pub(crate) fn formula_of(t: &str) -> Option<String> {
         i += 1;
     }
     if !rings.is_empty() || !stack.is_empty() || atoms.is_empty() || order != 0 {
+        return None;
+    }
+    if atoms.iter().map(|a| a.charge).sum::<i32>() != 0 {
         return None;
     }
     Some(counted(&atoms))

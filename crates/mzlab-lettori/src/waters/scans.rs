@@ -2,12 +2,13 @@
 //! through it, the check of their records (`ready`): a scan with a record no acquisition writes is left out, counted and named, the others are read.
 
 use super::dat::{sum_a, whole, Encoding};
+use super::drift::Drift;
 use super::idx;
 use super::inf::Mode;
 use super::mrm::off_tic;
 use super::reader::WatersReader;
 use mzlab_core::error::Result;
-use mzlab_core::readers::{Position, ScanEntry};
+use mzlab_core::readers::{Position, Reader, ScanEntry};
 use mzlab_core::sortc::slice_by;
 
 /// How far the ion counts of a scan of 6-byte records may lie from the TIC of the index, as a part of it: their rounding is below 1e-4.
@@ -136,6 +137,77 @@ impl WatersReader {
             s.scansioni = self.indice.len();
         }
         self.checked = true;
+        self.drifts();
         Ok(())
+    }
+
+    /// Whether one of three scans of function `i`, the first, the middle one and the last with points, has its frame.
+    fn fits(&mut self, i: usize) -> bool {
+        let points = |m: &(usize, usize)| m.0 == i && self.funs[i].righe[m.1].count > 0;
+        let v: Vec<usize> = (0..self.map.len())
+            .filter(|&k| points(&self.map[k]))
+            .collect();
+        let some = [v.first(), v.get(v.len() / 2), v.last()];
+        let some: Vec<usize> = some.into_iter().flatten().copied().collect();
+        some.is_empty()
+            || some.into_iter().any(|k| {
+                self.scan(0, k).is_ok() && self.last.as_ref().is_some_and(|l| l.1.is_some())
+            })
+    }
+
+    /// The drift times of the ion-mobility functions; a function without them, whole or in part, is named in a notice and read summed over them.
+    fn drifts(&mut self) {
+        let mut absent = false;
+        let mut notes = Vec::new();
+        for i in 0..self.funs.len() {
+            let f = &self.funs[i];
+            if f.ext.sonar || f.cod.is_none() || f.dat.is_none() {
+                absent |= f.ext.mobilita && !f.ext.sonar;
+                continue;
+            }
+            let step = super::drift::step(&self.funs, f, &self.ext);
+            let n = f.f.indice;
+            match Drift::of(&mut self.c, f, step) {
+                Ok(Some(d)) => {
+                    let mine = || self.map.iter().filter(|m| m.0 == i);
+                    let lost = mine().filter(|m| !d.has(m.1)).count();
+                    if lost > 0 {
+                        let all = mine().count();
+                        notes.push(format!(
+                            "function {n}: drift times of {lost} of {all} scans"
+                        ));
+                    }
+                    self.funs[i].drift = (lost < mine().count()).then_some(d);
+                }
+                Ok(None) => absent |= f.ext.mobilita,
+                Err(why) => notes.push(format!("function {n}: drift times, {why}")),
+            }
+        }
+        if absent {
+            notes.push("ion mobility".into());
+        }
+        for i in 0..self.funs.len() {
+            if self.funs[i].drift.is_some() && !self.fits(i) {
+                self.funs[i].drift = None;
+                let n = self.funs[i].f.indice;
+                notes.push(format!(
+                    "function {n}: drift times, other points than _FUNC{n:03}.DAT"
+                ));
+            }
+        }
+        self.last = None;
+        if self.funs.iter().any(|f| f.drift.is_some()) {
+            let cal = super::mobcal::of(&mut self.c).unwrap_or_else(|why| {
+                notes.push(format!("CCS calibration, {why}"));
+                None
+            });
+            let with = self.funs.iter_mut().filter_map(|f| f.drift.as_mut());
+            with.for_each(|d| d.cal = cal);
+        }
+        let name = &self.c.name;
+        let told = notes
+            .into_iter()
+            .map(|a| ("meta.notDecoded".into(), format!("{name}: {a}")));
+        self.warnings.extend(told);
     }
 }

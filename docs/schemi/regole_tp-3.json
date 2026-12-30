@@ -11,7 +11,7 @@
   "default_profile": {"type": "string", "description": "name of the profile used when none is asked for"},
   "profiles": {
    "type": "object",
-   "description": "profiles by name: `photocatalysis` (TiO2/UV), `ozone_chlorine` (frozen until there are data), `metabolism_I_II`",
+   "description": "profiles by name: `photocatalysis` (TiO2/UV), `ozone_chlorine` (frozen until there are data), `metabolism_I_II`, `nitrate_photolysis` (photolysis in water with nitrate or nitrite), `chlorination` and `ozonation`",
    "additionalProperties": {
     "type": "object",
     "required": ["rules"],

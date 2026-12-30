@@ -29,6 +29,8 @@ pub struct Losses {
     pub detectors: usize,
     /// No scan of the file states a retention time (`warn.file.noTimes`): mzML does not require one, so the read is complete and the times are not shown.
     pub no_times: bool,
+    /// The profile scans were read as centroids because their index would fill the disk (`readers_heavy`, `PROFILE_REDUCED`): the read is complete.
+    pub reduced: bool,
 }
 
 impl Losses {
@@ -45,6 +47,7 @@ impl Losses {
             members: 0,
             detectors: 0,
             no_times: false,
+            reduced: false,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -52,15 +55,8 @@ impl Losses {
         let declared = declared.max(read);
         Losses {
             declared,
-            read,
             cause: if read < declared { cause } else { "" },
-            unit: "",
-            traces: 0,
-            rewidth: 0,
-            headers: 0,
-            members: 0,
-            detectors: 0,
-            no_times: false,
+            ..Self::complete(read)
         }
     }
     /// The same read of a file that ends before its own end (`cut`): when every item it declares is there, what follows them is not (an index, a
@@ -152,12 +148,17 @@ impl Losses {
     /// The same read of a Bruker `.d`, `lost` when it holds a recalibration that cannot be used: every spectrum then has the m/z of the acquisition, which
     /// is said as a damaged header is, and the cause is `BRUKER_RECALIBRATION` when no item is missing.
     pub fn with_lost_recalibration(self, lost: bool) -> Losses {
-        if !lost {
-            return self;
+        if lost {
+            self.with_other_mz(BRUKER_RECALIBRATION)
+        } else {
+            self
         }
+    }
+    /// The same read with every m/z of another calibration than the one of the run, for `cause` (`BRUKER_RECALIBRATION`, `AGILENT_MASS_CAL`).
+    pub fn with_other_mz(self, cause: &'static str) -> Losses {
         Losses {
             cause: if self.cause.is_empty() || self.cause == HEADER_DAMAGED {
-                BRUKER_RECALIBRATION
+                cause
             } else {
                 self.cause
             },
@@ -275,8 +276,8 @@ impl Losses {
         } else {
             String::new()
         };
-        let heads = if self.cause == BRUKER_RECALIBRATION {
-            ", m/z of the acquisition calibration".to_string()
+        let heads = if let Some(said) = self.other_mz() {
+            said.to_string()
         } else if self.headers > 0 {
             format!(", {}", self.headers_text(""))
         } else {
@@ -296,6 +297,12 @@ impl Losses {
             String::new()
         };
         let partial = self.partial().then(|| {
+            if let Some((what, kept)) = super::spectra_kept(self.cause) {
+                return format!(
+                    "{}: {}: {what} in {} of {} spectra. {kept}{traces}{heads}{detectors}{members}.",
+                    self.cause, file.display(), self.lost(), self.declared
+                );
+            }
             format!(
                 "{}: {}: {} of {} {} read{end}{traces}{heads}{detectors}{members}",
                 self.cause,
@@ -305,8 +312,9 @@ impl Losses {
                 self.unit_word()
             )
         });
-        let lines: Vec<String> = [partial, self.width_notice(file), self.times_notice(file)]
+        let lines: Vec<String> = [partial]
             .into_iter()
+            .chain(self.notices(file))
             .flatten()
             .collect();
         (!lines.is_empty()).then(|| lines.join("\n"))
@@ -335,6 +343,9 @@ impl Losses {
         }
         if self.no_times {
             v.push(("no_times".into(), Value::Bool(true)));
+        }
+        if self.is_reduced() {
+            v.push(("reduced".into(), Value::Bool(true)));
         }
         Value::Obj(v)
     }
@@ -429,6 +440,8 @@ pub const SHIMADZU_PROFILE: &str = "warn.shimadzu.profile";
 pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
+        super::INVALID_PEAK,
+        super::UNREAD_LINES,
         DAMAGED,
         WIFF_DIRECTORY,
         WIFF_NO_MASSES,
@@ -444,8 +457,11 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_DAMAGED,
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,
+        AGILENT_MASS_CAL,
+        super::shown::SETTINGS_CUT,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
+        super::NO_CALIBRATION,
         BRUKER_RECALIBRATION,
         SHIMADZU_PROFILE,
         NO_ROOM,
@@ -454,6 +470,9 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
     .into_iter()
     .find(|k| *k == s)
 }
+
+/// Cause of an Agilent ion-mobility run whose `MSMassCal.bin` lost records: every frame is read, with the mean calibration of the ones left.
+pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
 
 /// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
 pub const NO_ROOM: &str = "warn.profile.noRoom";

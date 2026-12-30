@@ -53,6 +53,7 @@
   T.guided = { node, chem, button, save, reason };
 
   /** The box of one visit: a dialog that is never modal. The settings and the results read its `open`, `close()` and "close" event.
+   * A closed dialog shows nothing: every wait before the first content goes through `until`, so a visit that is cancelled ends at once and the next one can start.
    * @param {any} guide @param {string} heading */
   function visit(guide, heading) {
     const d = document.createElement("dialog");
@@ -76,7 +77,8 @@
     };
     d.open = true; // Not show(): the page must not take the focus from the menu.
     guide.headed(d);
-    return { d, title, body, again, closed };
+    const until = (/** @type {any} */ work) => Promise.race([work, closed]);
+    return { d, title, body, again, closed, until };
   }
 
   /** The tables of another program as a saved result; null when the visit ended before. @param {HTMLDialogElement} d @param {HTMLElement} title @param {HTMLElement} body @param {File[]} files */
@@ -90,15 +92,19 @@
 
   /** A result that already exists: a saved file, the tables of another program, or the last batch in the storage of the browser. @param {any} guide @param {File | File[] | "last"} source */
   T.guidedOpen = async (guide, source) => {
-    const { d, title, body, again, closed } = visit(guide, "flow.start.flow.results");
+    const { d, title, body, again, closed, until } = visit(guide, "flow.start.flow.results");
     body.textContent = I18N.t("flow.package.opening");
     const table = Array.isArray(source);
     if (!table) body.before(again);
     try {
-      await guide.ensure();
-      const { F, lists } = await T.flowBoot(T.ctx);
+      await until(guide.ensure());
+      if (!d.open) return;
+      const boot = await until(T.flowBoot(T.ctx));
+      if (!d.open) return;
+      const { F, lists } = boot;
       F.goLate();
-      await F.whenLate;
+      await until(F.whenLate);
+      if (!d.open) return;
       F.registry(lists); // the names of the steps
       if (Array.isArray(source)) {
         const made = await imported(d, title, body, source);
@@ -144,16 +150,19 @@
   /** One visit of the page: the settings, then the run, then the results. It ends when the settings are cancelled or the results are closed.
    * @param {any} guide the page (tpmine-loader.js) @param {string[]} names */
   T.guidedFlow = async (guide, names) => {
-    const { d, title, body, again, closed } = visit(guide, "flow.page.settings");
+    const { d, title, body, again, closed, until } = visit(guide, "flow.page.settings");
     try {
-      await guide.ensure();
+      await until(guide.ensure());
       if (!d.open) return;
-      const { F, lists } = await T.flowBoot(T.ctx);
+      const boot = await until(T.flowBoot(T.ctx));
+      if (!d.open) return;
+      const { F, lists } = boot;
       F.goLate();
-      await F.whenLate;
+      await until(F.whenLate);
       if (!d.open) return;
-      await /** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js");
-      const q = await F.batch.fromData(names);
+      await until(/** @type {any} */ (window).TPLAZY.load("flow-button-canvas.js"));
+      if (!d.open) return;
+      const q = await until(F.batch.fromData(names));      // long with many large files
       if (!d.open) return;
       const choice = await settings(guide, title, body, closed, F, q, T.guided.configure(d, body, F, lists, q));
       if (!choice) return;
@@ -165,6 +174,7 @@
         let retry = false;
         const omitted = body.querySelectorAll(".flow-omitted");
         omitted[omitted.length - 1]?.after(button(I18N.t("flow.page.retry"), () => { retry = true; d.close(); }));
+        body.prepend(...F.refusedNotes?.() || []);      // added after the retry button: running again does not read a file Data refused
         await new Promise(resolve => d.onclose = resolve);
         if (!retry) return;
       }
@@ -183,7 +193,7 @@
     const wait = T.guided.wait.show(guide, F, choice, () => F.batch.cancel());
     let done = "flow.page.failed.run";
     try {
-      const result = await F.batch.start(choice.request, { onEvent: wait.event });
+      const result = await F.batch.start(choice.request, { onEvent: wait.event, onStage: wait.stage });
       title.textContent = I18N.t("flow.start.flow.results");
       body.replaceChildren();
       body.before(again);

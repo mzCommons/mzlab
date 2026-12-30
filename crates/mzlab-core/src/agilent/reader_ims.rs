@@ -2,7 +2,7 @@
 
 use super::super::ims::{self, Ims};
 use super::*;
-use crate::readers::{Losses, AGILENT_DAMAGED};
+use crate::readers::{Losses, AGILENT_DAMAGED, AGILENT_MASS_CAL};
 
 /// The frames of the run.
 pub(super) const FRAMES: &str = "AcqData/IMSFrame.bin";
@@ -45,6 +45,18 @@ pub(super) fn open_run<'a>(
     Ims::open(name, scan, &own, files, files.ms_profile_len)
 }
 
+/// Gives every frame the mean calibration of the run. A copy that lost some of the records has another mean: the masses move by some ppm, so it is said.
+pub(super) fn calibrate(d: &mut AgilentD) {
+    let at = d.extra_names.iter().position(|n| n == "MassCalOffset");
+    let of = |r: &ScanRec| at.and_then(|k| r.extra.get(k).copied()).unwrap_or(0.0);
+    d.calibration.average(d.records.iter().map(of));
+    let (lost, n) = (d.calibration.lost, d.records.len());
+    // with none left each frame is an error of its own (`to_mz`)
+    if lost > 0 && lost < n {
+        d.notes.push(format!("MSMassCal.bin: the calibration of {lost} of {n} frames (all of them take the mean of the ones left)"));
+    }
+}
+
 /// Names `MSPeak.bin` as not decoded: the peaks the maker's program found over the whole run.
 pub(super) fn note_peaks(d: &mut AgilentD, fs: &FileSet) {
     let bytes = find(fs, PEAK).map_or(0, |i| fs.members[i].dim);
@@ -75,8 +87,13 @@ pub(super) fn frame(
     })
 }
 
-/// `l` with the frames that lost their drift times.
-pub(super) fn losses(ims: &Option<Ims>, l: Losses) -> Losses {
+/// `l` with the frames that lost their drift times, and with the masses of a calibration that lost a part (`calibrate`).
+pub(super) fn losses(ims: &Option<Ims>, d: &AgilentD, l: Losses) -> Losses {
+    let l = match (d.calibration.lost, d.calibration.cut) {
+        (0, false) => l,
+        _ => l.with_other_mz(AGILENT_MASS_CAL),
+    }
+    .with_settings_cut(d.settings_cut);
     let flat = ims.as_ref().map_or(0, |i| i.flat.len());
     if flat == 0 {
         return l;

@@ -2,6 +2,8 @@
 //! Names, RT and fragments exist only in a CSV; a `.mzsus` v1 has the first block, the formula and the mass; one with the `listings` extension (the regulatory
 //! package) also has the full key, a name and the laws naming the row, cut to the lists of the mask.
 
+use super::columns::{self, Header};
+use super::polymer::{Oligomer, Row};
 use crate::regulatory::{Member, Package};
 use crate::sortc::SortC;
 use crate::suspects::Suspects;
@@ -24,6 +26,8 @@ pub struct Entry {
     pub fragments: Vec<f64>,
     /// Lists of the regulatory package that name the structure and pass the mask (`[]` for a file without the `listings` extension).
     pub memberships: Vec<Member>,
+    /// The oligomer a polymer row gives; `None` for a compound.
+    pub oligomer: Option<Box<Oligomer>>,
 }
 
 enum Rows {
@@ -108,6 +112,11 @@ impl Source {
         }
     }
 
+    /// Does the file hold a polymer?
+    pub fn has_polymer(&self) -> bool {
+        matches!(&self.rows, Rows::Csv(r) if r.iter().any(|e| e.oligomer.is_some()))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -152,6 +161,7 @@ impl Source {
                         rt: None,
                         fragments: Vec::new(),
                         memberships,
+                        oligomer: None,
                     })
                 })
                 .collect(),
@@ -223,77 +233,99 @@ fn is_key(s: &str) -> bool {
 }
 
 /// The rows of a user CSV: `name`, `inchikey` or `smiles`, `formula` or `mass` (neutral, monoisotopic), optional `rt` (min) and `fragments` (m/z separated by `;`).
-/// A row without a usable mass is skipped and counted.
+/// `columns` has the other names these columns may have; a SMILES alone gives the formula. A row without a usable mass is skipped and counted. A polymer row (`polymer::Row`) has `n` and `smiles` with two `*` or `repeat_unit`, optional `ends` and `loss`.
 fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
     let text = String::from_utf8_lossy(bytes);
-    let mut lines = text.lines().filter(|l| !l.trim().is_empty());
-    let head: Vec<String> = split(lines.next().unwrap_or("").trim_start_matches('\u{feff}'))
-        .iter()
-        .map(|h| h.to_ascii_lowercase())
-        .collect();
-    let col = |names: &[&str]| head.iter().position(|h| names.contains(&h.as_str()));
+    let mut lines = (text.lines().enumerate()).filter(|(_, l)| !l.trim().is_empty());
+    let first = lines.next().map_or("", |(_, l)| l);
+    let head = Header::new(&split(first.trim_start_matches('\u{feff}')));
     let (cname, ckey, csmiles) = (
-        col(&["name"]),
-        col(&["inchikey", "inchi_key"]),
-        col(&["smiles"]),
+        head.find(&["name"], columns::NAME),
+        head.find(&["inchikey", "inchi_key"], columns::KEY),
+        head.find(&["smiles"], columns::SMILES),
     );
     let (cform, cmass) = (
-        col(&["formula", "neutral_formula"]),
-        col(&["mass", "neutral_mass", "monoisotopic_mass"]),
+        head.find(&["formula", "neutral_formula"], columns::FORMULA),
+        head.find(
+            &["mass", "neutral_mass", "monoisotopic_mass"],
+            columns::MASS,
+        ),
     );
-    let (crt, cfrag) = (col(&["rt", "rt_min"]), col(&["fragments", "fragment_mz"]));
-    let mut missing = Vec::new();
-    if ckey.is_none() && csmiles.is_none() {
-        missing.push("InChIKey or SMILES");
-    }
-    if cform.is_none() && cmass.is_none() {
-        missing.push("formula or mass");
-    }
-    if !missing.is_empty() {
-        return Err(Error::new("err.flow.screen.csv")
-            .with("file", name)
-            .with("missing", missing.join(" and ")));
+    let own = |names: &[&str]| head.own(names);
+    let (crt, cfrag) = (own(&["rt", "rt_min"]), own(&["fragments", "fragment_mz"]));
+    let [cunit, cn, cends, closs] = ["repeat_unit", "n", "ends", "loss"].map(|c| own(&[c]));
+    let polymers = cn.is_some() && (cunit.is_some() || csmiles.is_some());
+    if !polymers {
+        let who = ckey.is_some() || csmiles.is_some();
+        needed(
+            name,
+            who,
+            cform.is_some() || cmass.is_some() || csmiles.is_some(),
+        )?;
     }
     let mut rows = Vec::new();
     let mut skipped = 0;
-    for line in lines {
+    for (at, line) in lines {
         let r = split(line);
         let get = |c: Option<usize>| c.and_then(|i| r.get(i)).map(String::as_str).unwrap_or("");
+        let polymer = Row {
+            name: get(cname),
+            smiles: get(csmiles),
+            unit: get(cunit),
+            n: get(cn),
+            ends: get(cends),
+            loss: get(closs),
+        };
+        if polymer.is_polymer() {
+            rows.extend(polymer.entries((name, at + 1))?);
+            continue;
+        }
         let number = |c: Option<usize>| get(c).parse::<f64>().ok().filter(|v| v.is_finite());
-        let formula = get(cform);
-        let mass = number(cmass).or_else(|| {
-            mzlab_core::formula_any::parse_formula_any(formula)
-                .ok()
-                .map(|f| elements::mass(&f))
-        });
-        let key = get(ckey).to_ascii_uppercase();
+        let (formula, mass) = weight(get(cform), number(cmass), get(csmiles));
+        let key = Some(get(ckey).to_ascii_uppercase()).filter(|k| is_key(k));
+        let key = key.unwrap_or_default();
         let Some(mass) = mass.filter(|m| *m > 0.0) else {
             skipped += 1;
             continue;
         };
+        // Count each valid fragment once per suspect, preserving the first listed order.
+        let mut seen = std::collections::HashSet::new();
         rows.push(Entry {
-            skeleton: if is_key(&key) {
-                key[..14].to_string()
-            } else {
-                String::new()
-            },
-            inchikey: if is_key(&key) { key } else { String::new() },
+            skeleton: key.get(..14).unwrap_or_default().to_string(),
+            inchikey: key,
             name: get(cname).to_string(),
             smiles: get(csmiles).to_string(),
-            formula: if formula.is_empty() {
-                String::new()
-            } else {
-                hill(formula)
-            },
+            formula,
             mass,
             rt: number(crt),
             fragments: get(cfrag)
                 .split(';')
-                .filter_map(|v| v.trim().parse().ok())
+                .filter_map(|v| v.trim().parse::<f64>().ok())
+                .filter(|mz| mz.is_finite() && *mz > 0.0 && seen.insert(mz.to_bits()))
                 .collect(),
             memberships: Vec::new(),
+            oligomer: None,
         });
     }
+    in_order(&mut rows);
+    Ok((rows, skipped))
+}
+
+/// The formula (Hill text, empty when unknown) and the mass of a row, from what the list gives.
+fn weight(listed: &str, mass: Option<f64>, smiles: &str) -> (String, Option<f64>) {
+    if listed.is_empty() {
+        return match columns::of_smiles(smiles, mass) {
+            Some((f, own)) => (f, mass.or(Some(own))),
+            None => (String::new(), mass),
+        };
+    }
+    let of = |t| mzlab_core::formula_any::parse_formula_any(t).ok();
+    let mass = mass.or_else(|| of(listed).map(|f| elements::mass(&f)));
+    (hill(listed), mass)
+}
+
+/// By mass, the key of the search; the rest makes the order the same whatever the order of the file.
+fn in_order(rows: &mut [Entry]) {
     rows.sortc_by(|a, b| {
         a.mass
             .total_cmp(&b.mass)
@@ -302,5 +334,43 @@ fn read_csv(name: &str, bytes: &[u8]) -> Result<(Vec<Entry>, usize)> {
             .then_with(|| a.smiles.cmp(&b.smiles))
             .then_with(|| a.formula.cmp(&b.formula))
     });
-    Ok((rows, skipped))
+}
+
+/// The columns a list of compounds cannot miss: who the suspect is and what it weighs.
+fn needed(file: &str, who: bool, weight: bool) -> Result<()> {
+    let mut missing = Vec::new();
+    if !who {
+        missing.push("InChIKey or SMILES");
+    }
+    if !weight {
+        missing.push("formula or mass");
+    }
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(Error::new("err.flow.screen.csv")
+        .with("file", file)
+        .with("missing", missing.join(" and ")))
+}
+
+#[test]
+fn invalid_fragments_cannot_supply_a_second_match() {
+    let a = std::f64::consts::PI;
+    let b = std::f64::consts::E;
+    let parse = |values: &str| {
+        let csv = format!(
+            "inchikey,mass,rt,fragments\nAAAAAAAAAAAAAA-BBBBBBBBBB-C,{},NaN,{values}\n",
+            a + b
+        );
+        let (rows, skipped) = read_csv("synthetic.csv", csv.as_bytes()).unwrap();
+        assert_eq!(skipped, 0);
+        assert_eq!(rows[0].rt, None);
+        rows[0].fragments.clone()
+    };
+    let mixed = parse(&format!("inf;{a};NaN;-inf;0;-0;-{b};1e999;{a}"));
+    let peaks = [a, b];
+    assert_eq!(super::evidence::matched(&mixed, &peaks, 5.0), [a]);
+    assert_eq!(mixed, [a]);
+    let valid = parse(&format!("{b};{a}"));
+    assert_eq!(super::evidence::matched(&valid, &peaks, 5.0), [b, a]);
 }

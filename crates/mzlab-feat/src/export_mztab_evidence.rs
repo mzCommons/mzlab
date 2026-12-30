@@ -5,6 +5,7 @@
 use crate::export::Ctx;
 use crate::export_mztab::{clean, line, location, COMMENT, NULL};
 use crate::export_write::flush;
+use mzlab_core::compound_name::lipid;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use std::fmt::Write;
@@ -41,6 +42,8 @@ pub(crate) struct Hit {
 pub(crate) struct Identity {
     /// Position of the best hit with this name in `Evidence::hits`.
     pub hit: usize,
+    /// The name of the standard of the user when the hit is another stereoisomer: the row then has no identifier or SMILES of the library.
+    pub standard: Option<String>,
     pub reliability: &'static str,
 }
 
@@ -222,16 +225,33 @@ impl Evidence {
             if name.is_empty() || reliability == "4" {
                 continue;
             }
+            // The same key may accompany competing levels of lipid shorthand.
+            let label = lipid(&name);
             let same = |h: &Hit| {
+                let other = lipid(&h.name);
+                if label.is_some() || other.is_some() {
+                    return label == other && h.inchikey.eq_ignore_ascii_case(&key);
+                }
                 if key.is_empty() || h.inchikey.is_empty() {
                     h.name == name
                 } else {
-                    h.inchikey == key
+                    h.inchikey.eq_ignore_ascii_case(&key)
                 }
             };
+            // a standard is joined to the library by connectivity
+            let by_standard = text(a, "why") == "standard";
+            let isomer = |h: &Hit| match (h.inchikey.get(..14), key.get(..14)) {
+                (Some(x), Some(y)) => by_standard && x.eq_ignore_ascii_case(y),
+                _ => false,
+            };
             let found = self.of_row[r].as_mut().and_then(|(range, identity)| {
-                let hit = range.clone().find(|&i| same(&self.hits[i]))?;
-                *identity = Some(Identity { hit, reliability });
+                let exact = range.clone().find(|&i| same(&self.hits[i]));
+                let hit = exact.or_else(|| range.clone().find(|&i| isomer(&self.hits[i])))?;
+                *identity = Some(Identity {
+                    hit,
+                    standard: exact.is_none().then(|| name.clone()),
+                    reliability,
+                });
                 Some(())
             });
             self.unproved += usize::from(found.is_none());
@@ -241,12 +261,16 @@ impl Evidence {
     /// `SME_ID_REFS` and `SME_ID_REF_ambiguity_code` of a row: 1 more than one molecule, 2 one molecule with more than one evidence, 3 both.
     pub(crate) fn refs<'a>(&'a self, r: usize) -> Option<(String, Option<u8>)> {
         let (range, _) = self.of_row[r].as_ref()?;
-        let molecule = |h: &'a Hit| -> &'a str {
-            if h.inchikey.is_empty() {
-                &h.name
+        let molecule = |h: &'a Hit| {
+            let label = lipid(&h.name);
+            let key = if label.is_some() {
+                std::borrow::Cow::Owned(h.inchikey.to_ascii_uppercase())
+            } else if h.inchikey.is_empty() {
+                std::borrow::Cow::Borrowed(h.name.as_str())
             } else {
-                &h.inchikey
-            }
+                std::borrow::Cow::Borrowed(h.inchikey.as_str())
+            };
+            (label, key)
         };
         let (mut ids, mut all) = (String::new(), Vec::new());
         for i in range.clone() {
@@ -265,9 +289,9 @@ impl Evidence {
         Some((ids, code))
     }
 
-    pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &'static str)> {
+    pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &Identity)> {
         let i = self.of_row[r].as_ref()?.1.as_ref()?;
-        Some((&self.hits[i.hit], i.reliability))
+        Some((&self.hits[i.hit], i))
     }
 }
 

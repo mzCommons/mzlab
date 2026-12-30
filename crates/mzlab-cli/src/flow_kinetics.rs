@@ -1,11 +1,13 @@
 //! `quant.kinetics@1`: a first-order rate per ion and series from the areas of fixed RT windows (`quant.targets`), the times of `samples/1` and, when
 //! wired, the UV peaks of a reference (`chrom.uv_peaks`) as the injection check. The text is `mzlab_ops::run::table::kinetics::kinetics_text`, shared
-//! with the browser (`flowcal`); this file only reads and writes the files. Called by `flow.rs`.
+//! with the browser (`flowcal`); this file reads and writes the files and fits the ions on a pool of threads. Called by `flow.rs`.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
-use mzlab_ops::run::table::kinetics::kinetics_text;
+use mzlab_ops::run::table::kinetics::prepare;
 use mzlab_ops::run::table::kinetics_read::{DEFAULT_BOOT, DEFAULT_UV_RT_TOL, DEFAULT_UV_TOL};
 
 use crate::flow::{read_all, read_one, Exec, FileRunner, Made};
@@ -87,11 +89,27 @@ pub fn kinetics_step() -> Step {
     }
 }
 
+/// The shares of the fits, one report of progress each.
+const SHARES: usize = 100;
+
 fn kinetics_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let (areas, samples) = (read_one(r, job, "areas")?, read_one(r, job, "samples")?);
     let uv = read_all(r, job, "uv")?;
     let uv = uv.first().map_or(&[][..], |u| &u.1[..]);
-    let (json, warnings) = kinetics_text(&job.resolved.params, &areas.1, &samples.1, uv)?;
+    let q = prepare(&job.resolved.params, &areas.1, &samples.1, uv)?;
+    // the text does not depend on the shares nor on the workers: every fit has its own random numbers
+    let workers = std::thread::available_parallelism().map_or(1, |w| w.get());
+    let points = q.needed();
+    let shares: Vec<_> = points
+        .chunks(points.len().div_ceil(SHARES).max(1))
+        .collect();
+    let (gate, done) = (r.gate(job), AtomicUsize::new(0));
+    let fits = crate::par::par_map_with(workers, shares.len(), |k| {
+        let fits = q.fit(shares[k]);
+        gate.pace()(done.fetch_add(1, Ordering::Relaxed) + 1, shares.len());
+        fits
+    });
+    let (json, warnings) = q.finish(fits.into_iter().flatten().collect())?;
     let path = r.work.join(format!("{}.json", job.instance.id));
     crate::flow_out::lock::put(&path, json)?;
     let mut made = Made::new("kinetics", r.keep(path, DataType::Report)?);

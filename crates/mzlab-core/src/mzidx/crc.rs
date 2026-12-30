@@ -29,6 +29,7 @@ impl<'a> Summed<'a> {
         for (si, s) in infos.iter().enumerate() {
             let (n, np, w) = (s.ids.len() as u64, s.n_peaks, if s.f32 { 4 } else { 8 });
             let o = &s.off;
+            let [mz_w, it_w] = s.stored_sizes();
             // the peaks of a section that shares them are summed with their table
             let (own, blocks) = match s.table.and_then(|t| infos.get(t)) {
                 Some(t) => (0, t.n_peaks.div_ceil(BLOCK)),
@@ -42,8 +43,8 @@ impl<'a> Summed<'a> {
                 (o.bp_mz, 8 * n),
                 (o.bp_inten, 8 * n),
                 (o.fence, w * np.div_ceil(BLOCK)),
-                (o.mz, w * own),
-                (o.inten, w * own),
+                (o.mz, mz_w * own),
+                (o.inten, it_w * own),
                 (o.pos, 4 * own),
                 (o.before, 8 * blocks),
             ];
@@ -134,6 +135,12 @@ pub(super) fn sections_json(infos: &[Info], sums: &Summed) -> String {
                 ",\"crc32\":{{{}}}",
                 names.collect::<Vec<_>>().join(",")
             ));
+        }
+        let narrow: Vec<&str> = (["\"mz\"", "\"inten\""].into_iter().zip(s.narrow))
+            .filter_map(|(name, n)| n.then_some(name))
+            .collect();
+        if !narrow.is_empty() {
+            j.push_str(&format!(",\"narrow\":[{}]", narrow.join(",")));
         }
         if let Some(t) = s.table {
             let sum = c.map_or(String::new(), |c| format!(",\"crc32\":{}", c[10]));

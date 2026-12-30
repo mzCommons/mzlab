@@ -1,0 +1,5 @@
+{
+  "flow.ask.more": "Heading that opens the reports whose data are missing in this run; {n} = their number.",
+  "flow.ask.needs": "After the name of a report: what it still needs; {list} = flow.ask.need.* joined by commas.",
+  "flow.ask.options": "Heading that opens the two fields for JSON files: report inputs and a saved report."
+}

@@ -50,7 +50,23 @@ fn missing_files_are_counted_out_and_named() {
         (v.n, v.missing.as_slice()),
         (2, ["gone.mzML".to_string()].as_slice())
     );
+    assert_eq!(v.names, ["a.mzML", "c.mzML"]);
     assert_eq!(l.present(&here), [p("/d/a.mzML"), p("/d/c.mzML")]);
+}
+
+#[test]
+fn a_wiff_and_its_scan_are_one_file_on_the_start_page() {
+    let l = Last {
+        paths: vec![p("/d/a.wiff"), p("/d/a.wiff.scan"), p("/d/b.wiff.scan")],
+    };
+    let v = l.view(&|_| true);
+    assert_eq!(v.names, ["a.wiff", "b.wiff.scan"]);
+    assert_eq!(v.n, 2);
+    assert_eq!(
+        l.present(&|_| true).len(),
+        3,
+        "all three are registered again"
+    );
 }
 
 #[test]
@@ -83,7 +99,7 @@ fn the_store_listing_gives_the_registration_order_without_the_app_own_files() {
         ds: "d".into(),
         c: 0,
         id: 0,
-        centroid: false,
+        shape: Default::default(),
         members: vec![
             ("x.wiff".into(), p("/d/x.wiff")),
             ("x.wiff.scan".into(), p("/d/x.wiff.scan")),
@@ -121,7 +137,7 @@ fn nat_entry(members: &[(&str, &str)], seq: u64) -> crate::store::Entry {
             ds: "d".into(),
             c: 0,
             id: 1,
-            centroid: false,
+            shape: Default::default(),
             members,
         }),
         size: 1,
@@ -221,4 +237,26 @@ fn a_dataset_of_plain_files_keeps_its_members() {
         ),
         [p("/s/r.wiff"), p("/s/r.wiff.scan")]
     );
+}
+
+#[test]
+fn delete_everything_forgets_the_last_session() {
+    let d = tempfile::tempdir().unwrap();
+    let st = crate::State::new();
+    st.set_data_folder(d.path().join("app"));
+    st.set_index_folder(d.path().join("idx")).unwrap();
+    std::fs::create_dir_all(d.path().join("app")).unwrap();
+    let kept = ["last-session.json"].map(|n| d.path().join("app").join(n));
+    let write = || {
+        for f in &kept {
+            std::fs::write(f, "{}").unwrap();
+        }
+    };
+    // «Files» (the reset of the loaded files only) keeps it
+    write();
+    st.rpc("lr_clear", &serde_json::json!({"scope": "files"}), &[])
+        .unwrap();
+    assert!(kept.iter().all(|f| f.exists()));
+    st.rpc("lr_clear", &serde_json::json!({}), &[]).unwrap();
+    assert!(!kept.iter().any(|f| f.exists()));
 }

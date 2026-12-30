@@ -4,13 +4,57 @@
 
 use super::cuts::{cuts, in_file};
 use super::dat::{Calibration, Encoding};
+use super::drift::Drift;
 use super::folder::Folder;
 use super::functions::Function;
 use super::idx::{self, Row};
 use super::inf::{Extern, FunctionExt, WatersHeader};
-use super::reader::Fun;
 use super::sides::{compound_names, Table};
 use mzlab_core::error::{Error, Result};
+
+/// One function with everything read of it when the folder is opened (the DAT is read by position).
+pub(super) struct Fun {
+    pub(super) f: Function,
+    pub(super) ext: FunctionExt,
+    pub(super) righe: Vec<Row>,
+    /// Index of `_FUNCnnn.DAT` among the members.
+    pub(super) dat: Option<usize>,
+    pub(super) dat_len: u64,
+    /// Bytes per record, from the index.
+    pub(super) larg: Option<u64>,
+    pub(super) cod: Option<Encoding>,
+    pub(super) tar: Calibration,
+    pub(super) sts: Option<Table>,
+    pub(super) ee: Option<Table>,
+    pub(super) names: Vec<String>,
+    /// One of its side tables (`EE`, `CMP`, the stage in `STS`) lost its end.
+    pub(super) side_lost: bool,
+    pub(super) livello: u8,
+    pub(super) polarita: i8,
+    /// Scans of the index past the end of a DAT cut short (emptied in `righe`).
+    pub(super) cut: usize,
+    /// The IDX is cut short (inside a row, or at a whole row with DAT records past it): its whole rows are read, the scans past them are lost.
+    pub(super) idx_cut: bool,
+    /// Rows of the index of a function left out whole as damaged (an index that does not match its DAT, a calibration line lost): no data is read from it.
+    pub(super) left_out: Option<usize>,
+    /// Scans of a SIR/MRM function left out of its channels as damaged (`chroms::channels`).
+    pub(super) bad_visits: usize,
+    /// Its drift times, found by `ready`.
+    pub(super) drift: Option<Drift>,
+}
+
+impl Fun {
+    /// Whether the record width of the DAT is one the reader decodes: channels of 2 or 4 bytes, or an encoding of a scanning function.
+    pub(super) fn decoded(&self) -> bool {
+        if self.f.mirato() {
+            matches!(self.larg, Some(2 | 4)) || self.righe.iter().all(|r| r.count == 0)
+        } else if self.f.optical() {
+            self.larg == Some(super::uv::WIDTH) || self.righe.iter().all(|r| r.count == 0)
+        } else {
+            self.cod.is_some()
+        }
+    }
+}
 
 /// What the functions of a folder are read with: the folder-wide sources, the index rows so far, and the refusal of the first part left out.
 pub(super) struct Loading<'a> {
@@ -102,11 +146,12 @@ impl Loading<'_> {
         let tab = |c: &mut Folder, e: &str| -> Result<_> {
             Ok(c.read_run(&name(e))?.and_then(|b| Table::read(&b, &lim)))
         };
-        let (sts, ee) = (tab(c, "STS")?, tab(c, "EE")?);
+        let (sts, ee) = (tab(c, "STS")?, tab(c, "EE")?.map(Table::written));
         let names = c
             .read(&name("CMP"))?
             .map_or(Vec::new(), |b| compound_names(&b, &lim));
         // the member that is not there is named: a function with an index and no DAT is not the same loss as a function without scans
+        let mut side_lost = false;
         let warning = if p.dat.is_some() != p.ha_idx {
             Some(format!(
                 "function {n}: {} missing",
@@ -119,8 +164,11 @@ impl Loading<'_> {
         {
             Some(format!("function {n}: record width"))
         } else {
-            side_cut(c, &f, &p, &ee, names.len())
-                .map(|e| format!("function {n}: {}", e.replace('#', &name(""))))
+            let stage = sts.as_ref().is_some_and(|t| t.stage_cut(p.rows.len()));
+            let sides = side_cut(c, &f, &p, &ee, names.len());
+            let sides = sides.or(stage.then(|| "#STS lacks the last places of the stage".into()));
+            side_lost = sides.is_some();
+            sides.map(|e| format!("function {n}: {}", e.replace('#', &name(""))))
         };
         let (ext, polarita) = self.ext_of(&f);
         let fun = Fun {
@@ -135,12 +183,14 @@ impl Loading<'_> {
             sts,
             ee,
             names,
+            side_lost,
             livello: 1,
             polarita,
             cut: p.cut,
             idx_cut: p.idx_cut,
             left_out: None,
             bad_visits: 0,
+            drift: None,
         };
         Ok((fun, warning))
     }
@@ -188,12 +238,14 @@ impl Loading<'_> {
             sts: None,
             ee: None,
             names: Vec::new(),
+            side_lost: false,
             livello: 1,
             polarita,
             cut: 0,
             idx_cut: false,
             left_out: Some(rows.max(1)),
             bad_visits: 0,
+            drift: None,
         };
         (fun, Some(note))
     }

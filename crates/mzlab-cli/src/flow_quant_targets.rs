@@ -2,6 +2,8 @@
 //! (`mzlab_feat::quant_targets::Job`, as `mzlab-cli quant targets` runs it, files on a pool of threads), the long table as CSV and the log of every choice as JSON.
 //! Called by `flow.rs`; in the browser the same engine runs in the `.wasm` `flowtab` (`flow-web-quanttargets.js`, parity: `tests/test_quant_targets_wasm.py`).
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
 use mzlab_core::json::Value;
@@ -110,7 +112,7 @@ pub fn quant_targets_step() -> Step {
         ..Step::core(
             "quant.targets",
             "Target list",
-            "Integrates every (m/z, RT window) target of a table in every file with the peak engine of peak auto-lr, one pass over each file: area, height, S/N, apex RT, flags (no_peak, below_threshold, bad_shape, edge, in_blank, no_scans) and a state (detected, forced, absent). Every row is written; a peak under the thresholds keeps its numbers and its flag.",
+            "Integrates every (m/z, RT window) target of a table in every file with the peak engine of peak auto-lr, one pass over each file: area, height, S/N, apex RT, flags (no_peak, below_threshold, bad_shape, edge, saturated, in_blank, no_scans) and a state (detected, forced, absent). Every row is written; a peak under the thresholds keeps its numbers and its flag.",
         )
     }
 }
@@ -132,8 +134,13 @@ fn targets_job(r: &FileRunner, job: &Job) -> Result<Made> {
         .map_or(1, |n| n.get())
         .clamp(1, mzlab_feat::quant_targets::MAX_WORKERS);
     let q = mzlab_feat::quant_targets::prepare(&names, &targets, &params)?.with_workers(workers);
+    let (gate, done) = (r.gate(job), AtomicUsize::new(0));
     let passes = crate::par::par_map_with(workers, q.files(), |k| match paths.get(k) {
-        Some(path) => q.file(k, crate::flow_base::open(path)?),
+        Some(path) => {
+            let pass = q.file(k, crate::flow_base::open(path)?);
+            gate.pace()(done.fetch_add(1, Ordering::Relaxed) + 1, q.files());
+            pass
+        }
         None => Err(Error::new("err.flow.port.missing").with("port", "raw")),
     });
     let out = q.finish(passes.into_iter().collect::<Result<Vec<_>>>()?);

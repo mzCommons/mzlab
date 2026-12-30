@@ -5,6 +5,7 @@ use mzlab_core::json::{parse, Out, Value};
 use super::{api_error, json_text, plain, Ctx, Decoder};
 use crate::conv::{Message, Part, Role};
 use crate::event::{Event, StopReason, Usage};
+use crate::tools::sent_schema;
 
 pub(super) fn body(c: &Ctx) -> String {
     let mut o = Out::default();
@@ -73,7 +74,7 @@ pub(super) fn body(c: &Ctx) -> String {
                 .raw(",\"description\":")
                 .str(t.description)
                 .raw(",\"parameters\":")
-                .raw(&t.input_schema)
+                .raw(&sent_schema(&t.input_schema))
                 .raw("}}");
         }
         o.raw("]");

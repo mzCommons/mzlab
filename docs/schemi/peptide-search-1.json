@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peptide-search/1",
+  "title": "peptide-search/1: the peptides of a FASTA file found in the MS2 spectra of a run",
+  "description": "The answer of `mzlab-cli search peptides` and of the peptide search of the page (crates/mzlab-core/src/pepsearch/route.rs, same bytes in the site, the app and the CLI). Rules, limits and how it was checked: docs/agenti/peptide-search.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "mzlab",
+    "file",
+    "fasta",
+    "settings",
+    "spectra",
+    "peptides",
+    "matches"
+  ],
+  "properties": {
+    "schema": {
+      "const": "peptide-search/1"
+    },
+    "model": {
+      "type": "string",
+      "description": "the rules of the search: it changes when a rule, a default or the score changes"
+    },
+    "mzlab": {
+      "type": "string",
+      "description": "version of mzLab"
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256"
+      ],
+      "properties": {
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SHA-256 of the run, null when its index does not have it"
+        }
+      }
+    },
+    "fasta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "proteins",
+        "peptides",
+        "left"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "of the file as it was given"
+        },
+        "proteins": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "entries searched"
+        },
+        "peptides": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "different peptides, each with one decoy"
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decoys",
+            "damaged",
+            "damaged_names",
+            "unknown_residue",
+            "no_decoy"
+          ],
+          "properties": {
+            "decoys": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "entries whose accession is one of a decoy"
+            },
+            "damaged": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "entries with no residue or a character that is not one"
+            },
+            "damaged_names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "the first 20"
+            },
+            "unknown_residue": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "peptides with B, X or Z"
+            },
+            "no_decoy": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "peptides with no decoy of their own"
+            }
+          },
+          "description": "what was left out"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enzyme",
+        "missed",
+        "length",
+        "fixed",
+        "variable",
+        "max_variable",
+        "precursor",
+        "fragment",
+        "isotopes",
+        "charges",
+        "series",
+        "depth",
+        "min_ions",
+        "q",
+        "decoys"
+      ],
+      "properties": {
+        "enzyme": {
+          "enum": [
+            "trypsin",
+            "trypsin/p",
+            "lys-c",
+            "arg-c",
+            "glu-c",
+            "asp-n",
+            "chymotrypsin"
+          ]
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "cuts the enzyme may have missed"
+        },
+        "length": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "shortest and longest peptide, residues"
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "NAME@SITES"
+        },
+        "variable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "NAME@SITES"
+        },
+        "max_variable": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "variable modifications on one peptide"
+        },
+        "precursor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tol",
+            "unit",
+            "auto"
+          ],
+          "properties": {
+            "tol": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "ppm",
+                "Da"
+              ]
+            },
+            "auto": {
+              "type": "boolean",
+              "description": "true when the request gave none and the resolution of the scans chose it"
+            }
+          },
+          "description": "half width"
+        },
+        "fragment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tol",
+            "unit",
+            "auto"
+          ],
+          "properties": {
+            "tol": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "ppm",
+                "Da"
+              ]
+            },
+            "auto": {
+              "type": "boolean",
+              "description": "true when the request gave none and the resolution of the scans chose it"
+            }
+          },
+          "description": "half width"
+        },
+        "isotopes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "most 13C the selected peak may have above the first one"
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "tried when the file does not say the charge"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "tallest peaks used in each 100 m/z"
+        },
+        "min_ions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "ions a match needs"
+        },
+        "q": {
+          "type": "number",
+          "description": "the highest error rate listed"
+        },
+        "decoys": {
+          "type": "boolean",
+          "description": "decoys are listed too"
+        }
+      }
+    },
+    "spectra": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ms2",
+        "searched",
+        "centroided",
+        "left",
+        "matched",
+        "accepted",
+        "accepted_decoys"
+      ],
+      "properties": {
+        "ms2": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "MS2 scans of the run"
+        },
+        "searched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "centroided": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "profile spectra reduced to centroids"
+        },
+        "left": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "scans not searched, by reason",
+          "properties": {
+            "dia": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "isolation window of 5 Da or more"
+            },
+            "lock": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "lock mass"
+            },
+            "negative": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "noPrecursor": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "spectra with a best match, target or decoy"
+        },
+        "accepted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "targets within `settings.q`"
+        },
+        "accepted_decoys": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "peptides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "proteins",
+          "decoy",
+          "score",
+          "q",
+          "spectra",
+          "best_scan"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "string"
+          },
+          "proteins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "accession",
+                "start"
+              ],
+              "properties": {
+                "accession": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "position of the first residue"
+                }
+              }
+            },
+            "description": "every protein that holds it, leucine and isoleucine taken as one; empty for a decoy"
+          },
+          "decoy": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          },
+          "q": {
+            "type": "number",
+            "description": "error rate of the list of peptides down to this one"
+          },
+          "spectra": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "listed matches"
+          },
+          "best_scan": {
+            "type": "integer"
+          }
+        }
+      },
+      "description": "each sequence once, the best score first; modifications not told apart"
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scan",
+          "index",
+          "rt",
+          "mz",
+          "charge",
+          "isotope",
+          "peptide",
+          "sequence",
+          "proteins",
+          "decoy",
+          "score",
+          "next",
+          "q",
+          "peptide_q",
+          "ions",
+          "ppm",
+          "sites",
+          "ties"
+        ],
+        "properties": {
+          "scan": {
+            "type": "integer",
+            "description": "number the instrument software shows"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "position in the scan table, from 0"
+          },
+          "rt": {
+            "type": "number",
+            "description": "min"
+          },
+          "mz": {
+            "type": "number",
+            "description": "the precursor as selected"
+          },
+          "charge": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "isotope": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "13C of the selected peak"
+          },
+          "peptide": {
+            "type": "string",
+            "description": "PSI ProForma, each modification on its best site"
+          },
+          "sequence": {
+            "type": "string"
+          },
+          "proteins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "accessions"
+          },
+          "decoy": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number"
+          },
+          "next": {
+            "type": "number",
+            "description": "best score of another peptide, 0 for none"
+          },
+          "q": {
+            "type": "number",
+            "description": "error rate of the list of spectra down to this one"
+          },
+          "peptide_q": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`q` of its peptide; null when the decoy of the peptide scored better"
+          },
+          "ions": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "ions found, ions looked for"
+          },
+          "ppm": {
+            "type": "number",
+            "description": "measured minus computed mass of the precursor"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mod",
+                "at",
+                "chance"
+              ],
+              "properties": {
+                "mod": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "residue, from 1; 0 is the start of the chain, one more than the last residue its end"
+                },
+                "chance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "description": "every site the variable modifications can have; equal chances are sites the spectrum does not tell apart"
+          },
+          "ties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "other peptides with the same score"
+          }
+        }
+      },
+      "description": "one for each spectrum, in the order of the run"
+    }
+  }
+}

@@ -141,20 +141,25 @@ impl<R: ReadAt> Index<R> {
         // a window past the table holds no peaks (the bytes there belong to other arrays)
         let b = b.min(n_peaks);
         let w = if f4 { 4 } else { 8 } as u64;
-        // one work buffer for the whole call, sized for the first piece: intensities, then m/z, then positions
+        // one work buffer for the whole call, sized only for the arrays requested: intensities (if INTEN), m/z (if MZ), then positions
+        let iw = if INTEN { w as usize } else { 0 };
+        let mw = if MZ { w as usize } else { 0 };
+        let stride = iw + mw + 4;
         let first = b.saturating_sub(a).min(STEP) as usize;
         let mut work = Vec::new();
-        work.try_reserve_exact(first * (2 * w as usize + 4))
+        work.try_reserve_exact(first * stride)
             .map_err(|_| Error::memory_budget())?;
         let mut i = a;
         while i < b {
             let c = (b - i).min(STEP) as usize;
-            let cw = c * w as usize;
-            if work.len() < cw * 2 + c * 4 {
-                work.resize(cw * 2 + c * 4, 0);
+            let ci = c * iw;
+            let cm = c * mw;
+            let need = ci + cm + c * 4;
+            if work.len() < need {
+                work.resize(need, 0);
             }
-            let (ib, rest) = work.split_at_mut(cw);
-            let (mb, pb) = rest.split_at_mut(cw);
+            let (ib, rest) = work.split_at_mut(ci);
+            let (mb, pb) = rest.split_at_mut(cm);
             if INTEN {
                 self.bytes(off[8] + i * w, ib)?;
             }
@@ -163,7 +168,7 @@ impl<R: ReadAt> Index<R> {
             }
             let pb = &mut pb[..c * 4];
             self.bytes(off[9] + i * 4, pb)?;
-            decode_block::<MZ, INTEN>(&pb[..c * 4], &ib[..cw], &mb[..cw], c, f4, n_scans, &mut f)?;
+            decode_block::<MZ, INTEN>(&pb[..c * 4], &ib[..ci], &mb[..cm], c, f4, n_scans, &mut f)?;
             i += c as u64;
         }
         Ok(())

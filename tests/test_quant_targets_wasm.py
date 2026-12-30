@@ -28,7 +28,7 @@ NODE = """const [dir, params, names, targets, ...paths] = process.argv.slice(1);
 const w = require(dir + '/mzlab_feat_wasm.js'), fs = require('fs');
 const fds = paths.map(p => fs.openSync(p, 'r')), sizes = paths.map(p => fs.statSync(p).size);
 const read = (k, off, len) => { const b = new Uint8Array(len); fs.readSync(fds[k], b, 0, len, off); return b; };
-try { const r = w.flow_quant_targets(read, sizes, names, fs.readFileSync(targets), params); process.stdout.write(JSON.stringify({ csv: r.csv(), log: r.log(), warnings: JSON.parse(r.warnings()), hints: JSON.parse(r.hints()) })); }
+try { const list = fs.readFileSync(targets), passes = sizes.map((size, k) => w.flow_quant_targets_pass((_, off, len) => read(k, off, len), size, k, names, list, params, 3)), r = w.flow_quant_targets(passes, names, list, params); process.stdout.write(JSON.stringify({ csv: r.csv(), log: r.log(), warnings: JSON.parse(r.warnings()), hints: JSON.parse(r.hints()) })); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 
@@ -124,7 +124,7 @@ def test_ion_ratios_give_the_same_bytes_in_the_wasm_and_the_cli(work):
     assert got["csv"] == table
     assert got["log"] == log.read_text(encoding="utf-8")
     last = got["csv"].splitlines()[-1].split(",")
-    assert last[1] == "r" and last[-5] == last[-4] != "" and last[-2:] == ["pass", "pass"], last
+    assert last[1] == "r" and last[-6] == last[-5] != "" and last[-3:] == ["pass", "pass", "q"], last
 
 
 # --- retention times that drifted between batches: synthetic MS1 centroid files (an ion = m/z, apex RT in min, height, sigma in min) ---
@@ -218,3 +218,40 @@ def test_the_hints_are_the_same_key_and_params_in_the_wasm_and_the_cli_and_never
     assert one["hints"] == [{"key": h["key"], "params": h["params"]} for h in json.loads(cli(*bench, "--json").stdout)["hints"]]
     auto = wasm(work, work / "targets_ref.csv", {**PARAMS, "offset": "auto"})
     assert auto["hints"] == [] and "hints" not in json.loads(cli(*bench, "--offset", "auto", "--json").stdout)
+
+
+def ms2_mzml_text():
+    """MS2 centroid scans every 0.005 min, the two precursors 300 and 310 in turn, one product at 85.0: 300 peaks at 2 min, 310 at 3 min."""
+    arr = lambda acc, v: ('<binaryDataArray encodedLength="12"><cvParam cvRef="MS" accession="MS:1000523" name="64-bit float"/><cvParam cvRef="MS" accession="MS:1000576" name="no compression"/>'
+                          f'<cvParam cvRef="MS" accession="{acc}" name=""/><binary>{base64.b64encode(struct.pack("<d", v)).decode()}</binary></binaryDataArray>')
+    out = ['<?xml version="1.0" encoding="utf-8"?><mzML xmlns="http://psi.ms.info/ms/mzml"><run id="r"><spectrumList count="1000">']
+    for i in range(1000):
+        rt = i * 0.005
+        precursor, apex, height = (300.0, 2.0, 10000.0) if i % 2 == 0 else (310.0, 3.0, 1000.0)
+        y = 5.0 + (i * 7 % 5) + height * math.exp(-((rt - apex) ** 2) / 0.02)
+        out.append(f'<spectrum index="{i}" id="scan={i + 1}" defaultArrayLength="1"><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="2"/>'
+                   '<cvParam cvRef="MS" accession="MS:1000127" name="centroid spectrum"/><cvParam cvRef="MS" accession="MS:1000130" name="positive scan"/>'
+                   f'<scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{rt}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/></scan></scanList>'
+                   f'<precursorList count="1"><precursor><selectedIonList count="1"><selectedIon><cvParam cvRef="MS" accession="MS:1000744" name="selected ion m/z" value="{precursor}"/></selectedIon></selectedIonList>'
+                   '<activation><cvParam cvRef="MS" accession="MS:1000422" name="HCD"/></activation></precursor></precursorList>'
+                   f'<binaryDataArrayList count="2">{arr("MS:1000514", 85.0)}{arr("MS:1000515", y)}</binaryDataArrayList></spectrum>')
+    out.append("</spectrumList></run></mzML>")
+    return "".join(out)
+
+
+def test_product_ions_with_a_precursor_give_the_same_bytes_in_the_wasm_the_cli_and_flow_run(work):
+    (work / "PRM_a.mzML").write_text(ms2_mzml_text(), encoding="utf-8")
+    (work / "prm_targets.csv").write_text("id,mz,rt_min,rt_max,precursor\na,85.0,1,4,300\nb,85.0,1,4,310\nc,85.0,1,4,400\n", encoding="utf-8")
+    plan = {"format": "mzflow/2", "inputs": [{"name": "PRM_a.mzML", "type": "raw"}, {"name": "prm_targets.csv", "type": "report"}],
+            "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:PRM_a.mzML"]}},
+                      {"id": "qt", "step": "quant.targets@1", "in": {"raw": ["idx.index"], "targets": "file:prm_targets.csv"}}]}
+    (work / "prm_plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    cli("flow", "run", str(work / "prm_plan.json"), "--in", str(work), "--out", str(work / "run_prm"))
+    got = wasm(work, work / "prm_targets.csv", {**PARAMS, "blank_pattern": ""}, ["PRM_a.mzML"], "run_prm")
+    assert not isinstance(got, str), got
+    log = work / "cli_prm.log.json"
+    table = cli("quant", "targets", "--targets", str(work / "prm_targets.csv"), str(work / "PRM_a.mzML"), "--log", str(log)).stdout
+    assert got["csv"] == table == (work / "run_prm" / "qt.csv").read_text(encoding="utf-8")
+    assert got["log"] == log.read_text(encoding="utf-8") == (work / "run_prm" / "qt.log.json").read_text(encoding="utf-8")
+    rows = {r.split(",")[1]: r.split(",") for r in got["csv"].splitlines()[1:]}
+    assert abs(float(rows["a"][5]) - 2) < 0.02 and abs(float(rows["b"][5]) - 3) < 0.02 and rows["c"][7] == "na", rows

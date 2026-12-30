@@ -1,6 +1,12 @@
 //! What the page shows of the account of a read (`Losses`): one number and one cause, and the damaged chromatograms, which take no spectrum away.
 
-use super::{Losses, DETECTOR_LOST, SPECTRUM_DAMAGED, TRUNCATED, WIFF_NO_MASSES};
+use super::{
+    Losses, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, DETECTOR_LOST, SPECTRUM_DAMAGED, TRUNCATED,
+    WIFF_NO_MASSES,
+};
+
+/// Cause of a run whose spectra are read and whose method, or list of the scans, is cut short: level, polarity, times or totals may be missing.
+pub const SETTINGS_CUT: &str = "warn.file.settingsCut";
 
 /// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
 pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
@@ -13,6 +19,25 @@ pub const CUT_END: &str = "warn.file.cutEnd";
 pub const TEXT_COPY: &str = "warn.file.textCopy";
 
 impl Losses {
+    /// What the line of a read says when every m/z is of another calibration than the one of the run.
+    pub(super) fn other_mz(&self) -> Option<&'static str> {
+        match self.cause {
+            BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
+            AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
+            SETTINGS_CUT => {
+                Some(", a file with the settings or the list of the scans is cut short")
+            }
+            _ => None,
+        }
+    }
+    /// The same read with a file of the settings or of the list of the scans cut short: every spectrum is there, what that file says of it may not be.
+    pub fn with_settings_cut(self, cut: bool) -> Losses {
+        if cut {
+            self.with_other_mz(SETTINGS_CUT)
+        } else {
+            self
+        }
+    }
     /// The same read of a file `copied` in text mode: it stays complete, and `TEXT_COPY` is its cause when it has no other.
     pub fn with_text_copy(self, copied: bool) -> Losses {
         Losses {
@@ -47,6 +72,8 @@ impl Losses {
             TRACES_ONLY
         } else if self.cause == TRUNCATED && self.lost() == 0 {
             CUT_END
+        } else if self.is_reduced() && self.cause.is_empty() {
+            super::PROFILE_REDUCED
         } else {
             self.cause
         }

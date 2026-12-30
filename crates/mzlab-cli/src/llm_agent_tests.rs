@@ -4,7 +4,7 @@
 use mzlab_core::json::{parse, Value};
 use mzlab_llm::agent::{step, Input, Output, State};
 use mzlab_llm::event::{Event, StopReason};
-use mzlab_llm::policy::{decide, Counters, Decision, Level, Profile};
+use mzlab_llm::policy::{decide, Counters, Decision, Level, Profile, MAX_CALLS};
 use mzlab_llm::provider::builtin;
 use mzlab_llm::tools::{catalog, Tool, UI_TOOLS};
 
@@ -87,18 +87,15 @@ fn drive(s: &mut State, first: Input, turns: &mut Vec<Vec<Event>>, yes: bool) ->
     seen
 }
 
+fn decided(t: &str, a: &str, l: Level, c: &Counters) -> Decision {
+    let args = parse(a.as_bytes()).unwrap();
+    decide(&tool(t), &args, l, c, Profile::Research)
+}
+
 #[test]
 fn the_policy_by_level() {
     let none = Counters::default();
-    let ok = |t: &str, a: &str, l, c: &Counters| {
-        decide(
-            &tool(t),
-            &parse(a.as_bytes()).unwrap(),
-            l,
-            c,
-            Profile::Research,
-        )
-    };
+    let ok = decided;
     for l in [Level::L0, Level::L1, Level::L2] {
         assert_eq!(ok("flow_get_plan", "{}", l, &none), Decision::Allow);
     }
@@ -123,11 +120,29 @@ fn the_policy_by_level() {
         }
     );
     assert_eq!(
-        ok("flow_run", "{}", Level::L2, &Counters { calls: 3, runs: 2 }),
+        ok(
+            "flow_run",
+            "{}",
+            Level::L2,
+            &Counters {
+                calls: 3,
+                runs: 2,
+                agreed: false
+            }
+        ),
         Decision::Allow
     );
     assert_eq!(
-        ok("flow_run", "{}", Level::L2, &Counters { calls: 4, runs: 3 }),
+        ok(
+            "flow_run",
+            "{}",
+            Level::L2,
+            &Counters {
+                calls: 4,
+                runs: 3,
+                agreed: false
+            }
+        ),
         Decision::Confirm
     );
     assert_eq!(
@@ -135,7 +150,11 @@ fn the_policy_by_level() {
             "flow_status",
             "{}",
             Level::L2,
-            &Counters { calls: 20, runs: 0 }
+            &Counters {
+                calls: MAX_CALLS,
+                runs: 0,
+                agreed: false
+            }
         ),
         Decision::Deny {
             key: "err.llm.limit.calls"
@@ -152,6 +171,44 @@ fn the_policy_by_level() {
         ),
         Decision::Deny {
             key: "err.llm.profile.course"
+        }
+    );
+}
+
+#[test]
+fn one_yes_holds_for_the_request() {
+    let (none, ok) = (Counters::default(), decided);
+    // L1: one yes holds for the request, up to the same limits; what only changes the screen needs none, and L0 does not touch it
+    let yes = |calls, runs| Counters {
+        calls,
+        runs,
+        agreed: true,
+    };
+    for (t, a, c, want) in [
+        (
+            "flow_remove_step",
+            "{\"instance\":\"a\"}",
+            yes(1, 0),
+            Decision::Allow,
+        ),
+        ("flow_run", "{}", yes(4, 2), Decision::Allow),
+        ("flow_run", "{}", yes(4, 3), Decision::Confirm),
+        ("ui_run", "{\"id\":\"map\"}", none, Decision::Allow),
+        (
+            "flow_status",
+            "{}",
+            yes(MAX_CALLS, 0),
+            Decision::Deny {
+                key: "err.llm.limit.calls",
+            },
+        ),
+    ] {
+        assert_eq!(ok(t, a, Level::L1, &c), want, "{t}");
+    }
+    assert_eq!(
+        ok("ui_run", "{\"id\":\"map\"}", Level::L0, &none),
+        Decision::Deny {
+            key: "err.llm.level.denied"
         }
     );
 }
@@ -192,16 +249,75 @@ fn l0_never_edits_and_l1_asks_first() {
 }
 
 #[test]
-fn l2_stops_at_twenty_calls_and_asks_for_the_fourth_run() {
+fn l1_asks_once_per_request() {
+    let edit = ("flow_remove_step", "{\"instance\":\"a\"}");
+    let mut s = machine(Level::L1, Profile::Research);
+    let seen = drive(
+        &mut s,
+        Input::User("set it up".into()),
+        &mut vec![
+            turn(&[edit, edit]),
+            turn(&[edit, ("flow_run", "{}")]),
+            turn(&[]),
+        ],
+        true,
+    );
+    assert_eq!((seen.asked.len(), seen.called.len()), (1, 4));
+    // the next request asks again
+    let seen = drive(
+        &mut s,
+        Input::User("and now".into()),
+        &mut vec![turn(&[edit]), turn(&[])],
+        true,
+    );
+    assert_eq!((seen.asked.len(), seen.called.len()), (1, 1));
+}
+
+#[test]
+fn an_applied_plan_is_the_yes_of_the_request() {
+    let plan = parse(b"{\"applied\":true}").unwrap();
+    for (applied, asked) in [(plan, 0), (parse(b"{\"applied\":false}").unwrap(), 1)] {
+        let p = builtin().into_iter().next().unwrap();
+        let m = p.models[0].id.clone();
+        let mut s = State::without_check(p, &m, tools(), steps(), Level::L1, Profile::Research);
+        step(&mut s, Input::User("set it up".into()));
+        let mut asks = 0;
+        let mut queue: Vec<Input> =
+            turn(&[("flow_propose_plan", "{\"plan\":{}}"), ("flow_run", "{}")])
+                .into_iter()
+                .rev()
+                .map(Input::Event)
+                .collect();
+        while let Some(i) = queue.pop() {
+            for o in step(&mut s, i) {
+                match o {
+                    Output::CallTool { id, name, .. } if name == "flow_propose_plan" => {
+                        queue.push(Input::ToolResult {
+                            id,
+                            ok: true,
+                            content: applied.clone(),
+                        })
+                    }
+                    Output::AskConfirm { .. } => asks += 1,
+                    _ => {}
+                }
+            }
+        }
+        assert_eq!(asks, asked);
+    }
+}
+
+#[test]
+fn l2_stops_at_the_call_limit_and_asks_for_the_fourth_run() {
     let mut s = machine(Level::L2, Profile::Research);
-    let many: Vec<(&str, &str)> = (0..25).map(|_| ("flow_status", "{}")).collect();
+    let many: Vec<(&str, &str)> = (0..MAX_CALLS + 5).map(|_| ("flow_status", "{}")).collect();
     let seen = drive(
         &mut s,
         Input::User("look".into()),
         &mut vec![turn(&many)],
         true,
     );
-    assert_eq!(seen.called.len(), 20);
+    assert_eq!(seen.called.len(), MAX_CALLS as usize);
     assert_eq!(s.outcome(), Some("error:err.llm.limit.calls"));
 
     let mut s = machine(Level::L2, Profile::Research);

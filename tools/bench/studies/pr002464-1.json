@@ -1,0 +1,19 @@
+{
+ "format": "flow-study-protocol/1",
+ "id": "pr002464-1",
+ "source": "Metabolomics Workbench PR002464, doi 10.21228/M84R7C, CC BY-NC-ND, centroid mzML, vials 1-12, 23, 24 and 39-41",
+ "frozen": "2026-12-28",
+ "max_drop_pp": 2,
+ "limits": {
+  "orbitrap": {"found": 90, "linear": 60, "pairs": 45},
+  "qtof": {"found": 75, "linear": 60, "pairs": 35}
+ },
+ "ppm": {"orbitrap": 10, "qtof": 25},
+ "series": [
+  {"id": "ST004502-1", "instrument": "orbitrap", "split": "dev"},
+  {"id": "ST004503-1", "instrument": "qtof", "split": "dev"},
+  {"id": "ST004501-1", "instrument": "orbitrap", "split": "test"},
+  {"id": "ST004501-2", "instrument": "orbitrap", "split": "holdout"},
+  {"id": "ST004626-1", "instrument": "qtof", "split": "holdout"}
+ ]
+}

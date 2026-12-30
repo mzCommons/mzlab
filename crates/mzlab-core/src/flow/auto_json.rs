@@ -48,6 +48,15 @@ pub(super) fn parent_json(o: &mut Out, p: &Parent) {
         Parent::Formula(f) => {
             o.raw(",\"formula\":").str(f).raw(",\"structure\":false");
         }
+        Parent::Polymer(q) => {
+            o.raw(",\"name\":").str(&q.name);
+            o.raw(",\"unit\":").str(if q.smiles.is_empty() {
+                &q.unit
+            } else {
+                &q.smiles
+            });
+            o.raw(",\"n\":").str(&q.n).raw(",\"structure\":false");
+        }
         Parent::Ambiguous(list) => {
             o.raw(",\"candidates\":[");
             for (i, c) in list.iter().enumerate() {

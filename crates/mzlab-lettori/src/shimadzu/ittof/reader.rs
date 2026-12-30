@@ -12,7 +12,7 @@ use mzlab_core::wiff::dad::DadData;
 use super::record;
 use super::{IttofReader, Row};
 use crate::shimadzu::load::{Fam, UNITS};
-use crate::shimadzu::{meta, refusal};
+use crate::shimadzu::{meta, refusal, with_streams};
 
 impl IttofReader {
     fn one(&self, c: usize) -> Result<()> {
@@ -51,7 +51,7 @@ impl Reader for IttofReader {
         self.one(c)?;
         let (n, cause) = (self.rows.len(), [SPECTRUM_DAMAGED, TRUNCATED]);
         let l = Losses::of(n + self.missing, n, cause[usize::from(self.cut)]);
-        Ok(self.lss.told(l, self.cut))
+        Ok(self.lss.told(with_streams(l, self.streams), self.cut))
     }
 
     fn missing(&mut self, _c: usize) -> usize {

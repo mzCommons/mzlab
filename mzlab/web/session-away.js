@@ -16,14 +16,17 @@ const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHer
 
 /** Splits NB.ui before it is restored. The links of the records are places in the list `panels` followed by `away.panels`, before and after. */
 export function part() {
-  const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), entries = [...(NB.session || []), ...(old.session || [])],
+  const u = NB.ui && typeof NB.ui === "object" ? NB.ui : {}, old = u.away && typeof u.away === "object" ? u.away : {};
+  const uFiles = Array.isArray(u.files) ? u.files : [], uPanels = Array.isArray(u.panels) ? u.panels : [];
+  const oldFiles = Array.isArray(old.files) ? old.files : [], oldPanels = Array.isArray(old.panels) ? old.panels : [], oldSession = Array.isArray(old.session) ? old.session : [];
+  const files = [...uFiles, ...oldFiles], names = uFiles.map((/** @type {Bag} */ f) => f.file), entries = [...(Array.isArray(NB.session) ? NB.session : []), ...oldSession],
     session = entries.filter((e, i) => entries.findIndex(x => ident(x) === ident(e)) === i);      // one entry per file: the open one before the one that waited
-  LAYOUT.under(old.panels || [], u.panels);
-  const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(old.files || []), idle = !anyHere(u.files),
-    open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
+  LAYOUT.under(oldPanels, uPanels);
+  const all = [...uPanels, ...oldPanels].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(oldFiles), idle = !anyHere(uFiles),
+    open = all.filter((sp, i) => canOpen(sp) && !(i < uPanels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
   const stay = files.filter(f => f.gone || isHere(f.file)), missing = files.filter(f => !stay.includes(f));
-  const ref = u.ref && u.ref.k !== "auto" ? u.ref.k : old.ref?.[0].k;
+  const ref = u.ref && u.ref.k !== "auto" ? u.ref.k : old.ref?.[0]?.k;
   away = missing.length || wait.length ? { files: missing, panels: wait, session: session.filter(s => missing.some(f => f.file === s.file)), idle: idle || oldIdle, ref: ref && !isHere(ref) ? [{ k: ref }] : undefined } : null;
   W.SAMPLES.restore(session.filter(s => isHere(s.file)));
   known = new Set(E.files.map(ident));
@@ -54,7 +57,7 @@ export function back() {
   const a = away; if (!a) return;
   const here = a.files.filter(f => isHere(f.file)), ready = a.idle && !here.length ? [] : a.panels.filter(canOpen); if (!here.length && !ready.length) return;
   // the reference file of the work, unless the person chose another meanwhile
-  const ref = E.files.findIndex((/** @type {any} */ f) => f.file === a.ref?.[0].k && !f.gone); if (ref >= 0) { if (/** @type {unknown} */ (S.ref.k) === "auto") /** @type {any} */ (S.ref).k = ref; delete a.ref; }
+  const ref = E.files.findIndex((/** @type {any} */ f) => f.file === a.ref?.[0]?.k && !f.gone); if (ref >= 0) { if (/** @type {unknown} */ (S.ref.k) === "auto") /** @type {any} */ (S.ref).k = ref; delete a.ref; }
   a.idle = false; W.SAMPLES.restore(a.session.filter(s => isHere(s.file)));
   for (const sf of here) {
     const f = E.files.find((/** @type {any} */ x) => x.file === sf.file);

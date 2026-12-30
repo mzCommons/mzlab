@@ -51,7 +51,7 @@ fn find<'a>(r: &'a Registry, formula: &str) -> &'a Hypothesis {
 }
 
 #[test]
-fn the_file_has_three_profiles_and_the_default_is_photocatalysis() {
+fn the_file_has_its_profiles_and_the_default_is_photocatalysis() {
     let r = Rules::parse(&file()).unwrap();
     assert_eq!((r.version, r.profile.as_str()), (3, "photocatalysis"));
     assert!(r.rules.len() > 40);

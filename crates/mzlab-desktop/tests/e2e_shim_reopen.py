@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tests_e2e"))
 import lib  # noqa: F401,E402  (its wait_for_function polls: the page CSP forbids eval)
 DIST = ROOT / "crates" / "mzlab-desktop" / "dist"
 FILES = [ROOT / "mzlab" / "web" / "esempi" / n for n in ("FullScan-10min.mzML", "FullScan-30min.mzML")]
-PAGE_PORT, ENGINE_PORT = 8868, 8869
+ENGINE_PORT = lib.free_port()
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -29,7 +29,8 @@ for line in eng.stdout:
     if line.startswith("READY"): break
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-page = ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), partial(Quiet, directory=str(DIST)))
+page = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(DIST)))
+PAGE_PORT = page.server_address[1]
 threading.Thread(target=page.serve_forever, daemon=True).start()
 def native(route):
     u = route.request.url.replace("http://mzlab.localhost", f"http://127.0.0.1:{ENGINE_PORT}")
@@ -76,9 +77,9 @@ try:
             assert pg.evaluate("[E.files.length, localStorage.getItem('mzlab.map')]") == [0, None], "the app starts empty"
             assert pg.evaluate(LIST, False) and "mine" in (pg.evaluate("localStorage.getItem('mzlab.contaminants')") or ""), "the lists of the user stay"
             pg.wait_for_selector("#last-session button", timeout=30000)
-            assert pg.inner_text("#last-session").strip() == "Reopen last session (2 files)"
+            assert pg.inner_text("#last-session").split() == "Reopen last session 2".split()
             assert pg.get_attribute("#last-session button", "title") is None
-        step("the next run starts empty, keeps the user lists and shows only the reopen button", empty)
+        step("the next run starts empty, keeps the user lists and shows the reopen button", empty)
         def back():
             new_run()                                        # a run with no file in between does not lose it
             reopen(); assert pg.evaluate(WORK) == work["a"], (pg.evaluate(WORK), work["a"])
@@ -91,6 +92,13 @@ try:
             reopen(); assert pg.evaluate("NB.ket") == KET, "the drawing on the screen stays"
             assert pg.evaluate(WORK) == work["a"] and not prompts, prompts
         step("a drawing made before the click stays, the rest comes back", drawing)
+        def wipe():                                          # «Forget everything» is the same run: no cold start replaces the full reset
+            sent = []; ctx.on("request", lambda r: sent.append(r.post_data_buffer or b"") if "lr_clear" in r.url or b"lr_clear" in (r.post_data_buffer or b"")[:200] else None)
+            ctx.add_init_script("(() => { const inv = window.__TAURI__.core.invoke; window.__TAURI__.core.invoke = (c, a) => { if (c === 'recent_clear' || c === 'forget_settings') window.name += c + ';'; return inv(c, a); }; })()")
+            pg.evaluate("window.__before = 1"); pg.reload(); pg.wait_for_function(RUNNING, timeout=120000)
+            pg.evaluate("window.__before = 1; QQRESET.run('all')"); pg.wait_for_function(RUNNING, timeout=120000)
+            assert sent and not any(b'"keep":true' in b for b in sent), sent
+            assert sorted(filter(None, pg.evaluate("window.name").split(";"))) == ["forget_settings", "recent_clear"], "the recent files and the chosen folders are forgotten"
         def lone():                                          # a run that only draws, then stops: the next start offers the drawing
             pg.evaluate("window.__before = 1"); ctx.add_init_script("window.__SESSION = { n: 2, missing: [], work: true, drawing: true };"); new_run()
             pg.evaluate("async ket => { await nbEnsure(); NB.ket = ket; NB.drawName = 'mine'; await nbSave(true); }", KET); new_run()
@@ -99,6 +107,7 @@ try:
             pg.evaluate("window.__before = 1"); pg.click("#last-drawing"); pg.wait_for_function(f"{RUNNING} && NB.drawName === 'mine'", timeout=120000)
             got = pg.evaluate("[JSON.parse(NB.ket).mol0.atoms.map(a => a.label), location.hash, E.files.length]"); assert got == [["N"], "#/draw", 0], got      # the editor writes the same drawing in its own way
         step("the drawing of a run without files comes back", lone)
+        step("Forget everything is not a cold start", wipe)
         def gone():                                          # files moved since: the button opens the others, and with none left there is no message
             def session(v): pg.evaluate("window.__before = 1; location.hash = '#/data'"); ctx.add_init_script(f"window.__SESSION = {json.dumps(v)};"); new_run()
             session({"n": 1, "missing": ["a.mzML"], "work": True}); pg.wait_for_selector("#last-session button", timeout=30000)

@@ -185,6 +185,7 @@ fn columns_on_writes_the_same_rows_with_the_class_and_na_is_never_zero() {
         "table.mzfeat",
         &table(),
         Some(&samples()),
+        None,
     )
     .unwrap();
     assert_eq!(bytes, by);

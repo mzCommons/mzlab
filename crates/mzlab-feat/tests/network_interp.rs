@@ -85,6 +85,7 @@ fn the_rows_and_the_arcs_come_from_the_interpretation() {
         adduct: "[M+H]+".into(),
         rt: Some(5.0),
         smiles: None,
+        profile: String::new(),
     };
     let vs = VsParent {
         equal: vec![100.0, 116.0],

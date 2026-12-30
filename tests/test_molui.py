@@ -89,3 +89,15 @@ def test_svg_options_drop_abs_and_cip_text():
     ocl = JS.parent / "vendor" / "openchemlib.js"
     out = subprocess.run([shutil.which("node"), "-e", code], check=True, capture_output=True, text=True, env={**os.environ, "OCL": ocl.as_uri()}).stdout
     assert json.loads(out) == [True, False, False]
+
+
+def test_formula_input_counts_only():
+    assert js('M.formulaInput("C₁₂₃₄₅₆₇₈₉₀")') == "C1234567890"
+    assert js('M.compare("Ca(OH)₂", "CaO2H2").ok')
+    assert js('M.compare("C1₂H₂2O₁₁", "C12H22O11").ok')
+    assert js('M.formulaInput("[13C]₂H₄²⁺")') == "[13C]2H4²⁺"
+    assert js('M.formulaInput("C₆H₁₂O₆ [M-H₂O]+")') == "C6H12O6 [M-H2O]+"
+    assert js('M.parse("Ca(OH₂")') is None
+    assert js('M.parse("₁₂C")') is None
+    for raw in ("Sample ₂", "vitamin B₁₂", "C[C@H](O)C(=O)O", "123₂", "²⁺", "C₁=CC=CC=C1"):
+        assert js(f'M.formulaInput("{raw}")') == raw

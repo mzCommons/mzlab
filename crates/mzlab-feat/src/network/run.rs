@@ -89,7 +89,7 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
     let tmax = strongest_times(&aligned, roles.as_ref());
     let interp = store::Rows::open(tp_file.0, tp_file.1)?
         .ok_or_else(|| Error::new("error.rete.noInterp"))?;
-    let rules = Rules::parse(rules)?;
+    let rules = Rules::parse_for(rules, interp.meta())?;
     let by_id: HashMap<u32, usize> = (0..aligned.len()).map(|r| (aligned.id(r), r)).collect();
     let pr = aligned.tp.parent_row as usize;
     let mut parent = row_of(&aligned, &tmax, pr);

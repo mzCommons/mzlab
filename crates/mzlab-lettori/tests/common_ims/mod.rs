@@ -29,7 +29,7 @@ const SCAN: [(&str, &str); 22] = [
     ("MsPeakMinX", "double"),
 ];
 /// The same for `IMSFrame.bin`.
-const FRAME: [(&str, &str); 13] = [
+const FRAME: [(&str, &str); 14] = [
     ("FrameId", "short"),
     ("FrameMethodId", "short"),
     ("TimeSegmentId", "short"),
@@ -43,6 +43,7 @@ const FRAME: [(&str, &str); 13] = [
     ("IsolationMz", "double"),
     ("IsolationEndMz", "double"),
     ("MassCalOffset", "long"),
+    ("NumTransients", "short"),
 ];
 
 pub const POINTS: usize = 4000;
@@ -52,6 +53,7 @@ pub const DX: f64 = 2.0;
 /// Milliseconds of a drift bin.
 pub const PERIOD: f64 = 0.125;
 /// (slope, start) of the two records of `MSMassCal.bin`; every frame takes their mean.
+/// `MassCalOffset` names the byte of one, in turn.
 pub const CAL: [(f64, f64); 2] = [(0.000_80, 10.0), (0.000_82, 14.0)];
 
 /// The m/z of point `i` by the mean calibration of the run.
@@ -221,6 +223,7 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
             prof.extend(b);
         }
         let (a, t, z) = f.isolation.unwrap_or_default();
+        let of_bins: f64 = f.bins.iter().map(|p| tic(p)).sum();
         frame.extend(record(
             &FRAME,
             &[
@@ -231,14 +234,12 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
                 ("FragClass", f64::from(f.class)),
                 ("FragEnergy", f64::from(f.energy)),
                 ("FrameScanTime", f.time),
-                // of the bins, not of the sum
-                (
-                    "FrameTic",
-                    f.dropped + f.bins.iter().map(|p| tic(p)).sum::<f64>(),
-                ),
+                ("FrameTic", f.dropped + of_bins),
                 ("IsolationStartMz", a),
                 ("IsolationMz", t),
                 ("IsolationEndMz", z),
+                ("MassCalOffset", (72 + 84 * (k % CAL.len())) as f64),
+                ("NumTransients", 12.0),
             ],
         ));
     }

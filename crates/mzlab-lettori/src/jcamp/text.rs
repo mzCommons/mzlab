@@ -161,12 +161,45 @@ fn entry(labels: &[Label], from: u64, end: u64, p: Points) -> Option<Entry> {
     })
 }
 
+/// The `##TITLE` and the `##END` of a file. A block ends with `##END`: without it the last one was cut. A few programs never write it: a file of many blocks with
+/// none says nothing, and so does one spectrum with all the points it states.
+#[derive(Default)]
+struct Blocks {
+    titles: usize,
+    ends: usize,
+    closed: bool,
+    /// The last label is the one of points: no spectrum was begun after them.
+    points: bool,
+}
+
+impl Blocks {
+    fn see(&mut self, l: &Label) {
+        let key = l.key.as_str();
+        self.closed = key == "END";
+        self.points = POINTS.contains(&key) && pairs(l);
+        self.ends += usize::from(self.closed);
+        self.titles += usize::from(matches!(key, "TITLE" | "JEOLDX"));
+    }
+
+    /// Counts the last spectrum as short when the file ends inside its block.
+    fn mark(&self, spectra: &mut [Entry]) {
+        let one = spectra.len() == 1;
+        let Some(last) = spectra.last_mut() else {
+            return;
+        };
+        let stated = one && value(&last.labels, "NPOINTS").is_some();
+        let omitted = self.points && self.ends == 0 && (self.titles > 1 || stated);
+        last.partial |= !self.closed && !omitted;
+    }
+}
+
 /// Reads the labels of the file, and every spectrum once: where it is and what its points say.
 pub(super) fn contents(data: &mut dyn ReadAt, size: u64, limits: &Limits) -> Result<Contents> {
     let mut out = Contents::default();
     let mut labels: Vec<Label> = Vec::new();
     // the points being read, with where they start
     let mut open: Option<(u64, Points)> = None;
+    let mut blocks = Blocks::default();
     let close = |out: &mut Contents, open: Option<(u64, Points)>, labels: &mut Vec<Label>, end| {
         if let Some((from, p)) = open {
             match entry(labels, from, end, p) {
@@ -194,6 +227,7 @@ pub(super) fn contents(data: &mut dyn ReadAt, size: u64, limits: &Limits) -> Res
             return Ok(());
         };
         close(&mut out, open.take(), &mut labels, at);
+        blocks.see(&l);
         if matches!(l.key.as_str(), "TITLE" | "JEOLDX") {
             labels.clear();
         }
@@ -213,6 +247,7 @@ pub(super) fn contents(data: &mut dyn ReadAt, size: u64, limits: &Limits) -> Res
         Ok(())
     })?;
     close(&mut out, open.take(), &mut labels, size);
+    blocks.mark(&mut out.spectra);
     Ok(out)
 }
 

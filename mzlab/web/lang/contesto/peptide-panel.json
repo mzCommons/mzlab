@@ -1,0 +1,9 @@
+{
+  "ppan.runs": "Summary of the list of runs of the Peptide panel window; {n} = runs chosen; {all} = open files.",
+  "ppan.busy": "Status while the runs are read; {n} = number of runs.",
+  "ppan.level": "Tooltip of a column; {n} = known amount of that calibration run.",
+  "ppan.cell": "Name of a value for screen readers; {peptide} = peptide in ProForma; {file} = name of the run.",
+  "ppan.curve": "Tooltip of a peptide; {n} = calibration runs in the fit; {from}, {to} = lowest and highest amount; {r2} = R squared.",
+  "ppan.lost": "Warning; {files} = names in the calibration list that no open run has.",
+  "ppan.time": "Line over the ions of a peptide; {rt} = top of the peak; {from}, {to} = its limits, minutes."
+}

@@ -16,7 +16,7 @@ try:
             t = pg.inner_text("#cmp-out"); print(t[:300])
             assert "C13H25N4O3S" in t.replace("\n", "").replace(" ", "") or "C13H25N4O3S" in pg.inner_text("#cmp-out tr:nth-child(2)").replace("\t", ""), t
             row = pg.inner_text("#cmp-out tr:nth-child(2)").replace("\t", " "); assert "C13H25N4O3S" in row.replace(" ", ""), row
-            assert "exact mass matches" in pg.inner_text("#bigbody")
+            assert pg.locator("#bigbody #cmp-out table").count() == 1
         step("317.1639 gives C13H25N4O3S with the elements of the infusion file", dialog)
         def xl():
             with pg.expect_download() as d: pg.click("#cmp-xlsx")

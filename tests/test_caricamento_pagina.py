@@ -16,7 +16,7 @@ const handlers = {};
 const box = { hidden: false, _html: "", renders: 0, els: {},
   set innerHTML(v) { this._html = v; this.renders++; this.els = {}; }, get innerHTML() { return this._html; },
   querySelector(s) { if (!(s in this.els)) { const has = { "#cartforget": 1, "#cartrefresh": 1, "#cartgo": this._html.includes('id="cartgo"'), "#cartgrant": this._html.includes('id="cartgrant"') }[s]; this.els[s] = has ? {} : null; } return this.els[s]; },
-  querySelectorAll() { return []; } };
+  querySelectorAll() { return []; }, contains: () => false, get firstChild() { return this._html ? {} : null; } };
 const pick = { hidden: false };
 global.document = { hidden: false, getElementById: id => id === "cartbody" ? box : id === "cartpick" ? pick : null, addEventListener: (t, f) => { handlers[t] = f; } };
 global.addEventListener = (t, f) => { handlers[t] = f; };
@@ -103,6 +103,7 @@ def test_no_redraw_while_the_pointer_is_down_on_the_list(tmp_path):
       return ["click","no-click","pointercancel","blur"].map(end=>{
         const start=box.renders;
         handlers.pointerdown({target:{closest:()=>({})}});
+        S.items=[{...S.items[0],name:`${end}.mzML`}];      // the list has something new to show: one that says the same is not drawn again
         c.render();c.render();
         const counts=[box.renders-start];
         if(end==="click"||end==="no-click"){

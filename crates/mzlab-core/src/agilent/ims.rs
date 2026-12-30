@@ -91,6 +91,8 @@ struct Place {
     exact: bool,
     /// Where its last block ends in `MSProfile.bin`.
     end: u64,
+    /// The end of one of its records is blank: a bin with ions and no place of its points, or a frame without its number of pulses.
+    blank: bool,
 }
 
 /// `MSScan.bin` of an ion-mobility run, and what turns a frame into points.
@@ -100,7 +102,7 @@ pub(super) struct Ims {
     start: u64,
     /// One for each record of `AgilentD::records`.
     places: Vec<Kept>,
-    /// Frames with a whole sum whose bins do not decode: they have no drift times.
+    /// Frames that are not whole: those whose bins do not decode have no drift times, others lack a bin or what the instrument says of them (`Place::blank`).
     pub(super) flat: BTreeSet<usize>,
 }
 
@@ -161,6 +163,8 @@ impl Ims {
         let start_scan = start(&head, SCAN_START, "MSScan.bin")?;
         let (found, sha1) = frames_of(&mut scan, len, start_scan, &row)?;
         let (records, places, missing) = join(found, &row, &of, ims, profile)?;
+        let blank = |(k, p): (usize, &Kept)| p.place.blank.then_some(k);
+        let flat = places.iter().enumerate().filter_map(blank).collect();
         if records.is_empty() {
             return Err(match missing {
                 0 => bad("no frames".into()),
@@ -185,7 +189,7 @@ impl Ims {
                 row,
                 start: start_scan,
                 places,
-                flat: BTreeSet::new(),
+                flat,
             },
         ))
     }
@@ -250,6 +254,7 @@ impl Ims {
             intensity: intensity.into(),
             mobility: drift.into(),
             array: DRIFT_ARRAY,
+            curve: None,
         }))
     }
 
@@ -336,6 +341,9 @@ fn join(
         .collect();
     let (mut records, mut places, mut missing) = (Vec::new(), Vec::new(), 0);
     let mut lack = None;
+    // the last field of a frame, never zero in a whole one
+    let pulses = |r: &[u8]| of.int(r, "NumTransients").unwrap_or(0) > 0;
+    let counted = rows.iter().any(|r| pulses(r));
     for r in rows {
         let id = of.int(r, "FrameId").unwrap_or(0);
         let method_id = of.int(r, "FrameMethodId").unwrap_or(0);
@@ -362,6 +370,7 @@ fn join(
         let stored = sum.as_deref().map(|s| (row, s));
         let mut rec = record(of, r, m, (id, method_id, time), stored, block);
         place.exact = block.is_some() && rec.tic == place.tic;
+        place.blank |= counted && !pulses(r);
         if !place.exact {
             rec.tic = place.tic;
         }
@@ -473,13 +482,17 @@ fn frames_of(scan: &mut dyn ReadAt, len: u64, start: u64, row: &Row) -> Result<F
                         tic: 0.0,
                         exact: false,
                         end: 0,
+                        blank: false,
                     };
                     out.push((id, p, None));
                 }
             }
             n += 1;
             let Some(l) = out.last_mut() else { continue };
-            let end = row.block(r).map_or(0, |b| b.0.saturating_add(b.1.into()));
+            // every bin with ions has its points
+            let block = row.block(r);
+            l.1.blank |= block.is_none() && row.real(r, "TIC").is_some_and(|t| t > 0.0);
+            let end = block.map_or(0, |b| b.0.saturating_add(b.1.into()));
             l.1.end = l.1.end.max(end);
             match row.int(r, "DriftBin") {
                 Some(0) => l.2 = Some(r.to_vec()),

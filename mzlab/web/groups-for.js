@@ -11,6 +11,8 @@ window.GROUPSFOR = (() => {
   const close = (/** @type {boolean} */ focus = true) => {
     box?.remove(); box = null; view = "main"; btn().setAttribute("aria-expanded", "false");
     document.removeEventListener("pointerdown", away, true);
+    window.removeEventListener("keydown", escapeMenu, true);
+    window.removeEventListener("resize", place);
     if (focus) btn().focus();
   };
   const away = (/** @type {Event} */ e) => { if (box && !box.contains(/** @type {Node} */ (e.target)) && !btn().contains(/** @type {Node} */ (e.target))) close(false); };
@@ -46,8 +48,8 @@ window.GROUPSFOR = (() => {
   /** @param {string} v */
   async function draw(v) {
     view = v;
-    const ans = await GROUPS.vars();
-    if (!box) return;
+    const current = box, ans = await GROUPS.vars();
+    if (!box || current !== box || view !== v) return;
     box.replaceChildren();
     if (ans && ans.common && view === "main") { const n = document.createElement("div"); n.className = "gby-note"; n.setAttribute("role", "presentation"); n.textContent = t("groups.common", { text: ans.common }); box.append(n); }
     if (!GROUPS.names().length) { const n = document.createElement("div"); n.className = "gby-note"; n.setAttribute("role", "presentation"); n.textContent = t("groups.noFiles"); box.append(n); }
@@ -61,14 +63,28 @@ window.GROUPSFOR = (() => {
       if (!it.disabled && !it.why) d.onclick = () => it.fn();
       box?.append(d);
     });
+    place();
     /** @type {HTMLElement | null} */ (box.querySelector("[role=menuitemradio]:not([aria-disabled])"))?.focus();
+  }
+  function place() {
+    if (!box) return;
+    const r = btn().getBoundingClientRect();
+    PLACE.at(box, r.left, r.bottom + 2, r.top - 2, 8);
+  }
+  // The Files sheet handles Escape in document capture. Dismiss only its innermost menu first.
+  function escapeMenu(/** @type {KeyboardEvent} */ e) {
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !box || !(e.target instanceof Node)) return;
+    if (!box.contains(e.target) && e.target !== btn()) return;
+    e.preventDefault(); e.stopPropagation();
+    if (view === "then") draw("main"); else close();
   }
   /** @param {string} [from] id of the button to hang from */
   function open(from = "sb-by") {
     if (box) { const same = anchor === from; close(); if (same) return; }
     anchor = from;
     box = document.createElement("div"); box.className = "gby-menu"; box.setAttribute("role", "menu"); box.setAttribute("aria-label", t("groups.menu"));
-    const r = btn().getBoundingClientRect();
+    window.addEventListener("keydown", escapeMenu, true);
+    window.addEventListener("resize", place);
     document.body.append(box); window.CLOSABLE?.add(box, () => close(), btn(), { x: false });
     btn().setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", away, true);
@@ -77,10 +93,9 @@ window.GROUPSFOR = (() => {
       const go = (/** @type {number} */ j) => { e.preventDefault(); all[(j + all.length) % all.length]?.focus(); };
       if (e.key === "ArrowDown") go(i + 1); else if (e.key === "ArrowUp") go(i - 1); else if (e.key === "Home") go(0); else if (e.key === "End") go(-1);
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); /** @type {HTMLElement} */ (document.activeElement).click(); }
-      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (view === "then") draw("main"); else close(); }
-      else if (e.key === "Tab") close(false);
+      else if (e.key === "Tab") close();
     };
-    draw("main"); PLACE.at(box, r.left, r.bottom + 2, r.top - 2, 4);
+    draw("main");
   }
   /** A small dialog: title, a body built by `fill(body, refresh)`, a preview list and Apply / Cancel; `spec()` = the rule to ask the engine about (null = not ready). @param {string} title @param {(body: HTMLElement, refresh: () => void) => void} fill @param {() => any} spec @param {(ans: any) => any[]} rows @param {(spec: any) => any} apply */
   function dialog(title, fill, spec, rows, apply) {

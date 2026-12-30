@@ -101,6 +101,7 @@ impl Importer {
             rt: None,
             ri: None,
             ei: false,
+            isolation: None,
         });
         self.drain().map_err(js_err)
     }

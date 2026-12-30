@@ -117,3 +117,13 @@ fn the_official_sample_reads_as_its_mzml() {
         );
     }
 }
+
+/// The names of the tables are the last thing of these files: without `FileInformation` nobody knows whether the m/z are differences.
+#[test]
+fn a_file_that_lost_the_names_of_its_tables_is_refused() {
+    let mut b = DELTAS.to_vec();
+    let n = b.len();
+    b[n - 256..].fill(0);
+    let refused = mzlab_lettori::open(file_set("a.mz5", b), &Limits::sito());
+    assert!(refused.is_err());
+}

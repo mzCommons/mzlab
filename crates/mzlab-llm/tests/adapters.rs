@@ -14,6 +14,22 @@ use mzlab_llm::log::Log;
 use mzlab_llm::provider::{builtin, http_error, request, Adapter, Provider};
 
 #[test]
+fn an_answer_that_broke_its_schema_is_an_error_and_never_an_end() {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/data/anthropic_text.sse"
+    ))
+    .unwrap()
+    .replace("end_turn", "schema_enforcement_failed");
+    let mut d = mzlab_llm::provider::Stream::new(common::provider("anthropic").adapter);
+    let mut out = d.push(text.as_bytes());
+    out.extend(d.finish());
+    assert!(!out.iter().any(|e| matches!(e, Event::Stop(_))), "{out:?}");
+    let bad = Event::error("err.llm.bad_response", &[("reason", "schema".to_string())]);
+    assert!(out.contains(&bad), "{out:?}");
+}
+
+#[test]
 fn request_bodies_match_the_files() {
     for id in ["anthropic", "openai", "gemini", "ollama"] {
         let p = provider(id);
@@ -314,12 +330,12 @@ fn cost_is_none_without_a_price() {
 
 #[test]
 fn every_price_has_a_check_date_and_the_anthropic_ones_are_the_verified_list() {
-    // Prices checked on https://platform.claude.com/docs/en/about-claude/pricing on 2026-10-22 (USD per million tokens).
+    // Prices checked on https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-28 (USD per million tokens).
     for p in builtin() {
         for m in &p.models {
             if m.price.input > 0.0 || m.price.output > 0.0 {
                 assert_eq!(
-                    m.price.as_of, "2026-10-22",
+                    m.price.as_of, "2026-12-28",
                     "{} has a price without as_of",
                     m.id
                 );
@@ -333,7 +349,7 @@ fn every_price_has_a_check_date_and_the_anthropic_ones_are_the_verified_list() {
     let rates =
         |p: &mzlab_llm::provider::Price| (p.input, p.output, p.cache_read, p.write_5m, p.write_1h);
     assert_eq!(
-        rates(&price("claude-sonnet-5-5")),
+        rates(&price("claude-sonnet-5-6")),
         (2.0, 10.0, 0.1, 2.5, 4.0)
     );
     assert_eq!(rates(&price("claude-opus-5-5")), (4.0, 20.0, 0.2, 5.0, 8.0));

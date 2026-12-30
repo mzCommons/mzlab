@@ -3,7 +3,9 @@
 //! hid it. Used by `interp::build`.
 
 use crate::finder_base::series::Hyp;
-use crate::tp::{ST_CONTROL, ST_ISF, ST_PARENT};
+use crate::rowmeta::f1_audit::{compare, Comparison, Observation};
+use crate::tp::{ST_CONTROL, ST_ISF, ST_PARENT, ST_TP, ST_UNEXPLAINED};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const SCHEMA: &str = "filtri/1";
 /// Floor and ceiling of the tolerance of a formula, ppm.
@@ -13,9 +15,9 @@ pub const TOL_MAX: f64 = 5.0;
 /// Static description of a filter: id, name (English, shown in Tabui) and why.
 pub const STAGES: [(&str, &str, &str); 5] = [
     ("F1", "Peak quality", "Shape, signal-to-noise or number of points of the peak are below the thresholds of the recipe."),
-    ("F2", "Same molecule", "The ion is an isotopologue of another row, not a molecule of its own."),
-    ("F3", "Formed by the treatment", "The ion is as strong in the controls (dark, t0, blank) as in the treated samples."),
-    ("F4", "Not an in-source fragment", "The ion follows the parent at a constant ratio, so it is a fragment or adduct made in the source."),
+    ("F2", "Isotopologue", "The ion is an isotopologue of another row, not a molecule of its own."),
+    ("F3", "Control level", "The ion is as strong in the controls (dark, t0, blank) as in the treated samples."),
+    ("F4", "In-source fragment or adduct", "The ion follows the parent at a constant ratio, so it is a fragment or adduct made in the source."),
     ("F5", "Mass error", "The error of the formula against the calibration of the file is larger than the tolerance of that file."),
 ];
 
@@ -45,7 +47,7 @@ pub fn row_facts(t: &crate::table::Aligned) -> Vec<RowFacts> {
     (0..t.len())
         .map(|r| RowFacts {
             bad_quality: !t.meta.is_empty()
-                && t.meta.get(r).qreason & !crate::quality::REASON_BROAD != 0,
+                && t.meta.get(r).qreason & !crate::quality::REASON_NOTES != 0,
             isotope: !t.iso.is_empty() && t.iso.group[r] != 0 && first[&t.iso.group[r]] != r,
             // a table that never went through the product steps has no status: every row counts as in the view (status 0)
             tp_status: t.tp.status.get(r).copied().unwrap_or(0),
@@ -229,3 +231,105 @@ mod tests {
         assert!(facts.iter().all(|f| first_hidden(f).is_none()));
     }
 }
+
+/// Counterfactual assignment for review only. Never changes the filter registry,
+/// the selected parent, the hypotheses or the product status.
+#[derive(Debug, PartialEq)]
+pub struct QualityTrace {
+    pub id: u32,
+    pub reasons: u8,
+    pub member: Option<(f64, u8)>,
+    pub formulas: Vec<String>,
+    pub network_source: Option<(u32, String)>,
+    pub unresolved: Option<&'static str>,
+}
+
+/// Replay the same candidate search for product rows hidden by F1. Keep rows
+/// without a formula in the denominator and keep network evidence separate.
+pub fn quality_traces(input: &super::Inputs<'_>) -> Vec<QualityTrace> {
+    let table = input.table;
+    let hypotheses: Vec<_> = input.hyps.iter().collect();
+    let changes = super::change::Changes::of(input, &hypotheses);
+    let mut traces = Vec::new();
+    for (row, facts) in row_facts(table).iter().enumerate() {
+        if !facts.bad_quality || facts.isotope || !matches!(facts.tp_status, ST_TP | ST_UNEXPLAINED)
+        {
+            continue;
+        }
+        let change = changes.row(input, &hypotheses, row);
+        traces.push(trace(table, row, change));
+    }
+    crate::sortc::slice_by(&mut traces, |a, b| a.id.cmp(&b.id));
+    traces
+}
+
+fn trace(table: &crate::table::Aligned, row: usize, change: super::change::Change) -> QualityTrace {
+    QualityTrace {
+        id: table.id(row),
+        reasons: table.meta.qreason.get(row).copied().unwrap_or_default(),
+        member: change.on,
+        formulas: change
+            .list
+            .into_iter()
+            .map(|candidate| candidate.neutral_formula)
+            .collect(),
+        network_source: change.from,
+        unresolved: change.why,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct QualityReview {
+    pub trace: QualityTrace,
+    /// Product or unexplained non-isotope before applying F1.
+    pub eligible: bool,
+    /// Independent annotation, even when the row is also eligible.
+    pub negative: bool,
+    /// None when the aligned table did not record quality flags.
+    pub stored_flags: Option<u8>,
+    /// None when no matched detections were supplied for this row.
+    pub support: Option<Comparison>,
+}
+
+/// Replay the same candidate search for every eligible row and every annotated
+/// negative, in table ID order. Both inputs use Aligned::id for this exact table,
+/// not zero-based callback indices. Supply matched detections in the common
+/// retention frame. Comparison flags describe those detections alone and never
+/// replace the stored decision. Candidate hits on negatives remain review data.
+pub fn quality_report(
+    input: &super::Inputs<'_>,
+    observations: &BTreeMap<u32, Vec<Observation>>,
+    negatives: &BTreeSet<u32>,
+    tolerance: f64,
+) -> Vec<QualityReview> {
+    let table = input.table;
+    let hypotheses: Vec<_> = input.hyps.iter().collect();
+    let changes = super::change::Changes::of(input, &hypotheses);
+    let mut report = Vec::new();
+    for (row, facts) in row_facts(table).iter().enumerate() {
+        let id = table.id(row);
+        let eligible = table.tp.status.get(row).is_some()
+            && !facts.isotope
+            && matches!(facts.tp_status, ST_TP | ST_UNEXPLAINED);
+        let negative = negatives.contains(&id);
+        if !eligible && !negative {
+            continue;
+        }
+        let support = observations
+            .get(&id)
+            .filter(|cells| !cells.is_empty())
+            .map(|cells| compare(cells, tolerance));
+        report.push(QualityReview {
+            trace: trace(table, row, changes.row(input, &hypotheses, row)),
+            eligible,
+            negative,
+            stored_flags: table.meta.qreason.get(row).copied(),
+            support,
+        });
+    }
+    report
+}
+
+#[cfg(test)]
+#[path = "quality_audit.rs"]
+mod quality_audit;

@@ -4,7 +4,7 @@ an empty MS2 panel says why it is empty (precursors outside the m/z zoom, averag
 the «N MS²» button of the Full Scan (one scan and an average: the count of the engine, the list with the keyboard) and the flags of an averaged Full Scan,
 ‹ › on the MS2 panel (the MS2 of the same precursor, Shift = in time) and ← → from an empty panel starting at the chromatogram cursor,
 a click on a peak (its MS2, or the closest in time) and the «▲ MS²» switch of the chromatogram."""
-# covers: mzlab/web/dda.js, crates/mzlab-core/src/ddafinestra.rs, mzlab/web/dda-marcatori.js, mzlab/web/dda-elenco.js, mzlab/web/dda-naviga.js
+# covers: mzlab/web/dda.js, crates/mzlab-core/src/ddafinestra.rs, mzlab/web/dda-marcatori.js, mzlab/web/dda-elenco.js, mzlab/web/dda-naviga.js, mzlab/web/app-data-toolbar.css
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -103,6 +103,14 @@ try:
             N = pg.evaluate("_nv.length"); assert N > 1, N
             wait_for_js(pg, "(()=>{const v=" + NAV + ";return v&&v.n==='1/" + str(N) + "'&&v.prev==='true'})()")
             pg.evaluate("(()=>{const t=" + TRIO + ";t.s2.el.scrollIntoView({block:'center'})})()")
+            pg.locator(".ddanav [data-a='ddanext']").first.focus()
+            pg.keyboard.press("Shift+Tab")
+            assert pg.locator(".ddanav [data-a='ddaprev']").first.evaluate("""b => {
+                const s = getComputedStyle(b);
+                return b.matches('[aria-disabled=true]:focus-visible') && s.opacity === '1' &&
+                    s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2 && parseFloat(s.outlineOffset) < 0;
+            }"""), "The unavailable previous arrow needs an opaque inset focus ring"
+            assert pg.evaluate(NAV + ".sid === _nv[0]")
             pg.locator(".ddanav [data-a='ddanext']").first.click(); ready(pg)
             wait_for_js(pg, "(()=>{const v=" + NAV + ";return v&&v.sid===_nv[1]&&v.n==='2/" + str(N) + "'})()")
             pg.locator(".ddanav [data-a='ddaprev']").first.focus(); pg.keyboard.press("Space"); ready(pg)

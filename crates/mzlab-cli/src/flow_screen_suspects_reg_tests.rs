@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::tests::table_bytes;
 use mzlab_core::json::{self, Value};
-use mzlab_feat::flow_regulatory::{regulatory_text, Params as RegParams};
+use mzlab_feat::flow_regulatory::{regulatory_text, regulatory_text_in, Params as RegParams};
 use mzlab_feat::flow_screen_suspects::{screen_text, Params};
 
 /// A fresh folder of its own: the tests run in parallel in one process.
@@ -315,6 +315,60 @@ fn the_structure_path_runs_in_a_plan_and_refuses_a_package_without_lists() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// The one file of the table as a sample of a river.
+fn roles() -> String {
+    let mut file = mzlab_core::samples::Sample::new("a.mzML", &"aa".repeat(32), 1);
+    file.matrix = "river".into();
+    mzlab_core::samples::to_json(&[file])
+}
+
+#[test]
+fn a_listed_row_has_the_presence_of_the_mass_path() {
+    let (table, samples, pk) = (table_bytes(1), roles(), package());
+    let run = |t: Option<&[u8]>, s: Option<&[u8]>| {
+        regulatory_text_in(
+            &RegParams::from_params(&[]),
+            ANNOT.as_bytes(),
+            &pk,
+            &[],
+            (t, s),
+        )
+    };
+    let v = json::parse(
+        run(Some(&table), Some(samples.as_bytes()))
+            .unwrap()
+            .as_bytes(),
+    )
+    .unwrap();
+    let head = v.get("regulatory").unwrap().get("roles").unwrap();
+    assert_eq!(head.get("samples").and_then(Value::f64), Some(1.0));
+    let screen = mzlab_feat::flow_screen_suspects::screen_text_in(
+        &Params::from_params(&[]),
+        &table,
+        (&[("normative.mzsus", &pk)], &[]),
+        None,
+        &[],
+        Some(samples.as_bytes()),
+    )
+    .unwrap();
+    let screen = json::parse(screen.as_bytes()).unwrap();
+    let rows = v.get("rows").unwrap().arr();
+    // the first two rows are named by a list; the others are not, and stay as they were
+    for (k, row) in rows.iter().enumerate() {
+        let want = (k < 2).then(|| of(&screen, k as f64 + 1.0)[0].get("presence").unwrap());
+        assert_eq!(row.get("presence"), want, "row {}", k + 1);
+    }
+    // one of the two files alone cannot compare anything
+    for (t, s, port) in [
+        (Some(&table[..]), None, "samples"),
+        (None, Some(samples.as_bytes()), "table"),
+    ] {
+        let e = run(t, s).unwrap_err();
+        assert_eq!(e.key, "err.flow.port.missing");
+        assert!(format!("{e:?}").contains(port), "{e:?}");
+    }
+}
+
 /// With `MZLAB_PARITA_NORMATIVE=<dir>`, writes the inputs, the `prov/1` and the outputs of a native plan run of both steps there, for the byte parity with
 /// the `.wasm` (`tests/test_normative_screen_wasm.py`); without it, the run alone.
 #[test]
@@ -326,9 +380,13 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
     std::fs::write(d.join("annot.json"), ANNOT).unwrap();
     let imp = super::imported_tests::imported();
     std::fs::write(d.join("imp.mzsus"), &imp).unwrap();
-    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
-        {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"]},"params":{"include":"proposal"}},
-        {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"]},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
+    std::fs::write(d.join("samples.json"), roles()).unwrap();
+    // a polymer whose oligomers have the masses of two rows of the table
+    let polymer = "name,repeat_unit,n,ends\nPolyx,C4H8O,1-3,C6H4N2O/O\n";
+    std::fs::write(d.join("polymer.csv"), polymer).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"polymer.csv","type":"library"},{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
+        {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus","file:polymer.csv"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
+        {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"],"table":"file:table.mzfeat","samples":"file:samples.json"},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
     let (_, prov) =
         crate::flow::run_plan_cached(plan.as_bytes(), &d, &d.join("work"), 1, None, Some(false))
             .unwrap();
@@ -340,14 +398,21 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
     );
     let out = std::fs::read_to_string(d.join("work/s.json")).unwrap();
     assert!(out.contains("\"imported\":true"), "{out}");
+    assert!(out.contains("Polyx n=2 (C6H4N2O, O)"), "{out}");
+    assert!(out.contains("\"series\":[]"), "{out}");
+    assert!(out.contains("\"matrix\":\"river\""), "{out}");
+    let out = std::fs::read_to_string(d.join("work/r.json")).unwrap();
+    assert!(out.contains("\"matrix\":\"river\""), "{out}");
     if let Some(out) = std::env::var_os("MZLAB_PARITA_NORMATIVE") {
         let out = PathBuf::from(out);
         std::fs::create_dir_all(&out).unwrap();
         for f in [
             "table.mzfeat",
             "normative.mzsus",
+            "polymer.csv",
             "imp.mzsus",
             "annot.json",
+            "samples.json",
             "work/s.json",
             "work/r.json",
         ] {

@@ -6,7 +6,7 @@ use super::{Ctx, Fail, Reading};
 use crate::adduct_table::{ion_terms, names};
 use crate::elements::{fmt, mass, split_offset};
 use crate::formula_any::grammar::{self, ion_of as ion_of_charge, Adduct};
-use crate::formula_any::{mono_any, parse_formula_any};
+use crate::formula_any::{mono_any, parse_formula_any, plain_counts};
 use crate::json::round;
 use crate::jsonb::{int, opt, text, Obj};
 
@@ -199,7 +199,7 @@ fn split_ion(core: &str) -> (String, Option<&'static str>, Option<Adduct>, Optio
 
 /// Pushes the readings of `typed` as a formula; a text that is formula-shaped but unreadable pushes its failure.
 pub(super) fn read(typed: &str, ctx: &Ctx, out: &mut Vec<Reading>, fails: &mut Vec<Fail>) {
-    let t = typed.trim().replace('−', "-");
+    let t = plain_counts(typed.trim()).replace('−', "-");
     let ok_chars = t
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || c.is_whitespace() || "()[]+-.,·*".contains(c));

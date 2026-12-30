@@ -20,7 +20,7 @@
 - One file without the other: `err.file.imzmlPair`. An imzML renamed `.mzML` gives the same error for each spectrum (`mzml/build.rs`): it never reads as empty spectra.
 - UUID of another image: `err.file.imzmlOther`. RAW2IMZML writes the UUID as MS:1000080: it is read too. The first bytes may be in the order of a Windows GUID. No UUID, or one of zeros, is accepted.
 - Arrays declared longer than they are (some MS/MS images of IMsol, #8560): when an array runs into the offset of the next one, each ends where the next starts, if the m/z and the intensities of the pixel then have as many values (`overlap`, `room`). The spectrum written says it: `array length corrected`. Files with right lengths take no part in this.
-- `.ibd` cut short: the pixels whose arrays are whole are read, the others count as missing (`Externals::leave_out`, exit 3).
+- `.ibd` cut short: the pixels whose arrays are whole are read, the others count as missing (`Externals::leave_out`, exit 3). The same for an `.ibd` that ends in zeros, when all the arrays of a pixel lie in them (`Ibd::written`): m/z are never all zero. Zeros over intensities alone are an empty pixel.
 
 ## The pair
 - One rule, `crates/mzlab-lettori/src/pair.rs` (`Half::Imzml`, `Half::Ibd`): same folder, same name, any case. The `.imzML` leads, the `.ibd` is no run of its own.

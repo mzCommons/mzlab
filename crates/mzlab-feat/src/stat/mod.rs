@@ -16,7 +16,7 @@ pub use compare::{
 };
 pub use json::{kmd_json, pca_json, stats_json, write_stats};
 pub use kmd::{
-    analyse, kendrick, spearman, unit_by_id, units, Ion, KmdOpts, KmdOut, KmdRow, Series, Unit,
+    analyse, kendrick, spearman, unit_of, units, Ion, KmdOpts, KmdOut, KmdRow, Series, Unit,
 };
 
 use crate::samples::Sample;

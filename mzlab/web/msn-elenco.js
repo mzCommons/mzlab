@@ -16,7 +16,7 @@ export function groups(D, tol) {
     while (j >= 0 && (D.lev ? D.lev[j] : 2) > 2 && hop++ < 8) { const p = D.idx.get(D.parent[j]); j = p == null ? -1 : p; }
     root[i] = j < 0 ? i : j;
   }
-  const keyOf = (/** @type {number} */ i) => D.prec[root[i]] ?? D.tgt[root[i]];
+  const keyOf = (/** @type {number} */ i) => (D.name ?? D.prec)[root[i]] ?? D.tgt[root[i]];
   const ord = [...Array(n).keys()].filter(i => keyOf(i) != null).sort((a, b) => keyOf(a) - keyOf(b) || D.rt[a] - D.rt[b]);
   /** @type {{ anchor: number, idx: number[] }[]} */ const bins = [];
   for (const i of ord) { const m = keyOf(i), g = bins[bins.length - 1]; if (g && m - g.anchor <= tol(g.anchor)) g.idx.push(i); else bins.push({ anchor: m, idx: [i] }); }

@@ -1,6 +1,6 @@
 """Disegno, structure check (`check/1` of the molkit .wasm): a pentavalent carbon is a valence mistake, a neutral four-bonded nitrogen asks for a + charge
 and the same nitrogen drawn as N+ is fine, and common groups (sulfone, nitro, phosphate, DMSO, pyridine, carboxylic acid, azide) raise no alarm.
-A remark selects its atoms on the canvas and «Why?» opens its three parts; draw -> Check -> remark -> Why? is three clicks; auto-run is off by default.
+A remark selects its atoms on the canvas and «Details» opens its two parts; draw -> Check -> remark -> Details is three clicks; auto-run is off by default.
 Run from the repo root after tools/build_site.py and tools/build_feat_wasm.sh site/static (molkit); SKIP without site/static/wasm-feat."""
 # covers: mzlab/web/disegno-verifica.js, mzlab/web/disegno-molfile.js, mzlab/web/lang/en/draw-check.js, mzlab/web/draw.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -49,15 +49,15 @@ try:
             pg.wait_for_function(f"(({KJ}.editor.selection() || {{}}).atoms || []).length === 1", timeout=10000)
             why = li.locator(".chk-why")
             assert why.get_attribute("aria-expanded") == "false"
-            open_editor(pg); why.click()                                                                          # click 3: Why?
+            open_editor(pg); why.click()                                                                          # click 3: Details
             assert why.get_attribute("aria-expanded") == "true"
             box = li.locator(".chk-x"); assert box.is_visible()
             text = box.inner_text()
-            for part in ("draw.check.part.what", "draw.check.part.why", "draw.check.part.next", "draw.check.valence.why"):
+            for part in ("draw.check.part.what", "draw.check.part.next", "draw.check.valence.next"):
                 want = pg.evaluate(f"I18N.t({json.dumps(part)})")
                 assert want.split("{")[0][:20] in text, (part, text)
             bb = why.bounding_box(); assert bb["width"] >= 24 and bb["height"] >= 24, bb
-        step("pentavalent carbon: one valence remark, selects C1, Why? opens problem / why / next step (3 clicks)", penta)
+        step("pentavalent carbon: one valence remark, selects C1, Details opens problem / next step (3 clicks)", penta)
 
         def menu_why():
             box = pg.locator("#chk-list li .chk-x").first
@@ -72,7 +72,7 @@ try:
             row.click()
             assert box.is_visible() and pg.locator("#chk-list li .chk-why").first.get_attribute("aria-expanded") == "true"
             assert pg.evaluate("document.activeElement && document.activeElement.classList.contains('chk-why')")
-        step("right click on the selected atom: a «Why?» row opens the same three parts in the card", menu_why)
+        step("right click on the selected atom: a «Details» row opens the same two parts in the card", menu_why)
 
         def ammonium():
             assert check(AMMONIUM) == ["valenceCharge"], pg.inner_text("#chk-card")

@@ -117,7 +117,7 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset"); pg.evaluate("document.getElementById('uip-g-llm').open = true")
             pg.wait_for_selector("#uip-llm #llm-on")
             assert not pg.is_checked("#llm-on")
-            pg.click("#uip-llm label:has(#llm-on)"); pg.wait_for_selector("dialog[open]"); pg.click("#llm-c-ok"); pg.wait_for_selector("#llm-prev", timeout=10000)
+            pg.click("#uip-llm label:has(#llm-on)"); pg.wait_for_selector("dialog[open]"); pg.click("#llm-c-ok"); pg.wait_for_selector("#llm-revoke", timeout=10000); pg.click("#llm-adv summary"); pg.wait_for_selector("#llm-prev", timeout=10000)
             mark = len(cap.records)
             pg.fill("#llm-msg", "hello"); pg.click("#llm-send"); sent_done()
             seen = provider_calls(mark)

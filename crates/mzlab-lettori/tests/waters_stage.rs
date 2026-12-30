@@ -50,6 +50,22 @@ fn the_stage_of_an_imaging_run_is_two_traces() {
 }
 
 #[test]
+fn a_stage_table_that_ends_early_is_told() {
+    let told = |places: &[[f32; 2]]| {
+        let mut f = flags_folder(0);
+        f.push(("_FUNC001.STS".into(), sts(places)));
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+        l.losses(0).unwrap().partial()
+    };
+    let n = 3;
+    assert!(!told(&vec![[10.5, -2.0]; n]) && !told(&vec![[0.0, 0.0]; n]));
+    assert!(told(&vec![[10.5, -2.0]; n - 1]));
+    let mut blank = vec![[10.5, -2.0]; n];
+    blank[n - 1] = [0.0, 0.0];
+    assert!(told(&blank));
+}
+
+#[test]
 fn a_run_without_a_stage_has_no_such_trace() {
     let mut l = open(&[[0.0, 0.0]; 3]);
     let all = l.chromatograms(0).unwrap();

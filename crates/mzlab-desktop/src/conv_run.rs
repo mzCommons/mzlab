@@ -2,6 +2,8 @@
 //! (not from the exit code); keeps the cache of an unchanged dataset and says why a sample has no mzML.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -18,7 +20,12 @@ pub(crate) struct Converted {
 /// What `mzlab-cli file convert --json` does with one dataset: the outcome of each sample is read from its `convert/1` report (the files written and
 /// the cause of each failure), not from the exit code; the cache of the folder makes a second run free. No report (usage, missing input, a plan that is
 /// not valid) means the whole dataset failed, with the first line of stderr.
-fn convert(root: &Path, out: &Path, fresh: bool) -> std::result::Result<Converted, String> {
+fn convert(
+    root: &Path,
+    out: &Path,
+    fresh: bool,
+    stop: &Arc<AtomicBool>,
+) -> std::result::Result<Converted, String> {
     let mut args = vec![
         root.to_string_lossy().into_owned(),
         "--out".into(),
@@ -31,7 +38,7 @@ fn convert(root: &Path, out: &Path, fresh: bool) -> std::result::Result<Converte
     if fresh {
         args.push("--fresh".into());
     }
-    let o = mzlab_cli::convert::run(args);
+    let o = mzlab_cli::convert::run_stoppable(args, stop.clone());
     let report: Option<Value> = serde_json::from_slice(&o.stdout)
         .ok()
         .filter(|v: &Value| v["schema"] == "convert/1" && v["items"].is_array());
@@ -71,6 +78,7 @@ pub(crate) fn convert_fresh(
     root: &Path,
     out: &Path,
     stamp: Option<(u64, u64)>,
+    stop: &Arc<AtomicBool>,
 ) -> std::result::Result<Converted, String> {
     let now = stamp.map(|(a, b)| format!("{a} {b}"));
     let same = now.is_some() && std::fs::read_to_string(marker(out)).ok() == now;
@@ -81,7 +89,7 @@ pub(crate) fn convert_fresh(
         let _ = std::fs::remove_file(marker(out));
         return Err("The file changed in the queue. Wait for the acquisition or copy to finish and try again.".into());
     }
-    let done = convert(root, out, !same)?;
+    let done = convert(root, out, !same, stop)?;
     if !done.causes.is_empty() || done.files.is_empty() {
         let _ = std::fs::remove_file(marker(out));
         return Ok(done);

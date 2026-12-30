@@ -20,14 +20,13 @@ function isoFormHtml(iso, hr, list) {
   const hrOnly = hr ? `<h2>${T("bn.iso.output")}</h2>
       <div class="row"><label>${sel("st", [["centroidi", T("bn.iso.sticks")], ["profilo", T("bn.iso.profile")]], iso.style === "profilo" ? "profilo" : "centroidi", T("bn.iso.output"))}</label><label title="${T("bn.iso.ptsTitle")}">${T("bn.iso.pts")} <input data-k="pts" data-num="3: i" value="${iso.pts || 10}" style="width:36px"></label></div>
       <h2>${T("bn.iso.resolution")}</h2>
-      <div class="row"><label>${sel("rm", [["R", T("bn.iso.rm.R")], ["da", T("bn.iso.rm.da")], ["ppm", T("bn.iso.rm.ppm")]], fw.mode || "R", T("bn.iso.resolution"))} <input data-k="r" data-num=">0 v" placeholder="${T("bn.iso.auto")}" value="${fw.v != null ? fw.v : iso.R != null ? iso.R : ""}" style="width:72px"></label>
+      <div class="row"><label>${sel("rm", [["R", T("bn.iso.rm.R")], ["da", T("bn.iso.rm.da")], ["ppm", T("bn.iso.rm.ppm")]], fw.mode || "R", T("bn.iso.resolution"))} <input data-k="r" aria-label="${T("bn.iso.resValue")}" data-num=">0 v" placeholder="${T("bn.iso.auto")}" value="${fw.v != null ? fw.v : iso.R != null ? iso.R : ""}" style="width:72px"></label>
         <label title="${T("bn.iso.defTitle")}">${T("bn.iso.defAs")} ${sel("df", [["fwhm", T("bn.iso.fwhm")], ["10", T("bn.iso.v10")], ["5", T("bn.iso.v5")]], iso.def || "fwhm")}</label></div>
       <h2>${T("bn.iso.cd")}</h2>
       <div class="row"><label title="${T("bn.iso.cdTitle")}">${T("bn.iso.z0")} <input data-k="z0" data-num="1:60 v" value="${cd.z0 ?? ""}" placeholder="1" style="width:52px"></label><label>${T("bn.iso.hw")} <input data-k="hw" data-num="0:60 v" value="${cd.hw ?? ""}" placeholder="0" style="width:52px"></label></div>
       <div class="muted sm">${T("bn.iso.hint")}</div>` : "";
   const open = (iso.adds && iso.adds.length) || iso.cd || iso.fw || iso.R != null || iso.style === "profilo";
-  return `<div class="muted">${T("bn.iso.note")}</div>
-      <div class="row"><label>${T("bn.iso.formula")} <input data-k="f" placeholder="C13H24N4O3S" title="${T("bn.iso.formulaTip")}" value="${iso.formula ? EH(iso.formula) : ""}" style="width:150px" autocomplete="off"></label></div>
+  return `<div class="row"><label>${T("bn.iso.formula")} <input data-k="f" placeholder="C13H24N4O3S" title="${T("bn.iso.formulaTip")}" value="${iso.formula ? EH(iso.formula) : ""}" style="width:150px" autocomplete="off"></label></div>
       <div data-k="ads">${adds.map((/** @type {any} */ a, /** @type {number} */ k) => isoFormAdRow(a.ad, a.c == null ? 100 : a.c, k, list)).join("")}</div>
       <div class="row"><label>${T("bn.iso.view")} ${sel("view", [["overlay", T("bn.iso.viewOver")], ["mirror", T("bn.iso.viewMirror")]], iso.view === "mirror" ? "mirror" : "overlay")}</label></div>
       <details class="isomore"${open ? " open" : ""}><summary>${T("bn.iso.more")}</summary>
@@ -41,7 +40,7 @@ async function isoFormIon(v) {
   await loadScript("liste-nomi.js");
   const nm = await LISTENOMI.one(v).catch((/** @type {Bag} */ e) => { if (e.key) throw e; return null; });
   if (nm && nm.offset_da == null) return { formula: nm.formula, ad: nm.adduct || undefined };
-  const a = await (await fetch("api/read", { method: "POST", body: JSON.stringify({ text: v, want: ["formula"] }) })).json();
+  const a = await (await fetch("api/read", { method: "POST", body: JSON.stringify({ text: MOLUI.formulaInput(v), want: ["formula"] }) })).json();
   const r = (a.readings || []).find((/** @type {Bag} */ x) => x.kind === "formula");
   if (!r) throw new Error(a.error ? I18N.t(a.error.key, a.error.params) : I18N.t("err.read.unreadable", { text: v }));
   return { formula: r.formula, ad: r.adduct || (r.polarity ? (r.polarity > 0 ? "[M]+" : "[M]-") : undefined) };
@@ -107,7 +106,12 @@ function isoFormRender(b, sp, done, ids) {
   q("off").onclick = () => { if (sp && sp.iso) { COMMANDS.run("spec.isotopes", sp, () => { sp.iso = null; }); /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(sp); } if (done) done(); };
   // names of the lists and contaminants under the formula field; Enter in the field draws
   const f = q("f"); /** @type {any} */ let sug = null;
-  loadScript("combobox.js").then(() => loadScript("liste-nomi.js")).then(() => { if (f.isConnected) sug = COMBO.attach(f, { id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), query: LISTENOMI.read, text: (/** @type {Bag} */ r) => r.formula + (r.adduct ? " " + r.adduct : ""), ready: LISTENOMI.ready }); });
+  // A paste can replace a visible history row. Enter must not select that stale row.
+  const names = (/** @type {string} */ value, /** @type {Bag} */ api) => {
+    api.close();
+    return LISTENOMI.read(value);
+  };
+  loadScript("combobox.js").then(() => loadScript("liste-nomi.js")).then(() => { if (f.isConnected) sug = COMBO.attach(f, { id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), query: names, text: (/** @type {Bag} */ r) => r.formula + (r.adduct ? " " + r.adduct : ""), ready: LISTENOMI.ready }); });
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); q("go").click(); } };
 }
 /** The form as a small window at the click (right-click menu, palette): the formula field has the focus, Enter draws, Esc closes. @param {any} p @param {any} [e] */

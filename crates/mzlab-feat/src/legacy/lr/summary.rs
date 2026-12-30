@@ -4,13 +4,14 @@ use mzlab_core::json::{round, Out};
 
 use super::kin::{kinetics, Point};
 use super::labels::Crit;
-use super::{isf, names, plan, Entry, LrDig};
+use super::{balance, isf, names, plan, Entry, LrDig};
 use crate::legacy::lrisf::IsfVerdict;
 
-const PROPOSED: &str = "Proposed formula: it derives from one known transformation of the parent and passes the criteria. At unit resolution the formula is not proven; the identification level is the chemist's.";
-const MASS: &str = "Mass of interest: an ion with a compatible time course, nothing more.";
-const TWO_STEPS: &str = "Mass of interest: the m/z matches two transformations of the parent; at unit resolution so many combinations cover most nominal masses that a match is no evidence of the formula.";
-const BY_CHANCE: &str = "Mass of interest: in this series the transformations of the parent match no more ions than the same masses shifted by a few Da (decoys): the match may be a coincidence.";
+const PROPOSED: &str = "Proposed formula: one known transformation of the parent, criteria passed. Not proven at unit resolution.";
+const MASS: &str = "Mass of interest: compatible time course.";
+const TWO_STEPS: &str = "Mass of interest: m/z matches two transformations of the parent; no evidence of the formula at unit resolution.";
+const BY_CHANCE: &str =
+    "Mass of interest: the parent's transformations match no more ions than shifted-mass decoys.";
 const NOT_MET: &str = "Not proposed: the criteria are not met.";
 
 /// Status of the parent row when `parent_check` fails: no product is proposed.
@@ -159,6 +160,8 @@ fn row_json(o: &mut Out, d: &LrDig, r: &Row, tp_name: &str, parent_formula: &str
     o.raw(",\"generation\":");
     o.opt_str(e.generation);
     o.raw(",\"delta_mz\":").num(round(e.mz - p_mz, 2));
+    let seen = d.entries.first().and_then(|p| p.observed);
+    balance::json(o, e, parent_formula, seen);
     o.raw(",\"isf\":");
     match r.isf {
         Some(v) => isf::verdict_json(o, v),

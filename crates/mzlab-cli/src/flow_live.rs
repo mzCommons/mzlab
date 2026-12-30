@@ -246,6 +246,7 @@ impl LiveRun {
         let known = lock(&self.plan).inputs.clone();
         let plan = ready_plan(text, &self.dir, &known, &self.shared.registry)?;
         let mut g = lock(&self.shared.core);
+        self.shared.runner.read_by(&plan);
         let cmds = g.sched.update(&plan);
         g.ctx = Ctx::new(&plan, &self.shared.registry, &g.sched)
             .ok()

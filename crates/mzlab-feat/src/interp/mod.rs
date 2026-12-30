@@ -6,6 +6,7 @@
 mod apex;
 mod build;
 mod change;
+pub use crate::comparability;
 pub mod comparison;
 pub mod drawing;
 pub mod edit;

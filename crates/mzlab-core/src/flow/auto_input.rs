@@ -36,6 +36,8 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
             sample: s("sample"),
             container: s("container"),
             functions: s("functions"),
+            lock_mass: s("lock_mass"),
+            acquired: s("acquired"),
             role,
             time_min: v.get("time_min").map(|t| t.f64().filter(|t| *t >= 0.0)),
         })
@@ -76,7 +78,7 @@ pub fn options(preset: &str, libraries: &str, sets: &str) -> Result<Options> {
 
 /// The TP option of the dialog (`flow_auto_tp`).
 pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
-    use super::auto_tp::{Candidate, TpRequest};
+    use super::auto_tp::{Candidate, PolymerReq, TpRequest};
     let doc = json::parse(tp_json.as_bytes())?;
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
     let candidates = doc
@@ -96,7 +98,15 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
                 .collect(),
         })
         .collect();
-    if text(&doc, "query").trim().is_empty() {
+    let polymer = doc.get("polymer").map(|p| PolymerReq {
+        name: text(p, "name"),
+        smiles: text(p, "smiles"),
+        unit: text(p, "unit"),
+        n: text(p, "n"),
+        ends: text(p, "ends"),
+        loss: text(p, "loss"),
+    });
+    if polymer.is_none() && text(&doc, "query").trim().is_empty() {
         return Err(Error::new("err.cli.usage").with(
             "message",
             "the TP option needs the molecule: name, synonym, formula or SMILES",
@@ -115,19 +125,24 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
         max_per_generation: max as u32,
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
         profile: profile_of(&doc)?,
+        polymer,
     })
 }
 
-/// The `profile` of the TP option: the name of a set of reactions, or nothing. Only the shape is checked here: the rule file says which names it has, and
+/// The `profile` of the TP option: the name of a set of reactions, several joined with `+`, or nothing. Only the shape is checked here: the rule file says which names it has, and
 /// `tp.generate` refuses the others (`error.hypo.profile`).
 fn profile_of(doc: &Value) -> Result<String> {
     let name = doc.get("profile").and_then(Value::str).unwrap_or("");
-    if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && name.len() <= 64 {
+    if name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '+')
+        && name.len() <= 160
+    {
         return Ok(name.to_string());
     }
     Err(Error::new("err.cli.usage").with(
         "message",
-        "profile is the name of a set of reactions: letters, digits and _",
+        "profile is the name of a set of reactions: letters, digits and _, several joined with +",
     ))
 }
 

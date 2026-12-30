@@ -242,10 +242,9 @@ fn protonated(a: &str) -> Option<(i32, i32)> {
         _ => return None,
     };
     let (z1, rest) = body[1..].split_once("H]")?;
-    let (z2, tail) = rest.split_at(rest.len().checked_sub(1)?);
-    let ok = (tail == "+" && sign > 0) || (tail == "-" && sign < 0);
+    let z2 = rest.strip_suffix(if sign > 0 { '+' } else { '-' })?;
     let z: i32 = z1.parse().ok()?;
-    (ok && z1 == z2 && (2..1000).contains(&z) && z.to_string() == z1).then_some((sign, z))
+    (z1 == z2 && (2..1000).contains(&z) && z.to_string() == z1).then_some((sign, z))
 }
 
 /// The mass and intensity terms of each stick paired with a peak, `rel` = observed intensity in % of the pattern.

@@ -191,3 +191,42 @@ fn of_two_formulas_that_explain_the_same_peaks_the_ms1_score_puts_one_first() {
     // a file without scores has none to show
     assert!(run("subformula", 3_000_000.0).contains("\"ms1_score\":null"));
 }
+
+/// The formulas listed for a caffeine spectrum taken at `seconds` (no time when empty).
+fn listed(seconds: &str, formulas: &str) -> Vec<String> {
+    let time = match seconds {
+        "" => String::new(),
+        s => format!("RTINSECONDS={s}\n"),
+    };
+    let mgf = MGF.replace("CHARGE=1+\n", &format!("CHARGE=1+\n{time}"));
+    let v = json::parse(run_with("subformula", 3_000_000.0, &mgf, formulas).as_bytes()).unwrap();
+    v.get("spectra").unwrap().arr()[0]
+        .get("candidates")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|c| c.get("formula").unwrap().str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn a_spectrum_takes_the_formulas_of_the_feature_of_its_own_time() {
+    let two = r#"{"features":[{"id":"F1","mz":195.0877,"rt":2.0,"result":{"candidates":[{"neutral":"C8H10N4O2"}]}},{"id":"F2","mz":195.0877,"rt":5.0,"result":{"candidates":[{"neutral":"C4H13N5O2P"}]}},{"id":"F3","mz":300.1,"rt":2.1,"result":{"candidates":[{"neutral":"C9H17N3O7"}]}}]}"#;
+    assert_eq!(listed("126", two), ["C8H10N4O2"]);
+    assert_eq!(listed("290", two), ["C4H13N5O2P"]);
+    // without the time of the spectrum, or of the features, nothing tells them apart
+    assert_eq!(listed("", two).len(), 2);
+    let untimed = two.replace("\"rt\":2.0,", "").replace("\"rt\":5.0,", "");
+    assert_eq!(listed("126", &untimed).len(), 2);
+}
+
+#[test]
+fn a_radical_neutral_goes_after_the_others_in_ms2_too() {
+    // the one that breaks LEWIS has the better MS1 score
+    let with = r#"{"features":[{"id":"F1","result":{"candidates":[{"neutral":"C4H13N5O2P","score":0.99,"rules_failed":["LEWIS"]},{"neutral":"C8H10N4O2","score":0.1,"rules_failed":[]}]}}]}"#;
+    assert_eq!(listed("", with), ["C8H10N4O2", "C4H13N5O2P"]);
+    let kept = with.replace("[\"LEWIS\"]", "[]");
+    let mut plain = listed("", &kept);
+    plain.sort();
+    assert_eq!(plain, ["C4H13N5O2P", "C8H10N4O2"]);
+}

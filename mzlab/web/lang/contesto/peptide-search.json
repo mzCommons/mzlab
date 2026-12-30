@@ -1,0 +1,20 @@
+{
+  "psea.found": "Outcome of a peptide search; {s} = accepted spectra, {all} = spectra searched, {p} = peptides, {q} = limit on false matches in per cent.",
+  "psea.foundGlyco": "Outcome of a glycopeptide search; {s} = accepted spectra, {all} = spectra searched, {p} = glycopeptides, {q} = limit on false matches in per cent, {g} = number of glycan compositions.",
+  "psea.others": "Beside a glycan; {n} = number of other compositions that fit.",
+  "psea.or": "Between two places in a peptide: N5 or N9. The spaces matter.",
+  "psea.site.ions": "Beside a place in a peptide; {n} = number of fragments.",
+  "psea.site.ions.tip": "{n} = number of fragments.",
+  "psea.tols": "Tolerances the search used; {prec} and {frag} = a number with its unit, for example 10 ppm.",
+  "psea.damaged": "{n} = number of proteins of the FASTA file that could not be read, {names} = the first names.",
+  "psea.leftDecoys": "{n} = number of decoy entries found in the FASTA file and not used.",
+  "psea.doing": "Progress; {n} = spectra done, {all} = spectra to do.",
+  "psea.most": "Under a long table; {n} = rows shown, {all} = rows found.",
+  "psea.ties": "Beside a peptide; {n} = number of other peptides that explain the spectrum equally well.",
+  "prot.picked": "Beside the title of the list of runs; {n} = runs ticked, {all} = runs open.",
+  "prot.doing": "Progress; {run} = the run being searched, {runs} = how many runs, {n} = spectra done, {all} = spectra of this run.",
+  "prot.sample.of": "Name of a field for screen readers; {name} = the channel, such as 127N.",
+  "prot.role.of": "Name of a choice for screen readers; {name} = the channel, such as 127N.",
+  "prot.found": "Outcome of a study; {n} = protein groups, {q} = limit on false groups in per cent, {p} = peptides.",
+  "prot.absent": "In a cell of a table, where a run has no amount of a protein."
+}

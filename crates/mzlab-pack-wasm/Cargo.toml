@@ -12,5 +12,5 @@ crate-type = ["cdylib", "rlib"]
 js-sys = "0.3.106"
 mzlab-bridge = { path = "../mzlab-bridge" }
 # no format reader or chemistry: the code needs only the core's inflate, hashing and JSON
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["deflate64"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["deflate64", "zip-xz"] }
 wasm-bindgen = "0.2"

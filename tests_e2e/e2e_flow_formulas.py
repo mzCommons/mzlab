@@ -53,7 +53,7 @@ try:
             start.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_be_visible(timeout=120000)
             prov = pg.evaluate("FLOW.batch.read('g1/run/prov.json').then(t => typeof t === 'string' ? t : new TextDecoder().decode(t))"); frm = json.loads(prov)["activity"]["frm"]
             assert frm["params"]["tol_ppm"] == 5 and frm["estimates"] == {"ion": "scan polarity of the files"}, frm
-            before = rows.first.inner_text(); rows.first.get_by_role("button").first.click(); one = review.locator(".flow-one"); one.get_by_text("Possible formulas").click()
+            before = rows.first.inner_text(); rows.first.get_by_role("button").first.click(); one = review.locator(".flow-one"); review.locator(".flow-inspector").get_by_role("button", name="All details").click(); one.get_by_text("Possible formulas").click()
             listed = one.locator("li", has_text=re.compile(r"[+\u2212]\d\.\d ppm, \d+ % of the score")).count(); assert 0 < listed <= 5, listed; pg.keyboard.press("Escape"); expect(one).to_have_count(0)
             assert "ppm" not in before, "a formula was used as the name of the signal"
         step("the run records the step, and an open row lists the formulas and not as its name", run)
@@ -62,7 +62,7 @@ try:
         step("a new run starts from the same choice, and the tick turns off", off)
         def product():
             pg, review, tick, _ = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"], True); tick.check(); go = review.get_by_role("button", name="Start", exact=True); expect(go).to_be_enabled(); go.click()
-            name = review.get_by_role("button", name=re.compile("^TP 333")); name.first.wait_for(timeout=120000); name.first.click(); one = review.locator(".flow-one"); one.get_by_text("Other formulas").click()
+            name = review.get_by_role("button", name=re.compile("^TP 333")); name.first.wait_for(timeout=120000); name.first.click(); one = review.locator(".flow-one"); review.locator(".flow-inspector").get_by_role("button", name="All details").click(); one.get_by_text("Other formulas").click()
             items = one.locator("li", has_text="% of the score").all_inner_texts(); assert items and not any(x.startswith("C13H24N4O4S,") for x in items), items   # the ones of this signal, without the one in the title
             assert all(abs(float(re.search(r"([+\u2212]\d+\.\d) ppm", x)[1].replace("\u2212", "-"))) <= 5 for x in items), items; pg.close()
         step("with a molecule, a product lists the other formulas of its own signal", product)

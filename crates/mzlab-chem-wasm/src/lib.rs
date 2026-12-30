@@ -32,7 +32,8 @@ pub fn flow_reactivity(params_json: &str, parent: &[u8]) -> std::result::Result<
     mzlab_chem::flow::reactivity_text(&params, parent).map_err(js_err)
 }
 
-/// `fukui-view/1` (indices and density maps of the Reactivity card) of a `fukui-drawn/1` or `fukui-gate/1` with an optional `"water": true`.
+/// `fukui-view/1` (indices and density maps of the Reactivity card) of a `fukui-drawn/1` or `fukui-gate/1` with an optional `"water": true`,
+/// and `"volume": true` for the densities in space too (at most 1,000,000 points, 16 MB while the call runs).
 #[wasm_bindgen]
 pub fn fukui_view(request: &str) -> std::result::Result<String, JsValue> {
     mzlab_chem::view::fukui_view_json(request).map_err(js_err)

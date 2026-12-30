@@ -93,7 +93,7 @@ try:
                 for trace, header in zip(traces, got["head"]):
                     unit = "mV" if trace["file"] == "run.mzML" else "cps"
                     assert header.startswith(f"Intensity ({unit})"), header
-                    assert unit in trace["html"], trace["html"]
+                    assert (unit in trace["html"]) == mixed, trace["html"]      # one trace: the box holds the time alone, the unit is in the bar
                 if not mixed:
                     assert "mV" in traces[0]["bar"], traces[0]["bar"]
                 with pg.expect_download() as download:
@@ -103,7 +103,7 @@ try:
                 assert title in exported, exported
             finally:
                 pg.evaluate("window.traceTest.restore(); delete window.traceTest")
-        step("one collector uses mV on the plot, hover, sheet and PNG", lambda: units(False))
+        step("one collector uses mV on the plot, panel bar, sheet and PNG", lambda: units(False))
         step("mixed traces share a unitless axis and label each signal separately", lambda: units(True))
         def cut():
             pg.set_input_files("#pick", str(d / "cut.dxf"))

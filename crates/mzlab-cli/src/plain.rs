@@ -12,10 +12,14 @@ pub(crate) mod ccs_cmd;
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
 pub(crate) mod elements_cmd;
+#[path = "glycopeptide_search_cmd.rs"]
+pub(crate) mod glycopeptide_search_cmd;
 #[path = "image_cmd.rs"]
 pub(crate) mod image_cmd;
 #[path = "ion_composition_cmd.rs"]
 pub(crate) mod ion_composition_cmd;
+#[path = "ion_glycan_cmd.rs"]
+pub(crate) mod ion_glycan_cmd;
 #[path = "ion_mz_cmd.rs"]
 pub(crate) mod ion_mz_cmd;
 #[path = "ion_read_cmd.rs"]
@@ -66,6 +70,8 @@ pub(crate) mod ms2_annotate_cmd;
 pub(crate) mod ms2_checks_cmd;
 #[path = "ms2_link_cmd.rs"]
 pub(crate) mod ms2_link_cmd;
+#[path = "panel_cmd.rs"]
+pub(crate) mod panel_cmd;
 #[path = "peak_area_cmd.rs"]
 pub(crate) mod peak_area_cmd;
 #[path = "peak_candidates_cmd.rs"]
@@ -78,6 +84,14 @@ pub(crate) mod peak_split_cmd;
 pub(crate) mod peak_window_cmd;
 #[path = "peaks_in.rs"]
 pub(crate) mod peaks_in;
+#[path = "peptide_cmd.rs"]
+pub(crate) mod peptide_cmd;
+#[path = "peptide_search_cmd.rs"]
+pub(crate) mod peptide_search_cmd;
+#[path = "protein_cmd.rs"]
+pub(crate) mod protein_cmd;
+#[path = "quant_dia_cmd.rs"]
+pub(crate) mod quant_dia_cmd;
 #[path = "ref_list_builtin.rs"]
 pub(crate) mod ref_list_builtin;
 #[path = "ref_list_cmd.rs"]
@@ -86,6 +100,8 @@ pub(crate) mod ref_list_cmd;
 pub(crate) mod search_cmd;
 #[path = "search_commands_cmd.rs"]
 pub(crate) mod search_commands_cmd;
+#[path = "tic_ion_cmd.rs"]
+pub(crate) mod tic_ion_cmd;
 
 #[cfg(test)]
 #[path = "plain_tests.rs"]

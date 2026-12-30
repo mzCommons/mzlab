@@ -50,6 +50,9 @@ pub fn analyse_with<R: ReadAt>(
             crate::evidence::reject(index, &mut f, &mut multi, p, &s.quality)
         })?;
     }
+    time("detect: lost tops", || {
+        crate::topmark::mark(index, &mut f, p)
+    })?;
     time("detect: isotopes", || isotopes(index, &mut f, p, s))?;
     let links = time("detect: ms2 links", || link(index, &mut f, p, &s.ms2))?;
     time("detect: mixtures", || {

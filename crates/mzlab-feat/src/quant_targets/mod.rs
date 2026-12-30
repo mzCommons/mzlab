@@ -10,6 +10,7 @@ mod offsets;
 mod outcome;
 mod params;
 mod polarity;
+mod precursor;
 mod ratio;
 mod reach;
 mod rtref;
@@ -17,6 +18,7 @@ mod run;
 mod targets;
 mod text;
 mod trace;
+mod wire;
 
 pub use ions::HEADER_IONS;
 pub use outcome::{IonRatio, Outcome};

@@ -1507,6 +1507,167 @@
     }
    }
   },
+  "loss_groups": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "Present only when asked (mzlab-cli msn graph --loss-groups, query loss_groups=1): for each arc measured in an MS2 scan of the root, and for each MS3 continuation of it, the gas-phase report gas-loss/1 of its loss: the competing cited rules, the functional groups each one needs, and with options.smiles whether that structure has them. Formulas come only from the root, the user's pick or a single candidate of the strict window, never from the loss; the adduct must be named in options.formula. A loss never fixes one group or site, and an absent loss says nothing about a group. No score. Checked once on public spectra with known structure, not on data never seen. The rest of the document keeps its bytes without it.",
+   "required": [
+    "schema",
+    "ruleset",
+    "items"
+   ],
+   "properties": {
+    "schema": {
+     "const": "gas-loss-set/1"
+    },
+    "ruleset": {
+     "const": "fragrules/1"
+    },
+    "skipped": {
+     "enum": [
+      "no_source",
+      "no_root_formula",
+      "no_adduct"
+     ],
+     "description": "Why no report was made: items is then empty"
+    },
+    "adduct": {
+     "type": "string",
+     "description": "The adduct named in options.formula, the context of every report"
+    },
+    "structure": {
+     "type": "boolean",
+     "description": "Whether options.smiles was read and checked against each rule"
+    },
+    "items": {
+     "type": "array",
+     "description": "One per arc and activation of an MS2 scan of the root, then one per MS3 continuation (via)",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "from",
+       "to",
+       "tree",
+       "activation",
+       "report"
+      ],
+      "properties": {
+       "from": {
+        "type": "string",
+        "description": "Node id of the precursor ion"
+       },
+       "to": {
+        "type": "string",
+        "description": "Node id of the product ion"
+       },
+       "tree": {
+        "type": "string",
+        "description": "Node of the acquisition tree of the MS2 scan"
+       },
+       "activation": {
+        "enum": [
+         "cid",
+         "hcd"
+        ]
+       },
+       "via": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "to",
+         "tree"
+        ],
+        "description": "The MS3 step that continues this arc, checked against the scan ancestry",
+        "properties": {
+         "to": {
+          "type": "string"
+         },
+         "tree": {
+          "type": "string"
+         }
+        }
+       },
+       "report": {
+        "type": "object",
+        "description": "gas-loss/1: caveats, the observed ions, direct rules with their support and sequential rules",
+        "required": [
+         "schema",
+         "ruleset",
+         "caveats",
+         "first",
+         "direct",
+         "sequential"
+        ]
+       },
+       "support": {
+        "type": "array",
+        "description": "Only on a direct arc (not on one followed into MS3). For each functional group that a cited rule of this loss names: the rules of this arc that name it, whether all of them are losses of water, ammonia or carbon dioxide (weak_only: never a basis for a group alone), whether the entered structure has the group (null without one), and the other ions of the same MS2 scan, each once, that a rule other than those three also explains with the group. Evidence on demand, never a score or a site.",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "group",
+          "own_rules",
+          "weak_only",
+          "in_structure",
+          "ions"
+         ],
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "own_rules": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "weak_only": {
+           "type": "boolean"
+          },
+          "in_structure": {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          },
+          "ions": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "to",
+             "loss",
+             "rules"
+            ],
+            "properties": {
+             "to": {
+              "type": "string",
+              "description": "Node id of the supporting ion"
+             },
+             "loss": {
+              "type": "string",
+              "description": "Formula of its loss from the same precursor"
+             },
+             "rules": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "view": {
    "type": "object",
    "additionalProperties": false,

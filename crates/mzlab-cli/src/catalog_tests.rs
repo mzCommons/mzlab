@@ -178,8 +178,8 @@ fn unknown_names_are_selector_errors_and_sizes_stay_small() {
     let n = out(&["commands", "--json"]).len();
     assert!(n < 40_000, "commands --json is {n} bytes");
     let n = out(&["flow", "steps", "--compact"]).len();
-    // 20_600 since the parameter `min_score` of `tp.link@2`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
-    assert!(n < 20_600, "flow steps --compact is {n} bytes");
+    // 20_600 since the parameter `min_score` of `tp.link@2`; 20_900 since the step `tp.chains`: a target rises only for a new function, by the rule of docs/agenti/wasm-caps.md
+    assert!(n < 20_900, "flow steps --compact is {n} bytes");
     let steps = json(&out(&["flow", "steps", "--compact"]));
     assert_eq!(steps["schema"], "steps-compact/1");
     assert_eq!(
@@ -304,7 +304,7 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
             .any(|f| type_of(c, types, f) == "path" && f["name"] != "--out");
     let mut v = vec![0, 1, 2];
     if name.starts_with("flow ")
-        || crate::contract::VERDICT.contains(&name)
+        || (crate::contract::VERDICT.contains(&name) && !name.starts_with("raw "))
         || crate::partial_read::PARTIAL.contains(&name)
     {
         v.push(3);
@@ -316,12 +316,13 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
         || has("--id")
         || name.starts_with("sample ")
         || name.starts_with("dad ")
+        || name.starts_with("raw ")
         || name.starts_with("msn graph")
     {
         v.push(5);
     }
     if has("--out")
-        || ["mol ", "msn ", "table "]
+        || ["mol ", "msn ", "raw ", "table "]
             .iter()
             .any(|g| name.starts_with(g))
     {

@@ -1,7 +1,7 @@
 //! `flowpkg/1` and the long files: round trip, refusals, units, quotes, empty cells and zeros. Invented values only.
 
 use super::*;
-use mzlab_core::zip::zip_stored;
+use mzlab_core::zip::{unzip, zip_stored};
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[],"steps":[]}"#;
 
@@ -145,7 +145,7 @@ fn what_would_not_open_again_is_not_written() {
 
 #[test]
 fn a_damaged_or_later_package_is_refused() {
-    let good = unzip_stored(&write(parts()).unwrap()).unwrap();
+    let good = unzip(&write(parts()).unwrap()).unwrap();
     let again = |edit: &dyn Fn(&mut Files)| {
         let mut f = good.clone();
         edit(&mut f);

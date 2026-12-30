@@ -1,7 +1,7 @@
 // @ts-strict
 "use strict";
 // Lazy (loadScript("aggiorna-auto.js")) from aggiorna-app.js, once a new version of the desktop app is downloaded and checked: with no file open and nobody
-// at work the app relaunches by itself (owner, 23 Dec 2026). It says so for ten seconds, with «Not now»; a click, a key, a file or another window stops the count
+// at work the app relaunches by itself (owner, 23 Dec 2026). It says so for ten seconds, with «Keep working»; a click, a key, a file or another window stops the count
 // and it waits longer before the next one. Jobs, downloads and a version already tried here are refused by the native side (selfupdate_wait.rs).
 const DESKUPDAUTO = (() => {
   const COUNT = 10, STEPS = [10, 60, 600];      // seconds of the count; seconds of rest before the 1st, the 2nd and every later count
@@ -15,7 +15,7 @@ const DESKUPDAUTO = (() => {
     if (S.view !== "data" || S.opening || S.adding || E.pending?.length) return false;
     if (E.files.length ? E.files.some(f => !f.gone) : S.sess) return false;      // a file taken off the list stays there as `gone`; a session with no list yet is opening
     if (kf?.getAttribute("src") || document.querySelector("dialog[open]")) return false;
-    if (web && !web.querySelector("[data-a=go]")) return false;      // the update of the pages is at work; its plain offer, still unanswered, holds nothing
+    if (web) return false;      // a check by hand is on the screen
     if (document.hidden || !document.hasFocus() || (at?.matches("input,textarea,select,[contenteditable]") && !box?.contains(at))) return false;
     // a text the user wrote and that is still on the screen
     for (const x of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll("textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden])")))
@@ -41,6 +41,8 @@ const DESKUPDAUTO = (() => {
 
     async function go() {
       going = true;
+      await c.pages();      // the same restart shows them
+      if (!(await free())) { going = false; wait(); return; }      // somebody came back meanwhile
       const r = await c.call("selfupdate_install_alone", { version });
       if (r && r.status === "restarting") return end();
       going = false;
@@ -49,13 +51,13 @@ const DESKUPDAUTO = (() => {
     }
     function count() {
       document.getElementById("updchip")?.remove();
-      const box = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("selfupdate.auto", { version: c.shown(version) }), "", "", "", (/** @type {string} */ by) => { if (by !== "time") { stop = null; end(); chip(); } }));
+      const box = /** @type {HTMLElement} */ (c.corner("relbox", I18N.t("update.ready.auto"), "", "", "", (/** @type {string} */ by) => { if (by !== "time") { stop = null; end(); chip(); } }));
       const msg = /** @type {HTMLElement} */ (box.firstChild), bar = /** @type {HTMLElement} */ (box.lastChild), no = /** @type {HTMLButtonElement} */ (bar.lastChild);
       const n = document.createElement("span"), yes = document.createElement("button");
       let left = COUNT;
       n.setAttribute("aria-hidden", "true");      // the box is read out once, not at every second
       n.style.cssText = "margin-right:auto;color:var(--muted);font-variant-numeric:tabular-nums"; n.textContent = I18N.t("selfupdate.auto.left", { n: left });
-      yes.type = "button"; yes.textContent = I18N.t("selfupdate.install"); no.textContent = I18N.t("selfupdate.auto.no");
+      yes.type = "button"; yes.textContent = I18N.t("selfupdate.install"); no.textContent = I18N.t("update.panel.keep");
       yes.onclick = () => { stop = null; end(); n.remove(); install(msg, yes); };
       bar.prepend(n, yes);
       stop = () => { tries++; wait(); };
@@ -75,5 +77,5 @@ const DESKUPDAUTO = (() => {
       if (on && !stop && Date.now() - rest >= STEPS[Math.min(tries, STEPS.length - 1)] * 1000) step = count();
     }, 1000);
   }
-  return { watch, cancel: () => cancel() };      // cancel: the switch of the test builds changed what is on offer
+  return { watch, cancel: () => cancel() };      // cancel: a check by hand asks again what is on offer
 })();

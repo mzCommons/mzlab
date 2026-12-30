@@ -1,0 +1,1122 @@
+[
+{
+"scan": 2,
+"peptide": "LGSNGTLVTSGNGTLR",
+"site": 12,
+"glycan": "Hex5HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 3,
+"peptide": "QTNESMEQDYLGYVDR",
+"site": 3,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 4,
+"peptide": "SFSNASTLMTGQR",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 5,
+"peptide": "LLENVSWQTGVSVTTR",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 6,
+"peptide": "YALNLSLAWGALVANASSK",
+"site": 15,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 7,
+"peptide": "ELNESVLEATLAR",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 8,
+"peptide": "AGNESSLVDDLALQHDYR",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 9,
+"peptide": "MQLVNGTWELAVEQSK",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 10,
+"peptide": "VTGLNETADLLANASTK",
+"site": 5,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 11,
+"peptide": "VTVNLTSMHGAK",
+"site": 4,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 12,
+"peptide": "ADYNATFEYGFVLGELR",
+"site": 4,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 13,
+"peptide": "HTVFNGSMVTEEEVLK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 14,
+"peptide": "AVANVTLETQVEWNLTAK",
+"site": 14,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 15,
+"peptide": "CLNLTVCVTTGSK",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 16,
+"peptide": "LGWHNLTGYWVDVQTVK",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 17,
+"peptide": "VMNLSCHMFCWK",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 18,
+"peptide": "LLLANETGFLCNGTLK",
+"site": 12,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 19,
+"peptide": "VLLVNVTSHLLTSR",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 20,
+"peptide": "VHWNVTEDLGQVQR",
+"site": 4,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 21,
+"peptide": "DLANLTEQTFEVDGTK",
+"site": 4,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 23,
+"peptide": "GAGNGSGVLETLYVNVTHR",
+"site": 4,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 24,
+"peptide": "TLNETALYALGLR",
+"site": 3,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 25,
+"peptide": "CSQNESWLFHDCLLVHR",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 26,
+"peptide": "AQYNVSMLQSDHER",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 27,
+"peptide": "LHWNVTFGLTLYACGNVSSR",
+"site": 16,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 28,
+"peptide": "CWALNGTLLQLLALSGR",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 29,
+"peptide": "VHTNVTAVGLVADVAGK",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 30,
+"peptide": "VVVENVTLADYER",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 31,
+"peptide": "VLNGSLDMTLATNASVR",
+"site": 3,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 32,
+"peptide": "EYNGTALGLFFMGK",
+"site": 3,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 33,
+"peptide": "CDLDNATELLLR",
+"site": 5,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 34,
+"peptide": "ELTLNASVMLVTGQTYWK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 35,
+"peptide": "ELQNESWVLGEGVSFNLSYK",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 36,
+"peptide": "SGNETVYACMTEELEK",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 37,
+"peptide": "VTLNGSFQEDVVK",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 38,
+"peptide": "ADTLNLTESDVTVLR",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 39,
+"peptide": "LTNATVLHSLGTVNESAR",
+"site": 14,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 40,
+"peptide": "FHQNESYHEDVVTALTAK",
+"site": 4,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 41,
+"peptide": "VMNASAVAVLLQEEYR",
+"site": 3,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 42,
+"peptide": "AYNVSVADLLEALVSR",
+"site": 3,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 44,
+"peptide": "ALNGTLHVFVLLQWNVSGR",
+"site": 15,
+"glycan": "Hex5HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 45,
+"peptide": "CGEYNVTCEYELFK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 46,
+"peptide": "GLQNGSLGCFLMQK",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 47,
+"peptide": "QAHNETLGTFHVLVLK",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 48,
+"peptide": "AHVWNESSGVETLFELNLTDR",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 49,
+"peptide": "DDSMNLTTQEYLGK",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 50,
+"peptide": "VDANLSCDMQMLEGR",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 51,
+"peptide": "SGENETLFGLGEMR",
+"site": 4,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 52,
+"peptide": "GAVTNGTSLEYLGNASVK",
+"site": 14,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 53,
+"peptide": "VLWNVTLVSVALK",
+"site": 4,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 54,
+"peptide": "WWGTNATLLCVTVQAFR",
+"site": 5,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 55,
+"peptide": "DDVNLSYLEVGQWEQK",
+"site": 4,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 56,
+"peptide": "AFLNATQALMGGVLALNASYR",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 57,
+"peptide": "FGNESAVFLYHDLR",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 58,
+"peptide": "VFLANGSVSDLLK",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 59,
+"peptide": "MSNVSEMAAWTLLER",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 60,
+"peptide": "HTLNVTWQTGQNESER",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 61,
+"peptide": "DGTANASGVGTGDSEMQR",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 62,
+"peptide": "FLNLTLCTEAWLHHAAWK",
+"site": 3,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 63,
+"peptide": "VLVANVTVVVLHGALVK",
+"site": 5,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 65,
+"peptide": "WSDENETLLWGVYNLSLK",
+"site": 14,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 66,
+"peptide": "EDENETVLMMGLLTYR",
+"site": 4,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 67,
+"peptide": "CGQENESSYEEGGQFK",
+"site": 5,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 68,
+"peptide": "LCNLTYGLGMMVMGEK",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 69,
+"peptide": "FAFNASGSVLLLEHEDLNASGK",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 70,
+"peptide": "CGVNVSELVCGLCFK",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 71,
+"peptide": "YGFTNLTYVWLTFSHWK",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 72,
+"peptide": "TLAFNLSQCWTGGTEVWK",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 73,
+"peptide": "AFATNLTLLAVVVHWSGNVTLR",
+"site": 18,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 74,
+"peptide": "ESGFNETDHGQLK",
+"site": 5,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 75,
+"peptide": "MELGNASVTFYYK",
+"site": 5,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 76,
+"peptide": "CVENLSSLGLYR",
+"site": 4,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 77,
+"peptide": "TTNETTGWALTCLMANASQR",
+"site": 16,
+"glycan": "Hex8HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 78,
+"peptide": "VLENETVLMTGAGK",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 79,
+"peptide": "EANASMAVVHYMWR",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 80,
+"peptide": "VAFNGTLLSMCEVHR",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 81,
+"peptide": "AQNVSSFAFVHNESVK",
+"site": 12,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 82,
+"peptide": "QHENESALDVQSFSVYTK",
+"site": 4,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 83,
+"peptide": "ALDCNETFGMWR",
+"site": 5,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 84,
+"peptide": "VANETLVAAAHR",
+"site": 3,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 86,
+"peptide": "SLNVTCTLVTWSMGNGTER",
+"site": 3,
+"glycan": "Hex5HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 87,
+"peptide": "TLCHNASVVAYLHK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 88,
+"peptide": "LEVMNGTWEMAAVYAK",
+"site": 5,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 89,
+"peptide": "TTLSNGTFYEECWR",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 90,
+"peptide": "EWNATEQGTLCANGTLR",
+"site": 13,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 91,
+"peptide": "VTCNVTVVWDGLETQVK",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 92,
+"peptide": "DLANGTCVTVEQLLGEK",
+"site": 4,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 93,
+"peptide": "MCNETALEGWVAVVDR",
+"site": 3,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 94,
+"peptide": "FGNASDQEYLYVLVNLSTK",
+"site": 15,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 95,
+"peptide": "DSVNASSAETLHR",
+"site": 4,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 96,
+"peptide": "EVLMNGSCFQVER",
+"site": 5,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 97,
+"peptide": "QHCNETLGVSFGR",
+"site": 4,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 98,
+"peptide": "LLMQNGTECVGMVLNLTAR",
+"site": 5,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 99,
+"peptide": "VYNLSYECGGTQTDK",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 100,
+"peptide": "AWNLTAGTTLAHESR",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 101,
+"peptide": "CSVWNLSVGLTHYMK",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 102,
+"peptide": "VDNETMMATTMCAATMNETTK",
+"site": 17,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 103,
+"peptide": "QGAHNVSLTTYK",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 104,
+"peptide": "AHVNLSVLGTSK",
+"site": 4,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 105,
+"peptide": "ATWFNLSALVLR",
+"site": 5,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 107,
+"peptide": "HVANVSEMFELEYGNLSFR",
+"site": 4,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 108,
+"peptide": "EGDENLTLAEGFSCWK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 109,
+"peptide": "TDLNGSLDDLLDVLHQEK",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 110,
+"peptide": "AYHWNLTHTLGLLLVHR",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 111,
+"peptide": "VLHCNGTMQLSVSMFANASWR",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 112,
+"peptide": "CANGTLVVLGLYEQHLLR",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 113,
+"peptide": "GGNESWAWVWALTK",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 114,
+"peptide": "LQNASQYHVLEWK",
+"site": 3,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 115,
+"peptide": "GSNLTLALSLGGLLGVNGSWK",
+"site": 3,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 116,
+"peptide": "THTMNESMLGLCEAK",
+"site": 5,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 117,
+"peptide": "QASYNETVLDDSYVK",
+"site": 5,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 118,
+"peptide": "HMCMNATWEEMGK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 119,
+"peptide": "LLQNETLFATELAENASVK",
+"site": 15,
+"glycan": "Hex8HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 120,
+"peptide": "SGNLTTGAYLVTCR",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 121,
+"peptide": "VTYNVTYQSSLVGFELEK",
+"site": 4,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 122,
+"peptide": "AWTENLSCGCEALK",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 123,
+"peptide": "TTLVNVTGFCEENESYK",
+"site": 13,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 124,
+"peptide": "YDSENESAQLVK",
+"site": 5,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 125,
+"peptide": "LLGGNETFLHLEYFYK",
+"site": 5,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 126,
+"peptide": "HLLNASQCMESFMK",
+"site": 4,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 128,
+"peptide": "AWNGSFYTVWVVGNGTTR",
+"site": 3,
+"glycan": "Hex5HexNAc2",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 129,
+"peptide": "ELNLTHYHEHLQGK",
+"site": 3,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 130,
+"peptide": "VLTSNETFVVGER",
+"site": 5,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 131,
+"peptide": "TENGSGGLTTATLLHR",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 132,
+"peptide": "LSNVSTWLLWSANASDK",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 133,
+"peptide": "QELANGTSVVCGEMK",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 134,
+"peptide": "TVNATMDEAHWVR",
+"site": 3,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 135,
+"peptide": "AVNESSMAELALK",
+"site": 3,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 136,
+"peptide": "AWWFNGSGLLVTALWQNESTK",
+"site": 17,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 137,
+"peptide": "ELEDNVTELFVTCK",
+"site": 5,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 138,
+"peptide": "CANETGALTWDLDLK",
+"site": 3,
+"glycan": "Hex5HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 139,
+"peptide": "TLYVNGSLCLSEWLK",
+"site": 5,
+"glycan": "Hex6HexNAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 140,
+"peptide": "CEWNVSLLMGGYLYFWWNASTK",
+"site": 4,
+"glycan": "Hex8HexNAc2",
+"electrons": false,
+"sites": 2
+},
+{
+"scan": 141,
+"peptide": "VQTVNESYVEYETTR",
+"site": 5,
+"glycan": "Hex5HexNAc4NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 142,
+"peptide": "LENETGLDLTQGLLTFTR",
+"site": 3,
+"glycan": "Hex5HexNAc4NeuAc2",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 143,
+"peptide": "TLMENVTVCVEVR",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1NeuAc1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 144,
+"peptide": "VACANGTLYEVQNVSDR",
+"site": 5,
+"glycan": "Hex5HexNAc4dHex1",
+"electrons": true,
+"sites": 2
+},
+{
+"scan": 145,
+"peptide": "DQYNGSVMAVVDLGGR",
+"site": 4,
+"glycan": "Hex3HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 146,
+"peptide": "ACNGSCSVAAVVAK",
+"site": 3,
+"glycan": "Hex6HexNAc5NeuAc3",
+"electrons": false,
+"sites": 1
+},
+{
+"scan": 147,
+"peptide": "GWHNLTSEEGVMK",
+"site": 4,
+"glycan": "Hex4HexNAc4dHex1",
+"electrons": false,
+"sites": 1
+}
+]

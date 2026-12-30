@@ -211,6 +211,32 @@ fn views(e: &Env, proofs: &[u8]) {
         json!({"kind": "tp_table", "samples": samples, "spec": "[0]"}),
     );
     assert!(tp.contains("tptab/1"), "{tp}");
+    let asked = "{\"control\":1}";
+    let quality = e.r(
+        "feat/table",
+        json!({"kind": "series_qc", "samples": samples, "spec": "", "options": asked}),
+    );
+    let size = proofs.len() as u64;
+    let made = mzlab_ops::run::table::core::series_qc_json(
+        &mut mzlab_feat::store::Slice(proofs),
+        size,
+        &samples,
+        "",
+        asked,
+    );
+    assert_eq!(quality, made.unwrap());
+    let asked = "{\"ids\":[1]}";
+    let evidence = e.r(
+        "feat/table",
+        json!({"kind": "row_evidence", "samples": samples, "options": asked}),
+    );
+    let made = mzlab_ops::run::table::core::row_evidence_json(
+        &mut mzlab_feat::store::Slice(proofs),
+        size,
+        &samples,
+        asked,
+    );
+    assert_eq!(evidence, made.unwrap());
     assert!(e.st.rpc("feat/nope", &json!({}), &[]).is_err());
 }
 

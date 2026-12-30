@@ -74,6 +74,35 @@
         {"id": "glutathione_conjugation", "name": "glutathione conjugation", "class": "conjugation", "formula_delta": "+C10H15N3O6S", "max_steps": 2, "prediction_level": 3, "source": "class:metabolism_I_II", "rt_direction": "more_polar"},
         {"id": "glycine_conjugation", "name": "glycine conjugation", "class": "conjugation", "formula_delta": "+C2H3NO", "max_steps": 2, "prediction_level": 3, "source": "class:metabolism_I_II", "rt_direction": "more_polar"}
       ]
+    },
+    "nitrate_photolysis": {
+      "name": "photolysis in water with nitrate or nitrite: ·OH, ·NO, ·NO2",
+      "inherits": "photocatalysis",
+      "rules": [
+        {"id": "phenol_nitration", "name": "phenol nitration", "class": "nitration", "formula_delta": "+NO2-H", "max_steps": 2, "prediction_level": 2, "source": "lit:doi:10.3390/molecules26092550", "rt_direction": "free", "requires": {"groups": ["phenol"]}, "creates": ["nitro"]},
+        {"id": "aromatic_nitration", "name": "aromatic nitration", "class": "nitration", "formula_delta": "+NO2-H", "max_steps": 2, "prediction_level": 3, "source": "lit:doi:10.3390/molecules26092550", "rt_direction": "free", "requires": {"groups": ["aromatic_ring"]}, "creates": ["nitro"]},
+        {"id": "nitration", "name": "nitration", "class": "nitration", "formula_delta": "+NO2-H", "max_steps": 2, "prediction_level": 4, "source": "lit:doi:10.23939/chcht04.04.281", "rt_direction": "free", "requires": {"all": {"C": 1, "H": 1}}, "creates": ["nitro"]},
+        {"id": "nitrite_ester", "name": "nitrite ester", "class": "nitrite_ester", "formula_delta": "+NO2-H", "max_steps": 2, "prediction_level": 4, "source": "lit:doi:10.23939/chcht04.04.281", "rt_direction": "less_polar", "requires": {"all": {"C": 1, "H": 1}}},
+        {"id": "phenol_nitrosation", "name": "phenol nitrosation", "class": "nitrosation", "formula_delta": "+NO-H", "max_steps": 1, "prediction_level": 3, "source": "lit:doi:10.3390/molecules26092550", "rt_direction": "free", "requires": {"groups": ["phenol"]}},
+        {"id": "nitrosation_at_carbon", "name": "nitrosation at carbon", "class": "nitrosation", "formula_delta": "+NO-H", "max_steps": 2, "prediction_level": 4, "source": "class:nitrate_photolysis", "rt_direction": "free", "requires": {"all": {"C": 1, "H": 1}}},
+        {"id": "nitrate_ester", "name": "nitrate ester", "class": "nitrate_ester", "formula_delta": "+NO3-H", "max_steps": 2, "prediction_level": 3, "source": "lit:doi:10.1029/2002GL016811", "rt_direction": "less_polar", "requires": {"all": {"C": 1, "H": 1}}},
+        {"id": "nitrate_ester_of_alcohol", "name": "nitrate ester of alcohol", "class": "nitrate_ester", "formula_delta": "+NO2-H", "max_steps": 2, "prediction_level": 4, "source": "class:nitrate_photolysis", "rt_direction": "less_polar", "requires": {"groups": ["alcohol"]}},
+        {"id": "dehydrochlorination", "name": "dehydrochlorination", "class": "dehydrochlorination", "formula_delta": "-HCl", "max_steps": 2, "prediction_level": 3, "source": "lit:doi:10.1039/d3sc06758k", "rt_direction": "less_polar", "requires": {"groups": ["chloro_beta_h"]}},
+        {"id": "loss_of_hydrogen_chloride", "name": "loss of hydrogen chloride", "class": "dehydrochlorination", "formula_delta": "-HCl", "max_steps": 2, "prediction_level": 4, "source": "lit:doi:10.1039/d3sc06758k", "rt_direction": "less_polar", "requires": {"any": ["Cl"]}, "fallback": true}
+      ]    },
+    "chlorination": {
+      "name": "chlorination with possible bromide",
+      "rules": [
+        {"id": "phenol_chlorination", "name": "phenol chlorination", "class": "halogenation", "formula_delta": "-H+Cl", "max_steps": 2, "prediction_level": 4, "source": "lit:10.1080/10934529.2010.493785", "rt_direction": "free", "requires": {"groups": ["phenol"]}},
+        {"id": "phenol_bromination", "name": "phenol bromination if bromide is present", "class": "halogenation", "formula_delta": "-H+Br", "max_steps": 2, "prediction_level": 4, "source": "lit:10.1016/j.watres.2005.04.055", "rt_direction": "free", "requires": {"groups": ["phenol"]}},
+        {"id": "aromatic_chlorination", "name": "aromatic chlorination", "class": "halogenation", "formula_delta": "-H+Cl", "max_steps": 3, "prediction_level": 4, "source": "lit:10.1016/j.watres.2007.07.025", "rt_direction": "free", "requires": {"groups": ["aromatic_ring"]}}
+      ]
+    },
+    "ozonation": {
+      "name": "ozonation",
+      "rules": [
+        {"id": "tertiary_amine_n_oxide", "name": "tertiary amine N-oxide", "class": "oxidation", "formula_delta": "+O", "max_steps": 1, "prediction_level": 4, "source": "lit:10.1016/j.chemosphere.2009.03.048", "rt_direction": "free", "requires": {"groups": ["amine_tertiary"]}}
+      ]
     }
   }
 }

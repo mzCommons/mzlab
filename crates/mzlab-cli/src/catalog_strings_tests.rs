@@ -6,7 +6,8 @@ use crate::cmd::entries;
 use crate::execute;
 use serde_json::{json, Value};
 
-/// The `stdout` object of a command of the whole listing, from its words: `--json` is `json_flag`, a word with a `/` the schema, another one the
+/// The `stdout` object of a command of the whole listing, from its words: `--json` is `json_flag`, a word with a `/` the schema (only `/N` when
+/// its name is the path with `-`), another one the
 /// format; with no format it is text when there is a `--json`, else json. A missing one is json with no schema.
 pub(crate) fn stdout_of(c: &Value) -> Value {
     let words = c.get("stdout").map_or("", |s| s.as_str().expect("words"));
@@ -14,6 +15,10 @@ pub(crate) fn stdout_of(c: &Value) -> Value {
     for w in words.split_whitespace() {
         match w {
             "--json" => o["json_flag"] = json!(true),
+            w if w.starts_with('/') => {
+                let path = crate::catalog_restore_tests::path_of(c);
+                o["schema"] = json!(path.replace(' ', "-") + w);
+            }
             w if w.contains('/') => o["schema"] = json!(w),
             w => o["format"] = json!(w),
         }

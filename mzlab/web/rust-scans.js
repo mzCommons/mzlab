@@ -48,7 +48,7 @@ async function scanBinRoute({ slots, rpc, stats }, k, query) {
   return { buf: r.buf };
 }
 
-const SCAN_ROUTES = /^\/api\/(spectra|scan|scanavg|scanbin|msntree|dda_window|mobility)$/;                // dda_window reads the parent survey scans for the precursor intensities a reader lacks
+const SCAN_ROUTES = /^\/api\/(spectra|scan|scanavg|scanbin|msntree|dda_window|mobility|tic_ion)$/;                // dda_window reads the parent survey scans for the precursor intensities a reader lacks
 // true for the routes of single scans (and of a spectrum with a background) that do not point to a reference file
 export const hasScan = (path, q) => !q.get("ref") && (SCAN_ROUTES.test(path) || (path === "/api/spectrum" && !!q.get("bgk")));
 

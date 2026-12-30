@@ -1,0 +1,239 @@
+//! Element classes of MS1 assignments, joined to measured areas by feature id.
+//! Keep row order for linked plots and sample order even for unnamed files.
+
+use crate::flow_ms2::read_table;
+use mzlab_core::elements::parse_formula;
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{self, Value};
+use std::collections::BTreeMap;
+
+#[derive(Debug)]
+pub struct Report {
+    pub rows: Vec<(String, Assignment)>,
+    pub samples: Vec<Sample>,
+}
+
+#[derive(Debug)]
+pub enum Assignment {
+    Missing,
+    Ambiguous,
+    Assigned(Descriptor),
+}
+
+#[derive(Debug)]
+pub struct Descriptor {
+    pub formula: String,
+    pub class: String,
+    pub dbe: f64,
+    pub oc: Option<f64>,
+    pub hc: Option<f64>,
+    pub carbon_oxidation: Option<f64>,
+}
+
+#[derive(Default, Debug)]
+pub struct Sample {
+    pub name: String,
+    pub missing: usize,
+    pub ambiguous: usize,
+    pub classes: BTreeMap<String, Totals>,
+}
+
+#[derive(Default, Debug)]
+pub struct Totals {
+    pub count: usize,
+    pub area: f64,
+    pub mean_oc: Option<f64>,
+    pub mean_hc: Option<f64>,
+}
+
+fn bad() -> Error {
+    Error::new("err.flow.format").with("format", "formulas/1")
+}
+
+fn descriptor(candidate: &Value) -> Result<Descriptor> {
+    // Compose reports DBE for the neutral molecule when it removes an adduct.
+    let text = |key| candidate.get(key).and_then(Value::str);
+    let formula = text("neutral")
+        .or_else(|| text("formula"))
+        .ok_or_else(bad)?;
+    let dbe = candidate
+        .get("rdb")
+        .and_then(Value::f64)
+        .filter(|x| x.is_finite())
+        .ok_or_else(bad)?;
+    let atoms = parse_formula(formula)?;
+    let mut counts = BTreeMap::new();
+    for (symbol, n) in &atoms {
+        if *n == 0 {
+            continue;
+        }
+        let element = symbol.trim_start_matches(|c: char| c.is_ascii_digit());
+        let element = if element == "D" { "H" } else { element };
+        *counts.entry(element).or_insert(0.0) += *n as f64;
+    }
+    let mut class = String::new();
+    let mut take = |symbol: &str| {
+        if let Some(n) = counts.remove(symbol) {
+            class.push_str(symbol);
+            n
+        } else {
+            0.0
+        }
+    };
+    let c = take("C");
+    let h = take("H");
+    let o = take("O");
+    class.extend(counts.keys().copied());
+    let oc = (c > 0.0).then(|| o / c);
+    let hc = (c > 0.0).then(|| h / c);
+    let carbon_oxidation = (class == "CHO").then(|| (2.0 * o - h) / c);
+    Ok(Descriptor {
+        formula: formula.to_owned(),
+        class,
+        dbe,
+        oc,
+        hc,
+        carbon_oxidation,
+    })
+}
+
+fn assignment(row: &Value) -> Result<Assignment> {
+    let Some(result) = row.get("result") else {
+        return row
+            .get("error")
+            .and_then(Value::str)
+            .map(|_| Assignment::Missing)
+            .ok_or_else(bad);
+    };
+    let Some(Value::Arr(candidates)) = result.get("candidates") else {
+        return Err(bad());
+    };
+    // The search picks a top hit even when other candidates remain.
+    match candidates.as_slice() {
+        [] => Ok(Assignment::Missing),
+        [_] if row
+            .get("n_candidates")
+            .and_then(Value::f64)
+            .is_some_and(|n| n > 1.0) =>
+        {
+            Ok(Assignment::Ambiguous)
+        }
+        [one] => match result.get("chosen") {
+            None | Some(Value::Null) => Ok(Assignment::Missing),
+            Some(Value::Num(0.0)) => descriptor(one).map(Assignment::Assigned),
+            _ => Err(bad()),
+        },
+        _ => Ok(Assignment::Ambiguous),
+    }
+}
+
+impl Sample {
+    fn add(&mut self, assignment: &Assignment, area: f64) -> Result<()> {
+        match assignment {
+            Assignment::Missing => self.missing += 1,
+            Assignment::Ambiguous => self.ambiguous += 1,
+            Assignment::Assigned(d) => {
+                let t = self.classes.entry(d.class.clone()).or_default();
+                t.count += 1;
+                t.area += area;
+                if !t.area.is_finite() {
+                    return Err(Error::new("error.badTable"));
+                }
+                if area > 0.0 {
+                    let update = |mean: Option<f64>, value: Option<f64>| {
+                        value.map(|v| {
+                            let prev = mean.unwrap_or(v);
+                            prev + (v - prev) * (area / t.area)
+                        })
+                    };
+                    t.mean_oc = update(t.mean_oc, d.oc);
+                    t.mean_hc = update(t.mean_hc, d.hc);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Summarise a full CSV or .mzfeat table with the corresponding formula.ms1 output.
+/// Empty cells are absent. A measured zero counts but carries no ratio weight.
+pub fn summarize(table: &[u8], formulas: &[u8]) -> Result<Report> {
+    collect(table, formulas, |_, _, _| {})
+}
+
+fn collect(
+    table: &[u8],
+    formulas: &[u8],
+    mut measured: impl FnMut(usize, usize, f64),
+) -> Result<Report> {
+    let table = read_table(table)?;
+    if table.areas.is_empty() {
+        return Err(Error::new("err.flow.formula.table").with("column", "datafile:*:area"));
+    }
+    let doc = json::parse(formulas).map_err(|_| bad())?;
+    if doc.get("format").and_then(Value::str) != Some("formulas/1")
+        || doc.get("step").and_then(Value::str) != Some("formula.ms1@1")
+    {
+        return Err(bad());
+    }
+    let Some(Value::Arr(features)) = doc.get("features") else {
+        return Err(bad());
+    };
+    let mut by_id = BTreeMap::new();
+    for feature in features {
+        let id = feature
+            .get("id")
+            .and_then(Value::str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(bad)?;
+        if by_id.insert(id, feature).is_some() {
+            return Err(bad());
+        }
+    }
+    let mut samples: Vec<_> = table
+        .areas
+        .iter()
+        .map(|(name, _)| Sample {
+            name: name.clone(),
+            ..Sample::default()
+        })
+        .collect();
+    let mut rows = Vec::with_capacity(table.rows.len());
+    for (index, row) in table.rows.iter().enumerate() {
+        let id = row
+            .get(table.id)
+            .ok_or_else(|| Error::new("error.badTable"))?;
+        let feature = by_id
+            .remove(id.as_str())
+            .ok_or_else(|| Error::new("error.badMzfeat"))?;
+        let assigned = assignment(feature)?;
+        for (file, ((name, col), sample)) in table.areas.iter().zip(&mut samples).enumerate() {
+            let cell = row.get(*col).map_or("", |v| v.trim());
+            if cell.is_empty() {
+                continue;
+            }
+            let area = cell
+                .parse::<f64>()
+                .ok()
+                .filter(|x| x.is_finite() && *x >= 0.0)
+                .ok_or_else(|| {
+                    Error::new("error.badCsv")
+                        .with("row", index + 2)
+                        .with("column", format!("datafile:{name}:area"))
+                })?;
+            sample.add(&assigned, area)?;
+            measured(file, index, area);
+        }
+        rows.push((id.clone(), assigned));
+    }
+    if !by_id.is_empty() {
+        return Err(Error::new("error.badMzfeat"));
+    }
+    Ok(Report { rows, samples })
+}
+
+mod export;
+pub mod points;
+
+#[cfg(test)]
+mod tests;

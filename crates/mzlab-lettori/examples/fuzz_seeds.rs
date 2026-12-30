@@ -1,4 +1,4 @@
-//! Writes the seeds of the fuzz targets of the readers modules (`fuzz/semi.sh`): the synthetic runs of the reader tests, and the SCIEX pairs of a folder.
+//! Writes the seeds of the fuzz targets of the readers modules (`semi.sh` of tests/fuzz/): the synthetic runs of the reader tests, and the SCIEX pairs of a folder.
 //! A test tool: it never enters a `.wasm`.
 //!   fuzz_seeds CORPUS PAIRS     PAIRS: a folder of `NAME.wiff` with `NAME.wiff.scan`
 use std::path::Path;
@@ -15,6 +15,8 @@ mod common_baf;
 mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
+#[path = "../tests/common_fastflight/mod.rs"]
+mod common_fastflight;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
@@ -47,6 +49,8 @@ mod common_t2d;
 mod common_thermo_multi_uv;
 #[path = "../tests/common_traces/mod.rs"]
 mod common_traces;
+#[path = "../tests/common_uep/mod.rs"]
+mod common_uep;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]
@@ -55,7 +59,7 @@ mod common_waters;
 mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
-#[path = "../../../fuzz/ingressi_lettori.rs"]
+#[path = "../../../tests/fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
 mod ingressi_lettori;
 

@@ -10,7 +10,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx_spill::Spill;
 use mzlab_core::readers::{FileSet, Member, Reader};
 use mzlab_core::source::ReaderSource;
-use mzlab_core::{readers_centroids, readers_mzml, upload};
+use mzlab_core::{readers_centroids, readers_heavy, readers_mzml, upload};
 use wasm_bindgen::prelude::*;
 
 #[path = "first_native.rs"]
@@ -43,6 +43,15 @@ pub(crate) struct Members {
     names: Vec<String>,
     sizes: Vec<f64>,
     read: Function,
+}
+
+/// `l` with a run too large for a profile index as centroids; `centroid`: every profile scan is made one anyway.
+fn sized(l: Box<dyn Reader>, centroid: bool) -> Box<dyn Reader> {
+    if centroid {
+        l
+    } else {
+        readers_heavy::fitted(l)
+    }
 }
 
 impl Members {
@@ -108,8 +117,9 @@ pub(crate) struct Dataset {
 
 impl Members {
     /// The reader of the dataset; with `centroid` its profile scans become centroids (as the conversion of a `.wiff` does by default).
+    /// A run whose profile index would not fit gives centroids by itself (`readers_heavy`), as its index does.
     pub(crate) fn open(&self, centroid: bool) -> Result<Box<dyn Reader>, JsValue> {
-        self.open_as(centroid, false)
+        Ok(sized(self.open_as(centroid, false)?, centroid))
     }
 
     /// `open`; with `listing` a `.wiff` is read from its container and index alone (`readers::open_listing`).
@@ -290,7 +300,7 @@ impl Spill for JsSpill {
 /// it with `write(offset, bytes)`; `name` is the name of the item. `phase(n)` is told when a phase begins (1 the members are read for their SHA-256,
 /// 4 the reader opens the dataset, 2 the scans are read and indexed, 3 the chromatograms and the index are written); `step(done, total)`, when given, is told how many scans of sample `c` have been decoded (`counted.rs`), else JS follows the bytes read.
 /// `write_cen(offset, bytes)`, when the page wants it: if the first MS1 scan is profile (and `centroid` is not asked) the index with the scans as centroids (the `.cen.mzidx` of mzFinder) is built from the SAME decoding of the scans and written there (`"cen"` in the answer holds its statistics); otherwise nothing is written to it.
-/// Returns the statistics, the SHA-256 of the dataset, `missing` (the scans a truncated data file lacks or a `.raw` lists without their event, `Reader::losses`) and its `cause` as JSON. `prints`: `[sha256, sha1, probe]` of each member if the page already has them (`Passata`), or a function called once the first pass is done that gives them (the copy's hash still running) or null; a missing or empty value: they are taken here. `spill_put(offset, bytes)` and `spill_get(offset, length)`: a scratch file for the peaks that do not fit in the budget (the scans are then decoded once). `cap_mb`: the budget of the instance (`MemBudget::from_request`; absent or 0 the default).
+/// Returns the statistics, the SHA-256 of the dataset, `missing` (the scans a truncated data file lacks or a `.raw` lists without their event, `Reader::losses`) and its `cause` as JSON. `prints`: `[sha256, sha1, probe]` of each member if the page already has them (`Passata`), or a function called once the first pass is done that gives them (the copy's hash still running) or null; a missing or empty value: they are taken here. `spill_put(offset, bytes)` and `spill_get(offset, length)`: a scratch file for the peaks that do not fit in the budget (the scans are then decoded once). `cap_mb`: the budget of the instance (`MemBudget::from_request`; absent or 0 the default). `room_mb`: the room the browser has left; an index that needs more ends in `error.quota` before a scan is decoded for it.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn build_mzidx_native(
@@ -310,6 +320,7 @@ pub fn build_mzidx_native(
     step: Option<Function>,
     cap_mb: Option<f64>,
     rounds: JsValue,
+    room_mb: Option<f64>,
 ) -> Result<String, JsValue> {
     let tell = |n: u32| drop(phase.call1(&JsValue::NULL, &n.into()));
     let m = Members::new(names, sizes, read)?;
@@ -317,7 +328,7 @@ pub fn build_mzidx_native(
     let fingerprints = crate::fingerprints::Fingerprints::new(&mut fs, &prints, &tell)?;
     let mut members = || fingerprints.given(|| m.fileset());
     let c = c as usize;
-    let mut l = crate::counted::open(fs, &m, &tell, c)?;
+    let mut l = sized(crate::counted::open(fs, &m, &tell, c)?, centroid); // as `Members::open` later
     let mut out = Accorpa::flussi(JsOutput { write });
     // peaks that do not fit in the budget go to the scratch file (a second file of OPFS) instead of being decoded again by every round; OPFS writes in 1 MiB blocks (`accorpa`)
     let mut spill = spill_put.zip(spill_get).map(|(put, get)| {
@@ -340,6 +351,7 @@ pub fn build_mzidx_native(
         1 + both.is_some() as usize,
     )
     .map_err(|e| error_json(&e))?;
+    check_room(&mut *l, c, budget_mb, room_mb).map_err(|e| error_json(&e))?;
     let apex = first_native::preview(&mut *l, c, &phase);
     let l = crate::counted::track(l, step, c, apex.filter(|_| !centroid));
     if let Some(wc) = both {
@@ -370,6 +382,27 @@ pub fn build_mzidx_native(
         "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"sha256\":\"{}\",\"missing\":{},\"cause\":\"{}\"}}",
         st.scans, st.peaks, st.sections, st.passes, st.bytes, sha256, lost.shown(), lost.shown_cause()
     ))
+}
+
+/// `error.quota` when the index of sample `c` needs more than the `room_mb` the browser has left; nothing is said when either is unknown.
+fn check_room(
+    l: &mut dyn Reader,
+    c: usize,
+    budget_mb: u32,
+    room_mb: Option<f64>,
+) -> mzlab_core::Result<()> {
+    let Some(room) = room_mb.filter(|r| *r > 0.0) else {
+        return Ok(());
+    };
+    let bytes =
+        readers_heavy::disk_bytes(l, c, (budget_mb as usize) << 20)?.map_or(0, |b| b.0 + b.1);
+    let need = bytes as f64 / 1_048_576.0;
+    if need <= room {
+        return Ok(());
+    }
+    Err(mzlab_core::Error::new("error.quota")
+        .with("serve_mb", need.ceil())
+        .with("libero_mb", room.floor()))
 }
 
 /// `build_mzidx_native` for a profile sample whose centroid index is wanted too: both from one decoding (`index_reader_twice`); `missing`: `Reader::losses` of sample `c`.
@@ -451,7 +484,8 @@ pub fn native_to_mzml(
     sink: Function,
     progress: Function,
 ) -> Result<(), JsValue> {
-    let mut l = Members::new(names, sizes, read)?.open(centroid)?;
+    // the profile is written whatever its size
+    let mut l = Members::new(names, sizes, read)?.open_as(centroid, false)?;
     let mut out = BlockWriter {
         sink,
         buf: Vec::new(),

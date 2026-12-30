@@ -92,6 +92,8 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-file>label{flex:1 1 16rem;min-width:0}
 #flow-review .flow-file select,#flow-review .flow-file input[type=text]{min-height:28px}
 #flow-review .flow-file input[type=text]{width:4rem;text-align:end}
+#flow-review .flow-file .flow-condition{width:9rem;text-align:start}
+#flow-review .flow-file .flow-proposed{font-style:italic}
 #flow-review .flow-need{border-inline-start:4px solid var(--warn);padding:.25rem .75rem;margin-block:.75rem}
 #flow-review .flow-need label{display:inline-flex;align-items:center;gap:8px;margin-inline-end:8px}
 @media(pointer:coarse){#flow-review .flow-files :is(label,summary,select,input[type=text]){min-height:44px}}
@@ -99,6 +101,9 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-rows label{flex:1 1 16rem}
 #flow-review .flow-rows span{flex:1 1 12rem;color:var(--muted)}
 #flow-review .flow-rows input[type=number]{width:5rem}
+#flow-review .flow-rows>.flow-unit{padding-inline-start:1.5rem}#flow-review .flow-rows>.flow-unit[hidden]{display:none}
+#flow-review .flow-unit>:is(label,.unit-field){flex:0 0 auto;color:inherit}#flow-review .unit-field{display:flex;align-items:center;gap:.25rem}#flow-review .unit-field :is(select,input){min-height:28px}#flow-review .unit-field input{width:9rem}
+@media(pointer:coarse){#flow-review .unit-field :is(select,input){min-height:44px}}
 #flow-review .flow-lists,#flow-review .flow-saves>li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
 #flow-review .flow-saves{list-style:none;margin:0;padding:0}
 #flow-review .flow-saves button{min-width:17rem;margin-inline:0;text-align:start}
@@ -169,8 +174,12 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-molecule select{display:block;margin-top:10px;min-height:34px;font-weight:400}
 #flow-review .flow-profile{border:0;margin:.6rem 0 0;padding:0}
 #flow-review .flow-profile legend{padding:0;font-size:.875rem;font-weight:600}
-#flow-review .flow-profile>.flow-check{display:inline-grid;min-height:36px;align-items:center;padding:0;margin-inline-end:1.25rem;cursor:pointer}
-@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check,#flow-review .flow-profile>.flow-check{min-height:44px}}
+#flow-review :is(.flow-profile,.flow-water)>.flow-check{display:inline-grid;min-height:36px;align-items:center;padding:0;margin-inline-end:1.25rem;cursor:pointer}
+#flow-review .flow-profile>.flow-water{border:0;margin:0 0 0 1.6rem;padding:0}
+#flow-review .flow-water legend{padding:0;font-size:.8125rem;color:var(--muted)}
+#flow-review .flow-water:disabled{opacity:var(--off)}
+#flow-review .flow-water:disabled>.flow-check{cursor:default}
+@media(pointer:coarse){#flow-review .flow-molecule :is(input[type=text],input[type=search],select),#flow-review .flow-goal>.flow-check,#flow-review :is(.flow-profile,.flow-water)>.flow-check{min-height:44px}}
 #flow-review .flow-mass{display:flex;flex-wrap:wrap;align-items:end;gap:0 .75rem}
 #flow-review .flow-mass input{display:block;width:9rem}
 #flow-review .flow-mass button{margin:0 0 .75rem}
@@ -178,11 +187,14 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review small{margin-inline-start:.6rem;color:var(--muted)}
 #flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}
 .flow-wait.flow-stopped .uncounted b{animation:none}
-#flow-running .flow-clock{font-variant-numeric:tabular-nums;color:var(--muted)}
+#flow-running .flow-clock{margin-left:.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
 #flow-running[data-activity] progress{grid-row:2}
 @media(prefers-reduced-motion:no-preference){
-  #flow-running[data-activity=live]::after{content:"";grid-area:2/1/3/-1;align-self:center;height:6px;border-radius:3px;pointer-events:none;background:linear-gradient(110deg,transparent 35%,var(--panel) 50%,transparent 65%) no-repeat;background-size:35% 100%;animation:flow-glint 2s ease-in-out infinite}
-  @keyframes flow-glint{from{background-position:-50% 0}to{background-position:150% 0}}
+  /* a run at work: a light crosses the whole bar, bright over the part done and in colour over the rest; it moves without layout and says nothing about how far the run is */
+  :root:not([data-a11y-reduce]) #flow-running[data-activity=live]::after{content:"";grid-area:2/1/3/-1;align-self:center;width:30%;height:8px;border-radius:4px;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 50%,transparent) 45%,var(--panel) 50%,color-mix(in srgb,var(--accent) 50%,transparent) 55%,transparent);animation:flow-glint 1.8s ease-in-out infinite}
+  @keyframes flow-glint{0%{transform:none;opacity:0}15%,85%{opacity:1}100%{transform:translateX(233.3%);opacity:0}}
+  :root:not([data-a11y-reduce]) #flow-page .flow-wait:not(.flow-stopped) .flow-steps li[data-state=running]{animation:flow-breathe 1.8s ease-in-out infinite alternate}
+  @keyframes flow-breathe{to{box-shadow:inset 0 0 0 1px var(--accent),0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent)}}
 }
 #flow-review button,#flow-running button{min-height:36px;margin:.25rem}
 #flow-review button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
@@ -197,6 +209,8 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 /* words and numbers stay whole: the table scrolls in its box when they do not fit; the evidence of a row keeps the width of the screen */
 #flow-review .flow-table{overflow-x:auto}
 #flow-review .flow-table :is(th,.num){white-space:nowrap;overflow-wrap:normal}
+/* Up to seven columns fit the basic result. Let headings wrap when extra evidence columns compete for space. */
+@media(max-width:1300px){#flow-review .flow-table thead:has(th:nth-child(8)) th{white-space:normal}}
 #flow-review .flow-table td{overflow-wrap:break-word}
 #flow-review .flow-table td:first-child{min-width:7rem}
 #flow-review .flow-table tbody>tr>td{padding-block:.15rem}

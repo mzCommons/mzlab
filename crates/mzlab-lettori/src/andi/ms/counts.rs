@@ -58,10 +58,10 @@ impl AndiReader {
             .ok_or_else(|| broken("no scan_index"))?;
         let n = cdf.count(sx, &limits)?;
         let all = cdf.find("mass_values").map_or(0, |v| cdf.elements(v));
-        let starts = cdf
-            .read(&mut self.data, &limits, sx, 0, n as u64)?
-            .iter()
-            .map(|&x| points(if is_fill(sx, x) { f64::NAN } else { x }, "scan_index"))
+        let starts = column(cdf, &mut self.data, &limits, "scan_index")?
+            .unwrap_or_default()
+            .into_iter()
+            .map(|x| points(x, "scan_index"))
             .collect::<Result<Vec<u64>>>()?;
         self.counts = match column(cdf, &mut self.data, &limits, "point_count")? {
             Some(c) if c.len() == n => c

@@ -1,0 +1,244 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "series-qc/1",
+ "title": "series-qc/1: the quality of a series file by file",
+ "description": "The answer of `mzlab-cli table qc TABLE --series`, of `table_series_qc` of the `table` .wasm and of the app route `feat/table` (kind `series_qc`). Raw areas, rows of the view. Each measure stands beside its limit; nothing is removed. Code: crates/mzlab-feat/src/tabcheck/quality.rs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "rows",
+  "considered",
+  "flagged_files",
+  "ratio_limit",
+  "files",
+  "rt",
+  "blanks",
+  "control"
+ ],
+ "properties": {
+  "schema": {
+   "const": "series-qc/1"
+  },
+  "rows": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "considered": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "rows of the view, or all of them"
+  },
+  "flagged_files": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "ratio_limit": {
+   "type": "number",
+   "description": "peaks_ratio and total_ratio below it are flagged"
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "file",
+     "kind",
+     "order",
+     "peaks",
+     "peaks_ratio",
+     "total_ratio",
+     "rt_shift_min",
+     "control_ratio",
+     "flags"
+    ],
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "order": {
+      "type": "integer",
+      "description": "injection order"
+     },
+     "peaks": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "peaks_ratio": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "over the median of the files that are neither blank nor dark"
+     },
+     "total_ratio": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "total area, over the same median"
+     },
+     "rt_shift_min": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "median over the common rows of the apex RT minus the median of the row"
+     },
+     "control_ratio": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "area of the standard over its median"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "enum": [
+        "few_peaks",
+        "low_total",
+        "rt_shift",
+        "control_missing",
+        "control"
+       ]
+      },
+      "description": "blanks and dark files have none"
+     }
+    }
+   }
+  },
+  "rt": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "limit_min",
+    "range_limit_min",
+    "common_rows",
+    "range_min",
+    "over",
+    "missing"
+   ],
+   "properties": {
+    "limit_min": {
+     "type": "number",
+     "description": "one FWHM: a file shifted by more is flagged"
+    },
+    "range_limit_min": {
+     "type": "number",
+     "description": "two FWHM, the limit of rt_drift in tabcheck/1"
+    },
+    "common_rows": {
+     "type": "integer"
+    },
+    "range_min": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "over": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "missing": {
+     "enum": [
+      "files",
+      "common_rows",
+      null
+     ],
+     "description": "what the shift lacked: three files, or five rows most of them share"
+    }
+   }
+  },
+  "blanks": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "files",
+    "ratio_limit",
+    "rows_with_peak",
+    "rows_below",
+    "rows"
+   ],
+   "properties": {
+    "files": {
+     "type": "integer"
+    },
+    "ratio_limit": {
+     "type": "number"
+    },
+    "rows_with_peak": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "rows_below": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "rows whose sample median is below ratio_limit times the highest blank; null without a blank or a sample"
+    },
+    "rows": {
+     "type": "array",
+     "maxItems": 10,
+     "items": {
+      "type": "integer"
+     },
+     "description": "ids, the lowest ratio first"
+    }
+   }
+  },
+  "control": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "mz",
+      "rt",
+      "change_limit",
+      "files",
+      "cv"
+     ],
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "mz": {
+       "type": "number"
+      },
+      "rt": {
+       "type": "number"
+      },
+      "change_limit": {
+       "type": "number"
+      },
+      "files": {
+       "type": "integer",
+       "description": "files with a peak"
+      },
+      "cv": {
+       "type": [
+        "number",
+        "null"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

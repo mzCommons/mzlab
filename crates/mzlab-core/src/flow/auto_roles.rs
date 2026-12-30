@@ -30,7 +30,7 @@ fn columns(files: &[&Facts]) -> Vec<String> {
 
 /// The roles of the files, never from the position: a name with no role word is a sample, marked doubtful. The samples of one container share its SHA-256,
 /// which tells none of them, so `samples/1` finds them by name alone.
-pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
+pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>, Option<String>) {
     let named: Vec<(String, String, String)> = files
         .iter()
         .zip(columns(files))
@@ -61,7 +61,54 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
             chosen,
             role,
         });
+        p.sample.acquired = Some(f.acquired.clone()).filter(|t| !t.is_empty());
         list.push(p.sample);
     }
-    (list, roles)
+    let no_order = samples::Sample::follow_start(&mut list);
+    // only a series with a blank or a QC beside other files has something to read along the order
+    let reads = |r: &Role| matches!(r.role.as_str(), "blank" | "qc" | "pool");
+    let note = no_order
+        .filter(|_| roles.iter().any(reads) && !roles.iter().all(reads))
+        .map(|(why, of)| order_note(why, &of));
+    (list, roles, note)
 }
+
+/// The note of a group whose order of injection is not known: the files that hide it (at most three by name) and what the run leaves out.
+fn order_note(why: &str, files: &[String]) -> String {
+    let more = match files.len().saturating_sub(3) {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    };
+    let named = format!("{}{more}", files[..files.len().min(3)].join(", "));
+    let reason = match why {
+        "zone" => {
+            format!("the start times of {named} do not say their time zone and the others do")
+        }
+        "equal" => format!("{named} have the same start time as another file"),
+        _ => format!("no start time in {named}"),
+    };
+    format!("the order of injection is not known: {reason}. Carry-over and drift are not computed")
+}
+
+pub(super) fn role_notes(files: &[&Facts], roles: &[Role], notes: &mut Vec<String>) {
+    match roles.iter().filter(|r| r.doubtful).count() {
+        0 => {}
+        1 => notes.push("1 file has no role or time in its name: it is read as a sample".into()),
+        n => notes.push(format!(
+            "{n} files have no role or time in their names: they are read as samples"
+        )),
+    }
+    for (name, role) in columns(files).iter().zip(roles) {
+        if let Some(signs) = samples::dose_signals(name) {
+            let source = if role.chosen { "user input" } else { "name" };
+            notes.push(format!(
+                "{name}: saw {signs}, chose {} ({source})",
+                role.role
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "auto_name_tests.rs"]
+mod tests;

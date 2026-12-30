@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "mzLab",
   "mainBinaryName": "mzlab",
-  "version": "1.4.0",
+  "version": "1.4.3",
   "identifier": "io.github.freeesta.mzlab",
   "build": {
     "frontendDist": null
@@ -11,7 +11,7 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'sha256-spQrn9ohjX7jp6WDlcwfD18/xRCAYD1bXvzVunqrK8U=' 'sha256-uksgrBFTM8NPnT5C/J/A1hsTNLFv63EuK9ENSzYjM+s=' 'sha256-xlrFM8gBOMqlqUtzzCcfog+pHom0vGsQ285H5qSsC3Y=' 'sha256-NG594tfmcezjaZqC1ta211KVokflrEYkEebX6pgv2V4=' 'sha256-clkl9EJajEHZ6DOKR4XNH1lZPLg8tSWy7Zhgh44FHTI=' 'sha256-CCDFiW7zADApFVDMyTKbN7u9aZEVdfZw2ij23sk9pIQ=' 'sha256-Ptw9isAdWpCATU53w4WLwUb4UeyJsEEexEiKcmpti4Y=' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost blob: https://mzlab-feedback.fedecrista.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'",
+      "csp": "default-src 'self'; script-src 'self' 'sha256-spQrn9ohjX7jp6WDlcwfD18/xRCAYD1bXvzVunqrK8U=' 'sha256-uksgrBFTM8NPnT5C/J/A1hsTNLFv63EuK9ENSzYjM+s=' 'sha256-xlrFM8gBOMqlqUtzzCcfog+pHom0vGsQ285H5qSsC3Y=' 'sha256-NG594tfmcezjaZqC1ta211KVokflrEYkEebX6pgv2V4=' 'sha256-f85mSek6geqnzHHM6Ouim1LW5ccYaI1OrZqq4KrAT/s=' 'sha256-CCDFiW7zADApFVDMyTKbN7u9aZEVdfZw2ij23sk9pIQ=' 'sha256-Ptw9isAdWpCATU53w4WLwUb4UeyJsEEexEiKcmpti4Y=' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' mzlab: http://mzlab.localhost ipc: http://ipc.localhost blob: https://mzlab-feedback.fedecrista.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'",
       "dangerousDisableAssetCspModification": true
     }
   },
@@ -61,6 +61,7 @@
       { "ext": ["t2d"], "name": "T2D", "description": "SCIEX TOF/TOF spectrum", "mimeType": "application/x-sciex-t2d", "role": "Viewer", "rank": "Default" },
       { "ext": ["peg"], "name": "PEG", "description": "LECO GC time-of-flight mass spectrometry data", "mimeType": "application/x-leco-peg", "role": "Viewer", "rank": "Default" },
       { "ext": ["smp"], "name": "SMP", "description": "LECO GC time-of-flight mass spectrometry data", "mimeType": "application/x-leco-smp", "role": "Viewer", "rank": "Default" },
+      { "ext": ["uep"], "name": "UEP", "description": "Waters UNIFI mass spectrometry data", "mimeType": "application/x-waters-uep", "role": "Viewer", "rank": "Default" },
       { "ext": ["xms"], "name": "XMS", "description": "Varian / Bruker triple quadrupole mass spectrometry data", "mimeType": "application/x-varian-xms", "role": "Viewer", "rank": "Default" },
       { "ext": ["sms"], "name": "SMS", "description": "Varian ion trap mass spectrometry data", "mimeType": "application/x-varian-sms", "role": "Viewer", "rank": "Default" },
       { "ext": ["itm"], "name": "itm", "description": "IONTOF SIMS raw data", "mimeType": "application/x-iontof-itm", "role": "Viewer", "rank": "Default" },
@@ -70,8 +71,10 @@
       { "ext": ["epos"], "name": "epos", "description": "Atom probe ions", "mimeType": "application/x-atom-probe-epos", "role": "Viewer", "rank": "Default" },
       { "ext": ["rhit"], "name": "rhit", "description": "Atom probe hits", "mimeType": "application/x-atom-probe-rhit", "role": "Viewer", "rank": "Default" },
       { "ext": ["mcd"], "name": "mcd", "description": "Hyperion imaging mass cytometry data", "mimeType": "application/x-hyperion-mcd", "role": "Viewer", "rank": "Default" },
+      { "ext": ["ffc"], "name": "ffc", "description": "JEOL AccuTOF run of a FastFlight digitizer", "mimeType": "application/x-jeol-fastflight", "role": "Viewer", "rank": "Default" },
       { "ext": ["qmp"], "name": "qmp", "description": "Pfeiffer Quadera gas analysis traces", "mimeType": "application/x-pfeiffer-qmp", "role": "Viewer", "rank": "Default" },
       { "ext": ["sac"], "name": "sac", "description": "Quadstar gas analysis scans", "mimeType": "application/x-quadstar-sac", "role": "Viewer", "rank": "Default" },
+      { "ext": ["datx"], "name": "datx", "description": "Advion expression CMS run", "mimeType": "application/x-advion-datx", "role": "Viewer", "rank": "Default" },
       { "ext": ["raw"], "name": "raw", "description": "Thermo / Waters RAW mass spectrometry data", "mimeType": "application/x-thermo-raw", "role": "Editor", "rank": "Default" },
       { "ext": ["meth"], "name": "meth", "description": "Thermo instrument method", "mimeType": "application/x-thermo-meth", "role": "Editor", "rank": "Default" },
       { "ext": ["wiff"], "name": "wiff", "description": "SCIEX WIFF mass spectrometry data", "mimeType": "application/x-sciex-wiff", "role": "Editor", "rank": "Default" },

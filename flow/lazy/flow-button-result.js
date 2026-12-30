@@ -55,9 +55,9 @@
     const { pool } = await F.batch.tables();
     const bytes = (/** @type {string} */ name) => run ? F.batch.read(run + "/" + name).then((/** @type {Uint8Array} */ b) => b, () => null) : null;
     const text = async (/** @type {string} */ name) => { const kept = group?.files?.find((/** @type {any} */ f) => f.name === name)?.text; if (kept != null) return kept; const b = await bytes(name); return b ? new TextDecoder().decode(b) : null; };
-    const stems = files.map(f => f.replace(/\.[^.]+$/, ""));
-    const estimates = await Promise.all(stems.map(n => text("est-" + n + ".json")));
-    const dets = await Promise.all(stems.map(async n => { const b = await bytes("det-" + n + ".mzfeatf"); return b ? (G.MZLAB_DESKTOP ? base64(b) : b) : null; }));
+    const roots = await U.programs.whyRoots(files, await text("plan.json"), await text("prov.json"));
+    const estimates = await Promise.all(roots.map(n => n ? text("est-" + n + ".json") : null));
+    const dets = await Promise.all(roots.map(async n => { const b = n ? await bytes("det-" + n + ".mzfeatf") : null; return b ? (G.MZLAB_DESKTOP ? base64(b) : b) : null; }));
     const paths = await Promise.all(files.map(async f => (await U.programs.indexes(F, [f])).paths[0] || ""));
     const request = JSON.stringify({ ...query, estimates, filter: await text("flt.json"), filter_products: await text("tpv.json"), hypotheses: await text("tpg.json"), parent: query.parent || await text("parent.json") });
     const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -242,26 +242,12 @@
     const row = parent && doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), { name: text, formula } = parent ? JSON.parse(parent) : /** @type {any} */ ({});
     if (row && text && text !== formula && !U.steps.named(row)) row.name = text;
   }
-  /** The text of the button of a row: its name, with the formula when one is proposed. @param {any} r @param {string} status */
-  const titleOf = (r, status) => U.steps.named(r) ? [r.name, r.tp === "parent" && r.proposal?.formula].filter(Boolean).join(", ") : proposed(r) || nameOf(r, status).name;
-  /** The cells of the head of the table. @param {boolean} levels a row has a level @param {string} [trend] */
-  function heads(levels, trend) {
-    const words = (/** @type {string} */ key) => node("th", I18N.t(key)), numbers = ["m/z", I18N.t("flow.start.retention.time"), I18N.t("flow.start.area"), I18N.t("flow.start.detected")];
-    return [words("flow.start.signal"), ...(levels ? [words("flow.start.level")] : []), ...numbers.map(text => number("th", text)), ...(trend ? [Object.assign(node("th", trend), { className: "flow-curve" })] : [])];
-  }
-  /** The cells with the numbers of a row; the full value is the title. @param {any} r @param {number} digits @param {{area: number, file: string} | null} top */
-  function values(r, digits, top) {
-    const all = [[[r.mz, r.q3].filter(x => x).join(" → "), massOf(r, digits)], [r.rt, r.rt?.toFixed(2)], [top && top.area + ", " + top.file, short(top?.area)], ["", r.detected + "/" + r.files]];
-    return all.map(([v, text]) => {
-      const cell = number("td", text ?? "—");
-      if (text != null && v !== "" && String(v) !== text) cell.title = String(v);
-      return cell;
-    });
-  }
-  /** The product proposed for a row: its name and formula, or nothing. A weak one is only a note. @param {any} r */
-  const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, r.proposal.formula].filter(Boolean).join(", ") : "";
-  /** The name of a row and, apart, the formula proposed for it. @param {any} r @param {string} [status] of the library search */
-  const nameOf = (r, status) => ({ name: (U.steps.named(r) && r.name) || proposed(r) && r.proposal.name || status || I18N.t("flow.start.signal") + " " + r.id, formula: r.proposal?.formula || "" });
+  /** The product proposed for a row: its name and formula, or nothing. A weak one is only a note, and a tentative formula waits in the page of the row. @param {any} r */
+  const proposed = r => r.proposal && r.tp !== "weak" ? [r.proposal.name, !r.proposal.tentative && r.proposal.formula].filter(Boolean).join(", ") : "";
+  /** What stands for a row without a name: its mass and time. @param {any} r */
+  const placed = (/** @type {any} */ r, /** @type {number} */ digits) => r.mz == null || r.rt == null ? I18N.t("flow.start.signal") + " " + r.id : "m/z " + massOf(r, r.q3 ? 1 : digits) + ", " + r.rt.toFixed(2) + "\u00a0min";
+  /** The name of a row and, apart, the formula proposed for it. @param {any} r @param {string} [status] of the library search @param {number} [digits] decimals of the m/z that stands for a missing name */
+  const nameOf = (r, status, digits = 4) => ({ name: (U.steps.named(r) && r.name) || proposed(r) && r.proposal.name || status || placed(r, digits), formula: !r.proposal?.tentative && r.proposal?.formula || "" });
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
   function sideways() {
     const box = Object.assign(node("div"), { className: "flow-table", tabIndex: 0 });
@@ -285,8 +271,19 @@
     if (about.others(r).length) name.append(U.pairs.line(about.others(r)));
     name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
   }
+  /** the column of the drawings of the structures */
+  const DRAWN = { key: "structure", get head() { return I18N.t("draw.props.structure"); }, value: (/** @type {any} */ r) => product(r) && r.proposal?.formula ? 1 : null, cell: () => node("td") };
+  /** The cells after the name, each with the key of its column. @param {HTMLTableRowElement} tr @param {any[]} cols @param {any} r @param {(cell: HTMLTableCellElement) => void} draw */
+  function cellsOf(tr, cols, r, draw) {
+    for (const c of cols.slice(1)) {
+      const cell = /** @type {HTMLTableCellElement} */ (c.cell(r));
+      cell.dataset.col = c.key;
+      tr.append(cell);
+      if (c.key === "structure") draw(cell);
+    }
+  }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
-   * @param {any} find the search by mass in the table @param {any} about what the page of a row needs of the run @param {string} samples the text of samples/1 */
+   * @param {any} find the search by mass in the table @param {any} about what the page of a row needs of the run, and the bar of the filters (flow-button-find.js) @param {string} samples the text of samples/1 */
   function table(host, doc, annot, digits, other, find, about, samples) {
     const byId = matches(doc, annot);
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
@@ -294,51 +291,49 @@
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
     const map = about.parent && searched ? U.overview.overview(products(doc), about.parent, about.arcs, (/** @type {any} */ r) => nameOf(r).name) : null;
     about.controls = map && U.overview.controls(doc.files, samples, measures, about.polarity);
-    if (map) host.append(map.box, about.controls.missing ? node("small", about.controls.missing) : "");
+    if (map) host.append(map.box);
     const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1, about.change);
     const trend = trends(doc.files, samples);
     /** @param {any} r */
     const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
-    const course = U.course.columns(doc.rows, about.course);
-    const levels = doc.rows.some(levelOf), statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
+    const course = [...U.course.columns(doc.rows, about.course), ...U.conditions.columns(about.conditions)];
+    const levels = doc.rows.some(levelOf), delta = (/** @type {any} */ r) => !isTp(r) || !about.parent ? null : r.mz - about.parent.mz, statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
     /** @param {any} r */
-    const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x)), mass: (/** @type {any} */ x) => massOf(x, digits),
+    const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x), digits), mass: (/** @type {any} */ x) => massOf(x, digits),
       info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
-    host.append(filters, view);
-    /** @param {any[]} rows */
-    function draw(rows, extra = /** @type {any[]} */ ([]), tp = false) {
-      const grid = document.createElement("table"), head = grid.createTHead().insertRow(), cols = [...course, ...extra];
-      for (const h of [...heads(levels, trend?.head), ...cols.map(c => c.head)]) {
-        h.scope = "col";
-        head.append(h);
-      }
-      const previews = about.previews?.begin(tp && about.sites?.parent && head);
-      const body = grid.createTBody();
+    const split = U.split.wrap(view, known), order = U.grid.order(), top = (/** @type {any} */ r) => largest(doc.files, measures.get(r.id));
+    const data = U.grid.base({ levels, level: levelOf, mass: (/** @type {any} */ r) => massOf(r, digits), area: short, top, rows: doc.rows, trend, cells: (/** @type {any} */ r) => measures.get(r.id), delta, pair: (/** @type {any} */ r) => about.others(r)[0] && about.partner(about.others(r)[0]), side: (/** @type {any} */ r) => about.others(r)[0].side });
+    host.append(U.conditions.about(about.conditions), U.grid.toolbar(filters, about.finder?.box), split.box);
+    function draw(/** @type {any[]} */ every, extra = /** @type {any[]} */ ([]), tp = false) {
+      let rows = about.finder ? about.finder.keep(every, doc.rows.length, () => draw(every, extra, tp)) : every;
+      const named = { key: "name", head: I18N.t("flow.start.signal"), fixed: true, value: (/** @type {any} */ r) => nameOf(r, statusOf(r), digits).name, cell: () => node("td") };
+      const drawn = tp && about.sites?.parent && about.previews ? [DRAWN] : [];
+      const all = [named, data[0], ...drawn, ...data.slice(1), ...course.map((c, i) => ({ key: "course" + i, ...c })), ...extra.map((c, i) => ({ key: "extra" + i, ...c }))];
+      const cols = all.filter(U.grid.shown), grid = document.createElement("table"), head = grid.createTHead().insertRow();
+      U.grid.place(view, about.finder?.columns, all, () => draw(every, extra, tp));
+      order.head(head, cols, () => draw(every, extra, tp));
+      rows = order.apply(all, rows);
+      const previews = about.previews?.begin(drawn.length > 0);
       let limit = 0;
-      const more = button(I18N.t("flow.start.show.more"), page);
+      const body = grid.createTBody(), more = button(I18N.t("flow.start.show.more"), page);
       map?.clear();
       view.replaceChildren(grid, more);
       function page() {
         for (const [i, r] of rows.slice(limit, limit + 100).entries()) {
           const tr = body.insertRow(), at = limit + i, said = other.get(String(r.id)), line = said && U.programs.line(said);
           tr.dataset.uid = r.row_uid;
-          const show = button(titleOf(r, statusOf(r)), () => G.TPLAZY.load("flow-button-compound.js").then(() => U.compound.open(show, rows, at, known)));
+          const show = button(nameOf(r, statusOf(r), digits).name, () => split.show(show, rows, at));
           if (product(r)) map?.bind(r, show);
           chem(show, show.textContent || "", { formulas: [r.proposal?.formula] });
           const name = tr.insertCell();
-          previews?.(tr.insertCell(), r, known(r), show);
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
-          // a product without a formula says how far it is from the molecule
-          const far = isTp(r) && !proposed(r) && about.parent ? r.mz - about.parent.mz : 0;
-          if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
-          const detected = isTp(r) && about.controls?.summaryOf(r);
-          if (detected) name.append(node("small", detected));
+          const note = role(r), detected = isTp(r) && about.controls?.summaryOf(r);
+          if (note) name.append(node("small", note));
+          if (detected) show.title = detected;
           if (line) name.append(line);
           evidenceLines(name, about, r);
-          if (levels) tr.append(node("td", levelOf(r) ?? "—"));
-          tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
-          if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
-          tr.append(...cols.map(c => c.cell(r)));
+          cellsOf(tr, cols, r, cell => previews?.(cell, r, known(r), show));
+          if (i === 0 && more.matches(":focus-visible")) show.focus();
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -365,7 +360,7 @@
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
     for (const [word, of] of [["flow.both.tab", about.others], ["flow.lists.tab", about.lists], ["flow.suspects.tab", about.suspects]]) if (doc.rows.some((/** @type {any} */ r) => of(r).length)) tab(I18N.t(word), r => of(r).length > 0);
-    for (const [tabs, of] of [[U.traits.TABS, about.traits], [about.courses, about.course]]) for (const [word, has] of tabs) if (doc.rows.some((/** @type {any} */ r) => has(of(r)))) tab(word, r => has(of(r)));
+    for (const [tabs, of] of [[U.traits.TABS, about.traits], [about.courses, about.course], [U.conditions.TABS, about.conditions.of]]) for (const [word, has] of tabs) if (doc.rows.some((/** @type {any} */ r) => has(of(r)))) tab(word, r => has(of(r)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
     start();
@@ -429,7 +424,7 @@
     // a new run with the same choices, and Advanced on the setting (flow-button-canvas.js); null when the files of this result are not open
     const open = F.dataFiles?.() || [], change = open.length && g.files?.every((/** @type {any} */ f) => open.includes(f.file) || open.includes(F.diskOf(f.file))) ? (/** @type {any} */ set) => { U.goal = { group: g.group, ...set }; newRun(host, "find"); } : null;
     const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
-    const about = { previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { finder: U.find.bar(group, { table: bytes, samples, parent: plan?.parent || "", prefix: () => prefix + U.saves.named(g.group), leftOut: () => all }), previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), conditions: U.conditions.found(group?.files || [], doc.rows), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
@@ -445,7 +440,7 @@
       draw();
       changed();
     }
-    both.shown(g.group, doc.rows);
+    both.shown(g.group, doc.rows, () => draw());
     if (doc.leftOut) host.append(U.rows.hidden(doc.leftOut, (/** @type {boolean} */ show) => { all = show; draw(); }));
     host.append(box);
     draw();
@@ -459,7 +454,7 @@
     const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
     view.box.classList.add("flow-complete");
     host.append(view.box);
-    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js", "flow-button-pairs.js");
+    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-find.js", "flow-button-split.js", "flow-button-grid.js", "flow-button-methods.js", "flow-button-pairs.js");
     const both = await U.pairs.read(F, result.doc);
     U.words.signs(result.doc, plans);
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");

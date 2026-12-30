@@ -2,9 +2,8 @@
 //! (`mzlab_core::mzmlwrite::opaque`) but for the terms whose name changed. Each block is checked as XML before it is kept; one that is not well formed, is too large, uses a prefix
 //! or a vocabulary the writer does not declare, or points at a group or a source the writer does not have, is left out whole.
 
+use crate::term_today::current_name;
 use mzlab_core::mzmlwrite::opaque::Opaque;
-
-use super::mzml_terms::current_name;
 
 /// The most bytes of one block.
 const BLOCK_MAX: usize = 64 * 1024;

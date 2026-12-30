@@ -91,6 +91,18 @@ pub fn tp_table(
     .map_err(js_err)
 }
 
+/// The `row-evidence/1` of a table: the evidence of the rows joined by id, or the shortlist; `asked_json` as `core::row_evidence_json`.
+#[wasm_bindgen]
+pub fn table_row_evidence(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    asked_json: &str,
+) -> std::result::Result<String, JsValue> {
+    let table = &mut table_reader(table_read);
+    core::row_evidence_json(table, size as u64, samples_json, asked_json).map_err(js_err)
+}
+
 /// The network of the products (`rete/1`): `table_read` is the `.mzfeat` with the block `tp/2` (`size` bytes), `interp_read` the one with the block `interp/1`
 /// (`interp_size` bytes; the same file when it carries both), `samples_json` the `samples/1` of the series ("" = no time course) and `rules` the table
 /// of transformations (`regole_tp`).
@@ -172,6 +184,19 @@ pub fn table_check(
         options_json,
     )
     .map_err(js_err)
+}
+
+/// The `series-qc/1` of a table under the view `spec` (empty = the whole table); `asked_json` as `core::series_qc_json`.
+#[wasm_bindgen]
+pub fn table_series_qc(
+    table_read: Function,
+    size: f64,
+    samples_json: &str,
+    spec: &str,
+    asked_json: &str,
+) -> std::result::Result<String, JsValue> {
+    let table = &mut table_reader(table_read);
+    core::series_qc_json(table, size as u64, samples_json, spec, asked_json).map_err(js_err)
 }
 
 /// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `full_na`, `full_mzmine_na`, `quant`, `csv_semicolon`, `xlsx_rows` or `xlsx_rows_qc` (see `core::table_file_to`); answers `{"bytes","sha256"}`.

@@ -26,6 +26,16 @@ try:
             assert pg.evaluate("document.querySelector('#inf-tree thead th:nth-child(2) sup')?.textContent") == "n"
             assert "⁴" in pg.evaluate("[...document.querySelectorAll('#inf-lv option')].map(o => o.textContent).join()")
         step("every MSn of the tree has its superscript and reads «MS3» as text", sup)
+        def roles():
+            """A table that opens as a tree: rows with their level, cells and column headers, so that a screen reader finds the values and not only the list."""
+            got = pg.evaluate("""() => { const t = document.querySelector('#inf-tree'), rows = [...t.tBodies[0].rows];
+                return [t.getAttribute('role'), [...new Set(rows.map(r => r.getAttribute('role')))], rows.every(r => +r.getAttribute('aria-level') > 0 && r.hasAttribute('aria-selected')), t.tHead.rows[0].cells.length === rows[0].cells.length]; }""")
+            assert got == ["treegrid", ["row"], True, True], got
+            ax = axe_path()
+            if ax:
+                pg.add_script_tag(path=ax); bad = pg.evaluate("axe.run(document.querySelector('#inf-tree'), {resultTypes: ['violations']}).then(r => r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => [v.id, v.nodes[0].html.slice(0, 120)]))")
+                assert not bad, bad
+        step("the tree is a treegrid: rows with a level, cells and headers; axe finds no serious violation", roles)
         def selection():
             r0 = pg.evaluate("""() => { const out = []; const trs = [...document.querySelectorAll('#inf-tree tbody tr[data-id]')];
               for (const tr of trs.slice(1, 6)) { const t0 = performance.now(); tr.click();

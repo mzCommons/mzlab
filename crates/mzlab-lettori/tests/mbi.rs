@@ -4,6 +4,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_shell;
 
@@ -161,6 +163,7 @@ fn the_document_of_the_run_has_the_readings_as_fields() {
 
 #[test]
 fn a_frame_with_no_calibration_is_counted() {
+    via_session::loses_the_same(|| open(PLAIN));
     let mut l = open(PLAIN);
     let lost = l.losses(0).unwrap();
     assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (2, 1));

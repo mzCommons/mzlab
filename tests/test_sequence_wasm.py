@@ -41,6 +41,21 @@ def test_the_wasm_gives_the_bytes_of_file_sequence(work):
     assert len(json.loads(want)["rows"]) == 3
 
 
+def test_the_wasm_gives_the_run_order_of_file_method(work, tmp_path):
+    run_file = tmp_path / "sample_a.mzML"
+    run_file.write_bytes((ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML").read_bytes())
+    want = cli("file", "method", str(run_file), "--sequence", str(FILE)).stdout.rstrip("\n")
+    doc = json.loads(want)["run_order"]
+    assert doc["position"] == 3 and [a["role"] for a in doc["around"]] == ["blank", "standard"]
+    script = (work / "run.js").read_text(encoding="utf-8").replace("const { sequence }", "const { sequence_run }").replace(
+        "sequence(new Uint8Array(fs.readFileSync(path)), name)", "sequence_run(new Uint8Array(fs.readFileSync(path)), name, 'sample_a.mzML')")
+    (tmp_path / "order.js").write_text(script, encoding="utf-8")
+    p = subprocess.run(["node", str(tmp_path / "order.js"), str(work / "pkg"), str(FILE), FILE.name], capture_output=True, encoding="utf-8", check=True)
+    got = json.loads(p.stdout)
+    assert "e" not in got, got
+    assert want.endswith(',"run_order":' + got["s"] + "}")
+
+
 def test_a_file_that_is_not_a_sequence_is_the_engine_error(work, tmp_path):
     junk = tmp_path / "x.sld"
     junk.write_bytes(b"not a sequence")

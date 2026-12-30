@@ -285,7 +285,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
             res["score"] = {"mass": round(mt, 4), "iso": iso.get("score"), "frag": None, "total": round(combined(mt, iso.get("score"), None, weights), 4)}
         out.append(res)
     if scored:
-        out.sort(key=lambda r: -r["score"]["total"])
+        out.sort(key=_likeliest)
         if frags:                                  # the fragment constraint is the slow term: only the best FRAG_POOL by mass and isotopes get it
             from .isoscore import combined, fragment_constraint
             out = out[:max(max_results, FRAG_POOL)]
@@ -295,7 +295,7 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
                 sc = res["score"]
                 sc["frag"] = None if fr is None else round(fr, 4)
                 sc["total"] = round(combined(sc["mass"], sc["iso"], fr, weights), 4)
-            out.sort(key=lambda r: -r["score"]["total"])
+            out.sort(key=_likeliest)
         out = out[:max_results]
     res = {"schema": "composition/1", "mz": mz, "charge": z, "tol": tol, "unit": unit, "ion": ion, "n_candidates": int(len(idx))}
     take = max(max_results, pool)
@@ -303,6 +303,11 @@ def compose(mz: float, *, elements: dict[str, tuple[int, int]] | None = None, io
         res["scored"] = take
     res["results"] = out
     return res
+
+
+def _likeliest(r: dict) -> tuple:
+    """Sort key: by score, with a neutral that is a radical (an adduct ion whose formula breaks LEWIS) after the others."""
+    return r["neutral"] is not None and "LEWIS" in r["rules_failed"], -r["score"]["total"]
 
 
 def _rules_matrix(form: np.ndarray, bases: list[str], r_db: np.ndarray, half_ok: bool = False) -> dict[str, np.ndarray]:

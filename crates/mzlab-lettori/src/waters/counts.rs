@@ -3,8 +3,8 @@
 //! missing `_HEADER.TXT`.
 //! Nothing is guessed: the notice names what is absent. `losses` counts the scans of the index that are not read, with the key of the cause (`Reader::losses`).
 
-use super::inf::Extern;
-use super::reader::Fun;
+use super::inf::{Extern, WatersHeader};
+use super::load::Fun;
 use mzlab_core::readers::{Losses, MEMBER_MISSING, RECORD_WIDTH, TRUNCATED, WATERS_DAMAGED};
 
 const KEY: &str = "meta.notDecoded";
@@ -89,6 +89,13 @@ fn channel_notes(f: &Fun) -> Vec<String> {
             "function {k}: {inf} channels in _FUNCTNS.INF, {n} in _FUNC{k:03}.IDX"
         ));
     }
+    // a blank end of the record: every transition has a product
+    let no_q3 = chans.iter().filter(|c| c.0 > 0.0 && c.1 == 0.0).count();
+    if no_q3 > 0 && n > 0 {
+        v.push(format!(
+            "function {k}: {no_q3} channels without Q3 in _FUNCTNS.INF"
+        ));
+    }
     let bad_mz = chans
         .iter()
         .filter(|&&(q1, q3, _)| {
@@ -103,8 +110,25 @@ fn channel_notes(f: &Fun) -> Vec<String> {
     v
 }
 
+/// The scanning functions without their line in `header`: MassLynx writes one for each function, so the header was cut at the end of a line.
+fn uncalibrated(funs: &[Fun], header: &WatersHeader) -> Vec<String> {
+    let raw = |f: &&Fun| f.cod.is_some() && f.righe.iter().any(|r| r.count > 0 && !r.calibrated());
+    let lines = funs.iter().filter(raw).map(|f| f.f.indice);
+    lines
+        .filter(|k| header.get(&format!("Cal Function {k}")).is_none())
+        .map(|k| {
+            format!("function {k}: no calibration line in _HEADER.TXT, m/z without the calibration polynomial")
+        })
+        .collect()
+}
+
 /// The notices of folder `name`, as (key, where).
-pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec<(String, String)> {
+pub(super) fn notes(
+    name: &str,
+    funs: &[Fun],
+    ext: &Extern,
+    header: Option<&WatersHeader>,
+) -> Vec<(String, String)> {
     let mut v: Vec<String> = funs
         .iter()
         .filter(|f| f.f.mirato())
@@ -155,9 +179,10 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
         ));
     }
     // without `_HEADER.TXT` there is no calibration polynomial: the m/z of a scanning function are the uncalibrated ones of the DAT
-    if !header && funs.iter().any(|f| f.cod.is_some()) {
+    if header.is_none() && funs.iter().any(|f| f.cod.is_some()) {
         v.push("_HEADER.TXT missing: m/z without the calibration polynomial".into());
     }
+    v.extend(header.map_or(Vec::new(), |h| uncalibrated(funs, h)));
     let mut out: Vec<(String, String)> = v
         .into_iter()
         .map(|a| (KEY.to_string(), format!("{name}: {a}")))
@@ -166,12 +191,12 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
         funs.iter()
             .flat_map(|f| super::idx::mark_notes(name, f.f.indice, &f.righe)),
     );
-    // IMS functions are read summed over the drift bins: the drift time is not decoded
-    let sonar = funs.iter().any(|f| f.ext.sonar);
-    if sonar || funs.iter().any(|f| f.ext.mobilita) {
-        // SONAR stores its quadrupole positions as drift bins, and its functions say mobility too
-        let what = ["ion mobility", "SONAR quadrupole position"][usize::from(sonar)];
-        out.push((KEY.to_string(), format!("{name}: {what}")));
+    // SONAR stores its quadrupole positions as drift bins: its functions are read summed over them
+    if funs.iter().any(|f| f.ext.sonar) {
+        out.push((
+            KEY.to_string(),
+            format!("{name}: SONAR quadrupole position"),
+        ));
     }
     out
 }

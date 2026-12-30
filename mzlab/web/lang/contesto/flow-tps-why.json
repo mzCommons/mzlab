@@ -1,0 +1,23 @@
+{
+  "flow.tps.why.parent": "Reason in the place of the proposed structures: the run knew only the formula of the parent.",
+  "flow.tps.why.parentTip": "Tooltip of that reason.",
+  "flow.tps.why.formula": "Reason: the product has no proposed formula.",
+  "flow.tps.why.formulaTip": "Tooltip of that reason.",
+  "flow.tps.why.ion": "Reason: the ion of the row is of a kind the calculation cannot read; {ion} = the ion, such as a sodium adduct.",
+  "flow.tps.why.ionTip": "Tooltip of that reason.",
+  "flow.tps.why.ms2": "Reason: the signal was not fragmented.",
+  "flow.tps.why.ms2Tip": "Tooltip of that reason.",
+  "flow.tps.why.shared": "Reason: the spectrum belongs to an ion isolated together with this one.",
+  "flow.tps.why.sharedTip": "Tooltip of that reason.",
+  "flow.tps.why.peaks": "Reason: nothing in the spectrum can be compared with the structures.",
+  "flow.tps.why.peaksTip": "Tooltip of that reason.",
+  "flow.tps.why.unit": "Reason: the run has unit-resolution data, which cannot tell whole structures apart.",
+  "flow.tps.why.unitTip": "Tooltip of that reason.",
+  "flow.tps.why.change": "Reason: the change of formula is not in the list of known reactions.",
+  "flow.tps.why.changeTip": "Tooltip of that reason.",
+  "flow.tps.why.site": "Reason: the reaction is known, but no part of the parent fits its rule.",
+  "flow.tps.why.siteTip": "Tooltip of that reason.",
+  "flow.tps.why.failed": "Reason: the calculation broke; the button “Try again” stands beside it.",
+  "flow.tps.why.busy": "Shown while the calculation runs again.",
+  "flow.tps.scope": "End of the tooltip of the level: the drawings say which atoms are bound, not the stereochemistry."
+}

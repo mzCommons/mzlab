@@ -58,6 +58,31 @@ try:
             step(f"{tag}: spectrum menu, bottom-left", lambda: menu("bl"))
             step(f"{tag}: chromatogram menu and submenu, bottom-right", lambda: menu_and_sub("br"))
             step(f"{tag}: chromatogram menu and submenu, bottom-left", lambda: menu_and_sub("bl"))
+            def keyboard_zoom():
+                wait_for_js(pg, CP + "._a")
+                zoom = pg.evaluate(f"""()=>{{
+                    const q={CP}, [lo,hi]=q._a.full, margin=(hi-lo)/4;
+                    setActive(q); zoomTo(q,lo+margin,hi-margin); q.cv.focus();
+                    return q.zoom;
+                }}""")
+                assert zoom, "expected a zoomed chart"
+                pg.keyboard.press("Shift+F10"); wait_for_js(pg, OPEN)
+                def endpoints(menu):
+                    rows = pg.locator(menu + " > [role^=menuitem][tabindex]")
+                    assert rows.count() > 1, menu
+                    for key, row in (("End", rows.last), ("Home", rows.first)):
+                        pg.keyboard.press(key)
+                        assert row.evaluate("e=>e===document.activeElement"), (menu, key)
+                endpoints("#ctx")
+                entry = pg.locator(SUB).first
+                entry.focus(); pg.keyboard.press("ArrowRight")
+                endpoints("#ctx .ctxsub:not([hidden])")
+                pg.keyboard.press("Escape")
+                assert entry.evaluate("e=>e===document.activeElement && e.getAttribute('aria-expanded')==='false'")
+                pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#ctx').hidden")
+                assert pg.evaluate(f"{CP}.cv===document.activeElement"), "chart focus"
+                assert pg.evaluate(CP + ".zoom") == zoom, "chart zoom"
+            step(f"{tag}: Home and End at both menu levels preserve chart context", keyboard_zoom)
             r.b.close()
     r.close()
 except Exception as e:

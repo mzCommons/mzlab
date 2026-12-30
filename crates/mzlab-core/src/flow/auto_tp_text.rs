@@ -5,7 +5,7 @@ use crate::elements;
 
 /// A formula written the way `elements::fmt` writes it, or why it is not one.
 pub(super) fn formula_of(q: &str) -> Option<std::result::Result<String, String>> {
-    let t = q.trim();
+    let t = &*crate::formula_any::typed_formula(q.trim());
     let shaped = !t.is_empty()
         && t.starts_with(|c: char| c.is_ascii_uppercase())
         && t.chars().any(|c| c.is_ascii_digit())

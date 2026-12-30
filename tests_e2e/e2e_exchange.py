@@ -1,7 +1,7 @@
-"""The small exchange formats (invented numbers): a GAML and an AnIML run, a `.mea` and a `.raw` of TotalChrom open on the site through the module `misc` alone, and a GAML of another technique is refused by name
+"""The small exchange formats (invented numbers): a GAML and an AnIML run, a `.mea` and a `.raw` of TotalChrom open on the site through the modules `misc` and `traces` alone, a `.mea.gz` as its `.mea`, and a GAML of another technique is refused by name, as a `.HITS` of an atom probe is
 (lettori-famiglie.js; docs/agenti/small-formats.md). Needs the site and the modules: tools/prepara_sito.py."""
-# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/totalchrom.rs, mzlab/web/upload-helpers.js, crates/mzlab-lettori/src/mea.rs
-import base64, os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/gz-flusso.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/totalchrom.rs, mzlab/web/upload-helpers.js, crates/mzlab-lettori/src/mea.rs
+import base64, gzip, os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 
@@ -45,7 +45,7 @@ PENX = (b"PENX" + bytes(24) + text(b"a") + text(b"b") + user() * 2 + bytes(28 + 
         + struct.pack(">d", len(FID) / 1500) + bytes(4) + text(b"None") + bytes(4) + struct.pack(">d", 1) + bytes(4) + N + bytes(8) + text(b"A") + bytes(20)
         + text(b"007") + text(b"gc.raw") + text(b"gc") + bytes(8) + text(b"oven") * 6 + bytes(80) + N + struct.pack(f">{len(FID)}i", *FID))
 d = Path(tempfile.mkdtemp(prefix="e2e_exchange_"))
-for name, body in (("run.gaml", GAML.encode()), ("one.animl", ANIML.encode()), ("ims.mea", MEA), ("gc.raw", PENX), ("nmr.gaml", NMR.encode())):
+for name, body in (("run.gaml", GAML.encode()), ("one.animl", ANIML.encode()), ("ims.mea", MEA), ("packed.mea.gz", gzip.compress(MEA)), ("cut.mea.gz", gzip.compress(MEA)[:5]), ("R1.HITS", bytes(range(64))), ("gc.raw", PENX), ("nmr.gaml", NMR.encode())):
     (d / name).write_bytes(body)
 
 r = Run(port=free_port(), wd="/tmp/wd_exchange")
@@ -77,14 +77,30 @@ try:
             t = pg.evaluate("(async k => (await (await fetch(`api/analog?k=${k}&i=${E.files[k].analog[0].i}&n=300`)).json()))", k)
             assert t.get("y") == FID, t
         step("a .raw of TotalChrom is told from a Thermo .raw by its first bytes and opens as the trace of its detector", totalchrom)
+        def packed():
+            pg.set_input_files("#pick", str(d / "packed.mea.gz"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 5", timeout=60000)
+            pg.click("#opbtn"); pg.wait_for_function("E.files.some(f => f.file.startsWith('packed')) && E.pending.length === 0", timeout=60000)
+            def traces(name):
+                return pg.evaluate("""(async n => { const k = E.files.findIndex(f => f.file.startsWith(n)), out = [];
+                  for (const a of E.files[k].analog) { const t = await (await fetch(`api/analog?k=${k}&i=${a.i}&n=300`)).json(); out.push([a.name || "", t.x, t.y]); } return out; })""", name)
+            assert traces("packed") and traces("packed") == traces("ims"), (traces("packed"), traces("ims"))
+        step("a .mea.gz opens with the traces of its .mea", packed)
+        def refused():
+            pg.set_input_files("#pick", [str(d / "R1.HITS"), str(d / "cut.mea.gz")])
+            pg.wait_for_function("UPBUSY === 0 && document.querySelector('#unopen').innerText.includes('R1.HITS')", timeout=60000)
+            t = pg.inner_text("#unopen"); assert ".RHIT, .epos or .pos" in t and "err.file" not in t, t
+            pg.wait_for_function("/cut\\s+The file is damaged/.test(document.querySelector('#flst').innerText)", timeout=60000)
+            assert pg.evaluate("ST.files.length") == 5, pg.evaluate("ST.files.map(f => f.name)")
+        step("a .HITS is refused with the files to open in its place, a .mea.gz cut in its head as damaged", refused)
         def nmr():
             pg.set_input_files("#pick", str(d / "nmr.gaml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('NMR')", timeout=60000)
         step("a GAML with an NMR spectrum is refused with its technique", nmr)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"misc"}, fams
-        step("only the module misc was downloaded", module)
+            fams.discard("manifest"); assert fams == {"misc", "traces"}, fams
+        step("only the modules misc and traces (TotalChrom) were downloaded", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

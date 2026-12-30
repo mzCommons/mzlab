@@ -234,7 +234,7 @@ function edit(p, s, fromPrecursor = false) {
   form.onsubmit = e => {
     e.preventDefault();
     dlg.close();
-    run(p, s, { formula: field("formula").value.trim(), adduct: field("adduct").value.trim(),
+    run(p, s, { formula: MOLUI.formulaInput(field("formula").value.trim()), adduct: MOLUI.formulaInput(field("adduct").value.trim()),
       tol: field("tol").valueAsNumber, unit: field("unit").value, minrel: field("minrel").valueAsNumber },
       fromPrecursor || !!s.losses, !fromPrecursor && s.losses ? s.reference : undefined);
   };

@@ -10,6 +10,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 mzlab-bridge = { path = "../mzlab-bridge" }
-# no format reader or chemistry: the code needs only the core's JSON
-mzlab-core = { path = "../mzlab-core", default-features = false }
+# no format reader or chemistry: the code needs only the core's JSON and the directory of a .zip
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["deflate64"] }
 wasm-bindgen = "0.2"

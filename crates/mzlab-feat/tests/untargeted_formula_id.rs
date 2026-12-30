@@ -50,8 +50,12 @@ fn the_true_composition_is_found_and_the_confidences_add_up() {
         assert_eq!(r.charge_source, ChargeSource::Finder, "{name}");
         let sum: f64 = r.candidates.iter().map(|k| k.confidence).sum();
         assert!((sum - 1.0).abs() < 1e-9, "{name}: {sum}");
+        // by score, the neutrals that are radicals after the others
+        let key = |k: &mzlab_feat::untargeted::formula_id::Candidate| {
+            (k.rules_failed.iter().any(|r| r == "LEWIS"), -k.score)
+        };
         assert!(
-            r.candidates.windows(2).all(|w| w[0].score >= w[1].score),
+            r.candidates.windows(2).all(|w| key(&w[0]) <= key(&w[1])),
             "{name}"
         );
         assert_eq!(r.chosen, Some(0));
@@ -305,4 +309,29 @@ fn a_singly_charged_ion_keeps_its_ion_and_its_bytes() {
         .iter()
         .any(|k| k.formula == "C8H11O6" || k.neutral.as_deref() == Some("C8H12O6")));
     assert!(!to_json(&r).contains("ion_searched"));
+}
+
+/// With the mass alone a radical neutral goes after the others too, and the list is still cut to `max_results` after that.
+#[test]
+fn a_radical_neutral_goes_last_without_a_pattern() {
+    let run = |max_results| {
+        let opts = Opts {
+            max_results,
+            ..Opts::default()
+        };
+        identify(&[285.0790], &[1e6], 285.0790, &opts).unwrap()
+    };
+    let radical = |k: &mzlab_feat::untargeted::formula_id::Candidate| {
+        k.rules_failed.iter().any(|r| r == "LEWIS")
+    };
+    let all = run(100).candidates;
+    let first = all.iter().position(radical).unwrap();
+    assert!(all[first..].iter().all(radical));
+    assert!(all[first].mass_term > all[first - 1].mass_term);
+    let short = run(3);
+    assert_eq!(short.candidates.len(), 3);
+    assert_eq!(short.chosen, Some(0));
+    for (a, b) in short.candidates.iter().zip(&all) {
+        assert_eq!(a.formula, b.formula);
+    }
 }

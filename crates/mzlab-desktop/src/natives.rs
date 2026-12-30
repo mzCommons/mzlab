@@ -9,7 +9,9 @@ use std::sync::{Arc, Mutex};
 
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
-use mzlab_core::{readers_centroids, Error, Result};
+use mzlab_core::{Error, Result};
+
+use crate::shape::Shape;
 
 use crate::mapped::{Held, Mapped, Way};
 use crate::rpc::MapAt;
@@ -93,14 +95,11 @@ impl Open {
     /// The members mapped, or read as `way` says.
     pub(super) fn new(
         members: &[(String, PathBuf)],
-        centroid: bool,
+        shape: Shape,
         way: Option<Way>,
     ) -> Result<Open> {
         let (set, maps) = fileset_maps(members, way)?;
-        let l = Held(shaped(
-            mzlab_lettori::open(set, &Limits::desktop())?,
-            centroid,
-        ));
+        let l = Held(shape.of(mzlab_lettori::open(set, &Limits::desktop())?));
         Ok(Open { l, maps })
     }
 
@@ -110,28 +109,30 @@ impl Open {
     }
 }
 
-fn shaped(l: Box<dyn Reader>, centroid: bool) -> Box<dyn Reader> {
-    if centroid {
-        readers_centroids::centroidato(l)
-    } else {
-        l
-    }
-}
-
-/// The reader of a dataset; with `centroid` its profile scans become centroids.
-pub(crate) fn open(members: &[(String, PathBuf)], centroid: bool) -> Result<Box<dyn Reader>> {
+/// The reader of a dataset, its scans read as `shape` says.
+pub(crate) fn open(members: &[(String, PathBuf)], shape: Shape) -> Result<Box<dyn Reader>> {
     let l = mzlab_lettori::open(fileset(members)?, &Limits::desktop())?;
-    Ok(shaped(l, centroid))
+    Ok(shape.of(l))
 }
 
 /// `open` for the one sample `id` of a dataset: a `.wiff` decodes the scan blocks of that injection alone.
 pub(crate) fn open_one(
     members: &[(String, PathBuf)],
-    centroid: bool,
+    shape: Shape,
     id: u32,
 ) -> Result<Box<dyn Reader>> {
     let l = mzlab_lettori::open_sample(fileset(members)?, &Limits::desktop(), Some(id))?;
-    Ok(shaped(l, centroid))
+    Ok(shape.of(l))
+}
+
+/// `open_one` for an export of the scans: a profile stays one whatever its size.
+pub(crate) fn open_whole(
+    members: &[(String, PathBuf)],
+    shape: Shape,
+    id: u32,
+) -> Result<Box<dyn Reader>> {
+    let l = mzlab_lettori::open_sample(fileset(members)?, &Limits::desktop(), Some(id))?;
+    Ok(shape.whole(l))
 }
 
 /// The samples of a dataset: the JSON `samples_list/1` of `readers::list_samples`, the listing the site gives too; with `listing` a `.wiff` is listed from its
@@ -140,14 +141,14 @@ pub(crate) fn samples(members: &[(String, PathBuf)], listing: bool) -> Result<St
     let mut l = if listing {
         mzlab_lettori::open_listing(fileset(members)?, &Limits::desktop())?
     } else {
-        open(members, false)?
+        open(members, Shape::default())?
     };
     Ok(mzlab_core::readers::list_samples(&mut *l))
 }
 
 pub(super) struct Dataset {
     pub(super) members: Vec<(String, PathBuf)>,
-    pub(super) centroid: bool,
+    pub(super) shape: Shape,
     pub(super) l: Option<Open>,
     pub(super) used: u64,
 }

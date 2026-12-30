@@ -10,6 +10,14 @@ A chromatogram panel shows the TIC (sum of all ions in each scan) or the BPC (th
 - Dragging picks a range: the spectrum becomes the average of its scans.
 - A double click, or Enter, opens the spectrum at that time in a new panel.
 
+Under the pointer a small box shows the time. With more than two files ticked in the list, it also names the files. With one trace, the panel bar shows the intensity.
+
+## See which ion makes a peak
+
+Pass the pointer over a peak of the TIC or BPC. A shaded area shows the ion that makes the peak and every other time where that ion appears, on the same scale. A background ion that stays high all along the run is not chosen. Where nothing rises above the noise, no area is drawn.
+
+With the arrow keys or on a touch screen, the area follows the dashed cursor line and the m/z of the ion is written beside it. Esc removes it. The command line gives the same ion with `mzlab-cli trace tic-ion FILE --rt MIN`.
+
 ## Scroll through the scans
 
 With the cursor on the chromatogram, ← and → move one scan; held down they scroll at about 15 scans per second. Shift + ← → jumps 5 scans. Space starts and stops automatic scrolling, from the cursor to the end or back and forth inside a selected range; Esc or a click stops it. Watching the spectrum while you pass over a peak shows which ions rise and which fall.

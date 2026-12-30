@@ -222,12 +222,14 @@ fn old_samples_are_removed_only_when_the_dataset_changed() {
     let stray = out.join("a-7.mzML");
     std::fs::write(&stray, b"old").unwrap();
     let st = crate::conv_stamp::stamp(&a);
-    let files = crate::conv_run::convert_fresh(&a, &out, st).unwrap().files;
+    let files = crate::conv_run::convert_fresh(&a, &out, st, &Default::default())
+        .unwrap()
+        .files;
     assert_eq!(files.len(), 1, "{files:?}");
     assert!(!stray.exists());
     // the same bytes again keep what is there (the cache of a second run)
     std::fs::write(&stray, b"kept").unwrap();
-    crate::conv_run::convert_fresh(&a, &out, st).unwrap();
+    crate::conv_run::convert_fresh(&a, &out, st, &Default::default()).unwrap();
     assert!(stray.exists());
 }
 
@@ -374,8 +376,12 @@ fn a_run_with_no_report_fails_the_whole_dataset_with_its_cause() {
         .unwrap_or_else(|e| e.into_inner()); // these jobs raise the icon's failure flag
                                              // a missing input (exit 4) and a plan that is not valid (exit 3) print no convert/1 report: both are failures
     let d = tempfile::tempdir().unwrap();
-    let e =
-        crate::conv_run::convert_fresh(&d.path().join("missing.raw"), &d.path().join("o"), None);
+    let e = crate::conv_run::convert_fresh(
+        &d.path().join("missing.raw"),
+        &d.path().join("o"),
+        None,
+        &Default::default(),
+    );
     assert!(e.err().is_some_and(|m| !m.is_empty()));
 }
 
@@ -421,7 +427,14 @@ fn failed_reconversion_keeps_the_previous_file_without_a_success_marker() {
     let input = dir.path().join("sample.mzXML");
     let out = dir.path().join("out");
     std::fs::create_dir(&out).unwrap();
-    let convert = || crate::conv_run::convert_fresh(&input, &out, crate::conv_stamp::stamp(&input));
+    let convert = || {
+        crate::conv_run::convert_fresh(
+            &input,
+            &out,
+            crate::conv_stamp::stamp(&input),
+            &Default::default(),
+        )
+    };
     mzxml_file(&input, 4);
     // A previous app build may have cached an mzML without a CLI ownership table.
     std::fs::write(out.join("sample.mzML"), b"legacy").unwrap();
@@ -429,7 +442,7 @@ fn failed_reconversion_keeps_the_previous_file_without_a_success_marker() {
     let original = std::fs::read(&path).unwrap();
     let queued = crate::conv_stamp::stamp(&input);
     std::fs::write(&input, b"broken").unwrap();
-    assert!(crate::conv_run::convert_fresh(&input, &out, queued).is_err());
+    assert!(crate::conv_run::convert_fresh(&input, &out, queued, &Default::default()).is_err());
     assert_eq!(std::fs::read(&path).unwrap(), original);
     assert!(!out.join(".stamp").exists());
     if let Ok(result) = convert() {
@@ -453,7 +466,15 @@ fn a_folder_reached_through_a_link_keeps_the_file_just_made() {
     std::os::unix::fs::symlink(&real, &out).unwrap();
     std::fs::write(real.join("old.mzML"), b"of the bytes before").unwrap();
     mzxml_file(&input, 4);
-    let done = crate::conv_run::convert_fresh(&input, &out, crate::conv_stamp::stamp(&input));
+    let done = crate::conv_run::convert_fresh(
+        &input,
+        &out,
+        crate::conv_stamp::stamp(&input),
+        &Default::default(),
+    );
     assert!(done.unwrap().files[0].is_file());
     assert!(!real.join("old.mzML").exists());
 }
+
+#[path = "conv_stop_tests.rs"]
+mod stop_tests;

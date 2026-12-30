@@ -4,7 +4,7 @@
 // selection change. The graph engine and the calculator supply the numbers.
 import { variablesOf } from "./disegno-variabile.js";
 import { partials } from "./disegno-parziali.js";
-import { formulaParts, labelsNow, dots, atomOf } from "./disegno-etichette.js";
+import { formulaParts, labelsNow, dots, atomsOf } from "./disegno-etichette.js";
 import { formatDrawMass } from "./disegno-precisione.js";
 import { copyRows } from "./disegno-copia.js";
 import { ctxRow, ctxShow } from "./disegno-menu.js";
@@ -91,7 +91,7 @@ function chosen(K, pieces, pieceMolfile) {
   const ids = selected[0].ids, group = new Set(ids);
   if (variablesOf(K, group).length || partials(K).some(p => p.atoms.some(id => group.has(id)))) return null;
   const molfile = pieceMolfile(ids);
-  return molfile ? { molfile, atoms: ids.map(id => atomOf(st.atoms.get(id))), single: all.length === 1 } : null;
+  return molfile ? { molfile, atoms: atomsOf(st, ids), single: all.length === 1 } : null;
 }
 
 let shown = /** @type {Piece|null} */ (null);

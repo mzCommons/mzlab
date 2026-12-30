@@ -55,8 +55,11 @@ def _mass(formula: str) -> float:
 
 def expand(entry: dict, list_id: str = "keller") -> list[dict]:
     """The ions of one entry of the list (a polymer gives one set of ions for each n)."""
+    if entry.get("family"):
+        return family(entry, list_id)
     out = []
-    base = {"list": list_id, "id": entry["id"], "cls": entry.get("class", ""), "source": entry.get("source", ""), "note": entry.get("note")}
+    base = {"list": list_id, "id": entry["id"], "cls": entry.get("class", ""), "source": entry.get("source", ""), "note": entry.get("note"),
+            **{k: entry[k] for k in ("cas", "use") if entry.get(k)}}
     pol_of = lambda ad, p: 1 if ad.endswith("+") else -1                         # noqa: E731
     if entry.get("formula") is None:                                             # only an m/z (no formula): lower reliability
         mz = float(entry["mz"]); pol = {"positive": 1, "negative": -1}.get(entry.get("polarity"), 1)
@@ -71,6 +74,29 @@ def expand(entry: dict, list_id: str = "keller") -> list[dict]:
             guess = ad in predicted
             out.append({**base, "name": entry["name"] + (f" n={n}" if n is not None else ""), "formula": fm, "adduct": ad, "z": z, "mz": round((m + sh) / z, 5), "pol": pol_of(ad, 0),
                         "series": {"id": entry["id"] + "|" + ad, "n": n} if ser else None, "mzonly": False, **({"predicted": True, "note": pnote} if guess else {})})
+    return out
+
+
+# the two members of the ethoxylated alkylamines with a confirmed name and CAS (10.3390/polym15122656)
+FAMILY_KNOWN = {(12, 2): ("N,N-bis(2-hydroxyethyl)dodecylamine", "1541-67-9"), (18, 2): ("N,N-bis(2-hydroxyethyl)octadecylamine", "10213-78-2")}
+# published product ions of the family, and the diethanolamine ion (C4H12NO2+) with its water loss (C4H10NO+)
+FAMILY_FRAGMENTS = ("C4H10NO", "C4H12NO2")
+
+
+def family(entry: dict, list_id: str) -> list[dict]:
+    """A family of saturated alkylamines CnH2n+3N with k ethylene oxide units, generated from the two ranges (ends included)."""
+    (c0, c1), (k0, k1) = entry["family"]["chain"], entry["family"]["units"]
+    out = []
+    for c in range(c0, c1 + 1):
+        for k in range(k0, k1 + 1):
+            fm = f"C{c + 2 * k}H{2 * (c + 2 * k) + 3}NO{k}"
+            name, cas = FAMILY_KNOWN.get((c, k), (f"{entry['name']} C{c} EO{k}", None))
+            member = {**entry, "family": None, "id": f"{entry['id']}_c{c}", "name": name, "formula": fm, "cas": cas}
+            frags = [round(_mass(f) - ELECTRON, 5) for f in FAMILY_FRAGMENTS]
+            for ion in expand(member, list_id):
+                water = round(ion["mz"] - _mass("H2O"), 5)
+                extra = {"frags": [*frags, water]} if ion["adduct"] == "[M+H]+" else {}
+                out.append({**ion, "series": {"id": f"{member['id']}|{ion['adduct']}", "n": k}, **extra})
     return out
 
 

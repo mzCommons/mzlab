@@ -51,6 +51,7 @@ window.GROUPSTAB = (() => {
       el.querySelector(".ldtab")?.classList.toggle("tg-on", !!el.querySelector("tr[data-nm]"));
       // «Group by ▾» sits at the end of the sample heading
       const head = el.querySelector(".samphead");
+      filterSeries(el, head);
       if (head && !head.querySelector("#tb-by")) {
         const b = document.createElement("button"); b.type = "button"; b.className = "sec sm"; b.id = "tb-by"; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); b.textContent = t("groups.by.btn") + " \u25be";
         b.onclick = () => api.by(); head.append(b);
@@ -94,5 +95,42 @@ window.GROUPSTAB = (() => {
     /** «Group by ▾» of the table: the menu of the side list, anchored to the button above the table. */
     async by() { await loadScript("groups.js"); await loadScript("groups-for.js"); GROUPSFOR.open("tb-by"); },
   };
+  let series = "";
+  /** Keep folded groups and file indices intact when narrowing the view. @param {HTMLElement} el @param {Element | null} head */
+  function filterSeries(el, head) {
+    const rows = Array.from(el.querySelectorAll("tr[data-nm]"));
+    if (!head || !rows.length) { series = ""; return; }
+    const samples = openRows();
+    const names = rows.map(row => samples.get(row.getAttribute("data-nm"))?.cx?.series || "");
+    const choices = new Set(names);
+    if (choices.size < 2) { series = ""; return; }
+    const pick = document.createElement("select");
+    pick.id = "sample-series";
+    pick.setAttribute("aria-label", t("load.samples.filter"));
+    pick.add(new Option(t("load.samples.allSeries"), ""));
+    for (const name of choices) if (name) pick.add(new Option(name, name));
+    pick.value = choices.has(series) ? series : "";
+    const collapsed = rows.map(row => row.hasAttribute("hidden"));
+    const headers = el.querySelectorAll(".tg-head");
+    const groups = new Map();
+    let header;
+    for (const row of el.querySelectorAll(".tg-head, tr[data-nm]")) {
+      if (row.classList.contains("tg-head")) header = row;
+      else if (header) groups.set(row, header);
+    }
+    function apply() {
+      series = pick.value;
+      headers.forEach(h => h.toggleAttribute("hidden", !!series));
+      rows.forEach((row, i) => {
+        const match = !series || names[i] === series;
+        row.toggleAttribute("hidden", collapsed[i] || !match);
+        // A matching group must remain reachable even when all its rows are folded.
+        if (match) groups.get(row)?.removeAttribute("hidden");
+      });
+    }
+    pick.onchange = apply;
+    head.append(pick);
+    apply();
+  }
   return api;
 })();

@@ -1,17 +1,21 @@
-"""Desktop files opened from outside and the notice «make mzLab the default app?» (mzlab/web/predefinito.js) with a simulated Tauri:
-the queue goes into the Data view, the dialog (Yes / Not now / Don't ask again, Esc, focus, labels), what Yes shows for each answer of the system (done, partial, Windows settings, steps),
-the question at a start of the app, the event of a second launch, the settings row."""
+"""Desktop files opened from outside and the window «Open data files with mzLab» (mzlab/web/predefinito.js, predefinito-dialogo.js) with a simulated Tauri:
+the queue goes into the Data view, the window as a question (Open all / Not now / Don't ask again, Esc, focus, labels), a switch for each maker, what it shows for each answer
+of the system (done, Windows settings, macOS, nobody else, errors), the question at a start of the app, the event of a second launch, the settings row."""
 # covers: mzlab/web/predefinito.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
-FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__apply = {outcome: 'steps'}; window.__start = false; window.__starts = 0; window.__standing = 'other';
+FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__sys = 'win'; window.__old = null; window.__stuck = []; window.__fail = ''; window.__types = {open: [10, 10, ''], thermo: [0, 1, 'Photo viewer'], sciex: [1, 3, ''], other: [0, 2, 'Scan tool']}; window.__left = [];
+window.__table = () => ({system: window.__sys, groups: Object.entries(window.__types).map(([id, [on, n, by]]) => ({id, kinds: Array.from({length: n}, (_, i) => '.' + id + i), on, by: by && on < n ? [by] : []})), left: window.__left});
+window.__start = false; window.__starts = 0; 
 window.MZLAB_TOFILE = f => ({ fake: f.name, id: f.id });
-window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.answer ? c + ':' + a.answer : c);
+window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.ids ? 'set:' + a.ids.join('+') + ':' + a.answer : a && a.answer ? c + ':' + a.answer : c);
     if (c === 'take_opened') { const o = window.__open; window.__open = {files: [], ask: false}; return o; }
-    if (c === 'assoc_answer' && a && a.answer === 'si') return window.__apply;
+    if (c.startsWith('assoc_') && !(a && a.start) && window.__fail) throw window.__fail;
+    if (c === 'assoc_get' && !(a && a.start)) return window.__old || {...window.__table(), left: []};
+    if (c === 'assoc_answer' && a.ids) { window.__left = []; for (const id of a.ids) { const g = window.__types[id]; if (window.__stuck.includes(id)) window.__left.push('.' + id + '0'); else g[0] = a.answer === 'on' ? g[1] : 0; } return window.__table(); }
     if (c === 'assoc_get' && a && a.start) window.__starts++;
-    if (c === 'assoc_get') return {answer: null, count: 0, standing: window.__standing, due: !!(a && a.start && window.__start)};
+    if (c === 'assoc_get') return {due: !!(a && a.start && window.__start)};
     return JSON.stringify({}); } },
   event: { listen: async (n, f) => { window.__handlers[n] = f; return () => {}; } } };"""
 r = Run(port=8927, wd="/tmp/wd_predefinito")
@@ -46,63 +50,92 @@ try:
             arrive(F("c.mzML"), False, via_event=True); pg.wait_for_function("window.__ups.length === 1")
             assert pg.evaluate("window.__ups[0][0]") == ["c.mzML"]
         step("a second launch (event mzlab-open) takes the files into the open window", event)
+        t = lambda k, **a: pg.evaluate("([k, a]) => I18N.t(k, a)", [k, a])
+        sw = lambda g: f"#predefdlg input[data-g={g}]"
+        B = lambda k: f"#predefdlg button[data-k='{k}']"
+        types = lambda **g: pg.evaluate("g => { window.__types = g; window.__left = []; window.__stuck = []; window.__fail = ''; }", g)
+        MIX = dict(open=[10, 10, ""], thermo=[0, 1, "Photo viewer"], sciex=[1, 3, ""], other=[0, 2, "Scan tool"])
+        def ask():
+            types(**MIX); pg.focus("body"); arrive(F("d.mzML"), True); pg.wait_for_selector("#predefdlg[open]")
+        def gone(): pg.wait_for_function("!document.getElementById('predefdlg')")
+        def called(c): pg.wait_for_function("c => window.__calls.includes(c)", arg=c)
         def labelled():
-            pg.focus("body"); arrive(F("d.mzML"), True); pg.wait_for_selector("#predefdlg[open]")
-            d = dlg()
-            assert pg.evaluate("document.getElementById('predef-t').textContent") == pg.evaluate("I18N.t('predef.title')")
+            ask(); d = dlg()
+            assert pg.inner_text("#predef-t") == t("predef.title")
             assert d.get_attribute("aria-labelledby") == "predef-t" and d.get_attribute("aria-describedby") == "predef-d"
-            names = pg.evaluate("[...document.querySelectorAll('#predefdlg button')].map(b => b.textContent)")
-            assert names == [pg.evaluate(f"I18N.t('{k}')") for k in ("predef.yes", "predef.later", "predef.never")], names
-            assert pg.evaluate("document.activeElement.textContent") == names[0], "focus starts on the first button"
-            assert all(b["width"] >= 24 and b["height"] >= 24 for b in pg.evaluate("[...document.querySelectorAll('#predefdlg button')].map(b => b.getBoundingClientRect().toJSON())"))
-        step("the dialog is modal, labelled, with the focus inside and targets of at least 24 px", labelled)
+            names = pg.evaluate("[...document.querySelectorAll('#predefdlg button')].map(b => b.dataset.k)")
+            assert names == ["predef.never", "predef.later", "predef.all"], names
+            assert pg.evaluate("document.activeElement.dataset.k") == "predef.all", "focus starts on the main button"
+            assert all(b["width"] >= 24 and b["height"] >= 24 for b in pg.evaluate("[...document.querySelectorAll('#predefdlg button, #predefdlg input')].map(b => b.getBoundingClientRect().toJSON())"))
+            assert not [c for c in pg.evaluate("window.__calls") if c.startswith("set:")], "nothing changes before a choice"
+        step("the window is modal, labelled, with the focus on its main button, and changes nothing by itself", labelled)
+        def rows():
+            assert pg.evaluate("[...document.querySelectorAll('#predefdlg input[role=switch]')].map(i => [i.dataset.g, i.checked])") == [["open", True], ["thermo", False], ["sciex", False], ["other", False]]
+            txt = pg.inner_text("#predefdlg")
+            for part in (".thermo0", t("predef.now", app="Photo viewer"), t("predef.photo"), t("predef.some", n=1, total=3), t("predef.folders")): assert part in txt, (part, txt)
+        step("a row for each maker: its types, the switch, how many are on and the program that opens them now", rows)
         def tab_stays():
-            for _ in range(6):
+            for _ in range(8):
                 pg.keyboard.press("Tab"); assert pg.evaluate("document.activeElement === document.body || !!document.activeElement.closest('#predefdlg')")
         step("Tab never leaves the modal dialog for the page behind", tab_stays)
         def later():
-            pg.click("#predefdlg button:nth-child(2)"); pg.wait_for_function("!document.getElementById('predefdlg')")
-            assert "assoc_answer:no" in pg.evaluate("window.__calls")
+            pg.click(B("predef.later")); gone(); called("assoc_answer:no")
         step("Not now answers «no» and closes", later)
         def esc():
-            arrive(F("e.mzML"), True); pg.wait_for_selector("#predefdlg[open]"); pg.keyboard.press("Escape"); pg.wait_for_function("!document.getElementById('predefdlg')")
-            assert "assoc_answer:no" in pg.evaluate("window.__calls")
+            ask(); pg.keyboard.press("Escape"); gone(); called("assoc_answer:no")
         step("Esc is «Not now»", esc)
         def never():
-            arrive(F("f.mzML"), True); pg.wait_for_selector("#predefdlg[open]"); pg.click("#predefdlg button:nth-child(3)"); pg.wait_for_function("!document.getElementById('predefdlg')")
-            assert "assoc_answer:mai" in pg.evaluate("window.__calls")
+            ask(); pg.click(B("predef.never")); gone(); called("assoc_answer:mai")
         step("Don't ask again answers «mai»", never)
-        def yes_with(res):
-            pg.evaluate("r => { window.__apply = r; }", res)
-            arrive(F("g.mzML"), True); pg.wait_for_selector("#predefdlg[open]"); pg.click("#predefdlg button:nth-child(1)")
-            pg.wait_for_function("document.querySelectorAll('#predefdlg button').length === 1")
-            assert "assoc_answer:si" in pg.evaluate("window.__calls")
-            assert pg.evaluate("document.activeElement.textContent") == pg.evaluate("I18N.t('predef.done')")
-            txt = pg.inner_text("#predefdlg"); title = pg.inner_text("#predef-t")
-            pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
-            return title, txt
-        def yes():
-            title, txt = yes_with({"outcome": "steps"})
-            assert title == pg.evaluate("I18N.t('predef.guide.title')") and "xdg-mime default mzlab.desktop" in txt, txt     # headless Chromium reports Linux
-        step("Yes records «si», asks the app to do it in the same call and, when the system gives no way, shows the steps of this system with a Close button that has the focus", yes)
-        def done():
-            title, txt = yes_with({"outcome": "done", "done": [".mzML"], "skipped": []})
-            assert title == pg.evaluate("I18N.t('predef.applied.title')") and pg.evaluate("I18N.t('predef.applied.done')") in txt and "xdg-mime" not in txt, txt
-        step("when the app did it, Yes says so and shows no steps", done)
-        def partial():
-            title, txt = yes_with({"outcome": "partial", "done": [".mzML", ".wiff"], "skipped": [".raw (Thermo)"]})
-            assert ".mzML, .wiff" in txt and ".raw (Thermo)" in txt and "xdg-mime default mzlab.desktop" in txt, txt
-        step("when another program owns some kinds, Yes names both groups and shows the steps for the rest", partial)
-        def settings_page():
-            title, txt = yes_with({"outcome": "settings"})
-            assert pg.evaluate("I18N.t('predef.applied.settings')") in txt and "xdg-mime" not in txt, txt
-        step("on Windows the system's page was opened: Yes says the user confirms there", settings_page)
+        def everything():
+            ask(); pg.keyboard.press("Enter"); called("set:thermo+sciex+other:on")
+            pg.wait_for_selector(B("predef.all"), state="hidden")
+            assert pg.evaluate("[...document.querySelectorAll('#predefdlg input')].every(i => i.checked)") and pg.inner_text("#predef-msg") == ""
+            assert pg.evaluate("document.activeElement.dataset.k") == "predef.done", "the focus goes to Close"
+            pg.keyboard.press("Enter"); gone()
+            assert "assoc_answer:no" not in pg.evaluate("window.__calls")
+        step("one button turns on every maker that is not on yet, and the question is over", everything)
+        def one_and_back():
+            ask(); pg.click(sw("thermo")); called("set:thermo:on"); pg.wait_for_function("document.querySelector('#predefdlg input[data-g=thermo]').checked")
+            assert not pg.is_checked(sw("other"))
+            assert pg.query_selector(B("predef.never")) is None and pg.is_visible(B("predef.done")) and pg.is_visible(B("predef.all"))
+            pg.click(sw("thermo")); called("set:thermo:off")
+            pg.wait_for_function("!document.querySelector('#predefdlg input[data-g=thermo]').checked"); assert t("predef.now", app="Photo viewer") in pg.inner_text("#predefdlg")
+            pg.click(B("predef.done")); gone()
+        step("one switch changes only its maker, and turning it off gives the types back", one_and_back)
+        def stuck(system, on, key):
+            pg.evaluate("s => { window.__sys = s; }", system); ask()
+            if not on: pg.evaluate("() => { window.__types.thermo[0] = 1; }"); pg.evaluate("dispatchEvent(new Event('focus'))"); pg.wait_for_function("document.querySelector('#predefdlg input[data-g=thermo]').checked")
+            pg.evaluate("() => { window.__stuck = ['thermo']; }"); pg.click(sw("thermo")); pg.wait_for_function("document.getElementById('predef-msg').textContent !== ''")
+            assert t(key, types=".thermo0") in pg.inner_text("#predef-msg"), pg.inner_text("#predef-msg")
+            assert pg.is_checked(sw("thermo")) == (not on), "the switch shows what the system says"
+        def windows():
+            stuck("win", True, "predef.left.win"); pg.click(B("predef.win.open")); called("assoc_answer:settings")
+            pg.evaluate("() => { window.__types.thermo[0] = 1; dispatchEvent(new Event('focus')); }")
+            pg.wait_for_function("document.getElementById('predef-msg').textContent === ''"); assert pg.is_checked(sw("thermo"))
+            pg.click(B("predef.done")); gone()
+            stuck("win", False, "predef.left.win.off"); pg.click(B("predef.done")); gone()
+        step("Windows wants the user to confirm: the window opens its settings and is up to date when the user comes back", windows)
+        def others():
+            for a in (("mac", True, "predef.left.mac"), ("mac", False, "predef.left.mac.off"), ("linux", True, "predef.left.linux"), ("linux", False, "predef.left.off")):
+                stuck(*a); pg.click(B("predef.done")); gone()
+            ask(); assert t("predef.photo") not in pg.inner_text("#predefdlg"), "Linux tells a photo by its content"
+            pg.keyboard.press("Escape"); gone(); pg.evaluate("() => { window.__sys = 'win'; }")
+        step("macOS and Linux: what did not change is named, with the reason", others)
+        def errors():
+            for why, key in (("no mzlab.desktop file", "predef.cannot"), ("old", "predef.old"), ("access denied", None)):
+                pg.evaluate("w => { window.__fail = w === 'old' ? '' : w; window.__old = w === 'old' ? {answer: null, count: 0, standing: 'other'} : null; }", why); pg.evaluate("DESKDEF.ask()")
+                assert dlg() is None, "no question when there is nothing to choose"
+                pg.evaluate("loadScript('predefinito-dialogo.js').then(() => DESKDEFDLG.ask())"); pg.wait_for_selector("#predefdlg[open]")
+                assert (t(key) if key else t("predef.error", detail=why)) in pg.inner_text("#predefdlg")
+                pg.click(B("predef.done")); gone()
+            pg.evaluate("() => { window.__fail = ''; window.__old = null; }")
+        step("a copy that is not installed, an older app and an error each say so", errors)
         def at_start():
             pg.wait_for_function("window.__starts > 0")   # the page asks by itself 3 s after the load: let that go by, or it shows a second dialog in the middle of this step
             pg.evaluate("window.__start = false"); pg.evaluate("DESKDEF.start()")
             assert pg.query_selector("#predefdlg[open]") is None, "a start that is not due shows nothing"
             pg.evaluate("window.__start = true"); pg.evaluate("DESKDEF.start()"); pg.wait_for_selector("#predefdlg[open]")
-            assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.title')")
             pg.wait_for_function("document.getElementById('predefdlg').contains(document.activeElement)")   # Esc before the dialog has the focus goes to the page behind
             pg.evaluate("window.__calls = []"); pg.keyboard.press("Escape")
             try: pg.wait_for_function("!document.getElementById('predefdlg')")
@@ -110,26 +143,21 @@ try:
             pg.evaluate("window.__start = false")
         step("the question comes by itself only at a start the native counter calls due", at_start)
         def settings_row():
-            pg.evaluate("window.__standing = 'default'; window.__apply = {outcome: 'done', done: ['.mzML'], skipped: []}")
-            pg.click("#np-set"); pg.wait_for_selector("#uipset")
-            pg.wait_for_selector("#uip-predef"); pg.evaluate("window.__calls = []")
+            types(**(MIX | {"thermo": [1, 1, ""]}))
+            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); pg.evaluate("window.__calls = []")
             pg.wait_for_function("document.getElementById('uip-predef-st').textContent.length > 0")
-            assert pg.inner_text("#uip-predef-st") == pg.evaluate("I18N.t('predef.settings.state.default')")
-            pg.click("#uip-predef")
-            pg.wait_for_selector("#predefdlg[open]")
-            assert "assoc_reset" in pg.evaluate("window.__calls")
-            assert pg.inner_text("#predef-t") == pg.evaluate("I18N.t('predef.title')"), "the question first: nothing changes before Yes"
-            assert "assoc_answer:si" not in pg.evaluate("window.__calls")
-            pg.click("#predefdlg button:nth-child(1)"); pg.wait_for_function("document.querySelectorAll('#predefdlg button').length === 1")
-            assert "assoc_answer:si" in pg.evaluate("window.__calls")
-            pg.keyboard.press("Enter"); pg.wait_for_function("!document.getElementById('predefdlg')")
-        step("the setting row tells when mzLab is already the default, forgets the old answer and asks again; only Yes changes anything", settings_row)
+            assert pg.inner_text("#uip-predef-st") == t("predef.settings.on", groups=f"{t('predef.g.open')}, {t('predef.g.thermo')}")
+            pg.click("#uip-predef"); pg.wait_for_selector("#predefdlg[open]")
+            assert pg.query_selector(B("predef.never")) is None and pg.is_visible(B("predef.all")), "opened by the user: no question"
+            pg.keyboard.press("Escape"); gone()
+            assert not [c for c in pg.evaluate("window.__calls") if c.startswith(("set:", "assoc_answer"))]
+        step("the settings row names what opens with mzLab and opens the same window, without the question", settings_row)
         def settings_row_silent():
-            pg.evaluate("window.__standing = 'other'; window.__calls = []")
-            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); pg.wait_for_function("window.__calls.includes('assoc_get')"); frames(pg, 2)
+            types(thermo=[0, 1, ""]); pg.evaluate("window.__calls = []")
+            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); called("assoc_get"); frames(pg, 2)
             assert pg.evaluate("(e => [e.textContent, e.offsetHeight])(document.getElementById('uip-predef-st'))") == ["", 0], "a row with nothing to say draws an empty box"
             pg.keyboard.press("Escape")
-        step("when mzLab is not the default app the settings row shows no empty box", settings_row_silent)
+        step("when nothing opens with mzLab the settings row shows no empty box", settings_row_silent)
         def opened_files_reach_the_side_list():
             # the real upload (not the recorder above): the files appear in the side list; the drop area stays visible and usable while they load,
             # and a second file added during loading is queued next to the first
@@ -173,7 +201,7 @@ try:
         def lang_en():
             pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_function("window.DESKDEF", timeout=20000)
             pg.evaluate("DESKDEF.ask()"); pg.wait_for_selector("#predefdlg[open]")
-            assert "double-click" in pg.inner_text("#predefdlg") and "Don't ask again" in pg.inner_text("#predefdlg")
+            assert "Double-click" in pg.inner_text("#predefdlg") and "Don't ask again" in pg.inner_text("#predefdlg")
         step("the texts come from the English catalog too", lang_en)
 finally:
     r.close()

@@ -24,6 +24,23 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             assert menu.evaluate("m => m.getBoundingClientRect().right <= innerWidth + 1")
             page.keyboard.press("Escape")
             assert button.evaluate("b=>b.ownerDocument.activeElement===b")
+        charge = frame.locator('#tp-bar [data-tp="charge"]')
+        charge.press("ArrowDown")
+        expect(charge).to_have_attribute("aria-expanded", "true")
+        page.click("#ex-smi")
+        expect(charge).to_have_attribute("aria-expanded", "false")
+        expect(page.locator("#ex-smi")).to_be_focused()
+        for pointer in (False, True):
+            charge.press("ArrowDown")
+            if pointer:
+                buttons.first.click(button="right")
+            else:
+                buttons.first.press("Alt+ArrowDown")
+            expect(buttons.first).to_have_attribute("aria-expanded", "true")
+            expect(frame.locator("#tp-bar [role=menu]:visible")).to_have_count(1)
+            expect(charge).to_have_attribute("aria-expanded", "false")
+            page.keyboard.press("Escape")
+            expect(buttons.first).to_be_focused()
         buttons.first.press("Alt+ArrowDown")
         assert buttons.first.get_attribute("aria-expanded") == "true"
         page.click("#ex-smi")

@@ -207,3 +207,107 @@ function review(j, decisions, key, digest, name) {
   dlg.showModal();
   if (rows.length) go(0);
 }
+
+// A check never imports the table into a list or writes decisions.
+export function openAssignmentCheck() {
+  const dlg = document.createElement("dialog");
+  dlg.className = "exdlg";
+  dlg.style.width = "900px";
+  dlg.style.maxWidth = "94vw";
+  dlg.setAttribute("aria-label", T("ac.title"));
+  dlg.innerHTML = h`<h3>${T("ac.title")}</h3>
+    <label>${T("ac.input")}<textarea rows="4" autofocus style="display:block;width:100%;box-sizing:border-box"></textarea></label>
+    <input type="file" accept=".csv,.tsv,.txt" aria-label="${T("ac.input")}" style="max-width:100%">
+    <button type="button" data-check disabled>${T("ac.check")}</button>
+    <button type="button" data-close>${T("tr.close")}</button>
+    <p role="status"></p><button type="button" data-save hidden>${T("ac.download")}</button>
+    <div style="max-height:42vh;overflow:auto" tabindex="0" role="region" aria-label="${T("ac.issues")}" hidden></div>`;
+  if (matchMedia("(pointer: coarse)").matches) {
+    dlg.querySelectorAll("button,input").forEach(el => { /** @type {HTMLElement} */ (el).style.minHeight = "44px"; });
+  }
+  const text = /** @type {HTMLTextAreaElement} */ (dlg.querySelector("textarea"));
+  const file = /** @type {HTMLInputElement} */ (dlg.querySelector("input"));
+  const check = /** @type {HTMLButtonElement} */ (dlg.querySelector("[data-check]"));
+  const save = /** @type {HTMLButtonElement} */ (dlg.querySelector("[data-save]"));
+  const report = /** @type {HTMLElement} */ (dlg.querySelector('[role="region"]'));
+  const status = /** @type {HTMLElement} */ (dlg.querySelector('[role="status"]'));
+  let revision = 0;
+  function reset() {
+    save.hidden = report.hidden = true;
+    save.onclick = null;
+    report.replaceChildren();
+    status.textContent = "";
+    check.disabled = !text.value.trim();
+    return ++revision;
+  }
+  text.oninput = () => { file.value = ""; reset(); };
+  file.onchange = async () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    text.value = "";
+    const id = reset();
+    try {
+      const csv = await FILESICURI.readText(f);
+      if (id === revision) { text.value = csv; reset(); }
+    } catch { if (id === revision) status.textContent = T("ac.failed"); }
+  };
+  check.onclick = async () => {
+    const id = reset();
+    check.disabled = true;
+    try {
+      const res = await fetch("api/molecules/check_assignments", { method: "POST", body: JSON.stringify({ csv: text.value }) });
+      const rawReport = await res.text(), data = JSON.parse(rawReport);
+      if (id !== revision) return;
+      if (!res.ok || !Array.isArray(data.rows)) throw new Error("assignments");
+      const table = assignmentRows(data);
+      report.append(table);
+      status.textContent = [T("ac.summary"), data.rows.length, "·", T("ac.tolerance"), data.tolerance_ppm].join(" ");
+      save.hidden = report.hidden = false;
+      save.onclick = () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([rawReport], { type: "application/json" }));
+        a.download = "assignments.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      };
+    } catch { if (id === revision) status.textContent = T("ac.failed"); }
+    finally { if (id === revision) check.disabled = false; }
+  };
+  /** @type {HTMLElement} */ (dlg.querySelector("[data-close]")).onclick = () => dlg.close();
+  dlg.onclose = () => { revision++; dlg.remove(); };
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+/** @param {any} data */
+function assignmentRows(data) {
+  const table = document.createElement("table");
+  const header = table.createTHead().insertRow();
+  for (const title of [T("ac.line"), T("ac.issues"), T("ac.calc") + " " + T("tr.col.mz"), T("ac.error"), T("ac.hint"), ...data.header]) {
+    const th = document.createElement("th");
+    th.scope = "col"; th.textContent = title; header.append(th);
+  }
+  /** @type {Record<string, string>} */
+  const messages = {
+    missing_name: T("ac.issue.missing.name"),
+    invalid_smiles: T("ac.issue.invalid.smiles"),
+    invalid_mz: T("ac.issue.invalid.mz"),
+    invalid_ion: T("ac.issue.invalid.ion"),
+    invalid_formula: T("ac.issue.invalid.formula"),
+    formula_mismatch: T("ac.issue.formula.mismatch"),
+    impossible_ion: T("ac.issue.impossible.ion"),
+    mass_error: T("ac.issue.mass.error"),
+    unexplained_fragments: T("ac.issue.unexplained.fragments"),
+    column_count: T("ac.issue.column.count"),
+    invalid_rt: T("ac.issue.invalid.rt"),
+  };
+  const body = table.createTBody();
+  for (const row of data.rows) {
+    const tr = body.insertRow();
+    const findings = row.findings.map((/** @type {string} */ code) =>
+      code === "duplicate_ion_rt" ? T("ac.duplicate") + " " + row.duplicate_line : messages[code] || code);
+    if (row.unexplained_count) findings.push(row.unexplained.join(", "));
+    if (row.smiles_formula && row.findings.includes("formula_mismatch")) findings.push(row.smiles_formula);
+    for (const v of [row.line, findings.join(", ") || T("ac.clear"), row.calculated_mz, row.error_ppm, row.hint, ...row.cells])
+      tr.insertCell().textContent = String(v ?? "–");
+  }
+  return table;
+}

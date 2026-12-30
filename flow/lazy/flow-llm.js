@@ -25,13 +25,26 @@
 .flx .flx-llm textarea{width:100%;min-height:48px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .flx .flx-llm-chips{display:flex;flex-wrap:wrap;gap:6px}.flx .flx-llm-demo{color:var(--muted);font-size:12px}
 .flx .flx-llm-grip{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:12px}
+.flx-llm-away{position:fixed;z-index:9000;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;max-width:min(640px,calc(100vw - 24px));padding:6px 8px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 4px 16px rgb(0 0 0/.18);font-size:13px}
+@media (max-width:900px){.flx-llm-away{left:auto;right:12px;transform:none}}
+.flx-llm-away[hidden],.flx-llm-away button[hidden]{display:none}.flx-llm-away>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.flx-llm-away button{display:inline-flex;gap:6px;align-items:center;flex:none;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}.flx-llm-away button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){.flx-llm-away button{min-height:44px}}
 @media (max-width:900px){.flx .flx-body.flx-llm-on{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.flx .flx-llm,.flx .flx-llm *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 `;
-  const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan"]);
+  const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan", "library_use"]);
   const DEMO = "mzlab-demo";
   /** the ends of a demo turn after which the proxy is not usable (spent, off, closed, unreachable): one notice, then rules only, no retry */
   const UNAVAILABLE = new Set(["err.llm.proxy.off", "err.llm.proxy.budget", "err.llm.proxy.closed", "err.llm.proxy.origin", "err.llm.proxy.region", "err.llm.limit.spend", "err.llm.network"]);
+
+  /** a call in words, for the question «may it?» and the line on another view @type {Record<string, (a: any) => string>} */
+  const WORDS = {
+    flow_add_step: a => `Add the step ${String(a.step).split("@")[0]} to the plan`, flow_remove_step: a => `Remove ${a.instance} from the plan`, flow_run: () => "Run the plan",
+    flow_set_param: a => `Set ${a.name} of ${a.instance} to ${JSON.stringify(a.value)}`, ui_run: a => F.llmCommandName(a.id, a.panel), ui_show: () => "Show a part of the data",
+    library_download: () => "Download spectral libraries", library_use: a => `Search the installed libraries in ${a.instance}`,
+  };
+  const words = (/** @type {string} */ name, /** @type {any} */ a) => (WORDS[name] ? WORDS[name](a || {}).slice(0, 200) : name.replace(/_/g, " "));
 
   /** @param {string} text */
   const sha256 = async text => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -53,10 +66,10 @@
     const chips = ctx.demo ? el("div", { class: "flx-llm-chips", role: "group", "aria-label": "Ready questions" }, ...ctx.demo.chips.map((/** @type {string[]} */ [k, text]) => {
       const label = I ? I.t(k) : text, b = btn("chat", label, () => act.chip(text), label); b.dataset.chip = k; return b;
     })) : null;
-    const note = ctx.demo ? el("p", { class: "flx-llm-demo", id: "flx-llm-demo", text: "Free assistant (AI, can be wrong): asks before each edit, file names hidden, spending limit 1.50 USD." }) : null;
+    const note = ctx.demo ? el("p", { class: "flx-llm-demo", id: "flx-llm-demo", text: "Free assistant (AI, can be wrong): asks once before it changes something, file names hidden, spending limit 1 USD." }) : null;
     const spend = el("span", { class: "flx-llm-cost", id: "flx-llm-spend", hidden: true });
     const panel = el("aside", { class: "flx-llm", id: "flx-llm", "aria-label": "Assistant", hidden: true, tabindex: "-1" },
-      el("div", { class: "flx-llm-head" }, el("h3", { text: "Assistant" }), el("span", { class: "flx-llm-level", id: "flx-llm-level", text: level, title: level === "L0" ? "L0: proposes, never edits" : level === "L1" ? "L1: asks before each edit" : "L2: edits by itself within limits" }), closeBtn), note, cost, spend,
+      el("div", { class: "flx-llm-head" }, el("h3", { text: "Assistant" }), el("span", { class: "flx-llm-level", id: "flx-llm-level", text: level, title: level === "L0" ? "L0: proposes, never edits" : level === "L1" ? "L1: asks once, then does the whole request" : "L2: edits by itself within limits" }), closeBtn), note, cost, spend,
       log, regList, sentBox, chips, input, el("div", { class: "row" }, send, stop), grip);
     const open = btn("chat", "Open assistant", () => act.toggle(), "Assistant"); open.id = "flx-assistant"; open.setAttribute("aria-expanded", "false");
     const hold = ctx.bar.querySelector(".flx-asst-slot");
@@ -125,7 +138,17 @@
       S.plan = plan; S.refresh(null); ctx.redraw(); edited("Applied plan");
       return true;
     };
-    return { edited, propose };
+    /** a command of the program that the assistant ran: a line of the register, with its undo when the Data view can take it back @param {string} name @param {{can: () => boolean, undo: () => void} | null} back */
+    const did = (name, back) => {
+      oplog("assistant_command", name, "agent");
+      const row = el("li", {}, el("span", { text: name + " (by assistant)" }));
+      if (back) {
+        const b = btn("undo", "Undo: " + name, () => { b.disabled = true; if (!back.can()) { row.append(el("em", { text: "Changed since: use Undo in Data." })); return; } back.undo(); oplog("assistant_undo", name, "user"); row.classList.add("flx-llm-done"); }, "Undo");
+        row.append(b);
+      }
+      regList.append(row);
+    };
+    return { edited, propose, did };
   };
 
   /** what the model may know of the page, the reference of a run in `prov/1` and the estimated cost @param {any} S @param {any} runs @param {any} st @param {HTMLElement} cost */
@@ -173,29 +196,33 @@
         ui.sent.textContent = `${r && r.url || ""}\n` + (typeof body === "string" ? body : JSON.stringify(body, null, 1));   // whole: the messages come after the catalog
         st.money();
       },
-      names: async () => { const n = await F.llmFacts.names(st.S); return { ...n, inputs: [...n.inputs, ...(st.results ? st.results.names() : [])] }; },
+      // the name a user gave to a file in the list may be on screen (the title of a panel) without its file name
+      names: async () => { const n = await F.llmFacts.names(st.S), own = typeof E === "undefined" ? [] : E.files.map((/** @type {any} */ f) => String(f.label || "")).filter(Boolean); return { ...n, inputs: [...n.inputs, ...own, ...(st.results ? st.results.names() : []), ...F.llmLibraryNames] }; },
       readerInput: (/** @type {string} */ role) => (F.llmFacts ? F.llmFacts.readerInput(st.S, role, st.agent.hideNames) : null),
       readerStage: (/** @type {string} */ role, /** @type {string} */ stage) => { host.cur = null; if (stage === "queued") rd.queued(role); else rd.stage(role, stage); },
       reader: (/** @type {any} */ info) => { host.cur = null; rd.verdict(info); },
       call: async (/** @type {string} */ _id, /** @type {string} */ name, /** @type {any} */ args) => {
         host.cur = null;
         if (EDITS.has(name) && name !== "flow_propose_plan" && st.level === "L2" && ++st.edits > st.l2max) return { ok: false, content: { error_key: "err.llm.limit.edits", params: { max: st.l2max } } };
+        if (!/^(flow_(list|describe|get|check|status|read)|ui_(state|commands)|data_|table_|library_list)/.test(name)) ui.away.say("Assistant: " + words(name, args));
         const r = await st.tools.call(name, args);
         if (name === "flow_propose_plan" && !r.ok && r.content && r.content.problems) {
           kit.put(el("div", { class: "flx-llm-card bad", role: "group", "aria-label": "The proposed plan has problems" }, el("strong", { text: "The proposed plan has problems and cannot be applied" }),
             el("ul", {}, ...r.content.problems.map((/** @type {any} */ p) => el("li", { text: F.message({ key: p.error_key, params: p.params, instance: p.instance }) })))));
         }
-        if (!r.ok && !(r.content && r.content.problems)) kit.say(`${name} failed: ${F.message({ key: r.content && r.content.error_key, params: r.content && r.content.params }) || r.content && r.content.error_key} ${JSON.stringify(r.content && r.content.params || {})}`, "err");
+        if (!r.ok && !(r.content && (r.content.problems || r.content.shown))) kit.say(`${name} failed: ${F.message({ key: r.content && r.content.error_key, params: r.content && r.content.params }) || r.content && r.content.error_key} ${JSON.stringify(r.content && r.content.params || {})}`, "err");
         return r;
       },
       ask: async (/** @type {string} */ _id, /** @type {string} */ summary, /** @type {string} */ name, /** @type {any} */ args) => {
         host.cur = null;
-        const lines = [summary];
-        if (args) lines.push(JSON.stringify(args).slice(0, 300));
+        // the machine says a call as `name {arguments}`; a question of the page (the tokens used so far) is a sentence
+        const m = /^(\w+) (\{.*)$/s.exec(summary); if (m) { name = m[1]; args = JSON.parse(m[2]); }
+        const lines = [m ? words(name, args) : summary];
         if (name === "flow_run" && F.runners.web && F.runners.web.available()) {
           try { const p = await F.runners.web.preflight(st.S); lines.push("Estimate: " + (p ? JSON.stringify(p).slice(0, 300) : "not available before the run")); } catch (_) { lines.push("Estimate: not available"); }
         }
-        const pick = await kit.card("The assistant asks to " + (name || "act"), lines, [{ label: "Allow action", name: "Allow", icon: "ok" }, { label: "Deny action", name: "Deny", icon: "x" }]);
+        if (m) lines.push("Then it goes on by itself until this request is done. You can stop it, and undo each change.");
+        const pick = await F.llmFront(() => kit.card("The assistant asks to " + (m ? "work on this request" : name || "act"), lines, [{ label: "Allow action", name: "Allow", icon: "ok" }, { label: "Deny action", name: "Deny", icon: "x" }]));
         return pick === "Allow";
       },
       done: (/** @type {string} */ outcome) => {
@@ -204,6 +231,10 @@
         if (key && st.settings.provider === DEMO && UNAVAILABLE.has(key)) ui.unavailable(key);
         else if (key) kit.say(F.message({ key, params: {} }) || "The assistant stopped: " + key, "err");
         else if (outcome === "stopped") kit.say("Stopped.", "");
+        else if (outcome === "refusal") kit.say("The model declined to answer this. Your plan and results are unchanged: ask in other words, or go on without it.", "err");
+        else if (outcome === "length") kit.say("The answer was cut at its length limit. Ask to go on.", "");
+        // the machine closes the turn after this call
+        setTimeout(() => ui.away.say(outcome === "stopped" ? "Assistant: stopped" : key ? "Assistant: stopped, see the chat" : "Assistant: the answer is in the chat"), 0);
       },
     };
     return host;
@@ -245,8 +276,8 @@
     if (!mod.assistantOn()) return null;
     const css = document.createElement("style"); css.textContent = CSS; document.head.append(css);
     const settings = ctx.demo ? { ...mod.demoActive() } : JSON.parse(localStorage.getItem("mzlab.llm") || "{}");
-    const level = ["L0", "L1", "L2"].includes(settings.level) ? settings.level : "L0";
-    const l2max = Math.min(50, Math.max(1, Math.round(+settings.l2max || 5)));
+    const level = ["L0", "L1", "L2"].includes(settings.level) ? settings.level : "L1";
+    const l2max = Math.min(50, Math.max(1, Math.round(+settings.l2max || 20)));
     let width = 360;
     /** @type {any} */ const st = { S, settings, level, l2max, edits: 0, agent: null, price: null, tools: null, money: null };
     /** @type {{label: string, actor: string, depth: number, snap: string, undo: HTMLButtonElement, row: HTMLElement}[]} */ const reg = [];
@@ -267,7 +298,7 @@
 
     const kit = logKit(log); const { say, put, card } = kit;
 
-    const { edited, propose } = planKit(ctx, kit, regList, reg);
+    const { edited, propose, did } = planKit(ctx, kit, regList, reg);
     /** the rest of the work is the tools */
     const { context, csv, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
     const showChart = (/** @type {any} */ c) => put(c.error === "no_view" ? F.llmChart.noView(c) : F.llmChart.figure(c));
@@ -281,13 +312,14 @@
       let h = info.base_url || ""; try { h = new URL(h).host; } catch (_) { /* the text is shown as it is */ }
       return cm.askConsent({ provider: p, host: h, model: settings.model, local: !!info.local, cost: cm.costLine(m, T), classes: [cls], T });
     };
-    const results = st.results = F.llmResults.make({ S, runs, csv, peaks: () => agree("peaks"), rows: async () => settings.provider !== DEMO || agree("rows") });
+    const results = st.results = F.llmResults.make({ S, runs, csv, put, peaks: () => agree("peaks"), rows: async () => settings.provider !== DEMO || agree("rows") });
     F.tabcheckSource = results.source;
-    st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
+    st.tools = F.llmTools({ S, runs, put, select: ctx.select, propose: F.llmInFront(propose), edited, did, confirm: F.llmMay(card), stopped: () => !!(st.agent && st.agent.stopped), askUser: F.llmInFront(kit.questions), results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);
 
     const { unavailable, onSpend } = demoKit({ panel, input, send, chips, spend }, kit, st, mod.DEMO_WORDS);
-    const host = makeHost(kit, { log, sent, stop, send, input, unavailable }, st);
+    const away = F.llmAway({ stop: () => act.stop(), open: show, running: () => !!(st.agent && st.agent.running) });
+    const host = makeHost(kit, { log, sent, stop, send, input, unavailable, away }, st);
 
     /** the conversation (one worker), opened on first use by a message or by a chart @returns {Promise<any>} */
     st.ensure = async () => {
@@ -312,7 +344,7 @@
       } catch (e) { host.done("error:" + (/** @type {any} */ (e) && /** @type {any} */ (e).key || "err.llm.module")); }
     }
 
-    ctx.root.addEventListener("mzlab:llm-close", () => { if (st.agent) st.agent.close(); });
+    ctx.root.addEventListener("mzlab:llm-close", () => { away.remove(); if (st.agent) st.agent.close(); });
     return { open: show, close, panel, button: open };
   };
   F.llmMount = llmMount;

@@ -67,21 +67,61 @@ fn trace(d: &DadData, nm: Option<(f64, f64)>) -> Vec<f64> {
         .collect()
 }
 
-/// `f` over the points within `half` minutes of each point.
+/// `f` over the points within `half` minutes of each point: O(n) monotonic deque for finite values, naive fold when any NaN is present.
 fn rolling(t: &[f64], y: &[f64], half: f64, f: fn(f64, f64) -> f64) -> Vec<f64> {
+    let n = t.len().min(y.len());
+    let (Some(ts), Some(ys)) = (t.get(..n), y.get(..n)) else {
+        return Vec::new();
+    };
+    if ys.iter().any(|v| v.is_nan()) {
+        let (mut a, mut b) = (0, 0);
+        return ts
+            .iter()
+            .zip(ys)
+            .map(|(&x, &v)| {
+                while t.get(a).is_some_and(|&s| s < x - half) {
+                    a += 1;
+                }
+                while t.get(b).is_some_and(|&s| s <= x + half) {
+                    b += 1;
+                }
+                y.get(a..b).map_or(v, |w| w.iter().copied().fold(v, f))
+            })
+            .collect();
+    }
+    // Distinguishes f64::min from f64::max (both NaN-free here) so one deque handles both operations.
+    let is_min = f(0.0, 1.0) == 0.0;
+    let mut dq: std::collections::VecDeque<(usize, f64)> = std::collections::VecDeque::new();
+    let mut out = Vec::with_capacity(n);
     let (mut a, mut b) = (0, 0);
-    t.iter()
-        .zip(y)
-        .map(|(&x, &v)| {
-            while t.get(a).is_some_and(|&s| s < x - half) {
-                a += 1;
+    for (&x, &yi) in ts.iter().zip(ys) {
+        while ts.get(a).is_some_and(|&s| s < x - half) {
+            a += 1;
+        }
+        while let Some((&tb, &v)) = ts.get(b).zip(ys.get(b)) {
+            if tb > x + half {
+                break;
             }
-            while t.get(b).is_some_and(|&s| s <= x + half) {
-                b += 1;
+            while let Some(&(_, back_v)) = dq.back() {
+                if (is_min && back_v >= v) || (!is_min && back_v <= v) {
+                    dq.pop_back();
+                } else {
+                    break;
+                }
             }
-            y.get(a..b).map_or(v, |w| w.iter().copied().fold(v, f))
-        })
-        .collect()
+            dq.push_back((b, v));
+            b += 1;
+        }
+        while let Some(&(front, _)) = dq.front() {
+            if front < a {
+                dq.pop_front();
+            } else {
+                break;
+            }
+        }
+        out.push(dq.front().map_or(yi, |&(_, v)| v));
+    }
+    out
 }
 
 /// The trace without its drift: the rolling minimum and then the rolling maximum of it (a morphological opening) follow a ramp or a step of the

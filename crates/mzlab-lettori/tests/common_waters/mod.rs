@@ -203,3 +203,149 @@ pub fn flags_folder(mark2: u8) -> Vec<(String, Vec<u8>)> {
         ("_HEADER.TXT".into(), header.into_bytes()),
     ]
 }
+
+/// Drift bins of `drift_folder` and pushes per second: a bin lasts 0.0625 ms.
+pub const BINS: u32 = 60;
+pub const PUSHER_HZ: i16 = 16_000;
+
+/// The points of frame `k` of `drift_folder` as (place in `peaks(k)`, bin, counts): the counts of a peak over three bins, the last one of a peak in the first
+/// bin of the next.
+pub fn drift_points(k: u32) -> Vec<(usize, u32, u32)> {
+    let mut v = Vec::new();
+    for (j, (_, y)) in peaks(k).iter().enumerate() {
+        let b = 10 + 2 * j as u32;
+        v.extend([
+            (j, b, y / 4),
+            (j, b + 1, y / 2),
+            (j, b + 2, y - y / 4 - y / 2),
+        ]);
+    }
+    v
+}
+
+/// An `.STS` table of one column of 16 bits, the pusher frequency, named or with a blank name (a Cyclic IMS).
+pub fn sts_pusher(rows: usize, hertz: i16, named: bool) -> Vec<u8> {
+    let mut b = vec![0u8; 80];
+    b[0..2].copy_from_slice(&80u16.to_le_bytes());
+    b[4..6].copy_from_slice(&2u16.to_le_bytes());
+    b[6..8].copy_from_slice(&1u16.to_le_bytes());
+    b[32] = 0x4C;
+    b[34] = 1;
+    if named {
+        b[38..54].copy_from_slice(b"Pusher Frequency");
+    }
+    (0..rows).for_each(|_| b.extend(hertz.to_le_bytes()));
+    b
+}
+
+/// An LZRW3 block of literals only.
+fn literals(v: &[u8]) -> Vec<u8> {
+    let mut b = vec![0u8; 4];
+    for c in v.chunks(16) {
+        b.extend([0, 0]);
+        b.extend(c);
+    }
+    b
+}
+
+/// The differences of `v` in 16 bits (`signed` or not) and, for the ones that do not fit, their pairs (place, difference).
+fn differences(v: &[u32], signed: bool) -> (Vec<u8>, Vec<u8>) {
+    let (mut near, mut far, mut last) = (Vec::new(), Vec::new(), 0i64);
+    for (i, x) in v.iter().enumerate() {
+        let d = i64::from(*x) - last;
+        last = i64::from(*x);
+        let fits = if signed {
+            i16::try_from(d).is_ok()
+        } else {
+            u16::try_from(d).is_ok()
+        };
+        if !fits {
+            far.extend((i as u32).to_le_bytes());
+            far.extend((d as i32).to_le_bytes());
+        }
+        near.extend((if fits { d as i16 as u16 } else { 0 }).to_le_bytes());
+    }
+    (near, far)
+}
+
+/// A frame of `drift_files`: retention time in s, points as (channel, bin, counts).
+type DriftFrame = (f32, Vec<(u32, u32, u32)>);
+
+/// `_func001.ind` and `_func001.cdt` of `frames`, plain (version 0) or packed (version 2).
+pub fn drift_files(frames: &[DriftFrame], packed: bool) -> (Vec<u8>, Vec<u8>) {
+    let le = |v: &[u32]| -> Vec<u8> { v.iter().flat_map(|x| x.to_le_bytes()).collect() };
+    let mut ind = if packed {
+        vec![2, 1, 2, 0x22]
+    } else {
+        vec![0, 1, 1, 0]
+    };
+    ind.extend(BINS.to_le_bytes());
+    ind.extend([0u8; 28]);
+    let mut cdt = Vec::new();
+    for (rt, p) in frames {
+        let bin = |b: u32| p.iter().filter(move |x| x.1 == b).collect::<Vec<_>>();
+        let (mut n, mut far) = (Vec::new(), [Vec::new(), Vec::new()]);
+        let (mut a, mut c, mut far_a, mut far_c) = (vec![], vec![], vec![], vec![]);
+        for b in 0..BINS {
+            let mut x = bin(b);
+            x.sort();
+            let column = [
+                x.iter().map(|p| p.0).collect::<Vec<u32>>(),
+                x.iter().map(|p| p.2).collect(),
+            ];
+            n.push(x.len() as u32);
+            if !packed {
+                a.extend(le(&column[0]));
+                c.extend(le(&column[1]));
+                continue;
+            }
+            let (near, wide) = differences(&column[0], false);
+            far[0].push(wide.len() as u32);
+            a.extend(near);
+            far_a.extend(wide);
+            let (near, wide) = differences(&column[1], true);
+            far[1].push(wide.len() as u32);
+            c.extend(near);
+            far_c.extend(wide);
+        }
+        let mut flags = vec![0u8; p.len()];
+        if packed {
+            (a, c, flags) = (literals(&a), literals(&c), literals(&flags));
+        }
+        ind.extend(le(&[a.len() as u32, c.len() as u32, flags.len() as u32]));
+        ind.extend(le(&[&far[0][..], &far[1]].concat()));
+        ind.extend(rt.to_le_bytes().repeat(BINS as usize));
+        ind.extend(le(&n));
+        ind.extend(vec![0u8; 4 * BINS as usize]);
+        cdt.extend([a, far_a, c, far_c, flags].concat());
+    }
+    (ind, cdt)
+}
+
+/// The channel of peak `j`: far enough from the one before that the difference takes more than 16 bits.
+pub fn channel(j: usize) -> u32 {
+    40_000 + 70_000 * j as u32
+}
+
+/// `folder_file` whose function 1 is an ion-mobility one: `drift_points` in its frames, with a point of no counts in each. `twins`: every frame is followed by
+/// one of zeros at the same time.
+pub fn drift_folder(packed: bool, twins: bool) -> Vec<(String, Vec<u8>)> {
+    let mut frames = Vec::new();
+    for (k, rt) in RT.iter().enumerate() {
+        let p = drift_points(k as u32).into_iter();
+        let mut p: Vec<_> = p.map(|(j, b, y)| (channel(j), b, y)).collect();
+        p.push((channel(1) + 5, 3, 0));
+        frames.push((rt * 60.0, p));
+        if twins {
+            frames.push((rt * 60.0, vec![(channel(0), 3, 0)]));
+        }
+    }
+    let (ind, cdt) = drift_files(&frames, packed);
+    let mut f = folder_file();
+    f.push(("_func001.ind".into(), ind));
+    f.push(("_func001.cdt".into(), cdt));
+    f.push(("_FUNC001.STS".into(), sts_pusher(3, PUSHER_HZ, !packed)));
+    let title = "Function Parameters - Function 1 - TOF PARENT FUNCTION\r\n[MOBILITY]\r\nMaintain Mobility Separation\t\t\tYES\r\n";
+    f.push(("_extern.inf".into(), title.as_bytes().to_vec()));
+    f
+}

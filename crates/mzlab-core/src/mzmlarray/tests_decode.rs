@@ -189,3 +189,14 @@ fn inflate_grows_with_the_stream() {
         }
     }
 }
+
+#[test]
+fn unbase64_skips_vertical_tab_like_is_whitespace() {
+    // Base64 of IEEE-754 little-endian f64 1.0 (`AAAAAAAA8D8=`) with ASCII vertical tabs (0x0B) inserted.
+    let encoded = "AAAA\x0bAAAA\x0b8D8=";
+    let mut out = Vec::new();
+    assert!(unbase64_into(encoded, &mut out).unwrap());
+    assert_eq!(out, 1.0f64.to_le_bytes());
+    assert!(!unbase64_into("\x0b \t\r\n", &mut out).unwrap());
+    assert!(out.is_empty());
+}

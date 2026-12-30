@@ -11,7 +11,7 @@
   /** Log odds under this say nothing (`LEAST` of tp_structures.rs). */
   const LEAST = .1;
   /** The atoms that changed and those of a fragment, on the white ground of a drawing in both themes (`key-change`, `key-zone`). */
-  const CHANGE = "#f5b26b", PIECE = "#a9c4f7";
+  const CHANGE = "#9db7ee", PIECE = "#8ecfc0";
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   const percent = (/** @type {number} */ p) => p > .995 ? "> 99%" : p < .01 ? "< 1%" : Math.round(p * 100) + "%";
   /** @param {string} tag @param {Record<string, string | number>} at */
@@ -31,22 +31,49 @@
     engine ||= (async () => {
       const w = new Worker(new URL("mzfinder/lazy/worker-flow-structures.js", G.QTOOLS.ctx.base), { type: "module" }), waits = new Map();
       let last = 0;
-      w.onerror = () => { engine = null; for (const { reject } of waits.values()) reject(Error("worker")); waits.clear(); };
-      w.onmessage = ({ data }) => { const { resolve, reject } = waits.get(data.id); waits.delete(data.id); if (data.error) reject(Error(data.error)); else resolve(data.text); };
+      /** A worker that broke is not asked again: the next request starts another one. */
+      const drop = () => { engine = null; w.terminate(); for (const { reject } of waits.values()) reject(Error("worker")); waits.clear(); };
+      w.onerror = drop;
+      w.onmessage = ({ data }) => { const { resolve, reject } = waits.get(data.id); waits.delete(data.id); if (!data.error) { resolve(data.text); return; } reject(Error(data.error)); if (!data.error.startsWith('{"error_key"')) drop(); };
       return text => new Promise((resolve, reject) => { waits.set(++last, { resolve, reject }); w.postMessage({ id: last, request: text }); });
     })();
     return (await engine)(request);
   }
 
-  /** The answer of the engine for a row, or null when there is nothing to ask: no structure of the parent, no formula, no MS2, or an ion that is not a protonated or deprotonated molecule.
+  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent. At unit resolution no structure is proposed: only the `zone` of the parent that changed, when the engine says one. A unit-resolution run has no `sites/1` (`tp.position` is a high-resolution step), so there the reason is `unit`, not a parent without structure.
    * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
-    if (r.tp === "parent" || !formula || !d.sites?.parent || !doc.ms2?.mz.length || doc.ms2.own === false || !plain(r.adduct)) return null;
+    if (r.tp === "parent") return null;
+    await G.TPLAZY.load("flow-button-ions.js", "product-losses.js");
+    const never = !d.sites?.parent ? (d.digits <= 1 ? "unit" : "parent") : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
+    if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
-    return said.answer === "none" || !said.spectra.product.length ? null : { said, positive, raw: [doc.ms2, parent] };
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true, hypothesis: true, detail: true, ion_evidence: true })));
+    if (said.answer === "none") return { why: said.reason };
+    if (!said.spectra.product.length) return { why: "peaks" };
+    if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
+    /** The formulas the user may pick for the product, and the question to the engine for one of them (the groups behind its losses, `loss_groups`). */
+    const formulas = [...new Set([formula, ...d.formulas(r).map((/** @type {any} */ c) => c.neutral)])].slice(0, 6);
+    const run = async (/** @type {string} */ f) => {
+      const request = { product: f, ms2: peaks(doc.ms2), positive, resolution: "high" };
+      if (G.MZLAB_DESKTOP) return JSON.parse(await ask(JSON.stringify({ ...request, smiles: d.sites.parent, loss_groups: true }))).loss_groups;
+      const { lossGroups } = await import(/* webpackIgnore: true */ new URL("rust-msngrafo.js", G.QTOOLS.ctx?.base || document.baseURI).href);   // the rules are in the msngrafo module, not in molkit
+      return JSON.parse(await lossGroups(JSON.stringify(request)));
+    };
+    return { said, positive, raw: [doc.ms2, parent], formulas, run };
+  }
+
+  /** Use the same one-based labels as the drawing. @param {number[]} atoms */
+  const atomText = atoms => t("atoms", { ids: atoms.map(i => i + 1).join(", ") });
+
+  /** A tie has several leading zones. Unranked lists are in atom order only. @param {any} h */
+  function tier(h) {
+    if (h?.tier === "answer" && h.zone?.length) return t("answer") + ", " + atomText(h.zone);
+    if (h?.tier !== "hypothesis" || !h.ordered) return t("noZone");
+    const first = h.zones.filter((/** @type {any} */ z) => z.rank === 1);
+    return first.length ? t("hypothesis") + ", " + first.map((/** @type {any} */ z) => atomText(z.atoms)).join(" / ") : t("noZone");
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */
@@ -75,9 +102,37 @@
     // under the bonds, over the white ground the engine draws first
     const ground = svg.querySelector("rect");
     if (ground && ground.parentNode === svg) ground.after(halo, edit); else svg.prepend(halo, edit);
-    return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
+    return { svg, at, unit, bonds: doc.bonds, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
   }
 
+  /** @param {any} drawing @param {number[]} atoms */
+  function bracket({ svg, at, unit, bonds }, atoms) {
+    if (!atoms.length || !(unit > 0 && Number.isFinite(unit))) return;
+    if (atoms.some(i => !Number.isInteger(i) || !Number.isFinite(at[i]?.[0]) || !Number.isFinite(at[i]?.[1]))) return;
+    // Never span disjoint alternatives with a single bracket.
+    const remaining = new Set(atoms), stack = [atoms[0]];
+    while (stack.length) {
+      const i = stack.pop();
+      if (i === undefined || !remaining.delete(i)) continue;
+      for (const [a, b] of bonds || []) {
+        if (a === i && remaining.has(b)) stack.push(b);
+        if (b === i && remaining.has(a)) stack.push(a);
+      }
+    }
+    if (remaining.size) return;
+    const xs = atoms.map(i => at[i][0]), ys = atoms.map(i => at[i][1]);
+    const pad = unit * .55, x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+    const right = Math.max(...xs) + pad, bottom = Math.max(...ys) + pad;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M${x + pad} ${y}H${x}V${bottom}h${pad} M${right - pad} ${y}H${right}V${bottom}h${-pad}`);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#2a4d86");
+    path.setAttribute("stroke-width", String(unit * .1));
+    path.setAttribute("stroke-dasharray", unit * .25 + " " + unit * .15);
+    path.setAttribute("pointer-events", "none");
+    path.setAttribute("aria-hidden", "true");
+    svg.append(path);
+  }
   U.productPicture = picture;
   /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
   function table(sides, digits, charge, light, unexplained) {
@@ -142,6 +197,30 @@
     svg.setAttribute("aria-label", t("drawing"));
   }
 
+  /** The original input, independent of the selected hypothesis. @param {string} smiles */
+  function parentDrawing(smiles) {
+    const host = box("figure", "tp-parent", box("figcaption", "", t("original")));
+    picture(smiles, []).then(({ svg }) => {
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", t("original"));
+      host.append(svg);
+    }, () => host.remove());
+    return host;
+  }
+
+  /** Include even candidates for which the engine supplied no peak assignments.
+   * @param {any[]} all @param {(s:any)=>void} choose */
+  function alternatives(all, choose) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", t("alternatives"));
+    for (const [i, s] of all.entries()) {
+      const label = t("structure", { n: i + 1, p: percent(s.probability) });
+      select.add(new Option(label + (s.kept === false ? " (" + t("outside") + ")" : ""), String(i)));
+    }
+    select.onchange = () => choose(all[select.selectedIndex]);
+    return select;
+  }
+
   /** One button for each structure, in `list`. @param {HTMLElement} list @param {any[]} kept @param {(s: any) => void} choose */
   function thumbs(list, kept, choose) {
     for (const [i, s] of kept.entries()) {
@@ -171,11 +250,32 @@
     svg.onclick = (/** @type {MouseEvent} */ e) => { const key = near(e); light(key, true, true); };
   }
 
+  /** Clear both the rows and their shortcuts when the selected alternative has no fragment assignments.
+   * @param {ReturnType<typeof table> | null} made @param {HTMLElement} scroll @param {HTMLElement} keys */
+  function assignments(made, scroll, keys) {
+    scroll.replaceChildren(made?.out ?? node("p", t("noAssignments")));
+    keys.replaceChildren(...(made?.keys || []));
+    return made?.rows ?? new Map();
+  }
+
+  /** Only a resolved structure can be selected before the user chooses.
+   * @param {any} said @param {HTMLSelectElement} selector @param {HTMLElement} holder
+   * @param {HTMLElement} list @param {(s:any)=>void} choose */
+  function initialChoice(said, selector, holder, list, choose) {
+    if (said.answer === "structure") {
+      choose(said.structures[0]);
+      return;
+    }
+    selector.selectedIndex = -1;
+    holder.textContent = t("choose");
+    for (const b of list.children) b.setAttribute("aria-pressed", "false");
+  }
+
   /** The part of the page. @param {any} found of `answer` @param {any} d @param {{ name: string, parent: string, contrary: boolean, tools: { copy: any, picture: any, legend: any } }} o */
   function part(found, d, o) {
     const { said, positive, raw } = found, charge = positive ? "+" : "\u2212", kept = said.structures.filter((/** @type {any} */ s) => s.explains), left = said.structures.length - said.structures.filter((/** @type {any} */ s) => s.kept).length;
     const best = said.structures[0], level = d.digits > 1 ? box("span", "tp-level", t("level")) : null;
-    if (level) level.title = t("levelTip");
+    if (level) level.title = t("levelTip") + ". " + t("scope");
     const verdict = box("p", "tp-said", box("b", "", said.answer === "structure" ? t("one", { p: percent(best.probability) }) : said.answer === "zone" ? t("zone", { p: percent(said.zone.probability) }) : t("open")), level, left > 0 && Object.assign(box("span", "", t("excluded", { n: left })), { title: t("excludedTip") }));
     const holder = box("div", "tp-molecule"), scroll = box("div", "tp-scroll"), list = box("div", "tp-list"), keys = box("div", "tp-keys"), smiles = box("span", "");
     scroll.tabIndex = 0;
@@ -183,7 +283,7 @@
     scroll.setAttribute("aria-label", t("peaks"));
     list.setAttribute("role", "group");
     list.setAttribute("aria-label", t("title"));
-    /** @type {any} */ let sides = marks(said, kept[0]);
+    /** @type {any} */ let sides = marks(said, { explains: [] });
     /** @type {any} */ let shown = null;      // the drawing
     /** @type {Map<string, any>} */ let rows = new Map();
     /** @type {{ peaks: Set<string>, atoms: number[], atom: number } | null} */ let pinned = null;
@@ -222,34 +322,41 @@
     const choose = async s => {
       const mine = ++turn;
       pinned = null;
-      sides = marks(said, s);
+      shown = null;
+      holder.replaceChildren();
+      selector.selectedIndex = said.structures.indexOf(s);
+      whole.classList.toggle("tp-unassigned", !s.explains);
+      sides = marks(said, s.explains ? s : { explains: [] });
       for (const [i, b] of [...list.children].entries()) b.setAttribute("aria-pressed", String(kept[i] === s));
-      const made = table(sides, d.digits > 1 ? 4 : 1, charge, byKey, s.unexplained);
-      rows = made.rows;
-      scroll.replaceChildren(made.out);
-      keys.replaceChildren(...made.keys);
+      const made = s.explains ? table(sides, d.digits > 1 ? 4 : 1, charge, byKey, s.unexplained) : null;
+      rows = assignments(made, scroll, keys);
       smiles.replaceChildren(o.tools.copy(I18N.t("flow.one.copy", { what: "SMILES" }), () => ({ "text/plain": s.smiles })));
       spectrum.redraw();
-      const next = await picture(s.smiles, s.change);
+      const next = await picture(s.smiles, s.change || []).catch(() => null);
       if (mine !== turn) return;
+      if (!next) { holder.textContent = t("unavailable"); return; }
       shown = next;
-      atomsOn(next, ofAtom, light);
+      if (s.explains) atomsOn(next, ofAtom, light);
       holder.replaceChildren(next.svg);
       show(null);
     };
 
+    const selector = alternatives(said.structures, choose);
     if (kept.length > 1) thumbs(list, kept, choose);
     const { picture: figureCopy, legend } = o.tools;
     const whole = box("section", "flow-tps",
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
-      box("div", "tp-grid", spectrum, box("div", "tp-side", box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)));
-    choose(kept[0]).catch(() => { holder.remove(); });
+      box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)),
+      U.ions.detail(said.detail, o.tools.copy),
+      U.ions.block(said.ion_evidence, o.tools.copy),
+      U.losses.block({ formulas: found.formulas, run: found.run }, o.tools.copy));
+    initialChoice(said, selector, holder, list, choose);
     return whole;
   }
 
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, part, contrary };
+  U.structures = { answer, tier, part, contrary, parentDrawing, bracket };
 })();

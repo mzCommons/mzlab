@@ -262,7 +262,7 @@ pub(crate) fn dad_of(file: &Path, sample: Option<u32>) -> Result<Arc<DadData>> {
         let size = f.metadata().map_err(idx_err)?.len();
         return pda_dad(&mut Mzml::new(f, size));
     }
-    let mut l = mzlab_lettori::open(
+    let mut l = crate::lock_mass_opt::open(
         crate::flow_set::file_set(file)?,
         &mzlab_core::readers::Limits::desktop(),
     )?;

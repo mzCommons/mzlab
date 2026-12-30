@@ -7,7 +7,7 @@ use crate::js_err;
 
 /// `screen.suspects` in the browser: the `screen/1` text `flow run` writes (`mzlab_feat::flow_screen_suspects::screen_text`). `params_json` is the parameters of the step merged with its
 /// defaults, `table` the alignment `.mzfeat`, `names_json` the names of the suspect files (a JSON list) and `lists` their bytes joined as `u64 length (little-endian) + bytes` per file,
-/// `names_json` may also be `{"suspects":[...],"imported":[...]}`: `lists` then holds the suspect files followed by the imported lists (`.mzsus`), `mgf` the spectra (empty: none) and `formulas` a `formulas/1` text (empty: none).
+/// `names_json` may also be `{"suspects":[...],"imported":[...]}`: `lists` then holds the suspect files followed by the imported lists (`.mzsus`), `mgf` the spectra (empty: none) and `formulas` a `formulas/1` text (empty: none), `samples` a `samples/1` (empty: no `presence` in the hits).
 /// Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
 pub fn flow_screen_suspects(
@@ -17,6 +17,7 @@ pub fn flow_screen_suspects(
     lists: &[u8],
     mgf: &[u8],
     formulas: &[u8],
+    samples: &[u8],
 ) -> Result<String, JsValue> {
     fn opt(b: &[u8]) -> Option<&[u8]> {
         (!b.is_empty()).then_some(b)
@@ -31,12 +32,13 @@ pub fn flow_screen_suspects(
         v.iter().map(|(n, b)| (n.as_str(), *b)).collect()
     }
     let formulas: Vec<&[u8]> = opt(formulas).into_iter().collect();
-    mzlab_feat::flow_screen_suspects::screen_text(
+    mzlab_feat::flow_screen_suspects::screen_text_in(
         &mzlab_feat::flow_screen_suspects::Params::from_params(&params),
         table,
         (&view(&named), &view(&imp)),
         opt(mgf),
         &formulas,
+        opt(samples),
     )
     .map_err(js_err)
 }

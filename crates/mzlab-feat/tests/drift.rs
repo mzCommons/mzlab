@@ -278,3 +278,11 @@ fn a_file_without_a_hash_keeps_the_batch_of_its_name() {
     s[0].sha256 = String::new();
     assert!(drift::batches_of(&s, &d).iter().all(|b| b == "9"));
 }
+
+#[test]
+fn a_batch_without_a_known_order_is_not_corrected() {
+    let (t, mut s, b, _) = golden_series();
+    s.iter_mut().for_each(|x| x.order = 0);
+    let e = drift::correct(&t, &s, &b, Method::Linear).unwrap_err();
+    assert_eq!(e.key, "error.drift.noOrder");
+}

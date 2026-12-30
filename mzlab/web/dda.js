@@ -38,7 +38,7 @@ function ddaEdges(byId, phys) {
 function ddaIndex(/** @type {Bag} */ j) {
   const idx = new Map(j.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])), byParent = new Map();
   j.parent.forEach((/** @type {number} */ p, /** @type {number} */ i) => { if (p != null) { let l = byParent.get(p); if (!l) byParent.set(p, l = []); l.push(i); } });
-  return { ...j, idx, byParent, ms1pos: new Map(j.ms1.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])) };
+  return { ...j, name: j.named ?? j.prec, idx, byParent, ms1pos: new Map(j.ms1.sid.map((/** @type {string | number} */ s, /** @type {number} */ i) => [s, i])) };
 }
 
 /** Scan numbers belong to one file: before a scan of the file of item `k` is asked, the Full Scan `s1` goes to that file (shown, if it was not). @param {Pannello} s1 @param {number} k */
@@ -189,7 +189,7 @@ const DDA = (() => {
       /** @type {Bag} */ (s2).diaPeak = dia(f) && o.ms1Mz != null && holds(D, i, o.ms1Mz) ? { sid, mz: o.ms1Mz } : null;
       s2.sid = sid; s2.avg = null; s2.auto = !!o.auto; s2.r0 = D.rt[i] - 1e-4; s2.r1 = D.rt[i] + 1e-4;
       const dec = HR.prof(E.files[/** @type {number} */ (s2.k)], 2).dec;
-      s2.title = D.prec[i] != null ? I18N.t("dda.ms2Title", { mz: D.prec[i].toFixed(dec) }) : "MS2"; ctl(s2);
+      s2.title = D.name[i] != null ? I18N.t("dda.ms2Title", { mz: D.name[i].toFixed(dec) }) : "MS2"; ctl(s2);
       if (c && D.parent[i] != null && o.parent !== false) {            // the cursor goes to the parent Full Scan, which s1 shows exactly
         const prt = D.prt[i];
         c.cur = prt; c.sel = null;
@@ -205,7 +205,7 @@ const DDA = (() => {
   function list(/** @type {Pannello} */ s2, /** @type {Bag} */ D, allowWindows = true) {
     const f = E.files[/** @type {number} */ (s2.k)], out = [];
     for (let i = 0; i < D.sid.length; i++) {
-      if (s2.ion != null && !(D.prec[i] != null && Math.abs(D.prec[i] - s2.ion) <= tolOf(f, s2.ion))) continue;
+      if (s2.ion != null && !(D.name[i] != null && Math.abs(D.name[i] - s2.ion) <= tolOf(f, s2.ion))) continue;
       out.push(i);
     }
     if (allowWindows && s2.ion != null && !out.length)                                      // never fragmented itself: the MS2 scans whose isolation window contained it
@@ -249,7 +249,7 @@ const DDA = (() => {
     try {
       const s1 = E.panels.find((/** @type {Bag} */ q) => q.type === "spec" && q.link === c.id && q.duo != null && q.el); if (!s1) return null;
       const s2 = byId(s1.duo), D = s2 && ready(s1.k); if (!D || E.files[k] !== E.files[s1.k]) return null;
-      const out = (s2.ion != null ? list(s2, D) : D.sid.map((/** @type {unknown} */ _, /** @type {number} */ i) => i)).map((/** @type {number} */ i) => [D.rt[i], D.prec[i], D.sid[i]]);
+      const out = (s2.ion != null ? list(s2, D) : D.sid.map((/** @type {unknown} */ _, /** @type {number} */ i) => i)).map((/** @type {number} */ i) => [D.rt[i], D.name[i], D.sid[i]]);
       out.k2 = s2.k; return out;
     } catch (e) { console.info("DDA events", e); return null; }
   }
@@ -282,7 +282,7 @@ const DDA = (() => {
   // the markers (dda-marcatori.js, loaded on the first drawing of a DDA trio; the panel is drawn again once it is there)
   function decorate(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {(v: number) => number} */ X, /** @type {(v: number) => number} */ Y, /** @type {number} */ W, /** @type {Bag} */ c) {
     try {
-      if (p.dda == null && p.duo == null) return;
+      if (p.dda == null && p.duo == null) { if (p._row) window.DDAMARK?.noRow(p); return; }
       const K = window.DDAMARK; if (!K) { loadScript("m:dda-marcatori.js").then(() => drawSoon(p), (/** @type {unknown} */ e) => console.info("DDA markers", e)); return; }
       if (p.dda != null) K.ms2(_in, p, g, X, Y, W); else K.full(_in, p, g, X, Y, W, c);
     } catch (e) { console.info("DDA decorate", e); }
@@ -295,8 +295,8 @@ const DDA = (() => {
       const l = window.DDAMARK && DDAMARK.flagAt(p, px, py);
       const s2 = target(p), D = ready(E.files[p.k].k); if (!s2 || !D) return false;
       if (!l) return peak(p, s2, D, px, py);
-      if (l.fl != null) { selectMs2(s2, D.sid[l.fl], l.keep ? { parent: false, zoom: false } : {}).then(() => reveal(s2)); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
-      s2.ion = D.prec[l.nb[0]]; s2._mixed = null;                                // a peak fragmented in another scan: the closest MS2 in time, the Full Scan stays where it is
+      if (l.fl != null) { selectMs2(s2, D.sid[l.fl], { zoom: false, ...(l.keep ? { parent: false } : {}) }).then(() => reveal(s2)); return true; }      // keep: a flag of an averaged Full Scan, which stays as it is
+      s2.ion = D.name[l.nb[0]]; s2._mixed = null;                                // a peak fragmented in another scan: the closest MS2 in time, the Full Scan stays where it is
       selectMs2(s2, D.sid[l.nb[0]], { parent: false }).then(() => reveal(s2)); return true;
     } catch (e) { return fail("click", e); }
   }
@@ -307,14 +307,14 @@ const DDA = (() => {
     const X = window.XICBTN; if (!window.DDAMARK || !p._a.snap || p.rul || (p.meas && p.meas.ref != null) || (X && X.pending(p))) return false;
     const b = p._a.snap(px), h = b && DDAMARK.peak(_in, p, b.m); if (!h) return false;
     if (X) X.click(p, px, py);                                                // the peak is also the one of the XIC button, as a plain click makes it
-    if (h.near) { s2.ion = D.prec[h.j]; s2._mixed = null; nearMsg(I18N.t("dda.peak.near", { d: Math.abs(D.rt[h.j] - h.rt).toFixed(2) })); }
+    if (h.near) { s2.ion = D.name[h.j]; s2._mixed = null; nearMsg(I18N.t("dda.peak.near", { d: Math.abs(D.rt[h.j] - h.rt).toFixed(2) })); }
     selectMs2(s2, D.sid[h.j], { ms1Mz: b.m, ...(dia(E.files[p.k]) ? { zoomMz: b.m } : {}), ...(h.keep ? { parent: false, zoom: false } : h.near ? { parent: false } : {}) }).then(() => reveal(s2)); return true;
   }
   function nearest(/** @type {number[]} */ a, /** @type {number} */ v) { if (!a.length) return -1; const i = lowerIdx(a, v); if (i <= 0) return 0; if (i >= a.length) return a.length - 1; return Math.abs(a[i] - v) < Math.abs(a[i - 1] - v) ? i : i - 1; }
   // the MS2 of an ion around a retention time: within +-NEAR_MIN min, the NEAR_MAX closest in time, in order of acquisition
   function around(/** @type {Bag} */ D, /** @type {FileAperto} */ f, /** @type {number} */ ion, /** @type {number} */ rt) {
     const t = tolOf(f, ion), l = [];
-    for (let i = lowerIdx(D.rt, rt - NEAR_MIN); i < D.sid.length && D.rt[i] <= rt + NEAR_MIN + 1e-9; i++) if (D.prec[i] != null && Math.abs(D.prec[i] - ion) <= t) l.push(i);
+    for (let i = lowerIdx(D.rt, rt - NEAR_MIN); i < D.sid.length && D.rt[i] <= rt + NEAR_MIN + 1e-9; i++) if (D.name[i] != null && Math.abs(D.name[i] - ion) <= t) l.push(i);
     return l.sort((u, v) => Math.abs(D.rt[u] - rt) - Math.abs(D.rt[v] - rt)).slice(0, NEAR_MAX).sort((u, v) => u - v);
   }
   async function average(/** @type {Bag} */ s1, /** @type {number} */ ion, /** @type {number} */ rt) {
@@ -412,15 +412,15 @@ const DDA = (() => {
   const listBlock = () => `<div class="fgh"><span>${I18N.t("dda.list.head")}</span><em>${ms2Exps().length}</em></div><div class="fl pr" style="padding:6px 8px"><button id="ddalist" type="button" title="${I18N.t("dda.list.title")}">${I18N.t("dda.list.btn")}</button></div>`;
   // precursors grouped within the tolerance of the profile (ppm for high resolution, 0.5 Da otherwise): [{mz, n, rt0, rt1, idx}]
   function groups(/** @type {Bag} */ D, /** @type {FileAperto} */ f, /** @type {number} */ t0, /** @type {number} */ t1) {
-    const idx = D.sid.map((/** @type {unknown} */ _, /** @type {number} */ i) => i).filter((/** @type {number} */ i) => D.prec[i] != null && (t0 == null || (D.rt[i] >= t0 && D.rt[i] <= t1))).sort((/** @type {number} */ a, /** @type {number} */ b) => D.prec[a] - D.prec[b]), out = [];
+    const idx = D.sid.map((/** @type {unknown} */ _, /** @type {number} */ i) => i).filter((/** @type {number} */ i) => D.name[i] != null && (t0 == null || (D.rt[i] >= t0 && D.rt[i] <= t1))).sort((/** @type {number} */ a, /** @type {number} */ b) => D.name[a] - D.name[b]), out = [];
     let g = null;
     for (const i of idx) {
-      const m = D.prec[i];
+      const m = D.name[i];
       if (g && m - g.anchor <= tolOf(f, g.anchor)) { g.idx.push(i); }
       else out.push(g = { anchor: m, idx: [i] });
     }
     return out.map(g => {
-      const v = new Map(); g.idx.forEach(i => v.set(D.prec[i], (v.get(D.prec[i]) || 0) + 1));
+      const v = new Map(); g.idx.forEach(i => v.set(D.name[i], (v.get(D.name[i]) || 0) + 1));
       let rt0 = Infinity, rt1 = -Infinity; for (const i of g.idx) { const t = D.rt[i]; if (t < rt0) rt0 = t; if (t > rt1) rt1 = t; }
       return { mz: [...v.entries()].sort((a, b) => b[1] - a[1])[0][0], n: g.idx.length, rt0, rt1, idx: g.idx };
     });
@@ -430,7 +430,7 @@ const DDA = (() => {
       const all = tabFiles("ms2").filter((/** @type {Bag} */ x) => x.dda), f = all.find((/** @type {FileAperto} */ x) => phys(x) === phys(E.files[E.cur])) || all[0]; if (!f) return;
       const D = await get(f.k), c = tabPanels("ms2").find((/** @type {Bag} */ p) => p.type === "chrom"), z = c && c.zoom ? c.zoom : null, dec = HR.prof(f, 2).dec;
       const G = groups(D, f, z ? z[0] : null, z ? z[1] : null), st = { col: "mz", dir: 1 };
-      big(I18N.t("dda.list.head"), `<div class="sm muted" style="margin-bottom:6px">${all.length > 1 ? `<b>${EH(f.label)}</b> · ` : ""}${z ? I18N.t("dda.list.zoom", { n: G.length, t0: z[0].toFixed(2), t1: z[1].toFixed(2) }) : I18N.t("dda.list.all", { n: G.length })} ${I18N.t("dda.list.click")}</div><div style="max-height:62vh;overflow:auto"><table id="ddatb"></table></div>`, () => {
+      big(I18N.t("dda.list.head"), `<div class="sm muted" style="margin-bottom:6px">${all.length > 1 ? `<b>${EH(f.label)}</b> · ` : ""}${z ? I18N.t("dda.list.zoom", { n: G.length, t0: z[0].toFixed(2), t1: z[1].toFixed(2) }) : I18N.t("dda.list.all", { n: G.length })}</div><div style="max-height:62vh;overflow:auto"><table id="ddatb"></table></div>`, () => {
         const render = () => {
           const rows = G.map((/** @type {Bag} */ g, /** @type {number} */ k) => ({ g, k })).sort((a, b) => st.dir * ((st.col === "mz" ? a.g.mz - b.g.mz : st.col === "rt" ? a.g.rt0 - b.g.rt0 : a.g.n - b.g.n)));
           const ar = (/** @type {string} */ c2) => st.col === c2 ? (st.dir > 0 ? " ▲" : " ▼") : "";

@@ -1,6 +1,6 @@
 """Sample table (types, roles, standards with concentration), a .dam opened with the data files and the MRM integration of every file."""
 # covers: mzlab/web/xlsx.js
-import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 tmp = Path("/tmp/e15"); shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
@@ -56,6 +56,23 @@ try:
             v = pg.evaluate("ST.files.find(f=>f.name==='Std_5.mzML').conc"); assert v == 5000, v
             pg.select_option("#cunit", "mgl")
         step("unit selector converts the concentrations", unit_change)
+        def molar():
+            LIST = "['Std_1ppm','Std_5','std_10mgL'].map(n => ST.files.find(f => f.name === n + '.mzML').conc)"
+            is_now = lambda want: wait_for_js(pg, f"JSON.stringify({LIST}) === '{json.dumps(want, separators=(',', ':'))}'")
+            def typed(v): c = row("Std_5", "input[data-k=conc]"); c.fill(v); c.press("Enter")
+            assert pg.locator("#cunit option").all_inner_texts() == ["mg/L", "µg/L", "ng/L", "g/L", "nM", "µM", "mM"]
+            was = pg.evaluate(LIST)
+            pg.select_option("#cunit", "nm"); is_now([None, None, None])      # a mass read from a name is never written as nM
+            cell = row("Std_5", "input[data-k=conc]")
+            assert cell.get_attribute("placeholder") == "5 mg/L" and "nM" in cell.get_attribute("title")
+            pg.evaluate("() => { document.activeElement.blur(); pullOpen(); }")
+            assert pg.input_value("#cunit") == "nm", "the unit picked stays"
+            typed("700"); is_now([None, 700, None])
+            pg.select_option("#cunit", "um"); is_now([None, 0.7, None])
+            pg.select_option("#cunit", "mgl"); is_now([was[0], 0.7, was[2]])      # the masses of the names are back, the typed number takes the unit picked
+            typed("5"); is_now(was)
+            pg.evaluate("document.activeElement.blur()")      # the table does not follow the open files while a cell has the focus
+        step("nM, µM, mM: amounts convert among themselves, a mass never becomes an amount", molar)
         def standard_off():
             both = "[ST.files.find(f=>f.name==='B_MRM-t15.mzML'), E.files.find(f=>f.file==='B_MRM-t15.mzML')].map(f=>f.type+' '+f.time).join()"
             row("B_MRM-t15", "select[data-k=type]").select_option("blank"); wait_for_js(pg, both + "==='blank null,blank null'")

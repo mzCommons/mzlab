@@ -4,28 +4,15 @@
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button, save } = U;
-  /** The notes of the engine that the page already tells in its own words: the box of the molecule, the tick of the regulatory lists. */
-  const SAID = /^(TP search|unit resolution: tp|no kinetics|the regulatory lists are not used|(tp\.link|the search for products) needs a (treated file|file to compare))/;
-  /** @param {File} file */
-  async function library(file) {
-    const bytes = await file.arrayBuffer();
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
-    return { name: file.name, bytes: file.size, sha256, text: new TextDecoder().decode(bytes) };
-  }
+  /** The notes of the engine that the page already tells in its own words: the box of the molecule, the tick of the regulatory lists, the conditions of the files. */
+  const SAID = /^(TP search|proposed from the file names|the conditions name files|unit resolution: tp|no kinetics|the regulatory lists are not used|(tp\.link|the search for products) needs a (treated file|file to compare))/;
   /** @param {any} q */
   function controls(q) {
     const preset = document.createElement("select");
     for (const id of ["auto", "q1", "mrm", "hrms", "dia"]) preset.add(new Option(U.words.preset(id), id));
     const pick = node("label", I18N.t("flow.start.preset"));
     pick.append(preset);
-    const libs = document.createElement("input");
-    libs.type = "file";
-    libs.multiple = true;
-    libs.accept = ".msp,.mgf";
-    const label = node("label", I18N.t("flow.start.local.spectral.libraries"));
-    label.append(libs);
-    return { preset, pick, label, libs };
+    return { preset, pick };
   }
   /** The question for the files that declare no polarity: hidden until the engine leaves one out for it. An answer runs them (`flow batch --polarity`). */
   function polarity() {
@@ -81,9 +68,10 @@
       const plan = plans.find(p => p.id === g.group);
       const estimate = preview.groups.find((/** @type {any} */ x) => x.group === g.group);
       const why = U.words.reason(g);
-      status.append(node("h3", U.words.group(g, preview.doc.groups)), ...(why ? [node("p", why)] : []));
+      const title = node("h3", U.words.group(g, preview.doc.groups));
+      if (estimate) title.title = I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb });
+      status.append(title, ...(why ? [node("p", why)] : []));
       for (const n of g.notes || []) if (!SAID.test(n) && !U.rows.skipped(n)) status.append(U.steps.unsearched(n) ? U.steps.noLibrary(choose) : node("p", n));
-      if (estimate) status.append(node("p", I18N.t("flow.start.size", { size: estimate.input_mb, room: estimate.budget_mb })));
       const most = estimate?.detect;
       // the app answers `detect: null`: only a browser has a limit to name. Start stays on, the other files may still give a result
       if (most && estimate.high_mb && most.mb > estimate.high_mb) {
@@ -93,7 +81,13 @@
       }
       if (plan) plansBox.append(button(I18N.t("flow.start.save.plan") + (plans.length > 1 ? " " + g.group : ""), () => save(g.group + ".json", JSON.stringify(plan.plan, null, 2))));
     }
-    for (const f of preview.doc.left_out) status.append(node("p", U.words.left(f, preview.doc.preset)));
+    const out = preview.doc.left_out.map((/** @type {any} */ f) => node("p", U.words.left(f, preview.doc.preset)));
+    status.append(.../** @type {any} */ (globalThis).FLOW?.refusedNotes?.() || []);      // the files Data did not read are in no group and in no list of the engine
+    if (out.length > 3) {      // the list says which ones; the reasons open on request
+      const more = node("details");
+      more.append(node("summary", I18N.t("flow.setup.left", { n: out.length })), ...out);
+      status.append(more);
+    } else status.append(...out);
     if (!plans.length) status.append(node("p", I18N.t(preview.doc.left_out.length ? "flow.start.no.compatible.files.selected" : "flow.start.choose.a.file")));
   }
   /** The choices of the last settings. New settings that share a file start from them, so one change (or one more file) does not cost all the others.
@@ -103,27 +97,25 @@
   /** @param {any} q */
   const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign }) {
+  function keep(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks }) {
     U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
       files: same(q), preset: preset.value, sign: sign.choice.value, settings: settings.value, sets: [...sets],
-      libs: [...libs.files], suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
+      suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(), picks: picks.keep(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, sign }) {
+  function recall(q, { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, sign, picks }) {
     if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
     settings.value = last.settings;
     for (const [k, v] of last.sets) sets.set(k, v);
-    const files = new DataTransfer();
-    for (const f of last.libs) files.items.add(f);
-    libs.files = files.files;
     suspects.restore(last.suspects);
     regulatory.restore(last.regulatory);
     installed.restore(last.installed);
     molecule.restore(last.molecule);
+    picks.restore(last.picks);
     choices.set(dialog, new Set(last.reports));
   }
   /** The bar of the main buttons, above the settings. @param {HTMLElement} body @param {HTMLElement[]} buttons */
@@ -158,50 +150,116 @@
       checked(ok) { const now = go && ok; go = false; if (now) start.click(); },
     };
   }
+  /** Two columns in the panels about a molecule: their settings and, beside them, the molecule. There is one box of it, in the panel that is open.
+   * @param {any} view @param {Record<string, HTMLElement[]>} parts @param {HTMLElement} molecule */
+  function split(view, parts, molecule) {
+    const sides = Object.fromEntries(Object.entries(parts).map(([id, mine]) => {
+      const main = node("div"), side = node("div"), panel = view.panel(id);
+      main.append(...mine);
+      panel.classList.add("flow-two");
+      panel.prepend(main, side);
+      return [id, side];
+    }));
+    view.onopen = (/** @type {string} */ id) => sides[id]?.append(molecule);
+    sides.files.append(molecule);
+  }
+  /** The place under the settings for a first look at the files (`U.preview`): it shows when there is something to show, and Start never waits for it. */
+  function glance() {
+    const host = node("section"), box = node("div");
+    let turn = 0;
+    host.id = "flow-preview";
+    host.className = "flow-preview";
+    host.hidden = true;
+    host.append(node("h3", I18N.t("flow.setup.preview")), box);
+    return {
+      host,
+      /** @param {{ files: any[], request: any, doc: any, plans: any[] }} what */
+      async show(what) {
+        const mine = ++turn;
+        let some = false;
+        try { some = !!await U.preview?.(box, what); } catch (error) { console.error(error); }
+        if (mine === turn) host.hidden = !some;
+      },
+    };
+  }
+  /** Beside the settings of Find: the base peak chromatogram of the time zero, or of the first file, with a line at the heights the user typed. @param {any} view */
+  function trace(view) {
+    const side = node("div"), title = node("h3"), box = node("div");
+    let turn = 0, ready = false, what = /** @type {any} */ (null);
+    side.hidden = true;
+    side.append(title, box);
+    view.whenOpen("find", async () => { await /** @type {any} */ (window).TPLAZY.load("flow-button-figures.js"); ready = true; await draw(); });
+    async function draw() {
+      if (!ready || !what) return;
+      const mine = ++turn, { files, heights } = what, of = files.find((/** @type {any} */ f) => f.role === "t0") || files[0], open = of && U.ticks.file(of.file);
+      const d = open?.kind === "full" ? await getChrom(open.k, "bpc", 1).catch(() => null) : null;
+      if (mine !== turn) return;
+      side.hidden = !(d?.rt.length > 1);
+      if (side.hidden) return;
+      title.textContent = of.file.replace(/\.[^.]+$/, "");
+      title.title = I18N.t("flow.setup.bpc");
+      box.replaceChildren(U.figures.fluid((/** @type {number} */ w) => U.figures.levels(w, 240, { name: of.file, colour: open.color, rt: d.rt, y: d.y }, heights)));
+    }
+    return {
+      side,
+      /** @param {any} doc flowbatch/1 @param {Map<string, string>} sets the edits */
+      show(doc, sets) {
+        const typed = [...sets].filter(([k]) => /\.(floor|min_height)$/.test(k)).map(([, v]) => Number(v)).filter(v => v > 0);
+        what = { files: doc.groups.flatMap((/** @type {any} */ g) => g.files), heights: [...new Set(typed)] };
+        return draw();
+      },
+    };
+  }
+  /** The libraries and the lists of the run; none without Identify. @param {any} form @param {any[]} files @param {boolean} on */
+  async function given({ suspects, installed, regulatory, preset, sets }, files, on) {
+    if (!on) return { named: [], libraries: [], official: { lines: [], lists: [] } };
+    const masses = await suspects.ask(), named = await installed.ask(files);
+    const official = await regulatory.ask(files, preset.value, named.length, sets);
+    return { named, official, libraries: [...named, ...masses, ...official.lists] };
+  }
   /** @param {HTMLDialogElement} dialog @param {HTMLElement} body
    * @param {any} F @param {any} lists @param {any} q */
   function configure(dialog, body, F, lists, q) {
     return new Promise(resolve => {
-      const { preset, pick, label, libs } = controls(q), sign = polarity(), list = U.files(q.files, () => update());
+      const { preset, pick } = controls(q), sign = polarity(), sets = /** @type {Map<string, string>} */ (new Map()), conditions = U.conditionFields(sets, () => update()), list = U.files(q.files, () => update(), conditions);
       const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div"), notice = node("div");
       settings.placeholder = I18N.t("flow.start.instance.name.value");
       const options = node("label", I18N.t("flow.start.plan.overrides.one.per.line"));
       options.append(settings);
       advanced.append(node("summary", I18N.t("flow.start.advanced")), options);
-      const view = U.steps.row(), sets = /** @type {Map<string, string>} */ (new Map());
+      const view = U.steps.row(false, true);
       const status = node("section");
       status.setAttribute("aria-live", "polite");
       let revision = 0;
       const { start, checking, checked } = starter();
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
-        link.clear();
-        sets.clear();
-        settings.value = libs.value = sign.choice.value = "";
-        suspects.reset();
-        regulatory.reset();
-        installed.reset();
-        molecule.reset();
+        for (const part of [link, sets]) part.clear();
+        settings.value = sign.choice.value = "";
+        for (const part of [suspects, regulatory, installed, molecule, picks, list]) part.reset();
         preset.value = "auto";
-        list.reset();
         update();
       });
-      view.panel("files").append(list.box, pick, sign.box, status);
+      list.head.append(pick);
       const molecule = U.molecule(q.files, () => {
         for (const k of [...sets.keys()]) if (/^tp[a-z]\./.test(k)) sets.delete(k);   // the steps of the molecule before
         update();
       });
       const regulatory = U.lists.picker(() => update()), installed = U.libraries(() => { regulatory.forget(); update(); });
       const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets), tolerance = U.tolerance(F, F.registry(lists).steps, sets, () => update());
-      view.panel("find").append(tolerance.box); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, label, regulatory.box, formulas.box, suspects.box);
-      view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
+      const chart = trace(view); view.panel("find").classList.add("flow-two"); view.panel("find").append(tolerance.box, chart.side); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, regulatory.box, formulas.box, suspects.box);
+      view.panel("export").append(plansBox, advanced);
       body.replaceChildren(view.box);
-      const need = U.need();
-      view.box.prepend(molecule.box, need.box, notice);
+      view.box.className = "flow-setup";
+      const picks = U.picks(F, F.registry(lists).steps, view, molecule, sets, tolerance);
+      split(view, { files: [list.box, sign.box, status], identify: [...view.panel("identify").children] }, molecule.box);
+      const need = U.need(), { host: early, show: look } = glance();
+      view.panel("files").before(need.box, notice);
+      view.box.append(early);
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
-      const form = { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign };
+      const form = { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks };
       recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);
@@ -212,23 +270,23 @@
         try {
           await new Promise(done => setTimeout(done));      // an edit ended by Tab: the focus moves first, so the new forms keep it
           if (turn !== revision || !dialog.open) return;
-          const files = sign.given(q.files.filter(list.on)), masses = await suspects.ask();
-          const own = await Promise.all(Array.from(libs.files || [], library)), named = [...own, ...await installed.ask(files, own.length)];
-          const official = await regulatory.ask(files, preset.value, named.length, sets), libraries = [...named, ...masses, ...official.lists];
-          const lines = [...official.lines, ...[...sets].map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
-          const tp = await molecule.ask();
+          const files = sign.given(q.files.filter(list.on)), on = picks.on(), { named, libraries, official } = await given(form, files, on);
+          const lines = [...official.lines, ...picks.lines([...sets]).map(([k, v]) => k + "=" + v), ...settings.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)];
+          const tp = on ? await molecule.ask() : undefined;
           const request = { ...q, files, preset: preset.value, sets: lines, libraries, ...(tp ? { tp } : {}), plans: link.plans() };
           if (turn !== revision || !dialog.open) return;
           const preview = await F.batch.preflight(request);
           if (turn !== revision || !dialog.open) return;
           const plans = await planned(F, { ...request, steps });
           if (turn !== revision || !dialog.open) return;
-          for (const part of [list, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
+          for (const part of [list, conditions, rules, formulas, suspects, regulatory, tolerance]) part.show(preview.doc, plans);
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
-          U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc, tp), mine, tolerance);
+          U.steps.plan(view, preview, plans, sets, named.length, on ? molecule.show(preview.doc, tp) : "", mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
+          picks.show(plans.filter(p => !mine.has(p.id)));
+          void chart.show(preview.doc, sets); look({ files, request, doc: preview.doc, plans });
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
           checked(true);

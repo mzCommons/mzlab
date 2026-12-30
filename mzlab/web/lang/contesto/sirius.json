@@ -11,5 +11,7 @@
   "err.sirius.count": "Error of the delivery to SIRIUS: {kept} and {sent} are counts.",
   "err.sirius.project": "Error of the delivery to SIRIUS: the name of a project of SIRIUS.",
   "err.sirius.empty": "Error of the delivery to SIRIUS: nothing to deliver to SIRIUS.",
-  "err.sirius.ms": "Error of the delivery to SIRIUS: {line} = line number of a SIRIUS .ms file."
+  "err.sirius.ms": "Error of the delivery to SIRIUS: {line} = line number of a SIRIUS .ms file.",
+  "err.sirius.which": "Error when the results of SIRIUS are read: {open} = how many projects are open, zero included.",
+  "err.sirius.noresult": "Error when the results of SIRIUS are read: {project} = name of the project in SIRIUS."
 }

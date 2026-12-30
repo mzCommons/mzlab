@@ -23,7 +23,9 @@ pub enum Role {
     T0,
     /// A control that must not show the product: blank or dark.
     Blank,
-    /// Not used (standards, QC, calibration, a sample with no time).
+    /// Treated, with no time.
+    Untimed,
+    /// Not used (standards, QC, calibration).
     Other,
 }
 
@@ -35,7 +37,7 @@ pub fn role_of(s: &Sample) -> Role {
         "sample" => match s.time_min {
             Some(t) if t > 0.0 => Role::Treated(t),
             Some(_) => Role::T0,
-            None => Role::Other,
+            None => Role::Untimed,
         },
         _ => Role::Other,
     }
@@ -68,9 +70,24 @@ fn files_by_role(roles: &[Role]) -> (Vec<(f64, usize)>, Vec<usize>, Vec<usize>) 
         })
         .collect();
     crate::sortc::by(&mut treated, |a, b| a.0.total_cmp(&b.0));
-    let files_of =
-        |want: Role| -> Vec<usize> { (0..roles.len()).filter(|&k| roles[k] == want).collect() };
-    (treated, files_of(Role::T0), files_of(Role::Blank))
+    (
+        treated,
+        files_of(roles, Role::T0),
+        files_of(roles, Role::Blank),
+    )
+}
+
+fn files_of(roles: &[Role], want: Role) -> Vec<usize> {
+    (0..roles.len()).filter(|&k| roles[k] == want).collect()
+}
+
+/// `times`, and `untimed` when some treated files have no time.
+fn times_json(o: &mut Out, treated: &[(f64, usize)], untimed: usize) {
+    o.raw(",\"times\":")
+        .floats(&treated.iter().map(|x| x.0).collect::<Vec<_>>());
+    if untimed > 0 {
+        o.raw(",\"untimed\":").int(untimed as i64);
+    }
 }
 
 /// The rows of status product, formed and not explained, or parent, in the order of the table.
@@ -83,8 +100,10 @@ fn default_rows(t: &Aligned) -> Vec<usize> {
 /// The conditions of a table: the files each one uses and the controls that apply to it.
 struct CondCx {
     id: String,
-    /// The treated files of the condition.
+    /// The treated files of the condition, with or without a time.
     own: Vec<usize>,
+    /// How many of them have a time.
+    timed: usize,
     t0: Vec<usize>,
     blank: Vec<usize>,
 }
@@ -117,6 +136,17 @@ fn controls_json(o: &mut Out, (t0, blank): (usize, usize), scale: Option<(bool, 
     }
 }
 
+/// The rows asked are in the table; without a list the table needs the block.
+fn check_rows(t: &Aligned, rows: Option<&[usize]>, has_block: bool) -> Result<()> {
+    if rows.is_none() && !has_block {
+        return Err(Error::new("error.tpNoBlock"));
+    }
+    if rows.is_some_and(|r| r.iter().any(|&x| x >= t.len())) {
+        return Err(Error::new("error.badView"));
+    }
+    Ok(())
+}
+
 /// `table_json_cond` with the modification of the rows (`interp_read::changes`, by id): each goes after `blank_ratio`, and a row not in the list has no such key.
 pub fn table_json_with(
     t: &Aligned,
@@ -126,23 +156,19 @@ pub fn table_json_with(
     changes: &[(u32, String)],
 ) -> Result<String> {
     let has_block = !t.tp.is_empty() && t.tp.len() == t.len();
-    if rows.is_none() && !has_block {
-        return Err(Error::new("error.tpNoBlock"));
-    }
-    if rows.is_some_and(|r| r.iter().any(|&x| x >= t.len())) {
-        return Err(Error::new("error.badView"));
-    }
+    check_rows(t, rows, has_block)?;
     let roles: Vec<Role> = s.iter().map(role_of).collect();
     let (treated, t0, blank) = files_by_role(&roles);
     let tr_files: Vec<usize> = treated.iter().map(|x| x.1).collect();
+    let untimed = files_of(&roles, Role::Untimed);
+    let every: Vec<usize> = tr_files.iter().chain(&untimed).copied().collect();
     let mut o = Out::default();
     o.raw("{\"schema\":").str(TABLE_SCHEMA).raw(",\"parent\":");
     o.opt(
         (has_block && t.tp.parent_row != NO_PARENT)
             .then(|| f64::from(t.id(t.tp.parent_row as usize))),
     );
-    o.raw(",\"times\":");
-    o.floats(&treated.iter().map(|x| x.0).collect::<Vec<_>>());
+    times_json(&mut o, &treated, untimed.len());
     controls_json(
         &mut o,
         (t0.len(), blank.len()),
@@ -171,7 +197,8 @@ pub fn table_json_with(
             t0: &t0,
             all_t0: &t0,
             blank: &blank,
-            own: &tr_files,
+            untimed: &untimed,
+            own: &every,
             changes,
             courses: &courses,
             fgroup: super::table_groups::group_of(&fgroups, r),
@@ -206,7 +233,8 @@ fn cond_cx(cs: &[mzlab_core::samples::Sample], roles: &[Role]) -> Vec<CondCx> {
     super::group_conditions(cs)
         .into_iter()
         .map(|mut c| {
-            c.files.retain(|&f| matches!(roles[f], Role::Treated(_)));
+            c.files
+                .retain(|&f| matches!(roles[f], Role::Treated(_) | Role::Untimed));
             let mut blank: Vec<usize> = c
                 .controls
                 .blank
@@ -215,8 +243,10 @@ fn cond_cx(cs: &[mzlab_core::samples::Sample], roles: &[Role]) -> Vec<CondCx> {
                 .copied()
                 .collect();
             blank.sortc();
+            let timed = |f: &&usize| matches!(roles[**f], Role::Treated(_));
             CondCx {
                 id: c.id,
+                timed: c.files.iter().filter(timed).count(),
                 own: c.files,
                 t0: c.controls.t0,
                 blank,
@@ -257,7 +287,7 @@ fn network_json(o: &mut Out, conds: &[CondCx]) {
         .int(need as i64)
         .raw(",\"conditions\":[");
     for (i, c) in conds.iter().enumerate() {
-        let n = c.own.len();
+        let n = c.timed;
         o.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
             .str(&c.id);
         o.raw(",\"times\":")
@@ -284,6 +314,8 @@ struct Cx<'a> {
     /// The t0 of every condition, the columns of `t0_areas`.
     all_t0: &'a [usize],
     blank: &'a [usize],
+    /// The treated files with no time: they count for the maximum, never for the time course.
+    untimed: &'a [usize],
     /// The treated files the row is read in: all of them, or those of its condition (the others are only in `series`).
     own: &'a [usize],
     changes: &'a [(u32, String)],
@@ -293,11 +325,28 @@ struct Cx<'a> {
     fgroup: u32,
 }
 
+/// The largest area of the row among the treated files that count and its time: `None` when it is in a file with no time.
+fn maximum(t: &Aligned, r: usize, cx: &Cx, series: &[f64]) -> (f64, Option<f64>) {
+    let (mut max_a, mut tmax) = (0.0, None);
+    for (i, &a) in series.iter().enumerate() {
+        if a > max_a && cx.own.contains(&cx.treated[i].1) {
+            (max_a, tmax) = (a, Some(cx.treated[i].0));
+        }
+    }
+    for &k in cx.untimed.iter().filter(|k| cx.own.contains(k)) {
+        let a = rounded_one(measured(t, r, k));
+        if a > max_a {
+            (max_a, tmax) = (a, None);
+        }
+    }
+    (max_a, tmax)
+}
+
 fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
     let Cx {
         has_block,
-        treated,
         tr_files,
+        untimed,
         t0,
         all_t0,
         blank,
@@ -305,19 +354,14 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         changes,
         courses,
         fgroup,
+        ..
     } = *cx;
     let areas = |files: &[usize]| -> Vec<f64> {
         let area = |&k: &usize| rounded_one(t.point(r, k));
         files.iter().map(area).collect()
     };
     let series = areas(tr_files);
-    let (mut max_a, mut tmax) = (0.0, None);
-    for (i, &a) in series.iter().enumerate() {
-        if a > max_a && own.contains(&treated[i].1) {
-            max_a = a;
-            tmax = Some(treated[i].0);
-        }
-    }
+    let (max_a, tmax) = maximum(t, r, cx, &series);
     let max_h = max_height(t, r, own);
     let (m_t0, m_bl) = (control(t, r, t0), control(t, r, blank));
     let n_det = (0..t.n_files).filter(|&k| measured(t, r, k) > 0.0).count();
@@ -358,6 +402,9 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         o.raw(c);
     }
     o.raw(",\"series\":").floats(&series);
+    if !untimed.is_empty() {
+        o.raw(",\"untimed_areas\":").floats(&areas(untimed));
+    }
     if !all_t0.is_empty() {
         o.raw(",\"t0_areas\":").floats(&areas(all_t0));
     }

@@ -1,0 +1,33 @@
+/// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
+pub(super) const NO_FILE: &[&str] = &[
+    "sirius status",
+    "file fetch", // reads a public record, no file of the user
+    "licenses",
+    "lib sources", // reads the bundled catalog without an input path
+    "report",
+    "spectrum link",
+    "ion elements",
+    "ion peptide",
+    "flow recipe",
+    "sample vars",
+    "sample group",
+    "sample table",
+    "llm tools",
+    "db normative build",
+    "ion pattern",
+    "ion mz",
+    "ion ccs",
+    "ion read",
+    "mol search",
+    "mol find",
+    "help-md",
+    "mcp",
+    "commands",
+    "schema",
+    "completions bash",
+    "completions zsh",
+    "completions fish",
+    "flow steps",
+    "flow defaults",
+    "file pair",
+];

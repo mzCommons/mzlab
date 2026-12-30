@@ -67,12 +67,52 @@
 .pnl .mzft{flex:none;border-top:1px solid var(--line);font-size:12px;padding:6px 4px;max-height:60vh;overflow:auto}.mzft-t{border-collapse:collapse;width:100%}.mzft-t th,.mzft-t td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left}.mzft-t caption{text-align:left;font-weight:600;padding:2px 0}.mzft-t input{width:9em}.mzft-t td[data-o=typed]{font-weight:600}.mzft-b button{min-height:24px}.mzft-l{margin:4px 0;padding-left:18px}.mzft-h{margin-top:6px}
 #flst .fl .fmeta{display:flex;align-items:center}#flst .fl .pol{display:flex;font-size:0}
 
-/* File-row actions only. The shared menu replaces its children on each open. */
-#ctx:has(>div>.ic>.file-action){border-radius:10px;padding:5px;box-shadow:0 5px 16px #0002;max-width:calc(100vw - 12px);box-sizing:border-box}
-#ctx>div:has(>.ic>.file-action){display:flex;align-items:center;min-height:28px;gap:10px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
-#ctx>div>.ic:has(>.file-action){margin:0;color:var(--muted);flex:none}
-#ctx>div:has(>.ic>.file-action)>.ck{margin-inline-start:auto;padding-inline-start:4px}
-#ctx>div:has(>.ic>.file-action):is(:hover,:focus-visible,[aria-expanded=true]){background:var(--sel)}
-#ctx>div:has(>.ic>.file-action):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-#ctx:has(>div>.ic>.file-action)>hr{margin:4px 8px}
-@media(pointer:coarse){#ctx>div:has(>.ic>.file-action){min-height:44px}}
+/* The menu title opts the shared renderer into the file menu surface. Its rows are what follows the title, not `#ctx:has() row`:
+   that form makes a text write in any panel restyle the whole panel (e2e_hover_restyle). */
+:is(#ctx:has(>.menu-title),#ctx .menu-title~* .ctxsub,#fpop){
+  width:302px;min-width:0;max-width:calc(100vw - 16px)
+}
+:is(#ctx,#ctx .ctxsub,#ctx .ctx-sub,#fpop,#stmenu,#paletta .pal-b,.idn-pop,.iep-menu){
+  box-sizing:border-box;
+  padding:7px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  font-size:calc(15px*var(--tz,1));line-height:1.35;box-shadow:0 22px 50px -14px #20152636,0 3px 9px #19132414
+}
+#paletta .pal-b{padding:0}
+#ctx,#ctx .ctxsub,#ctx .ctx-sub{width:max-content;max-width:min(340px,100vw - 8px)}
+#ctx .menu-title{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:12px;padding:10px 11px;line-height:1.45}
+#ctx .menu-title>span:first-child{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--accent)}
+#ctx .menu-title>span:last-child{overflow:hidden}
+#ctx .menu-title :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ctx .menu-title small,#fpop .fgh{font-size:.87em;color:var(--muted)}
+#ctx .menu-title~hr{margin:6px 0}
+#ctx [role^=menuitem]:not([hidden]),#stmenu button{display:flex;align-items:center;gap:12px;padding:4px 11px}
+#ctx [role^=menuitem],#fpop label,#stmenu button,#pal-l li:not(.pal-h),.idn-pop>button,.idn-pop #cat-b,.iep-menu button{
+  box-sizing:border-box;min-height:var(--menu-row,39px);
+  border-radius:9px;white-space:normal;overflow-wrap:anywhere
+}
+#ctx .ctx-two[role^=menuitem]{flex-direction:column;justify-content:center;align-items:flex-start;gap:1px}
+#ctx .mrow>[role^=menuitem]{justify-content:center}
+#ctx :is(.ctxsub,.ctx-sub){cursor:default}
+#ctx :is(.ctxsub,.ctx-sub) [role^=menuitem]{min-height:32px;font-size:calc(13px*var(--tz,1));padding-inline:7px;gap:6px}
+#ctx .ctxsub .ck{padding-left:0}
+#ctx .ic,#ctx svg.file-action{width:18px;height:18px;flex:none;margin:0}
+#ctx .ck,#ctx [data-key]::after,#ctx .menu-trace{margin-inline-start:auto}
+#ctx [data-key]:has(>.ck)::after{margin-inline-start:0}
+#ctx .menu-trace{border-radius:50%;width:12px;height:12px}
+#ctx .menu-trace,#fpop i:empty{flex:none;box-shadow:0 0 0 1px var(--line)}
+#ctx [role^=menuitem]:is(:hover,:focus-visible,[aria-expanded=true]):not(.dim),#fpop label:is(:hover,:focus-within),#stmenu button:is(:hover,:focus-visible):not(.dim){background:var(--soft)}
+#ctx [role^=menuitem]:focus-visible,#fpop label:has(:focus-visible),#stmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#ctx .dim{font-style:italic}
+#ctx .menu-title~div:has(.remove){color:var(--bad)}
+/* a short window: the graph menus keep every row in sight (the file menu has few and scrolls) */
+@media (max-height:700px) and (pointer:fine){#ctx:not(:has(>.menu-title)) [role^=menuitem]{min-height:30px}#ctx:not(:has(>.menu-title)) hr{margin:3px 0}}
+#fpop .fpb{padding:4px 30px 9px 11px;border-bottom:1px solid var(--line)}
+#fpop .fpb button{border-radius:9px;flex:1}
+@media(pointer:fine){#fpop .fpb button{min-height:var(--menu-row,39px)}}
+#fpop label{padding-inline:11px;column-gap:12px}
+#fpop .fgh{padding:6px 11px;overflow-wrap:anywhere}
+#fpop label:has(:checked){font-weight:600}
+#fpop .fn{min-width:0}
+@media(pointer:coarse){
+  #ctx [role^=menuitem],#ctx :is(.ctxsub,.ctx-sub) [role^=menuitem],#fpop,#stmenu,#pal-l li:not(.pal-h),.idn-pop>button,.iep-menu button{--menu-row:44px;min-height:44px}
+}

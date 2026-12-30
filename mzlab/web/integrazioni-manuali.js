@@ -216,10 +216,10 @@ const rowsOf = () => { const all = rows(st.csv), head = all[0] || [], iS = col(h
 
 /** Opens the carry-over dialog on the tables of the card (transitions, traces). */
 const carryOpen = () => loadScript("m:carryover.js").then(async () => openReport(G.CARRYOVER, "carry.fail"));
-/** The carry-over button: grey with its reason while no blank follows a loaded file (carryover.js, loaded on the first click, says the same). */
+/** The carry-over button: grey with its reason until a blank and another file are open (carryover.js, loaded on the first click, finds their order). */
 function carryBtn() {
   const kinds = E.files.filter(f => f && !f.gone).map(f => SAMPLES_DOC.kindOf(f));
-  const why = !kinds.includes("blank") ? t("carry.need.blank") : kinds.some((k, j) => k === "blank" && kinds.slice(0, j).some(x => x !== "blank")) ? "" : t("carry.need.after");
+  const why = !kinds.includes("blank") ? t("carry.need.blank") : kinds.some(k => k !== "blank") ? "" : t("carry.need.after");
   return h`<button type="button" class="manint-ic manint-xl" data-carry aria-label="${t("carry.open")}" title="${why || t("carry.open")}"${raw(why ? " disabled" : "")}>${raw(ICON.carry)}</button>`;
 }
 // a role changed in the sample table: only the carry-over button follows (its state and reason)

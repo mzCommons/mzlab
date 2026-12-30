@@ -11,11 +11,12 @@ use mzlab_core::error::Result;
 use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
+use mzlab_core::sortc::SortC as _;
 
 use super::load::{Data, Event as Seen, Fam};
 use super::lss::Lss;
 use super::meta::{self, Meta};
-use super::{cut_short, refusal};
+use super::{cut_short, lost_streams, refusal};
 use calibration::Calibration;
 use record::{i32_at, Head};
 
@@ -55,6 +56,8 @@ pub(super) struct IttofReader {
     /// Scans the file declares and that cannot be read.
     missing: usize,
     cut: bool,
+    /// Streams of the container past the cut, and all of them.
+    streams: (usize, usize),
 }
 
 /// The storage holds spectra.
@@ -76,7 +79,7 @@ pub(super) fn open(
     // the index is written in blocks between the blocks of the scans: a copy cut short holds the first part of both
     let lost = offsets.len() < INDEX || calibration::STREAMS.iter().all(|n| ole.is_gone(n));
     if let (Some(need), true) = (cut, lost) {
-        return Err(cut_short(&name, dim, need));
+        return Err(cut_short(&name, (dim, ole.blank_end()), need));
     }
     let calibration = calibration::read(&ole);
     if calibration.iter().all(Option::is_none) {
@@ -98,6 +101,7 @@ pub(super) fn open(
         lss,
         missing: 0,
         cut: cut.is_some(),
+        streams: lost_streams(&ole),
         sha1: ole.sha1_hex(),
         name,
         dim,
@@ -210,7 +214,7 @@ impl IttofReader {
                 out.push((event, Seen { filter, n: 1, mz }));
             }
         }
-        out.sort_by_key(|(n, _)| *n);
+        out.sortc_by_key(|(n, _)| *n);
         out.into_iter().map(|(_, e)| e).collect()
     }
 

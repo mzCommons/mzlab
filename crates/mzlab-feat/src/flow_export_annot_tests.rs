@@ -324,3 +324,34 @@ fn candidate_falls_back_to_reference_inchikey_and_scopes_listed_in() {
     .csv;
     assert!(!csv_acc.contains(",REG1,"), "{csv_acc}");
 }
+
+#[test]
+fn only_level_one_standards_export_rt_alternatives_without_reranking() {
+    let tab = table();
+    let export = |level: &str, items: &str, sep| {
+        let annot = r#"{"format":"annot/1","rows":[{"id":"1","level":"LEVEL","standard":{"name":"Chosen","isomers":ITEMS}},{"id":"2","level":"1","standard":{"name":"Other"}}]}"#
+            .replace("LEVEL", level).replace("ITEMS", items);
+        export_made(
+            &params(10, "", sep),
+            &Inputs {
+                table: &tab,
+                annot: Some(("annot.json", annot.as_bytes())),
+                ..Inputs::default()
+            },
+        )
+        .unwrap()
+        .csv
+    };
+    let items = r#"[{"name":"A, B; C","inchikey":"KEY-A","rt":1.5},{"name":"D","inchikey":"KEY-D","rt":1.6}]"#;
+    for sep in [',', ';'] {
+        let original = export("1", "[]", sep);
+        assert!(!original.contains("standard_isomers"));
+        assert_eq!(export("2a", items, sep), export("2a", "[]", sep));
+        let expected = original
+            .lines()
+            .zip(["standard_isomers", &quote(items, sep), ""])
+            .map(|(line, extra)| format!("{line}{sep}{extra}\n"))
+            .collect::<String>();
+        assert_eq!(export("1", items, sep), expected);
+    }
+}

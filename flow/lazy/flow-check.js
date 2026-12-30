@@ -143,6 +143,7 @@
       return out(n) ? "err.flow.param.range" : null;
     }
     if (p.type === "boolean") return typeof v === "boolean" ? null : "err.flow.param.type";
+    if (p["x-liste"] === "unit" && typeof v === "string") return p.examples.includes(v) || /^(?=[A-Z(])(?:[A-Z][a-z]?|[()]|\d)+$/.test(v) ? null : "err.flow.param.unit";      // the engine also knows the elements
     if (p.type === "string") return typeof v === "string" ? null : "err.flow.param.type";
     if (p.type === "array") {
       const a = Array.isArray(v) ? v : [], x = num(a[0]), y = num(a[1]), min = p.items && p.items.minimum != null ? p.items.minimum : -Infinity;
@@ -157,7 +158,7 @@
     const known = F.declared(step, F.effective(i, step).algorithm);
     return i.params.flatMap(([name, v]) => {
       const p = known.find((/** @type {any} */ x) => x[0] === name), key = p ? paramError(p[1], v) : "err.flow.param.unknown";
-      return key ? [{ instance: i.id, port: "", key, params: { param: name } }] : [];
+      return key ? [{ instance: i.id, port: "", key, params: { param: name, ...(key === "err.flow.param.unit" ? { unit: v } : {}) } }] : [];
     });
   };
 
@@ -286,7 +287,7 @@
       ["", "import.raw export.mztab msn.library_export msn.figure report.methods"], [".mzML", "convert.mzml spectra.centroid"], [".mzidx", "index.mzidx"],
       [".mzfeatf", "features.detect"], [".mzfeat", "features.align features.gapfill tp.suspects"], [".json .mzfeat", "qc.mass_accuracy"],
       [".json .features.mzfeat", "table.kinetic_class"], [".mzfeat .pairing.json", "tp.link"], [".mgf", "spectra.ms2 spectra.chimeric spectra.lookup"],
-      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve"], [".csv .svg .json", "tp.scheme"],
+      [".csv .union.json", "features.union"], [".csv .pair.json", "features.pair"], [".csv .log.json", "quant.targets"], [".json .csv", "quant.curve table.conditions"], [".csv .svg .json", "tp.scheme"], [".csv .json", "tp.chains"],
       [".semi.csv .semi.json", "quant.semi_estimate"], [".fbmn.quant.csv .fbmn.mgf .fbmn.pairs.csv", "export.fbmn_bundle"],
       [".csv", "features.table export.table_csv export.inclusion export.annotations msn.table_export quant.calibrate chrom.uv_peaks chrom.transitions structure.moiety"],
     ]) for (const id of ids.split(" ")) out[id] = ends ? ends.split(" ") : [];

@@ -19,6 +19,9 @@ pub struct Candidate {
     pub synonyms: Vec<String>,
 }
 
+pub use polymer::PolymerReq;
+use polymer::{polymer_chain, polymer_json, polymer_of};
+
 /// What the user asks for with the TP option.
 #[derive(Debug, Clone, Default)]
 pub struct TpRequest {
@@ -34,6 +37,8 @@ pub struct TpRequest {
     pub roles_confirmed: bool,
     /// The set of reactions of the rule file (`profiles` of `regole_tp_3.json`); empty: the default one of the file. Written in `parent.json`.
     pub profile: String,
+    /// The molecule is a polymer: its chains are searched and no signal of the polymer is asked for. `query` may hold the SMILES of the unit or the name.
+    pub polymer: Option<PolymerReq>,
 }
 
 /// How the typed molecule was read.
@@ -45,6 +50,8 @@ pub enum Parent {
     Formula(String),
     /// Several records answer the name; the user chooses, nothing is guessed.
     Ambiguous(Vec<Candidate>),
+    /// A polymer: a solid, so there is no parent in the files to find; its short chains and their products are searched.
+    Polymer(PolymerReq),
     /// The text is not a molecule of the catalogue and not a formula.
     Unknown,
     /// A formula that cannot exist (an element that is not known, no atoms, a zero count).
@@ -60,6 +67,9 @@ fn norm(s: &str) -> String {
 
 /// Reads the typed text: a record of the catalogue by exact name or synonym first, then a SMILES, then a formula.
 pub fn resolve(req: &TpRequest) -> Parent {
+    if let Some(p) = &req.polymer {
+        return polymer_of(req, p);
+    }
     let q = norm(&req.query);
     let mut hit: Vec<&Candidate> = req
         .candidates
@@ -98,6 +108,7 @@ impl Parent {
         match self {
             Parent::Found(_) => "found",
             Parent::Formula(_) => "formula",
+            Parent::Polymer(_) => "polymer",
             Parent::Ambiguous(_) => "ambiguous",
             Parent::Unknown => "unknown",
             Parent::Impossible(_) => "impossible",
@@ -199,13 +210,12 @@ pub fn chain_of(
     let adduct = adduct_of(&req.adduct, pol).map_or(String::new(), |a| a.0);
     let sha = parent_json(parent, &adduct, &req.profile)
         .map_or(String::new(), |t| crate::budget::sha256_hex(t.as_bytes()));
-    let times: std::collections::BTreeSet<u64> = list
-        .iter()
-        .filter_map(|s| s.time_min.map(f64::to_bits))
-        .collect();
+    let mut times = list.iter().filter_map(|s| s.time_min.map(f64::to_bits));
+    let first = times.next();
+    let series = times.any(|t| Some(t) != first);
     let treated = !crate::samples::per_tp(list).treated.is_empty();
-    let mut c = chain(req, parent, f, pol, &sha, (times.len() > 1, treated));
-    if c.info.status == "planned" {
+    let mut c = chain(req, parent, f, pol, &sha, (series, treated));
+    if c.info.status == "planned" && !matches!(parent, Parent::Polymer(_)) {
         c.info.missing = crate::samples::missing_role(list);
         c.notes.extend(roles_note(list, c.info.missing));
     }
@@ -229,14 +239,25 @@ fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> 
 }
 
 /// The parameters of `tp.generate`; the adduct only when it is not the one of the polarity.
-fn generate_params(polarity: &str, adduct: &str, cap: u32) -> Vec<(&'static str, String)> {
+fn generate_params(
+    profile: &str,
+    polarity: &str,
+    adduct: &str,
+    cap: u32,
+) -> Vec<(&'static str, String)> {
+    // Include phase II conjugates of phase I products in both generation and filtering.
+    let depth = if profile == "metabolism_I_II" {
+        "2"
+    } else {
+        "1"
+    };
     let mut params = vec![
         ("polarity", polarity.to_string()),
-        ("max_steps", "1".into()),
+        ("max_steps", depth.into()),
         ("max_per_generation", cap.to_string()),
         ("generation_log", "true".into()),
         ("formula_filter", "true".into()),
-        ("filter_steps", "1".into()),
+        ("filter_steps", depth.into()),
     ];
     if !by_polarity(adduct) {
         let mut name = Out::default();
@@ -259,7 +280,7 @@ fn hr_steps(
     (time_known, treated, structure): (bool, bool, bool),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
-    let params = generate_params(polarity, adduct, cap);
+    let params = generate_params(&req.profile, polarity, adduct, cap);
     step(
         o,
         "tpg",
@@ -336,9 +357,6 @@ fn notes_of(
     (adduct, mz): (&str, f64),
 ) -> Vec<String> {
     let mut notes = vec![format!("TP search: one generation, at most {cap} formulas; expected m/z {mz:.4} as {adduct}; the search runs even if the parent is absent from the files")];
-    if hr {
-        notes.push("the products are tied to the signal of the parent: if no file has it, they are searched all the same but not tied to it, and only the table of the signals is complete".into());
-    }
     if matches!(parent, Parent::Formula(_)) {
         notes.push("the parent is a formula only: rules that need a structure are not used".into());
     }
@@ -388,6 +406,9 @@ pub fn chain(
     (time_known, treated): (bool, bool),
 ) -> Chain {
     let none = without;
+    if let Parent::Polymer(p) = parent {
+        return polymer_chain(req, p, f, pol, parent_sha);
+    }
     let Some(formula) = parent.formula() else {
         return none(
             "no_parent",
@@ -459,6 +480,7 @@ pub fn parent_json(p: &Parent, adduct: &str, profile: &str) -> Option<String> {
     let (n, f, s) = match p {
         Parent::Found(c) => (c.name.as_str(), c.formula.as_str(), c.smiles.as_str()),
         Parent::Formula(f) => ("", f.as_str(), ""),
+        Parent::Polymer(q) => return Some(polymer_json(q, adduct, profile)),
         _ => return None,
     };
     let mut o = Out::default();
@@ -477,6 +499,9 @@ pub fn parent_json(p: &Parent, adduct: &str, profile: &str) -> Option<String> {
     o.raw("}\n");
     Some(o.0)
 }
+
+#[path = "auto_tp_polymer.rs"]
+mod polymer;
 
 #[cfg(test)]
 #[path = "auto_tp_tests.rs"]

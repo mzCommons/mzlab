@@ -6,7 +6,7 @@
 // by growing concentration, else natural alphabetical order (file2 before file10).
 
 // the extensions of the files a run is read from: the list of `runname.rs` in the engine (tests/test_ordine.py compares them)
-const RUN_EXT = "mzidx|mzml|mzxml|mzdata\\.xml|mzdata|mzmlb|mz5|imzml|mzpeak|mzfeatf|mgf|ms1|ms2|dta|pkl|xy|raw|wiff|wiff2|dam|d|cdf|nc|lcd|qgd|uimf|mbi|h5|t2d|jpf|jdx|jcamp|spc|gaml|animl|mea|qmp|mzdb|run|peg|smp|xms|sms|itmx|itm|itax|ita|epos|pos|rhit|mcd|im|sac|icp|op|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|iarc|gz";
+const RUN_EXT = "mzidx|mzml|mzxml|mzdata\\.xml|mzdata|mzmlb|mz5|imzml|mzpeak|mzfeatf|mgf|ms1|ms2|dta|pkl|xy|raw|wiff|wiff2|dam|d|cdf|nc|lcd|qgd|uimf|mbi|h5|t2d|jpf|jsp|jdx|jcamp|spc|gaml|animl|mea|qmp|ffc|mzdb|run|peg|smp|uep|xms|sms|itmx|itm|itax|ita|epos|pos|rhit|mcd|im|sac|datx|icp|op|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|iarc|gz";
 const RUN_END = new RegExp(`(.)\\.(${RUN_EXT})(\\.gz)?$`, "i"), RUN_ENDS = new RegExp(`(.)(\\.(${RUN_EXT}))+$`, "i");
 /** The name of a run as its file gives it, lower case: no folder, no part tag (`#MS2`), no extension; `T5.wiff.mzML` is `t5.wiff`. @param {unknown} name */
 const runLabel = name => (String(name || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").trim().replace(RUN_END, "$1").toLowerCase();
@@ -15,20 +15,36 @@ const TIME_UNITS = { s: 1 / 60, min: 1, h: 60, d: 1440 };
 // concentration units, letters only -> factor to mg/L (UNITS_MGL of mzlab/project.py: the keys the engine reads in the file names)
 const CONC_MGL = /** @type {Record<string, number>} */ ({ ppm: 1, ppb: 1e-3, ppt: 1e-6, gl: 1e3, mgl: 1, ugl: 1e-3, ngl: 1e-6, pgl: 1e-9, gml: 1e6, mgml: 1e3, ugml: 1, ngml: 1e-3, pgml: 1e-6, gul: 1e9, mgul: 1e6, ugul: 1e3, ngul: 1, pgul: 1e-3 });
 // labels of the unit menus
-const CONC_UNITS = ["mg/L", "µg/L", "ng/L", "g/L"];
+const CONC_UNITS = ["mg/L", "µg/L", "ng/L", "g/L", "nM", "µM", "mM"];
 
+/** A unit as a key: lower case, letters only (`ng mL-1` = `ngml`). @param {unknown} unit */
+const unitKey = unit => String(unit ?? "").toLowerCase().replace(/[µμ]/g, "u").replace(/(\^?-1|⁻¹)$/, "").replace(/[\s/_.·-]+/g, "").replace(/^mcg/, "ug");
 /** Factor to mg/L of a unit as people write it (`ng/mL`, `ug L-1`, `ppb`) or of a key; null when the program does not know it. @param {unknown} unit @returns {number | null} */
 function concFactor(unit) {
-  const k = String(unit ?? "").toLowerCase().replace(/[µμ]/g, "u").replace(/(\^?-1|⁻¹)$/, "").replace(/[\s/_.·-]+/g, "").replace(/^mcg/, "ug");
+  const k = unitKey(unit);
   return Object.hasOwn(CONC_MGL, k) ? CONC_MGL[k] : null;
 }
-/** A concentration read from a file with its unit, in a unit of the menus (`10 ng/mL` = 10 µg/L). A unit the program does not know stays as written: never mg/L. @param {number | null | undefined} conc @param {unknown} unit */
+/** Factor to mol/L of an amount concentration (`nM`, `µmol/L`, `nmol mL-1`), null for the rest: the rule of `molar_factor` in the engine (samples/variable_classes.rs).
+ *  The capital M is needed (`nm` is a length). @param {unknown} unit @returns {number | null} */
+function molarFactor(unit) {
+  const u = String(unit ?? "").trim(), m = u.endsWith("M") ? [u, u.slice(0, -1).replace(/[µμ]/g, "u"), "l"] : /^(.*?)mol(l|ml|ul)$/.exec(unitKey(u));
+  const p = m ? ["", "m", "u", "n", "p", "f"].indexOf(m[1]) : -1;
+  return m && p >= 0 ? Number(`1e${-3 * p + ["l", "ml", "ul"].indexOf(m[2]) * 3}`) : null;
+}
+/** `conc` of unit `from` in the unit `to`; null when one is not known, or one is a mass and the other an amount: that takes the molar mass of the compound.
+ *  @param {number} conc @param {unknown} from @param {unknown} to @returns {number | null} */
+function concIn(conc, from, to) {
+  if (from === to) return conc;
+  const a = concFactor(from), b = concFactor(to), c = molarFactor(from), d = molarFactor(to);
+  return a != null && b != null ? +(conc * a / b).toPrecision(12) : c != null && d != null ? +(conc * c / d).toPrecision(12) : null;
+}
+/** A concentration read from a file with its unit, in a unit of the menus (`10 ng/mL` = 10 µg/L, `10 nmol/L` = 10 nM). A unit the program does not know stays as written: never mg/L. @param {number | null | undefined} conc @param {unknown} unit */
 function concRead(conc, unit) {
   if (conc == null || !unit) return { conc: conc ?? null, cunit: null };
-  const f = concFactor(unit);
-  if (f == null) return { conc, cunit: String(unit) };
-  const cunit = f >= 1e3 ? "g/L" : f >= 1 ? "mg/L" : f >= 1e-3 ? "µg/L" : "ng/L";
-  return { conc: +(conc * f / Number(concFactor(cunit))).toPrecision(12), cunit };
+  const f = concFactor(unit), m = molarFactor(unit);
+  if (f == null && m == null) return { conc, cunit: String(unit) };
+  const cunit = f == null ? (Number(m) >= 1e-3 ? "mM" : Number(m) >= 1e-6 ? "µM" : "nM") : f >= 1e3 ? "g/L" : f >= 1 ? "mg/L" : f >= 1e-3 ? "µg/L" : "ng/L";
+  return { conc: Number(concIn(conc, unit, cunit)), cunit };
 }
 
 // natural comparison of two strings: digit runs compare as numbers, the rest case-insensitively by code point (no locale: same order everywhere)
@@ -47,9 +63,12 @@ function concMgL(f) {
   const fac = f.cunit ? concFactor(f.cunit) : 1;
   return f.conc == null || fac == null ? null : f.conc * fac;
 }
+// the same in mol/L, for the files with a molar unit
+const concMol = f => { const fac = f.conc == null ? null : molarFactor(f.cunit); return fac == null ? null : f.conc * fac; };
 
 // comparator for the files of a list: the rule is decided on the whole list, so the order is the same whatever the order they arrive in
-function fileComparator(list, conc = concMgL) {
+// (a list with masses has the scale of the masses, one with only molar units that of the amounts)
+function fileComparator(list, conc = list.some(f => concMgL(f) != null) ? concMgL : concMol) {
   const byTime = list.some(f => f.time != null), byConc = !byTime && list.some(f => conc(f) != null);
   const key = f => byTime ? f.time : byConc ? conc(f) : null, big = Infinity;
   return (a, b) => {
@@ -137,7 +156,7 @@ function timeTag(min) {
 
 const fmtTimeList = min => min == null ? "" : timeShown(min, listUnit(min)) + " " + tunitLabel(listUnit(min));
 
-if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concFactor, concRead, concMgL, fileComparator, orderFiles, modeOf, hrGroup, fileBase, oneRow, rowsOf, FOLDERS, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, RUN_EXT, runLabel, matchTableFiles };
+if (typeof module !== "undefined") module.exports = { TIME_UNITS, naturalCmp, concFactor, molarFactor, concIn, concRead, concMgL, concMol, fileComparator, orderFiles, modeOf, hrGroup, fileBase, oneRow, rowsOf, FOLDERS, timeShown, timeStored, parseDecimal, tunitGet, tunitSet, tunitLabel, fmtTime, fmtTimeList, timeTag, RUN_EXT, runLabel, matchTableFiles };
 
 /** The cells of a line of a CSV or TSV: a field may be in double quotes (`""` is a quote), and the ' that mzLab puts before a name a spreadsheet would run as a formula
  * is taken off. @param {string} line @param {string} sep @returns {string[]} */

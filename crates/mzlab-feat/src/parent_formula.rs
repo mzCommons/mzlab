@@ -289,7 +289,7 @@ fn is_formula(t: &str) -> bool {
 
 /// `chem.neutral_formula`: a formula (`C10H12N2O3S`) or a SMILES.
 pub fn neutral_formula(text: &str) -> Result<Formula, String> {
-    let t = text.trim();
+    let t = &*mzlab_core::formula_any::typed_formula(text.trim());
     if t.is_empty() {
         return Err("a neutral molecular formula or a SMILES is required".into());
     }

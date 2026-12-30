@@ -39,6 +39,7 @@ VERDICT = {
     "mzlab/web/llm/llm-worker.js": ("worker", "the assistant of the site; in the app the native engine answers (docs/agenti/mcp.md)"),
     "mzlab/web/normative-importa-worker.js": ("worker", "libreria-normative.js uses the routes normative/* of the app"),
     "mzlab/web/normative-importa.js": ("native", "the same routes", "normative/import-official"),
+    "mzlab/web/pepsearch-worker.js": ("worker", "the engine worker of the site starts it (rust-pepsearch.js); in the app the native worker searches (rpc_pepsearch.rs)"),
     "mzlab/web/reactivity-worker.js": ("worker", "reactivity.js answers with nativeRun in the app"),
     "mzlab/web/reactivity.js": ("native", "nativeRun", "MZLAB_DESKTOP"),
     "mzlab/web/rust-pack.js": ("worker", "`file pack` of the site in a worker; the app packs with the native engine and the command line"),

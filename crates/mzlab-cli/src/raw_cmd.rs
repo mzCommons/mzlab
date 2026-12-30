@@ -135,6 +135,10 @@ pub(crate) fn warnings_of(file: &str, sample: Option<u32>, members: &str, out: &
     let Ok(v) = parse(format!("{{{members}}}").as_bytes()) else {
         return;
     };
+    warnings_in(file, sample, &v, out);
+}
+
+fn warnings_in(file: &str, sample: Option<u32>, v: &Value, out: &mut Vec<String>) {
     let at = |a: &str, b: &str| {
         v.get(a)
             .and_then(|x| x.get(b))
@@ -299,8 +303,11 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
             .raw(",")
             .raw(&members)
             .raw("}]}");
+        let parsed = parse(format!("{{{members}}}").as_bytes()).ok();
         let mut warnings = Vec::new();
-        warnings_of(&s.name, s.sample, &members, &mut warnings);
+        if let Some(v) = parsed.as_ref() {
+            warnings_in(&s.name, s.sample, v, &mut warnings);
+        }
         let mut choices = Vec::new();
         if sample.is_none() && s.sample.is_some() {
             choices.push(choice(
@@ -309,13 +316,11 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
                 "the first sample of the file (--sample picks another)",
             ));
         }
-        let lv = parse(format!("{{{members}}}").as_bytes())
-            .ok()
-            .and_then(|v| {
-                v.get("probe")
-                    .and_then(|p| p.get("ms_level"))
-                    .and_then(|l| l.f64())
-            });
+        let lv = parsed.as_ref().and_then(|v| {
+            v.get("probe")
+                .and_then(|p| p.get("ms_level"))
+                .and_then(|l| l.f64())
+        });
         if let Some(l) = lv {
             choices.push(choice(
                 "probe_level",
@@ -324,7 +329,7 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
             ));
         }
         let prov = prov_file(&s.name, &sha, size, s.sample);
-        let note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
+        let note = s.note.clone() + &offset_note(&s.name, parsed.as_ref(), a.offset);
         partial_warnings(seen, &s.name, s.sample, &mut warnings);
         Ok((
             Answer {
@@ -339,14 +344,12 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
 }
 
 /// A measured offset is evidence only: the stderr line that says which flag applies it.
-fn offset_note(name: &str, members: &str, asked: Option<(f64, Option<f64>)>) -> String {
-    let da = parse(format!("{{{members}}}").as_bytes())
-        .ok()
-        .and_then(|v| {
-            v.get("mass_offset")
-                .and_then(|m| m.get("da"))
-                .and_then(|d| d.f64())
-        });
+fn offset_note(name: &str, parsed: Option<&Value>, asked: Option<(f64, Option<f64>)>) -> String {
+    let da = parsed.and_then(|v| {
+        v.get("mass_offset")
+            .and_then(|m| m.get("da"))
+            .and_then(|d| d.f64())
+    });
     match (da, asked) {
         (Some(da), Some((mz, rt))) => {
             let at = rt.map_or(String::new(), |t| format!("@{t}"));

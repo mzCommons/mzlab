@@ -37,7 +37,11 @@ elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/(\d+)/assets\?per_page=100(&
 elif "DELETE" in a and (m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url)):
     s["assets"] = [x for x in s["assets"] if x["id"] != int(m[1])]; save()
 elif m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/(\d+)", url):
-    sys.stdout.buffer.write((d / m[1]).read_bytes())
+    data = (d / m[1]).read_bytes()
+    if b"\x1b[" in data[:64] and "--allow-escape-sequences" not in a:  # as gh 2.108 does
+        print("the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway", file=sys.stderr); sys.exit(1)
+    if b"\x1b[" not in data[:64] and "--allow-escape-sequences" in a: print("unknown flag: --allow-escape-sequences", file=sys.stderr); sys.exit(1)
+    sys.stdout.buffer.write(data)
 elif m := re.fullmatch(r"https://uploads.github.com/repos/[^/]+/[^/]+/releases/(\d+)/assets\?name=(.+)", url):
     src = a[a.index("--input") + 1]; i = max([x["id"] for x in s["assets"]], default=0) + 1
     data = Path(src).read_bytes()
@@ -155,6 +159,43 @@ def test_a_conversion_is_linked_to_its_original(lib, tmp_path):
     assert len(json.loads((lib.store / "state.json").read_text())["assets"]) == 4
 
 
+def test_assets_with_readable_names_are_recognized_by_their_hash(lib, tmp_path):
+    """The releases may show readable names: every command works as before, and a rename makes nothing be downloaded or uploaded twice."""
+    big, d, conv = tmp_path / "big.raw", tmp_path / "s.d", tmp_path / "big.mzML"
+    big.write_bytes(os.urandom(9000))
+    d.mkdir()
+    (d / "a.bin").write_bytes(b"a" * 70)
+    (d / "b.bin").write_bytes(b"b" * 80)
+    conv.write_bytes(b"<mzML/>")
+    own = ("--access", "public", "--vendor", "T", "--source", "s", "--license", "l")
+    rid = json.loads(lib("add", str(big), *own, "--part-size", "4096")[1])["added"]
+    assert lib("add", str(d), *own)[0] == 0
+    assert lib("add", str(conv), "--access", "public", "--of", rid, "--tool", "t", "--command", "c", "--variant", "profile")[0] == 0
+    before = lib("list", "--json", "--fresh")[1]
+
+    state = json.loads((lib.store / "state.json").read_text())
+    for x in state["assets"]:
+        x["name"] = f"Maker_run-{x['id']}" + (".json" if x["name"].endswith(".json") else ".raw")
+    (lib.store / "state.json").write_text(json.dumps(state))
+    (lib.store / "calls").write_text("")
+    assert sorted(json.loads(lib("list", "--json", "--fresh")[1]), key=lambda i: i["id"]) == json.loads(before)
+    assert not [c for c in (lib.store / "calls").read_text().split() if "/releases/assets/" in c]      # the metadata was in the cache
+
+    shutil.rmtree(lib.cache)
+    code, out, err = lib("fetch", "big.raw", "a.bin", "--with-conversions", "--json")
+    assert code == 0, err
+    files = {Path(f).name: Path(f).read_bytes() for o in json.loads(out) for f in o["files"]}
+    assert files == {"big.raw": big.read_bytes(), "a.bin": b"a" * 70, "b.bin": b"b" * 80, "big.mzML": b"<mzML/>"}
+    assert lib("verify", "--remote")[0] == 0
+    assert lib("add", str(big), *own, "--part-size", "4096")[0] == 0
+    assert len(json.loads((lib.store / "state.json").read_text())["assets"]) == len(state["assets"])
+    # an asset that no item names is still found, under the name it has
+    state["assets"].append({**state["assets"][0], "id": 99, "name": "left.raw", "digest": "sha256:" + "0" * 64})
+    (lib.store / "state.json").write_text(json.dumps(state))
+    code, out, _ = lib("verify", "--remote")
+    assert code == 1 and json.loads(out)["stray_assets"] == ["left.raw"]
+
+
 def test_usage_errors_and_unknown_names(lib, tmp_path):
     f = tmp_path / "x.raw"
     f.write_bytes(b"1")
@@ -215,6 +256,16 @@ def test_a_full_release_opens_the_next_and_both_are_read(lib, tmp_path, monkeypa
     assert code == 0 and "already in the release" in err and len(state["assets"]) == 6 and len(state["releases"]) == 2
 
 
+def test_a_file_that_gh_takes_for_a_text_is_fetched(lib, tmp_path):
+    f = tmp_path / "source" / "run b.raw"
+    f.parent.mkdir()
+    f.write_bytes(b"head \x1b[1m and more" * 20)
+    code, _, err = lib("add", str(f), "--access", "public", "--vendor", "Waters", "--source", "invented", "--license", "none stated")
+    assert code == 0, err
+    code, out, err = lib("fetch", "run b.raw")
+    assert code == 0 and Path(out.strip()).read_bytes() == f.read_bytes(), err
+
+
 def test_a_linked_file_keeps_only_its_record_and_is_checked_when_fetched(lib, tmp_path):
     f = tmp_path / "source" / "run a.raw"
     f.parent.mkdir()
@@ -236,7 +287,8 @@ def test_the_list_of_the_assets_is_read_once_and_again_when_it_is_old(lib, tmp_p
     meta = ("--access", "public", "--vendor", "Thermo", "--source", "invented", "--license", "CC0")
     for n in range(2):
         f = tmp_path / f"run{n}.raw"
-        f.write_bytes(os.urandom(100))
+        # Random bytes can trigger the escape-sequence retry and add a second download.
+        f.write_bytes(bytes(range(n, n + 100)))
         assert lib("add", str(f), *meta)[0] == 0
 
     def asked(*args):

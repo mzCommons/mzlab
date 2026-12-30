@@ -229,6 +229,8 @@ Links a sample $N$ in `.wiff` to its companion `.wiff2` / SCIEX OS acquisition r
 
 ### 4.5 `.wiff.scan` TOF Block Format (`0xffffffff` marker)
 
+`Idx[i].offset` is a `u32` and starts again from zero after 4 GiB (`idx::parse` puts the turns back; the section starts have the same limit, not corrected).
+
 For each non-empty TOF scan $i$, at `marker_pos = SampleIdxTable.offset + 24 + Idx[i].offset` (`section_base + 44 + Idx[i].offset`):
 1. **Preceding Protobuf Header** (between previous block end and `marker_pos`): varint length followed by Field 1 (`{1: f64 cal_a, 2: f64 cal_t0}`) and repeated Field 2 seek checkpoints (`{1: varint bin, 2: varint block_offset}` every ~512 bytes).
 2. **TDC Block (`Idx[i].size` bytes at `marker_pos`)**:

@@ -133,7 +133,7 @@ ${classCss}
     let picked = false, building = false, ask = 0, /** @type {number | undefined} */ timer;
     const none = () => `<div class="pt-cls">${EH(t("tbl.pt.pat.none"))}</div>`;
     const draw = async () => {
-      const f = fi.value.trim(), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
+      const f = MOLUI.formulaInput(fi.value.trim()), my = ++ask, used = new Set([...f.matchAll(TOKEN)].map(m => m[1]));
       tiles.forEach(c => c.classList.toggle("in", used.has(c.dataset.s || "")));
       let html = none(); shown = null;
       // an adduct written after the formula (C9H8O4 [M-H]-, C6H12O6+Na) is read by the common reader (read/1) and wins over the ion list

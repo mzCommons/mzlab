@@ -21,6 +21,7 @@ def test_desktop_asset_names():
         "windows_arm": "Windows-ARM64.exe",
         "windows_offline": "Windows-offline.exe",
         "windows_portable": "Windows-portable.zip",
+        "windows_7": "Windows7-trial.zip",
         "mac": "Mac.dmg",
         "appimage": "Linux.AppImage",
         "deb": "Linux.deb",

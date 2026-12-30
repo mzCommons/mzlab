@@ -3,6 +3,10 @@
 //! This layer only wires them and explains the choice: the program chooses (the candidate with the best score), the caller can always change it and sees why.
 //! The confidence of a candidate is its share of the sum of the scores of the list, never an identification. Used by mzFinder (Tabui, administrator mode).
 
+#[path = "every.rs"]
+mod every;
+pub(crate) use every::{candidate_value, every};
+
 use crate::sortc::SortC;
 use mzlab_core::composition::{compose, parse_elements, Opts as ComposeOpts, Ranges};
 use mzlab_core::error::{Error, Result};
@@ -18,6 +22,9 @@ pub const DEFAULT_ELEMENTS: &str = "C:0-50,H:0-100,N:0-8,O:0-15,P:0-2,S:0-3";
 
 /// Candidates within this score of the best one are alternatives.
 const ALT_MARGIN: f64 = 0.15;
+
+/// Candidates asked for when only the mass ranks them.
+const POOL: usize = 100;
 
 #[derive(Clone)]
 pub struct Opts {
@@ -143,6 +150,13 @@ pub struct Candidate {
     pub score_terms: Option<ScoreTerms>,
 }
 
+impl Candidate {
+    /// An adduct ion whose neutral has an odd number of electrons.
+    fn radical(&self) -> bool {
+        self.neutral.is_some() && self.rules_failed.iter().any(|r| r == "LEWIS")
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Identified {
     /// The ion type that was searched, when it is not the one written (a charge above 1 searches the bare ion `[M]+` or `[M]-`).
@@ -153,6 +167,8 @@ pub struct Identified {
     pub charge_probability: Option<f64>,
     pub observed: Vec<(f64, f64)>,
     pub elements_found: Vec<Found>,
+    /// Matches before result limits. A displayed singleton need not be unique.
+    pub n_candidates: usize,
     pub candidates: Vec<Candidate>,
     /// Index in `candidates` of the choice of the program; the caller can change it.
     pub chosen: Option<usize>,
@@ -222,7 +238,13 @@ fn searched_ion(o: &Opts, z: i32) -> &str {
 }
 
 /// Runs `compose` and reads its JSON `results` (formula, errors, rules, scores).
-fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result<Vec<Candidate>> {
+fn search(
+    mz: f64,
+    z: i32,
+    obs: Vec<(f64, f64)>,
+    r: &Ranges,
+    o: &Opts,
+) -> Result<(Vec<Candidate>, usize)> {
     let ion = searched_ion(o, z);
     let co = ComposeOpts {
         elements: Some(r.clone()),
@@ -231,7 +253,11 @@ fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result
         tol: o.tol_ppm,
         rdb: (o.rdb_min, 100.0),
         nitrogen: o.nitrogen.as_str(),
-        max_results: o.max_results.max(1),
+        // without a pattern `compose` cuts by mass alone, before the radicals go last: `judge` needs a longer list
+        max_results: match obs.is_empty() {
+            true => o.max_results.max(POOL),
+            false => o.max_results.max(1),
+        },
         obs,
         r200: o.r200,
         ..ComposeOpts::default()
@@ -239,7 +265,8 @@ fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result
     let text = compose(mz, &co)?;
     let v = json::parse(text.as_bytes())?;
     let num = |x: &Value, k: &str| x.get(k).and_then(Value::f64);
-    Ok(v.get("results")
+    let candidates = v
+        .get("results")
         .map(Value::arr)
         .unwrap_or(&[])
         .iter()
@@ -272,13 +299,24 @@ fn search(mz: f64, z: i32, obs: Vec<(f64, f64)>, r: &Ranges, o: &Opts) -> Result
             why: Vec::new(),
             score_terms: None,
         })
-        .collect())
+        .collect();
+    Ok((candidates, num(&v, "n_candidates").unwrap_or(0.0) as usize))
 }
 
 /// Confidence (share of the scores), the reasons and the choice. Without a pattern the score is 0 and the mass term ranks and weighs.
-fn judge(cands: &mut [Candidate], with_pattern: bool) -> (Option<usize>, Vec<usize>) {
+/// A neutral that is a radical goes after the others, as in `compose`; the list is then cut to `max`.
+fn judge(
+    cands: &mut Vec<Candidate>,
+    with_pattern: bool,
+    max: usize,
+) -> (Option<usize>, Vec<usize>) {
     let key = |c: &Candidate| if with_pattern { c.score } else { c.mass_term };
-    cands.sortc_by(|a, b| key(b).total_cmp(&key(a)));
+    cands.sortc_by(|a, b| {
+        a.radical()
+            .cmp(&b.radical())
+            .then(key(b).total_cmp(&key(a)))
+    });
+    cands.truncate(max.max(1));
     let sum: f64 = cands.iter().map(key).sum();
     for c in cands.iter_mut() {
         c.confidence = if sum > 0.0 { key(c) / sum } else { 0.0 };
@@ -338,8 +376,8 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
         .unwrap_or_default();
     let observed = pattern_for(&detection, z);
     let r = ranges(o, &found)?;
-    let mut candidates = search(feature_mz, z, observed.clone(), &r, o)?;
-    let (chosen, alternatives) = judge(&mut candidates, !observed.is_empty());
+    let (mut candidates, n_candidates) = search(feature_mz, z, observed.clone(), &r, o)?;
+    let (chosen, alternatives) = judge(&mut candidates, !observed.is_empty(), o.max_results);
     if o.score_terms {
         for c in candidates.iter_mut() {
             c.score_terms = Some(composition_terms(c));
@@ -353,6 +391,7 @@ pub fn identify(mz: &[f64], y: &[f64], feature_mz: f64, o: &Opts) -> Result<Iden
         charge_probability: prob,
         observed,
         elements_found: found,
+        n_candidates,
         candidates,
         chosen,
         alternatives,

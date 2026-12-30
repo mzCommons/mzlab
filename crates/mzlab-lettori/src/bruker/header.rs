@@ -21,6 +21,7 @@ impl BrukerHeader {
                 .filter(|v| !v.is_empty())
         };
         let mut t = BrukerHeader {
+            pixel_size: d.pixel_size,
             model: m("InstrumentName"),
             series: m("InstrumentSerialNumber"),
             maker: m("InstrumentVendor"),
@@ -220,6 +221,8 @@ impl BrukerHeader {
             ));
         }
         h.run_params.push((method::USERPARAM.to_string(), doc));
+        h.run_params
+            .extend(mzlab_core::scantable::raster::params(self.pixel_size));
         h
     }
 }
@@ -238,6 +241,8 @@ pub struct BrukerHeader {
     pub user: Option<String>,
     pub sample: Option<String>,
     pub tsf: bool,
+    /// Of an imaging run, in micrometres.
+    pub pixel_size: Option<[f64; 2]>,
     /// `(minutes, message)` of the error log (`Data::log`).
     pub log: Vec<(Option<f64>, String)>,
     /// Side tables found damaged (`Data::damaged`): named in `warnings` as `meta.damaged`.

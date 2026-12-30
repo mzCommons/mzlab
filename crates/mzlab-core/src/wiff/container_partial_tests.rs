@@ -102,3 +102,125 @@ fn the_loss_of_a_cut_container_is_counted_in_streams_never_in_spectra() {
         .contains("459 of 460 streams of the container"));
     assert!(!l.unit_word().contains("spectra"));
 }
+
+/// `file` with a stream long enough to lose more than one sector of 4096 bytes: 40 sectors of 512 bytes.
+fn long_file() -> Vec<u8> {
+    let mut f = file();
+    let u = |f: &mut Vec<u8>, at: usize, v: u32| f[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    for k in 2..42 {
+        let next = if k == 41 { END } else { k + 1 };
+        u(&mut f, 512 + 4 * k as usize, next);
+    }
+    u(&mut f, 1024 + 128 + 0x78, 40 * 512);
+    f.truncate(512 * 3);
+    f.extend((0..40 * 512).map(|i| (i % 251) as u8 + 1));
+    f
+}
+
+#[test]
+fn a_copy_whose_end_was_never_written_is_a_copy_cut_there() {
+    let whole = long_file();
+    assert_eq!(partial(&whole).unwrap().lost_streams(), 0);
+    let blank = |at: usize| {
+        let mut f = whole.clone();
+        f[at..].fill(0);
+        f
+    };
+    // the start of the stream, the directory and the FAT are blank
+    let o = partial(&blank(1400)).unwrap();
+    assert_eq!((o.lost_streams(), o.byte_len()), (1, whole.len() as u64));
+    for at in [700, 520] {
+        assert_eq!(
+            partial(&blank(at)).err().map(|e| e.key),
+            Some("err.file.wiffTruncated"),
+            "blank from {at}"
+        );
+        // the size is what the copy holds, never the size it needs
+        let told = partial(&blank(at)).err().unwrap();
+        let of = |k: &str| {
+            told.params
+                .iter()
+                .find(|p| p.0 == k)
+                .map(|p| p.1.to_string())
+        };
+        assert_ne!(of("size"), of("needed"), "blank from {at}");
+    }
+    // the zeros at the end of a stream that has started can be what the detector gave
+    assert_eq!(partial(&blank(9000)).unwrap().lost_streams(), 0);
+    // no OLE2 file at all
+    let mut other = vec![7u8; 600];
+    other.resize(9000, 0);
+    let key = partial(&other).err().map(|e| e.key);
+    assert_eq!(key, Some("err.file.notWiff"));
+}
+
+/// The sectors of a stream that grew late can lie before the ones it began with: the zeros at the end of the file are then a hole in the middle of it.
+#[test]
+fn a_hole_in_the_part_of_a_stream_that_is_always_written_is_a_loss() {
+    let mut f = long_file();
+    let mut next = |k: usize, v: u32| f[512 + 4 * k..][..4].copy_from_slice(&v.to_le_bytes());
+    // 2..=11, 22..=41, 12..=21
+    next(11, 22);
+    next(41, 12);
+    next(21, END);
+    let size = 40 * 512;
+    let open = |f: &[u8], full: bool| {
+        let last = |o: &crate::ole::Ole| {
+            let paths = o.paths_list().filter(|_| full);
+            paths.map(|p| (p.to_string(), size - 1)).collect()
+        };
+        let limits = crate::readers::Limits::desktop();
+        let src = Box::new(f.to_vec());
+        let o = crate::ole::Ole::open_written(src, f.len() as u64, "x", &limits, last).unwrap();
+        let path = o.paths_list().next().unwrap().to_string();
+        (o.lost_streams(), o.read(&path).unwrap())
+    };
+    let (lost, all) = open(&f, true);
+    assert_eq!((lost, all.len()), (0, size));
+    let mut blank = f.clone();
+    blank[13_000..].fill(0);
+    let (lost, held) = open(&blank, true);
+    assert_eq!(lost, 1);
+    // the last sector it keeps was written in part
+    assert!(held.len() > 10 * 512 && held.len() < size);
+    assert!(all.starts_with(&held[..held.len() - 512]));
+    // zeros in the last sector only: the end of the stream is in it when the sectors follow each other
+    let mut last = long_file();
+    let at = last.len() - 300;
+    last[at..].fill(0);
+    assert_eq!(open(&last, true).0, 1);
+    // nobody says that this stream is always written: its zeros can be values
+    assert_eq!(open(&blank, false).0, 0);
+}
+
+/// Zeros over all its only stream: the directory is whole and lists no sample table, so what is missing to this file is its `.wiff.scan`.
+#[test]
+fn a_blank_stream_does_not_hide_that_the_partner_is_missing() {
+    let mut f = long_file();
+    f[1536..].fill(0);
+    let o = partial(&f).unwrap();
+    assert!(o.cut_short().is_some() && !o.tables_lost());
+    assert!(!super::super::embedded::opens_alone(f.clone(), "x.wiff"));
+    // the same for a small stream, which is in the mini stream
+    let mut small = file();
+    let mut u = |at: usize, v: u32| small[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    u(0x38, 4096);
+    u(0x3C, 2);
+    u(0x40, 1);
+    u(512 + 8, END);
+    u(512 + 12, END);
+    u(1024 + 0x74, 3);
+    u(1024 + 0x78, 64);
+    u(1024 + 128 + 0x74, 0);
+    u(1024 + 128 + 0x78, 32);
+    small.truncate(1536);
+    small.extend(END.to_le_bytes());
+    small.resize(2048, 0xFF);
+    small.resize(2560, 0);
+    let o = partial(&small).unwrap();
+    assert!(o.cut_short().is_some() && !o.tables_lost());
+    assert!(!super::super::embedded::opens_alone(small, "x.wiff"));
+    // without its directory nobody knows what the file listed
+    f[700..].fill(0);
+    assert!(super::super::embedded::opens_alone(f, "x.wiff"));
+}

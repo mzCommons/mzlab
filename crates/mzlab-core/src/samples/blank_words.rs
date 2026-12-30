@@ -46,7 +46,11 @@ pub fn is_blank_name(stem_low: &str) -> bool {
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|w| !w.is_empty())
         .collect();
-    let hit = |w: &&str| t.words.iter().any(|x| is_word(w, x)) || t.exact.iter().any(|x| x == w);
+    let hit = |w: &&str| {
+        is_word(w, "solventblank")
+            || t.words.iter().any(|x| is_word(w, x))
+            || t.exact.iter().any(|x| x == w)
+    };
     toks.iter().any(hit)
         && toks.iter().all(|w| {
             hit(w) || w.bytes().all(|c| c.is_ascii_digit()) || t.neutral.iter().any(|n| n == w)

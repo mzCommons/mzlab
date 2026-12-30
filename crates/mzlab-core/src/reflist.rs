@@ -55,7 +55,7 @@ fn cell(s: &str) -> String {
     crate::csv_safe::strip_guard(s.trim()).to_string()
 }
 
-fn split(line: &str, sep: char) -> Vec<String> {
+pub(crate) fn split(line: &str, sep: char) -> Vec<String> {
     let (mut out, mut cur, mut q) = (Vec::new(), String::new(), false);
     let mut it = line.chars().peekable();
     while let Some(c) = it.next() {
@@ -75,7 +75,7 @@ fn split(line: &str, sep: char) -> Vec<String> {
 }
 
 /// `;`, tab or `,`: the most frequent outside quotes in the header line.
-fn separator(line: &str) -> char {
+pub(crate) fn separator(line: &str) -> char {
     let (mut best, mut n_best) = (',', 0);
     for s in [';', '\t', ','] {
         let (mut n, mut q) = (0, false);

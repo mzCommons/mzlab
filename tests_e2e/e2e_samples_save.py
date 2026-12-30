@@ -40,6 +40,8 @@ try:
             assert pg.evaluate("QAQC.roleOf(E.files.find(f=>f.file==='X_t030min.mzML'))") == "dark" and pg.evaluate("E.files.find(f=>f.file==='X_t030min.mzML').type") == "sample"
             pg.evaluate("SAMPLES.apply([{file:'X_t030min.mzML', role:'qc'}])")
         step("NB.session is samples/1, mzlab.qaqc.roles is empty, the QA/QC follows the table", one_writer)
+        identity = dict(experiment_id="trial-a", phase_id="light", reactor_id="r2", condition_id="river",
+                        sample_id="s1", injection_id="repeat-2", channel_id="negative", polarity=-1, sub_sample="2")
         def old_documents():
             """A saved project of the old program: role «t0», blank subtypes, a dark with a positive time. It opens as sample at 0, plain blanks and a negative dark."""
             # #6633: a save of the step before, already on its way to the engine, would land after the old project and replace it: write it now and wait for it, then stop the page from saving
@@ -49,6 +51,7 @@ try:
                         "time_confirmed": time is not None, "time_min": time, "kind": kind, "blank_kind": blank_kind, "concentration_unit": None, "time_unit": "min"}
             old = {"_v": 2, "session": [e("X_t000min.mzML", "t0", 0, k=1), e("X_t005min.mzML", "sample", 5, k=2), e("X_t030min.mzML", "sample", 30, k=3), e("X_t060min.mzML", "sample", 60, k=4),
                                         e("X_dark-adsorption.mzML", "dark", 15, k=5), e("X_blank.mzML", "blank", None, "solvent", k=6)]}
+            old["session"][3].update(time=1, time_unit="h", **identity)  # still 60 minutes
             pg.evaluate("async (d) => { await fetch('api/notebook', {method: 'POST', body: JSON.stringify(d)}); localStorage.removeItem('mzlab.qaqc'); }", old)
             pg.reload(); pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 6", timeout=90000); ready(pg)
             got = {x[0]: x for x in pg.evaluate(SNAP)}
@@ -61,6 +64,23 @@ try:
             assert pg.evaluate("SAMPLES.rows().find(r => r.filename === 'X_blank.mzML').sub") is None
             assert "blank_type" not in pg.evaluate("SAMPLES.COLS"), "the TSV has no blank_type column"
         step("a project with t0, blank:solvent and a positive dark time opens as sample at 0, blank and negative dark", old_documents)
+        def saved_units():
+            read = "SAMPLES_DOC.doc(E.files).samples.find(s => s.file === 'X_t060min.mzML')"
+            def measurement():
+                item = pg.evaluate(read)
+                assert {k: item.get(k) for k in identity} == identity, item
+                return item["time"], item["time_unit"], item["time_min"]
+            assert measurement() == (1, "h", 60), measurement()
+            show_table(pg)
+            field = pg.locator('#flist tr[data-nm="X_t060min.mzML"] input[data-k=time]')
+            field.fill("42"); field.press("Enter")
+            wait_for_js(pg, read + ".time_min === 42")
+            assert measurement() == (42, "min", 42), measurement()
+            pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("Control+z")
+            wait_for_js(pg, read + ".time_min === 60")
+            assert measurement() == (1, "h", 60), measurement()
+            pg.click("#samptab")
+        step("saved time units survive reload and undo without overriding a changed time", saved_units)
         def mzflow():
             pg.evaluate("SAMPLES.apply([{file:'X_blank.mzML', role:'blank'}, {file:'X_t030min.mzML', role:'qc'}, {file:'X_t005min.mzML', time:6, tconf:true}, {file:'X_dark-adsorption.mzML', time:40}])")
             assert pg.evaluate("E.files.find(f => f.file === 'X_dark-adsorption.mzML').time") == -40, "a positive time written in a dark is read as negative"
@@ -78,6 +98,60 @@ try:
             ops2 = [o for o in wf2["operations"] if o.get("op") == "samples"]
             assert len(ops2) == 1 and ops2[0]["sha256"] == ops[0]["sha256"] and ops2[0]["samples"] == ops[0]["samples"], (ops2[0]["sha256"], ops[0]["sha256"])
         step(".mzflow saved and opened again: the SHA-256 of the operation samples does not change", mzflow)
+        def sorted_identity():
+            session = pg.evaluate("SAMPLES_DOC.session(E.files)")
+            pair = dict(identity, injection_id="repeat-1")
+            channels = [dict(pair, channel_id="positive", polarity=1), pair, identity]
+            for row, ids in zip(session[1:4], channels):
+                row.update(ids, kind="sample", time=60, time_unit="min", time_min=60, time_confirmed=True)
+            pg.evaluate("""async session => {
+                uiSave(true);
+                window.uiSave = window.nbSave = () => {};
+                await nbQueue; await nbFlight;
+                await fetch('api/notebook', {method:'POST', body:JSON.stringify({_v:2, session})});
+            }""", session)
+
+            def reopen():
+                pg.reload()
+                pg.wait_for_function("typeof E !== 'undefined' && E.files.length === 6", timeout=90000)
+                ready(pg)
+                show_table(pg)
+
+            def records():
+                return pg.evaluate("SAMPLES_DOC.session(E.files)")
+
+            reopen()
+            before = records()
+            assert [r["file"] for r in before] == [r["file"] for r in session]
+            for item, ids in zip(before[1:4], channels):
+                assert {k: item.get(k) for k in ids} == ids, item
+            rows = pg.locator("#flist tr[data-nm]")
+            order = rows.evaluate_all("rows => rows.map(r => r.dataset.nm)")
+            button = pg.locator('#flist [data-colsort="time"]')
+            button.press("Enter")
+            button.press("Space")
+            assert rows.evaluate_all("rows => rows.map(r => r.dataset.nm)") != order
+            assert records() == before
+            target = before[2]["file"]
+            field = pg.locator(f'#flist tr[data-nm="{target}"] input[data-k=time]')
+            field.fill("41")
+            field.press("Enter")
+            wait_for_js(pg, "SAMPLES_DOC.session(E.files)[2].time_min === 41")
+            changed = records()
+            assert [r["time_min"] for r in changed[1:4]] == [60, 41, 60]
+            for item, original in zip(changed, before):
+                for key in (*identity, "file", "injection_order"):
+                    assert item.get(key) == original.get(key), (key, item)
+            pg.evaluate("uiSave(true)")
+            wait_for_js(pg, "fetch('api/notebook').then(r => r.json()).then(j => j.session[2].time_min === 41)")
+            pg.evaluate("document.activeElement.blur()")
+            pg.keyboard.press("Control+z")
+            wait_for_js(pg, "SAMPLES_DOC.session(E.files)[2].time_min === 60")
+            assert records() == before
+            pg.evaluate("async () => { uiSave(true); await nbQueue; await nbFlight; }")
+            reopen()
+            assert records() == before
+        step("sorted edits preserve paired channels and reinjection order through undo and reload", sorted_identity)
 finally:
     r.close(); shutil.rmtree(tmp, ignore_errors=True)
 bad = [s for s in steps if s[1] != "ok"]

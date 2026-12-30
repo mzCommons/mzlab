@@ -213,7 +213,7 @@ pub fn batch_of<'a>(d: &'a Design, file: &str, sha256: &str) -> &'a str {
         .map_or(DEFAULT_BATCH, |l| l.batch.as_str())
 }
 
-/// A QC before the first sample and another after the last one, in the order of injection.
+/// A QC before the first sample and another after the last one, in the order of injection. While that order is not known (0), only a batch with no QC at all lacks them.
 fn qc_at_both_ends(files: &[&Sample]) -> bool {
     let is_sample = |c: &&Sample| matches!(c.role(), "sample" | "t0");
     let (Some(first), Some(last)) = (
@@ -222,6 +222,9 @@ fn qc_at_both_ends(files: &[&Sample]) -> bool {
     ) else {
         return true;
     };
+    if files.iter().any(|c| c.order == 0) {
+        return files.iter().any(|c| c.kind == "qc");
+    }
     files[..first].iter().any(|c| c.kind == "qc")
         && files[last + 1..].iter().any(|c| c.kind == "qc")
 }

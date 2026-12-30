@@ -7,23 +7,24 @@ use mzlab_core::idxread::ReadAt;
 const START: u64 = 4096;
 const END: u64 = 1 << 16;
 
-/// Whether the `n` bytes at `from` (at most `END`) hold `tag` with a `>` after it.
-fn holds(data: &mut dyn ReadAt, from: u64, n: u64, tag: &str) -> Result<bool> {
+/// What the `n` bytes at `from` (at most `END`) hold from `tag` on.
+fn after(data: &mut dyn ReadAt, from: u64, n: u64, tag: &str) -> Result<Option<Vec<u8>>> {
     let mut b = vec![0u8; n as usize];
     data.read_at(from, &mut b)?;
     let at = b.windows(tag.len()).position(|w| w == tag.as_bytes());
-    Ok(at.is_some_and(|i| b[i..].contains(&b'>')))
+    Ok(at.map(|i| b.split_off(i)))
 }
 
-/// Whether the file opens the element `root`.
+/// Whether the file opens the element `root`; a copy can end inside its tag.
 fn opens(data: &mut dyn ReadAt, dim: u64, root: &str) -> Result<bool> {
-    holds(data, 0, dim.min(START), &format!("<{root}"))
+    Ok(after(data, 0, dim.min(START), &format!("<{root}"))?.is_some())
 }
 
 /// Whether the file opens the element `root` and ends without closing it.
 pub(super) fn unclosed(data: &mut dyn ReadAt, dim: u64, root: &str) -> Result<bool> {
     let from = dim.saturating_sub(END);
-    Ok(opens(data, dim, root)? && !holds(data, from, dim.min(END), &format!("</{root}"))?)
+    let end = after(data, from, dim.min(END), &format!("</{root}"))?;
+    Ok(opens(data, dim, root)? && !end.is_some_and(|b| b.contains(&b'>')))
 }
 
 /// `unclosed` of an mzML. The outer root alone tells: in an indexed file the index stands between `</mzML>` and the end, and that of a long run is
@@ -53,6 +54,7 @@ mod tests {
         assert!(cut("<mzData version=\"1.05\"><spectrumList/></mzDat"));
         assert!(cut("<mzData version=\"1.05\"><spectrumList/></mzData"));
         assert!(cut(&format!("<mzData>{}", " ".repeat(9000))));
+        assert!(cut("<mzData versi"));
         assert!(!cut("<other>"));
         assert!(!cut(""));
     }

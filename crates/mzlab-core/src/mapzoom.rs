@@ -39,7 +39,7 @@ impl<R: ReadAt> Routes<R> {
         (nrt, nmz, log): (usize, usize, bool),
         (a, b): (u64, u64),
         (bins, inside): (&[usize], &[bool]),
-    ) -> Result<Option<Vec<f64>>> {
+    ) -> Result<Option<Vec<f32>>> {
         if self.cells.off || nmz == 0 {
             return Ok(None);
         }
@@ -79,13 +79,13 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None);
         };
         z.tick = crate::routes::next_tick();
-        let mut acc = crate::mapcells::zero_cells::<f64>(nrt * nmz)?;
+        let mut acc = crate::mapcells::zero_cells::<f32>(nrt * nmz)?;
         for (j, col) in z.cells.chunks_exact(z.n_scans).enumerate() {
             for (p, v) in col.iter().enumerate() {
                 if inside[p] {
                     let o = &mut acc[bins[p] * nmz + j];
-                    if *v as f64 > *o {
-                        *o = *v as f64;
+                    if *v > *o {
+                        *o = *v;
                     }
                 }
             }

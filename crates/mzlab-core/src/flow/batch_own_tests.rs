@@ -140,3 +140,25 @@ fn a_step_after_the_table_that_fails_keeps_the_table_only_in_the_plan_of_the_use
     let d = doc(&b);
     assert!(d.contains("\"state\":\"partial\"") && !d.contains("\"table\":null"));
 }
+
+#[test]
+fn a_failed_file_leaves_the_conditions_of_the_plan_of_the_user() {
+    let names = ["acid_1.mzML", "acid_2.mzML", "base_1.mzML", "blank_1.mzML"];
+    let mut b = batch(&names);
+    let plan = mine(&b);
+    assert!(plan_json(&plan).contains("acid=acid_1.mzML,acid_2.mzML;base=base_1.mzML"));
+    b.use_plan(0, plan, None).unwrap();
+    assert!(b.begin(0));
+    let lost = Lost {
+        file: "acid_2.mzML".into(),
+        step: "det".into(),
+        error_key: "err.file.damaged".into(),
+    };
+    let pass = Pass {
+        lost: vec![lost],
+        ..Pass::default()
+    };
+    assert!(b.report(0, pass));
+    let text = plan_json(&b.now(0).unwrap().plan);
+    assert!(text.contains("acid=acid_1.mzML;base=base_1.mzML"), "{text}");
+}

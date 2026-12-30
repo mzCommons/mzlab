@@ -384,6 +384,438 @@
           }
         }
       }
+    },
+    "hypothesis": {
+      "type": "object",
+      "description": "Only with `hypothesis` in the request; kept apart from the answer, which is the same with or without it. `answer`: the tier is `answer` and `zone` says where. Else `hypothesis`: the zones that hold structures kept, in order (`rank`, equal ranks tie), each with the peaks for and against it. `none`: no order is told; `reason` is `no_ms2` (no usable peak of the product), `nothing_separates` (no peak sets the structures kept apart by 0.1 log odds), `change_not_ordered` (an order was no better than chance for this change: +H2O, +C2H2O) or, with no list, `change` or `site` as in `reason` above; the zones then have no `rank` and go by atom. Nothing here is a probability.",
+      "required": [
+        "tier"
+      ],
+      "properties": {
+        "tier": {
+          "enum": [
+            "answer",
+            "hypothesis",
+            "none"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "no_ms2",
+            "nothing_separates",
+            "change_not_ordered",
+            "change",
+            "site"
+          ]
+        },
+        "zone": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Tier `answer`: the atoms of the parent in the zone the answer names"
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "zones": {
+          "type": "array",
+          "description": "At most 8 zones, those with a structure kept",
+          "items": {
+            "type": "object",
+            "required": [
+              "atoms"
+            ],
+            "properties": {
+              "rank": {
+                "type": "integer",
+                "description": "1 is the first; zones that tie share a rank; absent when no order is told"
+              },
+              "atoms": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "description": "0-based positions in the SMILES of the parent"
+              },
+              "structures": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "High resolution only: the SMILES of the structures kept in this zone, the most probable first when ordered"
+              },
+              "for": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "of",
+                    "mz",
+                    "height",
+                    "log_odds"
+                  ],
+                  "properties": {
+                    "of": {
+                      "enum": [
+                        "product",
+                        "parent"
+                      ]
+                    },
+                    "mz": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number",
+                      "description": "% of the highest"
+                    },
+                    "log_odds": {
+                      "type": "number",
+                      "description": "What the peak says for this zone against the others, as in `evidence`; not a probability"
+                    }
+                  }
+                },
+                "description": "At most 3 peaks; absent with a single zone or no order"
+              },
+              "against": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "of",
+                    "mz",
+                    "height",
+                    "log_odds"
+                  ],
+                  "properties": {
+                    "of": {
+                      "enum": [
+                        "product",
+                        "parent"
+                      ]
+                    },
+                    "mz": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number",
+                      "description": "% of the highest"
+                    },
+                    "log_odds": {
+                      "type": "number",
+                      "description": "What the peak says for this zone against the others, as in `evidence`; not a probability"
+                    }
+                  }
+                },
+                "description": "At most 3 peaks; absent with a single zone or no order"
+              }
+            }
+          }
+        },
+        "more": {
+          "type": "integer",
+          "description": "Zones with a structure kept that are not listed"
+        }
+      }
+    },
+    "ion_evidence": {
+      "type": "object",
+      "description": "Only with `ion_evidence` in the request (true, or {parent, product} with method, instrument, energy, energy_unit ev|nce, purity, mz_low, mz_high, min_rel, scan). Each strong ion of the parent MS2 read against the product MS2. Nothing here changes a probability. `status`: comparable, incomparable or unassessable (`reasons` says what is missing or differs), or no_parent_ms2, no_product_ms2, unit_resolution when there is nothing to compare. `delta` is the change of the neutral mass in Da.",
+      "required": [
+        "delta",
+        "status",
+        "reasons",
+        "ions"
+      ],
+      "properties": {
+        "delta": {
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "comparable",
+            "incomparable",
+            "unassessable",
+            "no_parent_ms2",
+            "no_product_ms2",
+            "unit_resolution"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "parent_mz",
+              "outcome"
+            ],
+            "properties": {
+              "parent_mz": {
+                "type": "number"
+              },
+              "outcome": {
+                "enum": [
+                  "retained",
+                  "shifted",
+                  "unobserved"
+                ]
+              },
+              "product_mz": {
+                "type": "number",
+                "description": "Retained or shifted ions"
+              },
+              "ppm": {
+                "type": "number"
+              },
+              "shift": {
+                "type": "number",
+                "description": "Shifted ions: the m/z moved by the change, charge one"
+              },
+              "competing": {
+                "type": "integer",
+                "description": "Other ions of the product that fit too: the match is ambiguous"
+              },
+              "cause": {
+                "type": "string",
+                "description": "Unobserved ions: why it may be missing (unassessable_acquisition, low_mass_cutoff, out_of_window, competing_explanation, diagnostic_absent, ...)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "detail": {
+      "type": "object",
+      "description": "Only with `detail` in the request (#8984). What the evidence supports for this product and nothing more: `delta` (change of neutral mass, Da), `composition` (`from`: the change named or the formula given), `level` (`answer`: the spectra decide, with `zone`, and `structure` when they decide one; `hypothesis`: `zone` lists the zones that tie for first place, never a result; `none`: `reason` says why), and every structure considered in `alternatives` with its `status` and `reasons`. No structure is `leading` unless the answer is one. No probability is written. Same level and reason as `hypothesis.tier` and `hypothesis.reason`.",
+      "required": [
+        "delta",
+        "composition",
+        "level",
+        "zone",
+        "structure",
+        "alternatives",
+        "more"
+      ],
+      "properties": {
+        "delta": {
+          "type": "number"
+        },
+        "composition": {
+          "type": "object",
+          "required": [
+            "formula",
+            "from"
+          ],
+          "properties": {
+            "formula": {
+              "type": "string"
+            },
+            "from": {
+              "enum": [
+                "change",
+                "formula"
+              ]
+            }
+          }
+        },
+        "level": {
+          "enum": [
+            "answer",
+            "hypothesis",
+            "none"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "With level none: no_ms2, nothing_separates, change_not_ordered, change (no rule for this change) or site (no place for it in this parent)"
+        },
+        "zone": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Atoms (answer: one list) or lists of atoms (hypothesis); null for none"
+        },
+        "structure": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SMILES, only when the answer is one structure"
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "smiles",
+              "atoms",
+              "status",
+              "reasons"
+            ],
+            "properties": {
+              "smiles": {
+                "type": "string"
+              },
+              "atoms": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "status": {
+                "enum": [
+                  "leading",
+                  "kept",
+                  "excluded"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "not_separable",
+                    "contradicted_by_ion",
+                    "no_separating_ion",
+                    "unstable_by_rule"
+                  ]
+                }
+              },
+              "ion": {
+                "type": "object",
+                "description": "With contradicted_by_ion: an ion of the product that a structure kept explains and this one does not",
+                "properties": {
+                  "of": {
+                    "const": "product"
+                  },
+                  "mz": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "more": {
+          "type": "integer",
+          "description": "Structures left out that are not listed"
+        }
+      }
+    },
+    "loss_groups": {
+      "type": "object",
+      "description": "Only with `loss_groups` in the request (true). What the rules of `fragrules/1` say about the losses of the product MS2 if its formula is the one named in `product`: an assumption of the user, never a result, with no score and no weight. `basis` is `assumed_formula`; `if_formula` repeats it and `adduct` is the ion read (a plain [M+H]+ or [M-H]-). The formula is the root of the reading: the groups come from the loss and the cited rules, never from the structure of the parent. Each arc is a peak below the product ion with `report` (the `gas-loss/1` of its loss: the competing cited rules and the groups each needs) and `support`: for each group of those rules, its `own_rules`, whether it rests on water, ammonia or CO2 alone (`weak_only`), and the other arcs of the same spectrum whose rules need it (`ions`, each ion once). A weak loss never names a group by itself. `skipped`: `unit` (unit resolution), `no_ms2` (no spectrum) or `no_root` (no ion fits the formula); `arcs` is then empty.",
+      "required": [
+        "arcs"
+      ],
+      "properties": {
+        "schema": {
+          "const": "gas-loss-set/1"
+        },
+        "ruleset": {
+          "type": "string"
+        },
+        "basis": {
+          "const": "assumed_formula"
+        },
+        "if_formula": {
+          "type": "string"
+        },
+        "adduct": {
+          "type": "string"
+        },
+        "skipped": {
+          "enum": [
+            "unit",
+            "no_ms2",
+            "no_root"
+          ]
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "to",
+              "mz",
+              "report",
+              "support"
+            ],
+            "properties": {
+              "to": {
+                "type": "string"
+              },
+              "mz": {
+                "type": "number"
+              },
+              "report": {
+                "type": "object"
+              },
+              "support": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "group",
+                    "own_rules",
+                    "weak_only",
+                    "ions"
+                  ],
+                  "properties": {
+                    "group": {
+                      "type": "string"
+                    },
+                    "own_rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "weak_only": {
+                      "type": "boolean"
+                    },
+                    "ions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "to",
+                          "mz",
+                          "loss",
+                          "rules"
+                        ],
+                        "properties": {
+                          "to": {
+                            "type": "string"
+                          },
+                          "mz": {
+                            "type": "number"
+                          },
+                          "loss": {
+                            "type": "string"
+                          },
+                          "rules": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

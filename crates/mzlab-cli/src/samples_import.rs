@@ -16,7 +16,7 @@ pub const HELP: &str = "mzlab-cli sample import: a table of file name -> sample 
 usage: mzlab-cli sample import META.csv (FILE|DIR)... [--samples SAMPLES.json] [--out SAMPLES.json] [--dry-run] [--json]
 
   META.csv       CSV, TSV or semicolons (detected); columns `file` (the key; also `name`, `file_name`), `sample` (`sample_name`: the sample name), `role` (dark, blank, std, wash, QC, ...)
-                 and `group`; any other column is ignored and logged
+                 and `group`, plus typed columns declared in --samples. Unquoted empty cells preserve existing values. Other columns are ignored and logged
   FILE|DIR       the real files, named by their file name and hashed (SHA-256); a DIR gives the mzML, mzXML, .wiff, .raw, .d and similar files in it, sorted. The roles and times
                  the names propose (`sample table`) are the start and the rows overwrite them
   --samples S    start from this samples/1 instead of FILE|DIR (its files are the ones the rows are matched to)
@@ -272,16 +272,6 @@ pub(crate) fn same_file(a: &str, b: &str) -> bool {
     matches!((real(a), real(b)), (Some(x), Some(y)) if x == y)
 }
 
-/// Writes `text` at `path` through a temporary file of the same folder and a rename, so a failed write leaves the old file as it was.
-fn write_out(path: &str, text: &str) -> std::io::Result<()> {
-    let part = format!("{path}.part");
-    let done = std::fs::write(&part, text).and_then(|_| std::fs::rename(&part, path));
-    if done.is_err() {
-        let _ = std::fs::remove_file(&part);
-    }
-    done
-}
-
 /// The arguments checked: (META.csv, files, --samples, --out), or the outcome that ends the command (help, usage error).
 type Parsed = (String, Vec<String>, Option<String>, Option<String>);
 
@@ -342,13 +332,12 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         Err(o) => return o,
     };
     if let Some(path) = &out
-        && let Err(e) = write_out(path, &format!("{samples_json}\n"))
+        && let Err(e) = crate::emit::save(
+            std::path::Path::new(path),
+            format!("{samples_json}\n").as_bytes(),
+        )
     {
-        return Outcome::fail_error(
-            &Error::new("err.cli.out")
-                .with("path", path)
-                .with("detail", e),
-        );
+        return Outcome::fail_error(&e);
     }
     let complete = str_of(&report, "status") == "complete";
     let shown = if json || dry { doc } else { samples_json };

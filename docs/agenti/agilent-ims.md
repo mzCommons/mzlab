@@ -18,11 +18,13 @@
 - `DriftBin` 0 is the stored sum of the frame. It is used when its ion current is that of the bins. A few frames of a real run have some counts in the sum that no bin has: those are added from the bins, so the screen and the mzML agree.
 - Drift time = (`DriftBin` - 1) * `FrameDtPeriod`.
 - All frames take one calibration, the mean of the records of `MSMassCal.bin` (`Calibration::average`), as msconvert does. With the record of each frame the masses differ by some ppm.
+- `MassCalOffset` of a frame is the byte where its record starts (0: it has none, and the run may have no `MSMassCal.bin`). Records lost to a cut or to zeros stay out of the mean and the read is partial for `warn.agilent.massCal` (`mobility::calibrate`); with none left each frame is `err.file.agilentCalibration`.
 - A multiplexed gate that nothing has taken apart (`ImsGateMode` 2, `ImsMuxProcessing` 1): a bin is not a drift time, so the spectra are written without it and `meta.notDecoded` says so.
 
 ## Damaged and cut copies
 - The files repeat their totals: `TIC` of a record is the sum of the counts in its block, and `FrameTic` of `IMSFrame.bin` is the sum of the bins of the frame. Both hold exactly in every run as acquired, and they are the only sign of a cut or overwritten file. The PNNL PreProcessor drops the weak points and rewrites the bins and the stored sum (drift bin 0) but leaves `FrameTic` as it was.
 - `FrameTic` and the stored sum that both differ from the bins, or a block past the end of `MSProfile.bin`: the frame is counted as missing. A block with other counts: `err.file.agilent` for its spectrum.
+- `Place::blank`: a bin with a `TIC` and no block, or a frame with `NumTransients` 0 where others have it, ends blank. The frame stays, with what is left of it, and is counted in `warn.agilent.damaged`. Neither happens in a whole run.
 
 ## Checks
 - `crates/mzlab-lettori/tests/agilent_ims.rs` and `robustness_agilent_ims.rs` on `tests/common_ims` (a writer of frames with invented numbers). `tests/test_lettori_parita_ims.py` compares module and CLI byte for byte. Browser: `tests_e2e/e2e_agilent_ims.py`.

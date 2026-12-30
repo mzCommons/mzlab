@@ -42,6 +42,23 @@ try:
             pg.keyboard.press("Escape")
             wait_for_js(pg, "document.activeElement===E.active.cv")
         step("Shift+P focuses the bar, arrows move, Esc returns to the chart of the selected panel", keys)
+        def disabled_focus():
+            select(pg, KIND.index("chrom"))
+            pg.keyboard.press("Shift+P")
+            pg.keyboard.press("Home")
+            for _ in range(pg.evaluate(f"{VIS}.length")):
+                if pg.evaluate("document.activeElement.dataset.a === 'ionimg'"):
+                    break
+                pg.keyboard.press("ArrowRight")
+            try:
+                assert pg.evaluate("""() => {
+                  const b = document.activeElement, s = getComputedStyle(b);
+                  return b.matches('#pbar [data-a=ionimg][aria-disabled=true]:focus-visible') &&
+                    s.outlineStyle !== 'none' && s.opacity === '1' && Number(getComputedStyle(b.querySelector('svg')).opacity) < 1;
+                }"""), "only the unavailable icon dims, never its keyboard focus ring"
+            finally:
+                pg.keyboard.press("Escape")
+        step("keyboard focus remains clear on an unavailable panel action", disabled_focus)
         def act():
             select(pg, 0); pg.keyboard.press("Shift+P")
             pg.focus("#pbar [data-a=smooth]")
@@ -83,6 +100,13 @@ try:
             assert box[0] >= 0 and box[1] <= box[3] and abs(box[2] - box[4]) < 2, ("sheet at the bottom", box)
             assert pg.evaluate("[...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(b=>!b.hidden).every(b=>b.offsetParent!==null && b.getBoundingClientRect().height>=44)"), "all tools in the sheet, 44 px"
             assert not pg.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth"), "page scrolls sideways with the sheet"
+            assert pg.locator("#pbar .pbtools").evaluate("""sheet => {
+                const rows = [...sheet.querySelectorAll('.tbg')].filter(g => g.getClientRects().length);
+                return sheet.scrollWidth <= sheet.clientWidth && rows.length > 1 && rows.every((g, i) =>
+                    g.offsetLeft === rows[0].offsetLeft &&
+                    (i === 0 || (parseFloat(getComputedStyle(g).borderTopWidth) > 0 &&
+                        g.offsetTop > rows[i-1].offsetTop + rows[i-1].offsetHeight)));
+            }"""), "aligned tool groups with separators and no sideways sheet scroll"
             bad = pg.evaluate(RUN); assert not bad, bad
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#pbar').dataset.more")
             wait_for_js(pg, "document.activeElement===document.querySelector('#pbar .pbmore')")

@@ -19,6 +19,12 @@ embed!(
     "biot-input-1.json",
     "bp4nta-1.json",
     "ccs-1.json",
+    "peptide-1.json",
+    "peptide-dia-1.json",
+    "peptide-panel-1.json",
+    "peptide-search-1.json",
+    "glycopeptide-search-1.json",
+    "protein-quant-1.json",
     "assist-roles-1.json",
     "carryover-1.json",
     "channels-1.json",
@@ -27,6 +33,7 @@ embed!(
     "halogen-1.json",
     "background-1.json",
     "compare-1.json",
+    "composition-1.json",
     "pfas-1.json",
     "cip-1.json",
     "fukui-drawn-1.json",
@@ -38,6 +45,7 @@ embed!(
     "commands-find-1.json",
     "convert-1.json",
     "compact-steps-1.json",
+    "conditions-1.json",
     "context-1.json",
     "cut-1.json",
     "dad-delay-1.json",
@@ -68,6 +76,9 @@ embed!(
     "feature_uv-1.json",
     "features-notes-1.json",
     "kin_series-1.json",
+    "qc-2.json",
+    "series-qc-1.json",
+    "row-evidence-1.json",
     "features-plan-1.json",
     "features-report-1.json",
     "file_info-1.json",
@@ -77,10 +88,14 @@ embed!(
     "filtri-1.json",
     "flowcheck-1.json",
     "flow-import-1.json",
+    "lipid-amounts-1.json",
+    "flow-results-1.json",
     "flowpkg-info-1.json",
     "methods-sheets-1.json",
+    "methods-check-1.json",
     "flowauto-1.json",
     "flowbatch-1.json",
+    "flowpreview-1.json",
     "flowcommand-1.json",
     "recipes-1.json",
     "flowdry-1.json",
@@ -92,6 +107,7 @@ embed!(
     "grafico-1.json",
     "groups-1.json",
     "highlight-1.json",
+    "glycan-1.json",
     "hypotheses-3.json",
     "imported-1.json",
     "insilico-1.json",
@@ -100,6 +116,7 @@ embed!(
     "iso-fit-1.json",
     "spec-deconv-1.json",
     "iso-fit-batch-1.json",
+    "isotope-simulation-1.json",
     "ion_mz-1.json",
     "ms2-annot-1.json",
     "querychecks-1.json",
@@ -138,7 +155,9 @@ embed!(
     "sirius-status-1.json",
     "lib-find-1.json",
     "lib-manifest-1.json",
+    "lib-sources-1.json",
     "libmatch-1.json",
+    "libmatch-coisolation-1.json",
     "link-1.json",
     "liste-1.json",
     "llm-conv-1.json",
@@ -146,7 +165,9 @@ embed!(
     "llmlog-1.json",
     "llmreg-1.json",
     "massacc-1.json",
+    "mcp-apps-1.json",
     "mcp-config-1.json",
+    "mcp-connect-1.json",
     "raw-events-1.json",
     "raw-log-1.json",
     "quant-targets-1.json",
@@ -155,6 +176,7 @@ embed!(
     "msp-edit-1.json",
     "mobility-map-1.json",
     "ion-image-1.json",
+    "tic-ion-1.json",
     "mobility-spectrum-1.json",
     "mobility-trace-1.json",
     "mobilogram-1.json",
@@ -163,6 +185,7 @@ embed!(
     "molecules-1.json",
     "msn-figures-1.json",
     "msn-graph-1.json",
+    "msn-tree-1.json",
     "msn-lib-export-1.json",
     "mol-find-1.json",
     "msn-lib-op-1.json",
@@ -208,6 +231,7 @@ embed!(
     "sample-list-1.json",
     "sample-pair-1.json",
     "sample-select-1.json",
+    "sample-vars-1.json",
     "samples-1.json",
     "residual-1.json",
     "row-2.json",
@@ -237,6 +261,7 @@ embed!(
     "tools-compact-1.json",
     "tools-schema-1.json",
     "tp-2.json",
+    "tp-evidence-1.json",
     "why-missing-1.json",
     "tp-pairing-1.json",
     "tp-structures-1.json",
@@ -252,11 +277,50 @@ embed!(
     "xicplan-1.json",
 );
 
-/// The name (`$id`) and the title of an embedded schema.
-fn head(src: &str) -> (String, String) {
+/// Reads a plain (unescaped) top-level string field from the start of a JSON object without parsing the whole schema.
+fn top_str<'a>(src: &'a str, key: &str) -> Option<&'a str> {
+    let limit = src.floor_char_boundary(src.len().min(512));
+    let head = &src[..limit];
+    let after_open = head.find('{')? + 1;
+    let end = head[after_open..]
+        .find('{')
+        .map_or(head.len(), |p| after_open + p);
+    let head = &head[after_open..end];
+    let mut at = 0;
+    while let Some(pos) = head[at..].find(key) {
+        let kstart = at + pos;
+        let rest = &head[kstart + key.len()..];
+        let before_ok = kstart > 0 && head.as_bytes()[kstart - 1] == b'"';
+        if before_ok
+            && let Some(after_q) = rest.strip_prefix('"')
+            && let Some(after_colon) = after_q.trim_start().strip_prefix(':')
+            && let Some(val_start) = after_colon.trim_start().strip_prefix('"')
+            && let Some(end) = val_start.find('"')
+        {
+            let val = &val_start[..end];
+            if !val.as_bytes().contains(&b'\\') {
+                return Some(val);
+            }
+            return None;
+        }
+        at = kstart + key.len();
+    }
+    None
+}
+
+/// Full-parse fallback for `head`.
+fn head_parse(src: &str) -> (String, String) {
     let v = parse(src.as_bytes()).unwrap_or(Value::Null);
     let get = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
     (get("$id"), get("title"))
+}
+
+/// The name (`$id`) and the title of an embedded schema.
+fn head(src: &str) -> (String, String) {
+    if let (Some(id), Some(title)) = (top_str(src, "$id"), top_str(src, "title")) {
+        return (id.to_string(), title.to_string());
+    }
+    head_parse(src)
 }
 
 /// Every embedded schema: name, title, text; sorted by name.
@@ -291,6 +355,16 @@ pub(crate) fn list_json() -> String {
     ) + "\n"
 }
 
+fn find_schema(want: &str) -> Option<&'static str> {
+    FILES.iter().find_map(|(_, src)| {
+        let id_match = match top_str(src, "$id") {
+            Some(id) => id == want,
+            None => head_parse(src).0 == want,
+        };
+        id_match.then_some(*src)
+    })
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut name = None;
     let mut list = false;
@@ -306,11 +380,19 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let Some(want) = name.filter(|_| !list) else {
         return Outcome::ok(list_json().into_bytes());
     };
-    match all().into_iter().find(|(n, _, _)| *n == want) {
-        Some((_, _, src)) => Outcome::ok(src.as_bytes().to_vec()),
+    match find_schema(&want) {
+        Some(src) => Outcome::ok(src.as_bytes().to_vec()),
         None => {
             let err = mzlab_core::Error::new("err.cli.schema.unknown").with("name", want);
             Outcome::fail_error(&err).with_hint("mzlab-cli schema --list lists the schemas")
         }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fast_head_matches_full_parse_for_every_embedded_schema() {
+    for (file, src) in FILES {
+        assert_eq!(head(src), head_parse(src), "{file}");
     }
 }

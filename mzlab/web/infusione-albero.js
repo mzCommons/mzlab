@@ -93,12 +93,12 @@
     const tic = h`<button type="button" id="inf-sort" class="inf-sort" title="${I18N.t("inf.col.tic.tip")}">${I18N.t("inf.col.tic")}</button>`;
     const head = [raw(I18N.t("inf.col.prec")), ms("n"), I18N.t("inf.col.ce"), I18N.t("inf.col.n"), raw(tic), I18N.t("inf.col.min")]
       .map((x, i) => raw(h`<th${raw(i === 3 || i === 4 ? ' class="num"' : "")}${raw(i === 4 ? ` aria-sort="${aria}"` : "")}>${x}</th>`));
-    const first = h`<tr role="treeitem" aria-level="1" aria-selected="false" tabindex="-1" data-id=""><td>${ms(1)}</td><td>${ms(1)}</td><td></td><td class="num">${j.ms1.n}</td><td class="num">${num(j.ms1.tic)}</td><td>${j.ms1.rt0 == null ? "" : mins({ rt0: j.ms1.rt0, rt1: j.ms1.rt1 })}</td></tr>`;
+    const first = h`<tr role="row" aria-level="1" aria-selected="false" tabindex="-1" data-id=""><td>${ms(1)}</td><td>${ms(1)}</td><td></td><td class="num">${j.ms1.n}</td><td class="num">${num(j.ms1.tic)}</td><td>${j.ms1.rt0 == null ? "" : mins({ rt0: j.ms1.rt0, rt1: j.ms1.rt1 })}</td></tr>`;
     const line = (/** @type {any} */ r) => {
       const skip = r.n.skip ? " · " + I18N.t("inf.skip", { n: r.n.skip }) : "";
-      return h`<tr role="treeitem" aria-level="${order ? 2 : r.depth + 1}" aria-selected="false" tabindex="-1" data-id="${r.n.id}" data-par="${r.n.parent == null ? "" : r.n.parent}" title="${r.path + skip}"><td style="padding-left:${order ? 0 : r.depth * 14}px">${INF.prec(r.n)}</td><td>${ms(r.n.level)}</td><td>${r.n.ce ?? ""}</td><td class="num">${r.n.n}</td><td class="num">${num(r.n.tic)}</td><td>${mins(r.n)}</td></tr>`;
+      return h`<tr role="row" aria-level="${order ? 2 : r.depth + 1}" aria-selected="false" tabindex="-1" data-id="${r.n.id}" data-par="${r.n.parent == null ? "" : r.n.parent}" title="${r.path + skip}"><td style="padding-left:${order ? 0 : r.depth * 14}px">${INF.prec(r.n)}</td><td>${ms(r.n.level)}</td><td>${r.n.ce ?? ""}</td><td class="num">${r.n.n}</td><td class="num">${num(r.n.tic)}</td><td>${mins(r.n)}</td></tr>`;
     };
-    return h`<table id="inf-tree" role="tree" aria-label="${I18N.t("inf.tree.aria")}"><thead><tr>${head}</tr></thead><tbody>${raw(first)}${rows.map(r => raw(line(r)))}</tbody></table>`;
+    return h`<table id="inf-tree" role="treegrid" aria-label="${I18N.t("inf.tree.aria")}"><thead><tr>${head}</tr></thead><tbody>${raw(first)}${rows.map(r => raw(line(r)))}</tbody></table>`;
   }
   /** @param {HTMLElement} b @param {any} p @param {number} tok */
   async function render(b, p, tok) {

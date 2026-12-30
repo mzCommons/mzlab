@@ -233,14 +233,18 @@ impl<'a, const E: bool> Body<'a, E> {
     fn write_identity(&self, out: &mut String, r: usize) {
         let named = self.evidence();
         let named = named.and_then(|e| Some((e, e.identity(r)?)));
-        let Some((e, (h, reliability))) = named else {
+        let Some((e, (h, identity))) = named else {
             let adduct = self.adduct(r).unwrap_or(NULL);
             let _ = write!(out, "\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{NULL}\t{adduct}\t{RELIABILITY}\t{NULL}\t{NULL}");
             return;
         };
         let cell = |v: &str| clean(&or_null(v));
-        let (id, formula, smiles) = (cell(&h.database_id), cell(&h.formula), cell(&h.smiles));
-        let (name, adduct) = (cell(&h.name), cell(&h.adduct));
+        let (id, name, smiles) = match &identity.standard {
+            Some(name) => (NULL.into(), cell(name), NULL.into()),
+            None => (cell(&h.database_id), cell(&h.name), cell(&h.smiles)),
+        };
+        let (formula, adduct) = (cell(&h.formula), cell(&h.adduct));
+        let reliability = identity.reliability;
         let _ = write!(
             out,
             "\t{id}\t{formula}\t{smiles}\t{NULL}\t{name}\t{NULL}\t{NULL}\t{adduct}\t{reliability}\t{}\t{}",

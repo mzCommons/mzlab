@@ -24,12 +24,15 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 /* count, Columns, Groups, options, downloads and Remove all on one row (the wrappers dissolve into it) */
 .samptool{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 8px}
 .samptool .samphead,.samptool .cvtool,.samptool .cvr2{display:contents}
+.samptool #sample-series{max-width:min(100%,24ch)}
 .samptool #advconv{margin-left:auto}
 .samphead{margin:0}
 .dlic{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:4px 8px}
-.dlmenu{position:fixed;z-index:70;display:flex;flex-direction:column;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.dlmenu button{text-align:left;min-height:32px;white-space:nowrap}
-/* «Back to work!» sits right under the toolbar: the landing's top margin only belongs to the drop area on its own */
+.dlmenu{position:fixed;z-index:70;display:flex;flex-direction:column;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
+.dlmenu button{text-align:left;min-height:var(--menu-row,39px);padding:4px 11px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit}
+.dlmenu button:hover,.dlmenu button:focus-visible{background:var(--soft)}
+.dlmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* «Back» sits right under the toolbar: the landing's top margin only belongs to the drop area on its own */
 #start:has(#backwork:not([hidden])){margin-top:0}
 /* a long name is cut with an ellipsis; the state text and the cancel button always stay whole */
 .fl.up{align-items:flex-start}.fl.up .fi{flex:1;min-width:0}.fl.up .fi>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl.up .fi>small{flex:none}.fl.up>button{flex:none}.fl.up .prog{margin-top:2px}.fl.up .diag{display:block}
@@ -94,13 +97,20 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @media (pointer:coarse){.fl-x{opacity:1;min-width:40px;min-height:40px}}
 #v-workspace{position:relative}
 #sb-by{display:inline-flex;align-items:center;gap:4px;flex:none;width:auto;padding:2px 8px;min-height:24px;white-space:nowrap}#sb-by[hidden],#sb-pane[data-tab]:not([data-tab=file]) #sb-by{display:none}#sb-by span{text-align:left}
-.gby-menu{position:fixed;z-index:10000;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(60,45,10,.18);padding:3px;width:272px;max-height:70vh;overflow:auto}
-.gby-menu [role=menuitemradio]{display:flex;flex-direction:column;padding:4px 10px 4px 26px;border-radius:4px;cursor:pointer;min-height:24px;position:relative}.gby-menu [role=menuitemradio] small{color:var(--muted)}
-.gby-menu [role=menuitemradio]:hover,.gby-menu [role=menuitemradio]:focus{background:var(--sel);outline:2px solid var(--accent);outline-offset:-2px}.gby-menu [aria-checked=true]::before{content:"\2713";position:absolute;left:8px}.gby-menu [aria-disabled=true]{color:var(--muted);cursor:default}
+.gby-menu{position:fixed;z-index:10000;box-sizing:border-box;width:302px;max-width:calc(100vw - 16px);max-height:70vh;overflow:auto;overflow-wrap:anywhere}
+.gby-menu,.dlmenu{padding:7px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  font-size:calc(15px*var(--tz,1));line-height:1.35;box-shadow:0 22px 50px -14px #20152636,0 3px 9px #19132414}
+.gby-menu:empty{visibility:hidden}
+.gby-menu [role=menuitemradio]{display:flex;flex-direction:column;justify-content:center;padding:4px 11px 4px 32px;border-radius:9px;cursor:pointer;min-height:var(--menu-row,39px);position:relative}
+.gby-menu [role=menuitemradio] small{color:var(--muted);font-size:.87em}
+.gby-menu [role=menuitemradio]:hover:not([aria-disabled]),.gby-menu [role=menuitemradio]:focus-visible{background:var(--soft)}
+.gby-menu [role=menuitemradio]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gby-menu [aria-checked=true]::before{content:"\2713";position:absolute;left:11px}
+.gby-menu [aria-disabled=true]{color:var(--muted);cursor:default;font-style:italic}
 .gby-note{padding:4px 10px;color:var(--muted);font-size:calc(12px*var(--tz,1))}
 .gby-dlg{width:min(92vw,420px)}.gby-dlg fieldset{border:0;padding:0;margin:0 0 8px}.gby-f{display:block;margin:6px 0}.gby-f input{margin:4px 0 8px}.gby-c{display:block;padding:2px 0}.gby-c input,.gby-dlg input[type=checkbox]{width:auto;margin:0 6px 0 0}
 .gby-prev{margin:6px 0;padding-left:18px;max-height:30vh;overflow:auto}
-@media (pointer:coarse){.gby-menu [role=menuitemradio],#sb-by{min-height:40px}}
+@media (pointer:coarse){.gby-menu,.dlmenu{--menu-row:44px}}
 /* a restored session shows the last toolbar row at once (buttons disabled until the session is back) */
 #v-data.opn.riga #tools{visibility:visible}
 #flist .tg-head th{text-align:left;font-weight:600;padding:4px 8px;background:var(--bg)}#flist .tg-fold{min-width:24px;min-height:24px;padding:0;background:none;border:0;color:inherit;cursor:pointer}
@@ -141,3 +151,6 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 :is(.fl.up,.loadbar,.convprog:has(.load-phase)) .prog i,#opn-bar i{height:100%;border-radius:inherit;background:var(--accent)}
 :is(.fl.up,.loadbar,.convprog:has(.load-phase)) .prog:not([aria-valuenow]),#opn-bar:not([aria-valuenow]){background:repeating-linear-gradient(115deg,var(--line) 0 6px,var(--muted) 6px 8px)}
 @media(prefers-reduced-motion:reduce){#opn-bar i,.loadbar .prog i,.fl.up .prog i,.convprog .prog i{transition:none}}
+/* «Open link» (public-link.js; its other rules are in app-dialogs.css): an archive of the list opens in place, its files one step in */
+#pl-list li:not([hidden]){display:flex;flex-wrap:wrap;align-items:center}#pl-list label{flex:1;min-width:0}#pl-list button{flex:none;margin-inline-end:4px}
+#pl-list ul{flex:0 0 100%;list-style:none;margin:0;padding-inline-start:22px;box-sizing:border-box}

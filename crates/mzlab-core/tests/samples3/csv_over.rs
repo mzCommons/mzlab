@@ -99,7 +99,7 @@ fn a_row_finds_its_file_by_hash_then_by_name() {
     let note = |i: usize| got.samples[i].note.as_str();
     assert_eq!([note(0), note(1), note(2), note(3)], ["b", "", "a", "c"]);
     assert_eq!(got.samples.len(), 6);
-    assert_eq!((got.samples[4].order, got.samples[5].order), (5, 6));
+    assert_eq!((got.samples[4].order, got.samples[5].order), (0, 0));
 }
 
 #[test]

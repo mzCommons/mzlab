@@ -13,7 +13,7 @@ use std::collections::BinaryHeap;
 use crate::rtmap::RtMap;
 use crate::table::{Aligned, FileFeatures, CELL_ABSENT, CELL_DETECTED, FLAG_FT_LOBE};
 
-/// Parameters of `align`. `Debug` is the text of the recipe (and so its fingerprint): `cell_snr` is written only when on, so the text of every default is unchanged.
+/// Parameters of `align`. `Debug` is the text of the recipe (and so its fingerprint): `cell_snr` and `cell_window` are written only when on, so the text of every default is unchanged.
 #[derive(Clone, Copy)]
 pub struct AlignParams {
     pub ppm: f64,
@@ -25,6 +25,8 @@ pub struct AlignParams {
     pub split_gap: Option<f64>,
     /// Keep the S/N of the peak behind each detected cell (`Aligned::snr`); off by default.
     pub cell_snr: bool,
+    /// Keep where the window of each detected cell starts (`Aligned::left`), to draw what was integrated; off by default.
+    pub cell_window: bool,
 }
 
 impl std::fmt::Debug for AlignParams {
@@ -38,6 +40,9 @@ impl std::fmt::Debug for AlignParams {
             .field("split_gap", &self.split_gap);
         if self.cell_snr {
             d.field("cell_snr", &true);
+        }
+        if self.cell_window {
+            d.field("cell_window", &true);
         }
         d.finish()
     }
@@ -53,6 +58,7 @@ impl Default for AlignParams {
             drop_artefacts: true,
             split_gap: None,
             cell_snr: false,
+            cell_window: false,
         }
     }
 }
@@ -130,34 +136,45 @@ impl Cursor {
     }
 }
 
-/// Cuts every run of `x` (sorted inside the run) wider than `max_span` at its largest internal gap, repeatedly (at most 32 passes, as Python).
-/// `runs` are half-open ranges of `x`; the result keeps their order.
-fn limit_span(x: &[f64], runs: Vec<(usize, usize)>, max_span: f64) -> Vec<(usize, usize)> {
-    let mut out = Vec::with_capacity(runs.len());
-    let mut stack: Vec<(usize, usize, u32)> =
-        runs.into_iter().rev().map(|(a, b)| (a, b, 0)).collect();
-    while let Some((a, b, depth)) = stack.pop() {
-        if depth >= 32 || b - a < 2 || x[b - 1] - x[a] <= max_span {
-            out.push((a, b));
+/// Reusable scratch buffers across slabs so large alignments avoid per-slab heap allocations.
+#[derive(Default)]
+struct SlabScratch {
+    x: Vec<f64>,
+    rts: Vec<f64>,
+    runs: Vec<(usize, usize)>,
+    groups: Vec<(usize, usize)>,
+    sorted: Vec<(f64, Item)>,
+    stack: Vec<(usize, usize, u32)>,
+    cuts: Vec<usize>,
+}
+
+/// Cuts every run of `s.x` (sorted inside the run) wider than `max_span` at its largest internal gap, repeatedly (at most 32 passes, as Python).
+/// `runs` are half-open ranges of `s.x`; the result keeps their order.
+fn limit_span_into(runs: &[(usize, usize)], max_span: f64, s: &mut SlabScratch) {
+    s.runs.clear();
+    s.stack.clear();
+    s.stack.extend(runs.iter().rev().map(|&(a, b)| (a, b, 0)));
+    while let Some((a, b, depth)) = s.stack.pop() {
+        if depth >= 32 || b - a < 2 || s.x[b - 1] - s.x[a] <= max_span {
+            s.runs.push((a, b));
             continue;
         }
-        let gap = |i: usize| x[i] - x[i - 1];
+        let gap = |i: usize| s.x[i] - s.x[i - 1];
         let top = (a + 1..b).map(gap).fold(f64::MIN, f64::max);
         if top <= 0.0 {
-            out.push((a, b));
+            s.runs.push((a, b));
             continue;
         }
-        let mut cuts: Vec<usize> = (a + 1..b).filter(|&i| gap(i) == top).collect();
-        cuts.push(b);
-        let mut from = a;
-        let mut pieces = Vec::with_capacity(cuts.len());
-        for c in cuts {
-            pieces.push((from, c, depth + 1));
+        s.cuts.clear();
+        s.cuts.extend((a + 1..b).filter(|&i| gap(i) == top));
+        s.cuts.push(b);
+        let (mut from, mark) = (a, s.stack.len());
+        for &c in &s.cuts {
+            s.stack.push((from, c, depth + 1));
             from = c;
         }
-        stack.extend(pieces.into_iter().rev());
+        s.stack[mark..].reverse();
     }
-    out
 }
 
 /// Groups of one slab (`items` in m/z order): the ranges of the slab sorted by RT, in `items` order after the sort.
@@ -166,42 +183,47 @@ fn split_slab(
     items: &mut Vec<Item>,
     p: &AlignParams,
     adj: Option<&RtMap>,
-) -> Result<Vec<(usize, usize)>> {
+    s: &mut SlabScratch,
+) -> Result<()> {
     let mz = |t: &Item| files[t.0 as usize].mz[t.1 as usize];
-    // log-ppm axis, or the m/z itself when the tolerances are in Da
     let unit = p.max_ppm_span < 0.0;
-    let x: Vec<f64> = items
-        .iter()
-        .map(|t| if unit { mz(t) } else { libm::log(mz(t)) * 1e6 })
-        .collect();
-    let mut runs = limit_span(&x, vec![(0, items.len())], p.max_ppm_span.abs());
-    // the RT of every feature of the slab, computed once (the corrected RT interpolates a curve)
-    let rts: Vec<f64> = items.iter().map(|t| rt_of(files, adj, t)).collect();
-    let mut groups = Vec::new();
-    let mut sorted: Vec<(f64, Item)> = Vec::with_capacity(items.len());
-    for (a, b) in runs.drain(..) {
-        let start = sorted.len();
-        sorted.extend((a..b).map(|i| (rts[i], items[i])));
-        sortc::by(&mut sorted[start..], |s, t| s.0.total_cmp(&t.0));
+    s.x.clear();
+    s.x.extend(
+        items
+            .iter()
+            .map(|t| if unit { mz(t) } else { libm::log(mz(t)) * 1e6 }),
+    );
+    limit_span_into(&[(0, items.len())], p.max_ppm_span.abs(), s);
+    s.rts.clear();
+    s.rts.extend(items.iter().map(|t| rt_of(files, adj, t)));
+    s.groups.clear();
+    s.sorted.clear();
+    for &(a, b) in &s.runs {
+        let start = s.sorted.len();
+        s.sorted.extend((a..b).map(|i| (s.rts[i], items[i])));
+        sortc::by(&mut s.sorted[start..], |u, v| u.0.total_cmp(&v.0));
         let mut from = start;
-        for i in start + 1..=sorted.len() {
-            if i == sorted.len() || sorted[i].0 - sorted[i - 1].0 > p.rt_gap {
-                groups.push((from, i));
+        for i in start + 1..=s.sorted.len() {
+            if i == s.sorted.len() || s.sorted[i].0 - s.sorted[i - 1].0 > p.rt_gap {
+                s.groups.push((from, i));
                 from = i;
             }
         }
     }
-    *items = sorted.iter().map(|x| x.1).collect();
+    items.clear();
+    items.extend(s.sorted.iter().map(|x| x.1));
     if let Some(gap) = p.split_gap {
-        groups = split_duplicates(files.len(), &sorted, groups, gap)?;
+        let groups = std::mem::take(&mut s.groups);
+        s.groups = split_duplicates(files.len(), &s.sorted, groups, gap)?;
     }
-    Ok(match p.max_rt_span {
-        None => groups,
-        Some(span) => {
-            let xr: Vec<f64> = sorted.iter().map(|x| x.0).collect();
-            limit_span(&xr, groups, span)
-        }
-    })
+    if let Some(span) = p.max_rt_span {
+        s.x.clear();
+        s.x.extend(s.sorted.iter().map(|x| x.0));
+        let prev = std::mem::take(&mut s.groups);
+        limit_span_into(&prev, span, s);
+        std::mem::swap(&mut s.groups, &mut s.runs);
+    }
+    Ok(())
 }
 
 /// Cuts the groups where an RT gap above `gap` lies between two features of one file in at least `MIN_SPLIT_FILES` files: two ions (close
@@ -243,16 +265,37 @@ fn split_duplicates(
     Ok(out)
 }
 
+struct GroupBuf {
+    best: Vec<u32>,
+    touched: Vec<usize>,
+}
+
 /// Appends one group to `out` (largest area per file gives apex and limits; weighted m/z and RT).
+#[cfg(feature = "untargeted")]
 pub(crate) fn push_group(
     files: &[&FileFeatures],
     items: &[Item],
     out: &mut Aligned,
     adj: Option<&RtMap>,
     cell_snr: bool,
+    cell_window: bool,
 ) {
-    let nf = out.n_files;
-    let base = out.area.len();
+    let mut gb = GroupBuf {
+        best: vec![u32::MAX; out.n_files],
+        touched: Vec::with_capacity(items.len().min(out.n_files)),
+    };
+    push_group_with(files, items, out, adj, (cell_snr, cell_window), &mut gb);
+}
+
+fn push_group_with(
+    files: &[&FileFeatures],
+    items: &[Item],
+    out: &mut Aligned,
+    adj: Option<&RtMap>,
+    (cell_snr, cell_window): (bool, bool),
+    gb: &mut GroupBuf,
+) {
+    let (nf, base) = (out.n_files, out.area.len());
     if cell_snr {
         out.snr.resize(base + nf, f32::NAN);
     }
@@ -260,32 +303,52 @@ pub(crate) fn push_group(
     out.height.resize(base + nf, 0.0);
     out.apex_rt.resize(base + nf, f32::NAN);
     out.width.resize(base + nf, f32::NAN);
+    if cell_window {
+        out.left.resize(base + nf, f32::NAN);
+    }
     out.state.resize(base + nf, CELL_ABSENT);
-    let mut best: Vec<Option<u32>> = vec![None; nf];
+    gb.touched.clear();
     for &(k, i) in items {
-        let (f, k) = (files[k as usize], k as usize);
-        let i = i as usize;
-        if best[k].is_none_or(|b| f.area[i] > f.area[b as usize]) {
-            best[k] = Some(i as u32);
+        let (f, k, i) = (files[k as usize], k as usize, i as usize);
+        if gb.best[k] == u32::MAX {
+            gb.touched.push(k);
+            gb.best[k] = i as u32;
+        } else if f.area[i] > f.area[gb.best[k] as usize] {
+            gb.best[k] = i as u32;
         }
         out.area[base + k] = out.area[base + k].max(f.area[i]);
         out.height[base + k] = out.height[base + k].max(f.height[i]);
     }
     let (mut mz, mut rt) = (AreaMean::default(), AreaMean::default());
-    for (k, b) in best.iter().enumerate() {
-        let Some(b) = *b else { continue };
-        let (f, b) = (files[k], b as usize);
+    let mut apply = |k: usize, b: usize| {
+        let f = files[k];
         out.apex_rt[base + k] = f.rt[b];
         out.width[base + k] = f.right[b] - f.left[b];
+        if cell_window {
+            out.left[base + k] = f.left[b];
+        }
         out.state[base + k] = CELL_DETECTED;
         if cell_snr {
             out.snr[base + k] = f.snr.get(b).copied().unwrap_or(f32::NAN);
         }
         mz.add(f.mz[b], f.area[b]);
         rt.add(rt_of(files, adj, &(k as u32, b as u32)), f.area[b]);
+    };
+    if gb.touched.len() * 4 < nf {
+        sortc::ord(&mut gb.touched); // exact ascending file order for AreaMean
+        for &k in &gb.touched {
+            let b = std::mem::replace(&mut gb.best[k], u32::MAX) as usize;
+            apply(k, b);
+        }
+    } else {
+        for (k, slot) in gb.best.iter_mut().enumerate() {
+            if *slot != u32::MAX {
+                let b = std::mem::replace(slot, u32::MAX) as usize;
+                apply(k, b);
+            }
+        }
     }
     out.mz.push(mz.mean());
-    // the drift correction may move a peak of the dead volume before the injection: a table never holds a negative time
     out.rt.push(rt.mean().max(0.0));
 }
 
@@ -353,6 +416,10 @@ pub fn align_grouped(
             Vec::new()
         },
     };
+    let mut gb = GroupBuf {
+        best: vec![u32::MAX; files.len()],
+        touched: Vec::with_capacity(files.len()),
+    };
     let mut emit = |items: &[Item]| {
         if record {
             let g = out.table.len() as u32;
@@ -360,7 +427,14 @@ pub fn align_grouped(
                 out.group_of[k as usize][i as usize] = g;
             }
         }
-        push_group(files, items, &mut out.table, adj, p.cell_snr);
+        push_group_with(
+            files,
+            items,
+            &mut out.table,
+            adj,
+            (p.cell_snr, p.cell_window),
+            &mut gb,
+        );
     };
     if keep {
         let mut at = 0;
@@ -382,30 +456,39 @@ fn merge_groups(
     sink: &mut dyn FnMut(&[Item]),
 ) -> Result<()> {
     let mut cur: Vec<Cursor> = files.iter().map(|f| Cursor::new(f)).collect();
-    let mut heap: BinaryHeap<Head> = BinaryHeap::new();
-    let refill = |heap: &mut BinaryHeap<Head>, cur: &mut [Cursor], k: usize| {
-        if let Some(i) = cur[k].next(files[k], p.drop_artefacts) {
+    let mut heap: BinaryHeap<Head> = BinaryHeap::with_capacity(files.len());
+    for (k, c) in cur.iter_mut().enumerate() {
+        if let Some(i) = c.next(files[k], p.drop_artefacts) {
             heap.push(Head {
                 mz: files[k].mz[i as usize],
                 file: k as u32,
                 pos: i,
             });
         }
-    };
-    for k in 0..files.len() {
-        refill(&mut heap, &mut cur, k);
     }
     let mut slab: Vec<Item> = Vec::new();
+    let mut scratch = SlabScratch::default();
     let mut last = f64::NAN;
-    while let Some(h) = heap.pop() {
-        if !slab.is_empty() && h.mz - last > half(h.mz, p.ppm) {
-            flush(files, &mut slab, p, adj, sink)?;
+    // Replace the top entry via peek_mut so each feature pays one sift-down instead of pop + push.
+    while let Some(mut top) = heap.peek_mut() {
+        let (mz, file, pos) = (top.mz, top.file, top.pos);
+        if !slab.is_empty() && mz - last > half(mz, p.ppm) {
+            flush(files, &mut slab, p, adj, &mut scratch, sink)?;
         }
-        last = h.mz;
-        slab.push((h.file, h.pos));
-        refill(&mut heap, &mut cur, h.file as usize);
+        last = mz;
+        slab.push((file, pos));
+        let k = file as usize;
+        if let Some(i) = cur[k].next(files[k], p.drop_artefacts) {
+            *top = Head {
+                mz: files[k].mz[i as usize],
+                file,
+                pos: i,
+            };
+        } else {
+            std::collections::binary_heap::PeekMut::pop(top);
+        }
     }
-    flush(files, &mut slab, p, adj, sink)
+    flush(files, &mut slab, p, adj, &mut scratch, sink)
 }
 
 fn flush(
@@ -413,12 +496,14 @@ fn flush(
     slab: &mut Vec<Item>,
     p: &AlignParams,
     adj: Option<&RtMap>,
+    scratch: &mut SlabScratch,
     sink: &mut dyn FnMut(&[Item]),
 ) -> Result<()> {
     if slab.is_empty() {
         return Ok(());
     }
-    for (a, b) in split_slab(files, slab, p, adj)? {
+    split_slab(files, slab, p, adj, scratch)?;
+    for &(a, b) in &scratch.groups {
         sink(&slab[a..b]);
     }
     slab.clear();

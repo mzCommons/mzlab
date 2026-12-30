@@ -1,4 +1,4 @@
-//! The ops `lr_functions` and `lr_functions_set`: how each function of a Waters file is read (lock mass or MS2) and the user's correction of it, written in the index of
+//! The op `lr_lock_mass_set` (the lock mass correction of a reader, `shape.rs`) and the ops `lr_functions` and `lr_functions_set`: how each function of a Waters file is read (lock mass or MS2) and the user's correction of it, written in the index of
 //! the app with `mzlab_core::functions` as the site and `mzlab-cli --function` do (parity test: `tests/parity_functions.rs`, `docs/agenti/functions.md`).
 
 use mzlab_core::functions::{self, Correction};
@@ -76,5 +76,30 @@ impl State {
             return Ok(());
         }
         correct(&indexer.path(&format!("{name}.cen"))?, &want)
+    }
+
+    /// `lr_lock_mass_set {name, off}`: from here on the m/z of the sample are the measured ones (`off`), or corrected again. They change in every peak: the index goes,
+    /// with the slots that read it, and the page asks for it again (`lr_index`).
+    pub(crate) fn op_lock_mass_set(&self, p: &Value) -> Result<Answer> {
+        const MEASURED: &str = "|measured";
+        let name = p["name"].as_str().unwrap_or("");
+        let mut nat = self.nat_of(name)?;
+        nat.shape.measured = p["off"].as_bool().unwrap_or(false);
+        // the samples of a package share a reader, which reads all of them one way
+        let ds = nat.ds.trim_end_matches(MEASURED).to_string();
+        nat.ds = if nat.shape.measured {
+            ds + MEASURED
+        } else {
+            ds
+        };
+        let mut eng = self.eng.lock().unwrap_or_else(|e| e.into_inner());
+        Self::drop_slot(&mut eng, name);
+        eng.idx.retain(|k, _| *k >= LR_BASE);
+        eng.nat.forget_below(LR_BASE);
+        self.indexer()?.remove_all(name);
+        let mut store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        let turn = store.get(name).map(|e| e.seq);
+        store.put_nat(name, nat, turn)?;
+        text("{}")
     }
 }

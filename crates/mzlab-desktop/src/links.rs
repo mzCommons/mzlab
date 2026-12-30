@@ -112,6 +112,16 @@ fn command(url: &str) -> Command {
     c
 }
 
+/// Opens a file mzLab wrote with the app its kind belongs to.
+pub fn open_file(path: &std::path::Path) -> std::io::Result<()> {
+    command(&path.to_string_lossy())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+}
+
 /// Hands a URL that `decide` called `Outside` to the system's default handler.
 pub fn open_outside(url: &str) -> std::io::Result<()> {
     if !matches!(decide(url), Verdict::Outside(_)) {

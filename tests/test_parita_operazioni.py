@@ -19,6 +19,7 @@ SITE_ONLY = {
     "natprefetch": "a ticked sample copied into OPFS, and its index built and opened in an engine slot ahead (rust-index-ahead.js, rust-ahead-slots.js), while the chooser dialog is open (rust-prefetch.js); the app and CLI read in place, copy and index nothing ahead (technical limit); the index bytes are the same under any list name: Rust test `the_index_bytes_do_not_depend_on_the_list_entry_name`",
     "natunprefetch": "stops and discards the copies of natprefetch and of the index built ahead; the app makes none (technical limit: OPFS and the site worker only; the app and CLI read in place)",
     "natstats": "test hook: counts of the indexes the site built ahead, adopted and built at the opening, opened and renamed in an engine slot, and the `open_index` calls of the opening (rust-index-ahead.js, rust-ahead-slots.js); site only because OPFS has no rename (the index is moved to its final name, `ARCH.promote`) and the app and CLI read in place and build nothing ahead; the byte guarantee is the Rust test `the_index_bytes_do_not_depend_on_the_list_entry_name`",
+    "lr_restore": "writes again a copy in OPFS that was cut short (rust-carica.js restoreCopy); the app and CLI copy nothing and read the file on disk, and an index of a file that changed is built again (`Index::built_from`)",
     "lr_flow_line": "the app's page posts flow/line (flow-terminal.js)",
     "lr_flow_sched": "the app's page posts flow/live/<op> (flow-live-desktop.js)",
 }
