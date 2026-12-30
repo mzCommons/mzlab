@@ -1,13 +1,13 @@
 //! The `Lettore` of a MassLynx `.raw` folder: the functions of `_FUNCTNS.INF`, the scans of the scanning ones (MS, MSe, DDA) by position in `_FUNCnnn.DAT`, and the SIR/MRM channels,
 //! the TIC, the lock mass and the analog traces as chromatograms (`chroms.rs`). The lock mass function is also in the spectra (level 1, filter "lock mass", as msconvert does); its correction is not applied.
 
-use super::cuts::{header_cut, in_file, unlisted};
+use super::cuts::header_cut;
 use super::dat::decode;
 use super::folder::{read_error, text, Folder};
-use super::functions::{self, Function};
 use super::idx;
 use super::inf::{self, Extern, Inlet, Mode, WatersHeader};
 use super::load::{Fun, Loading};
+use super::rebuild::{self, Listed};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml::{Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Frame, Header, SpectrumExtra};
@@ -18,7 +18,6 @@ use mzlab_core::readers::{
 use mzlab_core::runfolder::waters_data;
 use mzlab_core::wiff::dad::DadData;
 
-const FUNCTNS: &str = "_FUNCTNS.INF";
 /// What a scan of an ion-mobility function says when its frame is missing or damaged.
 const SUMMED: &str = "not read, the points are summed over the drift bins";
 
@@ -275,7 +274,7 @@ impl WatersReader {
 }
 
 /// Is the data of a function among the members? The first one may be missing: the others are read.
-fn has_data(fs: &FileSet) -> bool {
+pub(super) fn has_data(fs: &FileSet) -> bool {
     let data = |m: &mzlab_core::readers::Member| waters_data(super::folder::base(&m.name));
     fs.members.iter().any(data)
 }
@@ -375,22 +374,8 @@ fn unknown_variant(name: &str, funs: &[Fun], without_analog: bool) -> Result<()>
 }
 
 /// A notice of folder `name`: what is not decoded or was left out.
-fn note(w: &mut Vec<(String, String)>, name: &str, a: String) {
+pub(super) fn note(w: &mut Vec<(String, String)>, name: &str, a: String) {
     w.push(("meta.notDecoded".to_string(), format!("{name}: {a}")));
-}
-
-/// The functions `_FUNCTNS.INF` lists. Every run has it: a folder without it is a copy that left files behind.
-fn listed(c: &mut Folder) -> Result<Vec<Function>> {
-    let inf = c
-        .read(FUNCTNS)?
-        .ok_or_else(|| in_file(c, "err.file.folderIncomplete", FUNCTNS))?;
-    if !has_data(&c.fs) {
-        return Err(read_error("no _FUNCnnn.DAT"));
-    }
-    if inf.is_empty() {
-        return Err(Error::new("err.file.functionsEmpty").with("name", &c.name));
-    }
-    functions::read(&inf, &c.limits)?.ok_or_else(|| in_file(c, "err.file.folderFileCut", FUNCTNS))
 }
 
 impl WatersReader {
@@ -413,22 +398,17 @@ impl WatersReader {
 
 fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut c = Folder::new(fs, *limits);
-    let list = listed(&mut c)?;
-    let (more, unlisted) = unlisted(&mut c, list.len())?;
     let mut warnings = Vec::new();
-    let mut refusal = None;
-    if more > 0 {
-        refusal = Some(in_file(&c, "err.file.functionsCut", FUNCTNS).with("listed", list.len()));
-        let a = format!("{more} functions past the end of {FUNCTNS}, {unlisted} scans left out");
-        note(&mut warnings, &c.name, a);
-    }
+    let Listed {
+        ext,
+        list,
+        refusal,
+        unlisted,
+    } = rebuild::listed(&mut c, &mut warnings)?;
     let header = c.read("_HEADER.TXT")?;
     let has_header = header.is_some();
     let header_cut = header_cut(header.as_deref());
     let testata = header.map_or_else(WatersHeader::default, |b| inf::file_header(&text(&b)));
-    let ext = c
-        .read("_extern.inf")?
-        .map_or_else(Extern::default, |b| inf::extern_inf(&text(&b)));
     let inlet = c.read("_INLET.INF")?.map(|b| inf::inlet(&text(&b)));
     let mut ld = Loading {
         ext: &ext,
