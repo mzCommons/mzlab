@@ -41,6 +41,7 @@
   },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/b-9068-area",
+    "checkout": "809526a53cde4a36b17a698dfd160188",
     "created": 1798635930,
     "expires": 1798650330,
     "lease": 14400,
