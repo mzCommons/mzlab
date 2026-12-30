@@ -111,19 +111,6 @@
     ],
     "seen": 1798619548
   },
-  "FORMULA-POINTS-9288": {
-    "branch": "codex/class-points-9288",
-    "checkout": "b0de47c841f6468cbf1f08dfd16a066b",
-    "created": 1798620168,
-    "expires": 1798634568,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms1/classes.rs",
-      "crates/mzlab-feat/src/flow_formula_ms1/classes/points.rs"
-    ],
-    "seen": 1798620168
-  },
   "MANUAL-LIBRARIES-9410": {
     "branch": "codex/manual-library-9410",
     "checkout": "031ab7ab216e4b29a69991864aa46d30",
