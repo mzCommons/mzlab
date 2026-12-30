@@ -128,6 +128,7 @@
   },
   "PEAK-TABLE-XLSX-DOCS": {
     "branch": "claude/peak-table-xlsx-docs",
+    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
     "created": 1798659143,
     "expires": 1798680743,
     "lease": 21600,
