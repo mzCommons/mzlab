@@ -1,4 +1,18 @@
 {
+  "AG-TIC-BPC-SPEED": {
+    "branch": "ag/tic-bpc-speed",
+    "created": 1798634574,
+    "expires": 1798648974,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/routes/chrom.rs",
+      "crates/mzlab-core/src/ticbg.rs",
+      "crates/mzlab-core/src/ticbg_base.rs",
+      "crates/mzlab-core/src/ticbg_route.rs"
+    ],
+    "seen": 1798634574
+  },
   "B9772-XY": {
     "branch": "codex/b-9772-xy",
     "checkout": "0b9c71fca898464da2230aa5cc73271e",
