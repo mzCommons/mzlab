@@ -123,17 +123,5 @@
       "tests_e2e/e2e_flow_polymer.py"
     ],
     "seen": 1798640202
-  },
-  "TP-WHERE-COLUMN": {
-    "branch": "claude/project-thread-2wsx4o",
-    "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
-    "created": 1798640547,
-    "expires": 1798669347,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_compound.py"
-    ],
-    "seen": 1798640547
   }
 }
