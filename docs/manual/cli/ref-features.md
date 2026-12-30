@@ -18,7 +18,7 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--sample` | list | ids: 1,3,5 or 2-4 |
+| `--sample` | list | ids: 1,3 or 2-4 |
 | `--centroid` | auto\|on\|off | profile scans |
 | `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--rt-ref` | string | rt-ref |
@@ -27,7 +27,7 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 | `--out` | path | output |
 | `--notes` | path | features-notes/1 |
 | `--preset` | auto\|pos\|neg | preset (default auto) |
-| `--params` | path | numbers |
+| `--params` | path | params |
 
 Output: Csv.
 

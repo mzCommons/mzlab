@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lib-import/1",
+  "title": "Mixed library import report",
+  "type": "object",
+  "required": ["schema", "imported", "duplicates", "skipped", "files"],
+  "properties": {
+    "schema": {"const": "lib-import/1"},
+    "imported": {"$ref": "#/$defs/count"},
+    "duplicates": {"$ref": "#/$defs/count"},
+    "skipped": {"$ref": "#/$defs/count"},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "input", "status"],
+        "properties": {
+          "source": {"$ref": "#/$defs/count", "description": "Zero-based argument index."},
+          "input": {"type": "string"},
+          "output": {"type": "string"},
+          "status": {"enum": ["imported", "skipped", "duplicate"]},
+          "format": {"enum": ["indexed", "slim", "msp", "mgf", "massbank", "json"]},
+          "spectra": {"$ref": "#/$defs/count"},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Digest of the source bytes."},
+          "first": {"$ref": "#/$defs/count", "description": "Zero-based index in files, including skipped rows."},
+          "error": {"type": "string"},
+          "stats": {
+            "type": "object",
+            "properties": {"comma_mixed": {"type": "boolean"}},
+            "additionalProperties": {"$ref": "#/$defs/count"}
+          }
+        },
+        "oneOf": [
+          {"properties": {"status": {"const": "imported"}}, "required": ["output", "spectra", "sha256", "format"]},
+          {"properties": {"status": {"const": "duplicate"}}, "required": ["first"]},
+          {"properties": {"status": {"const": "skipped"}}, "required": ["error"]}
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {"count": {"type": "integer", "minimum": 0}},
+  "additionalProperties": false
+}

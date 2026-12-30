@@ -35,6 +35,7 @@ fn build(file: &Path, o: &Options, tmp: &Path, group: &Grouping) -> Result<(Grap
     let name = file
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    crate::flow_set::present(file)?;
     let converted = tmp.join("0.mzML");
     let is_mzml = name.to_lowercase().ends_with(".mzml");
     if !is_mzml {

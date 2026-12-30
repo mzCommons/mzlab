@@ -1,18 +1,24 @@
 //! `api/tic_background` (`ticbg_route`) gives the same text in the app (`rpc.rs` op `ticbg`) and in the lazy `.wasm` `ticfondo`
 //! (`tests/rotte_wasm_node.js`, `MZLAB_WASM_PKG`, run by `tests/test_parita_rotte_app.py`), on the synthetic run with six background lines
-//! of `mzlab_core::ticbg_synth`: automatic, options, the file as its own blank, a bad value.
+//! of `mzlab_core::ticbg_synth`: automatic, options, the file as its own blank, bad values and requests
+//! with nothing to measure.
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
 
-const QUERIES: [(&str, i64); 5] = [
+const QUERIES: [(&str, i64); 9] = [
     ("", -1),
     ("&kind=bpc&action=exclude&ex=305:0.5&keep=149", -1),
     ("&mode=quiet&rt0=1&rt1=5&res=hr&floor=0", -1),
     ("&mode=blank&blank=0", 0),
     ("&mode=nope", -1),
+    // refused the same way: nothing to measure, a blank out of its mode, a tolerance that is not finite
+    ("&mode=quiet&rt0=500&rt1=600", -1),
+    ("&mode=auto&blank=0", 0),
+    ("&level=2&mode=blank&blank=0", 0),
+    ("&ex=305:inf", -1),
 ];
 
 #[test]
@@ -33,8 +39,10 @@ fn the_tic_without_background_is_the_same_in_the_app_and_in_the_wasm() {
     }
     let mut plan = vec![json!({"op": "idxopen", "slot": 0, "name": "fondo.mzML"})];
     for (q, blank) in QUERIES {
+        // the first of two equal names wins: level 1 only where the query names none
+        let level = if q.contains("level=") { "" } else { "&level=1" };
         plan.push(
-            json!({"op": "ticbg", "slot": 0, "blank": blank, "query": format!("?k=0&level=1{q}")}),
+            json!({"op": "ticbg", "slot": 0, "blank": blank, "query": format!("?k=0{level}{q}")}),
         );
     }
     let plan_file = dir.path().join("plan.json");
