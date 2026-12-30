@@ -9,14 +9,14 @@ The bar at the top of Data opens the tools in a side panel next to the plots, wh
 | Button | What it opens |
 |---|---|
 | Files | the list of loaded files |
-| Libraries | a menu with the [spectral libraries](../hr/libraries.md) and the lists of [known contaminants](../tools/contaminants.md) |
+| Libraries | one window with the [spectral libraries](../hr/libraries.md), the lists of [known contaminants](../tools/contaminants.md) and the regulatory lists |
 | Adducts & losses | adducts, neutral losses (Δm) and the calculator |
 | Periodic table | exact masses, isotopic abundances, a formula builder |
 | Scan | **Header of the scan** and **List of the scans**. With high-resolution data, the menu also includes **Precursor tree** and **Fragmentation graph**. |
 | Formulas | **Elemental composition**, **Isotope simulation**, **Peptide** and **Peptide search** with high-resolution data |
 | MS² search | a search for spectra in the libraries |
 | Search | commands and tools by name (Ctrl/⌘+K) |
-| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Delete everything** also clears stored data. |
+| New session ("New" in a narrow window) | **Close the files** keeps drawings, libraries and settings. **Forget everything** also clears stored data. |
 
 Use the arrow beside **Scan** or **Formulas** to choose a tool. The main button shows or hides the tool marked with a check. For peptide masses and fragments, choose **Peptide**. To match a FASTA file against MS² spectra, choose **Peptide search**. To compare the amount of proteins between runs, choose **Protein amounts**. For the peptides of DIA or SWATH runs, choose **DIA peptides**.
 

@@ -95,7 +95,7 @@ const AVVIO = (function () {
       btn.className = "btn sec sm";
       btn.id = "avvio-fase-reset";
       btn.style.marginLeft = "auto";
-      btn.textContent = typeof window !== "undefined" && window.I18N ? window.I18N.t("reset.all.btn") : "Delete everything";
+      btn.textContent = typeof window !== "undefined" && window.I18N ? window.I18N.t("reset.all.btn") : "Forget everything";
       btn.onclick = () => {
         if (typeof window !== "undefined") {
           if (typeof window.qqHardReset === "function") window.qqHardReset();
@@ -279,7 +279,7 @@ const AVVIO = (function () {
     return chiave === "load.err.oldBrowser" || chiave === "load.err.engineMissing" && !!c && c.stato("motore") === "no";
   }
 
-  /** the fixed banner at the top (not modal, role=alert): the message, «Copy details», «Delete everything» (not for a browser too old); the page stays visible */
+  /** the fixed banner at the top (not modal, role=alert): the message, «Copy details», «Forget everything» (not for a browser too old); the page stays visible */
   function mostraBanner() {
     if (typeof document === "undefined" || !document.body) return;
     let b = document.getElementById("avvio-errore");
@@ -298,7 +298,7 @@ const AVVIO = (function () {
     b.appendChild(c);
     if (browserTooOld()) return;
     const r = document.createElement("button");
-    r.type = "button"; r.id = "avvio-reset"; r.className = "btn sec sm"; r.textContent = lab("reset.all.btn", "Delete everything");
+    r.type = "button"; r.id = "avvio-reset"; r.className = "btn sec sm"; r.textContent = lab("reset.all.btn", "Forget everything");
     r.onclick = () => {
       r.disabled = true;
       const w = /** @type {any} */ (window);

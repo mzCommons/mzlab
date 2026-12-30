@@ -1,4 +1,4 @@
-//! What stops the conversions of the queue: «Cancel», a file that leaves the list and «Delete everything». A waiting job never starts; a running one
+//! What stops the conversions of the queue: «Cancel», a file that leaves the list and «Forget everything». A waiting job never starts; a running one
 //! ends at its next read and leaves no mzML. Neither counts as pending, so a quit does not ask about work the user gave up.
 
 use std::sync::atomic::Ordering;
@@ -19,7 +19,7 @@ fn halt(j: &mut Job) -> bool {
 }
 
 impl Queue {
-    /// `lr_clear`: «Delete everything» (no scope, not a cold start) removes the copies of earlier runs too. A running conversion removes its own when it ends.
+    /// `lr_clear`: «Forget everything» (no scope, not a cold start) removes the copies of earlier runs too. A running conversion removes its own when it ends.
     pub(crate) fn reset(&self, p: &serde_json::Value) {
         if !p["scope"].is_null() || p["keep"].as_bool().unwrap_or(false) {
             return;

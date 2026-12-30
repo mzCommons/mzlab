@@ -827,4 +827,4 @@ function frameExtras(/** @type {HTMLIFrameElement} */ fr) {
 })();
 import("./disegno-verifica.js").then(m => m.mountCheck()).catch((/** @type {unknown} */ e) => console.error("QqQ Draw: check card", e))   // structure check card, its own module
   .then(() => import("./disegno-cip.js")).then(m => m.mountCip()).catch((/** @type {unknown} */ e) => console.error("QqQ Draw: CIP card", e));   // R/S and E/Z card after it
-import("./disegno-sottostruttura.js").then(m => m.mountSub()).catch((/** @type {unknown} */ e) => console.error("QqQ Draw: substructure search", e)); import("./disegno-riquadri.js").then(m => m.mountCards());   // substructure menu rows; cards that fold
+import("./disegno-sottostruttura.js").then(m => m.mountSub()).catch((/** @type {unknown} */ e) => console.error("QqQ Draw: substructure search", e)); import("./disegno-riquadri.js").then(m => m.mountCards(), e => console.info(e));   // substructure menu rows; cards that fold
