@@ -113,6 +113,7 @@
   },
   "MCP-MOL-BIOT-SPEC": {
     "branch": "codex/biot-spec-9785",
+    "checkout": "27e9d71f780d44c1947fc8755199a20b",
     "created": 1798634192,
     "expires": 1798648592,
     "lease": 14400,
