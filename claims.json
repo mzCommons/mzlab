@@ -1,6 +1,7 @@
 {
   "C-WASI-9422": {
     "branch": "codex/mixed-import-9422",
+    "checkout": "d055d35ba6db456fa6790a55d17704ed",
     "created": 1798646741,
     "expires": 1798661141,
     "lease": 14400,
