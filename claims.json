@@ -48,6 +48,7 @@
   },
   "CLI-MISSING-INPUT-NAME": {
     "branch": "claude/project-thread-aprp1j",
+    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
     "created": 1798645816,
     "expires": 1798674616,
     "lease": 28800,
