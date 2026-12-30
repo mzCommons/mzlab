@@ -139,7 +139,11 @@ fn write_tail(
     }
     o.raw(",\"source\":\"library\",\"algorithm\":").str(alg);
     let kind = libs.lib(c.lib).info().kind;
-    scope::write(o, m, Scope::ms2(&m.inchikey, c.delta != 0.0, kind, tol));
+    scope::write(
+        o,
+        m,
+        Scope::ms2(&m.name, &m.inchikey, c.delta != 0.0, kind, tol),
+    );
     // with several libraries: the file of the candidate and the other files that hold the same spectrum
     if libs.many() {
         o.raw(",\"library_file\":").str(libs.name(c.lib));
