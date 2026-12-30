@@ -234,6 +234,44 @@ fn a_mzdb_joins_the_slices_of_each_spectrum() {
     assert!(mzml(&mut *l).contains(name));
 }
 
+/// A block can be gone from a database that is sound in every other way (#9822).
+#[test]
+fn a_mzdb_without_a_block_is_told() {
+    for (without, short) in [(1, 2), (3, 1), (4, 1)] {
+        let mut l = open("a.mzDB", mzdb_with(Some(without), None)).unwrap();
+        // found as the spectra are read, and counted once however often they are
+        for k in (0..SCANS).chain(0..SCANS) {
+            assert!(l.scan(0, k).is_ok(), "{without} {k}");
+        }
+        let losses = l.losses(0).unwrap();
+        assert_eq!(
+            (losses.declared, losses.lost()),
+            (SCANS, short),
+            "{without}"
+        );
+        assert!(losses.partial(), "{without}");
+    }
+}
+
+/// A spectrum that names no encoding is counted, and those that share its blocks keep what can be found (#9823).
+#[test]
+fn a_mzdb_with_an_unknown_encoding_is_told() {
+    // the second spectrum of a block: only it is lost. The first: the one after it cannot be found either
+    for (unencoded, lost) in [(1, 1), (0, 2), (2, 1), (SCANS - 1, 1)] {
+        let mut l = open("a.mzDB", mzdb_with(None, Some(unencoded))).unwrap();
+        let losses = l.losses(0).unwrap();
+        assert_eq!(
+            (losses.declared, losses.lost()),
+            (SCANS, lost),
+            "{unencoded}"
+        );
+        assert_eq!(l.index(0).unwrap().len(), SCANS - 1, "{unencoded}");
+        for k in 0..SCANS - 1 {
+            assert!(l.scan(0, k).is_ok(), "{unencoded} {k}");
+        }
+    }
+}
+
 /// The end of the file holds the first blocks of points: with zeros there the spectra are short of points, and said to be.
 #[test]
 fn a_mzdb_with_an_empty_end_is_told() {

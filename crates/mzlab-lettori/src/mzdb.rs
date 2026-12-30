@@ -81,6 +81,8 @@ struct Blocks {
     damaged: bool,
     /// The points of the blocks read last.
     last: Option<(Key, Held)>,
+    /// The spectrum read last has fewer points than it declares.
+    short: bool,
 }
 
 fn own(e: Error) -> Error {
@@ -104,30 +106,37 @@ impl Blocks {
     fn blocks(&mut self, key: Key) -> Result<Held> {
         let mut out = Held::new();
         for range in self.rows.get(&key).cloned().unwrap_or_default() {
-            let (column, places) = (self.data, &self.places);
+            let (column, places, damaged) = (self.data, &self.places, self.damaged);
             let read = self.db.rows_in(self.root, range, |_, v| {
                 let Some(Val::Blob(b)) = v.get(column) else {
                     return Ok(());
                 };
                 let mut at = 0;
-                while let (Some(id), Some(n)) = (u32_at(b, at), u32_at(b, at + 4)) {
-                    let place = places.binary_search_by_key(&id, |p| p.id);
-                    let way = place.map_err(|_| broken("points of an unknown spectrum"))?;
-                    let way = places[way].encoding;
-                    let end = at + START + n as usize * way.point;
-                    let Some(points) = b.get(at + START..end) else {
-                        return Err(broken("a block shorter than its points"));
-                    };
-                    let (x, y) = way.points(points);
-                    if x.iter().any(|m| *m <= 0.0) {
-                        return Err(broken("points that were never written"));
+                let mut block = || {
+                    while let (Some(id), Some(n)) = (u32_at(b, at), u32_at(b, at + 4)) {
+                        let place = places.binary_search_by_key(&id, |p| p.id);
+                        let way = place.map_err(|_| broken("points of an unknown spectrum"))?;
+                        let way = places[way].encoding;
+                        let end = at + START + n as usize * way.point;
+                        let Some(points) = b.get(at + START..end) else {
+                            return Err(broken("a block shorter than its points"));
+                        };
+                        let (x, y) = way.points(points);
+                        if x.iter().any(|m| *m <= 0.0) {
+                            return Err(broken("points that were never written"));
+                        }
+                        let all = out.entry(id).or_default();
+                        all.0.extend(x);
+                        all.1.extend(y);
+                        at = end;
                     }
-                    let all = out.entry(id).or_default();
-                    all.0.extend(x);
-                    all.1.extend(y);
-                    at = end;
+                    Ok(())
+                };
+                // in a damaged file a bad block costs that block alone, not the ones after it
+                match block() {
+                    Err(e) if !damaged => Err(e),
+                    _ => Ok(()),
                 }
-                Ok(())
             });
             if !self.damaged {
                 read.map_err(own)?;
@@ -156,6 +165,7 @@ impl Blocks {
                 out.1.extend(y);
             }
         }
+        self.short = out.0.len() < declared;
         Ok(by_mz(out))
     }
 }
@@ -163,6 +173,10 @@ impl Blocks {
 impl Layout for Blocks {
     fn points(&mut self, _data: &mut dyn ReadAt, _c: usize, k: usize) -> Result<Points> {
         self.spectrum(k)
+    }
+
+    fn short(&self) -> bool {
+        self.short
     }
 
     fn sha1(&mut self) -> Option<String> {
@@ -274,8 +288,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     read(file, limits).map_err(|e| named(own(e), &name))
 }
 
-/// The spectra in the order of their numbers, and where the points of each are.
-fn spectra(db: &mut Sqlite) -> Result<(Vec<Scan>, Vec<Place>)> {
+/// The spectra in the order of their numbers, where the points of each are, and how many are left out.
+fn spectra(db: &mut Sqlite) -> Result<(Vec<Scan>, Vec<Place>, usize)> {
     let ways = encodings(db)?;
     let columns = [
         "id",
@@ -292,9 +306,11 @@ fn spectra(db: &mut Sqlite) -> Result<(Vec<Scan>, Vec<Place>)> {
     ];
     let mut all = table(db, "spectrum", &columns)?;
     all.sortc_by_key(|v| v[0].i64());
-    let (mut scans, mut places) = (Vec::new(), Vec::new());
+    let (mut scans, mut places, mut lost) = (Vec::new(), Vec::new(), 0);
     for v in &all {
         let (Some(id), Some(way)) = (v[0].i64(), v[8].i64().and_then(|w| ways.get(&w))) else {
+            // no number, or no encoding to read its points with
+            lost += 1;
             continue;
         };
         let mut s = scan(v);
@@ -307,7 +323,7 @@ fn spectra(db: &mut Sqlite) -> Result<(Vec<Scan>, Vec<Place>)> {
         });
         scans.push(s);
     }
-    Ok((scans, places))
+    Ok((scans, places, lost))
 }
 
 fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -319,7 +335,7 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     } = file;
     let mut db = Sqlite::open(data, dim, None, limits)?;
     db.tolerant = true;
-    let (mut scans, places) = spectra(&mut db)?;
+    let (mut scans, places, unread) = spectra(&mut db)?;
     let t = db.table("bounding_box").cloned();
     let t = t.ok_or_else(|| broken("no table of points"))?;
     let column = t.col("data").ok_or_else(|| broken("no column of points"))?;
@@ -341,17 +357,18 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
         Ok(())
     })?;
     let about = about(&mut db)?;
-    let lost = usize::from(db.take_skips() != (0, 0));
+    let skipped = usize::from(db.take_skips() != (0, 0));
     let mut blocks = Blocks {
-        damaged: stray || lost > 0 || !gaps.is_empty() || db.short(),
+        damaged: stray || unread > 0 || skipped > 0 || !gaps.is_empty() || db.short(),
         db,
         root: t.radice,
         data: column,
         places,
         rows,
         last: None,
+        short: false,
     };
-    // a damaged or cut database: every spectrum is read once, to know which ones are short of points
+    // a damaged database: every spectrum is read now, to know which ones are short of points. A block can also be missing from a sound one: that is found when the spectrum is read, with no pass of its own
     if blocks.damaged {
         for (k, s) in scans.iter_mut().enumerate() {
             s.partial = blocks.spectrum(k)?.0.len() < blocks.places[k].declared;
@@ -363,7 +380,7 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     let one = One {
         name: None,
         scans,
-        lost,
+        lost: unread + skipped,
         about,
         ..One::default()
     };

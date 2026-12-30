@@ -323,11 +323,43 @@ pub fn totalchrom() -> Vec<u8> {
     [head.concat(), points, method.concat()].concat()
 }
 
+/// The five blocks of points of `mzdb`: two slices of m/z, the first two spectra together.
+fn mzdb_blocks() -> [Vec<u8>; 5] {
+    let block = |ids: &[usize], range: std::ops::Range<f64>| {
+        let mut b = Vec::new();
+        for &k in ids {
+            let inside: Vec<_> = points(k)
+                .into_iter()
+                .filter(|p| range.contains(&p.0))
+                .collect();
+            b.extend((k as u32 + 1).to_le_bytes());
+            b.extend((inside.len() as u32).to_le_bytes());
+            for (x, y) in inside {
+                b.extend(x.to_le_bytes());
+                b.extend((y as f32).to_le_bytes());
+            }
+        }
+        b
+    };
+    [
+        block(&[0, 1], 0.0..180.0),
+        block(&[0, 1], 180.0..1e4),
+        block(&[2], 0.0..180.0),
+        block(&[2], 180.0..1e4),
+        block(&[3], 0.0..1e4),
+    ]
+}
+
 /// The analyzer of an mzDB under the name its term had when the converters were written.
 const OLD_ANALYZER: &str = "<componentList count=\"1\"><analyzer order=\"2\"><cvParams><cvParam cvRef=\"MS\" accession=\"MS:1000079\" name=\"fourier transform ion cyclotron resonance mass spectrometer\" value=\"\"/></cvParams></analyzer></componentList>";
 
 /// mzDB: MS1 spectra in two slices of m/z, the first two spectra in the same blocks; the last spectrum is MS2, in a block of its own.
 pub fn mzdb() -> Vec<u8> {
+    mzdb_with(None, None)
+}
+
+/// `mzdb` without one of its five blocks, or with one spectrum naming an encoding the file does not have.
+pub fn mzdb_with(without: Option<usize>, unencoded: Option<usize>) -> Vec<u8> {
     let real = |v: f64| V::R(v);
     let terms = "<cvParams><cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/></cvParams>";
     let lists: Vec<String> = (0..SCANS)
@@ -349,33 +381,11 @@ pub fn mzdb() -> Vec<u8> {
             ion,
             real(total(k)),
             real(p.iter().map(|p| p.1).fold(0.0, f64::max)),
-            V::I(1),
+            V::I(if unencoded == Some(k) { 123 } else { 1 }),
             V::I(p.len() as i64),
         ]
     });
-    let block = |ids: &[usize], range: std::ops::Range<f64>| {
-        let mut b = Vec::new();
-        for &k in ids {
-            let inside: Vec<_> = points(k)
-                .into_iter()
-                .filter(|p| range.contains(&p.0))
-                .collect();
-            b.extend((k as u32 + 1).to_le_bytes());
-            b.extend((inside.len() as u32).to_le_bytes());
-            for (x, y) in inside {
-                b.extend(x.to_le_bytes());
-                b.extend((y as f32).to_le_bytes());
-            }
-        }
-        b
-    };
-    let blocks = [
-        block(&[0, 1], 0.0..180.0),
-        block(&[0, 1], 180.0..1e4),
-        block(&[2], 0.0..180.0),
-        block(&[2], 180.0..1e4),
-        block(&[3], 0.0..1e4),
-    ];
+    let blocks = mzdb_blocks();
     db_rows(&[
         (
             "data_encoding",
@@ -405,7 +415,12 @@ pub fn mzdb() -> Vec<u8> {
         (
             "bounding_box",
             "CREATE TABLE bounding_box (id INTEGER PRIMARY KEY, data BLOB)",
-            blocks.iter().map(|b| vec![V::N, V::B(b)]).collect(),
+            blocks
+                .iter()
+                .enumerate()
+                .filter(|(n, _)| without != Some(*n))
+                .map(|(_, b)| vec![V::N, V::B(b)])
+                .collect(),
         ),
     ])
 }
