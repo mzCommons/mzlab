@@ -1,6 +1,7 @@
 {
   "AGILENT-SOURCE": {
     "branch": "claude/project-thread-b1mbhr",
+    "checkout": "80dc0b0fa2e94f40b74818e3989e0e6d",
     "created": 1798653285,
     "expires": 1798667685,
     "lease": 14400,
