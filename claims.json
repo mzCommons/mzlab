@@ -156,6 +156,7 @@
   },
   "WATERS-REBUILD": {
     "branch": "claude/project-thread-a7kvgs",
+    "checkout": "e63c3d563c47448b90a5b3e4888bb273",
     "created": 1798648329,
     "expires": 1798662729,
     "lease": 14400,
