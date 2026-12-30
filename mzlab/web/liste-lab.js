@@ -13,7 +13,7 @@ const say = (/** @type {string} */ m) => { if (typeof toast === "function") toas
 
 /** Draws the section into `box` and wires it; every change is saved at once and the table is drawn again. */
 export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
-  const draw = () => {
+  const draw = (focusRow = -1) => {
     const rows = lab.rows();
     const row = (/** @type {LabRow} */ r, /** @type {number} */ i) => h`<tr><td><input data-i="${i}" data-c="mz" data-num=">0" value="${r.mz}" style="width:84px" aria-label="m/z"></td><td><input data-i="${i}" data-c="name" value="${r.name}" aria-label="${t("lst.col.name")}"></td><td><input data-i="${i}" data-c="formula" value="${r.formula}" style="width:110px" aria-label="${t("lst.col.formula")}"></td>
         <td><select data-i="${i}" data-c="polarity" aria-label="${t("lst.col.polarity")}"><option value="0"${raw(!r.polarity ? " selected" : "")}>${t("lst.pol.both")}</option><option value="1"${raw(r.polarity === 1 ? " selected" : "")}>${t("lst.pol.pos")}</option><option value="-1"${raw(r.polarity === -1 ? " selected" : "")}>${t("lst.pol.neg")}</option></select></td>
@@ -26,8 +26,24 @@ export function mount(/** @type {HTMLElement} */ box, /** @type {Lab} */ lab) {
       const r = lab.rows(), x = /** @type {Record<string, any>} */ (r[+/** @type {string} */ (inp.dataset.i)]); if (!x) return;
       const c = /** @type {string} */ (inp.dataset.c); x[c] = c === "mz" ? numIt(inp.value) || x.mz : c === "polarity" ? +inp.value : inp.value; lab.save(r);
     }; });
-    box.querySelectorAll("[data-del]").forEach(el => { /** @type {HTMLElement} */ (el).onclick = () => { const r = lab.rows(); r.splice(+/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.del), 1); lab.save(r); draw(); }; });
-    /** @type {HTMLElement} */ (box.querySelector("#lab-add")).onclick = () => { lab.add(100.0, { name: t("lst.lab.newName") }); draw(); };
+    box.querySelectorAll("[data-del]").forEach((el, i) => {
+      /** @type {HTMLElement} */ (el).onclick = () => {
+        const r = lab.rows();
+        r.splice(i, 1);
+        lab.save(r);
+        draw(i);
+      };
+    });
+    const add = /** @type {HTMLButtonElement} */ (box.querySelector("#lab-add"));
+    add.onclick = () => {
+      lab.add(100.0, { name: t("lst.lab.newName") });
+      draw(rows.length);
+    };
+    // Focus an editable field so repeating Enter cannot remove another row.
+    if (focusRow >= 0) {
+      const fields = /** @type {NodeListOf<HTMLInputElement>} */ (box.querySelectorAll('input[data-c="mz"]'));
+      (fields[Math.min(focusRow, fields.length - 1)] || add).focus();
+    }
     /** @type {HTMLElement} */ (box.querySelector("#lab-xl")).onclick = () => { if (typeof dl === "function") dl("lab_contaminants.csv", lab.csv(lab.rows()), "text/csv", { table: "lab-contaminants" }); };
     const bIm = /** @type {HTMLElement} */ (box.querySelector("#lab-im")), fIm = /** @type {HTMLInputElement} */ (box.querySelector("#lab-f"));
     bIm.onclick = () => fIm.click();
