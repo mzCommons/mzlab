@@ -88,6 +88,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_neg_lr": {"wasm"},
     "e2e_flow_parent": {"wasm"},  # builds the engine itself with wasm-bindgen
     "e2e_flow_parent_card": {"wasm"},
+    "e2e_flow_polymer": {"sito"},
     "e2e_flow_preview": {"wasm"},  # the engine .wasm of the CI, or built here when cargo is there
     "e2e_flow_report_live": {"sito"},
     "e2e_flow_transitions": {"sito"},

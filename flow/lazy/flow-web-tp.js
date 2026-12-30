@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
-  const STEPS = ["tp.generate", "tp.link", "tp.filter", "tp.position", "tp.network", "tp.review", "tp.pillars", "tp.scheme", "tp.dig_lr"];
+  const STEPS = ["tp.generate", "tp.link", "tp.filter", "tp.position", "tp.network", "tp.review", "tp.pillars", "tp.scheme", "tp.chains", "tp.dig_lr"];
   /** @type {Promise<any> | null} */ let loaded = null;
   const fail = (/** @type {string} */ key, /** @type {any} */ params = {}) => Object.assign(new Error(key), { key, params });
 
@@ -107,7 +107,9 @@
   /** the text a tp.filter, tp.position, tp.network, tp.review, tp.pillars or tp.scheme job asks of the pool (the same Rust as `flow run`): its name and text (and its sibling reports, `bundle`), or null when an input
    * stays with the computer * @param {{ x: any, p: any, dir: string }} c @param {any} inst */
   const post = async (c, inst) => {
-    const S = c.x.S, kind = step(inst), tp = await tpFile(c, inst, "tp");
+    const S = c.x.S, kind = step(inst);
+    if (kind === "tp.chains") return chains(c, inst);
+    const tp = await tpFile(c, inst, "tp");
     if (!tp) return null;
     const params = JSON.stringify({ ...F.defaults(inst, F.stepOf(S.reg, inst)), ...(inst.params || {}) }), m = /** @type {any} */ ({ kind: kind.slice(3), tp, params });
     try {
@@ -154,11 +156,28 @@
     } catch (e) { throw asError(e); }
   };
 
-  /** Rebuild names for the requesting step even when another step populated the cache. */
-  const siblings = (/** @type {any} */ inst, /** @type {any} */ bundle) => [
-    { port: "figure", name: inst.id + ".svg", text: bundle.figure },
-    { port: "evidence", name: inst.id + ".json", text: bundle.evidence },
-  ];
+  /** tp.chains: the table of the products of a polymer, from the texts of tp.generate, features.union and quant.targets (`flow_tp_chains` of the `flowtab` .wasm); null when one
+   * is not here @param {{ x: any, p: any }} c @param {any} inst */
+  const chains = async (c, inst) => {
+    const given = /** @type {Record<string, any>} */ ({ params: JSON.stringify({ ...F.defaults(inst, F.stepOf(c.x.S.reg, inst)), ...(inst.params || {}) }) });
+    for (const port of ["hypotheses", "union", "areas"]) {
+      const t = await F.webIdent.textOf(c.x, c.p, inst, port);
+      if (!t) return null;
+      given[port] = new TextEncoder().encode(t.text);
+    }
+    try {
+      const r = JSON.parse(await c.p.ident("flowtab", "flow_tp_chains", given));
+      return { name: inst.id + ".csv", text: r.csv, bundle: { chains: r.json } };
+    } catch (e) { throw asError(e); }
+  };
 
-  F.webTp = { STEPS, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post };
+  /** the other outputs of the steps that have more than one */
+  const parts = /** @type {Record<string, string[]>} */ ({ "tp.scheme": ["figure", "evidence"], "tp.chains": ["chains"] });
+
+  /** Rebuild names for the requesting step even when another step populated the cache. */
+  const siblings = (/** @type {any} */ inst, /** @type {any} */ bundle) => step(inst) === "tp.chains"
+    ? [{ port: "chains", name: inst.id + ".json", text: bundle.chains }]
+    : [{ port: "figure", name: inst.id + ".svg", text: bundle.figure }, { port: "evidence", name: inst.id + ".json", text: bundle.evidence }];
+
+  F.webTp = { STEPS, parts, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post };
 })();

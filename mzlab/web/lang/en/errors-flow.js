@@ -201,6 +201,7 @@ I18N.add("en", {
   "warn.lipid.standardNotInTable": "The id of a standard is not a row of this table: that standard was not used.",
   "warn.lipid.relative": "Some classes are relative, not a concentration: they have no standard of their own class with a unit of concentration.",
   "warn.lipid.standardMissing": "Some samples have no value: the standard has no peak there, or no standard is given for them.",
+  "err.tp.chains": "The files of the polymer products table cannot be read ({value}): give the hypotheses of tp.generate, the union of features.union and the areas of quant.targets of one polymer search.",
   "err.tp.polymer": "The polymer \"{value}\" cannot be read. Give its repeat unit as SMILES with two open ends (*CC*) or as a formula (C2H4), the chain lengths n as 3-12 (500 at most), the ends as H/OH;H/acid and the loss as HCl or HCl:2.",
   "err.tp.polymerLimit": "The polymer gives {count} oligomers and the limit is {max}: use fewer lengths, ends or losses.",
   "warn.lipid.excluded": "Some signals with a lipid name are left out of the sums: each one has its reason.",
