@@ -204,8 +204,9 @@
       d.open = true;
       guide.phase("results");
       await T.guided.results(body, { ...result, libraries: choice.request.libraries.filter((/** @type {any} */ l) => !l.kind) }, F, choice.plans);
-      done = "flow.page.done";
-      return result.doc.groups.some((/** @type {any} */ group) => group.state === "stopped");
+      const stopped = result.doc.groups.some((/** @type {any} */ group) => group.state === "stopped");
+      done = stopped ? "flow.wait.cancelled" : "flow.page.done";
+      return stopped;
     } finally {
       wait.end(title, I18N.t(done));
     }

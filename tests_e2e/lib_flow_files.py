@@ -80,10 +80,26 @@ def check_ends(pg, modal, start, study):
       window.outcome = {state: 'stopped', files: []};
       window.requests = [];
       window.originalStart = F.batch.start;
-      F.batch.start = (q, o) => { requests.push(JSON.stringify(q)); return originalStart(q, o); };
+      F.batch.start = async (q, o) => {
+        requests.push(JSON.stringify(q));
+        const result = await originalStart(q, o);
+        // Only the middle run stays on the Flow page.
+        if (requests.length !== 2) await new Promise(resolve => window.finish = resolve);
+        return result;
+      };
     }""")
     study(modal)
     start.click()
+
+    def finish_in_data(status):
+        running = pg.locator("#flow-running")
+        expect(running).to_contain_text("features.detect")
+        pg.evaluate("setView('data'); window.finish()")
+        expect(running.get_by_role("status")).to_have_text(status)
+        running.get_by_role("button", name="Show the results").click()
+        expect(pg.locator("#flow-review-title")).to_be_focused()
+
+    finish_in_data("Flow cancelled.")
     expect(modal.get_by_role("heading", name="stopped")).to_be_visible()
     retry = modal.get_by_role("button", name="Retry with the same settings")
     expect(retry).to_be_visible()
@@ -94,6 +110,7 @@ def check_ends(pg, modal, start, study):
     expect(retry).to_have_count(1)
     pg.evaluate("window.outcome = {}")
     retry.press("Enter")
+    finish_in_data("Flow has finished.")
     expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
     expect(retry).to_have_count(0)
     assert pg.evaluate("requests.length === 3 && requests.every(q => q === requests[0])")
