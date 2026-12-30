@@ -226,6 +226,14 @@ pub struct LinkRun {
     pub parent: String,
     pub polarity: i8,
     pub infusion: Option<usize>,
+    /// The `parent_choice` member of the pairing document when several comparable rows of the parent mass existed (`parent_choice`), else None.
+    pub choice: Option<String>,
+}
+
+/// The `tp-pairing/1` document of a link: the notes of the samples, and `parent_choice` when the parent was one of several comparable rows (`LinkRun::choice`).
+/// The bytes `flow run` writes as the `pairing` output, in the site, the app and the CLI.
+pub fn pairing_of(notes: &[mzlab_core::samples::PairNote], choice: Option<&str>) -> String {
+    parent_choice::attach(mzlab_core::samples::pairing_doc(notes), choice)
 }
 
 /// The files of the series the link reads: the indexes, the stored peaks (twice: the hypotheses and the proofs each read them once), and a way to open an index.
@@ -272,13 +280,15 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
 
 #[path = "parent_check.rs"]
 mod parent_check;
+#[path = "parent_choice.rs"]
+mod parent_choice;
 #[cfg(test)]
 fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
     let roles = TpRoles {
         t0: t0.to_vec(),
         ..TpRoles::default()
     };
-    parent_check::resolve(table, mz, None, &roles)
+    parent_check::resolve(table, mz, None, &roles).map(|c| c.rt)
 }
 
 /// The default parameters of `tp.generate` under the polarity and resolution of the recipe.
@@ -459,7 +469,8 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let rt = parent_check::resolve(table, mz, p.rt, roles)?;
+    let chosen = parent_check::resolve(table, mz, p.rt, roles)?;
+    let rt = chosen.rt;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,
@@ -497,12 +508,35 @@ pub fn link_evidence<I: ReadAt>(
         &mut with_tp,
     )?;
     lap("evidence");
+    let main = parent_choice::products(&with_tp)?;
+    let choice = parent_choice::of(&chosen, &main, |alt| {
+        let mut out = Vec::new();
+        run::evidence_sources_to(
+            &mut Slice(table),
+            table.len() as u64,
+            &hypo,
+            &roles.minutes,
+            Some(roles),
+            Some((mz, alt)),
+            recipe,
+            budget,
+            Some(RowSources {
+                stored: series_of.peaks_again,
+                open: series_of.open,
+                ranking: Some(&ranking),
+                ions: ions.as_ref(),
+            }),
+            &mut out,
+        )?;
+        parent_choice::products(&out)
+    })?;
     Ok(LinkRun {
         with_tp,
         registry: hypo.registry.to_json(),
         parent: parent_json(p, adduct, rt),
         polarity,
         infusion: roles.infusion.first().copied(),
+        choice,
     })
 }
 
