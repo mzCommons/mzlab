@@ -167,20 +167,6 @@
     ],
     "seen": 1798665882
   },
-  "RELEASE-ENV": {
-    "branch": "claude/project-thread-32dx0m",
-    "checkout": "3f51b621618b4fcc98bcb43b619a1eee",
-    "created": 1798665860,
-    "expires": 1798669460,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "crates/mzlab-desktop/linux/main.desktop",
-      "tests/test_deb_cli.py"
-    ],
-    "seen": 1798665860
-  },
   "SWATH-NO-WIDTH": {
     "branch": "claude/project-thread-xfax7q",
     "checkout": "aa2250553f714a57b81cc2c1a0a55965",
