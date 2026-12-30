@@ -44,8 +44,32 @@ try:
         except Exception: threading.Event().wait(0.1)
     errs = []
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(); pg.add_init_script("window.MZLAB_AUTO_CATALOGS = true")
+        b = p.chromium.launch(); pg = b.new_page()
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+        def empty():
+            pg.goto(f"http://127.0.0.1:{port}/")
+            pg.wait_for_function("window.NP_READY === 1")
+            panel = pg.locator("#lib-reg")
+            status = panel.locator("[aria-live=polite]")
+            message = pg.evaluate("I18N.t('normative.dl.check.none')")
+            assert panel.inner_text().count(message) == 1
+            with pg.expect_response("**/normative/catalogo.json"):
+                pg.locator("#lib-reg-check").press("Enter")
+            pg.wait_for_function("document.querySelector('#lib-reg [aria-live]').textContent === I18N.t('normative.dl.check.none')")
+            assert panel.inner_text().count(message) == 1, panel.inner_text()
+            pg.evaluate("""() => {
+                const fetch = window.fetch;
+                window.fetch = () => { window.fetch = fetch; return Promise.reject(new TypeError('Offline')); };
+            }""")
+            pg.click("#lib-reg-check")
+            pg.wait_for_function("document.querySelector('#lib-reg [aria-live]').textContent !== I18N.t('normative.dl.check.none')")
+            assert status.inner_text() == pg.evaluate("I18N.t('normative.dl.err.offline')")
+            assert message not in panel.inner_text() and pg.is_visible("#lib-reg-get")
+            pg.click("#lib-reg-check")
+            pg.wait_for_function("document.querySelector('#lib-reg [aria-live]').textContent === I18N.t('normative.dl.check.none')")
+            assert panel.inner_text().count(message) == 1
+        step("an empty catalog shows one status after checking and keeps Download available offline", empty)
+        pg.add_init_script("window.MZLAB_AUTO_CATALOGS = true")
         def idle():
             reads = []
             pg.on("request", lambda r: reads.append(r.url) if "/normative/" in r.url else None)
