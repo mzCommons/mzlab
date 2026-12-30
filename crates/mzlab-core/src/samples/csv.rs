@@ -111,7 +111,7 @@ pub(super) fn num(v: &str) -> Option<f64> {
         .filter(|x| x.is_finite())
 }
 
-fn flag(v: &str) -> Option<bool> {
+pub(super) fn flag(v: &str) -> Option<bool> {
     match lower(v).as_ref() {
         "true" | "1" | "si" | "sì" | "yes" | "y" | "vero" => Some(true),
         "false" | "0" | "no" | "n" | "falso" => Some(false),
