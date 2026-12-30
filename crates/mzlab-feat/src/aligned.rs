@@ -57,7 +57,7 @@ pub enum Cell {
 }
 
 /// Features of a series aligned across files: one row per group, cells are `row * n_files + file`.
-/// `apex_rt`/`width` are NaN where the file has no detected peak; `width` = right - left (minutes).
+/// `apex_rt`/`width`/`left` are NaN where the file has no detected peak; `width` = right - left (minutes).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Aligned {
     pub n_files: usize,
@@ -69,6 +69,8 @@ pub struct Aligned {
     pub height: Vec<f32>,
     pub apex_rt: Vec<f32>,
     pub width: Vec<f32>,
+    /// Start of the window each cell was integrated over, in the times of its file (the end is `left + width`); empty in a table written before it.
+    pub left: Vec<f32>,
     pub state: Vec<u8>,
     /// Opt-in (`AlignParams::cell_snr`): the S/N of the peak behind each cell, same layout as `area`; NaN where the cell holds no detected peak (absent, not
     /// measured, filled). Empty when off, so every default byte stays; when not empty it has `len() * n_files` values.
@@ -220,7 +222,11 @@ impl Aligned {
         self.mz.capacity() * 8
             + self.rt.capacity() * 8
             + self.area.capacity() * 8
-            + (self.height.capacity() + self.apex_rt.capacity() + self.width.capacity()) * 4
+            + (self.height.capacity()
+                + self.apex_rt.capacity()
+                + self.width.capacity()
+                + self.left.capacity())
+                * 4
             + self.state.capacity()
             + self.q3.capacity() * 8
             + self.member_start.capacity() * 4
