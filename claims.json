@@ -13,6 +13,7 @@
   },
   "B9770-DTA": {
     "branch": "codex/b-9770-dta",
+    "checkout": "ea747cc4e02b4154bf830b168010102f",
     "created": 1798633577,
     "expires": 1798647977,
     "lease": 14400,
