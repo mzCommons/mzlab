@@ -1,16 +1,4 @@
 {
-  "AG-CACHE-CONCURRENT": {
-    "branch": "ag/cache-concurrent",
-    "created": 1798664568,
-    "expires": 1798678968,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/idx_cache_tests.rs"
-    ],
-    "seen": 1798664568
-  },
   "C-LIB-ROWS-10039": {
     "branch": "codex/library-rows-10039",
     "created": 1798664885,
