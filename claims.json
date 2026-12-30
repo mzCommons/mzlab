@@ -10,6 +10,18 @@
     ],
     "seen": 1798631420
   },
+  "B9769-PKL": {
+    "branch": "codex/b-9769-pkl",
+    "created": 1798632436,
+    "expires": 1798646836,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-lettori/src/peaktext/book.rs",
+      "crates/mzlab-lettori/tests/peak_text.rs"
+    ],
+    "seen": 1798632436
+  },
   "CLI-LAYOUT-RENDER-JSON": {
     "branch": "codex/layout-json-9729",
     "checkout": "cc892e6f1a1d43eeae7e853da0491520",
