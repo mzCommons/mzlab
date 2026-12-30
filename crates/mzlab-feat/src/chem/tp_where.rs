@@ -11,8 +11,12 @@ use mzlab_core::elements::{self, Formula};
 use mzlab_core::json::{round, Out};
 use std::collections::BTreeSet;
 
-/// Ions that kept must hold an atom before it counts as staying: one ion gave a wrong place in about one pair of four in the development pairs, two in about one of ten.
-const LEAST_RETAINED: u32 = 2;
+/// Ions that kept must hold an atom before it counts as staying. The rule (3 ions, at most 60% of the atoms staying, no zone above 80% of the atoms) was chosen on
+/// development pairs and measured once on final pairs: `validazione/tp/zona-resta-cambia/` in the private data repository.
+const LEAST_RETAINED: u32 = 3;
+/// A stay zone over this share of the atoms is no place; the same for the zone of the change (that one over `LARGEST_CHANGE`).
+const LARGEST_STAYS: f64 = 0.6;
+const LARGEST_CHANGE: f64 = 0.8;
 /// Rounds of cuts a piece may need.
 const DEPTH: usize = 2;
 
@@ -122,17 +126,25 @@ pub fn write(
             atoms.into_iter().collect::<Vec<usize>>(),
         ));
     }
+    // what stays is held by enough kept ions and is not also a place of the change: an atom in both says nothing
     stays.extend(
         votes
             .iter()
-            .filter(|v| *v.1 >= LEAST_RETAINED)
+            .filter(|v| *v.1 >= LEAST_RETAINED && !moved.contains(v.0))
             .map(|v| *v.0),
     );
+    let atoms = graph.atoms.len() as f64;
+    if stays.len() as f64 > LARGEST_STAYS * atoms {
+        stays.clear();
+    }
     if placed.is_empty() {
         o.raw("\"skipped\":\"no_ion\",\"stays\":[],\"changes\":[],\"ions\":[],\"lost\":null}");
         return;
     }
-    let changes: Vec<usize> = moved.difference(&stays).copied().collect();
+    let mut changes: Vec<usize> = moved.difference(&stays).copied().collect();
+    if changes.len() as f64 > LARGEST_CHANGE * atoms {
+        changes.clear();
+    }
     o.raw("\"skipped\":null,\"stays\":");
     super::tp_structures::atoms(o, &stays.iter().copied().collect::<Vec<_>>());
     o.raw(",\"changes\":");
