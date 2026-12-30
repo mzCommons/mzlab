@@ -13,8 +13,10 @@ if [ "${MZLAB_WASM_CDYLIB:-}" = 1 ] && [ "${1:-}" = build ]; then shift; set -- 
 # WASM-CGU-2-PER-MODULE). The others (hr, table, finder-lr, attributio-all, librerie, chem, most readers, ...) grow or gain too little and stay at one unit. A module of the readers
 # is told apart by its feature: agilent, sciex and thermo.
 case " $* " in
-  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-raw-wasm "*|*" -p mzlab-spectrum-wasm "*|*" -p mzlab-pack-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-raw-wasm "*|*" -p mzlab-spectrum-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-feat-table-wasm "*|*" -p mzlab-figure-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
   *" -p mzlab-msngrafo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  # four units: 2 % less than two on two commits, 1,000 names and the box within 2 % (#9767)
+  *" -p mzlab-search-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 ;;
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
 # `raw` and `lettori-aperti` build mzlab-core at "s" (WASM-JOIN-RAW, WASM-JOIN-OPEN): 7 and 4 % smaller, the same time on real files (docs/agenti/wasm-join.md).
@@ -28,6 +30,8 @@ case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab
 # "s" for modules that were over their cap: Thermo (section 17), `lettori-agilent` (20), `lettori-waters` and `hr` (21); 3 to 8 % smaller. "z" saves more but the
 # method of a Thermo file and the formulas take 40 % longer. Not `lettori-sciex`: its scans take 87 % longer. The space after a feature ends its name.
 case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features waters "*|*" -p mzlab-feat-wasm "*"--features detect,proofs,"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `molkit`: its time is in `mzlab-mol`, so "s" for mzlab-core costs nothing (#9767).
+case " $* " in *" -p mzlab-mol-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 # `lettori-agilent` reads only small metadata texts with quick-xml: "s" makes it smaller than "z" (wasm-caps-log.md).
 case " $* " in *" -p mzlab-lettori-wasm "*"--features agilent"*) set -- --config 'profile.release.package.quick-xml.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"

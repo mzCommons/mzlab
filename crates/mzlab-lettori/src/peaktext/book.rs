@@ -321,9 +321,15 @@ fn mgf_field(o: &mut Open, name: &str, value: &str) {
                 o.field(name, value);
             }
         }
-        // the start of a range: `12.5-14.1`
+        // Keep the exponent sign when taking the start of a range such as 6e-1-1.2.
         "RTINSECONDS" => {
-            let first = value.split(['-', ',']).next().unwrap_or_default();
+            let first = value
+                .match_indices(['-', ','])
+                .find_map(|(at, separator)| {
+                    let (prefix, _) = value.split_at(at);
+                    (separator == "," || !prefix.ends_with(['e', 'E'])).then_some(prefix)
+                })
+                .unwrap_or(value);
             o.scan.time = number(first.trim()).map(|s| s / 60.0);
         }
         "MSLEVEL" => match value.parse() {
