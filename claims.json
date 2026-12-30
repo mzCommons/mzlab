@@ -1,4 +1,17 @@
 {
+  "AG-OPEN-MANY": {
+    "branch": "ag/open-many",
+    "created": 1798627040,
+    "expires": 1798641440,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-cli/src/extract.rs",
+      "crates/mzlab-cli/src/flow_pace.rs",
+      "crates/mzlab-cli/src/raw_cmd.rs"
+    ],
+    "seen": 1798627040
+  },
   "B9068-STALE": {
     "branch": "codex/b-9068-evidence",
     "checkout": "62636f65e2aa47ecbd40908c51fd5697",
