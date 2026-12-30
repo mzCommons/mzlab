@@ -1,5 +1,6 @@
 //! The lock mass correction as a function of the retention time: true m/z of the reference over the measured one, on the straight line between two
 //! measures and the nearest one before the first and after the last. Used by the Waters folders (`waters::lockmass`) and UNIFI packages (`uep::lock`).
+#![cfg(any(feature = "uep", feature = "waters", feature = "tutte"))]
 
 #[derive(Debug, Clone)]
 pub(crate) struct Ratios(Vec<(f64, f64)>);

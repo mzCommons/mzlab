@@ -184,8 +184,7 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
 
 @pytest.mark.parametrize("name", ["synth.mzMLb", "synth_contiguous.mzMLb", "synth_bigendian.mzMLb", "synth_many_chunks.mzMLb", "synth_zstd.mzMLb", "synth.mz5", "synth_plain.mz5"])
 def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
-    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `aperti`
-    module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
+    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) and the mz5 ones give the same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/hdf5" / name
     cli = da_cli(tools, f"hdf5_{ds.stem}_{ds.suffix[1:]}", ds)
     wasm = da_wasm(tools, "hdf5", ds, zstd=name == "synth_zstd.mzMLb")   # the zstd chunks go to the module `zstd`, as the page loads it
@@ -195,8 +194,7 @@ def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
 
 @pytest.mark.parametrize("name", ["synth_point.mzpeak", "synth_chunked.mzpeak", "synth_future.mzpeak", "synth_zstd.mzpeak", "synth_grid.mzpeak", "synth_mobility.mzpeak", "synth_aux.mzpeak"])
 def test_mzpeak_module_mzml_equals_the_cli_one(tools, name):
-    """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, the grid encoding, a version this reader was not written for) give the
-    same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
+    """MZPEAK-READ: the pyarrow archives of crates/mzlab-lettori/tests/data/mzpeak (point layout with null marking, chunk layout, the grid encoding, a version this reader was not written for) give the same mzML from the `aperti` module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/mzpeak" / name
     cli = da_cli(tools, f"mzpeak_{ds.stem}", ds)
     wasm = da_wasm(tools, "mzpeak", ds, zstd=name == "synth_zstd.mzpeak")
