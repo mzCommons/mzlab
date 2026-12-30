@@ -5,10 +5,10 @@ use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file list", "mzlab-cli file list DIR [--out PATH]   folder contents", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
-    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
+    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 1, 2, 3, 4, 5]),
     Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
-        .exits(&[0, 2, 4, 5, 6]),
+        .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF contents", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
     Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),

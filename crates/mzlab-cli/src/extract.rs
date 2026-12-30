@@ -165,6 +165,8 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let name = file
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    // a file that is not there is named, whatever step would have met it first
+    crate::flow_set::present(file)?;
     let mzml = is_mzml(file);
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     // the sample is checked before its index is built: the ids of the file name the others
