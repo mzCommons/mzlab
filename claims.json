@@ -1,17 +1,4 @@
 {
-  "C-UI-10096": {
-    "branch": "codex/tour-help-10096",
-    "checkout": "15f78b1000674cce956888e4f63c5870",
-    "created": 1798670095,
-    "expires": 1798684495,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/tour-dopo.js",
-      "tests_e2e/e2e_tour_help_escape.py"
-    ],
-    "seen": 1798670095
-  },
   "PEAK-TABLE-XLSX-DOCS": {
     "branch": "claude/peak-table-xlsx-docs",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
