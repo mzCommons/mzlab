@@ -13,7 +13,8 @@ use crate::mzml::{ChromKind, Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Position, Reader,
-    ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRAILER_LOST, TRUNCATED,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRAILER_LOST,
+    TRUNCATED,
 };
 pub use early::{early_tic, early_tic_or_index, from_head as early_tic_of_head};
 pub use first::{apex, first, First, Warm, Which};
