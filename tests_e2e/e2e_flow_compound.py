@@ -262,7 +262,7 @@ try:
             # not decided: the parent with no mark, the change and its mass; the reason is only in the tooltip
             where = side.locator(".flow-card-structure"); expect(where).to_have_attribute("title", "Not decided"); expect(where.locator(".tp-change, .tp-atom, .tp-piece")).to_have_count(0)
             expect(where).to_contain_text("+O"); expect(where).to_contain_text("+15.99"); expect(where.locator("svg")).to_have_accessible_name("Original parent"); assert "Not decided" not in side.inner_text()
-            areas = side.locator("details"); expect(areas.locator(".flow-areas")).to_be_hidden(); areas.locator("summary").press("Enter"); expect(areas.locator(".flow-areas")).to_be_visible()
+            areas = side.locator("details:has(.flow-areas)"); expect(areas.locator(".flow-areas")).to_be_hidden(); areas.locator("summary").press("Enter"); expect(areas.locator(".flow-areas")).to_be_visible()
             assert side.evaluate("e => e.scrollWidth <= e.clientWidth")
             if os.environ.get("MZLAB_SHOT_CARD"): side.screenshot(path=os.environ["MZLAB_SHOT_CARD"])
             side.get_by_role("button", name="Close the card").press("Enter"); assert pg.evaluate("window.__back") == 1
