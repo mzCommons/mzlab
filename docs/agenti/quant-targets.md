@@ -17,6 +17,9 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
 
 ## Inputs
 - Targets: CSV (`,`, `;` or tab; decimal comma with the last two) or JSON (`[{...}]` or `{"targets":[...]}`): `id`, `mz`, `rt_min`, `rt_max`, optional `polarity` (`+`/`-`, empty = every scan, see "Polarity switching"), `role` (`target`, `standard`/`parent` = reference, `quantifier`/`qualifier` = ions of one compound) and `compound` (read only with those two roles). Duplicate ids, `rt_min >= rt_max`, an id with a control character, bad numbers: `err.quant.targets.table` (row = the CSV file line, header = 1, or the 1-based JSON item; detail); no row: `err.quant.targets.empty`.
+- Optional `precursor` (also `precursor_mz`, `q1`; decimal comma too): the row is a product ion (PRM). `mz` is read only in the MS2 scans whose selected ion is within 0.5 Da of it
+  (`precursor.rs`, `Routes::product_traces`), whatever `ms_level` says. Such rows are read one by one, are never the `offset` reference (the offset is applied to their `mz`),
+  get no `--ions` scale, and with no scan of that precursor are `na`/`no_scans`. Test: `quant_targets_precursor.rs`.
 - Files: mzML, maker's files and folders the readers take, folders holding them (name order, a set folder is one file, subfolders read), `.mzidx`; a `.mzidx` beside its source input is skipped (a note), two inputs of one file name are refused (`err.cli.input.twice`, the name is the row key). None: `err.quant.targets.noFiles`.
 
 ## Parameters (CLI flag = step parameter)
