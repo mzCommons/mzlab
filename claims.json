@@ -63,18 +63,5 @@
       "mzlab/web/lr.js"
     ],
     "seen": 1798639705
-  },
-  "SAMPLES-STICKY-FOCUS": {
-    "branch": "codex/samples-focus-9834",
-    "checkout": "52a4331786634100ac6df3a9ce950fb8",
-    "created": 1798639851,
-    "expires": 1798654251,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/columns-samples.js",
-      "tests_e2e/e2e_sample_sort_time.py"
-    ],
-    "seen": 1798639851
   }
 }
