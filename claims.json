@@ -1,4 +1,19 @@
 {
+  "CONVERT-PARALLEL-OUT": {
+    "branch": "claude/project-thread-bmqlhw",
+    "created": 1798651566,
+    "expires": 1798665966,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert.rs",
+      "crates/mzlab-cli/src/convert_lock.rs",
+      "crates/mzlab-cli/src/convert_stop.rs",
+      "crates/mzlab-cli/tests/convert_processes.rs",
+      "docs/agenti/cli-convert.md"
+    ],
+    "seen": 1798651566
+  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
