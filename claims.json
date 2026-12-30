@@ -27,6 +27,7 @@
   },
   "C-MSP-REPLACE-10011": {
     "branch": "codex/msp-replace-10011",
+    "checkout": "999ed3ab490c4b48a40204706d489ca2",
     "created": 1798657908,
     "expires": 1798672308,
     "lease": 14400,
