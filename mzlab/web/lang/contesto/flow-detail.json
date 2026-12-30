@@ -1,4 +1,11 @@
 {
+  "flow.choice.area": "Flow results. {rt} is the retention time in minutes of the largest initial signal, {count} the number of products.",
+  "flow.choice.given": "Flow results. {rt} is the chosen retention time in minutes and {count} the product count.",
+  "flow.choice.different": "An alternative parent gives a different set of products. {count} is its product count.",
+  "flow.choice.same": "An alternative parent gives the same products. {count} is the product count.",
+  "flow.choice.time": "An alternative parent at {rt} minutes. {label} describes the comparison.",
+  "flow.choice.use": "Open Advanced with the chosen retention time {rt} in minutes for a new run.",
+  "flow.choice.applied": "Advanced settings. The chosen retention time {rt} is in minutes.",
   "flow.detail.title": "Title of the closed part under the spectra of a product: what the evidence supports.",
   "flow.detail.delta": "First line: change of mass observed between product and parent; {delta} = signed number.",
   "flow.detail.formula.change": "Second line when the formula comes from a change named by the user; {formula} = formula.",
