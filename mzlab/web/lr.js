@@ -118,7 +118,7 @@ const NOTE_KEYS = {
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
-const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes, /** @type {Map<string, {size: number, sha256: string}>} */ files, /** @type {Map<string, number>} */ short) => ({
+const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes, /** @type {Map<string, {size: number, sha256: string}>} */ files, /** @type {Map<string, number>} */ short = new Map()) => ({
   pending: new Map(),
   async load(/** @type {Set<string>} */ failed) {
     this.pending.clear();
