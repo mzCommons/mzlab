@@ -37,6 +37,7 @@
   },
   "LIP-QUANT-FOLLOWUP": {
     "branch": "claude/project-thread-2x3a0t",
+    "checkout": "f7c03751337743e8bd04689fc38ec343",
     "created": 1798615892,
     "expires": 1798626692,
     "lease": 10800,
