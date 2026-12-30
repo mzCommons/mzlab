@@ -236,14 +236,26 @@ impl Book {
         }
     }
 
-    /// Three numbers start a spectrum, a peak has two: the empty line between them is not always there.
+    /// A PKL header has three fields, a peak has two. A damaged charge
+    /// must not turn the header into a peak of the previous spectrum.
     fn pkl(&mut self, open: &mut Option<Open>, at: u64, line: &[u8]) {
-        if let Some([mz, height, z]) = numbers(line).as_deref() {
+        let header = std::str::from_utf8(line).ok().and_then(|text| {
+            let fields = words(text);
+            let [mz, height, z] = fields.as_slice() else {
+                return None;
+            };
+            Some((number(mz)?, number(height)?, number(z)))
+        });
+        if let Some((mz, height, charge)) = header {
             self.close(open, at);
             let mut o = Open::new(2);
-            o.scan.precursor = Some(*mz).filter(|v| *v > 0.0);
-            o.scan.isolated.height = Some(*height).filter(|h| *h > 0.0);
-            o.charges.extend((*z >= 1.0).then_some(*z as i32));
+            o.scan.precursor = Some(mz).filter(|v| *v > 0.0);
+            o.scan.isolated.height = Some(height).filter(|h| *h > 0.0);
+            if let Some(charge) = charge {
+                o.charges.extend((charge >= 1.0).then_some(charge as i32));
+            } else {
+                o.odd += 1;
+            }
             *open = Some(o);
         } else if let Some(o) = open {
             o.line(at, line);
