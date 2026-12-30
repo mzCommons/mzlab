@@ -1,4 +1,17 @@
 {
+  "C-UI-10072": {
+    "branch": "codex/figure-anchor-10072",
+    "created": 1798667388,
+    "expires": 1798681788,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_figure_anchor.py"
+    ],
+    "seen": 1798667388
+  },
   "C-UI-10074": {
     "branch": "codex/open-wrap-10074",
     "checkout": "81a54a4bb1024555891f4f073d19b2bd",
