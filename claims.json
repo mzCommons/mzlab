@@ -24,6 +24,17 @@
     ],
     "seen": 1798633577
   },
+  "B9772-XY": {
+    "branch": "codex/b-9772-xy",
+    "created": 1798633920,
+    "expires": 1798648320,
+    "lease": 14400,
+    "owner": "Codex-B",
+    "paths": [
+      "crates/mzlab-lettori/src/peaktext/kind.rs"
+    ],
+    "seen": 1798633920
+  },
   "FLOW-REPORT-ACTION-FOCUS": {
     "branch": "codex/flow-report-actions-9766",
     "checkout": "68243edc26274357a1e9474ac5fd5492",
