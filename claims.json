@@ -25,6 +25,20 @@
     ],
     "seen": 1798661283
   },
+  "MZPEAK-STRING-ARRAY": {
+    "branch": "claude/project-thread-vcomzf",
+    "created": 1798661794,
+    "expires": 1798676194,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/mzpeak_write/arrays.rs",
+      "crates/mzlab-lettori/src/mzpeak_write/decode.rs",
+      "crates/mzlab-lettori/tests/mzpeak_write_rules.rs",
+      "docs/agenti/readers-mzpeak.md"
+    ],
+    "seen": 1798661794
+  },
   "MZXML-CV": {
     "branch": "claude/project-thread-xfax7q",
     "checkout": "aa2250553f714a57b81cc2c1a0a55965",
