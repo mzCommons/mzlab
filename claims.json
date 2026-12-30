@@ -56,6 +56,7 @@
   },
   "QUANT-TARGETS-PRECURSOR-ALIAS": {
     "branch": "codex/b-9750-flow",
+    "checkout": "7193591ad5bc4935bebedc2f44a54c39",
     "created": 1798630598,
     "expires": 1798644998,
     "lease": 14400,
