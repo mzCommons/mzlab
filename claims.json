@@ -12,18 +12,6 @@
     ],
     "seen": 1798673321
   },
-  "C-UI-10086": {
-    "branch": "codex/notebook-focus-10086",
-    "checkout": "757e07105cc14b05b18986b1e4dddbf0",
-    "created": 1798673651,
-    "expires": 1798688051,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "tests/nb_lost_node.mjs"
-    ],
-    "seen": 1798673651
-  },
   "MZML-DUP-SPECTRUM-ID": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
