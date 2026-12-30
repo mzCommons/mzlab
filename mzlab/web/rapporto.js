@@ -10,8 +10,9 @@
   function note(lv, q) {
     if (!lv) return;
     // an analogue, a suspect and a hit that failed the checks are never written as the candidate itself
-    const [b, as] = lv.why === "analogo" ? [lv.analog, "lib.an.name"] : lv.why === "suspect_fragments" ? [lv.suspect, "lv.cand.suspect"]
-      : lv.why === "none" || lv.why === "formula" ? [lv.nearest || lv.best, "lv.cand.rejected"] : [lv.best, ""];
+    const rejected = lv.why === "none" || lv.why === "formula";
+    const b = lv.why === "analogo" ? lv.analog : lv.why === "suspect_fragments" ? lv.suspect : rejected ? lv.nearest || lv.best : lv.best;
+    const as = lv.why === "analogo" ? "lib.an.name" : lv.why === "suspect_fragments" ? "lv.cand.suspect" : rejected ? "lv.cand.rejected" : "";
     const key = (q && q.title || "") + "|" + (q && q.prec != null ? q.prec : "");
     cands.set(key, { spectrum: q && q.title || "", precursor: q && q.prec != null ? q.prec : null, candidate: b && b.name ? (as ? `${t(as)}: ` : "") + b.name : "", library: b ? (b.lib || "") : "",
       proposed: lv.proposed, decided: lv.decided || null, level: lv.decided || lv.proposed, profile: lv.profile || "", evidence: (lv.lines || []).slice(), reason: lv.decisive || "" });
