@@ -185,6 +185,18 @@ fn strip_mode(q: &Query) -> Query {
     Query(q.0.iter().filter(|(k, _)| k != "mode").cloned().collect())
 }
 
+/// A median needs a scan: an empty quiet window must not read as a zero background (`exclude` takes no level from it).
+fn quiet_measured(p: &Params, rt: &[f64]) -> Result<()> {
+    match (p.mode, p.action, p.quiet) {
+        (Mode::Quiet, Action::Subtract, Some((a, b))) if !rt.iter().any(|&t| t >= a && t <= b) => {
+            Err(Error::new("err.ticbg.quietEmpty")
+                .with("rt0", a)
+                .with("rt1", b))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// The answer: `{"rt","y","raw","kind","ions":[{mz,lo,hi,persistence,cv,level,share,confidence}],"removed","windows","params"}`.
 /// `None` = not this route's (a scan filter or a precursor: those traces are not whole levels). `blank` is required by `mode=blank`.
 #[inline(never)]
@@ -209,14 +221,7 @@ pub fn tic_background<R: ReadAt>(
     };
     let rt = r.idx.arrays(si)?.rt.clone();
     let n = rt.len();
-    // a median needs a scan: an empty quiet window must not read as a zero background
-    if let (Mode::Quiet, Action::Subtract, Some((a, b))) = (p.mode, p.action, p.quiet) {
-        if !rt.iter().any(|&t| t >= a && t <= b) {
-            return Err(Error::new("err.ticbg.quietEmpty")
-                .with("rt0", a)
-                .with("rt1", b));
-        }
-    }
+    quiet_measured(&p, &rt)?;
     let mut err = None;
     let flags = if let Some(b) = blank {
         flagged(n, &p, &[], Some(b))

@@ -82,7 +82,18 @@ fn background_of_a_synthetic_run() {
         0
     );
     assert_eq!(bad(&["trace", "background", "--help"]), 0);
-    // nothing to measure or a value that is not finite: refused with its key, no trace on stdout
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn nothing_to_measure_or_not_finite_is_refused() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_background_no_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (run, blank) = (
+        write(&dir, "run.mzML", false),
+        write(&dir, "blank.mzML", true),
+    );
+    // no trace on stdout, the reason on stderr
     let refused = |key: &str, extra: &[&str]| {
         let mut a = vec!["trace", "background", run.as_str()];
         a.extend_from_slice(extra);
