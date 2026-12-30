@@ -1,4 +1,16 @@
 {
+  "C-UI-10085": {
+    "branch": "codex/session-retry-10085",
+    "created": 1798668735,
+    "expires": 1798683135,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "crates/mzlab-desktop/shim/session-last.js",
+      "tests_e2e/e2e_session_retry.py"
+    ],
+    "seen": 1798668735
+  },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
     "created": 1798668236,
