@@ -42,6 +42,7 @@
   },
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
+    "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
     "created": 1798660538,
     "expires": 1798674938,
     "lease": 14400,
