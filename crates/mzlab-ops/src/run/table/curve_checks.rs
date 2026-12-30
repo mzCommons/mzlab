@@ -80,6 +80,26 @@ fn precision(groups: &[Vec<f64>]) -> (Option<f64>, Option<f64>) {
     (pct(ms_in), pct(ms_in + between))
 }
 
+/// The standards above zero, from `from` on, and how many of them come back within tolerance on the line. A standard left out counts among all of
+/// them: a line that passes only without its bad points must say how many it lost.
+pub(super) fn standards_within(
+    f: Option<&Fit>,
+    range: (f64, f64),
+    points: &[Point],
+    from: f64,
+) -> (usize, usize) {
+    let above: Vec<&Point> = (points.iter())
+        .filter(|p| p.x > 0.0 && p.x >= from)
+        .collect();
+    let good = above.iter().filter(|p| {
+        let back = (f.zip(p.y).filter(|_| p.out.is_none()))
+            .and_then(|(f, y)| f.inverse_on(y, range.0, range.1));
+        back.is_some_and(|b| within(b, p.x, tolerance(p.x, range.0)))
+    });
+    let good = good.count();
+    (above.len(), good)
+}
+
 impl<'a> Run<'a> {
     /// The batch of a sample: the first one its rows of the standards table give, empty when none does.
     pub(super) fn batch_of(&self, s: &str) -> &'a str {
@@ -198,16 +218,9 @@ impl<'a> Run<'a> {
         a: &str,
         (f, range, points): (Option<&Fit>, (f64, f64), &[Point]),
     ) {
-        // a standard left out counts among all of them: a line that passes only without its bad points must say how many it lost
-        let above: Vec<&Point> = points.iter().filter(|p| p.x > 0.0).collect();
-        let good = above.iter().filter(|p| {
-            let back = (f.zip(p.y).filter(|_| p.out.is_none()))
-                .and_then(|(f, y)| f.inverse_on(y, range.0, range.1));
-            back.is_some_and(|b| within(b, p.x, tolerance(p.x, range.0)))
-        });
-        o.raw(",\"checks\":{\"standards\":{\"n\":")
-            .int(above.len() as i64);
-        o.raw(",\"within\":").int(good.count() as i64);
+        let (n, good) = standards_within(f, range, points, 0.0);
+        o.raw(",\"checks\":{\"standards\":{\"n\":").int(n as i64);
+        o.raw(",\"within\":").int(good as i64);
         o.raw("},\"highest\":");
         match f.and_then(|_| self.highest(points)) {
             Some((x, pct)) => {

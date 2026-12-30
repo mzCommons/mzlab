@@ -13,6 +13,8 @@ use crate::json::{parse, Out, Value};
 pub struct FileSummary {
     /// +1 or -1 when every scan has it; None when unknown or mixed.
     pub polarity: Option<i8>,
+    /// True when the scans have both polarities.
+    pub polarity_mixed: bool,
     pub rt: Option<(f64, f64)>,
     pub mz: Option<(f64, f64)>,
     pub scans: Option<u32>,
@@ -51,6 +53,7 @@ pub fn summary_from_scans(scans: &[Scan]) -> FileSummary {
     if let [p] = pols[..] {
         r.polarity = Some(p.signum());
     }
+    r.polarity_mixed = pols.len() > 1;
     r.scans = (!scans.is_empty()).then_some(scans.len() as u32);
     r
 }
@@ -124,6 +127,7 @@ fn summary(e: &Value) -> FileSummary {
     let first = pols.first().copied();
     FileSummary {
         polarity: first.filter(|f| pols.iter().all(|p| p == f)),
+        polarity_mixed: pols.iter().any(|p| Some(p) != first.as_ref()),
         rt: pair(e, "rt_min", "rt_max"),
         mz: pair(e, "mz_min", "mz_max").or_else(|| m.and_then(method_mz)),
         scans: e.get("scans").and_then(|x| x.f64()).map(|x| x as u32),
@@ -180,6 +184,7 @@ pub fn apply(
         mz: r.mz,
         rt: r.rt,
         scans: r.scans,
+        polarity_mixed: r.polarity_mixed,
     });
     out
 }

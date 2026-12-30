@@ -142,7 +142,9 @@
         // with the parent file in the plan, the structure of its SMILES (the groups it has decide the reactions from the parent)
         const structure = F.refs(inst, "parent").length ? (await parentOf(S, inst)).structure : "";
         const r = JSON.parse(await c.p.ident("flowtab", "flow_tp_scheme", { params, tp, ...given, rules: enc(G.QTOOLS.ctx.files["regole_tp_3.json"]), structure: enc(structure) }));
-        return { name: inst.id + ".csv", text: r.csv, bundle: { figure: r.svg, evidence: r.evidence } };
+        // the evidence with the `structure` of each row: the `molkit` .wasm holds the structure graph the `flowtab` one lacks (`flow run` writes the same bytes)
+        const evidence = await c.p.ident("molkit", "flow_tp_evidence", { tp: new Uint8Array(tp) });
+        return { name: inst.id + ".csv", text: r.csv, bundle: { figure: r.svg, evidence } };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
         m.table = same ? tp : await tpFile(c, inst, "table");

@@ -166,3 +166,17 @@ fn a_work_of_1_2_knows_a_folder_of_which_the_page_sent_less() {
         }
     }
 }
+
+#[test]
+fn a_baf_with_another_name_is_the_run_in_the_site_and_in_the_cli() {
+    let names = |l: &[&str]| l.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    let listed = names(&[
+        "r.d/extension.baf",
+        "r.d/Calibrator.ami",
+        "r.d/analysis.baf_idx",
+        "r.d/S_1.baf",
+        "r.d/desktop.ini",
+    ]);
+    let sent = names(&["r.d/S_1.baf", "r.d/analysis.baf_idx", "r.d/Calibrator.ami"]);
+    assert_eq!(set_print(&prints(&listed), 1), set_print(&prints(&sent), 1));
+}

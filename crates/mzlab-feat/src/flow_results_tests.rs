@@ -24,7 +24,13 @@ fn table() -> Vec<u8> {
                 .push(if v > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
-    write_table(&t, &Recipe::default(), &Origin::default())
+    let origin = Origin {
+        inputs: ["zero.mzML", "ten.mzML"]
+            .map(|n| (n.to_string(), String::new()))
+            .to_vec(),
+        ..Origin::default()
+    };
+    write_table(&t, &Recipe::default(), &origin)
 }
 
 const DIG: &str = r#"{"parent_ok":true,"rows":[
@@ -101,4 +107,20 @@ fn the_workbook_holds_the_same_table() {
     assert!(book.starts_with(b"PK"));
     let text = String::from_utf8_lossy(&book).into_owned();
     assert!(text.contains("datafile:ten:area") && text.contains("Compounds"));
+}
+
+#[test]
+fn a_run_without_a_sample_sheet_still_heads_every_column() {
+    let table = table();
+    let files = [("dig.json", DIG)];
+    let input = Inputs {
+        table: &table,
+        samples: &[],
+        parent: "",
+        files: &files,
+    };
+    let text = String::from_utf8(build(&input, "", "csv").expect("table")).unwrap();
+    let widths: Vec<usize> = text.lines().map(|l| l.split(',').count()).collect();
+    assert!(widths.iter().all(|&w| w == widths[0]), "{widths:?}");
+    assert!(text.contains("datafile:zero:area") && text.contains("datafile:ten:feature_state"));
 }

@@ -90,6 +90,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--db", "db"),
     ("--user", "molecules/1 or CSV"),
     ("--dry-run", "check only"),
+    ("--default", "chooser ticks"),
     ("--catalog", "file or https"),
     ("--decision", "decision"),
     ("--decisions", "feature-decisions/1"),

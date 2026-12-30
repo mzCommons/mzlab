@@ -11,6 +11,7 @@ Engine: `crates/mzlab-feat/src/study/`. Commands `study sheet|join`; the dialog 
 ## Rules
 - Nothing is matched by guess: `layer` is the file name, `column` the exact header (or `sample` value). The same `sample_id` is the same sample.
 - A sample whose lines disagree on subject, group or time is left out and listed. Batch belongs to a table, so one sample may have one batch in each.
+- Replicates of one sample in one table are averaged the same way in any order of the sheet: sorted, added exactly, scaled when huge (#9947).
 - Missing (empty, NA, text that is no number) stays missing; 0 is a measured zero. Units come from the sheet, the table or a `table long` header; a feature with two units is counted as mixed.
 - Confidence columns (`level`, `score`, `q_value`...) are carried as `column=value`, never merged.
 
