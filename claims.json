@@ -1,6 +1,7 @@
 {
   "CLI-CATALOG-MARGIN": {
     "branch": "claude/catalog-margin",
+    "checkout": "0ae53f5af9524bebb0c45a8032dae988",
     "created": 1798671840,
     "expires": 1798679040,
     "lease": 7200,
