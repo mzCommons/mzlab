@@ -353,6 +353,9 @@ pub(crate) fn plan(p: &Params, names: &[String], targets: &[Target]) -> String {
             o.raw(",\"compound\":").str(&t.compound);
             o.raw(",\"ion\":").str(word);
         }
+        if let Some(p) = t.precursor {
+            o.raw(",\"precursor\":").num(p);
+        }
         o.raw("}");
     }
     o.raw("],\"rows\":")

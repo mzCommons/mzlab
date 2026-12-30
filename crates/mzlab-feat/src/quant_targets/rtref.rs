@@ -10,6 +10,7 @@ use mzlab_core::routes::Routes;
 
 use super::offsets::GroupOffset;
 use super::params::{OffsetMode, Params, RtRef};
+use super::precursor::column;
 use super::run::{peak_in, warn, Choice, Row};
 use super::targets::{Role, Target};
 
@@ -157,7 +158,7 @@ pub(super) fn measure<R: ReadAt>(
     let offset =
         |pol| (offs.iter().find(|g| g.polarity == pol)).map_or(0.0, |g: &GroupOffset| g.offset.da);
     let mut pol = t.polarity;
-    if pol.is_none() && routes.mixes_polarities(p.ms_level)? {
+    if pol.is_none() && t.precursor.is_none() && routes.mixes_polarities(p.ms_level)? {
         // the file is read one polarity at a time: the reference is followed where it is taller
         let mut top = |side| {
             routes.mz_off = offset(Some(side));
@@ -168,9 +169,7 @@ pub(super) fn measure<R: ReadAt>(
     routes.pol = pol;
     routes.mz_off = offset(pol);
     routes.forget_sweep();
-    let m = routes.sweep_by_type(&[t.mz], &[p.da], p.ms_level, None)?;
-    if !m.is_empty() {
-        let (rt, y) = m.column(0);
+    if let Some((rt, y)) = column(routes, t, p)? {
         let rt: Vec<f64> = rt.iter().map(|&x| round(x, 4)).collect();
         let y = mzlab_core::smallint::rounded(&y);
         let (hit, peaks, _, edge) = peak_in(&rt, &y, search, p);
@@ -196,7 +195,6 @@ pub(super) fn measure<R: ReadAt>(
             };
         }
     }
-    drop(m);
     routes.forget_sweep();
     Ok(out)
 }
