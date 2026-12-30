@@ -99,21 +99,6 @@
     ],
     "seen": 1798633106
   },
-  "REPORT-INFUSION-ROLE": {
-    "branch": "codex/report-infusion-role",
-    "checkout": "9d1cb4bf11d145f4839257fd86cfd815",
-    "created": 1798631447,
-    "expires": 1798645847,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/rapporto-corpo.js",
-      "tests_e2e/e2e_report_infusion.py"
-    ],
-    "seen": 1798631447
-  },
   "SCAN-PRECURSOR-NONFINITE": {
     "branch": "codex/b-9771-flow",
     "checkout": "4659e22c597b42e3838feb517982cd53",
