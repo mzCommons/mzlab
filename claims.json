@@ -35,21 +35,6 @@
     ],
     "seen": 1798665838
   },
-  "FLOW-CADS": {
-    "branch": "claude/project-thread-1z1vvh",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798665772,
-    "expires": 1798672972,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/samples_import.rs",
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/src/samples/import_phase.rs",
-      "crates/mzlab-core/src/samples/import_phase_tests.rs"
-    ],
-    "seen": 1798665772
-  },
   "LETTORI-PAUSA": {
     "branch": "claude/project-thread-u478ec",
     "checkout": "41bd5bcad2b44295aa93bf082b22ffd3",
