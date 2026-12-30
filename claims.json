@@ -147,5 +147,17 @@
       "tools/moduli/molkit.toml"
     ],
     "seen": 1798635213
+  },
+  "WASM-CAPS-REMAINING": {
+    "branch": "claude/project-thread-bmrkll",
+    "created": 1798637440,
+    "expires": 1798666240,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-potential.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798637440
   }
 }
