@@ -27,7 +27,7 @@ export function about() {
   const tour = I18N.t(window.TOURSTORY?.at ? "tour.story.resume" : typeof E !== "undefined" && E.files?.length ? "tour.settings.redo" : "tour.settings.example");
   return `<div class="identity">
     <span class="hp-logo"><img class="logo" src="static/logo-64.png" width="43" height="43" alt="${name}" title="${name}" tabindex="0" role="button"></span>
-    <div><strong>${name}</strong><div class="hp-motto">${I18N.t("help.header.motto")}</div><small title="${commit}">${build}</small></div></div>
+    <div><strong>${name}</strong><small title="${commit}">${build}</small></div></div>
     <p class="intro">${I18N.t("help.header.body")}</p>
     <section>
       <button type="button" class="ir" id="uip-tour" title="${C.esc(I18N.t("settings.tour.tip"))}">${C.GICON.play}${tour}</button>

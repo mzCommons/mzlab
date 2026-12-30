@@ -15,6 +15,7 @@ One list for every text a user reads: `docs/manual`, `docs/users`, README, publi
 10. **Plain form**: sentence case in headings, bold only for the name of a control, no em dash for effect, no emoji.
 11. **No chatbot leftovers**: "I hope this helps", "Let's dive in", "It is important to note", "In summary", "Despite these challenges", empty placeholders, links you did not open.
 12. **Name the source.** "Experts argue" and "several studies" need a reference, or they go.
+13. **On screens, plots and results speak.** Neutral noun titles (no question, no story); no sentence saying what the plot shows, no instruction the control already gives, no verdict adjective. Keep a warning that changes how a number is read, in its shortest form.
 
 ## Defensive caveats
 The usual names are hedging and defensive writing. The writer adds a doubt nobody raised, so that nobody can blame the text. The reader learns nothing to do.

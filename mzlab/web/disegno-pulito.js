@@ -124,9 +124,9 @@ export async function confirmDiscard(why) {
     const save = async () => (await h.save(sel.value)) || (/** @type {HTMLElement | null} */ (document.getElementById("ex-warn"))?.textContent || t("draw.unsaved.failed"));
     pending = choiceBox({
       id: "draw-unsaved", title: t("draw.unsaved.title"), text: x.text[why], extra: wrap, cancel: "cancel",
-      buttons: [{ key: "save", id: "mm-save", label: x.save[why], tip: t("draw.unsaved.save.tip"), run: save },
-        { key: "drop", id: "mm-drop", label: x.drop[why], tip: t("draw.unsaved.drop.tip") },
-        { key: "cancel", id: "mm-no", label: t("draw.unsaved.cancel"), tip: t("draw.unsaved.cancel.tip") }],
+      buttons: [{ key: "save", id: "mm-save", label: x.save[why], run: save },
+        { key: "drop", id: "mm-drop", label: x.drop[why] },
+        { key: "cancel", id: "mm-no", label: t("draw.unsaved.cancel") }],
     }).then(k => k !== "cancel");
   }
   try { return await pending; } finally { pending = null; }

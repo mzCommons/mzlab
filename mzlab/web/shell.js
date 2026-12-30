@@ -495,7 +495,7 @@ const dropReady=()=>!!(S.sess&&!$("#v-data").hidden);
   $("#addf").addEventListener("click",()=>directNote(""))})();
 // with a world open the button switches to the other one (OPENNOW.toWorld); before, it picks the world to open
 $("#hrmix-lr").onclick=()=>OPENNOW.toWorld(false);$("#hrmix-hr").onclick=()=>OPENNOW.toWorld(true);
-// «Back to work!» (and Esc) leave the landing reopened by «+» or left by closing every panel: the panels come back as they were, the scroll too; with no panel left the first file is shown
+// «Back» (and Esc) leave the landing reopened by «+» or left by closing every panel: the panels come back as they were, the scroll too; with no panel left the first file is shown
 function backToWork(){if(!WORKBACK.on())return;const y=_addY;STATO.aggiunta(false,"back-to-work");
   workClosedAll(false);if(!E.panels.some((/** @type {Pannello} */ p)=>p.el)){const f=E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.k===E.cur)||E.files.find((/** @type {FileAperto} */ g)=>!g.gone);if(f)soloFile(f)}
   applyView();if(y!=null)window.scrollTo(0,y)}

@@ -62,7 +62,7 @@ function lossLine(/** @type {any} */ n) {
     const alt = p.alternative.length ? ", " + I18N.t("msngrafo.int.alt", { list: p.alternative.join(", ") }) : "";
     return h`<li>${I18N.t("msngrafo.int.line", { name, f: p.formula ? prettyFormula(p.formula) : "–", mass: p.mass.toFixed(4), ppm: ppmTxt(p.error_ppm), conf: I18N.t(/** @type {any} */ (TXT.conf)[p.confidence]), act: a.activations.map((/** @type {string} */ x) => x.toUpperCase()).join("/") })}${alt}</li>`;
   });
-  return h`<div class="ig-int"><b class="sm">${I18N.t("msngrafo.int.title")}</b><ul class="sm">${rows.map((/** @type {string} */ r) => raw(r))}</ul><p class="muted sm">${I18N.t("msngrafo.int.hyp")}</p></div>`;
+  return h`<div class="ig-int"><b class="sm">${I18N.t("msngrafo.int.title")}</b><ul class="sm">${rows.map((/** @type {string} */ r) => raw(r))}</ul></div>`;
 }
 
 /** How the ion was reached: the activation (CID/HCD) and the collision energy of each spectrum where it shows, from `measurements` of the arcs that end in the node. */
@@ -115,7 +115,7 @@ async function fillCuts(/** @type {HTMLElement} */ host, /** @type {any} */ n) {
   const s = await fetchStrutture(n);
   if (!s || !box.isConnected) return;
   const warn = s.warnings.map((/** @type {string} */ a) => h`<p class="sm ig-warn">${I18N.t(/** @type {any} */ (TXT.warn)[a])}</p>`).join("");
-  box.innerHTML = hypothesis(s) + h`<b class="sm">${I18N.t("msngrafo.str.title")}</b>` + warn + cutsTable(s) + h`<p class="muted sm">${I18N.t("msngrafo.str.hyp")}</p>`;
+  box.innerHTML = hypothesis(s) + h`<b class="sm">${I18N.t("msngrafo.str.title")}</b>` + warn + cutsTable(s);
   box.querySelectorAll(".ig-cut").forEach(b => b.addEventListener("click", () => {
     const d = /** @type {HTMLElement} */ (b).dataset;
     const cut = s.candidates[+(d.i || 0)].cuts[+(d.k || 0)];

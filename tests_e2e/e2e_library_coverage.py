@@ -67,10 +67,10 @@ def content_installed(pg):
 
 def caution(pg):
     row = pg.locator("#lib-avail-list tr", has_text="Test mzlab-gnps-pos"); badge = row.locator(".sbadge")
-    assert badge.inner_text() == "More wrong names" and "Check each name" in badge.get_attribute("title") and pg.locator("#lib-avail-list .sbadge").count() == 1
+    assert badge.inner_text() == "Higher error rate" and "wrong best candidates" in badge.get_attribute("title") and pg.locator("#lib-avail-list .sbadge").count() == 1
     assert "mzlab-gnps" not in pg.inner_text("#lib-ff") and pg.locator("#lib-ff-go[title*='gnps']").count() == 0
     row.locator("[data-one]").click(); mine = pg.locator("#lib-list tr", has_text="Test mzlab-gnps-pos"); mine.wait_for(timeout=30000)
-    assert "More wrong names" in mine.inner_text() and pg.locator("#lib-list", has_text="More wrong names").count() == 1
+    assert "Higher error rate" in mine.inner_text() and pg.locator("#lib-list", has_text="Higher error rate").count() == 1
 
 
 def main(b, srv):

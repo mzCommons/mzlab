@@ -1,7 +1,7 @@
 // @ts-check
 // «Drawing check» card of Draw: sends the molfile of the canvas to the Rust check (`check` of the molkit .wasm, `check/1`; the app asks `feat/grafo`) and
 // lists its remarks, each with a text row (role=status, level written out, not only a colour), a click that selects its atoms on the canvas and a «Why?»
-// that opens the three parts (problem, why it matters, next step). It speaks of the drawing only; auto-run after each change is off by default.
+// that opens the two parts (problem, next step). It speaks of the drawing only; auto-run after each change is off by default.
 import { featModule } from "./feat-manifesto.js"; import { molkit } from "./draw-kit.js";
 import { molfileOf } from "./disegno-molfile.js";
 
@@ -161,7 +161,7 @@ function row(/** @type {any} */ w, /** @type {number} */ k) {
   why.setAttribute("aria-expanded", "false"); why.setAttribute("aria-controls", "chk-x" + k);
   const box = document.createElement("div");
   box.id = "chk-x" + k; box.className = "sm chk-x"; box.hidden = true;
-  for (const part of ["what", "why", "next"]) {
+  for (const part of ["what", "next"]) {
     const d = document.createElement("div");
     d.append(labelled(t("draw.check.part." + part), t(`draw.check.${w.code}.${part}`, p)));
     box.append(d);
@@ -202,7 +202,7 @@ export function mountCheck() {
   if (document.querySelector("#chk-card")) return;
   const card = document.createElement("div");
   card.className = "card"; card.id = "chk-card";
-  card.innerHTML = '<h2 data-i18n="draw.check.heading"></h2><p class="rq-d" data-i18n="draw.check.intro"></p>'
+  card.innerHTML = '<h2 data-i18n="draw.check.heading"></h2>'
     + '<div class="bar"><button type="button" id="chk-run" data-i18n="draw.check.run" data-i18n-title="draw.check.run.title"></button></div>'
     + '<div style="margin:3px 0"><label><input type="checkbox" autocomplete="off" id="chk-auto"> <span data-i18n="draw.check.auto"></span></label></div>'
     + '<div id="chk-status" class="sm" role="status"></div><ul id="chk-list" class="sm"></ul>';

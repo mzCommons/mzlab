@@ -1,7 +1,7 @@
 // @ts-check
 // Work area of the Dati view, decided from the state: the panels (a file shown or a panel open) or ONE page, the drop area with the sample table under it
 // (files being read keep their progress in the side list). That page is the landing (first visit, all files removed, every panel closed) or «+» / «Sample table»
-// (S.adding); «Sample table» only scrolls to the table, «Back to work!» (shell.js) leaves the page and gives back the scroll.
+// (S.adding); «Sample table» only scrolls to the table, «Back» (shell.js) leaves the page and gives back the scroll.
 // Called by applyView, renderFiles and upload (shell.js) and by every refit of the panels (syncWorkEmpty, lista-file.js).
 "use strict";
 
@@ -75,7 +75,7 @@ function syncWork(/** @type {boolean} */ force = false) {
   const table = workQ("#wtable"), rows = workRows(typeof E !== "undefined" ? E.files : []);
   const land = w === "landing" && rows && (!up || !table.hidden || was !== "landing");
   workQ("#wdata").hidden = w === "panels" || w === "opening";
-  // «Back to work!» waits for a file to go back to, and for the reading to end (it would push the drop area down while the files load)
+  // «Back» waits for a file to go back to, and for the reading to end (it would push the drop area down while the files load)
   workQ("#backwork").hidden = !(S.sess && !none && !up && (w === "add" || w === "landing"));
   workQ("#start").hidden = !(w === "landing" || w === "add");
   table.hidden = !(w === "add" || land);
@@ -128,7 +128,7 @@ workQ("#flst").addEventListener("click", (/** @type {MouseEvent} */ e) => {
   closedAll = false;
   if (!t.closest("input")) queueMicrotask(() => { if (!E.panels.some((/** @type {Pannello} */ p) => p.el)) soloFile(E.files[+((/** @type {HTMLElement} */ (nm)).dataset.k || 0)]); });
 }, true);
-// «Sample table» of the side panel: the drop area and the table are one page. From the panels the button opens that page (the scroll of the panels is kept for «Back to work!»);
+// «Sample table» of the side panel: the drop area and the table are one page. From the panels the button opens that page (the scroll of the panels is kept for «Back»);
 // on the page it only scrolls the table under the header (smooth, instant with reduced motion) and puts the focus on its heading: nothing is re-rendered or switched.
 // `opened`: «+» has just opened the page from the panels (its state is already "add", so it cannot be read here).
 function tableToView(opened = false) {

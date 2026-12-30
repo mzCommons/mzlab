@@ -1,4 +1,4 @@
-"""«Back to work!» after «Sample table» gives the panels back once, in their final size and place (motion on, Chromium, 1400 and 390 px, synthetic files).
+"""«Back» after «Sample table» gives the panels back once, in their final size and place (motion on, Chromium, 1400 and 390 px, synthetic files).
 Measured from the click to 700 ms later (the entry animations last 200 ms), in the page, one sample per animation frame:
   - draws: every panel canvas is cleared by exactly one draw (CanvasRenderingContext2D.clearRect on the canvases of #dpanels), also not before the click's own frame;
   - layout shift: the sum of the 'layout-shift' entries (PerformanceObserver, input-excluded) is below 0.001;
@@ -18,7 +18,7 @@ FILES = []
 for k, n in enumerate(["S_t000min", "S_t010min", "S_t030min"]):
     p = tmp / f"{n}.mzML"; synth.write_full(p, 10 * k, seed=k + 1); FILES.append(str(p))
 
-# installed once the panels are up; run(ms) clicks «Back to work!» and samples every frame for ms
+# installed once the panels are up; run(ms) clicks «Back» and samples every frame for ms
 MEASURE = r"""(() => {
   const L = window.__bw = {draws: new Map(), shifts: 0, anim: 0};
   const clear = CanvasRenderingContext2D.prototype.clearRect;
@@ -70,7 +70,7 @@ def measure(width, height, wide=False):
             # «+» must land the table at the same height as the «Sample table» button (one shared opening path): read here, while the button's table is still open
             top = "(() => Math.round(document.querySelector('#wtable').getBoundingClientRect().top))()"
             t_btn = pg.evaluate(top)
-            m = pg.evaluate("window.__bwRun(700)")                              # it clicks «Back to work» itself
+            m = pg.evaluate("window.__bwRun(700)")                              # it clicks «Back» itself
             frames(pg, 6); ready(pg)
             if width < 900: pg.click("#sb-toggle"); frames(pg, 6)
             pg.evaluate("document.querySelector('#addf').click()"); pg.wait_for_selector("#wtable .samphead", state="visible", timeout=10000); ready(pg)

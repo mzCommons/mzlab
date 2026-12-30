@@ -1,7 +1,6 @@
 I18N.add("en", {
   "phone.rotate": "Rotate your phone to landscape",
   "phone.rotate.tip": "Turn it either way to continue.",
-  "phone.title": "You are on a smartphone",
   "phone.line": "Data and Drawing need a large screen.",
   "phone.open": "Open anyway",
   "phone.about.title": "What is {app}",

@@ -78,13 +78,13 @@ pub fn interpret_delta(dm: f64) -> (String, &'static str) {
     let sign = if dm > 0.0 { "+" } else { "-" };
     if a < 0.02 {
         return (
-            "near-isobaric: likely SAME compound (low-res library precursor)".into(),
+            "near-isobaric (low-resolution library precursor)".into(),
             "near-isobaric",
         );
     }
     if let Some(n) = nearest(&DELTA_ARTIFACTS, a) {
         return (
-            format!("likely artifact: {n} (not a real transformation)"),
+            format!("likely artifact: {n}"),
             "artifact",
         );
     }

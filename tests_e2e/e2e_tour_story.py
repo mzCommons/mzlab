@@ -124,7 +124,7 @@ try:
         # left here: the files can stay, and Info goes on from the same step
         pg.keyboard.press("Escape")
         pg.wait_for_selector("#tour-scelta", timeout=5000)
-        assert "example files" in pg.inner_text("#tour-scelta-txt")
+        assert "these files" in pg.inner_text("#tour-sc-resta")
         pg.click("#tour-sc-resta")
         assert not pg.query_selector("#tour-dialog") and not pg.query_selector("#tour-live")
         pg.click("button.hq[data-help=header]")
