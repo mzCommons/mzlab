@@ -49,6 +49,17 @@
     ],
     "seen": 1798670547
   },
+  "MGF-RUN-EXPORT": {
+    "branch": "claude/project-thread-v7yxvm",
+    "created": 1798671911,
+    "expires": 1798675511,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/lib.rs"
+    ],
+    "seen": 1798671911
+  },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
     "checkout": "9429016bb23c4280829caba55f6afd79",
