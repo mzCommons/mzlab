@@ -14,23 +14,6 @@
     ],
     "seen": 1798651996
   },
-  "PUBLICATION-LEGAL": {
-    "branch": "claude/project-thread-nvb45e",
-    "checkout": "7f798113db374e2cad71ce5825158811",
-    "created": 1798648604,
-    "expires": 1798663004,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/users/privacy.md",
-      "mzlab/web/bug-report.js",
-      "mzlab/web/errore-rapporto.js",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "mzlab/web/lang/en/settings.js",
-      "tools/feedback-worker/wrangler.toml"
-    ],
-    "seen": 1798648604
-  },
   "RAW-CUT-TRAILER-SILENT": {
     "branch": "claude/project-thread-16yoro",
     "checkout": "33a3830993cb4a0cae3619050a73c2e3",
