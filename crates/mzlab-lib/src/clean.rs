@@ -34,45 +34,105 @@ pub const MZ_SCALE: f64 = 1e5;
 /// Largest m/z the format can hold.
 pub const MAX_MZ: f64 = 40_000.0;
 
+/// Reusable scratch buffers for [`clean_into`], eliminating per-spectrum allocations during library builds.
+#[derive(Default)]
+pub struct CleanScratch {
+    p: Vec<(f64, f64)>,
+    order: Vec<usize>,
+    used: Vec<bool>,
+    out: Vec<(f64, f64)>,
+}
+
 /// Cleans `(mz, it)`; the result is sorted by m/z.
 pub fn clean(prec: f64, mz: &[f64], it: &[f64], o: &CleanOpts) -> (Vec<f64>, Vec<f64>) {
+    let (mut mz_out, mut it_out) = (Vec::new(), Vec::new());
+    clean_into(
+        prec,
+        mz,
+        it,
+        o,
+        &mut CleanScratch::default(),
+        &mut mz_out,
+        &mut it_out,
+    );
+    (mz_out, it_out)
+}
+
+/// Like [`clean`], reusing `scratch`, `mz_out`, and `it_out` across spectra.
+pub fn clean_into(
+    prec: f64,
+    mz: &[f64],
+    it: &[f64],
+    o: &CleanOpts,
+    scratch: &mut CleanScratch,
+    mz_out: &mut Vec<f64>,
+    it_out: &mut Vec<f64>,
+) {
     let cut = if o.precursor_removal_da > 0.0 && prec > 0.0 {
         prec - o.precursor_removal_da
     } else {
         f64::INFINITY
     };
-    let mut p: Vec<(f64, f64)> = mz
-        .iter()
-        .zip(it)
-        .filter(|(m, i)| {
-            m.is_finite() && i.is_finite() && **m > 0.0 && **m < MAX_MZ && **i > 0.0 && **m < cut
-        })
-        .map(|(m, i)| (*m, *i))
-        .collect();
-    sortc::by(&mut p, |a, b| a.0.total_cmp(&b.0));
-    let mx = p.iter().fold(0.0f64, |a, x| a.max(x.1));
-    p.retain(|x| x.1 >= o.noise * mx);
-    if o.centroid_da > 0.0 {
-        p = centroid(&p, o.centroid_da);
+    scratch.p.clear();
+    scratch.p.extend(
+        mz.iter()
+            .zip(it)
+            .filter(|(m, i)| {
+                m.is_finite()
+                    && i.is_finite()
+                    && **m > 0.0
+                    && **m < MAX_MZ
+                    && **i > 0.0
+                    && **m < cut
+            })
+            .map(|(m, i)| (*m, *i)),
+    );
+    sortc::by(&mut scratch.p, |a, b| a.0.total_cmp(&b.0));
+    let mx = scratch.p.iter().fold(0.0f64, |a, x| a.max(x.1));
+    scratch.p.retain(|x| x.1 >= o.noise * mx);
+    if o.centroid_da > 0.0 && scratch.p.len() > 1 {
+        centroid_into(
+            &scratch.p,
+            o.centroid_da,
+            &mut scratch.order,
+            &mut scratch.used,
+            &mut scratch.out,
+        );
+        std::mem::swap(&mut scratch.p, &mut scratch.out);
     }
-    if p.len() > o.max_peaks {
-        sortc::by(&mut p, |a, b| b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0)));
-        p.truncate(o.max_peaks);
-        sortc::by(&mut p, |a, b| a.0.total_cmp(&b.0));
+    if scratch.p.len() > o.max_peaks {
+        sortc::by(&mut scratch.p, |a, b| {
+            b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0))
+        });
+        scratch.p.truncate(o.max_peaks);
+        sortc::by(&mut scratch.p, |a, b| a.0.total_cmp(&b.0));
     }
-    p.into_iter().unzip()
+    mz_out.clear();
+    it_out.clear();
+    mz_out.reserve(scratch.p.len());
+    it_out.reserve(scratch.p.len());
+    for &(m, i) in &scratch.p {
+        mz_out.push(m);
+        it_out.push(i);
+    }
 }
 
 /// Merges peaks within `tol` of the most intense remaining one (a peak joins one seed only). Input sorted by m/z.
-fn centroid(p: &[(f64, f64)], tol: f64) -> Vec<(f64, f64)> {
+fn centroid_into(
+    p: &[(f64, f64)],
+    tol: f64,
+    order: &mut Vec<usize>,
+    used: &mut Vec<bool>,
+    out: &mut Vec<(f64, f64)>,
+) {
     let n = p.len();
-    let mut order: Vec<usize> = (0..n).collect();
-    sortc::by(&mut order, |&a, &b| {
-        p[b].1.total_cmp(&p[a].1).then(a.cmp(&b))
-    });
-    let mut used = vec![false; n];
-    let mut out = Vec::with_capacity(n);
-    for &s in &order {
+    order.clear();
+    order.extend(0..n);
+    sortc::by(order, |&a, &b| p[b].1.total_cmp(&p[a].1).then(a.cmp(&b)));
+    used.clear();
+    used.resize(n, false);
+    out.clear();
+    for &s in order.iter() {
         if used[s] {
             continue;
         }
@@ -98,8 +158,7 @@ fn centroid(p: &[(f64, f64)], tol: f64) -> Vec<(f64, f64)> {
         }
         out.push((wm / sum, sum));
     }
-    sortc::by(&mut out, |a, b| a.0.total_cmp(&b.0));
-    out
+    sortc::by(out, |a, b| a.0.total_cmp(&b.0));
 }
 
 /// Intensities normalised to sum 1; if the spectral entropy is below 3 they are raised to 0.25 + 0.25 S and normalised again (Li 2021).

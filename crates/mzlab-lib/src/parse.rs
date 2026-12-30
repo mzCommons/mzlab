@@ -206,8 +206,19 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         let mut start = 0;
         for (i, &b) in data.iter().enumerate() {
             if b == b'\n' {
-                self.add_line_bytes(data.get(start..i).unwrap_or_default());
-                self.end_line();
+                if self.skipping {
+                    self.skipping = false;
+                } else if self.line.is_empty() {
+                    let part = data.get(start..i).unwrap_or_default();
+                    if part.len() > MAX_LINE {
+                        self.stats.broken += 1;
+                    } else {
+                        self.dispatch_line(part);
+                    }
+                } else {
+                    self.add_line_bytes(data.get(start..i).unwrap_or_default());
+                    self.end_line();
+                }
                 start = i + 1;
             }
         }
@@ -227,13 +238,8 @@ impl<F: FnMut(Spectrum)> Parser<F> {
         self.line.extend_from_slice(part);
     }
 
-    fn end_line(&mut self) {
-        if self.skipping {
-            self.skipping = false;
-            return;
-        }
-        let bytes = std::mem::take(&mut self.line);
-        let s = text::decode_line(&bytes);
+    fn dispatch_line(&mut self, bytes: &[u8]) {
+        let s = text::decode_line(bytes);
         let s = s.strip_suffix('\r').unwrap_or(&s);
         let s = s.trim_start_matches('\u{feff}');
         match self.fmt {
@@ -242,6 +248,15 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             Format::MassBank => self.massbank(s),
             Format::Json => {}
         }
+    }
+
+    fn end_line(&mut self) {
+        if self.skipping {
+            self.skipping = false;
+            return;
+        }
+        let bytes = std::mem::take(&mut self.line);
+        self.dispatch_line(&bytes);
         self.line = bytes;
         self.line.clear();
     }

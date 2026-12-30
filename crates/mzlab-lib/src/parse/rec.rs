@@ -17,12 +17,9 @@ macro_rules! keys {
 }
 
 keys! {
-    PrecursorMz = "precursormz", Precursor = "precursor", PrecursorSlash = "precursorm/z", PepMass = "pepmass",
-    PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct", Ion = "ion",
-    IonMode = "ionmode", Polarity = "polarity", IonizationMode = "ionizationmode", Charge = "charge",
-    Ccs = "ccs", CollisionCrossSection = "collisioncrosssection",
-    Name = "name", Title = "title", CompoundName = "compoundname", ChName = "chname", RecordTitle = "recordtitle",
-    CollisionEnergy = "collisionenergy", Ce = "ce", InstrumentType = "instrumenttype", Instrument = "instrument",
+    PrecursorMz = "precursormz", Precursor = "precursor", PrecursorSlash = "precursorm/z", PepMass = "pepmass", PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct", Ion = "ion",
+    IonMode = "ionmode", Polarity = "polarity", IonizationMode = "ionizationmode", Charge = "charge", Ccs = "ccs", CollisionCrossSection = "collisioncrosssection",
+    Name = "name", Title = "title", CompoundName = "compoundname", ChName = "chname", RecordTitle = "recordtitle", CollisionEnergy = "collisionenergy", Ce = "ce", InstrumentType = "instrumenttype", Instrument = "instrument",
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
     InchiKey = "inchikey", InchiKeySmiles = "inchikeysmiles", InchiAux = "inchiaux", Inchi = "inchi", SourceInstrument = "sourceinstrument", Smiles = "smiles", IsomericSmiles = "isomericsmiles",
     Accession = "accession", SpectrumId = "spectrumid", LibId = "libid", Usi = "usi", Db = "db#", Id = "id",
@@ -157,40 +154,41 @@ impl Rec {
             ';'
         };
         for seg in line.split(sep) {
-            if seg.contains(':')
-                && seg
-                    .split_whitespace()
-                    .nth(1)
-                    .is_some_and(|w| w.contains(':'))
+            let mut ws = seg.split_whitespace();
+            let (w0, w1, w2) = (ws.next(), ws.next(), ws.next());
+            if let (Some(a), Some(b), None) = (w0, w1, w2)
+                && !seg.contains([',', ':'])
+                && let (Ok(m), Ok(i)) = (a.parse::<f64>(), b.parse::<f64>())
+                && (m.is_finite() && i.is_finite())
             {
-                let pairs = seg.split_whitespace().map_while(|w| {
-                    let (m, i) = w.split_once(':')?;
-                    m.parse().ok().zip(i.parse().ok())
-                });
-                pairs.for_each(|(m, i)| self.peak(m, i));
+                (self.pairs += 1, self.peak(m, i));
+                continue;
+            }
+            if seg.contains(':') && w1.is_some_and(|w| w.contains(':')) {
+                seg.split_whitespace()
+                    .map_while(|w| {
+                        let (m, i) = w.split_once(':')?;
+                        m.parse().ok().zip(i.parse().ok())
+                    })
+                    .for_each(|(m, i)| self.peak(m, i));
                 continue;
             }
             self.further_pairs(seg);
             // «100,5 10,2» or «100.5 1,234.5»: clean 2-token comma segments use CommaMode; everything else falls back to main's reader.
             if let Some((m, i)) = comma_peak_pair(seg, mode, ev, stats) {
-                self.pairs += 1;
-                self.peak(m, i);
+                (self.pairs += 1, self.peak(m, i));
                 continue;
             }
-            let b = seg.as_bytes();
-            let mut pos = 0;
-            let comma = seg.split_whitespace().count() == 2 && decimal_comma(b);
+            let (b, mut pos) = (seg.as_bytes(), 0);
+            let comma = w1.is_some() && w2.is_none() && decimal_comma(b);
             match (
                 find_number_c(b, &mut pos, comma),
                 find_number_c(b, &mut pos, comma),
             ) {
-                (Some((_, m)), Some((_, i))) => {
-                    self.pairs += 1;
-                    self.peak(m, i);
-                }
+                (Some((_, m)), Some((_, i))) => (self.pairs += 1, self.peak(m, i)).1,
                 (Some(_), None)
-                    // Only count a clean single-number segment (e.g. a record cut mid-peak «150.2»).
-                    if seg.split_whitespace().count() == 1
+                    if w0.is_some()
+                        && w1.is_none()
                         && seg.trim().trim_end_matches(')').parse::<f64>().is_ok() =>
                 {
                     self.half_peaks += 1;
@@ -207,18 +205,19 @@ impl Rec {
             return;
         }
         let v: Option<Vec<f64>> = seg.split_whitespace().map(|w| w.parse().ok()).collect();
-        for p in v.unwrap_or_default().chunks_exact(2).skip(1) {
-            if let [m, i] = *p {
-                self.beside.push((m, i));
-            }
-        }
+        self.beside.extend(
+            v.unwrap_or_default()
+                .chunks_exact(2)
+                .skip(1)
+                .map(|p| (p[0], p[1])),
+        );
     }
 
     pub(super) fn get(&self, keys: &[K]) -> Option<&str> {
         keys.iter()
             .find(|k| self.has(**k))
             .and_then(|k| self.vals.get(*k as usize))
-            .map(|s| s.as_str())
+            .map(String::as_str)
     }
 }
 

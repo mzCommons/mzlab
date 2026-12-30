@@ -2,7 +2,7 @@
 //! (polarity, precursor) order and streamed into the peak and metadata blocks, while the Flash index entries are routed to m/z buckets in the
 //! scratch space and sorted one bucket at a time. In memory: one small key per spectrum, the open blocks and one bucket.
 
-use crate::clean::{clean, quant_mz, weighted_into, CleanOpts, MAX_MZ};
+use crate::clean::{clean_into, quant_mz, weighted_into, CleanOpts, CleanScratch, MAX_MZ};
 use crate::codec::compress;
 use crate::error::{Error, Result};
 use crate::format::*;
@@ -88,6 +88,9 @@ pub struct Builder<T: Scratch> {
     dedup: Option<dedup::Dedup>,
     detect: Detect,
     /// Buffers of `add`, reused from one spectrum to the next.
+    clean_scratch: CleanScratch,
+    mz_buf: Vec<f64>,
+    it_buf: Vec<f64>,
     q_buf: Vec<(u32, f64)>,
     rec_buf: Vec<u8>,
     /// Source id, version and source SHA-256 written to the library info.
@@ -107,6 +110,9 @@ impl<T: Scratch> Builder<T> {
             merged: 0,
             dedup: (opts.dedup || opts.near_dup).then(|| dedup::Dedup::new(opts.near_dup)),
             detect: Detect::default(),
+            clean_scratch: CleanScratch::default(),
+            mz_buf: Vec::new(),
+            it_buf: Vec::new(),
             q_buf: Vec::new(),
             rec_buf: Vec::new(),
             source: Default::default(),
@@ -157,10 +163,18 @@ impl<T: Scratch> Builder<T> {
         }
         let orig = self.next_orig;
         self.next_orig = self.next_orig.wrapping_add(1);
-        let (mz, it) = clean(s.prec, &s.mz, &s.it, &self.opts.clean);
+        clean_into(
+            s.prec,
+            &s.mz,
+            &s.it,
+            &self.opts.clean,
+            &mut self.clean_scratch,
+            &mut self.mz_buf,
+            &mut self.it_buf,
+        );
         // quantise; peaks that land on the same m/z unit are merged
         let mut q = std::mem::take(&mut self.q_buf);
-        quantise_into(&mz, &it, &mut q);
+        quantise_into(&self.mz_buf, &self.it_buf, &mut q);
         if q.is_empty()
             || !((s.prec > 0.0 || (s.prec == 0.0 && (s.ei || s.ri.is_some()))) && s.prec < MAX_MZ)
         {

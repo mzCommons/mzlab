@@ -47,19 +47,18 @@ pub struct Query {
 impl Query {
     /// `None` when nothing is left after the cleaning (or there is no peak).
     pub fn new(prec: f64, pol: i8, mz: &[f64], it: &[f64]) -> Option<Query> {
-        let (m, i) = clean(prec, mz, it, &CleanOpts::default());
+        let (m, mut i) = clean(prec, mz, it, &CleanOpts::default());
         let mx = i.iter().copied().fold(0.0, f64::max);
         if m.is_empty() || mx <= 0.0 {
             return None;
         }
+        for v in &mut i {
+            *v /= mx;
+        }
         Some(Query {
             prec,
             pol,
-            spec: Spec {
-                mz: m,
-                it: i.iter().map(|v| v / mx).collect(),
-                prec,
-            },
+            spec: Spec { mz: m, it: i, prec },
             wide: None,
             measured: None,
             recorded: None,

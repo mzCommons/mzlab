@@ -48,6 +48,17 @@ impl<F: FnMut(Spectrum)> Parser<F> {
             }
             return;
         }
+        // A line starting with an ASCII digit cannot match `split_key` or `is_alphabetic`, so in a peak block it goes straight to `peaks_text`.
+        if self.in_peaks
+            && self.cur.is_some()
+            && t.as_bytes().first().is_some_and(u8::is_ascii_digit)
+        {
+            let mode = self.comma_mode();
+            if let Some(c) = self.cur.as_mut() {
+                c.peaks_text(t, mode, &mut self.ev, &mut self.stats);
+            }
+            return;
+        }
         if let Some((k, v)) = split_key(t, ':') {
             let mut kb = [0u8; 32];
             let key = norm_key(k, &mut kb);
@@ -67,6 +78,11 @@ impl<F: FnMut(Spectrum)> Parser<F> {
                     self.in_peaks = true;
                     if let Some(c) = self.cur.as_mut() {
                         c.stated = v.trim().parse().unwrap_or(0);
+                        let cap = c.stated.min(MAX_RAW_PEAKS);
+                        if cap > c.mz.capacity() {
+                            c.mz.reserve(cap - c.mz.len());
+                            c.it.reserve(cap - c.it.len());
+                        }
                     }
                     return;
                 }
