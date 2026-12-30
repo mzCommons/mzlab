@@ -39,6 +39,18 @@
     ],
     "seen": 1798634688
   },
+  "SPECTRUM-REL-NAME": {
+    "branch": "codex/spectrum-rel-name",
+    "created": 1798635874,
+    "expires": 1798650274,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "tests_e2e/e2e_pbar_gruppi.py"
+    ],
+    "seen": 1798635874
+  },
   "TP-WHERE-COLUMN": {
     "branch": "claude/project-thread-2wsx4o",
     "checkout": "ee6ee16fb6b64311831b575f2f793bf2",
