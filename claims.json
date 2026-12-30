@@ -1,6 +1,7 @@
 {
   "C-UI-10096": {
     "branch": "codex/tour-help-10096",
+    "checkout": "15f78b1000674cce956888e4f63c5870",
     "created": 1798670095,
     "expires": 1798684495,
     "lease": 14400,
