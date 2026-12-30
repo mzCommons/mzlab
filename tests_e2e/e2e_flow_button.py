@@ -319,11 +319,10 @@ def check_kept(pg, modal):
     expect(tab(modal, "Identify")).to_contain_text("Testamol")
     asked = pg.evaluate("window.asked")
     assert asked["sets"] == ["det.floor=7"] and asked["tp"]["adduct"] == "[M+Na]+", asked
-    assert [lib["name"] for lib in asked["libraries"]] == ["small.msp"], asked["libraries"]
     expect(modal.get_by_label("Molecule to study")).to_have_value("Testamol")
     modal.get_by_text("Reset", exact=True).click()
     expect(tab(modal, "Find peaks")).to_contain_text("Automatic")
-    pg.wait_for_function("!window.asked.sets.length && !window.asked.libraries.length && !('tp' in window.asked)")
+    pg.wait_for_function("!window.asked.sets.length && !('tp' in window.asked)")
 
 
 def check_handoff(pg, modal, start):
@@ -354,8 +353,7 @@ def check_full_disk(pg, modal, start, desktop):
 def check_run(pg, page, modal, start, desktop):
     study(modal)
     modal.locator(".flow-goal select").select_option("[M+Na]+")
-    modal.locator("#flow-panel-identify input[accept='.msp,.mgf']").set_input_files({"name": "small.msp", "mimeType": "text/plain", "buffer": b"Name: Alpha"})
-    pg.wait_for_function("window.asked.libraries.length === 1 && window.asked.tp?.adduct === '[M+Na]+'")
+    pg.wait_for_function("window.asked.tp?.adduct === '[M+Na]+'")
     tab(modal, "Find peaks").click()
     modal.get_by_label("Noise floor").fill("7")
     start.click()                     # the value just typed is in the run, and one press is enough

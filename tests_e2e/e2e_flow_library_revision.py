@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib
+from lib_flow import add_library  # noqa: E402
 from cli_cmd import cli_command
 
 if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
@@ -50,7 +51,9 @@ def run(page, library):
     start = page.locator("#flow-review").get_by_role("button", name="Start", exact=True)
     expect(start).to_be_enabled(timeout=120000)
     page.get_by_role("tab", name="Identify").click()
-    page.locator("#flow-panel-identify input[accept='.msp,.mgf']").first.set_input_files(text_file("lib.mgf" if "BEGIN" in library else "lib.msp", library))
+    page.wait_for_function("() => !!window.LIB")      # one library at a time: the one of an earlier run goes
+    page.evaluate("async () => { for (const l of (await LIB.call('list')).libs) await LIB.call('remove', { id: l.id }); }")
+    add_library(page, library, "lib.mgf" if "BEGIN" in library else "lib.msp")
     expect(page.get_by_role("tab", name="Identify")).to_contain_text("1 librar")
     expect(start).to_be_enabled(timeout=120000)
     start.click()

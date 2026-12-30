@@ -1,7 +1,9 @@
 I18N.add("en", {
   "flow.suspects.legend": "Suspect lists",
-  "flow.suspects.add": "Lists to search by mass (CSV or .mzsus)",
-  "flow.suspects.columns": "A CSV has a column inchikey or smiles, and one formula or mass (neutral). It can also have name, rt and fragments. For a polymer, write smiles with two open ends (*CC*) or repeat_unit (C2H4), and n (3-12); ends (H/OH) and loss (HCl) are optional.",
+  "flow.suspects.add": "Add list…",
+  "flow.suspects.add.tip": "CSV or .mzsus. A CSV needs inchikey or smiles, and formula or mass.",
+  "flow.suspects.files": "Lists to search by mass",
+  "flow.suspects.example": "Example CSV",
   "flow.suspects.card": "suspects",
   "flow.suspects.tab": "Suspects",
   "flow.suspects.fits.one": "1 suspect",

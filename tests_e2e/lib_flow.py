@@ -69,3 +69,10 @@ def place_step(pg, step_id):
     """A step alone, also when something it needs is missing: from «List of steps», then back to the columns."""
     more(pg, "List of steps"); it = f'.fl-it[data-step="{step_id}"]'
     pg.evaluate("s => { document.querySelector(s).closest('details').open = true; }", it); pg.click(it); pg.click("#flx-steps")
+
+
+def add_library(pg, data, name="lib.msp"):
+    """Adds a library file to the Libraries of this browser, as the Libraries window does: Flow lists it and searches it."""
+    text = data.decode() if isinstance(data, bytes) else data
+    pg.wait_for_function("() => !!window.LIB")
+    pg.evaluate("""async ([name, text]) => { await LIB.call("add", { file: new File([text], name) }); }""", [name, text])
