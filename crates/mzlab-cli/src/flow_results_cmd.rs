@@ -177,7 +177,7 @@ fn made(a: &Args) -> Result<Outcome> {
         .collect();
     let request = Request {
         filter: a.filter.clone(),
-        ids: Vec::new(),
+        ids: None,
         left_out: a.left_out,
     };
     let input = Inputs {
