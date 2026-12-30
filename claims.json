@@ -1,6 +1,7 @@
 {
   "C-UI-10089": {
     "branch": "codex/recovery-status-10089",
+    "checkout": "fb9a32dcaf654d42a78c0071e4e6e529",
     "created": 1798669301,
     "expires": 1798683701,
     "lease": 14400,
