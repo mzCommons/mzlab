@@ -186,6 +186,7 @@ pub mod methodview;
 pub mod readers;
 pub mod transport;
 pub mod readers_centroids;
+pub mod readers_heavy;
 pub mod readers_finite;
 pub mod readers_mzml;
 pub mod dad_delay;

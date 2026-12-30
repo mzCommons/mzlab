@@ -1,7 +1,7 @@
 //! `lipid-amounts/1`: the lipids of an imported table against internal standards, one per class, with the totals of each class (#8895, first part).
 //! A result is absolute only with a standard of the same class in a unit mzLab knows; everything else says relative and why. A signal is counted once: rows
-//! are features, a class is summed on one adduct, and a feature whose names belong to different classes stays out. Not done here: isotope overlap,
-//! fragment evidence, uncertainty.
+//! are features, a class is summed on one adduct, and a feature whose names belong to different classes stays out. Isotope overlap and chains are
+//! reported beside the values (`extra`). Not done here: fragment evidence, the uncertainty of the areas.
 
 use super::lipid_standards::{self as standards, bad, Standard};
 use super::model::{Rec, Table, V};
@@ -9,6 +9,7 @@ use crate::sortc;
 use mzlab_core::error::Result;
 use mzlab_core::samples::conc_in;
 
+mod extra;
 mod text;
 
 /// One feature with its one lipid.
@@ -36,6 +37,8 @@ struct Species {
     features: Vec<usize>,
     areas: Vec<Option<f64>>,
     values: Vec<Cell>,
+    /// Percent of the area that can be the M+2 of the lipid with one more double bond.
+    overlap: Vec<Option<f64>>,
 }
 
 struct Class {
@@ -49,6 +52,10 @@ struct Class {
     species: Vec<Species>,
     areas: Vec<Option<f64>>,
     totals: Vec<Cell>,
+    /// The stated relative uncertainty of the standard used in each sample, percent.
+    rsd: Vec<Option<f64>>,
+    chains: Vec<(String, Vec<Option<f64>>)>,
+    unresolved: Vec<Option<f64>>,
 }
 
 pub struct Amounts {
@@ -254,6 +261,7 @@ impl Work<'_> {
                     features: vec![h.feature],
                     areas: vec![],
                     values: vec![],
+                    overlap: vec![],
                 }),
             }
         }
@@ -266,10 +274,15 @@ impl Work<'_> {
                 .collect();
             s.values = values(&s.areas);
         }
+        extra::overlap(self.t, self.samples, name, &mut species);
         let areas: Vec<_> = (0..self.samples.len())
             .map(|k| total(species.iter().map(|s| s.areas[k])))
             .collect();
-        Class {
+        let rsd = used
+            .iter()
+            .map(|k| k.and_then(|k| self.standards[k].rsd))
+            .collect();
+        let mut class = Class {
             name: name.into(),
             absolute,
             reason,
@@ -279,7 +292,12 @@ impl Work<'_> {
             totals: values(&areas),
             areas,
             species,
-        }
+            rsd,
+            chains: vec![],
+            unresolved: vec![],
+        };
+        extra::chains(&mut class);
+        class
     }
 
     /// The adduct a class is summed on: the one of its standard when the table says it, else the one with the largest area.
@@ -370,6 +388,9 @@ pub fn amounts(t: &Table, standards_csv: &[u8]) -> Result<Amounts> {
     };
     warn(classes.iter().any(lost), "warn.lipid.standardMissing");
     warn(!excluded.is_empty(), "warn.lipid.excluded");
+    let overlapped = |s: &Species| s.overlap.iter().flatten().any(|&p| p >= 5.0);
+    let any = classes.iter().any(|c| c.species.iter().any(overlapped));
+    warn(any, "warn.lipid.isotopeOverlap");
     Ok(Amounts {
         samples,
         standards,

@@ -111,7 +111,7 @@ impl State {
             .ok_or_else(|| Error::new("err.session.fileNotFound").with("name", name))?;
         let progress = Arc::new(Progress::default());
         self.lock_inner().progress.insert(pid, progress.clone());
-        let mut l = natives::open_one(&nat.members, nat.shape, nat.id)?;
+        let mut l = natives::open_whole(&nat.members, nat.shape, nat.id)?;
         let tmp = std::env::temp_dir().join(format!("mzlab-{}-n{}.mzML", std::process::id(), pid));
         let mut out = CountWrite {
             inner: std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| io_error(&e))?),

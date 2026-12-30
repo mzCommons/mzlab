@@ -67,7 +67,7 @@ function waitLate(/** @type {SharedArrayBuffer} */ sab) {
   return Atomics.load(i, 0) === 1 ? JSON.parse(new TextDecoder().decode(new Uint8Array(sab, 8, i[1]).slice())) : null;
 }
 
-export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void>, decoded: Function }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0, /** @type {Promise<any> | undefined} */ helpers = undefined) {
+export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void>, decoded: Function }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0, /** @type {Promise<any> | undefined} */ helpers = undefined, /** @type {number} */ room = 0) {
   // fingerprints that come later (`late`) are not needed by the table: a word in place of the SHA-1, or the module would read the whole member to take it
   await ext.prepara(j.st.members.map(x => x.name), j.late ? j.st.members.map(x => ({ ...x, sha1: x.sha1 || "late" })) : j.st.members, j.st.mod);
   const sizes = j.files.map(f => f.size), all = sizes.reduce((a, b) => a + b, 0) || 1, high = sizes.map(() => 0);
@@ -119,7 +119,7 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
           trace = undefined;
           postMessage({ op: "progress", frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: done - from, total, early_tic }, { transfer: [buf] });
         } else tell(false);
-      }, cap, help?.rounds);
+      }, cap, help?.rounds, room / 1048576);
     lostOf(fonti, j.st.members.map(x => x.name)); return stats;
   } catch (e) { lostOf(fonti, j.st.members.map(x => x.name)); throw e; } finally { runs?.stop(); fonti.forEach(f => f.close()); }
 }

@@ -72,6 +72,7 @@ I18N.add("en", {
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
   "conv.row.noPeaks": "partial read: {read} of {declared} scans, AcqData/MSPeak.bin is missing from the folder: its {n} scans and MRM transitions are not read",
   "conv.row.profileUnread": "partial read: {read} of {declared} scans, {n} profile scans are not read yet (the file is whole)",
+  "conv.row.profileReduced": "read as centroids: an index of every profile point would take too much disk (the file is whole; «Download mzML» keeps the profile)",
   "conv.row.profileNoRoom": "partial read: {read} of {declared} scans, the browser has no room for the {n} profile scans (the file is whole): open it again in a normal window with more free space, or in the desktop app",
   "conv.row.noProfile": "partial read: {read} of {declared} scans, AcqData/MSProfile.bin is missing from the folder: its {n} profile scans are not read",
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
