@@ -144,7 +144,7 @@ fn units(samples: &[Sample], variable: &str, unit: &str) -> (Vec<Unit>, Vec<(usi
             times,
         });
     }
-    excluded.sort_by_key(|e| e.0);
+    crate::sortc::by(&mut excluded, |a, b| a.0.cmp(&b.0));
     (out, excluded)
 }
 
