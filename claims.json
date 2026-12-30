@@ -26,37 +26,6 @@
     ],
     "seen": 1798661680
   },
-  "CURVE-MATRIX-EFFECT": {
-    "branch": "claude/project-thread-0kgjw9",
-    "checkout": "1392c22604e244439bd818ae83eaa3ef",
-    "created": 1798661617,
-    "expires": 1798668817,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_curve.rs",
-      "crates/mzlab-core/src/calib.rs",
-      "crates/mzlab-core/src/calib_tests.rs",
-      "crates/mzlab-core/src/samples/standards.rs",
-      "crates/mzlab-core/src/samples/standards_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_checks.rs",
-      "crates/mzlab-ops/src/run/table/curve_matrix.rs",
-      "crates/mzlab-ops/src/run/table/curve_matrix_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_read.rs",
-      "docs/agenti/calibration.md",
-      "docs/schemi/steps-cli-1.json",
-      "flow/lazy/flow-views-curve.js",
-      "mzlab/web/lang/contesto/flow-cal.json",
-      "mzlab/web/lang/en/flow-cal.js",
-      "mzlab/web/lang/en/qcal.js",
-      "mzlab/web/quancurve.js",
-      "tests/test_flowcal_curve_wasm.py",
-      "tests_e2e/e2e_flow_curve_view.py",
-      "tests_e2e/e2e_quancurve.py"
-    ],
-    "seen": 1798661617
-  },
   "SHIMADZU-9971M": {
     "branch": "claude/project-thread-i3hdpv",
     "created": 1798661647,
