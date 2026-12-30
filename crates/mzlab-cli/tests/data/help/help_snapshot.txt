@@ -168,6 +168,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
        mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
+       mzlab-cli ion simulate FILE.json|- [--out PATH]   synthetic isotope spectrum
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
@@ -398,6 +399,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
        mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
+       mzlab-cli ion simulate FILE.json|- [--out PATH]   synthetic isotope spectrum
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z
@@ -628,6 +630,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
        mzlab-cli ion peptide TEXT ...   peptide ions
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
+       mzlab-cli ion simulate FILE.json|- [--out PATH]   synthetic isotope spectrum
        mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
        mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z

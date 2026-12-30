@@ -116,6 +116,7 @@ embed!(
     "iso-fit-1.json",
     "spec-deconv-1.json",
     "iso-fit-batch-1.json",
+    "isotope-simulation-1.json",
     "ion_mz-1.json",
     "ms2-annot-1.json",
     "querychecks-1.json",
