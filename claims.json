@@ -40,6 +40,7 @@
   },
   "FIRST-PAINT-COLD": {
     "branch": "codex/cold-landing-9721",
+    "checkout": "1b35e09db7314e5bbf0f3c17b0bc976d",
     "created": 1798625940,
     "expires": 1798640340,
     "lease": 14400,
