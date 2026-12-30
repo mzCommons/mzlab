@@ -323,6 +323,33 @@ pub fn totalchrom() -> Vec<u8> {
     [head.concat(), points, method.concat()].concat()
 }
 
+/// The five blocks of points of `mzdb`: two slices of m/z, the first two spectra together.
+fn mzdb_blocks() -> [Vec<u8>; 5] {
+    let block = |ids: &[usize], range: std::ops::Range<f64>| {
+        let mut b = Vec::new();
+        for &k in ids {
+            let inside: Vec<_> = points(k)
+                .into_iter()
+                .filter(|p| range.contains(&p.0))
+                .collect();
+            b.extend((k as u32 + 1).to_le_bytes());
+            b.extend((inside.len() as u32).to_le_bytes());
+            for (x, y) in inside {
+                b.extend(x.to_le_bytes());
+                b.extend((y as f32).to_le_bytes());
+            }
+        }
+        b
+    };
+    [
+        block(&[0, 1], 0.0..180.0),
+        block(&[0, 1], 180.0..1e4),
+        block(&[2], 0.0..180.0),
+        block(&[2], 180.0..1e4),
+        block(&[3], 0.0..1e4),
+    ]
+}
+
 /// The analyzer of an mzDB under the name its term had when the converters were written.
 const OLD_ANALYZER: &str = "<componentList count=\"1\"><analyzer order=\"2\"><cvParams><cvParam cvRef=\"MS\" accession=\"MS:1000079\" name=\"fourier transform ion cyclotron resonance mass spectrometer\" value=\"\"/></cvParams></analyzer></componentList>";
 
@@ -358,29 +385,7 @@ pub fn mzdb_with(without: Option<usize>, unencoded: Option<usize>) -> Vec<u8> {
             V::I(p.len() as i64),
         ]
     });
-    let block = |ids: &[usize], range: std::ops::Range<f64>| {
-        let mut b = Vec::new();
-        for &k in ids {
-            let inside: Vec<_> = points(k)
-                .into_iter()
-                .filter(|p| range.contains(&p.0))
-                .collect();
-            b.extend((k as u32 + 1).to_le_bytes());
-            b.extend((inside.len() as u32).to_le_bytes());
-            for (x, y) in inside {
-                b.extend(x.to_le_bytes());
-                b.extend((y as f32).to_le_bytes());
-            }
-        }
-        b
-    };
-    let blocks = [
-        block(&[0, 1], 0.0..180.0),
-        block(&[0, 1], 180.0..1e4),
-        block(&[2], 0.0..180.0),
-        block(&[2], 180.0..1e4),
-        block(&[3], 0.0..1e4),
-    ];
+    let blocks = mzdb_blocks();
     db_rows(&[
         (
             "data_encoding",
