@@ -1,6 +1,6 @@
 # The pull requests that are ready to merge, tested together with the `main` of now (tools/ci_union.py; docs/agenti/agent-workflow.md): two of them can be green alone and red
 # together, and then main and every other pull request are red. Quick checks only (about 5 min): size limits, types, quick tests, clippy and compile of the workspace,
-# and the catalogs of the CLI, of MCP and of the assistant, whose size every new command adds to.
+# and two totals every change adds to: the catalogs of the CLI, of MCP and of the assistant, and the .wasm of the engine and of the libraries.
 # The answer is the commit status `union`. While it is a required check of main, auto-merge waits for it; without that setting the workflow does nothing (this is also how to turn it off).
 name: union
 on:
@@ -69,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [limits, quick, rust, catalogs]
+        parte: [limits, quick, rust, catalogs, wasm]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -113,7 +113,7 @@ jobs:
           python -m pip install -q -e ".[test]" pytest-xdist
           python tools/ci_quick_tests.py --run
       - id: rust
-        if: matrix.parte == 'rust' || matrix.parte == 'catalogs'
+        if: matrix.parte == 'rust' || matrix.parte == 'catalogs' || matrix.parte == 'wasm'
         run: python3 tools/ci_inputs.py rust HEAD^ HEAD | tee -a "$GITHUB_OUTPUT"
       # One total for the whole catalog: each pull request stays under it alone, their sum does not. Only these tests, not the job rust-misc-b (20 min); a debug build, without a cache.
       - name: The catalogs of the commands and of the tools keep their limits
@@ -122,6 +122,41 @@ jobs:
           CARGO_INCREMENTAL: "0"
           CARGO_PROFILE_DEV_DEBUG: "0"
         run: cargo test --locked -p mzlab-cli --lib -- catalog llm_tools_tests::the_ cmd::mcp::tests_schema
+      # The two .wasm closest to their tolerance (30 Dec 2026: +4.86 % and +4.40 % of 5 %, every other module under +2.1 %): one more module here when it comes as close.
+      # Same commands and the same cache, read only, as the job wasm-core of pages.yml
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.parte == 'wasm' && steps.rust.outputs.rust == 'true'
+        with:
+          path: ${{ runner.temp }}/binaryen-133.tar.gz
+          key: binaryen-version_133-${{ runner.os }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.parte == 'wasm' && steps.rust.outputs.rust == 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            target
+          key: pages-core-${{ runner.os }}-union
+          restore-keys: |
+            pages-core-${{ runner.os }}-
+            sito-v2-core-${{ runner.os }}-
+      - name: The engine and the libraries .wasm keep their caps
+        if: matrix.parte == 'wasm' && steps.rust.outputs.rust == 'true'
+        env:
+          MZLAB_CACHE_JOB: wasm-core
+        run: |
+          rustup show
+          python3 -c 'import sys; sys.path.insert(0, "tools"); import prepara_sito; [print(f"export {k}={v!r}") for k, v in prepara_sito.build_env("wasm32-unknown-unknown", commit=False).items()]' > "$RUNNER_TEMP/build_env"
+          . "$RUNNER_TEMP/build_env"
+          python3 tools/ci_cargo_mtime.py restore
+          python3 tools/ci_tool.py wasm-bindgen
+          MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
+          wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
+          tools/wasm_opt.sh site/static/wasm/mzlab_wasm_bg.wasm "$(python3 tools/moduli.py --cap motore)" engine @motore
+          MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
+          wasm-bindgen --target web --no-typescript --out-dir site/static/wasm-lib target/wasm32-unknown-unknown/release/mzlab_lib_wasm.wasm
+          tools/wasm_opt.sh site/static/wasm-lib/mzlab_lib_wasm_bg.wasm "$(python3 tools/moduli.py --cap librerie)" libraries @motore
       # the cache of the job rust-lint of main, read only
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: matrix.parte == 'rust' && steps.rust.outputs.rust == 'true'
