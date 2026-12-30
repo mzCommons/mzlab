@@ -137,7 +137,7 @@ const RESET = (function () {
     const T = (k, o) => I18N.t(k, o), btn = (m, cls, lab, tip) => `<button type="button" class="rs-big ${cls}" data-reset="${m}" title="${tip}"><b>${lab}</b></button>`;
     document.getElementById("resetdlg")?.remove();
     const d = document.createElement("dialog"); d.id = "resetdlg"; d.setAttribute("aria-labelledby", "rs-t");
-    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.tip"))}${btn("all", "rs-red", T("reset.all.btn"), T("reset.all.tip"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
+    d.innerHTML = `<h2 id="rs-t">${T("reset.title")}</h2>${btn("files", "rs-blue", T("reset.files.btn"), T("reset.files.tip"))}${btn("all", "rs-red", T("reset.all.btn"), T(window.MZLAB_DESKTOP ? "reset.all.tipApp" : "reset.all.tip"))}<button type="button" class="x rs-x" data-reset="" aria-label="${T("reset.close")}" title="${T("reset.close")}">&times;</button>`;
     document.body.appendChild(d);
     d.addEventListener("click", e => { const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-reset]")); if (!b) return; if (!b.dataset.reset) { d.close(); return; }
       // «Files» is «Remove all files» (lista-file.js): the same function, in this page, with Undo; the ?reset=files route (wipe and reload) stays for the address and the tests
@@ -188,10 +188,10 @@ const RESET = (function () {
     bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9500;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:var(--panel,#fff);color:var(--ink,#25282c);border-bottom:2px solid var(--bad,#b3261e);font:14px system-ui,sans-serif";
     const msg = document.createElement("span"); msg.style.cssText = "flex:1 1 320px";
     msg.textContent = names.length ? tr("reset.guard.lock", "Another mzLab tab or window is holding the saved data. Close the other mzLab tabs: this one carries on by itself.") : tr("reset.guard.slow", "mzLab is taking longer than usual to start. Something stored in this browser may be old or broken.");
-    msg.append(" ", tr("reset.guard.note", "«Reset local data» also deletes the files saved in this browser."));
+    msg.append(" ", tr("reset.guard.note", "«Forget everything» also deletes the files saved in this browser."));
     const btn = (/** @type {string} */ mode, /** @type {string} */ lab) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.dataset.guard = mode; b.style.cssText = "min-height:28px;min-width:24px;cursor:pointer";
       b.onclick = () => { bar.querySelectorAll("button").forEach(x => { /** @type {HTMLButtonElement} */ (x).disabled = true; }); run(mode); }; return b; };
-    bar.append(msg, btn("engine", tr("reset.guard.engine", "Refresh the app copy")), btn("all", tr("reset.guard.all", "Reset local data")));
+    bar.append(msg, btn("engine", tr("reset.guard.engine", "Refresh the app copy")), btn("all", tr("reset.guard.all", "Forget everything")));
     document.body.appendChild(bar);
     const t = setInterval(() => { if (over()) { clearInterval(t); bar.remove(); } }, 1000);
   }
