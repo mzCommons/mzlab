@@ -130,25 +130,6 @@
     ],
     "seen": 1798652114
   },
-  "TP-COMPARE-WIRE-8985": {
-    "branch": "claude/project-thread-l6x8hb",
-    "checkout": "dea91def85d54c799aa4c1507f212050",
-    "created": 1798651848,
-    "expires": 1798673448,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mol_product_cmd.rs",
-      "crates/mzlab-feat/src/chem/tp_ion_evidence.rs",
-      "crates/mzlab-feat/src/row.rs",
-      "crates/mzlab-feat/src/row/ms2.rs",
-      "crates/mzlab-feat/tests/row.rs",
-      "docs/agenti/tp-structures.md",
-      "docs/schemi/row_traces-2.json",
-      "flow/lazy/flow-button-structures.js"
-    ],
-    "seen": 1798651848
-  },
   "TP-STRUCTURE-ROWS-8984": {
     "branch": "claude/project-thread-2jy2l0",
     "created": 1798652071,
