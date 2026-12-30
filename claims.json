@@ -25,19 +25,6 @@
     ],
     "seen": 1798635930
   },
-  "LIB-NATIVE-ERRORS": {
-    "branch": "codex/native-library-errors-9789",
-    "checkout": "8b054b0944fd4824a0709d05a53f4000",
-    "created": 1798634688,
-    "expires": 1798649088,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_native_errors.py"
-    ],
-    "seen": 1798634688
-  },
   "MOL-EMPTY-TITLE": {
     "branch": "codex/mol-title-9803",
     "checkout": "ae31c00d3c37455dab71a4a1701f35c3",
