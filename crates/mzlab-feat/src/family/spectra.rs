@@ -139,8 +139,12 @@ pub fn gather<R: ReadAt>(
     })?;
     out.specs = top
         .iter()
+        .zip(&scans)
         // fixed size: the strongest pair of one spectrum, none when the spectrum is empty
-        .map(|t| rules.strongest(&t.mz, &t.it).unwrap_or_default())
+        .map(|(t, &scan)| Spec {
+            wide: index.scans[scan as usize].wide_window().is_some(),
+            ..rules.strongest(&t.mz, &t.it).unwrap_or_default()
+        })
         .collect();
     for &(scan, row) in &want {
         if let Ok(k) = scans.binary_search(&scan)
