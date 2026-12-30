@@ -53,20 +53,6 @@
     ],
     "seen": 1798629985
   },
-  "COMPARE-TIME-OVERRIDE": {
-    "branch": "codex/b-9736-flow",
-    "checkout": "04eab1a2838b4665800dbc1b424fc963",
-    "created": 1798628944,
-    "expires": 1798643344,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/statcmp_plan.rs",
-      "crates/mzlab-core/src/statcmp_reference_tests.rs",
-      "crates/mzlab-core/src/statcmp_test.rs"
-    ],
-    "seen": 1798628944
-  },
   "FEAT-PREVIEW-SORT": {
     "branch": "codex/feature-preview-sort-9747",
     "checkout": "5ad7f033dde64d83a1e31915a0bd0c32",
