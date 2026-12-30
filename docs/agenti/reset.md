@@ -24,7 +24,7 @@ Entry points: "Forget everything" (`QQRESET.run("all")`), "Files" (`QQRESET.run(
 - WebKit and Firefox are not available in the container (Chromium only).
 
 ## Delete everything in the app
-`run("all")` keeps the run mark (`mzlab.run`), so the reloaded page is not a cold start and `?riparti=1` reaches the engine: no last session, kept index or recent file stays. The saved molecules, the library folder and the app settings stay.
+`run("all")` keeps the run mark (`mzlab.run`), so the reloaded page is not a cold start and `?riparti=1` reaches the engine: no last session, kept index or recent file stays. «Forget everything» forgets what the site forgets: the saved molecules, the keys of the assistant and the last Flow results (`lr_clear` without scope, `Store::forget_user`), and the chosen folders and settings of `config.json` (`forget_settings`; `opened_by` stays, it gives file types back). Files the user saved, the library folder and the data folder included, are never touched.
 
 ## Last session (desktop app)
 At a cold start the page sends `lr_clear` with `keep: true`. Before the store is cleared the engine writes the run that ends to `last-session.json` of the data folder: its files

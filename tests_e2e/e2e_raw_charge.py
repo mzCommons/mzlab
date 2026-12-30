@@ -4,10 +4,11 @@
 # covers: mzlab/web/spec-deconv.js, mzlab/web/peak-info.js, crates/mzlab-core/src/rawreader/labels.rs, crates/mzlab-core/src/rawreader/extra.rs
 import os, subprocess, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
+from cli_cmd import raw_command
 from lib import *
 step = steps = Steps()
 FILE = Path(tempfile.mkdtemp(prefix="rawz_")) / "charges.raw"
-subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(FILE), "--scans", "40", "--peaks", "60",
+subprocess.run([*raw_command(), str(FILE), "--scans", "40", "--peaks", "60",
                 "--ms2", "3", "--ms2-peaks", "24", "--dda", "--charges"], cwd=str(ROOT), check=True, capture_output=True)
 MS2 = "E.panels.find(p=>p.type==='spec'&&p.level===2&&p._a?.data[0]?.d.scan)"
 r = Run(port=8991, wd="/tmp/wd_raw_charge")

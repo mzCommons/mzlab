@@ -65,7 +65,7 @@ BENIGN = [r"allow-scripts and allow-same-origin", r"/api/(ping|bye|live)", r"ERR
 
 
 NOT_RUN = "TIMEOUT budget, not run"      # the marks of a test the --budget kept from running or cut: never read as a known red (NOTO) or as a pass
-CARGO_MARKS = ("cargo", "cli_command")      # a test source with one of these starts the CLI or the native example: the binaries are built once before the e2e
+CARGO_MARKS = ("cargo", "cli_command", "raw_command")      # a test source with one of these starts the CLI or the native example: the binaries are built once before the e2e
 CUT = "TIMEOUT budget, cut"
 PROGRESS = False                          # a line when each e2e starts and one when it ends, on stderr: only with --budget / --part / --only / --changed (the CI), a normal run stays short
 HEARTBEAT = 120                           # seconds between the "still running" lines of a long step
@@ -370,14 +370,15 @@ def e2e(results, only, timeout, kind, jobs: int = 1, parte: tuple[int, int] | No
         if rc:
             results.append(("site for the e2e (tools/prepara_sito.py)", "FAIL", dt, ["see .verifica/log/prepara_sito.log"])); return
     if shutil.which("cargo") and any(any(m in (E2E / f"{n}.py").read_text(encoding="utf-8") for m in CARGO_MARKS) for n in todo):      # the tests that call `cargo run` would each wait on cargo's build-folder lock, or rebuild a stale tree, inside the timeout of their own: build the two binaries once
-        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"], *([["-p", "mzlab-lettori", "--example", "thermo_synthetic"]] if any("thermo_synthetic" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) else [])):      # the generator of the synthetic .raw only for the tests that run it
+        for pkg in (["-p", "mzlab-cli"], ["-p", "mzlab-feat-wasm", "--example", "native"], *([["-p", "mzlab-lettori", "--example", "thermo_synthetic"]] if any("raw_command" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) else [])):      # the generator of the synthetic .raw only for the tests that run it
             rc, _out, dt = sh(["cargo", "build", "--release", "-q", *pkg], LOG / "precompila.log", 3000, env=env)
             print(f"[{time.time() - T0:5.0f} s] cargo build {' '.join(pkg)} before the e2e: rc {rc}, {dt:.0f} s", file=sys.stderr, flush=True)      # the CI log shows what the build cost
             if rc:
                 results.append((f"cargo build {' '.join(pkg)} (before the e2e)", "FAIL", dt, ["see .verifica/log/precompila.log"])); return
-        exe = ROOT / "target" / "release" / ("mzlab-cli.exe" if os.name == "nt" else "mzlab-cli")
-        if exe.is_file():      # the tests start this binary (tests_e2e/cli_cmd.py cli_command) instead of a `cargo run` each
-            env["MZLAB_CLI"] = env_sint["MZLAB_CLI"] = str(exe)
+        for var, name in (("MZLAB_CLI", "mzlab-cli"), ("MZLAB_THERMO_SYNTH", "examples/thermo_synthetic")):      # the tests start these binaries (tests_e2e/cli_cmd.py) instead of a `cargo run` each
+            exe = ROOT / "target" / "release" / (name + ".exe" * (os.name == "nt"))
+            if exe.is_file():
+                env[var] = env_sint[var] = str(exe)
     man = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
     if shutil.which("cargo") and shutil.which("wasm-bindgen") and any("build_feat(" in (E2E / f"{n}.py").read_text(encoding="utf-8") for n in todo) and not (man.is_file() and '"feat"' in man.read_text(encoding="utf-8")):
         failure = prepare_feat(ROOT, LOG, env, sh)

@@ -27,6 +27,7 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "session_reopen") return window.__REOPENED || { files: [], missing: [] };
     if (cmd === "recent_open") { window.__RECENT_I = a.i; if ((window.__RECENT || [])[a.i] && window.__RECENT[a.i].missing) throw "missing"; return window.__RECENT_FILES || []; }
     if (cmd === "recent_clear") { window.__RECENT = []; return null; }
+    if (cmd === "forget_settings") return null;
     return [];
   } },
   event: { listen: async (name, f) => { if (name === "update-progress") window.__UPD.listeners.push(f); if (name === "tauri://drag-drop") window.__DROP = f; (window.__LISTEN = window.__LISTEN || {})[name] = f; return () => {}; } },

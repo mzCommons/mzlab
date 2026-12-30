@@ -92,13 +92,13 @@ try:
             reopen(); assert pg.evaluate("NB.ket") == KET, "the drawing on the screen stays"
             assert pg.evaluate(WORK) == work["a"] and not prompts, prompts
         step("a drawing made before the click stays, the rest comes back", drawing)
-        def wipe():                                          # «Delete everything» is the same run: no cold start replaces the full reset
+        def wipe():                                          # «Forget everything» is the same run: no cold start replaces the full reset
             sent = []; ctx.on("request", lambda r: sent.append(r.post_data_buffer or b"") if "lr_clear" in r.url or b"lr_clear" in (r.post_data_buffer or b"")[:200] else None)
-            ctx.add_init_script("(() => { const inv = window.__TAURI__.core.invoke; window.__TAURI__.core.invoke = (c, a) => { if (c === 'recent_clear') window.name += 'recent;'; return inv(c, a); }; })()")
+            ctx.add_init_script("(() => { const inv = window.__TAURI__.core.invoke; window.__TAURI__.core.invoke = (c, a) => { if (c === 'recent_clear' || c === 'forget_settings') window.name += c + ';'; return inv(c, a); }; })()")
             pg.evaluate("window.__before = 1"); pg.reload(); pg.wait_for_function(RUNNING, timeout=120000)
             pg.evaluate("window.__before = 1; QQRESET.run('all')"); pg.wait_for_function(RUNNING, timeout=120000)
             assert sent and not any(b'"keep":true' in b for b in sent), sent
-            assert pg.evaluate("window.name") == "recent;", "the recent files are forgotten"
+            assert sorted(filter(None, pg.evaluate("window.name").split(";"))) == ["forget_settings", "recent_clear"], "the recent files and the chosen folders are forgotten"
         def lone():                                          # a run that only draws, then stops: the next start offers the drawing
             pg.evaluate("window.__before = 1"); ctx.add_init_script("window.__SESSION = { n: 2, missing: [], work: true, drawing: true };"); new_run()
             pg.evaluate("async ket => { await nbEnsure(); NB.ket = ket; NB.drawName = 'mine'; await nbSave(true); }", KET); new_run()
@@ -107,7 +107,7 @@ try:
             pg.evaluate("window.__before = 1"); pg.click("#last-drawing"); pg.wait_for_function(f"{RUNNING} && NB.drawName === 'mine'", timeout=120000)
             got = pg.evaluate("[JSON.parse(NB.ket).mol0.atoms.map(a => a.label), location.hash, E.files.length]"); assert got == [["N"], "#/draw", 0], got      # the editor writes the same drawing in its own way
         step("the drawing of a run without files comes back", lone)
-        step("Delete everything is not a cold start", wipe)
+        step("Forget everything is not a cold start", wipe)
         def gone():                                          # files moved since: the button opens the others, and with none left there is no message
             def session(v): pg.evaluate("window.__before = 1; location.hash = '#/data'"); ctx.add_init_script(f"window.__SESSION = {json.dumps(v)};"); new_run()
             session({"n": 1, "missing": ["a.mzML"], "work": True}); pg.wait_for_selector("#last-session button", timeout=30000)
