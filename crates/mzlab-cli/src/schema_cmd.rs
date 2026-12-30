@@ -89,6 +89,7 @@ embed!(
     "flowcheck-1.json",
     "flow-import-1.json",
     "lipid-amounts-1.json",
+    "flow-results-1.json",
     "flowpkg-info-1.json",
     "methods-sheets-1.json",
     "methods-check-1.json",

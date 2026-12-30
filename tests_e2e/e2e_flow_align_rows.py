@@ -52,7 +52,7 @@ try:
             start.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_be_visible(timeout=120000); line = review.locator("p", has_text="The rules of Align leave out")
             left = int(re.search(r"leave out (\d+) signal", line.inner_text())[1]); assert left > 0
             card = lambda name: review.get_by_role("tab", name=re.compile("^" + name)).inner_text()  # noqa: E731
-            every = int(re.search(r"(\d+) signal", card("Find"))[1]); assert f"{left} left out" in card("Align"), card("Align")
+            every = int(re.search(r"(\d+) peak", card("Find"))[1]); assert f"{left} left out" in card("Align"), card("Align")
             tab("Export")
             with pg.expect_download() as d: review.get_by_role("button", name=re.compile("CSV")).first.click()
             assert len(Path(d.value.path()).read_text().strip().splitlines()) - 1 == every - left, "the CSV has not the rows of the table"
