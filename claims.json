@@ -11,19 +11,6 @@
     ],
     "seen": 1798664568
   },
-  "LIB-LONG-NAMES": {
-    "branch": "codex/library-long-9985",
-    "checkout": "8a86a46fed7144ad905ad2521e15aa32",
-    "created": 1798663644,
-    "expires": 1798678044,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_library_batch.py"
-    ],
-    "seen": 1798663644
-  },
   "TP-GEN-CAP": {
     "branch": "claude/project-thread-e1g9yr",
     "checkout": "20a34e64741d49f4a00217e2ea92e518",
