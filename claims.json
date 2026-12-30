@@ -31,6 +31,7 @@
   },
   "C-UI-10138": {
     "branch": "codex/lab-quota-10138",
+    "checkout": "d852ba01b9e7490388668a871804f936",
     "created": 1798672624,
     "expires": 1798687024,
     "lease": 14400,
