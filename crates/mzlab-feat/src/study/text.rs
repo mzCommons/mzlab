@@ -10,9 +10,28 @@ use mzlab_core::json::Out;
 
 /// Columns that are not a sample, in the tables mzLab and lipid tables write.
 const ABOUT: [&str; 22] = [
-    "feature", "feature_id", "row_uid", "row_id", "id", "name", "mz", "q3", "rt", "rt_min",
-    "level", "confidence", "score", "q_value", "class", "adduct", "unit", "result", "protein",
-    "metabolite", "compound", "lipid",
+    "feature",
+    "feature_id",
+    "row_uid",
+    "row_id",
+    "id",
+    "name",
+    "mz",
+    "q3",
+    "rt",
+    "rt_min",
+    "level",
+    "confidence",
+    "score",
+    "q_value",
+    "class",
+    "adduct",
+    "unit",
+    "result",
+    "protein",
+    "metabolite",
+    "compound",
+    "lipid",
 ];
 
 /// What the join and the associations do not do.
@@ -103,9 +122,11 @@ impl Joined {
             };
             o.raw("{\"name\":").str(&l.table.layer);
             o.raw(",\"sha256\":").str(&l.table.sha256);
-            o.raw(",\"format\":").str(if l.table.long { "long" } else { "wide" });
+            o.raw(",\"format\":")
+                .str(if l.table.long { "long" } else { "wide" });
             o.raw(",\"features\":").int(l.features.len() as i64);
-            o.raw(",\"samples\":").int(l.has.iter().filter(|h| **h).count() as i64);
+            o.raw(",\"samples\":")
+                .int(l.has.iter().filter(|h| **h).count() as i64);
             o.raw(",\"missing\":").int(cells(&|v| v.is_none()));
             o.raw(",\"zeros\":").int(cells(&|v| v == Some(0.0)));
             o.raw(",\"unreadable\":").int(l.table.unreadable as i64);
@@ -142,7 +163,8 @@ impl Joined {
         each(o, &self.near, |o, ids| {
             o.strs(ids);
         });
-        o.raw(",\"lines_without_sample_id\":").int(self.unused.len() as i64);
+        o.raw(",\"lines_without_sample_id\":")
+            .int(self.unused.len() as i64);
         o.raw(",\"tables_absent\":").strs(&self.absent_layers);
         o.raw(",\"limits\":");
         each(o, &LIMITS, |o, k| {
@@ -168,7 +190,13 @@ impl Joined {
                 for f in &l.features {
                     let value = f.values[i].map(|v| format!("{v}")).unwrap_or_default();
                     for (n, c) in [
-                        &s.id, &s.subject, &s.group, &s.time, &l.table.layer, &s.batch[k], &f.id,
+                        &s.id,
+                        &s.subject,
+                        &s.group,
+                        &s.time,
+                        &l.table.layer,
+                        &s.batch[k],
+                        &f.id,
                         &f.name,
                     ]
                     .into_iter()
@@ -225,14 +253,27 @@ impl Links {
         each(&mut o, &self.shuffled, |o, &n| {
             o.int(n as i64);
         });
-        o.raw(",\"samples_a_shuffle_can_move\":").int(self.movable as i64);
+        o.raw(",\"samples_a_shuffle_can_move\":")
+            .int(self.movable as i64);
         o.raw(",\"listed\":");
         each(&mut o, &self.rows, |o, l| {
             let (a, b) = (self.names(j, l.a), self.names(j, l.b));
-            o.raw("{\"table_a\":").str(a[0]).raw(",\"feature_a\":").str(a[1]);
-            o.raw(",\"name_a\":").str(a[2]).raw(",\"confidence_a\":").str(a[3]);
-            o.raw(",\"table_b\":").str(b[0]).raw(",\"feature_b\":").str(b[1]);
-            o.raw(",\"name_b\":").str(b[2]).raw(",\"confidence_b\":").str(b[3]);
+            o.raw("{\"table_a\":")
+                .str(a[0])
+                .raw(",\"feature_a\":")
+                .str(a[1]);
+            o.raw(",\"name_a\":")
+                .str(a[2])
+                .raw(",\"confidence_a\":")
+                .str(a[3]);
+            o.raw(",\"table_b\":")
+                .str(b[0])
+                .raw(",\"feature_b\":")
+                .str(b[1]);
+            o.raw(",\"name_b\":")
+                .str(b[2])
+                .raw(",\"confidence_b\":")
+                .str(b[3]);
             o.raw(",\"n\":").int(l.n as i64);
             o.raw(",\"r\":").num(l.r);
             o.raw(",\"p\":").num(l.p);

@@ -89,6 +89,19 @@ const OPTS: [(&str, &str); 5] = [
     ("--seed", "seed"),
 ];
 
+/// The options of the flags; a value out of range is a usage error.
+fn options(p: &extract::Parsed) -> Result<LinkOpts, Outcome> {
+    let opts: Vec<String> = OPTS
+        .iter()
+        .filter_map(|(flag, name)| p.get(flag).map(|v| format!("{name}={v}")))
+        .collect();
+    LinkOpts::parse(&opts.join("&")).map_err(|e| {
+        let mut o = Outcome::fail_error(&e);
+        o.code = crate::exit::USAGE;
+        o
+    })
+}
+
 fn run(op: &str, help: &str, args: Vec<String>) -> Outcome {
     let json = args.iter().any(|a| a == "--json");
     let mut valued = vec!["--out"];
@@ -124,17 +137,9 @@ fn run(op: &str, help: &str, args: Vec<String>) -> Outcome {
         Ok(mut s) => s.remove(0).1,
         Err(o) => return o,
     };
-    let opts: Vec<String> = OPTS
-        .iter()
-        .filter_map(|(flag, name)| p.get(flag).map(|v| format!("{name}={v}")))
-        .collect();
-    let options = match LinkOpts::parse(&opts.join("&")) {
+    let options = match options(&p) {
         Ok(o) => o,
-        Err(e) => {
-            let mut o = Outcome::fail_error(&e);
-            o.code = crate::exit::USAGE;
-            return o;
-        }
+        Err(o) => return o,
     };
     let joined = match study::open(&tables, &sheet) {
         Ok(j) => j,

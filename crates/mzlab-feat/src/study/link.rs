@@ -117,7 +117,10 @@ impl Basis {
         for factor in levels {
             let top = factor.iter().copied().max().map_or(0, |m| m + 1);
             for level in 0..top {
-                let mut v: Vec<f64> = factor.iter().map(|&l| f64::from(u8::from(l == level))).collect();
+                let mut v: Vec<f64> = factor
+                    .iter()
+                    .map(|&l| f64::from(u8::from(l == level)))
+                    .collect();
                 remove(&mut v, &q);
                 let norm = libm::sqrt(dot(&v, &v));
                 if norm > 1e-8 {
@@ -244,7 +247,10 @@ struct Pair<'a> {
 
 impl Pair<'_> {
     fn tests(&self, from: &[usize], mut each: impl FnMut(usize, usize, usize, f64, f64)) -> usize {
-        let (fa, fb) = (&self.j.layers[self.a].features, &self.j.layers[self.b].features);
+        let (fa, fb) = (
+            &self.j.layers[self.a].features,
+            &self.j.layers[self.b].features,
+        );
         let mut bases: HashMap<Vec<usize>, Basis> = HashMap::new();
         let mut skipped = 0;
         for (x, one) in fa.iter().enumerate().filter(|f| f.1.unit != "mixed") {
@@ -290,11 +296,48 @@ impl Pair<'_> {
     }
 }
 
+/// The tests with q <= alpha in each shuffled copy; fewer copies when the study is large.
+fn shuffled(pairs: &[Pair], o: &LinkOpts, planned: usize, tests: usize) -> Vec<usize> {
+    let permutations = o.permutations.min(MAX_WORK / planned.max(1));
+    let mut rng = Rng(o.seed);
+    (0..permutations)
+        .map(|_| {
+            let mut ps = Vec::with_capacity(tests);
+            for pair in pairs {
+                let from = shuffle(&pair.j.layers[pair.b].has, &pair.levels, &mut rng);
+                pair.tests(&from, |_, _, _, _, p| ps.push(p));
+            }
+            let q = benjamini_hochberg(&ps);
+            q.iter().filter(|&&q| q <= o.alpha).count()
+        })
+        .collect()
+}
+
+/// The samples that a shuffle can move, in the pair of tables where they are fewest.
+fn movable(pairs: &[Pair]) -> usize {
+    pairs
+        .iter()
+        .map(|p| {
+            let has = &p.j.layers[p.b].has;
+            let key = |i: usize| p.levels.iter().map(|f| f[i]).collect::<Vec<_>>();
+            let alike = |i: usize| (0..has.len()).any(|k| k != i && has[k] && key(k) == key(i));
+            (0..has.len()).filter(|&i| has[i] && alike(i)).count()
+        })
+        .min()
+        .unwrap_or(0)
+}
+
 pub fn links(j: &Joined, o: &LinkOpts) -> Result<Links> {
     if j.layers.len() < 2 {
         return Err(bad("err.study.layer", "associations need two tables"));
     }
-    let count = |l: usize| j.layers[l].features.iter().filter(|f| f.unit != "mixed").count();
+    let count = |l: usize| {
+        j.layers[l]
+            .features
+            .iter()
+            .filter(|f| f.unit != "mixed")
+            .count()
+    };
     let mut pairs = Vec::new();
     for a in 0..j.layers.len() {
         for b in a + 1..j.layers.len() {
@@ -307,7 +350,10 @@ pub fn links(j: &Joined, o: &LinkOpts) -> Result<Links> {
             });
         }
     }
-    let planned: usize = pairs.iter().map(|p| count(p.a).saturating_mul(count(p.b))).sum();
+    let planned: usize = pairs
+        .iter()
+        .map(|p| count(p.a).saturating_mul(count(p.b)))
+        .sum();
     if planned > MAX_TESTS {
         return Err(bad(
             "err.study.tooMany",
@@ -338,29 +384,8 @@ pub fn links(j: &Joined, o: &LinkOpts) -> Result<Links> {
     });
     all.truncate(MAX_ROWS);
 
-    let permutations = o.permutations.min(MAX_WORK / planned.max(1));
-    let mut rng = Rng(o.seed);
-    let shuffled = (0..permutations)
-        .map(|_| {
-            let mut ps = Vec::with_capacity(tests);
-            for pair in &pairs {
-                let from = shuffle(&j.layers[pair.b].has, &pair.levels, &mut rng);
-                pair.tests(&from, |_, _, _, _, p| ps.push(p));
-            }
-            let q = benjamini_hochberg(&ps);
-            q.iter().filter(|&&q| q <= o.alpha).count()
-        })
-        .collect();
-    let movable = pairs
-        .iter()
-        .map(|p| {
-            let has = &j.layers[p.b].has;
-            let key = |i: usize| p.levels.iter().map(|f| f[i]).collect::<Vec<_>>();
-            let alike = |i: usize| (0..has.len()).any(|k| k != i && has[k] && key(k) == key(i));
-            (0..has.len()).filter(|&i| has[i] && alike(i)).count()
-        })
-        .min()
-        .unwrap_or(0);
+    let shuffled = shuffled(&pairs, o, planned, tests);
+    let movable = movable(&pairs);
     let mixed_units = j
         .layers
         .iter()

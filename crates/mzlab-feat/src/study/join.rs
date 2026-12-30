@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::read::{unit, Row, Sheet, Table};
 use super::bad;
+use super::read::{unit, Row, Sheet, Table};
 use mzlab_core::error::Result;
 
 #[derive(Debug, Clone, Default)]
@@ -125,9 +125,15 @@ fn confounding(pairs: &[(&str, &str)]) -> (&'static str, Option<f64>) {
         }
     }
     let v = libm::sqrt((chi / (n * (batches.len().min(groups.len()) - 1) as f64)).clamp(0.0, 1.0));
-    let pure = batches
-        .iter()
-        .all(|b| known.iter().filter(|p| p.0 == *b).map(|p| p.1).collect::<BTreeSet<_>>().len() == 1);
+    let pure = batches.iter().all(|b| {
+        known
+            .iter()
+            .filter(|p| p.0 == *b)
+            .map(|p| p.1)
+            .collect::<BTreeSet<_>>()
+            .len()
+            == 1
+    });
     let kind = if pure {
         "complete"
     } else if v > 1e-9 {

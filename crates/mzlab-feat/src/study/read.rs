@@ -54,11 +54,25 @@ pub struct Table {
 }
 
 const IDS: [&str; 10] = [
-    "feature", "feature_id", "row_uid", "row_id", "id", "lipid", "name", "protein",
-    "metabolite", "compound",
+    "feature",
+    "feature_id",
+    "row_uid",
+    "row_id",
+    "id",
+    "lipid",
+    "name",
+    "protein",
+    "metabolite",
+    "compound",
 ];
 const CONFIDENCE: [&str; 7] = [
-    "level", "confidence", "score", "q_value", "qvalue", "probability", "result",
+    "level",
+    "confidence",
+    "score",
+    "q_value",
+    "qvalue",
+    "probability",
+    "result",
 ];
 
 fn text<'a>(bytes: &'a [u8], name: &str) -> Result<&'a str> {
@@ -350,22 +364,23 @@ fn read_long(
         // a second line of one feature in one sample is another feature, not an overwrite
         let mut k = 1;
         let i = loop {
-            let slot: &mut (usize, Vec<bool>) = index.entry((key.clone(), k)).or_insert_with(|| {
-                let id = if k == 1 {
-                    key.clone()
-                } else {
-                    r.table.repeated += 1;
-                    format!("{key} #{k}")
-                };
-                r.table.features.push(Feature {
-                    id,
-                    unit: at(row, unit),
-                    confidence: confidence(head, row),
-                    values: vec![None; columns.len()],
-                    ..Feature::default()
+            let slot: &mut (usize, Vec<bool>) =
+                index.entry((key.clone(), k)).or_insert_with(|| {
+                    let id = if k == 1 {
+                        key.clone()
+                    } else {
+                        r.table.repeated += 1;
+                        format!("{key} #{k}")
+                    };
+                    r.table.features.push(Feature {
+                        id,
+                        unit: at(row, unit),
+                        confidence: confidence(head, row),
+                        values: vec![None; columns.len()],
+                        ..Feature::default()
+                    });
+                    (r.table.features.len() - 1, vec![false; columns.len()])
                 });
-                (r.table.features.len() - 1, vec![false; columns.len()])
-            });
             if !slot.1[c] {
                 slot.1[c] = true;
                 break slot.0;

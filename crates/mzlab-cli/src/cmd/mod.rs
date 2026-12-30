@@ -20,12 +20,12 @@ mod method;
 mod msn;
 mod peak;
 mod quant;
-mod study;
 mod report;
 pub(crate) mod serve;
 #[cfg(test)]
 mod serve_tests;
 pub mod sirius;
+mod study;
 pub(crate) mod verb_help;
 
 use crate::Outcome;
