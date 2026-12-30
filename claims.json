@@ -1,22 +1,4 @@
 {
-  "BRUKER-FTICR-RECAL": {
-    "branch": "claude/project-thread-fj96x7",
-    "checkout": "9596240461a242de8da191143c40c84f",
-    "created": 1798672109,
-    "expires": 1798686509,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/bruker/recal.rs",
-      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
-      "crates/mzlab-lettori/src/brukerbaf/header.rs",
-      "crates/mzlab-lettori/src/brukerbaf/reader.rs",
-      "crates/mzlab-lettori/tests/bruker_recal.rs",
-      "crates/mzlab-lettori/tests/common_sqlite/recal.rs",
-      "docs/agenti/bruker-baf.md"
-    ],
-    "seen": 1798672109
-  },
   "MZML-DUP-SPECTRUM-ID": {
     "branch": "claude/project-thread-vcomzf",
     "checkout": "398df8bbc9704acab71945467e429c51",
