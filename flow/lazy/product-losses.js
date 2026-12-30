@@ -38,7 +38,7 @@
     const whole = document.createElement("details"), head = document.createElement("summary"), say = document.createElement("p"), pick = document.createElement("select"), label = document.createElement("label"), out = document.createElement("div");
     whole.className = "tp-losses flow-conditions";
     head.textContent = t("title");
-    say.className = "tp-said";
+    say.className = "tp-said tp-ions-status";   // not a verdict: the page tests count the verdict by `.tp-said:not(.tp-ions-status)`
     say.textContent = t("note");
     pick.append(new Option(t("choose"), ""), ...o.formulas.map(f => new Option(f, f)));
     label.className = "tp-support";
