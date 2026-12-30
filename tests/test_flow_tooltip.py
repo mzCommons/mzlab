@@ -60,6 +60,8 @@ def test_labels_and_tips_are_short():
 # Descriptions that were reworded on purpose because the behaviour changed: key -> the exact new text. The title is still checked; the new text is pinned,
 # so a later accidental change fails here. Add a key only in the PR that changes the behaviour, and say why in the PR body.
 REWORDED = {
+    # the wider search from the fragments adds formulas the MS1 list lacks (FORMULA-BOTTOM-UP)
+    "formula.ms2.by_feature": "Writes the features of `formula.ms1` again, the candidates of each feature ordered with its most intense MS2 spectrum (spectra named by `spectra.ms2` with the feature table); a feature without a spectrum keeps its order. With 5 peaks or more, formulas the MS1 list lacks (F, Cl, Br, I too) are added from the fragments",
     # a blank control is read as the mean of the blanks, not as their largest (BLANK-REFERENCE)
     "table.conditions.factor": "A condition passes with a mean area at least this many times the blank or the largest other control",
     # only the bond-wise fragmenter has this limit (INSILICO-TREE)

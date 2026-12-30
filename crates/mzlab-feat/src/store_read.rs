@@ -317,16 +317,9 @@ pub fn read_table_from<R: ReadAt>(r: &mut R, size: u64) -> Result<(Aligned, Valu
         apex_rt: o.col(r, size, "apex_rt", "f32", rows, f32::from_le_bytes)?,
         width: o.col(r, size, "width", "f32", rows, f32::from_le_bytes)?,
         state: o.col(r, size, "state", "u8", rows, |b: [u8; 1]| b[0])?,
-        snr: if o.has("snr") {
-            o.col(r, size, "snr", "f32", rows, f32::from_le_bytes)?
-        } else {
-            Vec::new()
-        },
-        q3: if o.has("q3") {
-            o.col(r, size, "q3", "f64", rows, f64::from_le_bytes)?
-        } else {
-            Vec::new()
-        },
+        left: o.opt_col(r, size, "left", "f32", f32::from_le_bytes)?,
+        snr: o.opt_col(r, size, "snr", "f32", f32::from_le_bytes)?,
+        q3: o.opt_col(r, size, "q3", "f64", f64::from_le_bytes)?,
         band: if o.has("mob_lo") {
             MobBand {
                 lo: o.col(r, size, "mob_lo", "f64", rows, f64::from_le_bytes)?,
@@ -408,9 +401,14 @@ pub fn input_names(meta: &Value) -> Vec<String> {
     }
 }
 
+/// The table header without allocating any feature columns.
+pub fn table_meta<R: ReadAt>(r: &mut R, size: u64) -> Result<Value> {
+    Ok(open(r, size, "table")?.meta)
+}
+
 /// `input_names` of a `.mzfeat` read by offsets: only its meta is read.
 pub fn table_names<R: ReadAt>(r: &mut R, size: u64) -> Result<Vec<String>> {
-    Ok(input_names(&open(r, size, "table")?.meta))
+    Ok(input_names(&table_meta(r, size)?))
 }
 
 /// Where the values of the `f64` array `name` of a `.mzfeat` lie in `bytes`, for a copy of the file that replaces them in place (same length, same meta: the format does not change).

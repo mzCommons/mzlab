@@ -50,6 +50,7 @@
     "../../TP_Mine/files/feat-worker.js",
     "../../TP_Mine/files/feat-write.js",
     "../../TP_Mine/files/feat-known.js",
+    "../../TP_Mine/files/feat-align.js",
     "../../TP_Mine/files/finder-ruoli.js",
     "../../TP_Mine/files/feat-desktop-pool.js",
     "../../TP_Mine/files/tpmine-worker.js",

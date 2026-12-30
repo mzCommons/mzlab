@@ -20,8 +20,10 @@ embed!(
     "bp4nta-1.json",
     "ccs-1.json",
     "peptide-1.json",
+    "peptide-dia-1.json",
     "peptide-panel-1.json",
     "peptide-search-1.json",
+    "glycopeptide-search-1.json",
     "protein-quant-1.json",
     "assist-roles-1.json",
     "carryover-1.json",
@@ -257,6 +259,7 @@ embed!(
     "tools-compact-1.json",
     "tools-schema-1.json",
     "tp-2.json",
+    "tp-evidence-1.json",
     "why-missing-1.json",
     "tp-pairing-1.json",
     "tp-structures-1.json",
@@ -272,11 +275,50 @@ embed!(
     "xicplan-1.json",
 );
 
-/// The name (`$id`) and the title of an embedded schema.
-fn head(src: &str) -> (String, String) {
+/// Reads a plain (unescaped) top-level string field from the start of a JSON object without parsing the whole schema.
+fn top_str<'a>(src: &'a str, key: &str) -> Option<&'a str> {
+    let limit = src.floor_char_boundary(src.len().min(512));
+    let head = &src[..limit];
+    let after_open = head.find('{')? + 1;
+    let end = head[after_open..]
+        .find('{')
+        .map_or(head.len(), |p| after_open + p);
+    let head = &head[after_open..end];
+    let mut at = 0;
+    while let Some(pos) = head[at..].find(key) {
+        let kstart = at + pos;
+        let rest = &head[kstart + key.len()..];
+        let before_ok = kstart > 0 && head.as_bytes()[kstart - 1] == b'"';
+        if before_ok
+            && let Some(after_q) = rest.strip_prefix('"')
+            && let Some(after_colon) = after_q.trim_start().strip_prefix(':')
+            && let Some(val_start) = after_colon.trim_start().strip_prefix('"')
+            && let Some(end) = val_start.find('"')
+        {
+            let val = &val_start[..end];
+            if !val.as_bytes().contains(&b'\\') {
+                return Some(val);
+            }
+            return None;
+        }
+        at = kstart + key.len();
+    }
+    None
+}
+
+/// Full-parse fallback for `head`.
+fn head_parse(src: &str) -> (String, String) {
     let v = parse(src.as_bytes()).unwrap_or(Value::Null);
     let get = |k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
     (get("$id"), get("title"))
+}
+
+/// The name (`$id`) and the title of an embedded schema.
+fn head(src: &str) -> (String, String) {
+    if let (Some(id), Some(title)) = (top_str(src, "$id"), top_str(src, "title")) {
+        return (id.to_string(), title.to_string());
+    }
+    head_parse(src)
 }
 
 /// Every embedded schema: name, title, text; sorted by name.
@@ -311,6 +353,16 @@ pub(crate) fn list_json() -> String {
     ) + "\n"
 }
 
+fn find_schema(want: &str) -> Option<&'static str> {
+    FILES.iter().find_map(|(_, src)| {
+        let id_match = match top_str(src, "$id") {
+            Some(id) => id == want,
+            None => head_parse(src).0 == want,
+        };
+        id_match.then_some(*src)
+    })
+}
+
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut name = None;
     let mut list = false;
@@ -326,11 +378,19 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
     let Some(want) = name.filter(|_| !list) else {
         return Outcome::ok(list_json().into_bytes());
     };
-    match all().into_iter().find(|(n, _, _)| *n == want) {
-        Some((_, _, src)) => Outcome::ok(src.as_bytes().to_vec()),
+    match find_schema(&want) {
+        Some(src) => Outcome::ok(src.as_bytes().to_vec()),
         None => {
             let err = mzlab_core::Error::new("err.cli.schema.unknown").with("name", want);
             Outcome::fail_error(&err).with_hint("mzlab-cli schema --list lists the schemas")
         }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fast_head_matches_full_parse_for_every_embedded_schema() {
+    for (file, src) in FILES {
+        assert_eq!(head(src), head_parse(src), "{file}");
     }
 }

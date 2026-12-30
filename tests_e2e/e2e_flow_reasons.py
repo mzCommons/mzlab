@@ -1,5 +1,5 @@
 """Why a product has no structure from its MS2: each case has its own words and no structure, a calculation that broke can be asked again. The engine is a stand-in with invented answers."""
-# covers: flow/lazy/flow-button-reasons.js, flow/lazy/flow-button-structures.js, mzlab/web/lang/en/flow-tps-why.js, mzlab/web/app-flow-results.css
+# covers: flow/lazy/flow-button-reasons.js, flow/lazy/flow-button-structures.js, flow/lazy/flow-button-ions.js, mzlab/web/lang/en/flow-tps-why.js, mzlab/web/lang/en/flow-ions.js, mzlab/web/lang/en/flow-detail.js, mzlab/web/app-flow-results.css
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -14,6 +14,7 @@ SETUP = """() => {
     t: (key, p = {}) => { if (!(key in words)) throw Error("no words for " + key); return words[key].replace(/\\{(\\w+)\\}/g, (_, k) => p[k]); },
   };
   const node = (tag, text = "") => Object.assign(document.createElement(tag), {textContent: text});
+  window.TPLAZY = {load: async () => {}};
   window.QTOOLS = {ctx: {base: "https://example.org/"}, guided: {
     node, chem: (e, text) => { e.textContent = text; return e; }, reason: e => "Refused: " + JSON.parse(e.message).error_key,
     button: (text, onclick) => Object.assign(node("button", text), {type: "button", onclick}),
@@ -55,9 +56,9 @@ with sync_playwright() as pw:
     page.set_content('<div id="flow-review"><article class="flow-one"></article></div>')
     page.add_style_tag(path=WEB / "app-flow-results.css")
     page.evaluate(SETUP)
-    for name in ("flow-tps-why", "flow-compound", "flow-button", "draw"):
+    for name in ("flow-tps-why", "flow-ions", "flow-detail", "flow-compound", "flow-button", "draw"):
         page.add_script_tag(path=WEB / f"lang/en/{name}.js")
-    for module in ("structures", "reasons"):
+    for module in ("structures", "reasons", "ions"):
         page.add_script_tag(path=LAZY / f"flow-button-{module}.js")
     page.evaluate(READY)
     one = page.locator(".flow-one")
@@ -125,6 +126,58 @@ with sync_playwright() as pw:
     # every reason has its tooltip, one short line
     tips = page.evaluate("['parent','formula','ion','ms2','shared','peaks','unit','change','site','failed'].map(k => I18N.t('flow.tps.why.' + k + 'Tip'))")
     assert all(0 < len(x) <= 90 for x in tips), tips
+    # the ions of the parent in the product: closed, the reading of the acquisition first, the reason a missing ion may only be missing, and the copy carries both
+    page.evaluate("""() => {
+      const e = {delta: 15.9949, status: "unassessable", reasons: ["missing_method", "missing_energy"], ions: [
+        {parent_mz: 105.0335, outcome: "shifted", product_mz: 121.0284, ppm: -.1, shift: 15.9949},
+        {parent_mz: 93.0573, outcome: "retained", product_mz: 93.0573, ppm: 0, competing: 1},
+        {parent_mz: 51.023, outcome: "unobserved", cause: "unassessable_acquisition"}]};
+      window.copied = null;
+      const block = QTOOLS.guided.ions.block(e, (name, text) => Object.assign(document.createElement("button"), {textContent: name, onclick: () => { window.copied = text()["text/plain"]; }}));
+      document.querySelector("article").replaceChildren(block);
+      window.none = QTOOLS.guided.ions.block({status: "no_parent_ms2", reasons: [], ions: []}, () => null);
+    }""")
+    ions = one.locator("details.tp-ions")
+    assert page.evaluate("none") is None
+    assert not ions.evaluate("d => d.open")
+    expect(ions.locator("summary")).to_have_text("Parent fragments in the product: 1 kept, 1 shifted, 1 not seen")
+    ions.locator("summary").press("Enter")
+    expect(ions).to_have_attribute("open", "")
+    expect(ions.locator(".tp-ions-status")).to_have_text("Not assessable: method not given, collision energy not given. A missing ion may only reflect how the spectra were measured.")
+    expect(ions.locator("tbody tr")).to_have_count(3)
+    expect(ions.locator("tbody tr").nth(0)).to_contain_text("Shifted")
+    expect(ions.locator("tbody tr").nth(1)).to_contain_text("1 other ion(s) fit too")
+    expect(ions.locator("tbody tr").nth(2)).to_contain_text("Measurement not assessable")
+    ions.get_by_role("button", name="Copy fragments").click()
+    assert page.evaluate("copied").startswith("Not assessable: method not given")
+    for width in (1440, 1024, 768, 390):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+    # the detail the evidence supports: the change, the formula and where it comes from, the level, and each structure with its reason; the copy carries the same lines
+    page.evaluate("""() => {
+      const d = {delta: 15.9949, composition: {formula: "C13H12N2O2", from: "change"}, level: "answer", reason: undefined, zone: [2, 3], structure: null, more: 2, alternatives: [
+        {smiles: "OC1", atoms: [3], status: "kept", reasons: ["not_separable"]},
+        {smiles: "OC2", atoms: [5], status: "excluded", reasons: ["contradicted_by_ion", "unstable_by_rule"], ion: {of: "product", mz: 121.0284}}]};
+      window.copied = null;
+      const copy = (name, text) => Object.assign(document.createElement("button"), {textContent: name, onclick: () => { window.copied = text()["text/plain"]; }});
+      document.querySelector("article").replaceChildren(QTOOLS.guided.ions.detail(d, copy));
+      window.unreadable = QTOOLS.guided.ions.detail({level: "answer"}, copy);
+    }""")
+    detail = one.locator("details.tp-detail")
+    assert page.evaluate("unreadable") is None
+    assert not detail.evaluate("d => d.open")
+    detail.locator("summary").press("Enter")
+    expect(detail.locator("li")).to_have_text([
+        "Observed change: +15.9949 Da", "Formula from the change named: C13H12N2O2", "Answer: Atoms 3, 4",
+        "OC1 \u2014 Kept \u2014 no ion sets it apart from the others kept",
+        "OC2 \u2014 Left out \u2014 the ion at m/z 121.0284 is not explained by it \u2014 unstable by a fixed rule, not measured", "2 more left out"])
+    detail.get_by_role("button", name="Copy detail").click()
+    assert page.evaluate("copied").splitlines()[0] == "Observed change: +15.9949 Da" and "Left out" in page.evaluate("copied")
+    for width in (1440, 1024, 768, 390):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
     assert not errors, errors
     browser.close()
 print("ok")

@@ -78,6 +78,8 @@ pub struct Settings {
     pub length: (usize, usize),
     pub fixed: Vec<ModRule>,
     pub variable: Vec<ModRule>,
+    /// The heavy residues of each labelled form a peptide is looked for in, beside the plain one (SILAC): a peptide has all of one form, never a mixture.
+    pub labels: Vec<Vec<ModRule>>,
     /// Variable modifications on one peptide.
     pub max_variable: usize,
     pub precursor: Tolerance,
@@ -91,6 +93,44 @@ pub struct Settings {
     pub depth: usize,
     /// Ions a match needs.
     pub min_ions: usize,
+    /// Only the peptides with an asparagine that can hold a glycan (`glyco`); none = all the peptides.
+    pub motif: Option<Motif>,
+}
+
+/// Which asparagines can hold an N-glycan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Motif {
+    /// N-X-S or N-X-T, X not proline.
+    Sequon,
+    /// N-X-C too.
+    SequonC,
+    /// Every asparagine: a control of the sites, or a protein that breaks the rule.
+    Any,
+}
+
+impl Motif {
+    pub const ALL: [(&'static str, Motif); 3] = [
+        ("NXS/T", Motif::Sequon),
+        ("NXS/T/C", Motif::SequonC),
+        ("N", Motif::Any),
+    ];
+
+    pub fn name(self) -> &'static str {
+        Motif::ALL.iter().find(|m| m.1 == self).map_or("", |m| m.0)
+    }
+
+    /// Whether the first residue of `chain` holds one. What follows the peptide in the protein counts.
+    pub(super) fn starts(self, chain: &[u8]) -> bool {
+        let third = |c: &u8| match self {
+            Motif::Sequon => matches!(c, b'S' | b'T'),
+            Motif::SequonC => matches!(c, b'S' | b'T' | b'C'),
+            Motif::Any => true,
+        };
+        let free = self == Motif::Any
+            || chain.get(1).is_some_and(|x| !matches!(x, b'P' | b'*'))
+                && chain.get(2).is_some_and(third);
+        chain.first() == Some(&b'N') && free
+    }
 }
 
 /// More variable modifications on one peptide would be tried on more sites than a spectrum can tell apart.
@@ -109,6 +149,7 @@ impl Settings {
                 ModRule::parse("Oxidation@M")?,
                 ModRule::parse("Acetyl@protein:N-term")?,
             ],
+            labels: vec![],
             max_variable: 2,
             precursor: Tolerance::Ppm(10.0),
             fragment: Tolerance::Ppm(20.0),
@@ -117,10 +158,11 @@ impl Settings {
             series: vec![Series::B, Series::Y],
             depth: 8,
             min_ions: 4,
+            motif: None,
         })
     }
 
-    pub(super) fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         let good = |t: Tolerance| t.value().is_finite() && t.value() > 0.0;
         // a heavy residue changes the atoms a, c, x and z ions share across the bond (docs/agenti/peptide.md): only b and y keep the simple sum
         let label = |r: &ModRule| {
@@ -128,13 +170,15 @@ impl Settings {
             known.is_some_and(|k| k.name.starts_with("Label:"))
         };
         let plain = |s: &Series| matches!(s, Series::B | Series::Y);
-        let labelled = self.fixed.iter().chain(&self.variable).any(label);
+        let labelled =
+            !self.labels.is_empty() || self.fixed.iter().chain(&self.variable).any(label);
         let wrong = [
             ("length", self.length.0 < 5 || self.length.1 < self.length.0),
             ("length", self.length.1 > MAX_LENGTH),
             ("missed", self.missed > 10),
             ("max_variable", self.max_variable > MAX_VARIABLE),
             ("variable", self.variable.len() > 20),
+            ("labels", self.labels.len() > 4),
             ("precursor", !good(self.precursor)),
             ("fragment", !good(self.fragment)),
             ("isotopes", self.isotopes > 5),

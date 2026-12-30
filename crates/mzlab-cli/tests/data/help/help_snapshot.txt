@@ -33,13 +33,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs
        mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
+       mzlab-cli quant union TABLE.csv... ...   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipids by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
-       mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]   SRM, PRM peptides
-       mzlab-cli quant proteins FILE... --fasta F ...   label-free proteins
+       mzlab-cli quant dia FILE... (--library L | --fasta F) ...   DIA peptides
+       mzlab-cli quant peptides --targets LIST FILE... ...   SRM, PRM peptides
+       mzlab-cli quant proteins FILE... --fasta F ...   protein amounts
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -85,7 +86,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw log FILE --series ID [--out PATH]   .raw log series
        mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument events
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum
+       mzlab-cli raw scan FILE... --rt A,B ...   window spectrum
        mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set N=V,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor
        mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z
        mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect trace
@@ -175,6 +176,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli search peptides FILE --fasta F ...   peptides from MS2
+       mzlab-cli search glyco FILE --fasta F ...   N-glycopeptides
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
        mzlab-cli mol anal REQ.json|-   mass, isotopes
@@ -259,13 +261,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs
        mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
+       mzlab-cli quant union TABLE.csv... ...   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipids by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
-       mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]   SRM, PRM peptides
-       mzlab-cli quant proteins FILE... --fasta F ...   label-free proteins
+       mzlab-cli quant dia FILE... (--library L | --fasta F) ...   DIA peptides
+       mzlab-cli quant peptides --targets LIST FILE... ...   SRM, PRM peptides
+       mzlab-cli quant proteins FILE... --fasta F ...   protein amounts
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -311,7 +314,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw log FILE --series ID [--out PATH]   .raw log series
        mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument events
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum
+       mzlab-cli raw scan FILE... --rt A,B ...   window spectrum
        mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set N=V,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor
        mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z
        mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect trace
@@ -401,6 +404,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli search peptides FILE --fasta F ...   peptides from MS2
+       mzlab-cli search glyco FILE --fasta F ...   N-glycopeptides
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
        mzlab-cli mol anal REQ.json|-   mass, isotopes
@@ -485,13 +489,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   ESI+/ESI- pairs
        mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets
+       mzlab-cli quant union TABLE.csv... ...   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant lipids FILE... --standards FILE [--polarity P] [--json] [--out PATH]   lipids by class
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
-       mzlab-cli quant peptides --targets LIST FILE... [--standards LIST] [--sample LIST] [--set N=V...] [--format json|csv] [--out PATH]   SRM, PRM peptides
-       mzlab-cli quant proteins FILE... --fasta F ...   label-free proteins
+       mzlab-cli quant dia FILE... (--library L | --fasta F) ...   DIA peptides
+       mzlab-cli quant peptides --targets LIST FILE... ...   SRM, PRM peptides
+       mzlab-cli quant proteins FILE... --fasta F ...   protein amounts
        mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save decision
        mzlab-cli flow run PLAN.json [--in F...] --out DIR [--set I.N=V...]   run a plan
@@ -537,7 +542,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw log FILE --series ID [--out PATH]   .raw log series
        mzlab-cli raw events FILE [--sample ID] [--out PATH]   instrument events
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum
+       mzlab-cli raw scan FILE... --rt A,B ...   window spectrum
        mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set N=V,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor
        mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z
        mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect trace
@@ -627,6 +632,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set N=V...]   search box
        mzlab-cli search commands TEXT --items FILE|- [--recent IDS]   command search
        mzlab-cli search peptides FILE --fasta F ...   peptides from MS2
+       mzlab-cli search glyco FILE --fasta F ...   N-glycopeptides
        mzlab-cli ion elements   periodic table
        mzlab-cli mol label REQ.json|-   formula, masses
        mzlab-cli mol anal REQ.json|-   mass, isotopes
@@ -1594,7 +1600,8 @@ usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set IN
                            desktop app; the outputs do not depend on it)
   --budget-mb N            working memory of the alignment in MB (default: a share of the RAM); a series that does not fit in memory is aligned
                            in slabs of m/z, and the outputs are the same bytes whatever N is
-  --dry-run                checks the plan, the settings and the inputs and prints what would run; writes nothing
+  --dry-run                checks the plan, the settings and the inputs and prints what would run; writes nothing. With --out it also says how many
+                           steps the run folder would give back (reused) and how many would run (compute)
   --fresh                  computes every step again; without it a step whose inputs, parameters and program are those of a run already in
                            FOLDER is reused (`... reused`, `cached` in prov.json)
   --max-runtime TIME       stop starting jobs after TIME (90s, 20m, 2h); exit 9; run again to resume

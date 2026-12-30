@@ -75,7 +75,7 @@
       if (!at.signal.isConnected) return;
       if (got.away) { at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = U.compound.kit.toData(r, m); at.data.replaceWith(b); at.data = b; }
-      const shown = series(m.files), traces = shown.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, file: s.file, colour: s.colour, rt: x?.rt || [], y: x?.y || [], area: m.cells[s.i]?.area ?? 0 }; });
+      const shown = series(m.files), traces = shown.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, file: s.file, colour: s.colour, rt: x?.rt || [], y: x?.y || [], area: m.cells[s.i]?.area ?? 0, lo: x?.rt_lo, hi: x?.rt_hi }; });
       const scan = U.scan.create(traces, r, d.digits <= 1, got.peak);
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, 180, traces, got.peak));
       const { part, legend } = U.compound.kit, whole = part(t("signal"), [], legend(shown.keys), box);
@@ -97,7 +97,8 @@
     head(box, r, d, nav);
     const list = el("details", "", el("summary", "", t("cardAreasByFile"), el("small", "", t("cardFiles", { n: files.length }))), kit.areas(m, r.tp !== "parent" && r.tp !== "none" && m.parentTop > 0, kit.againstControl(d, r)));
     const all = nav.details && U.button(t("cardDetails"), nav.details);
-    box.append(at.signal, course(r, d, m) || "", at.structure, list, el("div", "flow-card-actions", !d.imported && at.data, all));
+    const blank = kit.blankFacts(r);
+    box.append(blank.some(Boolean) ? el("dl", "flow-facts", ...blank) : "", at.signal, course(r, d, m) || "", at.structure, list, el("div", "flow-card-actions", !d.imported && at.data, all));
     read(at, r, d, m);
   }
   U.card = { fill };

@@ -6,7 +6,7 @@ use super::matching::Spectrum;
 use crate::centroids::{centroids, estimate, Buf, HR_FALLBACK_FWHM};
 use crate::error::Result;
 use crate::idxread::{ReadAt, Scan};
-use crate::iteminfo::group_is_hr;
+use crate::iteminfo::{group_is_hr, level_is_hr};
 use crate::routes::Routes;
 
 /// Profile scans the peak width is measured on, spread over the run.
@@ -40,11 +40,17 @@ fn out_of_place(s: &Scan) -> Option<&'static str> {
     }
 }
 
+/// `ETD`, `EThcD`, `ETciD`, `ECD`.
+fn by_electrons(activation: &str) -> bool {
+    let name = activation.to_ascii_uppercase();
+    name.contains("ET") || name.contains("ECD")
+}
+
 impl<R: ReadAt> Routes<R> {
     /// Whether the survey and the product-ion scans are high resolution; a run without survey scans has them as its product ions.
     pub(crate) fn sharpness(&self) -> (bool, bool) {
         let scans = &self.idx.scans;
-        let product = group_is_hr(scans, false);
+        let product = level_is_hr(scans, 2);
         let survey = scans.iter().any(|s| s.level == 1);
         (
             if survey {
@@ -84,6 +90,7 @@ impl<R: ReadAt> Routes<R> {
             run.scans.push(*id);
             run.spectra.push(Spectrum {
                 precursor_mz: s.isolated_ion().unwrap_or(0.0),
+                electrons: s.act.as_deref().is_some_and(by_electrons),
                 charge: s.charge.and_then(|z| i32::try_from(z.abs()).ok()),
                 ..Spectrum::default()
             });
@@ -95,12 +102,37 @@ impl<R: ReadAt> Routes<R> {
                 s.intensity.push(y);
             }
         })?;
-        self.sharpen(&mut run);
+        self.sharpen(&mut run, 2);
         Ok(run)
     }
 
+    /// The spectra of a level in positive mode, each with its scan, as peaks.
+    pub(crate) fn spectra_at(&mut self, level: u8) -> Result<Vec<(usize, Spectrum)>> {
+        let mut run = Run::default();
+        let section = self.idx.section_of(level, Some(1));
+        let Some(si) = section.or_else(|| self.idx.section_of(level, None)) else {
+            return Ok(vec![]);
+        };
+        let (arrays, scans) = self.idx.arrays_scans(si)?;
+        let known = |i: &i64| usize::try_from(*i).ok().filter(|i| *i < scans.len());
+        run.scans = arrays.scan_ids.iter().filter_map(known).collect();
+        run.spectra = vec![Spectrum::default(); arrays.scan_ids.len()];
+        if run.scans.len() < run.spectra.len() {
+            return Ok(vec![]);
+        }
+        let n = self.idx.sections[si].n_peaks;
+        self.idx.each_peak(si, 0, n, |pos, mz, y| {
+            if let Some(s) = run.spectra.get_mut(pos) {
+                s.mz.push(mz);
+                s.intensity.push(y);
+            }
+        })?;
+        self.sharpen(&mut run, level);
+        Ok(run.scans.into_iter().zip(run.spectra).collect())
+    }
+
     /// The profile spectra as centroids: one peak for each ion, or its flanks would be counted as other peaks.
-    fn sharpen(&self, run: &mut Run) {
+    fn sharpen(&self, run: &mut Run, level: u8) {
         let scans = &self.idx.scans;
         let profile: Vec<usize> = (0..run.spectra.len())
             .filter(|k| scans[run.scans[*k]].profile && !run.spectra[*k].mz.is_empty())
@@ -114,7 +146,7 @@ impl<R: ReadAt> Routes<R> {
             .map(|k| &run.spectra[*k])
             .map(|s| (s.mz.as_slice(), s.intensity.as_slice()))
             .collect();
-        let width = match self.sharpness().1 {
+        let width = match level_is_hr(scans, level) {
             true => HR_FALLBACK_FWHM,
             false => 0.7,
         };

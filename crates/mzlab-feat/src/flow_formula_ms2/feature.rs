@@ -6,7 +6,9 @@ use mzlab_core::json::{self, round, write_value, Out, Value};
 use mzlab_lib::flowmatch::{read_spectra, Named};
 use mzlab_lib::spec::Spectrum;
 
+use super::bottom_up;
 use super::rank::{scores, Evidence};
+use super::reliability::first_right;
 use super::{explained, Cand, ReviewSettings};
 use crate::attributio::review::explain::prep_ms2;
 use crate::sortc::SortC;
@@ -96,13 +98,10 @@ fn order_of(
     Some(order)
 }
 
-/// Writes `result` in the new order: each candidate keeps its MS1 score as `ms1_score`, `chosen` and `alternatives` follow their candidates.
-fn reorder(result: &mut Value, order: &[(usize, f64, usize)]) {
-    let old = result
-        .get("candidates")
-        .map(Value::arr)
-        .unwrap_or(&[])
-        .to_vec();
+/// Writes `old` into `result` in the new order, `keep` candidates at most: each keeps its MS1 score as `ms1_score`, `chosen` and `alternatives` follow
+/// their candidates, and `p_first` says how often a first formula like this one is right.
+fn reorder(result: &mut Value, old: Vec<Value>, order: &[(usize, f64, usize)], keep: usize) {
+    let order = &order[..order.len().min(keep)];
     let sum: f64 = order.iter().map(|o| o.1).sum();
     let new: Vec<Value> = order
         .iter()
@@ -130,6 +129,17 @@ fn reorder(result: &mut Value, order: &[(usize, f64, usize)]) {
     }
     if let Some(Value::Arr(a)) = entry(result, "alternatives") {
         a.iter_mut().for_each(|v| *v = moved(v));
+        a.retain(|v| !v.is_null());
+    }
+    // nothing was chosen when the MS1 search listed nothing: the best one of the MS2 is
+    if let Some(v) = entry(result, "chosen").filter(|v| v.is_null()) {
+        *v = Value::Num(0.0);
+    }
+    if let Some(top) = new.first() {
+        let num = |c: &Value, key: &str| c.get(key).and_then(Value::f64).unwrap_or(0.0);
+        let margin = num(top, "score") - new.get(1).map_or(0.0, |c| num(c, "score"));
+        let p = first_right(num(top, "confidence"), margin, num(top, "score"));
+        set(result, "p_first", Value::Num(p));
     }
     set(result, "candidates", Value::Arr(new));
 }
@@ -163,13 +173,19 @@ pub(super) fn text(
                 .and_then(Value::str)
                 .and_then(|id| by_id.get(id));
             let mz = feat.get("mz").and_then(Value::f64);
-            if let (Some(sp), Some(mz), Some(result)) = (sp, mz, entry(&mut feat, "result")) {
-                let old = result.get("candidates").map(Value::arr).unwrap_or(&[]);
-                if single(result)
-                    && !old.is_empty()
-                    && let Some(order) = order_of(alg, s, mz, sp, old)
-                {
-                    reorder(result, &order);
+            let search = bottom_up::Search::of(&feat);
+            if let (Some(sp), Some(mz), Some(result)) = (sp, mz, entry(&mut feat, "result"))
+                && single(result)
+            {
+                let mut old = result
+                    .get("candidates")
+                    .map(Value::arr)
+                    .unwrap_or(&[])
+                    .to_vec();
+                let listed = old.len();
+                old.extend(bottom_up::extra(s, (mz, sp), search, result, &old)?);
+                if let Some(order) = order_of(alg, s, mz, sp, &old).filter(|_| !old.is_empty()) {
+                    reorder(result, old, &order, listed.max(bottom_up::LISTED));
                     set(&mut feat, "ms2", Value::Bool(true));
                 }
             }

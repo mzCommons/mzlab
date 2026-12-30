@@ -17,7 +17,7 @@ use crate::famalign::{assemble, rt_map, Collector};
 use crate::prog::Prog;
 use crate::recipe::{Mode, Recipe};
 use crate::rtmap::{RtMap, RtParams};
-use crate::series::{finish, StrongFile};
+use crate::series::{before_fill, finish, Prefill, StrongFile};
 pub(crate) use crate::slab_cuts::cuts;
 use crate::slab_route::meta_mz_of;
 pub use crate::slab_route::meta_rows_of;
@@ -29,6 +29,7 @@ use crate::table::{Aligned, FileFeatures};
 use crate::trace_base::filled;
 
 mod note;
+pub mod split;
 pub use note::warp_map_stored;
 
 /// Bytes of a lean row in memory (`store::Want::lean`), and of what an alignment holds beside it (items, sorted copies, logarithms).
@@ -185,10 +186,11 @@ pub fn align_and_fill_progress<R: ReadAt>(
 ) -> Result<(Aligned, usize)> {
     // the table holds corrected m/z (`mz_offset`): the offsets are resolved first and the fill windows add them back
     crate::lrscreen_offset::apply(src, r, &mut open, |src, r, open| {
-        align_inner(src, budget, r, open, spill, par_open, progress)
+        align_inner(src, budget, r, open, spill, par_open, progress, None)
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn align_inner<R: ReadAt>(
     src: &mut dyn Stored,
     budget: &MemBudget,
@@ -197,6 +199,8 @@ fn align_inner<R: ReadAt>(
     spill: Option<&mut dyn Spill>,
     par_open: Option<&crate::series::FillOpen<R>>,
     progress: &mut dyn FnMut(usize, usize),
+    // `split`: the table is left here before its gap filling instead of being filled
+    hold: Option<&mut Option<Prefill>>,
 ) -> Result<(Aligned, usize)> {
     let mut prog = Prog::new(progress);
     let n = src.count();
@@ -226,14 +230,28 @@ fn align_inner<R: ReadAt>(
         crate::rtref_align::restored(t, r)
     };
     drop(s);
+    let mut strong = |k| {
+        Ok(StrongFile {
+            table: lean_with(src, k, None, r.align.ion.cell_snr)?,
+            weak: if r.weak_files > 0 { src.weak(k)? } else { None },
+        })
+    };
+    if let Some(hold) = hold.filter(|_| split::splittable(r, n)) {
+        *hold = Some(before_fill(
+            table,
+            &mut strong,
+            n,
+            r,
+            Some(budget),
+            spill,
+            &mut open,
+            &mut prog,
+        )?);
+        return Ok((Aligned::default(), 0));
+    }
     let (mut table, filled) = finish(
         table,
-        &mut |k| {
-            Ok(StrongFile {
-                table: lean_with(src, k, None, r.align.ion.cell_snr)?,
-                weak: if r.weak_files > 0 { src.weak(k)? } else { None },
-            })
-        },
+        &mut strong,
         n,
         r,
         Some(budget),
@@ -242,15 +260,20 @@ fn align_inner<R: ReadAt>(
         par_open,
         &mut prog,
     )?;
-    crate::rowmeta::compute_in(&mut table, r.row_window(), &mut |k, range| {
+    row_meta(&mut table, src, r)?;
+    Ok((table, filled))
+}
+
+/// The summaries of the rows of the finished table.
+fn row_meta(table: &mut Aligned, src: &mut dyn Stored, r: &Recipe) -> Result<()> {
+    crate::rowmeta::compute_in(table, r.row_window(), &mut |k, range| {
         let want = Want {
             lean: false,
             mz: Some(range),
             snr: false,
         };
         read_want(src, k, want)
-    })?;
-    Ok((table, filled))
+    })
 }
 
 /// "Per ion" mode in slabs: the cuts of m/z, the map of RT when `rt_warp` asks for it, then the slabs in order.

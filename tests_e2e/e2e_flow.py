@@ -157,7 +157,7 @@ try:
         pg.click(TAB); pg.wait_for_selector(".fln", timeout=30000)
         def first_screen():
             wait_for_js(pg, "document.querySelectorAll('.fln').length === 6")
-            assert pg.locator(".fl-col").all_inner_texts() == ["Files", "Find signals", "Align", "Identify", "Export"] and pg.locator(".fl-add").count() == 5
+            assert pg.locator(".fl-col").all_inner_texts() == ["Files", "Find peaks", "Align", "Identify", "Export"] and pg.locator(".fl-add").count() == 5
             assert pg.locator(".fln .fln-t").all_inner_texts() == ["Data files", "Centroid spectra", "Import data", "Find features", "Align samples", "Fill gaps"]
             assert pg.locator(".fl-lines path").count() >= 5 and pg.locator(".fln .fln-chip.warn").count() == 1, "one card asks for something: the data files"
             assert pg.inner_text(".fl-insp h3") == "Find features" and pg.locator(".flx-tpl").is_hidden(), "the settings of the table are open, no card covers the steps"

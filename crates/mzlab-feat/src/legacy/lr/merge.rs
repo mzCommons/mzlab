@@ -136,6 +136,9 @@ fn absorb(t: &mut Aligned, a: usize, b: usize, both: usize) -> Merge {
             t.height[x] = t.height[y];
             t.apex_rt[x] = t.apex_rt[y];
             t.width[x] = t.width[y];
+            if !t.left.is_empty() {
+                t.left[x] = t.left[y];
+            }
             t.state[x] = t.state[y];
             taken.push(k);
         }
@@ -143,6 +146,9 @@ fn absorb(t: &mut Aligned, a: usize, b: usize, both: usize) -> Merge {
         t.height[y] = 0.0;
         t.apex_rt[y] = f32::NAN;
         t.width[y] = f32::NAN;
+        if let Some(left) = t.left.get_mut(y) {
+            *left = f32::NAN;
+        }
         t.state[y] = CELL_ABSENT;
     }
     Merge {

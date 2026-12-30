@@ -560,6 +560,132 @@
     "hypothesis": true
    },
    "answer": "{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":\"C11H15O\",\"mz\":164.1196},\"positive\":true,\"resolution\":\"high\",\"peaks\":{\"product\":0,\"parent\":0},\"answer\":\"none\",\"reason\":\"change\",\"structures\":[],\"evidence\":[],\"next\":[],\"same_mass\":null,\"hypothesis\":{\"tier\":\"none\",\"reason\":\"change\"}}"
+  },
+  {
+    "about": "the same amide with ion_evidence: the ions of the parent kept, shifted or not seen, and the acquisition not assessable",
+    "request": {
+      "smiles": "O=C(c1ccccc1)NCc1ccncc1",
+      "change": "+O",
+      "ms2": [
+        [
+          121.0284,
+          100
+        ],
+        [
+          93.0335,
+          50
+        ],
+        [
+          93.0573,
+          40
+        ],
+        [
+          92.0495,
+          30
+        ]
+      ],
+      "parent_ms2": [
+        [
+          105.0335,
+          100
+        ],
+        [
+          93.0573,
+          40
+        ],
+        [
+          77.0386,
+          60
+        ],
+        [
+          92.0495,
+          30
+        ],
+        [
+          51.023,
+          20
+        ]
+      ],
+      "positive": true,
+      "resolution": "high",
+      "ion_evidence": true
+    },
+    "answer": "{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":\"C13H12N2O2\",\"mz\":229.0972},\"positive\":true,\"resolution\":\"high\",\"peaks\":{\"product\":4,\"parent\":5},\"answer\":\"zone\",\"zone\":{\"atoms\":[2,3,4,5,6,7],\"probability\":0.9998,\"of\":3},\"structures\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[3,7],\"probability\":0.3333,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[4,6],\"probability\":0.3333,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[5],\"probability\":0.3333,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"kinds\":[\"n_hydroxy\"],\"atoms\":[8],\"probability\":0.0002,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"kinds\":[\"n_oxide\"],\"atoms\":[13],\"probability\":0,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"kinds\":[\"aliphatic_oh\"],\"atoms\":[9],\"probability\":0,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[11,15],\"probability\":0,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[12,14],\"probability\":0,\"kept\":false,\"unstable\":false}],\"evidence\":[{\"of\":\"product\",\"mz\":121.0284,\"height\":100,\"log_odds\":3.07},{\"of\":\"product\",\"mz\":93.0335,\"height\":50,\"log_odds\":1.72},{\"of\":\"parent\",\"mz\":105.0335,\"height\":100,\"log_odds\":1.46},{\"of\":\"parent\",\"mz\":77.0386,\"height\":60,\"log_odds\":1.24},{\"of\":\"product\",\"mz\":92.0495,\"height\":30,\"log_odds\":0.25},{\"of\":\"parent\",\"mz\":92.0495,\"height\":30,\"log_odds\":0.18},{\"of\":\"product\",\"mz\":93.0573,\"height\":40,\"log_odds\":0.15},{\"of\":\"parent\",\"mz\":51.023,\"height\":20,\"log_odds\":0.12}],\"next\":[{\"do\":\"standard\",\"level\":\"decisive\",\"same_instrument\":true}],\"same_mass\":null,\"ion_evidence\":{\"delta\":15.9949,\"status\":\"unassessable\",\"reasons\":[\"missing_method\",\"missing_instrument\",\"missing_energy\",\"missing_isolation_purity\"],\"ions\":[{\"parent_mz\":51.023,\"outcome\":\"unobserved\",\"cause\":\"unassessable_acquisition\"},{\"parent_mz\":77.0386,\"outcome\":\"shifted\",\"product_mz\":93.0335,\"ppm\":-0.2,\"shift\":15.9949},{\"parent_mz\":92.0495,\"outcome\":\"retained\",\"product_mz\":92.0495,\"ppm\":0},{\"parent_mz\":93.0573,\"outcome\":\"retained\",\"product_mz\":93.0573,\"ppm\":0},{\"parent_mz\":105.0335,\"outcome\":\"shifted\",\"product_mz\":121.0284,\"ppm\":-0.1,\"shift\":15.9949}]}}"
+  },
+  {
+    "about": "the same amide with detail: the spectra decide a zone, the structures kept have no ion that sets them apart and the others are left out with the ion that contradicts them",
+    "request": {
+      "smiles": "O=C(c1ccccc1)NCc1ccncc1",
+      "change": "+O",
+      "ms2": [
+        [
+          121.0284,
+          100
+        ],
+        [
+          93.0335,
+          50
+        ],
+        [
+          93.0573,
+          40
+        ],
+        [
+          92.0495,
+          30
+        ]
+      ],
+      "parent_ms2": [
+        [
+          105.0335,
+          100
+        ],
+        [
+          93.0573,
+          40
+        ],
+        [
+          77.0386,
+          60
+        ],
+        [
+          92.0495,
+          30
+        ]
+      ],
+      "positive": true,
+      "resolution": "high",
+      "detail": true,
+      "hypothesis": true
+    },
+    "answer": "{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":\"C13H12N2O2\",\"mz\":229.0972},\"positive\":true,\"resolution\":\"high\",\"peaks\":{\"product\":4,\"parent\":4},\"answer\":\"zone\",\"zone\":{\"atoms\":[2,3,4,5,6,7],\"probability\":0.9998,\"of\":3},\"structures\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[3,7],\"probability\":0.3333,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[4,6],\"probability\":0.3333,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[5],\"probability\":0.3333,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"kinds\":[\"n_hydroxy\"],\"atoms\":[8],\"probability\":0.0001,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"kinds\":[\"n_oxide\"],\"atoms\":[13],\"probability\":0,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"kinds\":[\"aliphatic_oh\"],\"atoms\":[9],\"probability\":0,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[11,15],\"probability\":0,\"kept\":false,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[12,14],\"probability\":0,\"kept\":false,\"unstable\":false}],\"evidence\":[{\"of\":\"product\",\"mz\":121.0284,\"height\":100,\"log_odds\":3.07},{\"of\":\"product\",\"mz\":93.0335,\"height\":50,\"log_odds\":1.72},{\"of\":\"parent\",\"mz\":105.0335,\"height\":100,\"log_odds\":1.62},{\"of\":\"parent\",\"mz\":77.0386,\"height\":60,\"log_odds\":1.37},{\"of\":\"product\",\"mz\":92.0495,\"height\":30,\"log_odds\":0.23},{\"of\":\"parent\",\"mz\":92.0495,\"height\":30,\"log_odds\":0.18},{\"of\":\"product\",\"mz\":93.0573,\"height\":40,\"log_odds\":0.13}],\"next\":[{\"do\":\"standard\",\"level\":\"decisive\",\"same_instrument\":true}],\"same_mass\":null,\"hypothesis\":{\"tier\":\"answer\",\"zone\":[2,3,4,5,6,7]},\"detail\":{\"delta\":15.9949,\"composition\":{\"formula\":\"C13H12N2O2\",\"from\":\"change\"},\"level\":\"answer\",\"zone\":[2,3,4,5,6,7],\"structure\":null,\"alternatives\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[3,7],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[4,6],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[5],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"atoms\":[11,15],\"status\":\"excluded\",\"reasons\":[\"contradicted_by_ion\"],\"ion\":{\"of\":\"product\",\"mz\":121.0284}},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"atoms\":[12,14],\"status\":\"excluded\",\"reasons\":[\"contradicted_by_ion\"],\"ion\":{\"of\":\"product\",\"mz\":121.0284}},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"atoms\":[9],\"status\":\"excluded\",\"reasons\":[\"contradicted_by_ion\"],\"ion\":{\"of\":\"product\",\"mz\":121.0284}},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"atoms\":[13],\"status\":\"excluded\",\"reasons\":[\"contradicted_by_ion\"],\"ion\":{\"of\":\"product\",\"mz\":121.0284}},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"atoms\":[8],\"status\":\"excluded\",\"reasons\":[\"contradicted_by_ion\"],\"ion\":{\"of\":\"product\",\"mz\":121.0284}}],\"more\":0}}"
+  },
+  {
+    "about": "the same amide with detail and a spectrum that only orders the zones: a hypothesis, the zones that tie for first, nothing put first",
+    "request": {
+      "smiles": "O=C(c1ccccc1)NCc1ccncc1",
+      "change": "+O",
+      "ms2": [
+        [
+          51.0229,
+          100
+        ]
+      ],
+      "parent_ms2": [
+        [
+          105.0335,
+          100
+        ],
+        [
+          93.0573,
+          40
+        ]
+      ],
+      "positive": true,
+      "resolution": "high",
+      "detail": true
+    },
+    "answer": "{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":\"C13H12N2O2\",\"mz\":229.0972},\"positive\":true,\"resolution\":\"high\",\"peaks\":{\"product\":1,\"parent\":2},\"answer\":\"open\",\"zone\":{\"atoms\":[2,3,4,5,6,7],\"probability\":0.4067,\"of\":3},\"structures\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[3,7],\"probability\":0.1551,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[11,15],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[12,14],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"kinds\":[\"aliphatic_oh\"],\"atoms\":[9],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"kinds\":[\"n_oxide\"],\"atoms\":[13],\"probability\":0.1281,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[4,6],\"probability\":0.1258,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"kinds\":[\"aromatic_oh\"],\"atoms\":[5],\"probability\":0.1258,\"kept\":true,\"unstable\":false},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"kinds\":[\"n_hydroxy\"],\"atoms\":[8],\"probability\":0.0808,\"kept\":true,\"unstable\":false}],\"evidence\":[],\"next\":[{\"do\":\"look_for_ions\",\"level\":\"useful\",\"same_instrument\":true,\"ions\":[{\"mz\":121.0284,\"structures\":[0,5,6]},{\"mz\":105.0335,\"structures\":[1,2,3,4,7]},{\"mz\":138.055,\"structures\":[0,5,6,7]}]},{\"do\":\"deuterium_exchange\",\"level\":\"useful\",\"same_instrument\":true,\"groups\":[{\"hydrogens\":1,\"structures\":[4,7]},{\"hydrogens\":2,\"structures\":[0,1,2,3,5,6]}]},{\"do\":\"standard\",\"level\":\"decisive\",\"same_instrument\":true}],\"same_mass\":null,\"detail\":{\"delta\":15.9949,\"composition\":{\"formula\":\"C13H12N2O2\",\"from\":\"change\"},\"level\":\"hypothesis\",\"zone\":[[2,3,4,5,6,7]],\"structure\":null,\"alternatives\":[{\"smiles\":\"O=C(C=1C(=CC=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[3,7],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=C(C=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[4,6],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC(=CC1)O)NCC=1C=CN=CC1\",\"atoms\":[5],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C(=CN=CC1)O\",\"atoms\":[11,15],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C(N=CC1)O\",\"atoms\":[12,14],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NC(C=1C=CN=CC1)O\",\"atoms\":[9],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)NCC=1C=C[N+](=CC1)[O-]\",\"atoms\":[13],\"status\":\"kept\",\"reasons\":[\"not_separable\"]},{\"smiles\":\"O=C(C=1C=CC=CC1)N(CC=1C=CN=CC1)O\",\"atoms\":[8],\"status\":\"kept\",\"reasons\":[\"not_separable\"]}],\"more\":0}}"
   }
  ]
 }

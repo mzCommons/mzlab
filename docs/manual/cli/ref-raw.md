@@ -165,12 +165,13 @@ See also: `quant targets`, `trace xic`, [`raw info`](#raw-info).
 Window spectrum.
 
 ```
-mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFF] [--set N=V,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]
+mzlab-cli raw scan FILE... --rt A,B ...
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `FILE...` | path | yes |
+| `......` | rest | no |
 
 | Flag | Type | Meaning |
 |---|---|---|
