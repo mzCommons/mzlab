@@ -41,6 +41,7 @@
   },
   "SPECTRUM-REL-NAME": {
     "branch": "codex/spectrum-rel-name",
+    "checkout": "3be9e0df4003442b819483b2f415165e",
     "created": 1798635874,
     "expires": 1798650274,
     "lease": 14400,
