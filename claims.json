@@ -68,6 +68,7 @@
   },
   "PEAKTEXT-NONFINITE-MZ": {
     "branch": "codex/b-9733-warning",
+    "checkout": "001e6e79308b42d89f8f61428c83ea5f",
     "created": 1798634884,
     "expires": 1798649284,
     "lease": 14400,
