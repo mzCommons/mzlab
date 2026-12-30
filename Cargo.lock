@@ -2584,7 +2584,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-pepdia-wasm"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "js-sys",
  "mzlab-bridge",
