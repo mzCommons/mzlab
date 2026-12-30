@@ -155,38 +155,6 @@
     ],
     "seen": 1798654955
   },
-  "SCAN-TIC-ABSENT": {
-    "branch": "claude/project-thread-1ikvef",
-    "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
-    "created": 1798653875,
-    "expires": 1798668275,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_tic_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_cmd.rs",
-      "crates/mzlab-cli/src/spectrum_tic_tests.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/msnroute.rs",
-      "crates/mzlab-core/src/mzml/scan_extra.rs",
-      "crates/mzlab-core/src/rawreader/first.rs",
-      "crates/mzlab-core/src/routes.rs",
-      "crates/mzlab-core/src/routes/scanlist.rs",
-      "crates/mzlab-core/src/scaninfo.rs",
-      "crates/mzlab-core/src/scantable/direct.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/tests/readers_routes/mod.rs",
-      "crates/mzlab-core/tests/scan_tic_stated.rs",
-      "crates/mzlab-core/tests/scaninfo_native.rs",
-      "crates/mzlab-desktop/src/rpc.rs",
-      "crates/mzlab-lettori/tests/external_scaninfo.rs",
-      "crates/mzlab-wasm/src/lib.rs",
-      "docs/agenti/data-channels.md",
-      "docs/schemi/scaninfo-1.json",
-      "mzlab/explore.py"
-    ],
-    "seen": 1798653875
-  },
   "TP-PARENT-CHOICE-9950": {
     "branch": "claude/project-thread-euqd4l",
     "checkout": "0eafbd4747a9481d8165370402bdcc00",
