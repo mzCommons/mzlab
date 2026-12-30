@@ -28,6 +28,17 @@
     ],
     "seen": 1798662251
   },
+  "DOC-KINETIC-RUN": {
+    "branch": "claude/kinetic-run-example",
+    "created": 1798662521,
+    "expires": 1798669721,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/for-agents.md"
+    ],
+    "seen": 1798662521
+  },
   "FILE-COLOR-RETURN": {
     "branch": "codex/file-color-return-10028",
     "checkout": "e889432140a84d8abf30892321f70c23",
