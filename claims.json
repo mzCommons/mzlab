@@ -142,6 +142,7 @@
   },
   "OVERLAY-NAMES": {
     "branch": "codex/overlay-names-9883",
+    "checkout": "0bc7e6b43f954e099b929da7c46b42db",
     "created": 1798645207,
     "expires": 1798659607,
     "lease": 14400,
