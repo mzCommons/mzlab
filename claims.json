@@ -116,6 +116,7 @@
   },
   "SCAN-PRECURSOR-NONFINITE": {
     "branch": "codex/b-9771-flow",
+    "checkout": "4659e22c597b42e3838feb517982cd53",
     "created": 1798632657,
     "expires": 1798647057,
     "lease": 14400,
