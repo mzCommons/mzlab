@@ -12,21 +12,6 @@
     ],
     "seen": 1798626787
   },
-  "CLI-LAYOUT-RENDER-JSON": {
-    "branch": "codex/layout-json-9729",
-    "checkout": "cc892e6f1a1d43eeae7e853da0491520",
-    "created": 1798626915,
-    "expires": 1798641315,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/json_lists.rs",
-      "crates/mzlab-cli/src/cmd/layout.rs",
-      "crates/mzlab-cli/src/contract.rs",
-      "crates/mzlab-cli/src/layout_render_tests.rs"
-    ],
-    "seen": 1798626915
-  },
   "FIRST-PAINT-COLD": {
     "branch": "codex/cold-landing-9721",
     "checkout": "1b35e09db7314e5bbf0f3c17b0bc976d",
