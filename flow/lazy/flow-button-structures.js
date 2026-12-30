@@ -56,7 +56,12 @@
     if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
     /** The formulas the user may pick for the product, and the question to the engine for one of them (the groups behind its losses, `loss_groups`). */
     const formulas = [...new Set([formula, ...d.formulas(r).map((/** @type {any} */ c) => c.neutral)])].slice(0, 6);
-    const run = async (/** @type {string} */ f) => JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: f, ms2: peaks(doc.ms2), positive, resolution: "high", loss_groups: true }))).loss_groups;
+    const run = async (/** @type {string} */ f) => {
+      const request = { product: f, ms2: peaks(doc.ms2), positive, resolution: "high" };
+      if (G.MZLAB_DESKTOP) return JSON.parse(await ask(JSON.stringify({ ...request, smiles: d.sites.parent, loss_groups: true }))).loss_groups;
+      const { lossGroups } = await import(/* webpackIgnore: true */ new URL("rust-msngrafo.js", G.QTOOLS.ctx?.base || document.baseURI).href);   // the rules are in the msngrafo module, not in molkit
+      return JSON.parse(await lossGroups(JSON.stringify(request)));
+    };
     return { said, positive, raw: [doc.ms2, parent], formulas, run };
   }
 

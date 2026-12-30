@@ -1,6 +1,7 @@
 //! `tp-structures/1` on invented spectra: masses computed from the pieces of two small structures.
 
 use super::*;
+use crate::chem::tp_loss::loss_groups_json;
 
 const PARENT: &str = "O=C(c1ccccc1)NCc1ccncc1";
 const PARENT_MS2: &str = "[[105.0335,100],[93.0573,40],[77.0386,60],[92.0495,30]]";
@@ -445,4 +446,17 @@ fn a_product_spectrum_tells_its_groups_only_if_the_formula_is_the_chosen_one() {
             .str(),
         Some("unit")
     );
+}
+
+#[test]
+fn the_groups_of_a_formula_alone_are_the_key_of_the_product_answer() {
+    // the `msngrafo` .wasm answers this request; the key of `mol product` must carry the same bytes
+    let ms2 = "[[91.0390,100],[73.0284,60],[45.0335,30]]";
+    let whole = structures_json(&format!(
+        "{{\"smiles\":\"CC(O)C(=O)O\",\"product\":\"C3H6O3\",\"ms2\":{ms2},\"loss_groups\":true}}"
+    ))
+    .unwrap();
+    let alone = loss_groups_json(&format!("{{\"product\":\"C3H6O3\",\"ms2\":{ms2}}}")).unwrap();
+    assert!(whole.ends_with(&format!(",\"loss_groups\":{alone}}}")));
+    assert!(loss_groups_json("{\"ms2\":[]}").is_err());
 }

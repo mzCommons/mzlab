@@ -72,6 +72,8 @@ def test_the_structures_of_a_product_are_the_same_bytes_in_wasm_and_cli(pkg, tmp
     fx = json.loads((Path(__file__).parent / "data" / "tp_structures" / "cases.json").read_text(encoding="utf-8"))
     req = tmp_path / "product.json"
     for case in fx["cases"]:
+        if case["request"].get("loss_groups"):
+            continue   # the rules are not in molkit: the site asks the msngrafo .wasm (tests/test_msngrafo_wasm.py)
         req.write_text(json.dumps(case["request"]), encoding="utf-8")
         site = run("node", "tests/feat_grafo_node.js", str(pkg), req.read_text(encoding="utf-8"), "tp_structures")
         assert site.strip() == case["answer"], case["about"]   # crates/mzlab-desktop/tests/labels.rs reads the same bytes

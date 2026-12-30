@@ -117,24 +117,20 @@ fn request(text: &str) -> Result<Request> {
     })
 }
 
-/// The `loss_groups` object: what the rules say about the losses of the product MS2 if its formula is the one asked (`spectrum_groups`), or why there is no reading.
-fn loss_groups(r: &Request, sign: f64) -> String {
-    let reason = if r.ms2.is_empty() {
-        "no_ms2"
-    } else if r.resolution == Resolution::Unit {
-        "unit"
-    } else {
-        ""
-    };
-    if !reason.is_empty() {
-        return format!(r#"{{"skipped":"{reason}","arcs":[]}}"#);
-    }
-    super::loss_report::spectrum_groups(
-        &elements::fmt(&r.product),
+/// The `loss_groups` object, from `tp_loss`; the molkit `.wasm` is built without it (the site asks the `msngrafo` `.wasm`).
+#[cfg(feature = "lossgroups")]
+fn loss_groups(r: &Request) -> Result<String> {
+    Ok(super::tp_loss::object(
+        &r.product,
         r.positive,
-        elements::mass(&r.product) + sign * elements::PROTON,
+        r.resolution == Resolution::Unit,
         &r.ms2,
-    )
+    ))
+}
+
+#[cfg(not(feature = "lossgroups"))]
+fn loss_groups(_: &Request) -> Result<String> {
+    Err(bad())
 }
 
 /// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces", "hypothesis", "loss_groups"}`; only the SMILES and the
@@ -215,7 +211,7 @@ pub fn structures_json(text: &str) -> Result<String> {
     }
     write_ion_evidence(&mut o, &r, delta);
     if r.loss_groups {
-        o.raw(",\"loss_groups\":").raw(&loss_groups(&r, sign));
+        o.raw(",\"loss_groups\":").raw(&loss_groups(&r)?);
     }
     o.raw("}");
     Ok(o.0)
