@@ -96,9 +96,10 @@ impl AgilentD {
         on: &mut dyn FnMut(Spectrum) -> Result<()>,
     ) -> Result<Vec<Chromatogram>> {
         let mut sic: BTreeMap<i64, (Vec<f64>, Vec<f64>)> = BTreeMap::new();
+        let quad_sim = self.quad_sim();
         for (n, r) in self.records.iter().filter(|r| self.listed(r)).enumerate() {
             let (mz, it) = self.points_of(peak, r)?;
-            if r.scan_type == SCAN_SIM {
+            if r.scan_type == SCAN_SIM && !quad_sim {
                 add_sic(&mut sic, r.time_min, &mz, &it);
             }
             on(self.spectrum_of(n, r, mz, it))?;
