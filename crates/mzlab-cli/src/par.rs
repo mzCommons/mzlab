@@ -154,15 +154,28 @@ fn detect_all(
     idxs: &[PathBuf],
     params: &str,
 ) -> Result<Detected> {
+    let workers = std::thread::available_parallelism().map_or(1, |w| w.get());
+    detect_all_with(files, labels, idxs, params, workers)
+}
+
+pub(crate) fn detect_all_with(
+    files: &[PathBuf],
+    labels: &[String],
+    idxs: &[PathBuf],
+    params: &str,
+    workers: usize,
+) -> Result<Detected> {
     #[cfg(not(target_family = "wasm"))]
-    if let Some(r) = pooled(files, labels, idxs, params) {
+    if workers >= 2
+        && let Some(r) = pooled(files, labels, idxs, params, workers)
+    {
         return r;
     }
-    par_map(files.len(), |k| index_one(files, labels, idxs, k))
+    par_map_with(workers, files.len(), |k| index_one(files, labels, idxs, k))
         .into_iter()
         .collect::<Result<Vec<()>>>()?;
     let recipe = with_evidence(run::recipe_for(params, &mut open(&idxs[0])?)?);
-    let detected = par_map(files.len(), |k| {
+    let detected = par_map_with(workers, files.len(), |k| {
         detect_one(files, labels, idxs, k, (params, &recipe))
     })
     .into_iter()
@@ -332,10 +345,10 @@ fn pooled(
     labels: &[String],
     idxs: &[PathBuf],
     params: &str,
+    workers: usize,
 ) -> Option<Result<Detected>> {
     use std::sync::{Condvar, Mutex};
     let n = files.len();
-    let workers = std::thread::available_parallelism().map_or(1, |w| w.get());
     if workers < 2 {
         return None;
     }
@@ -430,3 +443,7 @@ impl mzlab_feat::slabs::Stored for Series {
         )))
     }
 }
+
+#[cfg(test)]
+#[path = "par_threads_tests.rs"]
+mod threads_tests;

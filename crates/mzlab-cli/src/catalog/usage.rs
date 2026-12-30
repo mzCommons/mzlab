@@ -7,6 +7,8 @@ use crate::cmd::Entry;
 pub(crate) struct Flag {
     pub name: String,
     pub kind: &'static str,
+    /// A duration needs a suffix even in a tool listing that omits ordinary help.
+    pub duration_help: Option<&'static str>,
     pub unit: Option<&'static str>,
     pub default: Option<String>,
     pub values: Vec<String>,
@@ -95,7 +97,11 @@ fn flag_of(name: &str, value: Option<&str>, required: bool) -> Flag {
         "string"
     };
     f.value_kind = f.kind;
-    if let Some((_, k, u)) = FLAG_TYPE.iter().find(|(n, _, _)| *n == name) {
+    // Estimate takes a duration. The shared type is for the LLM commands' --budget N.
+    if name == "--budget" && ph == "TIME" {
+        f.duration_help = Some("--optimize time limit, e.g. 90s, 20m or 2h");
+        f.unit = Some("s, m, h");
+    } else if let Some((_, k, u)) = FLAG_TYPE.iter().find(|(n, _, _)| *n == name) {
         f.kind = k;
         f.unit = *u;
     }

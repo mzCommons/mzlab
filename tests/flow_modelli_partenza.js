@@ -9,7 +9,20 @@ const reg = F.registry(["steps-1", "steps-attributio-1", "steps-tabui-1", "steps
 const problems = plan => F.check(F.normalize(F.exportPlan(plan)), reg, "native").map(F.problemLine);
 
 // every template of the start screen gives a valid plan; the new ones carry their sample list and their starting settings
-for (const t of F.TEMPLATES) { const p = F.templatePlan(reg, t); eq(problems(p), []); assert.ok(/^Good for: /.test(t.good), t.id); }
+const GOOD = {
+  tp: "Degradation and metabolism studies.",
+  table: "Feature table of all files.",
+  lrtable: "Unit-resolution full scan: nominal-mass candidates, no formulas.",
+  identify: "Formulas and library matches for unknowns.",
+  msn: "MSn infusion of a known compound: fragments, losses, sub-formulas.",
+  bentazone: "A parent degraded over time.",
+  targeted: "A list of suspect compounds.",
+  tpseries: "Product time courses (needs a sample list with times).",
+  tpstudy: "Products of one parent, unit resolution (needs a sample list).",
+  standards: "QC of standards and blanks (needs a sample list).",
+  blankfree: "Blank-filtered table (needs blanks in the sample list).",
+};
+for (const t of F.TEMPLATES) { const p = F.templatePlan(reg, t); eq(problems(p), []); assert.strictEqual(t.good, GOOD[t.id], t.id); }
 assert.ok(F.TEMPLATES.length >= 7);
 // the first row: Tabui, the feature table, Attributio; the others sit under «More templates»
 eq(F.TEMPLATES.filter(t => !t.more).map(t => t.id), ["tp", "table", "lrtable", "identify", "msn"]);

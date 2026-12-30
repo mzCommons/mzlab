@@ -284,8 +284,14 @@ impl View {
     pub fn counts_json(&self) -> String {
         let mut j = Out::default();
         j.raw("{\"rows\":").int(self.why.len() as i64).raw(",\"kept\":").int(self.rows.len() as i64).raw(",\"discarded\":[");
-        for i in 0..self.rules.len() {
-            let n = self.why.iter().filter(|&&w| w as usize == i + 1).count();
+        let mut counts = vec![0usize; self.rules.len()];
+        for &w in &self.why {
+            let idx = w as usize;
+            if idx > 0 && idx <= counts.len() {
+                counts[idx - 1] += 1;
+            }
+        }
+        for (i, &n) in counts.iter().enumerate() {
             j.raw(if i > 0 { "," } else { "" }).int(n as i64);
         }
         j.raw("]");

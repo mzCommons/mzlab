@@ -311,7 +311,7 @@ fn root(x: f64, n: u32) -> f64 {
     let k = f64::from(n);
     let mut r = x;
     for _ in 0..200 {
-        r = ((k - 1.0) * r + x / r.powi(n as i32 - 1)) / k;
+        r = ((k - 1.0) * r + x / crate::powint::pow_int(r, n - 1)) / k;
     }
     r
 }

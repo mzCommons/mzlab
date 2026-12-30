@@ -33,7 +33,7 @@ try:
             c = pt(pg, 0, 14.33, ymz=1.45); pg.mouse.click(c["px"], c["py"], button="right"); pg.wait_for_timeout(300)
             assert pg.locator("#ctx div", has_text="Integrate peak").count() == 0, "the TIC menu does not offer the integration"
             pg.keyboard.press("Escape"); pg.mouse.move(c["px"], c["py"]); pg.keyboard.press("i"); pg.wait_for_timeout(500)   # the key «I» integrates at the cursor
-            assert pg.is_visible("#askdlg") and "not the TIC" in pg.inner_text("#asktxt"), "TIC must refuse the integration"
+            assert pg.is_visible("#askdlg") and "The TIC adds all ions" in pg.inner_text("#asktxt"), "TIC must refuse the integration"
             pg.click("#askno"); assert pg.evaluate("E.panels[0].ints.length") == 0
         step("TIC refuses integration (only XIC)", stack_int)
         def logv():

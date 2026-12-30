@@ -37,7 +37,6 @@
     if (record) {
       const { box, press } = maker(I18N.t("flow.package.save"), I18N.t("flow.package.saving"), async () => save(prefix + named(g.group) + ".flowpkg", await packed()));
       press.className = "primary";
-      press.title = I18N.t("flow.package.save.tip");
       list.append(line(box, I18N.t("flow.export.package")));
     } else list.append(line(node("span", I18N.t("flow.package.no.record"))));
     const names = (/** @type {any} */ f) => Number(steps.some(p => p.id === f.name.split(".")[0] && p.step.startsWith("export.annotations@")));

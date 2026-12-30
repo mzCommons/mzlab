@@ -248,7 +248,7 @@
       const regulatory = U.lists.picker(() => update()), installed = U.libraries(() => { regulatory.forget(); update(); });
       const rules = U.rows.align(sets, () => update()), formulas = U.rows.identify(sets, () => update()), suspects = U.suspects.picker(sets), tolerance = U.tolerance(F, F.registry(lists).steps, sets, () => update());
       const chart = trace(view); view.panel("find").classList.add("flow-two"); view.panel("find").append(tolerance.box, chart.side); view.panel("align").append(rules.box); view.panel("identify").append(installed.box, regulatory.box, formulas.box, suspects.box);
-      view.panel("export").append(node("p", I18N.t("flow.step.export.why")), plansBox, advanced);
+      view.panel("export").append(plansBox, advanced);
       body.replaceChildren(view.box);
       view.box.className = "flow-setup";
       const picks = U.picks(F, F.registry(lists).steps, view, molecule, sets, tolerance);

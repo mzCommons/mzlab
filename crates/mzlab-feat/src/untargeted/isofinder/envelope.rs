@@ -143,7 +143,7 @@ fn binomial(n: i64, prob: f64) -> Vec<f64> {
         return p;
     }
     let q = 1.0 - prob;
-    p[0] = q.powi(n as i32);
+    p[0] = mzlab_core::powint::pow_int(q, n as u32);
     for k in 1..=(n as usize).min(CAP) {
         p[k] = p[k - 1] * ((n - k as i64 + 1) as f64 / k as f64) * (prob / q);
     }

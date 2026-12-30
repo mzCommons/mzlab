@@ -56,7 +56,10 @@ fn options(p: &extract::Parsed) -> std::result::Result<(usize, Weights, Option<f
             .ok_or(format!("--files takes a whole number from 1, not {v}"))
     })?;
     let weights = Weights::parse(&p.all("--weights").join(","))?;
-    let budget = p.get("--budget").map(flow_limit::parse).transpose()?;
+    let budget = p
+        .get("--budget")
+        .map(|v| flow_limit::parse_for("--budget", v))
+        .transpose()?;
     Ok((n, weights, budget))
 }
 

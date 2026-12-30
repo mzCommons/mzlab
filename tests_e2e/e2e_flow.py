@@ -173,7 +173,7 @@ try:
             ids = pg.evaluate("[...document.querySelectorAll('.flx-tc')].map(b => b.dataset.tpl)")
             assert ids == ["tp", "table", "lrtable", "identify", "msn", "bentazone", "targeted", "tpseries", "tpstudy", "standards", "blankfree"], ids
             more(pg, "Start from template"); assert pg.locator(".flx-tpl > .flx-tpls > .flx-tc:visible").count() == 5 and pg.locator(".flx-more[open]").count() == 0 and pg.inner_text(".flx-more summary") == "More templates"
-            assert pg.evaluate("[...document.querySelectorAll('.flx-tc small:not(.flx-help)')].every(s => s.textContent.startsWith('Good for:'))")
+            assert pg.evaluate("[...document.querySelectorAll('.flx-tc')].every(b => { const t = FLOW.TEMPLATES.find(x => x.id === b.dataset.tpl); return t.good && !t.good.startsWith('Good for') && b.querySelector('small:not(.flx-help)').textContent === t.good; })")
             pg.click('.flx-tc[data-tpl="identify"]')
             wait_for_js(pg, "document.querySelectorAll('.fln').length === 12"); assert pg.evaluate("document.activeElement.id") == "flx-more", "the focus fell with the card"
             assert not pg.inner_text("#flx-status").strip(), "nothing to fix: " + pg.inner_text("#flx-status")
@@ -457,7 +457,7 @@ try:
             pg.select_option('.flx-res-body select[aria-label="Product to draw"]', "1")
             wait_for_js(pg, "document.querySelector('.flx-res-body tr[data-id=\"2\"].flx-sel') !== null")
             pg.click('.flx-res button[aria-label="Close results"]')
-            pg.click('.fln:has-text("Where it reacts")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Where it reacts'")
+            pg.click('.fln:has-text("Reactive sites")'); wait_for_js(pg, "document.querySelector('.fl-insp h3').textContent === 'Reactive sites'")
             re_ = b'{"format":"reatt/1","atoms":[{"i":0,"el":6,"heavy_index":0,"q":-0.1,"f_plus":0.1,"f_zero":0.2,"f_minus":0.3333,"dual":0}]}'
             pg.set_input_files('.fl-insp input[type=file]', files=[{"name": "reatt.json", "mimeType": "application/json", "buffer": re_}])
             wait_for_js(pg, "document.querySelectorAll('.flx-res-body .flx-table tbody tr').length === 1")

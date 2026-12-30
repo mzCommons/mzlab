@@ -25,7 +25,7 @@ pub fn places(t: &Aligned, mz: f64, tol: f64, rt: Option<f64>, t0: &[usize]) -> 
     let fits = |m: f64, at: f64| {
         (m - mz).abs() <= tol && rt.is_none_or(|rt| (at - rt).abs() <= HYPOTHESIS_RT)
     };
-    let in_t0 = |r: usize| detected_indices(t, r, t0).next().is_some();
+    let in_t0 = |r: usize| detected_areas(t, r, t0).next().is_some();
     let place = |r: usize| {
         if fits(t.mz[r], t.rt[r]) {
             return Some(Place {
@@ -71,24 +71,23 @@ fn dominant(t: &Aligned, found: &[Place], t0: &[usize]) -> Option<usize> {
 }
 
 // Check the file before flattening so a stale baseline cannot point into another row.
-fn detected_indices<'a>(
+fn detected_areas<'a>(
     t: &'a Aligned,
     row: usize,
     t0: &'a [usize],
-) -> impl Iterator<Item = usize> + 'a {
+) -> impl Iterator<Item = f64> + 'a {
     t0.iter()
         .copied()
         .filter(|&file| file < t.n_files)
         .map(move |file| row * t.n_files + file)
         .filter(|&i| t.state.get(i) == Some(&CELL_DETECTED))
+        .filter_map(|i| t.area.get(i).copied())
+        .filter(|&a| a.is_finite() && a > 0.0)
 }
 
 /// The largest usable area detected for a row in the files `t0`; 0 without one.
 pub fn start(t: &Aligned, row: usize, t0: &[usize]) -> f64 {
-    detected_indices(t, row, t0)
-        .filter_map(|i| t.area.get(i).copied())
-        .filter(|a| a.is_finite())
-        .fold(0.0, f64::max)
+    detected_areas(t, row, t0).fold(0.0, f64::max)
 }
 
 /// The files of a t0 among `minutes` (time 0; a control has no time).

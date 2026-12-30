@@ -7,8 +7,8 @@ use mzlab_core::method_fields::Field as MethodField;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{activation_from_name, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Member, Reader, Sample, ScanEntry, NO_CALIBRATION,
-    TRUNCATED,
+    ChromatogramEntry, Field, Format, Losses, Member, Reader, Sample, ScanEntry, INVALID_PEAK,
+    NO_CALIBRATION, TRUNCATED,
 };
 use mzlab_core::wiff::dad::DadData;
 
@@ -67,6 +67,8 @@ pub(crate) struct Scan {
     pub(crate) top: f64,
     /// Some of its points are missing from the file.
     pub(crate) partial: bool,
+    /// A peak row was discarded even though the spectrum may have a complete end.
+    pub(crate) invalid_peak: bool,
     /// What the file says of this spectrum alone: (name, value).
     pub(crate) fields: Vec<(String, String)>,
 }
@@ -264,10 +266,6 @@ impl One {
     fn untimed(&self) -> bool {
         !self.scans.is_empty() && self.scans.iter().all(|s| s.time.is_none())
     }
-
-    fn short(&self) -> usize {
-        self.scans.iter().filter(|s| s.partial).count() + self.lost
-    }
 }
 
 impl Run {
@@ -390,7 +388,15 @@ impl Reader for Open {
                 .with_traces(self.run.layout.damaged_traces().saturating_sub(1)));
         }
         let all = s.scans.len() + s.lost;
-        Ok(Losses::of(all, all - s.short(), TRUNCATED)
+        // Count each incomplete spectrum once. A cut file still needs its truncation warning.
+        let mut incomplete = s.lost;
+        let mut truncated = s.lost > 0;
+        for scan in &s.scans {
+            incomplete += usize::from(scan.partial || scan.invalid_peak);
+            truncated |= scan.partial;
+        }
+        let cause = if truncated { TRUNCATED } else { INVALID_PEAK };
+        Ok(Losses::of(all, all - incomplete, cause)
             .with_settings_cut(s.about.cut)
             .with_no_times(s.untimed()))
     }

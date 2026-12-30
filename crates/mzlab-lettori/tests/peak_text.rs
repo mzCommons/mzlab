@@ -7,7 +7,7 @@ mod reader_text;
 mod common_peak_text;
 
 use common_peak_text::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, TRUNCATED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, INVALID_PEAK, TRUNCATED};
 use reader_text::mzml;
 
 fn open(name: &str, t: &str) -> Result<Box<dyn Reader>, String> {
@@ -92,6 +92,20 @@ fn whitespace_inside_a_dta_does_not_turn_a_peak_into_a_header() {
 }
 
 #[test]
+fn fractional_dta_charge_never_supplies_a_precursor() {
+    let invalid = |s: &str| s.replacen(" 2\n", " 1.5\n", 1);
+    assert!(open("bad.dta", &invalid(DTA)).is_err());
+    let mut clean = open("joined.txt", JOINED).unwrap();
+    let mut damaged = open("joined.txt", &invalid(JOINED)).unwrap();
+    let mut expected = lines(&mut *clean);
+    assert!(expected[0].3.is_some());
+    expected[0].3 = None;
+    assert_eq!(lines(&mut *damaged), expected);
+    assert_eq!(losses(&mut *damaged), (2, 1, TRUNCATED));
+    assert_eq!(points(&mut *damaged, 0), points(&mut *clean, 0));
+}
+
+#[test]
 fn a_dta_gives_the_m_z_of_its_ion() {
     let proton = 1.007_276_466_88;
     let mz = (1000.5 + proton) / 2.0;
@@ -126,6 +140,9 @@ fn a_cut_or_damaged_text_gives_what_it_holds() {
     let mut l = open("cut.mgf", cut).unwrap();
     assert_eq!(losses(&mut *l), (2, 1, TRUNCATED));
     assert_eq!(points(&mut *l, 1), [(99.5, 3.0)]);
+    let mixed = cut.replace("INSTRUMENT=Imagined", "INSTRUMENT=Imagined\nNaN 20");
+    let mut mixed = open("cut.mgf", &mixed).unwrap();
+    assert_eq!(losses(&mut *mixed), (2, 1, TRUNCATED));
     let bad = MGF.replace("101.5 10", "101.5 ?");
     let mut l = open("bad.mgf", &bad).unwrap();
     assert_eq!(
@@ -153,15 +170,27 @@ fn nonfinite_first_fields_mark_only_the_damaged_spectrum_partial() {
             "iNfInItY\t20",
             "nan;20",
             "INF,20",
+            "NaN 20\nInf 20",
             "1e999 20",
         ] {
             let damaged = text.replacen(marker, &format!("{marker}\n{row}"), 1);
             let mut reader = open(name, &damaged).unwrap();
             assert_eq!(
                 losses(&mut *reader),
-                (count, count - 1, TRUNCATED),
+                (count, count - 1, INVALID_PEAK),
                 "{name} {row}"
             );
+            let loss = reader.losses(0).unwrap();
+            assert_eq!(
+                mzlab_core::readers::cause_key(loss.cause),
+                Some(INVALID_PEAK)
+            );
+            let report = loss.report(std::path::Path::new(name)).unwrap();
+            assert!(
+                report.contains("discarded invalid peak rows in 1 of"),
+                "{report}"
+            );
+            assert!(!report.contains("file ends"), "{report}");
             assert_eq!(lines(&mut *reader), metadata);
             assert_eq!(field(&mut *reader, 0, "Inf").as_deref(), Some("kept"));
             assert_eq!(points(&mut *reader, 0), valid);

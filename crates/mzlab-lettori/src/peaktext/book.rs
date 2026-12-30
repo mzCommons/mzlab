@@ -56,6 +56,7 @@ impl Open {
                 self.points.0.push(x);
                 self.points.1.push(y);
             }
+            None if nonfinite_mass(line) => self.scan.invalid_peak = true,
             None => self.odd += usize::from(!line.trim_ascii().is_empty()),
         }
     }
@@ -79,10 +80,11 @@ fn keep(all: &mut Vec<(String, String)>, name: &str, value: &str) {
 /// NaN and infinity start with letters but still belong to the peak list.
 /// Let Open::line account for them like any other invalid numeric field.
 fn point_line(line: &[u8]) -> bool {
-    if !line.first().is_some_and(u8::is_ascii_alphabetic) {
-        return true;
-    }
-    let Ok(text) = std::str::from_utf8(line) else {
+    !line.first().is_some_and(u8::is_ascii_alphabetic) || nonfinite_mass(line)
+}
+
+fn nonfinite_mass(line: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(line.trim_ascii_start()) else {
         return false;
     };
     let Some((first, rest)) =
@@ -236,11 +238,13 @@ impl Book {
             return;
         }
         let o = open.get_or_insert_with(|| Open::new(2));
-        if line.is_empty() || o.scan.precursor.is_some() {
+        // A damaged header still consumes the header slot. Never interpret
+        // the first fragment as a replacement precursor.
+        if line.is_empty() || o.scan.precursor.is_some() || o.odd > 0 {
             return o.line(at, line);
         }
         match numbers(line).as_deref() {
-            Some([mass, z, ..]) if *mass > 0.0 => {
+            Some([mass, z, ..]) if *mass > 0.0 && z.fract() == 0.0 && z.abs() < 100.0 => {
                 let z = z.abs();
                 o.scan.precursor = Some(if z > 1.0 {
                     (mass + (z - 1.0) * PROTON) / z

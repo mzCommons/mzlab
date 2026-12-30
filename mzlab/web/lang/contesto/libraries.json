@@ -45,6 +45,7 @@
   "lib.err.worker": "{message} = technical text (English).",
   "lib.err.noIndex": "A library file without a search index was used; the user downloads it again.",
   "lib.err.needWasm": "{detail} = technical reason the engine did not start (English).",
+  "lib.err.engineUnavailable": "Search or list export failed to start the library engine without a technical reason.",
   "lib.err.engineStopped": "{detail} = technical reason the engine stopped or did not start (English).",
   "lib.st.notConverted": "Next to the «Damaged» status of an old archive; {detail} = technical reason (English).",
   "lib.err.corrupt": "{what} = damaged part of the file (English technical word: truncated, crc, directory...).",
