@@ -1,4 +1,18 @@
 {
+  "DATA-RESIZE-TOUCH": {
+    "branch": "codex/data-resize-touch-9858",
+    "created": 1798641472,
+    "expires": 1798655872,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-touch-map.css",
+      "mzlab/web/barra.js",
+      "mzlab/web/index.html",
+      "tests_e2e/e2e_sidebar_resize.py"
+    ],
+    "seen": 1798641472
+  },
   "FLOW-9836": {
     "branch": "codex/ionnet-charge-9836",
     "checkout": "c4c1b9f966b74503a4ea6f96a6b464b7",
