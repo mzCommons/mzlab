@@ -414,21 +414,27 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (!again) queuedDone = false; else if (done) queuedDone = true;
     if (queuedDone && again && !busy && !pending.size) { queuedDone = false; L.pending = null; d.close(); again(); }
   }
-  /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
+  /** Imports library files. Returns successful and failed names. Errors outside the dialog go to notices. */
   async function addFiles(/** @type {File[]} */ files) {
-    // the progress line of the open window, looked up at each write: the user can close the window meanwhile
-    const win = () => { const d = /** @type {any} */ (document.getElementById("libdlg")); return d && d.open ? d.querySelector("#lib-st") : null; };
-    const show = (/** @type {string} */ html) => { const st = win(); if (st) st.innerHTML = html; return !!st; };
+    const progress = document.createElement("div"), results = document.createElement("div");
+    results.setAttribute("role", "status"); results.setAttribute("aria-atomic", "false");
+    const show = (/** @type {string} */ html, done = false) => {
+      const st = document.querySelector("#libdlg[open] #lib-st"); if (!st) return false;
+      if (progress.parentNode !== st) st.replaceChildren(progress, results);
+      progress.innerHTML = html;
+      if (done) results.append(...progress.childNodes);
+      return true;
+    };
     /** @type {string[]} */ const ok = [], bad = [];
     for (const f of files) {
       show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.reading")}</div><progress max="1" value="0"></progress>`);
       try {
         const r = await call("add", { file: f }, (/** @type {Bag} */ m) => { show(`<div class="sm">${EHt(f.name)}: ${I18N.t("lib.readN", { n: fmtN(m.n), pct: Math.round(m.read / m.total * 100) })}</div><progress max="${m.total}" value="${m.read}"></progress>`); });
-        show(doneLine(f.name, r.info));
+        show(doneLine(f.name, r.info), true);
         ok.push(f.name);
       } catch (e_) {
         const e = /** @type {Lanciato} */ (e_); bad.push(f.name);
-        if (!show(`<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`)) window.toast(`${f.name}: ${e.message}`);
+        if (!show(`<div class="err">${EHt(f.name)}: ${EHt(e.message)}</div>`, true)) window.toast(`${f.name}: ${e.message}`);
       }
       await refresh();
     }
