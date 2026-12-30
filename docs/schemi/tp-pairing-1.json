@@ -2,11 +2,34 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "tp-pairing/1",
   "title": "tp-pairing/1: the pairing notes of a tp.link run",
-  "description": "The `pairing` output of the Flow step tp.link@2 (`<instance>.pairing.json` in the run folder; `<plan_key>.tp.pairing.json` in the site's OPFS, same bytes). The table of tp.link is a binary `.mzfeat` whose bytes do not change, so every automatic choice of the pairing of the samples with the files of the table is here: the same array the results of tp.dig_lr and tp.network carry as `pairing` (see sample-pair/1). Written on every run; `pairing` is empty when every sample paired. Code: crates/mzlab-core/src/samples/roles_pair.rs (`pairing_doc`).",
+  "description": "The `pairing` output of the Flow step tp.link@2 (`<instance>.pairing.json` in the run folder; `<plan_key>.tp.pairing.json` in the site's OPFS, same bytes). The table of tp.link is a binary `.mzfeat` whose bytes do not change, so every automatic choice of the pairing of the samples with the files of the table is here: the same array the results of tp.dig_lr and tp.network carry as `pairing` (see sample-pair/1). Written on every run; `pairing` is empty when every sample paired. When several comparable rows of the parent mass exist, the member `parent_choice` says which time was taken and what the others would give (absent otherwise, so a run without a choice keeps its bytes). Code: crates/mzlab-core/src/samples/roles_pair.rs (`pairing_doc`).",
   "type": "object",
   "required": ["schema", "pairing"],
   "properties": {
     "schema": {"const": "tp-pairing/1"},
+    "parent_choice": {
+      "type": "object",
+      "required": ["rt", "by", "products", "differs", "alternatives"],
+      "description": "Several comparable rows of the parent mass: the run went on with the one nearest the time given in the parent card, else the one with the largest area at time zero. The user gives another time in the card (or `--set` on tp.link where the plan has it) to take another.",
+      "properties": {
+        "rt": {"type": "number", "description": "The retention time of the parent used, minutes."},
+        "by": {"enum": ["area", "given"], "description": "area: the largest area at time zero; given: the time written in the card."},
+        "products": {"type": "integer", "description": "Rows that are products with the time used."},
+        "differs": {"type": "boolean", "description": "True when another candidate gives other product rows (only the candidates listed with a count were tried)."},
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rt", "products", "differs"],
+            "properties": {
+              "rt": {"type": "number"},
+              "products": {"type": ["integer", "null"], "description": "Product rows with this time; null when it was not worked out (only the first two alternatives are)."},
+              "differs": {"type": ["boolean", "null"], "description": "Not the same product rows as the time used; null when not worked out."}
+            }
+          }
+        }
+      }
+    },
     "pairing": {
       "type": "array",
       "items": {

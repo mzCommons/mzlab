@@ -73,6 +73,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("trace image", "maldi desi mass spectrometry imaging msi ion image picture map of an m/z over the pixels tissue section spatial distribution imzml fleximaging raster heatmap where transition mrm", &["trace xic", "spectrum get", "file info"]).ex("mzlab-cli trace image section.imzML --mz 734.5 --ppm 10 --norm tic"),
     r("dad purity", "uv peak purity co-elution hidden compound shoulder impure peak spectra across the peak similarity angle threshold dad pda diode array", &["dad peaks", "dad spectrum", "dad delay"]).ex("mzlab-cli dad purity f.wiff --rt 4.1,4.6"),
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
+    r("table check", "check handwritten assignments CSV formula SMILES measured ion adduct tolerance fragments duplicates retention time", &["ion mz", "mol find"])
+        .ex("mzlab-cli table check assignments.csv --json"),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),
     r("table pfas", "pfas perfluoroalkyl polyfluoroalkyl fluorinated mass defect per carbon md/c kendrick diagnostic fragments cf3 c2f5 neutral losses cf2 ladder ms2 evidence candidate formula fluorine", &["table compare", "spectrum get"]),
     r("table diff", "diff what changed between two tables differences parameter change sets versions gained lost split merged moved regrouped kept rows area change recipe values differ", &["table compare", "features.align"]),

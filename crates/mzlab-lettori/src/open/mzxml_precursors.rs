@@ -35,7 +35,10 @@ pub(super) fn precursors_of(t: &Head, index: (&[ScanEntry], bool)) -> Vec<Precur
         .iter()
         .filter_map(|(g, mz)| {
             let mz: f64 = mz.trim().parse().ok().filter(|x: &f64| x.is_finite())?;
-            let meta = number(g, "windowWideness").map(|w| w / 2.0);
+            // `isolationWidth` is the other name; 0 and -1 state nothing
+            let meta = number(g, "windowWideness")
+                .or_else(|| number(g, "isolationWidth").filter(|&w| w > 0.0))
+                .map(|w| w / 2.0);
             let root = format!("scan={}", attr(g, "precursorScanNum").trim());
             Some(Precursore {
                 selected_mz: Some(mz),

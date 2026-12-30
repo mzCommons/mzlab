@@ -26,11 +26,17 @@ fn flag() -> Option<Arc<AtomicBool>> {
     STOP.with_borrow(Clone::clone)
 }
 
+pub(super) fn is_up() -> bool {
+    flag().is_some_and(|f| f.load(Ordering::Relaxed))
+}
+
+pub(super) fn cancelled() -> Outcome {
+    fail(3, "err.flow.cancelled", "run the command again")
+}
+
 /// The outcome of a run given up before its first conversion (the inputs were read whole for their hashes meanwhile).
 pub(super) fn given_up() -> Option<Outcome> {
-    flag()
-        .is_some_and(|f| f.load(Ordering::Relaxed))
-        .then(|| fail(3, "err.flow.cancelled", "run the command again"))
+    is_up().then(cancelled)
 }
 
 struct Stopper(Arc<AtomicBool>);

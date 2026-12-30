@@ -120,3 +120,20 @@ fn accents_of_an_iso_8859_1_header_are_kept() {
     b.extend(b"</msRun></mzXML>");
     assert!(open(b).method(0).unwrap().contains("Modèle"));
 }
+
+#[test]
+fn the_other_names_of_faims_voltage_and_isolation_width() {
+    let precursor =
+        |width: &str| format!("<precursorMz isolationWidth=\"{width}\">400.5</precursorMz><peaks");
+    let body = scan(1, "cv=\"-40\"", &PEAKS).replace("<peaks", &precursor("1.5"));
+    let body = body + &scan(2, "", &PEAKS).replace("<peaks", &precursor("-1"));
+    let mut r = open(v3("mzXML_3.1", "", &body));
+    let s = r.scan(0, 0).unwrap();
+    let e = r.extra_mzml(&s);
+    assert_eq!(e.scan_params[0].accession, "MS:1001581");
+    assert_eq!(e.scan_params[0].value, "-40");
+    assert_eq!(e.precursors[0].iso_lower, Some(0.75));
+    assert_eq!(e.precursors[0].iso_upper, Some(0.75));
+    let s = r.scan(0, 1).unwrap();
+    assert_eq!(r.extra_mzml(&s).precursors[0].iso_lower, None);
+}

@@ -91,6 +91,8 @@ pub struct Fit {
     pub s_yx: Option<f64>,
     /// The same with the weights, √(Σw·r² / (n − p)).
     pub s_w: Option<f64>,
+    /// Standard error of the slope of a linear model, s_w / √Σw·(x − x̄w)² (through zero: s_w / √Σw·x²); `None` for a quadratic or when n = p.
+    pub s_b: Option<f64>,
 }
 
 impl Fit {
@@ -239,6 +241,7 @@ pub fn fit(x: &[f64], y: &[f64], w: &[f64], model: Model, zero: bool) -> Result<
         r2: None,
         s_yx: None,
         s_w: None,
+        s_b: None,
     };
     let r: Vec<f64> = (0..n).map(|i| y[i] - f.predict(x[i])).collect();
     let sum_w: f64 = w.iter().sum();
@@ -252,6 +255,13 @@ pub fn fit(x: &[f64], y: &[f64], w: &[f64], model: Model, zero: bool) -> Result<
         let dof = (n - p) as f64;
         f.s_yx = Some((dot(&r, &r) / dof).sqrt());
         f.s_w = Some((ssr_w / dof).sqrt());
+        if model == Model::Linear {
+            let centre = if zero { 0.0 } else { dot(w, x) / sum_w };
+            let spread: f64 = (0..n)
+                .map(|i| w[i] * (x[i] - centre) * (x[i] - centre))
+                .sum();
+            f.s_b = f.s_w.map(|s| s / spread.sqrt()).filter(|v| v.is_finite());
+        }
     }
     Ok(f)
 }

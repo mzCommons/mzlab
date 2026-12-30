@@ -154,6 +154,29 @@ fn the_warm_source_is_the_one_the_route_opens() {
     assert_eq!(warm, cold);
 }
 
+/// The warm `guscio` counts in the same cap as one the route builds: older ones leave.
+#[test]
+fn a_warm_source_stays_inside_the_cap_of_the_shells() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("w.raw");
+    std::fs::write(&path, thermo::Raw::tsq(63, 40).bytes()).unwrap();
+    let (st, ready) = indexed(&d.path().join("a"), &path);
+    assert!(ready, "the build left no warm source");
+    let old = ("old".to_string(), 0);
+    {
+        let mut eng = st.eng.lock().unwrap();
+        let full = Arc::new(vec![0; crate::natives::SHELLS]);
+        eng.nat.shells.insert(old.clone(), full);
+        eng.nat.order.push_back(old.clone());
+    }
+    st.rpc("lr_entry", &serde_json::json!({"name": "w.raw"}), &[])
+        .unwrap();
+    let eng = st.eng.lock().unwrap();
+    assert!(!eng.nat.shells.contains_key(&old), "the older one stayed");
+    assert_eq!(eng.nat.shells.len(), 1);
+}
+
 /// The reader kept for the entry is closed with its file: the file can be written again, on Windows too.
 #[test]
 fn a_file_that_leaves_the_list_is_closed() {

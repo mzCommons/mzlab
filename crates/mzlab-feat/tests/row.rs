@@ -249,6 +249,20 @@ fn default_window_is_15_ppm(
     );
 }
 
+/// What the file states of the scan, and the other files' scans of the ion: each with its own acquisition and its peaks.
+fn check_acquisition(ms2: &Value) {
+    if let Some(acq) = ms2.get("acq") {
+        assert!(acq
+            .get("scan")
+            .and_then(Value::str)
+            .is_some_and(|x| !x.is_empty()));
+    }
+    for r in ms2.get("replicates").map_or(&[][..], Value::arr) {
+        assert!(r.get("file").and_then(Value::str) != ms2.get("file").and_then(Value::str));
+        assert!(!r.get("mz").unwrap().arr().is_empty());
+    }
+}
+
 #[test]
 fn the_traces_come_from_the_index_of_every_file() {
     let Some(out) = reference_index() else {
@@ -311,6 +325,7 @@ fn the_traces_come_from_the_index_of_every_file() {
         !ms2.get("mz").unwrap().arr().is_empty()
             && (num(ms2, "prec").unwrap() - f.mz[i]).abs() < 1.0
     );
+    check_acquisition(ms2);
     // no MS2 file: no MS2
     t.meta.ms2_file[0] = NO_FILE;
     assert!(parse(row::traces(&t, s, 1, open, w).unwrap().as_bytes())

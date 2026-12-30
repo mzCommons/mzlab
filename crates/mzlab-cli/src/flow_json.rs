@@ -383,10 +383,20 @@ pub(crate) fn run_json(
     o.0
 }
 
+/// The steps whose output can be read while the run goes on, as the page draws them: rows of the whole stage, not yet the final table.
+fn stage(step: &str) -> Option<&'static str> {
+    match step {
+        "features.gapfill" => Some("groups"),
+        "tp.link" => Some("products"),
+        "tp.dig_lr" => Some("dig"),
+        _ => None,
+    }
+}
+
 /// One JSONL progress line of a job: `{"job":3,"of":9,"instance":…,"item":2,"status":"ok|cached|error","ms":12.4}`; `item` is the 1-based file of a
 /// per-file step, else null. `item_name` identifies the plan input even on cache hits. A failed job adds `error_key`.
 pub(crate) fn progress_jsonl(
-    order: &[String],
+    (order, file): (&[String], Option<&std::path::Path>),
     job: &Job,
     ms: f64,
     cached: bool,
@@ -424,6 +434,9 @@ pub(crate) fn progress_jsonl(
         .num((ms * 10.0).round() / 10.0);
     if let Some(e) = err {
         o.raw(",\"error_key\":").str(e.key);
+    } else if let (Some(stage), Some(file)) = (stage(job.step.id), file) {
+        o.raw(",\"partial\":{\"stage\":").str(stage);
+        o.raw(",\"file\":").str(&file.to_string_lossy()).raw("}");
     }
     o.raw("}");
     o.0

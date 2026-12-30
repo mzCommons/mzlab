@@ -83,6 +83,10 @@ fn headers(l: &Losses) -> Option<Value> {
         let left = "the method or the list of the scans is cut short: level, polarity, times or totals may be missing";
         return Some(part("settings", SKIPPED, left, l.cause));
     }
+    if l.cause == super::TRAILER_LOST {
+        let left = "the scan trailer is lost: no selected ion, charge or injection time; MS2 show the isolation target or no precursor";
+        return Some(part("scan trailer", SKIPPED, left, l.cause));
+    }
     let detail = l.headers_text(" scans");
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }

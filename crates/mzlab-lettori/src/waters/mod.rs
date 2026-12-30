@@ -3,6 +3,7 @@
 //! TOF record encodings; the code is written here from scratch. Format notes: `docs/agenti/waters.md`. The drift times of an ion-mobility run are in `drift.rs`; the lock mass correction is not applied.
 
 pub mod reader;
+mod rebuild;
 
 mod analog;
 mod chroms;

@@ -13,7 +13,8 @@ use crate::mzml::{ChromKind, Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Position, Reader,
-    ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRUNCATED,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO, EVENTS_REFUSED, RAW_DAMAGED, TRAILER_LOST,
+    TRUNCATED,
 };
 pub use early::{early_tic, early_tic_or_index, from_head as early_tic_of_head};
 pub use first::{apex, first, First, Warm, Which};
@@ -324,7 +325,8 @@ impl Reader for RawReader {
         let (n, cut) = (self.indice.len(), crate::raw::cut_scans(&self.raw));
         let bad = self.damaged.len();
         let detectors = chroms::lost_detectors(self);
-        Ok(if cut > 0 {
+        let trailer = crate::raw::trailer_lost(&self.raw);
+        let losses = if cut > 0 {
             Losses::of(n + cut + bad, n, TRUNCATED)
         } else if bad > 0 {
             Losses::of(n, n - bad, RAW_DAMAGED)
@@ -335,7 +337,12 @@ impl Reader for RawReader {
         }
         .with_headers(self.headers.len())
         .with_rebuilt_header(crate::raw::header_rebuilt(&self.raw))
-        .with_detectors(detectors))
+        .with_detectors(detectors);
+        Ok(if trailer {
+            losses.with_other_mz(TRAILER_LOST)
+        } else {
+            losses
+        })
     }
     fn method(&mut self, c: usize) -> Result<String> {
         self.one(c)?;
