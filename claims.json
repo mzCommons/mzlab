@@ -106,6 +106,18 @@
     ],
     "seen": 1798648604
   },
+  "RAW-CUT-TRAILER-SILENT": {
+    "branch": "claude/project-thread-16yoro",
+    "created": 1798649985,
+    "expires": 1798664385,
+    "lease": 14400,
+    "owner": "claude-thermo-raw",
+    "paths": [
+      "crates/mzlab-lettori/tests/thermo_trailer_lost.rs",
+      "docs/agenti/readers-thermo-precursors.md"
+    ],
+    "seen": 1798649985
+  },
   "SCAN-TIC-ABSENT": {
     "branch": "claude/project-thread-1ikvef",
     "checkout": "aaff7d4d28d6469ba83b3d6b972490fb",
