@@ -89,3 +89,11 @@ def test_same_key_prefix_same_paths():
             seen.setdefault(kind, set()).add(tuple(sorted(_paths(s))))
     bad = {k: sorted(v) for k, v in seen.items() if len(v) > 1}
     assert not bad, bad
+
+
+def test_the_caches_too_big_for_the_quota_are_not_saved():
+    """rest-a was 7.5 GB and lint 3.5 GB of the 10 GB of the repository: together they evicted every other cache of main."""
+    saves = [(w, j, s) for w, j, s in _steps() if s["uses"].startswith("actions/cache/save@") and "target" in _paths(s)]
+    assert not [j for w, j, _ in saves if (w, j) == ("rust.yml", "rust-lint")]
+    shard = [s for w, j, s in saves if (w, j) == ("test.yml", "pytest-shard")]
+    assert shard and all("matrix.parte != 'rest-a'" in s["if"] for s in shard)
