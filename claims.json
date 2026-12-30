@@ -1,19 +1,4 @@
 {
-  "Bsync9872": {
-    "branch": "codex/b-9429-card",
-    "checkout": "9e75eae34dcc4a178a926121cda9a3db",
-    "created": 1798663369,
-    "expires": 1798677769,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "flow/lazy/flow-button-card.js",
-      "mzlab/web/lang/contesto/flow-detail.json",
-      "mzlab/web/lang/en/flow-detail.js",
-      "tests_e2e/e2e_flow_card_hypothesis.py"
-    ],
-    "seen": 1798663369
-  },
   "Bsync9969": {
     "branch": "codex/b-9068-summary",
     "checkout": "5fe21d6c708f45d6a809c8367d795461",
