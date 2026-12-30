@@ -1,4 +1,16 @@
 {
+  "C-UI-10123": {
+    "branch": "codex/feature-retry-10123",
+    "created": 1798671982,
+    "expires": 1798686382,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "mzlab/web/tabella.js",
+      "tests_e2e/e2e_feature_file_retry.py"
+    ],
+    "seen": 1798671982
+  },
   "CLI-CATALOG-MARGIN": {
     "branch": "claude/catalog-margin",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
