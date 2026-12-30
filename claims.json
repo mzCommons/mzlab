@@ -132,6 +132,7 @@
   },
   "TP-COMPARE-WIRE-8985": {
     "branch": "claude/project-thread-l6x8hb",
+    "checkout": "dea91def85d54c799aa4c1507f212050",
     "created": 1798652280,
     "expires": 1798673880,
     "lease": 21600,
