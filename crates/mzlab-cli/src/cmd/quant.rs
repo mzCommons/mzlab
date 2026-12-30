@@ -45,7 +45,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 2, 4, 5, 6]),
     Entry::new(
         "quant proteins",
-        "mzlab-cli quant proteins FILE... --fasta F ...   label-free proteins",
+        "mzlab-cli quant proteins FILE... --fasta F ...   protein amounts",
         crate::plain::protein_cmd::run,
     )
     .schema("protein-quant/1")
