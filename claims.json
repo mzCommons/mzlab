@@ -147,6 +147,25 @@
     ],
     "seen": 1798643174
   },
+  "TICBG-NONFINITE-WINDOW": {
+    "branch": "claude/project-thread-3pgrbh",
+    "created": 1798648957,
+    "expires": 1798656157,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/background_cmd.rs",
+      "crates/mzlab-cli/src/background_cmd_tests.rs",
+      "crates/mzlab-cli/src/first_sample_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/ticbg_route.rs",
+      "crates/mzlab-desktop/tests/parity_ticbg.rs",
+      "docs/agenti/tic-background.md",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ],
+    "seen": 1798648957
+  },
   "TP-COMPARE-WIRE-8985": {
     "branch": "claude/project-thread-l6x8hb",
     "created": 1798648695,
