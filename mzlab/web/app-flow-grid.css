@@ -23,10 +23,11 @@
 :is(#flow-review .flow-sort,#feat-tab .colsort span)::after{
   content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-inline-start:.25em;
   background:currentColor;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' d='M4 6l4-4 4 4M4 10l4 4 4-4'/%3E%3C/svg%3E") center/contain no-repeat
+  --sort-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' d='M4 6l4-4 4 4M4 10l4 4 4-4'/%3E%3C/svg%3E");
+  -webkit-mask:var(--sort-icon) center/contain no-repeat;mask:var(--sort-icon) center/contain no-repeat
 }
 :is(#flow-review,#feat-tab) :is([aria-sort=ascending],[aria-sort=descending]) :is(.flow-sort,.colsort span)::after{
-  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' d='M3 8l5-5 5 5M8 3v11'/%3E%3C/svg%3E")
+  --sort-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' d='M3 8l5-5 5 5M8 3v11'/%3E%3C/svg%3E")
 }
 :is(#flow-review,#feat-tab) [aria-sort=descending] :is(.flow-sort,.colsort span)::after{transform:rotate(180deg)}
 .flow-columns{width:fit-content}
