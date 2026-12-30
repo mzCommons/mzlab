@@ -1,37 +1,4 @@
 {
-  "APP-RESTART": {
-    "branch": "claude/restart-app",
-    "checkout": "2651948b57b44bc49c0f641da5e843c9",
-    "created": 1798650852,
-    "expires": 1798665252,
-    "lease": 14400,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/session_cmd.rs",
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_last_tests.rs",
-      "crates/mzlab-desktop/tests/fake_tauri.js",
-      "docs/agenti/data-3200.md",
-      "docs/agenti/data.md",
-      "docs/agenti/header.md",
-      "docs/agenti/reset.md",
-      "docs/manual/start/load.md",
-      "docs/manual/start/workspace.md",
-      "docs/users/stored-data.md",
-      "mzlab/web/app-cards.css",
-      "mzlab/web/app-touch-map.css",
-      "mzlab/web/impostazioni-comp.css",
-      "mzlab/web/lang/en/reset-guard.js",
-      "mzlab/web/reset.js",
-      "mzlab/web/settings.js",
-      "tests_e2e/e2e25.py",
-      "tests_e2e/e2e_impostazioni.py",
-      "tests_e2e/e2e_reset.py",
-      "tests_e2e/misura_ricarica.py"
-    ],
-    "seen": 1798650852
-  },
   "CLI-MISSING-INPUT-NAME": {
     "branch": "claude/project-thread-aprp1j",
     "checkout": "0ae53f5af9524bebb0c45a8032dae988",
