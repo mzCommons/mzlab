@@ -413,8 +413,7 @@ pub const BRUKER_CUT_BIN: &str = "warn.file.brukerCutBin";
 /// Cause of the spectra of a Bruker `.d` whose frame has no usable `MzCalibration`: their m/z cannot be computed, so they are left out.
 pub const BRUKER_NO_CALIBRATION: &str = "warn.bruker.noCalibration";
 
-/// Cause of a Bruker `.d` whose `Calibrator.ami` cannot be used (cut short, damaged, too large, no calibration of this run): every spectrum is read, with
-/// the m/z of the acquisition calibration.
+/// Cause of a Bruker `.d` whose `Calibrator.ami` cannot be used (cut short, damaged, too large, no calibration of this run): every spectrum is read, with the m/z of the acquisition calibration.
 pub const BRUKER_RECALIBRATION: &str = "warn.bruker.recalibration";
 
 /// Cause of the scans a run lists without their scan event: the table of events was refused, the scans are read with level and polarity unknown.
@@ -436,7 +435,7 @@ pub const WATERS_DAMAGED: &str = "warn.waters.damaged";
 /// Cause of the profile scans of a Shimadzu single quadrupole: whole in the file, left out because their records do not say the m/z of the samples.
 pub const SHIMADZU_PROFILE: &str = "warn.shimadzu.profile";
 
-/// The cause keys a reader may give: a key that crosses a boundary as text (the readers module of the site) is given back as its constant.
+/// The cause keys a reader may give: a key crossing a boundary as text (the readers module of the site) is given back as its constant.
 pub fn cause_key(s: &str) -> Option<&'static str> {
     [
         TRUNCATED,
@@ -459,6 +458,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PROFILE,
         AGILENT_MASS_CAL,
         super::shown::SETTINGS_CUT,
+        super::shown::TRAILER_LOST,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,

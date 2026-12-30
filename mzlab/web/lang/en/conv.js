@@ -81,6 +81,7 @@ I18N.add("en", {
   "conv.row.textCopy": "the copy is damaged: it was made in text mode, which adds a byte before every line feed. mzLab takes those bytes away while it reads, so all the values are the original ones. The file on the disk does not change: copy it again in binary mode to use it in other programs",
   "conv.row.massCal": "a part of the mass calibration (MSMassCal.bin or DefaultMassCal.xml) is lost: the m/z are computed with what is left and can be wrong; all the scans are read",
   "conv.row.settingsCut": "the file with the settings or the list of the scans is cut short: level, polarity, times, collision energies or names may be missing; all the scans are read",
+  "conv.row.trailerLost": "the end of the .raw is lost: the selected ion, charge and other values of the scan trailer are missing, so MS2 show the isolation target or no precursor; all the scans are read",
   "conv.row.recalibration": "the recalibration (Calibrator.ami or calibration.sqlite) cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",
   "conv.sum.head": "{n, plural, one {1 file} other {# files}}: {parts} · {time}",
   "conv.sum.full": "{n} full scan",
