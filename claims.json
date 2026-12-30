@@ -15,19 +15,6 @@
     ],
     "seen": 1798666766
   },
-  "C-UI-10073": {
-    "branch": "codex/settings-escape-10073",
-    "checkout": "139ed0295c5e4109b7a971e211c80367",
-    "created": 1798667251,
-    "expires": 1798681651,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "mzlab/web/settings.js",
-      "tests_e2e/e2e_settings_escape.py"
-    ],
-    "seen": 1798667251
-  },
   "MULTI-STUDY": {
     "branch": "claude/study-remove-links-1798649194",
     "checkout": "9429016bb23c4280829caba55f6afd79",
