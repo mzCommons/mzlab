@@ -1,6 +1,7 @@
 {
   "MGF-RUN-EXPORT": {
     "branch": "claude/project-thread-v7yxvm",
+    "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
     "created": 1798668236,
     "expires": 1798671836,
     "lease": 3600,
