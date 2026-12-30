@@ -40,19 +40,6 @@
     ],
     "seen": 1798662521
   },
-  "FILE-COLOR-RETURN": {
-    "branch": "codex/file-color-return-10028",
-    "checkout": "e889432140a84d8abf30892321f70c23",
-    "created": 1798662035,
-    "expires": 1798676435,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lista-file-menu.js",
-      "tests_e2e/e2e_lista_colore.py"
-    ],
-    "seen": 1798662035
-  },
   "FILE-ROTATE-FOCUS": {
     "branch": "codex/file-rotate-focus-10035",
     "checkout": "65a60aaeb1164ffe8d40b05ab1ad8056",
