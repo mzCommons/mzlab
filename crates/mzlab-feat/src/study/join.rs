@@ -147,7 +147,7 @@ fn confounding(pairs: &[(&str, &str)]) -> (&'static str, Option<f64>) {
 /// The mean of the replicates of one sample, the same in any order of the sheet (#9947): the values are sorted, added exactly (Shewchuk's partials, as
 /// Python's `fsum`) and, when huge, scaled down by a power of two so that the sum stays finite.
 fn mean(values: &mut [f64]) -> Option<f64> {
-    values.sort_by(f64::total_cmp);
+    crate::sortc::by(values, |a, b| a.total_cmp(b));
     let (&low, &high) = (values.first()?, values.last()?);
     if low == high {
         return Some(low);
