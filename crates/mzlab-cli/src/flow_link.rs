@@ -142,7 +142,9 @@ fn link_bytes(
         infusion.as_mut(),
         &mut out,
         |input, output| {
-            document = mzlab_feat::row::hypotheses::document(input, output, &mut ix)?;
+            if let Some(text) = mzlab_feat::row::hypotheses::request(input, output, &mut ix)? {
+                document = mzlab_feat::chem::tp_structures::sidecar(&text)?;
+            }
             Ok(())
         },
     )?;

@@ -116,6 +116,23 @@ impl<'a> GroupHypotheses<'a> {
         Ok(true)
     }
 
+    /// The rules of the generation that give the formula of row `id`, written after its assessment and apart from it.
+    fn note_rules(&mut self, id: u32, rules: &[&str]) {
+        let Some(row) = self.rows.get_mut(&id) else {
+            return;
+        };
+        if rules.is_empty() || row.pop() != Some('}') {
+            return;
+        }
+        let mut out = Out(std::mem::take(row));
+        out.raw(",\"rules\":[");
+        for (i, rule) in rules.iter().enumerate() {
+            out.raw(if i > 0 { "," } else { "" }).str(rule);
+        }
+        out.raw("]}");
+        *row = out.0;
+    }
+
     /// Numeric row order keeps output deterministic regardless of processing order.
     pub fn finish(self) -> String {
         let mut out = Out::default();
@@ -129,4 +146,58 @@ impl<'a> GroupHypotheses<'a> {
         out.raw("}}");
         out.0
     }
+}
+
+/// `tp-hypotheses/1` from a `tp-hypotheses-input/1` (`row::hypotheses::request`): the same call on the site and natively. Nothing when the parent has no
+/// usable graph.
+pub fn sidecar(text: &str) -> Result<Option<String>> {
+    let v = json::parse(text.as_bytes()).map_err(|_| bad())?;
+    let word = |x: &Value, k: &str| x.get(k).and_then(Value::str).unwrap_or("").to_string();
+    let peaks = |x: Option<&Value>| -> Vec<(f64, f64)> {
+        x.map_or(&[][..], Value::arr)
+            .iter()
+            .filter_map(|p| Some((p.arr().first()?.f64()?, p.arr().get(1)?.f64()?)))
+            .collect()
+    };
+    if word(&v, "schema") != "tp-hypotheses-input/1" {
+        return Err(bad());
+    }
+    let resolution = if v.get("unit").and_then(Value::bool) == Some(true) {
+        Resolution::Unit
+    } else {
+        Resolution::High
+    };
+    let (adduct, parent) = (word(&v, "adduct"), peaks(v.get("parent")));
+    let spectrum = IonSpectrum {
+        adduct: &adduct,
+        own: true,
+        peaks: &parent,
+    };
+    let positive = v.get("positive").and_then(Value::bool) == Some(true);
+    let Ok(mut group) =
+        GroupHypotheses::new(&word(&v, "smiles"), positive, resolution, Some(spectrum))
+    else {
+        return Ok(None);
+    };
+    for row in v.get("rows").map_or(&[][..], Value::arr) {
+        let id = row.get("id").and_then(Value::f64).ok_or_else(bad)? as u32;
+        let (adduct, selected) = (word(row, "adduct"), peaks(row.get("peaks")));
+        group.add(
+            id,
+            &word(row, "formula"),
+            IonSpectrum {
+                adduct: &adduct,
+                own: true,
+                peaks: &selected,
+            },
+        )?;
+        let rules: Vec<&str> = row
+            .get("rules")
+            .map_or(&[][..], Value::arr)
+            .iter()
+            .filter_map(Value::str)
+            .collect();
+        group.note_rules(id, &rules);
+    }
+    Ok(Some(group.finish()))
 }
