@@ -53,6 +53,11 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--sample", "ids: 1,3,5 or 2-4"),
     ("--no-points", "no-points"),
     ("--samples", "samples/1 file"),
+    ("--adjust", "batch,group,subject"),
+    ("--alpha", "false discovery rate"),
+    ("--min-samples", "shared samples"),
+    ("--permutations", "shuffles"),
+    ("--seed", "of the shuffles"),
     ("--isomers", "new .mzfeat"),
     ("--standards", "CSV id,conc or names"),
     ("--unit", "conc. label"),
@@ -302,6 +307,9 @@ const CSV: &[&str] = &[
     "quant carryover",
     "quant lipids",
     "quant semi",
+    "study sheet",
+    "study join",
+    "study links",
 ];
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[

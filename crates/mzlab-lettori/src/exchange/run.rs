@@ -31,6 +31,11 @@ pub(crate) trait Layout {
 
     fn points(&mut self, data: &mut dyn ReadAt, c: usize, k: usize) -> Result<Points>;
 
+    /// The points read last are fewer than the file declares: for a format that finds it only as it reads.
+    fn short(&self) -> bool {
+        false
+    }
+
     /// The SHA-1 of the file, for a format whose reader keeps the file itself.
     fn sha1(&mut self) -> Option<String> {
         None
@@ -420,6 +425,9 @@ impl Reader for Open {
         let s = self.at(c, k)?.clone();
         self.last = c;
         let (mz, intensity) = self.run.layout.points(&mut *self.run.file.data, c, k)?;
+        if self.run.layout.short() {
+            self.run.samples[c].scans[k].partial = true;
+        }
         Ok(Spectrum {
             index: k,
             id: self.index[c][k].id.clone(),

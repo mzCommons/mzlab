@@ -16,7 +16,7 @@ const MB = 1 << 20;
 const store = new Map();
 const mkARCH = () => ({
   get: async (_k, n) => store.get(n) || null,
-  list: async () => [...store.keys()].map(name => ({ name })),
+  list: async () => [...store.entries()].map(([name, f]) => ({ name, size: f.size })),      // as archivio.js list: with the sizes
   put: async (_k, n, data) => { const f = new File([data], n); store.set(n, f); return f; },
   remove: async (_k, n) => { store.delete(n); },
   release: n => { released.push(n); }, putChunks: undefined,
@@ -248,6 +248,11 @@ const stubFile = (members) => new File([JSON.stringify({ mzlab: MAGIC, ds: "k", 
   // 0 orphans: nothing removed, nothing to say
   assert.deepStrictEqual(await mk().orphans(), []);
   assert.deepStrictEqual([...store.keys()].sort(), ["a.mzML", ...kept.map(m => m.store)].sort());
+  // a member cut short, however small: the sample goes, named by what the user opened; given whole again it stays
+  store.set(kept[1].store, fakeFile(19));
+  assert.deepStrictEqual(await mk().orphans(), ["a.wiff"]);
+  assert.deepStrictEqual([...store.keys()], []);
+  store.set("a.mzML", stubFile(kept)); for (const m of kept) store.set(m.store, fakeFile(m.size));
   // a pair copied by a tab closed before its stub: it goes, named by its .wiff; the members a stub uses stay
   store.set(PREFIX + "b.wiff-k2~d~b.wiff", fakeFile(5)); store.set(PREFIX + "b.wiff-k2~d~b.wiff.scan.part", fakeFile(3));
   assert.deepStrictEqual(await mk().orphans(), ["b.wiff"]);

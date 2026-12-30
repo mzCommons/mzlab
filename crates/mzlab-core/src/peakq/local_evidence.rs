@@ -162,6 +162,15 @@ pub enum Support {
 }
 
 impl Evidence {
+    /// The one of two observations whose apex rose higher above its baseline.
+    pub fn higher(self, other: Evidence) -> Evidence {
+        if other.height > self.height {
+            other
+        } else {
+            self
+        }
+    }
+
     /// Require a neighbouring rise above the flank variation for positive
     /// support. A gap or an isolated apex cannot justify removing a row.
     pub fn support(&self) -> Support {

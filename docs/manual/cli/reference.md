@@ -36,6 +36,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`table`](ref-table.md) | 18 | Work on feature tables. |
 | [`quant`](ref-quant.md) | 9 | Target lists integrated over a series of files. |
 | [`estimate`](ref-estimate.md) | 1 | Detection parameters estimated from the data. |
+| [`study`](ref-study.md) | 3 | Several analyses of the same study joined by sample. |
 | [`campaign`](ref-campaign.md) | 1 | Decisions saved for a measurement campaign. |
 | [`file`](ref-file.md) | 20 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 13 | Questions about high-resolution raw data: masses, isotopes, windows. |
@@ -43,7 +44,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`trace`](ref-trace.md) | 7 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
 | [`spectrum`](ref-spectrum.md) | 11 | Single spectra, their comparison and export. |
-| [`lib`](ref-lib.md) | 5 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
+| [`lib`](ref-lib.md) | 6 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
 | [`peak`](ref-peak.md) | 10 | Peak detection, limits, areas and signal-to-noise. |

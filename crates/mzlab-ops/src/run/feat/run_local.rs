@@ -1,6 +1,6 @@
 //! Measure candidate traces one treated file at a time, retaining only the support per row.
 use super::*;
-use mzlab_core::peakq::local_evidence::Support;
+use mzlab_core::peakq::local_evidence::{Evidence, Support};
 use mzlab_feat::tp::{ST_TP, ST_UNEXPLAINED};
 
 pub(super) fn rank<O: ReadAt>(
@@ -12,7 +12,7 @@ pub(super) fn rank<O: ReadAt>(
     family: &[bool],
     sources: (&mut RowSources<O>, &[usize]),
 ) -> Result<()> {
-    let support = measure(tp, aligned, hypo.registry.polarity, sources)?;
+    let (support, best) = measure(tp, aligned, hypo.registry.polarity, sources)?;
     tp.rank_with_support(
         &Rank {
             aligned,
@@ -29,6 +29,7 @@ pub(super) fn rank<O: ReadAt>(
         },
         &support,
     );
+    tp.record_background(&best);
     Ok(())
 }
 
@@ -46,18 +47,19 @@ fn measure<O: ReadAt>(
     table: &Aligned,
     polarity: i8,
     (src, treated): (&mut RowSources<O>, &[usize]),
-) -> Result<Vec<Support>> {
+) -> Result<(Vec<Support>, Vec<Option<Evidence>>)> {
     if treated.is_empty() || table.meta.len() != table.len() {
-        return Ok(Vec::new());
+        return Ok(Default::default());
     }
     let look = mzlab_feat::row::Look {
         tol: mzlab_feat::rowlook::DEFAULT_PPM,
         pol: Some(polarity),
     };
     let mut support = vec![Support::NoProminence; table.len()];
+    let mut best: Vec<Option<Evidence>> = vec![None; table.len()];
     for &file in treated {
         if file >= table.n_files {
-            return Ok(Vec::new());
+            return Ok(Default::default());
         }
         let mut index = None;
         for (r, &status) in tp.status.iter().enumerate() {
@@ -82,9 +84,13 @@ fn measure<O: ReadAt>(
             let e =
                 mzlab_feat::row::local_evidence(ix, table.mz[r], &look, centre, radius, window)?;
             support[r] = combine(support[r], e.map_or(Support::Uncertain, |x| x.support()));
+            best[r] = match (best[r], e) {
+                (Some(a), Some(b)) => Some(a.higher(b)),
+                (a, b) => a.or(b),
+            };
         }
     }
-    Ok(support)
+    Ok((support, best))
 }
 
 #[test]
@@ -164,7 +170,7 @@ fn indexed_treated_files_keep_a_transient_peak_at_its_own_apex() {
         open: &mut open,
         ions: None,
     };
-    let mut support = |files: &[usize]| measure(&tp, &table, 1, (&mut src, files)).unwrap();
+    let mut support = |files: &[usize]| measure(&tp, &table, 1, (&mut src, files)).unwrap().0;
     assert_eq!(support(&[0]), [NoProminence]);
     assert_eq!(support(&[0, 3]), [Uncertain]);
     assert_eq!(support(&[0, 2]), [Uncertain]);

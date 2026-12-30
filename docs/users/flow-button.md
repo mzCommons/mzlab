@@ -36,6 +36,7 @@ With a molecule the table opens on the tab **TP** (the molecule and its products
 
 Each row has the name of the signal (without one, its m/z and retention time), the m/z, **Δm/z** from the molecule with the formula of the change, the retention time, the highest sample, a small curve of the areas over the time of the samples (**Trend**, from zero to the largest area of the row; samples without a time have a bar for each file) and in how many files it was found. **Level** is there only when a row has a level. With a blank, the table also has the mean of the blanks and **Ratio**, the highest sample divided by the mean blank; each polarity is compared with its own blanks. Signals at least 3 times above the blank then come first, unless the run has a molecule.
 
+- With a molecule, **Structure** draws it for each product. The light area is what stays (**Kept**); the outline is where the change can be (**Possible site**). A row without marks has no zone that the spectra support.
 - Select a column heading to sort; select it again to reverse the order, and a third time to remove it.
 - **Columns** shows or hides columns, for example **Largest area**, **Ion** and **MS²**. The browser remembers the choice.
 - **Search**, **Level** and **More filters** (RT, m/z, area, MS², trend) reduce the rows. With a blank there is a filter on the ratio too.

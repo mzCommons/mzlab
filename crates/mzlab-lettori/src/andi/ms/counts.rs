@@ -11,7 +11,7 @@ use mzlab_core::readers::Limits;
 const AIA_MISSING: f64 = -9999.0;
 
 /// `x`, as stored (before `scale_factor`), says "no value".
-pub(super) fn is_fill(v: &Var, x: f64) -> bool {
+pub(in crate::andi) fn is_fill(v: &Var, x: f64) -> bool {
     let default = match v.tipo {
         Kind::Byte => -127.0,
         Kind::Short => -32_767.0,
@@ -24,7 +24,7 @@ pub(super) fn is_fill(v: &Var, x: f64) -> bool {
 }
 
 /// A whole variable of the scans as numbers, `scale_factor`/`add_offset` applied and fills as NaN (`None`: the file has no such variable).
-pub(super) fn column(
+pub(in crate::andi) fn column(
     cdf: &Cdf,
     data: &mut dyn ReadAt,
     limits: &Limits,

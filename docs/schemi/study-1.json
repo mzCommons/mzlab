@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "study/1",
+  "title": "study/1: several analyses of one study joined by sample",
+  "description": "The answer of `mzlab-cli study join --json` and `study links --json`, of `study.join` and `study.links` of the `flowtab` .wasm and of the app route `flow/import` (same bytes; the CLI adds `citation`). `links` adds `associations`. Code: crates/mzlab-feat/src/study/. Docs: docs/agenti/study.md.",
+  "type": "object",
+  "required": [
+    "schema",
+    "samples",
+    "samples_in_every_table",
+    "sheet_sha256",
+    "tables",
+    "samples_missing_a_table",
+    "conflicts",
+    "near_ids",
+    "lines_without_sample_id",
+    "tables_absent",
+    "limits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "study/1"
+    },
+    "samples": {
+      "type": "integer"
+    },
+    "samples_in_every_table": {
+      "type": "integer"
+    },
+    "sheet_sha256": {
+      "type": "string"
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "long",
+              "wide"
+            ]
+          },
+          "features": {
+            "type": "integer"
+          },
+          "samples": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "integer"
+          },
+          "zeros": {
+            "type": "integer"
+          },
+          "unreadable": {
+            "type": "integer"
+          },
+          "repeated_ids": {
+            "type": "integer"
+          },
+          "mixed_units": {
+            "type": "integer"
+          },
+          "batches": {
+            "type": "integer"
+          },
+          "batch_group_confounding": {
+            "enum": [
+              "none",
+              "partial",
+              "complete",
+              "unknown"
+            ]
+          },
+          "cramers_v": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "columns_not_used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "columns_absent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "samples_missing_a_table": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sample_id": {
+            "type": "string"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sample_id": {
+            "type": "string"
+          },
+          "field": {
+            "enum": [
+              "subject_id",
+              "group",
+              "time"
+            ]
+          }
+        }
+      }
+    },
+    "near_ids": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "lines_without_sample_id": {
+      "type": "integer"
+    },
+    "tables_absent": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "associations": {
+      "type": "object",
+      "properties": {
+        "external_validation": {
+          "type": "object",
+          "description": "Result of the preregistered check on an external public study.",
+          "properties": {
+            "status": {
+              "const": "not_passed"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "method": {
+          "const": "spearman"
+        },
+        "adjusted_for": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "batch",
+              "group",
+              "subject"
+            ]
+          }
+        },
+        "alpha": {
+          "type": "number"
+        },
+        "min_samples": {
+          "type": "integer"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "tests": {
+          "type": "integer"
+        },
+        "not_tested": {
+          "type": "integer"
+        },
+        "found": {
+          "type": "integer"
+        },
+        "shuffled_found": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "samples_a_shuffle_can_move": {
+          "type": "integer"
+        },
+        "listed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "table_a": {
+                "type": "string"
+              },
+              "feature_a": {
+                "type": "string"
+              },
+              "name_a": {
+                "type": "string"
+              },
+              "confidence_a": {
+                "type": "string"
+              },
+              "table_b": {
+                "type": "string"
+              },
+              "feature_b": {
+                "type": "string"
+              },
+              "name_b": {
+                "type": "string"
+              },
+              "confidence_b": {
+                "type": "string"
+              },
+              "n": {
+                "type": "integer"
+              },
+              "r": {
+                "type": "number"
+              },
+              "p": {
+                "type": "number"
+              },
+              "q": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "citation": {
+      "type": [
+        "string",
+        "object"
+      ]
+    }
+  }
+}

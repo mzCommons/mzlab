@@ -470,6 +470,12 @@ jobs:
           "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
           # the app as the MCP server Claude Desktop starts: initialize and tools/list over stdio, nothing else on stdout, the same tools as --list-tools
           mkdir -p work && python tools/mcp_stdio_check.py "$app" cli --root work
+      # accents, spaces, over 260 characters, a UNC share and reserved names: only Windows gets these wrong. Night and by hand, seconds (the app is built)
+      - name: Command line on Windows paths
+        if: ${{ runner.os == 'Windows' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.published }}
+        shell: bash
+        timeout-minutes: 5
+        run: python -X utf8 tools/windows_paths_check.py target/desktop/mzlab.exe cli
       # Windows zip without installer (PORTABLE-WIN-ZIP): the program and the `portable` marker, no administrator rights. A fixed WebView2 runtime
       # for a PC without one is added by hand in a `webview2` folder (docs/users/usb.md); not tried on a real stick
       - name: Portable zip (Windows)
