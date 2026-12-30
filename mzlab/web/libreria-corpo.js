@@ -475,8 +475,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     d.querySelector("#lr-unit").value = st.unit;
     d.querySelector("#lr-x").onclick = () => d.close(); d.querySelector("#lr-libs").onclick = () => { open(); };
     const msg = (/** @type {string | undefined} */ t) => { d.querySelector("#lr-msg").textContent = t || ""; };
-    const colHead = ["#", I18N.t("lib.col.name"), I18N.t("lib.col.entropy"), I18N.t("lib.col.cosine"), I18N.t("lib.col.shared"), I18N.t("lib.col.dprec"), "CE", I18N.t("lib.col.instrument"), I18N.t("lib.col.adduct"), I18N.t("lib.col.library")];
-    const rowsOf = (/** @type {Bag[]} */ rs) => rs.map((/** @type {Bag} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.shared, r.dprec, r.ce, r.inst, r.type, r.lib]);
+    const colHead = ["#", I18N.t("lib.col.name"), I18N.t("lib.col.entropy"), I18N.t("lib.col.cosine"), I18N.t("lib.col.shared"), I18N.t("lib.col.dprec"), "CE", I18N.t("lib.col.instrument"), I18N.t("lib.col.adduct"), I18N.t("lib.col.library"), I18N.t("lib.col.supports"), I18N.t("lib.col.stereo")];
+    const rowsOf = (/** @type {Bag[]} */ rs) => rs.map((/** @type {Bag} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.shared, r.dprec, r.ce, r.inst, r.type, r.lib, r.scope?.supported_resolution || "", r.scope?.stereochemistry || ""]);
     const show = () => {
       const R = st.res, body = d.querySelector("#lr-body"), cv = d.querySelector("#lr-cv");
       if (!R) { body.innerHTML = ""; cv.hidden = true; return; }
@@ -509,7 +509,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       const html = `<table><tr>${h.map(x => `<th>${EHt(x)}</th>`).join("")}</tr>${rs.map((/** @type {Bag} */ r) => `<tr>${r.map((/** @type {Bag} */ v, /** @type {number} */ k) => `<td>${EHt(f(v, k))}</td>`).join("")}</tr>`).join("")}</table>`;
       try { await clipboardCopy({ "text/plain": tsv, "text/html": html }); msg(I18N.t("lib.copied", { n: rs.length })); } catch (e) { msg(I18N.t("lib.noCopy")); }
     };
-    d.querySelector("#lr-xlsx").onclick = () => { const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingSave")); dlx((typeof plotName === "function" ? plotName(p) : I18N.t("lib.xlsx.fallback")) + I18N.t("lib.xlsx.suffix"), [{ name: I18N.t("lib.xlsx.sheet"), head: h, rows: rs, widths: [5, 30, 10, 10, 16, 14, 8, 14, 12, 20] }], { p, table: "library" }); };
+    d.querySelector("#lr-xlsx").onclick = () => { const { h, rs } = table(); if (!rs.length) return msg(I18N.t("lib.nothingSave")); dlx((typeof plotName === "function" ? plotName(p) : I18N.t("lib.xlsx.fallback")) + I18N.t("lib.xlsx.suffix"), [{ name: I18N.t("lib.xlsx.sheet"), head: h, rows: rs, widths: [5, 30, 10, 10, 16, 14, 8, 14, 12, 20, 18, 18] }], { p, table: "library" }); };
     d.showModal(); window.addEventListener("resize", draw, { once: true });
     if (st.prec) run(); else msg(I18N.t("lib.typePrec"));
   }
