@@ -213,22 +213,19 @@ pub fn structures_json(text: &str) -> Result<String> {
         };
         tp_detail::write(&mut o, &d, delta);
     }
-    if let Some(e) = &r.ion_evidence {
-        ion_evidence::write(
-            &mut o,
-            e,
-            &r.parent_ms2,
-            &r.ms2,
-            delta,
-            r.positive,
-            r.resolution,
-        );
-    }
+    write_ion_evidence(&mut o, &r, delta);
     if r.loss_groups {
         o.raw(",\"loss_groups\":").raw(&loss_groups(&r, sign));
     }
     o.raw("}");
     Ok(o.0)
+}
+
+/// The `ion_evidence` object, when asked for: `delta` is the change of mass the ions are looked for with.
+fn write_ion_evidence(o: &mut Out, r: &Request, delta: f64) {
+    if let Some(e) = &r.ion_evidence {
+        ion_evidence::write(o, e, &r.parent_ms2, &r.ms2, delta, r.positive, r.resolution);
+    }
 }
 
 pub(super) fn atoms(o: &mut Out, list: &[usize]) {
