@@ -20,6 +20,7 @@
   },
   "CONVERT-PARALLEL-OUT": {
     "branch": "claude/project-thread-bmqlhw",
+    "checkout": "cd63b310f6674d439d639a3a38c359d8",
     "created": 1798662251,
     "expires": 1798676651,
     "lease": 14400,
