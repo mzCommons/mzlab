@@ -501,9 +501,7 @@
       try { if (x && x.S === S) await replan(x); else await attach(S, false); } catch (_) { /* the plan cannot be scheduled yet: the next change tries again */ }
     }, 300);
   };
-  document.addEventListener("flow:changed", change);
-  // a file Data did not read: its index leaves the run (F.isRefused)
-  window.addEventListener("mzlab-load-failed", change);
+  document.addEventListener("flow:changed", change); window.addEventListener("mzlab-load-failed", change);      // the second: a file Data did not read leaves the run
   // the index Data builds: the watching job shows its progress, and the file is found when it is in OPFS
   window.addEventListener("mzlab-index", (/** @type {any} */ e) => {
     const d = e.detail || {}, stem = String(d.name || "").replace(/\.[^.]+$/, "");
