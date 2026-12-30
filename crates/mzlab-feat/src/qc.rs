@@ -127,9 +127,7 @@ fn row_vals(
     match view {
         Some(v) => {
             for &j in files {
-                let Some(a) = v.area_at(t, row, j) else {
-                    return false;
-                };
+                let Some(a) = v.area_at(t, row, j) else { return false };
                 vals.push(a);
             }
         }
@@ -186,10 +184,7 @@ pub fn groups(t: &Aligned, samples: &[Sample], view: Option<&View>) -> Vec<Group
 pub fn standard_cv(t: &Aligned, samples: &[Sample], method: &Method, ddof: usize) -> Option<f64> {
     let Method::Istd(r) = method else { return None };
     let row = crate::norm::standard(t, r).ok()?;
-    let v: Vec<f64> = (0..t.n_files)
-        .filter(|&k| crate::norm::decides(&samples[k]))
-        .filter_map(|k| measured(t, row, k))
-        .collect();
+    let v: Vec<f64> = (0..t.n_files).filter(|&k| crate::norm::decides(&samples[k])).filter_map(|k| measured(t, row, k)).collect();
     (v.len() >= 2).then(|| cv(&v, ddof))
 }
 
@@ -204,9 +199,7 @@ pub fn blank_share(t: &Aligned, samples: &[Sample], view: Option<&View>) -> (usi
         (0..count)
             .filter(|&i| {
                 let base = view.map_or(i, |v| v.rows[i] as usize) * nf;
-                blanks
-                    .iter()
-                    .any(|&k| cell_measured(t.state[base + k], t.area[base + k]).is_some())
+                blanks.iter().any(|&k| cell_measured(t.state[base + k], t.area[base + k]).is_some())
             })
             .count()
     };
@@ -226,10 +219,7 @@ pub fn isotope_ratio(t: &Aligned, view: Option<&View>) -> Option<(usize, f64, f6
     if v.is_empty() {
         return None;
     }
-    let (lo, hi) = (
-        v.iter().copied().fold(f64::INFINITY, f64::min),
-        v.iter().copied().fold(f64::NEG_INFINITY, f64::max),
-    );
+    let (lo, hi) = (v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max));
     Some((v.len(), lo, median(v), hi))
 }
 
@@ -257,11 +247,7 @@ fn filled_qc(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>) 
         }
         if filled > 0 {
             j.raw(sep).raw("{\"id\":").int(i64::from(t.id(row)));
-            j.raw(",\"qc_n\":")
-                .int(n)
-                .raw(",\"filled\":")
-                .int(filled)
-                .raw("}");
+            j.raw(",\"qc_n\":").int(n).raw(",\"filled\":").int(filled).raw("}");
             sep = ",";
         }
     }
@@ -290,46 +276,21 @@ fn blank_peaks(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>
         let (mut n, mut top) = (0_i64, None);
         for &(b, pos, prev) in &pairs {
             let col = cols[b];
-            let Some(a) = cell_measured(t.state[base + col], t.area[base + col]) else {
-                continue;
-            };
+            let Some(a) = cell_measured(t.state[base + col], t.area[base + col]) else { continue };
             n += 1;
             // on equal areas the first injected blank stays
             if top.is_none_or(|(_, _, _, best)| a > best) {
                 top = Some((col, pos, prev.map(|p| cols[p]), a));
             }
         }
-        let Some((blank, pos, prev, area)) = top else {
-            continue;
-        };
+        let Some((blank, pos, prev, area)) = top else { continue };
         let before = prev.and_then(|p| cell_measured(t.state[base + p], t.area[base + p]));
-        j.raw(sep)
-            .raw("{\"id\":")
-            .int(i64::from(t.id(row)))
-            .raw(",\"blank_n\":")
-            .int(n);
-        j.raw(",\"column\":")
-            .int(blank as i64)
-            .raw(",\"position\":")
-            .int(i64::from(pos));
-        j.raw(",\"previous_column\":")
-            .opt(prev.map(|p| p as f64))
-            .raw(",\"area\":")
-            .num(area);
-        j.raw(",\"filled\":")
-            .raw(if t.state[base + blank] == CELL_FILLED {
-                "true"
-            } else {
-                "false"
-            });
+        j.raw(sep).raw("{\"id\":").int(i64::from(t.id(row))).raw(",\"blank_n\":").int(n);
+        j.raw(",\"column\":").int(blank as i64).raw(",\"position\":").int(i64::from(pos));
+        j.raw(",\"previous_column\":").opt(prev.map(|p| p as f64)).raw(",\"area\":").num(area);
+        j.raw(",\"filled\":").raw(if t.state[base + blank] == CELL_FILLED { "true" } else { "false" });
         j.raw(",\"previous_area\":").opt(before);
-        j.raw(",\"carryover_pct\":")
-            .opt(
-                before
-                    .filter(|p| *p > 0.0)
-                    .map(|p| round(area / p * 100.0, 2)),
-            )
-            .raw("}");
+        j.raw(",\"carryover_pct\":").opt(before.filter(|p| *p > 0.0).map(|p| round(area / p * 100.0, 2))).raw("}");
         sep = ",";
     }
 }
@@ -341,104 +302,56 @@ pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
 }
 
 /// `to_json` reusing an already-computed `per_file` slice.
-pub fn to_json_with(
-    t: &Aligned,
-    samples: &[Sample],
-    view: Option<&View>,
-    files: &[FileQc],
-) -> String {
+pub fn to_json_with(t: &Aligned, samples: &[Sample], view: Option<&View>, files: &[FileQc]) -> String {
     let mut j = Out::default();
     write_json_with(&mut j, t, samples, view, files);
     j.0
 }
 
+fn write_discarded(j: &mut Out, view: Option<&View>) {
+    let Some(v) = view else { return };
+    let mut counts = vec![0usize; v.rules.len()];
+    for &w in &v.why {
+        let idx = w as usize;
+        if idx > 0 && idx <= counts.len() {
+            counts[idx - 1] += 1;
+        }
+    }
+    for (i, r) in v.rules.iter().enumerate() {
+        j.raw(if i > 0 { ",{\"rule\":" } else { "{\"rule\":" }).str(r.name()).raw(",\"rows\":").int(counts[i] as i64).raw("}");
+    }
+}
+
 /// Append the `qc/2` JSON directly into `j` so callers like `report::to_json` avoid duplicating it.
-pub(crate) fn write_json_with(
-    j: &mut Out,
-    t: &Aligned,
-    samples: &[Sample],
-    view: Option<&View>,
-    files: &[FileQc],
-) {
+pub(crate) fn write_json_with(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>, files: &[FileQc]) {
     j.raw("{\"schema\":\"qc/2\",\"file\":[");
     for (k, q) in files.iter().enumerate() {
-        j.raw(if k > 0 { ",{\"file\":" } else { "{\"file\":" })
-            .str(&samples[k].file);
-        j.raw(",\"kind\":")
-            .str(&samples[k].kind)
-            .raw(",\"injection_order\":")
-            .int(i64::from(samples[k].order));
-        j.raw(",\"detected\":")
-            .int(q.detected as i64)
-            .raw(",\"targeted\":")
-            .int(q.targeted as i64);
-        j.raw(",\"filled\":")
-            .int(q.filled as i64)
-            .raw(",\"absent\":")
-            .int(q.absent as i64);
+        j.raw(if k > 0 { ",{\"file\":" } else { "{\"file\":" }).str(&samples[k].file);
+        j.raw(",\"kind\":").str(&samples[k].kind).raw(",\"injection_order\":").int(i64::from(samples[k].order));
+        j.raw(",\"detected\":").int(q.detected as i64).raw(",\"targeted\":").int(q.targeted as i64);
+        j.raw(",\"filled\":").int(q.filled as i64).raw(",\"absent\":").int(q.absent as i64);
         j.raw(",\"total_area\":").num(q.total).raw("}");
     }
     j.raw("],\"groups\":[");
     for (i, g) in groups(t, samples, view).iter().enumerate() {
-        j.raw(if i > 0 { ",{\"kind\":" } else { "{\"kind\":" })
-            .str(&g.kind);
-        j.raw(",\"group\":")
-            .str(&g.group)
-            .raw(",\"time_min\":")
-            .opt(g.time_min);
-        j.raw(",\"file\":")
-            .int(g.files.len() as i64)
-            .raw(",\"rows\":")
-            .int(g.rows as i64);
-        j.raw(",\"median_cv\":")
-            .opt(Some(g.cv_median).filter(|x| x.is_finite()))
-            .raw("}");
+        j.raw(if i > 0 { ",{\"kind\":" } else { "{\"kind\":" }).str(&g.kind);
+        j.raw(",\"group\":").str(&g.group).raw(",\"time_min\":").opt(g.time_min);
+        j.raw(",\"file\":").int(g.files.len() as i64).raw(",\"rows\":").int(g.rows as i64);
+        j.raw(",\"median_cv\":").opt(Some(g.cv_median).filter(|x| x.is_finite())).raw("}");
     }
     // which divisor the CVs used (1 = n - 1, the default since the sample SD; 0 = n, the earlier population SD)
-    j.raw("],\"cv_ddof\":")
-        .int(view.map_or(1, |v| v.cv_ddof) as i64)
-        .raw(",\"standard_cv\":");
     let ddof = view.map_or(1, |v| v.cv_ddof);
+    j.raw("],\"cv_ddof\":").int(ddof as i64).raw(",\"standard_cv\":");
     j.opt(view.and_then(|v| standard_cv(t, samples, &v.method, ddof)));
     let (nb, n, hit) = blank_share(t, samples, view);
-    j.raw(",\"blanks\":{\"file\":")
-        .int(nb as i64)
-        .raw(",\"rows\":")
-        .int(n as i64)
-        .raw(",\"rows_with_peak\":")
-        .int(hit as i64)
-        .raw("}");
+    j.raw(",\"blanks\":{\"file\":").int(nb as i64).raw(",\"rows\":").int(n as i64).raw(",\"rows_with_peak\":").int(hit as i64).raw("}");
     j.raw(",\"m1_over_m\":");
     match isotope_ratio(t, view) {
-        Some((n, lo, med, hi)) => j
-            .raw("{\"rows\":")
-            .int(n as i64)
-            .raw(",\"min\":")
-            .num(lo)
-            .raw(",\"median\":")
-            .num(med)
-            .raw(",\"max\":")
-            .num(hi)
-            .raw("}"),
+        Some((n, lo, med, hi)) => j.raw("{\"rows\":").int(n as i64).raw(",\"min\":").num(lo).raw(",\"median\":").num(med).raw(",\"max\":").num(hi).raw("}"),
         None => j.raw("null"),
     };
     j.raw(",\"discarded\":[");
-    if let Some(v) = view {
-        let mut counts = vec![0usize; v.rules.len()];
-        for &w in &v.why {
-            let idx = w as usize;
-            if idx > 0 && idx <= counts.len() {
-                counts[idx - 1] += 1;
-            }
-        }
-        for (i, r) in v.rules.iter().enumerate() {
-            j.raw(if i > 0 { ",{\"rule\":" } else { "{\"rule\":" })
-                .str(r.name())
-                .raw(",\"rows\":")
-                .int(counts[i] as i64)
-                .raw("}");
-        }
-    }
+    write_discarded(j, view);
     j.raw("],\"filled_qc\":[");
     filled_qc(j, t, samples, view);
     j.raw("],\"blank_peaks\":[");
