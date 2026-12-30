@@ -76,3 +76,17 @@ impl Queue {
         }
     }
 }
+
+impl crate::State {
+    /// «Forget everything» (`lr_clear` with no scope, not a cold start): the last results of the Flow and what is the user's outside the session go too.
+    pub(crate) fn forget_all(&self, p: &serde_json::Value) -> mzlab_core::Result<()> {
+        if !p["scope"].is_null() || p["keep"].as_bool().unwrap_or(false) {
+            return Ok(());
+        }
+        // only the app's own folder: the fallback in the system temp dir is not this state's alone
+        if let Some(d) = self.flow_dir.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            let _ = std::fs::remove_dir_all(d);
+        }
+        self.store.lock().unwrap_or_else(|e| e.into_inner()).forget_user()
+    }
+}

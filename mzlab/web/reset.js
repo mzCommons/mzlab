@@ -79,9 +79,9 @@ const RESET = (function () {
   async function wipe(mode = "all") {
     if (mode === "files") clearSpectrumChoices();
     const rep = { mode, opfs: [], idb: [], blocked: [], caches: [], sw: 0, keys: 0, errors: /** @type {string[]} */ ([]) };
-    // the desktop app: the recent files (full paths) are a file of the app, out of the store that ?riparti=1 clears
+    // the desktop app: the recent files (full paths) and the chosen folders are files of the app, out of the store that ?riparti=1 clears
     const tau = /** @type {any} */ (window).__TAURI__;
-    if (mode === "all" && tau) await wait(tau.core.invoke("recent_clear"), 3000);
+    if (mode === "all" && tau) await Promise.all([wait(tau.core.invoke("recent_clear"), 3000), wait(tau.core.invoke("forget_settings"), 3000)]);
     // the engine worker holds sync handles on the files: it must go first
     try { if (window.qqEngineStop) window.qqEngineStop(); } catch (e) { /* no engine */ }
     // OPFS, IndexedDB, caches and the worker registration are independent: they go at the same time, each with its own timeout

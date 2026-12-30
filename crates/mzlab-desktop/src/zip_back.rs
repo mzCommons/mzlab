@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::zip_pick::{unpack, ZIP_DIR};
 
-const ZIPS: &str = "zips.json";
+pub(crate) const ZIPS: &str = "zips.json";
 
 /// Unpacked folder -> its archive.
 pub(crate) type Zips = BTreeMap<String, String>;
