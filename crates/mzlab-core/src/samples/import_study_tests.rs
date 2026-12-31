@@ -74,3 +74,11 @@ fn bad_values_and_two_columns_for_one_field_name_row_and_column() {
         );
     }
 }
+
+#[test]
+fn two_role_columns_that_disagree_refuse_the_table() {
+    assert!(run("file,role,sample_type\na.mzML,blank,blank\n").is_ok());
+    assert!(run("file,role,sample_type\na.mzML,blank,\n").is_ok());
+    let err = run("file,role,sample_type\na.mzML,blank,qc\n").unwrap_err();
+    assert_eq!(err.key, "error.badCsv", "{err:?}");
+}

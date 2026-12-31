@@ -173,7 +173,7 @@ fn the_level_of_one_match_gives_the_table_the_chains_and_the_evidence_the_hit() 
     let found = hits(
         &[hit(1, 150.05, ordered, key, "a.mzML:scan=7", 0.0).replace(
             r#""score":0.9"#,
-            r#""score":0.98,"shared":8,"library_peaks":30"#,
+            r#""score":0.98,"shared":8,"library_peaks":30,"chains_proven":true"#,
         )],
     );
     let annot = level_text(&[found.as_bytes()], &[]).unwrap();

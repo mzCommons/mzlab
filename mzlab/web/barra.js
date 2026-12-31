@@ -322,7 +322,7 @@ const BARRA = (() => {
       const on = drawing ? !!Q1("#v-draw:not(.noside)") : shown;
       tg.setAttribute("aria-pressed", on ? "true" : "false");
       tg.classList.toggle("on", on);
-      if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, sheet()))) {
+      if (tl && !(typeof SHEETLBL !== "undefined" && SHEETLBL.paint(tg, tl, narrower(SHEET)))) {
         tl.dataset.i18n = on ? "cmd.panel.hide" : "cmd.panel.show";
         tl.textContent = t(tl.dataset.i18n);
       }
