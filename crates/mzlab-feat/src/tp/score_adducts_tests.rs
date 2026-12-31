@@ -1,6 +1,8 @@
 //! A parent that ionises mostly as sodium adduct: its products are read as the ions of the adducts the parent shows (#10103). Invented formulas and areas.
 
+use super::adducts::under_other_adducts;
 use super::*;
+use crate::hypo::{Hypothesis, SRC_RULE};
 use crate::tp::{ST_CONTROL, ST_PARENT};
 use mzlab_core::elements::{ion_mz, mass};
 
@@ -33,13 +35,15 @@ fn block(status: &[u8]) -> TpBlock {
     }
 }
 
+/// The rule hypothesis of the product (a row under another adduct is tested against the hypotheses only).
 fn rank(t: &Aligned, b: &mut TpBlock) {
+    let hyps = [rule_hyp()];
     let pieces = vec![vec![PARENT.to_string()]];
     let spectra = |_: usize| None;
     let none = vec![None; t.len()];
     b.rank(&Rank {
         aligned: t,
-        hyps: &[],
+        hyps: &hyps,
         formula: PARENT,
         mz: mz(PARENT, "[M+H]+"),
         spec: None,
@@ -134,15 +138,62 @@ fn the_plain_ion_is_read_as_before_and_carries_no_adduct_key() {
 }
 
 #[test]
-fn reading_under_two_adducts_costs_ln_two_and_one_adduct_costs_nothing() {
-    // the same plain-ion product row, once with a parent that shows sodium and once with a parent that shows only the plain ion
+fn the_reading_under_the_first_adduct_keeps_its_score_when_the_parent_shows_more() {
+    // the same plain-ion product row, once with a parent that shows sodium and once with a parent that shows only the plain ion: the same score
     let (_, two) = series(&[("[M+H]+", 4e6)]);
     let t = table(&[(PARENT, "[M+H]+", 5.0, 2e6), (PRODUCT, "[M+H]+", 3.0, 4e6)]);
     let mut one = block(&[ST_PARENT, ST_UNEXPLAINED]);
     rank(&t, &mut one);
     let (s2, s1) = (two.score_of(2).unwrap(), one.score_of(1).unwrap());
-    assert!(
-        (s1 - s2 - 2f64.ln()).abs() < 1e-9,
-        "one adduct {s1}, two adducts {s2}"
-    );
+    assert!((s1 - s2).abs() < 1e-9, "one adduct {s1}, two adducts {s2}");
+}
+
+fn rule_hyp() -> Hypothesis {
+    Hypothesis {
+        id: 1,
+        sources: SRC_RULE,
+        label: "invented".into(),
+        formula: PRODUCT.into(),
+        neutral: mass(&parse_formula(PRODUCT).unwrap()),
+        mz: mz(PRODUCT, "[M+H]+"),
+        adduct: "[M+H]+",
+        polarity: 1,
+        steps: 1,
+        level: 0,
+        dir: crate::hypo::Dir::Free,
+        rt_ref: None,
+        alternatives: Vec::new(),
+        provenance: String::new(),
+        smiles: String::new(),
+    }
+}
+
+#[test]
+fn a_rule_hypothesis_is_also_looked_for_at_the_adducts_the_parent_shows() {
+    let (t, _) = series(&[("[M+Na]+", 4e6)]);
+    let more = under_other_adducts(&[rule_hyp()], &t, (0, mz(PARENT, "[M+H]+")), 0.3);
+    assert_eq!(more.len(), 1);
+    assert_eq!(more[0].adduct, "[M+Na]+");
+    assert!((more[0].mz - mz(PRODUCT, "[M+Na]+")).abs() < 1e-6);
+    // a parent that shows only the plain ion adds nothing
+    let t = table(&[(PARENT, "[M+H]+", 5.0, 2e6)]);
+    assert!(under_other_adducts(&[rule_hyp()], &t, (0, mz(PARENT, "[M+H]+")), 0.3).is_empty());
+}
+
+#[test]
+fn a_row_under_another_adduct_is_tested_against_the_hypotheses_only() {
+    // an ion at the sodium mass of a formula no hypothesis proposes is not read as a formula of the parent
+    let rows = [
+        (PARENT, "[M+H]+", 5.0, 2e6),
+        (PARENT, "[M+Na]+", 5.0, 1e7),
+        ("C14H18N2O5S", "[M+Na]+", 3.0, 4e6),
+    ];
+    let t = table(&rows);
+    let mut b = block(&[ST_PARENT, ST_CONTROL, ST_UNEXPLAINED]);
+    rank(&t, &mut b);
+    assert!(b
+        .fit_of(2)
+        .iter()
+        .all(|c| c.neutral_formula != "C14H18N2O5S"));
+    assert_eq!(b.status[2], ST_UNEXPLAINED);
 }

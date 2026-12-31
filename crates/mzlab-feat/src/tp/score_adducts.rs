@@ -9,6 +9,7 @@ use mzlab_core::roles::PROTON;
 
 use super::{counts_of, formula_text, formulas_near, Counts, Ranker, Via, HYP_PPM};
 use crate::aligned::Aligned;
+use crate::hypo::{Hypothesis, SRC_CLEAVAGE, SRC_RULE};
 use crate::sortc::SortC;
 use crate::table::ROLE_ADDUCT;
 
@@ -22,7 +23,7 @@ const PPM: f64 = 5.0;
 
 /// One adduct: its name and what it adds to the neutral mass to give the m/z (electrons included).
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct Adduct {
+pub(in crate::tp) struct Adduct {
     pub name: &'static str,
     pub shift: f64,
 }
@@ -77,10 +78,10 @@ pub(super) fn plain(polarity: i8) -> &'static str {
 /// What the parent shows. The first adduct is the primary one (the one the hypotheses were made as, the plain one by default), then the others the parent
 /// shows, plain ion first. A row that holds the parent with its adducts as members counts them as shown; a row of its own counts when its area is
 /// `SHOWN_SHARE` of the strongest ion of the parent. Nothing else in the table is read, so a parent that shows one ion gives that adduct alone.
-pub(super) fn shown(
+pub(in crate::tp) fn shown(
     aligned: &Aligned,
     parent_row: usize,
-    parent: &Formula,
+    neutral: f64,
     primary: &'static str,
     (polarity, rt_tol): (i8, f64),
 ) -> Vec<Adduct> {
@@ -88,7 +89,6 @@ pub(super) fn shown(
     if parent_row >= aligned.len() || out.is_empty() {
         return out;
     }
-    let neutral = mass(parent);
     let rt = aligned.rt[parent_row];
     let names: &[&'static str] = if polarity < 0 { &NEGATIVE } else { &POSITIVE };
     let candidates: Vec<Adduct> = names
@@ -136,7 +136,8 @@ fn member_of(aligned: &Aligned, row: usize, mz: f64) -> bool {
 
 /// The rows that are one compound seen under several adducts: same best neutral formula, retention times within `rt_tol`, at least two different adducts.
 /// The row with the largest area stays; the others are returned and are not counted as products of their own (their formula and adduct stay on them as
-/// evidence). `free(row)` says whether nothing else (a rule, an imported list) explains the row: only such a row is ever returned.
+/// evidence). The areas are never added: the ionisations differ. `free(row)` says whether nothing else (a rule, an imported list) explains the row: only
+/// such a row is ever returned.
 pub(super) fn merged(
     best: &[(usize, String, Option<String>)],
     aligned: &Aligned,
@@ -180,9 +181,15 @@ pub(super) fn merged(
 }
 
 impl Ranker<'_, '_> {
-    /// The cost of reading a row under several adducts: the best of m readings is chosen, so the score loses ln(m) (0 for one adduct, the old score).
-    pub(super) fn trials(&self) -> f64 {
-        libm::log(self.adducts.len() as f64)
+    /// The cost of a reading under another adduct than the first: the parent shows m adducts and the best reading of a row is chosen among them, so a
+    /// reading under an added adduct loses ln(m). The reading under the first adduct keeps its score, so a product the old score found is found as before.
+    pub(super) fn trials(&self, adduct: Option<&str>) -> f64 {
+        let added = adduct.is_some_and(|n| self.adducts.first().is_some_and(|a| a.name != n));
+        if added {
+            libm::log(self.adducts.len() as f64)
+        } else {
+            0.0
+        }
     }
 
     /// The adduct of a row's formula when it is not the plain ion of the polarity (evidence of the row), else None.
@@ -203,7 +210,8 @@ impl Ranker<'_, '_> {
     pub(super) fn formulas(&self, mz: f64) -> Vec<(Counts, f64, Via, usize)> {
         let mut out: Vec<(Counts, f64, Via, usize)> = Vec::new();
         let mut known: Vec<String> = Vec::new();
-        for (k, a) in self.adducts.iter().enumerate() {
+        // free formulas are searched under the first adduct only: under the others a row is tested against the hypotheses, never against every formula
+        for (k, a) in self.adducts.iter().enumerate().take(1) {
             let neutral = mz - a.shift;
             for (c, ppm) in formulas_near(neutral, &self.limits, mz) {
                 if !known.contains(&formula_text(&c)) {
@@ -229,11 +237,45 @@ impl Ranker<'_, '_> {
                 }
             }
         }
-        for (k, a) in self.adducts.iter().enumerate() {
+        for (k, a) in self.adducts.iter().enumerate().take(1) {
             let mut more = Vec::new();
             self.conjugates(mz - a.shift, mz, &mut known, &mut more);
             out.extend(more.into_iter().map(|(c, ppm, via)| (c, ppm, via, k)));
         }
         out
     }
+}
+
+/// The hypotheses of the rules and of the cleavages again at every other adduct the parent shows (gate 3 matches a row to a hypothesis under any of
+/// them). The neutral parent is read from the first hypothesis: its m/z minus the shift of its adduct.
+pub(in crate::tp) fn under_other_adducts(
+    hyps: &[Hypothesis],
+    aligned: &Aligned,
+    parent: (usize, f64),
+    rt_tol: f64,
+) -> Vec<Hypothesis> {
+    let Some(first) = hyps.first() else {
+        return Vec::new();
+    };
+    let own = first.mz - first.neutral;
+    let adducts = shown(
+        aligned,
+        parent.0,
+        parent.1 - own,
+        first.adduct,
+        (first.polarity, rt_tol),
+    );
+    let mut more = Vec::new();
+    for a in adducts.iter().filter(|a| a.name != first.adduct) {
+        for h in hyps {
+            if h.adduct == first.adduct && h.sources & (SRC_RULE | SRC_CLEAVAGE) != 0 {
+                more.push(Hypothesis {
+                    mz: h.neutral + a.shift,
+                    adduct: a.name,
+                    ..h.clone()
+                });
+            }
+        }
+    }
+    more
 }
