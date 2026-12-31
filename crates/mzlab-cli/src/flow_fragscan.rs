@@ -43,6 +43,7 @@ pub fn fragscan_step() -> Step {
                 .doc("Peaks under this share of the base peak of the scan are not read"),
         ],
         runs_in: RunsIn {
+            wasm: Some("raw"),
             native: true,
             ..RunsIn::default()
         },

@@ -3,7 +3,7 @@
 // reference run or an unopened file does; `card` draws the document into a stub of the page and prints the text of every node. See tests/test_flow_fragscan_web.py.
 const fs = require("fs"), path = require("path");
 const ANSWER = (n) => JSON.stringify({ op: "parent", parent: 236.12812, ions: [171.1, 193.0, 211.1], control: { offsets: [0.0123], groups_found: [0, 1], mean: 0.5, max: 1 }, summary: { n_scans: 40 + n, n_groups_found: 1 }, rows: [{ scan: 7, rt: 5.1, precursor_mz: 250.1234, delta: 13.9953, n_scans: 6, n_found: 4, n_kept: 2, n_shifted: 1, log10_p: -9.3 }] });
-const node = (tag, props = {}, ...kids) => ({ tag, ...props, kids: kids.flat(), append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, dataset: {} });
+const node = (tag, props = {}, ...kids) => ({ tag, ...props, kids: kids.flat(), append(...k) { this.kids.push(...k); }, querySelector(t) { return this.kids.find(k => k.tag === t) ? Object.assign(this.kids.find(k => k.tag === t), { style: {} }) : null; }, replaceChildren(...k) { this.kids = k; }, dataset: {} });
 globalThis.window = globalThis;
 globalThis.document = { addEventListener() {}, querySelectorAll: () => [] };
 const calls = [], asked = [];

@@ -81,16 +81,20 @@
 
   const fmt = (/** @type {number} */ v, /** @type {number} */ d) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d) : "");
 
-  /** the lines and the table of a finished run: one line of chance level per file, then the groups (the best scan of each) @param {any} doc @param {HTMLElement} host */
+  /** the lines and the table of a finished run: one line of chance level per file, then the groups (the best scan of each); the file is a column only with more than one @param {any} doc @param {HTMLElement} host */
   const draw = (doc, host) => {
-    const { el } = F, files = /** @type {any[]} */ (doc.files || []), rows = /** @type {any[]} */ (doc.rows || []), sums = /** @type {any[]} */ (doc.summary || []);
-    host.replaceChildren(el("p", { class: "fl-note", text: `${rows.length} ${rows.length === 1 ? "group" : "groups"} of scans hold ${doc.query?.ions ? String(doc.query.ions).split(",").length : "the"} ions of the parent. A group is evidence: read it against the chance level of its run.` }));
+    const { el } = F, files = /** @type {any[]} */ (doc.files || []), rows = /** @type {any[]} */ (doc.rows || []), sums = /** @type {any[]} */ (doc.summary || []), several = files.length > 1;
+    const n = doc.query?.ions ? String(doc.query.ions).split(",").length : 0;
+    host.replaceChildren(el("p", { class: "fl-note", text: `${rows.length} ${rows.length === 1 ? "group holds" : "groups hold"} ${n ? "the " + n : "the"} ions of the parent. Evidence only: read it against the chance level of the run.` }));
     for (const [i, f] of files.entries()) {
       const c = f.control || {}, found = sums[i] ? sums[i].n_groups_found : rows.filter(r => r.file === f.file).length;
-      host.append(el("p", { class: "fl-note", text: `${f.file}: ${found} found; the same search with the ions moved gives ${fmt(c.mean, 2)} on average and ${c.max ?? ""} at most.` }));
+      host.append(el("p", { class: "fl-note", text: `${several ? f.file + ": " : ""}${found} found. With the ions moved, chance gives ${fmt(c.mean, 2)} on average and ${c.max ?? ""} at most.` }));
     }
-    if (rows.length) F.drawTable(host, { caption: "Groups of scans", label: "Groups of scans with the ions of the parent", head: ["File", "RT (min)", "Precursor m/z", "Δm/z", "Kept", "Shifted", "Scans", "log10 chance"],
-      rows: rows.map(r => [String(r.file), fmt(r.rt, 2), fmt(r.precursor_mz, 4), fmt(r.delta, 4), String(r.n_kept ?? ""), String(r.n_shifted ?? ""), `${r.n_found ?? ""} of ${r.n_scans ?? ""}`, fmt(r.log10_p, 1)]) });
+    if (rows.length) F.drawTable(host, { caption: "Groups of scans", label: "Groups of scans with the ions of the parent", head: [...(several ? ["File"] : []), "RT", "m/z", "Δm/z", "Kept", "Moved", "Scans", "log P"],
+      rows: rows.map(r => [...(several ? [String(r.file)] : []), fmt(r.rt, 2), fmt(r.precursor_mz, 4), fmt(r.delta, 4), String(r.n_kept ?? ""), String(r.n_shifted ?? ""), `${r.n_found ?? ""} of ${r.n_scans ?? ""}`, fmt(r.log10_p, 1)]) });
+    // the digits keep their width, so the columns line up
+    const table = host.querySelector("table");
+    if (table) table.style.fontVariantNumeric = "tabular-nums";
   };
 
   /** @type {WeakMap<HTMLElement, () => void>} */ const kept = new WeakMap();
@@ -99,7 +103,7 @@
   const card = (S, node) => {
     const ids = (node.ids || []).filter((/** @type {string} */ id) => { const inst = F.instanceOf(S.plan, id); return inst && String(inst.step).split("@")[0] === "tp.fragscan"; });
     if (!ids.length) return null;
-    const { el } = F, host = el("div", { class: "fl-fragscan" }), box = el("div", { class: "fl-results fl-fragscan-box", hidden: true }, el("h4", { text: "Parent ions in MS2" }), host);
+    const { el } = F, host = el("div", { class: "fl-fragscan" }), box = el("div", { class: "fl-results fl-fragscan-box", hidden: true }, host);
     const paint = () => {
       const x = F.live && F.live.state && F.live.state(), over = ids.map((/** @type {string} */ id) => F.liveView && F.liveView.node(id)).filter((/** @type {any} */ e) => e && ["done", "reused"].includes(e.state));
       const f = x ? [...x.files.values()].find((/** @type {any} */ y) => y.text && over.some((/** @type {any} */ e) => e.instance === y.id) && ids.includes(y.id)) : null;
