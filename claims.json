@@ -43,6 +43,7 @@
   },
   "KIN-COMPETITION": {
     "branch": "claude/project-thread-xrfa15",
+    "checkout": "c21a63f169564126966a7a72605e7840",
     "created": 1798678150,
     "expires": 1798706950,
     "lease": 28800,
