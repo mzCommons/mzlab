@@ -1,5 +1,5 @@
 """Keyboard over menus and windows: the Flow tab says its key, the download menu opens by its button, Esc takes back one layer at a time and a library match is chosen with keys."""
-# covers: mzlab/web/tooltip.js mzlab/web/explore.js mzlab/web/settings.js mzlab/web/tour-dopo.js mzlab/web/libreria-corpo.js
+# covers: mzlab/web/tooltip.js, mzlab/web/explore.js, mzlab/web/settings.js, mzlab/web/tour-dopo.js, mzlab/web/libreria-corpo.js
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
