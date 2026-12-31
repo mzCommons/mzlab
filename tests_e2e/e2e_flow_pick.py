@@ -1,6 +1,6 @@
 """The menu «Add step» of the Flow canvas: a checkbox per analysis and «Select all», the ticked steps added together (wired, in order, one Undo), the ones the open files or a missing file
 do not allow grey with the reason in words, the ones of the plan ticked already. The open files and the installed libraries are invented here (`FLOW.openFiles`, `LIB.call`).
-Run from the repo root: python3 tests_e2e/e2e_flow_pick.py"""  # covers: flow/lazy/flow-pick.js, flow/lazy/flow-ready.js, flow/lazy/flow-shell.js
+Run from the repo root: python3 tests_e2e/e2e_flow_pick.py"""  # covers: flow/lazy/flow-pick.js, flow/lazy/flow-ready.js, flow/lazy/flow-shell.js, flow/lazy/flow-names.js
 import socket, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -54,10 +54,10 @@ try:
 
         def together():
             before = pg.evaluate(IDS); menu(); pg.locator(".flx-pick-all input").first.check()
-            assert on("Molecular formulas") and on("Formulas from fragments") and not on("Confidence level")
-            assert button().inner_text() == "Add 3 steps" and "Read MS2 spectra" in pg.inner_text(".flx-pick-foot p"), pg.inner_text(".flx-pick-foot")
-            button().click(); wait_for_js(pg, "document.querySelector('#flx-live').textContent.includes('Added 3 steps.')")
-            assert pg.evaluate(IDS) == [*before, "formula.ms1", "spectra.ms2", "formula.ms2"] and pg.evaluate("FLOW.current.problems") == []
+            assert on("Molecular formulas") and on("Formulas from fragments") and on("Element classes") and not on("Confidence level")
+            assert button().inner_text() == "Add 4 steps" and "Read MS2 spectra" in pg.inner_text(".flx-pick-foot p"), pg.inner_text(".flx-pick-foot")
+            button().click(); wait_for_js(pg, "document.querySelector('#flx-live').textContent.includes('Added 4 steps.')")
+            assert pg.evaluate(IDS) == [*before, "formula.ms1", "spectra.ms2", "formula.ms2", "formula.classes"] and pg.evaluate("FLOW.current.problems") == []
             menu(); assert off("Molecular formulas") and on("Molecular formulas") and why("Molecular formulas") == "Already in the plan."; pg.keyboard.press("Escape")
             pg.click('#flx-live button:has-text("Undo")'); assert pg.evaluate(IDS) == before, "one Undo takes all of them away"
         step("«Select all» adds every step that can be added, wired and in order; one Undo removes them", together)
