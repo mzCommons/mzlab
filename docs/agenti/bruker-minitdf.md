@@ -32,4 +32,4 @@ Not carried: 1/K0 of each point of a survey frame (the index of the mobility axi
 
 ## Tests
 
-`bruker/minitdf_tests.rs` on the invented folder of `tests/common_minitdf`; site and CLI byte parity in `tests/test_lettori_parita.py` (`bruker_mini`); folder grouping in `tests/test_bruker_d.py`.
+`crates/mzlab-lettori/tests/bruker_minitdf.rs` on the invented folder of `tests/common_minitdf`; site and CLI byte parity in `tests/test_lettori_parita.py` (`bruker_mini`); folder grouping in `tests/test_bruker_d.py`.

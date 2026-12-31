@@ -1,8 +1,15 @@
-//! Tests of the miniTDF reader on the invented folder of `tests/common_minitdf`.
-use super::*;
+//! The Bruker miniTDF reader on the invented folder of `tests/common_minitdf`.
+#![cfg(feature = "bruker")]
 
-#[path = "../../tests/common_minitdf/mod.rs"]
-mod common;
+mod common_minitdf;
+
+use mzlab_core::error::Result;
+use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_lettori::open_bare;
+
+fn open(fs: FileSet) -> Result<Box<dyn Reader>> {
+    open_bare(fs, &Limits::sito())
+}
 
 fn member(name: &str, data: Vec<u8>) -> Member {
     Member {
@@ -15,7 +22,7 @@ fn member(name: &str, data: Vec<u8>) -> Member {
 
 fn folder(msms_offset: i64) -> FileSet {
     FileSet {
-        members: common::folder(msms_offset)
+        members: common_minitdf::folder(msms_offset)
             .into_iter()
             .map(|(name, data)| member(name, data))
             .collect(),
@@ -24,12 +31,7 @@ fn folder(msms_offset: i64) -> FileSet {
 
 #[test]
 fn reads_the_survey_frame_and_the_product_spectrum() {
-    let mut fs = folder(0);
-    assert_eq!(recognize(&mut fs), Fiducia::Si);
-    let mut r = open(fs, &Limits::sito())
-        .map_err(|e| e.key)
-        .ok()
-        .expect("opens");
+    let mut r = open(folder(0)).map_err(|e| e.key).ok().expect("opens");
     let ix: Vec<_> = r.index(0).map_or_else(
         |_| Vec::new(),
         |i| {
@@ -65,7 +67,7 @@ fn reads_the_survey_frame_and_the_product_spectrum() {
 
 #[test]
 fn a_block_past_the_end_is_left_out_and_counted() {
-    let mut r = open(folder(1 << 20), &Limits::sito()).ok().expect("opens");
+    let mut r = open(folder(1 << 20)).ok().expect("opens");
     assert_eq!(r.missing(0), 1);
     assert_eq!(r.index(0).map(|i| i.len()).ok(), Some(1));
 }
@@ -76,10 +78,7 @@ fn a_table_without_its_bin_names_it() {
     fs.members
         .retain(|m| !m.name.ends_with("a.ms2spectrum.bin"));
     assert_eq!(
-        open(fs, &Limits::sito())
-            .map(|_| ())
-            .map_err(|e| e.key)
-            .err(),
+        open(fs).map(|_| ()).map_err(|e| e.key).err(),
         Some("err.file.brukerNoBin")
     );
 }

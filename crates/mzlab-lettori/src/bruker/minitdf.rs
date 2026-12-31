@@ -495,7 +495,3 @@ impl Reader for MiniTdf {
         e
     }
 }
-
-#[cfg(test)]
-#[path = "minitdf_tests.rs"]
-mod prove;
