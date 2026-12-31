@@ -36,21 +36,5 @@
       "docs/manual/cli/ref-mcp.md"
     ],
     "seen": 1798689319
-  },
-  "WASM-CAPS-REMAINING": {
-    "branch": "claude/project-thread-e2p4cp",
-    "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
-    "created": 1798689253,
-    "expires": 1798696453,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/flow_formula_ms1/classes/limits.rs",
-      "crates/mzlab-feat/src/hypo/sources.rs",
-      "docs/agenti/wasm-caps-log.d/WASM-CAPS-REMAINING.md",
-      "docs/agenti/wasm-caps.md",
-      "tools/moduli/hr.toml"
-    ],
-    "seen": 1798689253
   }
 }
