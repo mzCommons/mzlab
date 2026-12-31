@@ -138,8 +138,8 @@ fn the_big_answers_point_to_their_compact_form() {
         (
             &["flow", "steps", "--json"][..],
             &["flow", "steps", "--compact"][..],
-            // 21_100 since the step `formula.classes`, like the cap in catalog_tests: a target rises only for a new function
-            21_100,
+            // 21_300 since the step `table.covariate`, like the cap in catalog_tests: a target rises only for a new function
+            21_300,
         ),
         (&["llm", "tools"], &["llm", "tools", "--compact"], 5_000),
     ] {

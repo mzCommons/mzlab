@@ -79,6 +79,7 @@
     "table.compare": ["Compare with the reference", "process", "Puts each signal against the reference and the blank to flag candidate transformation products."],
     "table.kinetic_class": ["Kinetic class", "process", "Gives each signal a class from its time course (bell, rising, decreasing, background) and keeps every row."],
     "table.trend": ["Trend and priority", "process", "Ranks signals by time trend, intensity and identity level."],
+    "table.covariate": ["Compare with a variable", "process", "Compares each signal with one variable of the experiments, one point per independent sample."],
     "table.conditions": ["Present in conditions", "process", "Says in which conditions each signal is present and whether their controls show it too. It needs no times."],
     "tp.dig_lr": ["Dig unit-resolution series", "search", "Scores the possible products of a parent in a series at unit resolution."],
     "table.plausible": ["Check the values", "process", "Runs seven sanity checks on the numbers of the table and reports what looks wrong."],
