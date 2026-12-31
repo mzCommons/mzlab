@@ -60,6 +60,7 @@
   },
   "MGF-OTHER-READERS": {
     "branch": "claude/mgf-other-readers",
+    "checkout": "3cf3e6ed7726473791c2f4fdfd980ca9",
     "created": 1798705523,
     "expires": 1798712723,
     "lease": 7200,
