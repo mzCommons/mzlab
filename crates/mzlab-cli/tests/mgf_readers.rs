@@ -43,7 +43,7 @@ fn check(data: &[u8], want: Said, what: &str) {
     let s = &lib[0];
     assert!(near(s.prec, want.0), "library, {what}: {}", s.prec);
     assert_eq!(i32::from(s.meta.charge), want.1 * want.3, "library, {what}");
-    assert!(near(s.rt.unwrap().into(), want.2), "library, {what}");
+    assert!(near(s.rt.unwrap(), want.2), "library, {what}");
     assert_eq!(i32::from(s.pol), want.3, "library, {what}");
 
     let text = mzlab_core::csv_safe::decoded(data);

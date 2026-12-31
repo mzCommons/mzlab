@@ -350,5 +350,6 @@ pub fn read(data: &[u8], mut each: impl FnMut(Block)) -> usize {
 }
 
 #[cfg(test)]
+#[allow(clippy::indexing_slicing)]
 #[path = "mgf_text_tests.rs"]
 mod tests;
