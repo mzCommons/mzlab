@@ -59,5 +59,19 @@
       "tests/test_lettori_parita.py"
     ],
     "seen": 1798719692
+  },
+  "WIFF-EQUAL-STARTS": {
+    "branch": "claude/project-thread-nyswtk",
+    "created": 1798720169,
+    "expires": 1798727369,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-core/src/wiff/scan_nearest_tests.rs",
+      "docs/agenti/wiff.md",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1798720169
   }
 }
