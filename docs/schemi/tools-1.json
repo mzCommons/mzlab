@@ -44,6 +44,7 @@
           "qc.mass_accuracy",
           "qc.run_order",
           "quant.calibrate",
+          "quant.competition",
           "quant.curve",
           "quant.kinetics",
           "quant.semi_estimate",
@@ -131,6 +132,7 @@
               "qc.mass_accuracy@1",
               "qc.run_order@1",
               "quant.calibrate@1",
+              "quant.competition@1",
               "quant.curve@1",
               "quant.kinetics@1",
               "quant.semi_estimate@1",
@@ -253,6 +255,7 @@
               "qc.mass_accuracy@1",
               "qc.run_order@1",
               "quant.calibrate@1",
+              "quant.competition@1",
               "quant.curve@1",
               "quant.kinetics@1",
               "quant.semi_estimate@1",
@@ -2060,6 +2063,41 @@
                   {"type":"number","minimum":0,"default":0.3,"description":"RT tolerance to match a curve to a row"},
                   {"enum":["area","height"],"default":"area","description":"Signal the curve was made with"},
                   {"type":"string","default":"sample","description":"Sample types to quantify, comma separated"}
+                ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"quant.competition@1"},
+              "name":{"enum":["maximum","conc_unit","time_unit","probe_k","probe_source","ion","seed"]},
+              "value":{
+                "anyOf":[
+                  {
+                    "enum":["separate","shared"],
+                    "default":"separate",
+                    "description":"shared fits one Rmax for both matrices in their difference; separate fits one each."
+                  },
+                  {"enum":["nM","uM","mM","M"],"default":"uM","description":"Unit of the concentration column."},
+                  {"enum":["s","min","h"],"default":"min","description":"Unit of the time column."},
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "default":0,
+                    "description":"Known second-order constant of the probe with the reactive species; 0 gives K without scavenging rates."
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Reference of probe_k, copied into the report; required when probe_k is above 0."
+                  },
+                  {
+                    "type":"string",
+                    "default":"",
+                    "description":"Id of the probe in the areas table; empty when the table has one id."
+                  },
+                  {"type":"integer","minimum":0,"default":0,"description":"Bootstrap seed"}
                 ]
               }
             },
@@ -4691,6 +4729,7 @@
                 "qc.mass_accuracy@1",
                 "qc.run_order@1",
                 "quant.calibrate@1",
+                "quant.competition@1",
                 "quant.curve@1",
                 "quant.kinetics@1",
                 "quant.semi_estimate@1",

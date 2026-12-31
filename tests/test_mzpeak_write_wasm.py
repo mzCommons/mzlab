@@ -68,6 +68,17 @@ def test_same_bytes_as_the_command_line(built, tmp_path, name):
     assert (site / f"{name}.mzpeak").read_bytes() == want
 
 
+@pytest.mark.parametrize("name", ["synthetic", "zstd"])
+def test_the_same_mgf_as_the_command_line(built, tmp_path, name):
+    files, valida, zstd = built
+    src = files / f"{name}.mzML"
+    run(cli_bin(), "file", "mgf", src, "--out", tmp_path / "cli")
+    said = run("node", "tests/mzpeak_write_node.js", "--mgf", "--zstd", zstd, valida, tmp_path, src)
+    want = (tmp_path / "cli" / f"{name}.mgf").read_bytes()
+    assert want.startswith(b"BEGIN IONS\n") and f'"bytes":{len(want)}' in said
+    assert (tmp_path / f"{name}.mgf").read_bytes() == want
+
+
 def test_without_the_decoder_the_worker_is_told(built, tmp_path):
     files, valida, _ = built
     assert '"error_key":"error.zstdModule"' in run("node", "tests/mzpeak_write_node.js", valida, tmp_path, files / "zstd.mzML")

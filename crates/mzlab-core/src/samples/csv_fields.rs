@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use super::csv::bad;
 use crate::error::Result;
 
-pub(super) type Cells<'a> = Vec<(Cow<'a, str>, bool)>;
+pub(crate) type Cells<'a> = Vec<(Cow<'a, str>, bool)>;
 
 /// The field being read: a run of `text` still borrowed (`start..`), the text that came before it when the field stopped being one slice (`""`, text after a closing quote), and the flags.
 struct Field {
@@ -57,7 +57,7 @@ impl Field {
 
 /// The records of `text`: quoted fields keep their separators and newlines (`""` is a quote); a field is trimmed unless quoted. A field is a slice of `text` unless it holds a `""` or text after
 /// its closing quote. Scans bytes: `"`, `\n`, `\r` and the separator are the only bytes that matter and none of them occurs inside a multi-byte character.
-pub(super) fn records(text: &str, sep: char) -> Result<Vec<Cells<'_>>> {
+pub(crate) fn records(text: &str, sep: char) -> Result<Vec<Cells<'_>>> {
     read_fields(text, sep, true)
 }
 

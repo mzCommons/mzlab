@@ -68,7 +68,17 @@ Tabui emits `level` null even where the table says yes: the chemist chooses the 
 - `spectra.match` and `table.match` never write `status`: a failed step stops with a keyed error and leaves no file, an empty library is refused (`err.flow.match.library`), and `installed-libs/1` says `none: true` when no library is installed. A caller that stands in a stub `candidates/1` for such a search sets `status` (#6266).
 - Parameter `resolution=unit` (nominal masses): profile `lr`; a match that would reach its cap gives level `0`, `why` `clue`, `state` `clue` and the hit named in the row. No HR threshold, no level. Default `hr`: output unchanged apart from `state`.
 - Rivals (`flow_level/rivals.rs`, #6266): a row with other compounds on the same query carries `rivals` (at most 3, best score first): name, entry, score, the source gates they fail (`failed`) and `why` (`gates` when a source gate fails, otherwise `tie` for equal unrounded ranking scores or `lower_score` for a lower score). Written for the table and the review; no rival is promoted and no level changes. Rows with one compound have no member.
-- Lipid names (#8938): an MS2 match supports no more than the chains. `common_label` of a row is the shorthand shared by the best hit and its ties, or else the unordered chains of the best hit alone (`PC 16:0/18:1(9Z)` gives `PC 16:0_18:1`); absent when the name says no more, for a passed standard and for other names. `name` and `entry` stay the library's. Attribution and the mzTab-M `SML` show `common_label`; identifier and SMILES are then `null`, and the `SME` row keeps the hit.
+- Lipid names (#8938, #10135): an MS2 match supports no more than the chains, and only when the spectrum holds them. `common_label` of a row is the shorthand shared by the best hit
+  and its ties, or else that of the best hit alone: the unordered chains (`PC 16:0/18:1(9Z)` gives `PC 16:0_18:1`) when every hit carries `chains_proven`, else the sum composition
+  (`PC 34:1`). Absent when the name says no more, for a passed standard and for other names. `name` and `entry` stay the library's. Attribution and the mzTab-M `SML` show
+  `common_label`; identifier and SMILES are then `null`, and the `SME` row keeps the hit.
+- Chain rule (`mzlab-lib/src/flowmatch/chains.rs`): a fragment counts from 1 % of the base peak, within the fragment tolerance of the search. All chains but one must show (the
+  precursor fixes the last): negative phospholipids, the carboxylate; positive TG and DG, the loss of the fatty acid (with NH3 for ammonium); positive phospholipids, the loss of
+  the acid or of its ketene; positive Cer, HexCer and SM, the ions of the sphingoid base, which must be the strongest of the C14 to C22 bases. t bases, other classes and other
+  modes are never proven.
+- Measured on 30 December 2026 with a prototype of the rule, on the public MassBank EU standards of PA, PC, PE, PG (99 spectra, high resolution, 0.01 Da): the true pair passed in
+  40, and none of 594 pairs with the same sum passed. Cer [M+H]+: 28 of 49 spectra proven, 3 of 294 wrong bases passed (one dihydroceramide, whose N-18:1 acyl gives the ion of the
+  d18:1 base). No TG or DG standard with two known chain sets was available.
 - Tests: `crates/mzlab-feat/tests/flow_level_states.rs` (isomers, decoy-like and mixed spectrum never 1, 2a or 2b; the states; the clue).
 
 ## Measurements of the MS2 gates (`crates/mzlab-cli/src/flow_level_ms2_tests.rs`)

@@ -18,6 +18,10 @@ let figMod; const cascadefig = () => figMod || (figMod = require(path.join(proce
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_filemethod_wasm.js")));   // estimate/1 of several files (crates/mzlab-filemethod-wasm)
 let pepMod; const peptide = () => pepMod || (pepMod = require(path.join(process.argv[2], "mzlab_peppanel_wasm.js")));   // the peptide panel (crates/mzlab-peppanel-wasm)
 let slotPol = 0;
+// api/origin lives in the lazy module `origin` (crates/mzlab-origin-wasm), which opens the indexes of the slots itself, as rust-raw.js gives them to it
+let originMod; const originWasm = () => originMod || (originMod = require(path.join(process.argv[2], "mzlab_origin_wasm.js")));
+const opened = [];   // by slot: {read, size, pol}, as `idxopen` left them
+const origin = s => originWasm().origin(s.items, s.k, s.query || "", opened.map(o => o && o.read), Float64Array.from(opened, o => (o ? o.size : -1)), Int32Array.from(opened, o => (o ? o.pol : 0)), Array.from(opened, () => ""));
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
 const ionImage = s => raw().trace_image(e.trace_places(s.slot, mzml.length, rdMzml, s.query), s.query);      // `tr`: a transition, whose traces are in the file
 const specSum = s => {
@@ -38,7 +42,7 @@ const run = s => {
   switch (s.op) {
     // the polarity of the slot (0 = every section) is the step's `pol`, as the app's `idxopen`: the engine and the raw modules read the same section
     // `idx`: the index of another file for this slot (the questions of several files, `flowpreview`); without it every slot holds the index of the command line
-    case "idxopen": { slotPol = s.pol || 0; const other = s.idx ? fs.readFileSync(s.idx) : idx; const r = e.open_index(s.slot, other.length, s.idx ? reader(other) : rdIdx); e.set_polarity(s.slot, slotPol); return { s: r }; }
+    case "idxopen": { slotPol = s.pol || 0; const other = s.idx ? fs.readFileSync(s.idx) : idx; const read = s.idx ? reader(other) : rdIdx, r = e.open_index(s.slot, other.length, read); e.set_polarity(s.slot, slotPol); opened[s.slot] = { read, size: other.length, pol: slotPol }; return { s: r }; }
     case "route": return { s: s.path === "/api/ionimage" && /\btr=/.test(s.query || "") ? ionImage(s) : RAW[s.path] ? raw()[RAW[s.path]](idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : e.route(s.slot, s.path, s.query || "") };
     case "specbg": return { s: e.spectrum_bg(s.slot, s.query || "") };
     case "fileinfo": return { s: e.fileinfo(s.slot, s.name, mzml.length, rdMzml) };
@@ -51,7 +55,7 @@ const run = s => {
     case "ticbg": return { s: raw().tic_background(idx.length, rdIdx, 0, idx.length, s.blank >= 0 ? rdIdx : null, 0, s.query || "") };   // every slot holds the same index
     case "mobility": return { s: raw().mobility(idx.length, rdIdx, slotPol, rdMzml, false, s.query || "") };
     case "map": return { s: e.map_route(s.path, s.items, s.query || "") };
-    case "origin": return { s: e.origin(s.items, s.k, s.query || "") };
+    case "origin": return { s: origin(s) };
     case "qaqc": return { s: e.qaqc_ion(s.query) };
     case "flowpreview": return { s: e.flow_preview(s.query) };
     case "diff": return { s: e.diff_traces(s.path, s.query || "") };
