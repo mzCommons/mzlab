@@ -138,28 +138,61 @@ pub(super) fn formed_by_role(
     Ok(c)
 }
 
-/// Times (files, in time order) at which both rows have a peak, with the ratio of their areas `a / p`.
-fn ratios(inp: &TpInputs, a: usize, p: usize) -> Vec<f64> {
+/// Treated files, in time order, in which both rows have a peak.
+fn common(inp: &TpInputs, a: usize, p: usize) -> Vec<usize> {
     let mut files: Vec<usize> = (0..inp.minutes.len())
         .filter(|&k| inp.minutes[k] > 0.0)
         .collect();
     crate::sortc::by(&mut files, |&x, &y| {
         inp.minutes[x].total_cmp(&inp.minutes[y])
     });
+    files.retain(|&k| inp.aligned.measured(a, k).is_some() && inp.aligned.measured(p, k).is_some());
     files
+}
+
+/// The ratio of the areas `a / p` in each of those files.
+fn ratios(inp: &TpInputs, a: usize, p: usize) -> Vec<f64> {
+    common(inp, a, p)
         .into_iter()
         .filter_map(|k| Some(inp.aligned.measured(a, k)? / inp.aligned.measured(p, k)?))
         .collect()
 }
 
-/// Whether the ratios are constant: enough of them and a coefficient of variation not above `isf_cv`.
-fn constant(inp: &TpInputs, r: &[f64]) -> bool {
-    if r.len() < inp.params.isf_points {
-        return false;
-    }
+/// Whether the ratios do not spread more than `isf_cv` (the coefficient of variation), whatever their number.
+fn steady(inp: &TpInputs, r: &[f64]) -> bool {
     let m = r.iter().sum::<f64>() / r.len() as f64;
     (r.iter().map(|x| (x - m).powi(2)).sum::<f64>() / r.len() as f64).sqrt() / m
         <= inp.params.isf_cv
+}
+
+/// Whether the ratios are constant: enough of them and a coefficient of variation not above `isf_cv`.
+fn constant(inp: &TpInputs, r: &[f64]) -> bool {
+    r.len() >= inp.params.isf_points && steady(inp, r)
+}
+
+/// Share of the narrower peak by which the apexes of two rows of one chromatographic peak may differ in a file.
+const APEX_SHARE: f64 = 0.25;
+
+/// Whether row `a` follows row `p` as one peak: a constant ratio of the areas, or, when the two share fewer files than `isf_points` (a lighter ion that
+/// is seen only where the product is strong) but at least two, a steady ratio and the same apex and the same peak in every file they share. A pair that
+/// differs in the apex of any shared file is two peaks.
+fn follows(inp: &TpInputs, a: usize, p: usize) -> bool {
+    let r = ratios(inp, a, p);
+    if constant(inp, &r) {
+        return true;
+    }
+    if r.len() < 2 || r.len() >= inp.params.isf_points || !steady(inp, &r) {
+        return false;
+    }
+    let t = inp.aligned;
+    common(inp, a, p).into_iter().all(|k| {
+        let (ca, cp) = (t.cell(a, k), t.cell(p, k));
+        let (apex, wide) = (
+            f64::from(t.apex_rt[ca]) - f64::from(t.apex_rt[cp]),
+            f64::from(t.width[ca]).min(f64::from(t.width[cp])),
+        );
+        apex.is_finite() && wide > 0.0 && apex.abs() <= APEX_SHARE * wide
+    })
 }
 
 /// The m/z is among the fragments of the MS2 of the parent or the MS1 ions of its infusion (true when it has neither: it is not contradicted).
@@ -206,7 +239,7 @@ pub(super) fn not_in_source(inp: &TpInputs, parent: usize, b: &mut TpBlock) {
             accepted[from..]
                 .iter()
                 .take_while(|&&p| t.mz[p] <= want + tol)
-                .any(|&p| near(r, p) && constant(inp, &ratios(inp, r, p)))
+                .any(|&p| near(r, p) && follows(inp, r, p))
         });
         if found {
             isf.push(r);

@@ -4,7 +4,7 @@
 //! seen under another adduct than the one of the parent (the fragments and the losses of a sodiated ion are not those of a protonated one).
 
 use mzlab_core::adduct_table::{composition, ion_terms};
-use mzlab_core::elements::{mass, parse_formula, Formula};
+use mzlab_core::elements::{parse_formula, Formula};
 use mzlab_core::roles::PROTON;
 
 use super::{counts_of, formula_text, formulas_near, Counts, Ranker, Via, HYP_PPM};
