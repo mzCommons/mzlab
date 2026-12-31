@@ -103,6 +103,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/e2e-covers-2",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798723368,
     "expires": 1798730568,
     "lease": 7200,
