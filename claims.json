@@ -20,18 +20,6 @@
     ],
     "seen": 1798683241
   },
-  "OMICS-VALIDATION": {
-    "branch": "claude/project-thread-l399lh",
-    "checkout": "bbdd3c9f22fb47a98dad5c6cc67b4ae5",
-    "created": 1798683567,
-    "expires": 1798690767,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/users/validation.md"
-    ],
-    "seen": 1798683567
-  },
   "SHIMADZU-9983": {
     "branch": "claude/project-thread-i3hdpv",
     "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
