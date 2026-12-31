@@ -33,28 +33,5 @@
       "tests/golden/feat/ipotesi_regole.json"
     ],
     "seen": 1798682855
-  },
-  "LIP-CHAIN-EVIDENCE": {
-    "branch": "claude/project-thread-8vjdb1",
-    "checkout": "eccf9fb98ee549b09840f3beb6de57d5",
-    "created": 1798681607,
-    "expires": 1798696007,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_level_tests.rs",
-      "crates/mzlab-feat/src/flow_level/mod.rs",
-      "crates/mzlab-feat/src/flow_level/rivals.rs",
-      "crates/mzlab-feat/src/import/lipid_structure.rs",
-      "crates/mzlab-feat/tests/export_mztab_evidence.rs",
-      "crates/mzlab-feat/tests/flow_level_lipid_summary.rs",
-      "crates/mzlab-lib/src/flowmatch/chains.rs",
-      "crates/mzlab-lib/src/flowmatch/chains_tests.rs",
-      "crates/mzlab-lib/src/flowmatch/json.rs",
-      "crates/mzlab-lib/src/flowmatch/mod.rs",
-      "docs/agenti/levels.md",
-      "docs/agenti/rust-flow.md"
-    ],
-    "seen": 1798681607
   }
 }
