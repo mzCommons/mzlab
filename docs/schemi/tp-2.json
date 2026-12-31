@@ -239,6 +239,11 @@
          "type": "string",
          "enum": ["glucuronide", "sulfate", "HNO3", "NO2", "HNO2", "NO"],
          "description": "the MS2 of the row shows the neutral loss of this group from the precursor; evidence only, no weight in the score. HNO3, NO2, HNO2 and NO are written only for a formula with at least one N and two O more than the parent; what they mean is from the literature, not measured: NO2 or HNO2 fits a nitro group, NO2 or HNO3 a nitrate ester, NO both a nitro group and a nitrite ester."
+        },
+        "adduct": {
+         "type": "string",
+         "enum": ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-"],
+         "description": "the adduct the row was read as, written only when it is not the plain ion of the polarity (the neutral formula and the ion formula come from it); the parent shows this adduct in the files at its own retention time. The fragments and the losses of the MS2 are not compared with the parent for such a row"
         }
        }
       }

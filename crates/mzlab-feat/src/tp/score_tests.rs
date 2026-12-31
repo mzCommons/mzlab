@@ -26,6 +26,7 @@ fn table(rows: &[&str]) -> Aligned {
         mz: rows.iter().map(|f| mz_of(f)).collect(),
         rt: vec![5.0; n],
         area: vec![1e6; n],
+        state: vec![crate::aligned::CELL_DETECTED; n],
         ..Aligned::default()
     }
 }

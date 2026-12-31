@@ -299,4 +299,7 @@ pub struct Ranked {
     /// `glucuronide` or `sulfate` when the MS2 of the row shows the neutral loss of that group from the precursor; `HNO3`, `NO2`, `HNO2` or
     /// `NO` for a formula with a new N-O2 group (`tp/nitrogen_loss.rs`). Evidence only: it has no weight in the score.
     pub loss: Option<String>,
+    /// The adduct the row was read as when it is not the plain ion of the polarity (`[M+Na]+`, `[M+NH4]+`...): the neutral formula comes from it. Evidence of
+    /// the row; None for the plain ion, and then the key is not written.
+    pub adduct: Option<String>,
 }
