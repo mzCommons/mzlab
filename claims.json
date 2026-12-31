@@ -22,19 +22,5 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1798687653
-  },
-  "CLI-PEAKS-HELP": {
-    "branch": "claude/ref-peaks-help",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798689319,
-    "expires": 1798696519,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "docs/manual/cli/ref-file.md",
-      "docs/manual/cli/ref-mcp.md"
-    ],
-    "seen": 1798689319
   }
 }
