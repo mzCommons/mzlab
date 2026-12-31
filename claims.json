@@ -18,6 +18,7 @@
   },
   "BRUKER-DAMAGED-COUNT": {
     "branch": "claude/project-thread-fj96x7",
+    "checkout": "9596240461a242de8da191143c40c84f",
     "created": 1798678722,
     "expires": 1798693122,
     "lease": 14400,
