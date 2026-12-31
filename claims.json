@@ -111,20 +111,5 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798700232
-  },
-  "MGF-DECIMAL-CHARGE": {
-    "branch": "claude/project-thread-v7yxvm",
-    "checkout": "e4f4665a66d24fa7bd11b199fbddebab",
-    "created": 1798700083,
-    "expires": 1798707283,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/peaktext/line.rs",
-      "crates/mzlab-lib/src/parse/pol.rs",
-      "crates/mzlab-lib/tests/parse.rs"
-    ],
-    "seen": 1798700083
   }
 }
