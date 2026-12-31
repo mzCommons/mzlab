@@ -46,5 +46,18 @@
       "docs/agenti/bruker-minitdf.md"
     ],
     "seen": 1798727501
+  },
+  "MAC-TYPES-TEST-RED": {
+    "branch": "claude/project-thread-32dx0m",
+    "created": 1798727702,
+    "expires": 1798742102,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/diag-mac-assoc.yml",
+      "crates/mzlab-desktop/src/assoc_mac.rs",
+      "crates/mzlab-desktop/src/assoc_mac_tests.rs"
+    ],
+    "seen": 1798727702
   }
 }
