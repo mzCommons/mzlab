@@ -112,3 +112,27 @@ fn the_report_counts_the_merged_centroids_of_our_own_peak_picking() {
         .is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_plain_mzml_of_a_folder_is_left_aside_with_its_reason() {
+    let dir = crate::convert_fixtures::folder("plain");
+    std::fs::create_dir_all(dir.join("in")).unwrap();
+    std::fs::write(dir.join("in/p.mzML"), profile(3)).unwrap();
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(1).unwrap();
+    w.spectrum(&Spectrum {
+        id: "scan=1".into(),
+        level: 1,
+        mz: vec![100.0, 101.0, 102.0],
+        intensity: vec![1.0, 2.0, 1.0],
+        ..Default::default()
+    })
+    .unwrap();
+    w.close_spectra().unwrap();
+    std::fs::write(dir.join("in/q.mzML"), w.finish().unwrap()).unwrap();
+    let (src, out) = (dir.join("in"), dir.join("out"));
+    let o = convert(&[p(&src), "--out", p(&out), "--peaks", "mzlab"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("q.mzML: already an mzML"), "{}", o.stderr);
+    assert!(out.join("p.mzML").is_file() && !out.join("q.mzML").exists());
+}
