@@ -50,6 +50,7 @@ pub fn folder(msms_offset: i64) -> Vec<(&'static str, Vec<u8>)> {
             ("RetentionTime", Kind::F64),
             ("Polarity", Kind::Text),
             ("NumPeaks", Kind::I32),
+            ("NumScans", Kind::I32),
             ("BinaryOffset", Kind::I64),
             ("SummedIntensities", Kind::I32),
         ],
@@ -58,6 +59,7 @@ pub fn folder(msms_offset: i64) -> Vec<(&'static str, Vec<u8>)> {
             Float(60.0),
             Text("+".into()),
             Int(3),
+            Int(2),
             Int(0),
             Int(35),
         ]],
@@ -85,11 +87,16 @@ pub fn folder(msms_offset: i64) -> Vec<(&'static str, Vec<u8>)> {
         ]],
     );
     let cal = table(&[("Axis", Kind::Text)], &[vec![Text(axis)]]);
+    // 1/K0 of the two scans
+    let mobility: Vec<u8> = [2.0f64, 4.0].iter().flat_map(|x| x.to_le_bytes()).collect();
+    let mobility = String::from_utf8_lossy(&mobility).into_owned();
+    let ramp = table(&[("Axis", Kind::Text)], &[vec![Text(mobility)]]);
     vec![
         ("a.ms2spectrum.parquet", ms2),
         ("a.ms2spectrum.bin", block(2, &words)),
         ("b.msframe.parquet", ms1),
         ("b.msframe.bin", survey),
         ("b.mzcalib.parquet", cal),
+        ("b.timscalib.parquet", ramp),
     ]
 }

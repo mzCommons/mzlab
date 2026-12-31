@@ -133,15 +133,17 @@ pub fn msms(
     Ok((mz, w[2 * n..].iter().map(|&x| f32::from_bits(x)).collect()))
 }
 
-/// An MS1 frame of `peaks` peaks summed over its mobility scans: (TOF index, intensity) in order. The words are `scans + 1`
-/// counts (words 1.. give twice the peaks of each scan), then (TOF delta, intensity) pairs; the index restarts at each scan.
+/// The points of an MS1 frame of `peaks` peaks, (TOF index, mobility scan, intensity) sorted by TOF index and then by scan, and the
+/// number of its scans. The words are `scans + 1` counts (words 1.. give twice the peaks of each scan), then (TOF delta, intensity)
+/// pairs; the index restarts at each scan.
+#[allow(clippy::type_complexity)]
 pub fn survey(
     d: &mut dyn ReadAt,
     dim: u64,
     offset: u64,
     peaks: usize,
     limits: &Limits,
-) -> Result<Vec<(u64, u64)>> {
+) -> Result<(Vec<(u64, u32, u64)>, usize)> {
     let (scans, z) = block(d, dim, offset, limits)?;
     let n = peaks
         .checked_mul(2)
@@ -150,25 +152,18 @@ pub fn survey(
     let w = words(&z, n, limits)?;
     let mut pairs = w[scans + 1..].chunks_exact(2);
     let mut all = Vec::with_capacity(peaks);
-    for &twice in &w[1..=scans] {
+    for (scan, &twice) in (0u32..).zip(&w[1..=scans]) {
         // the axis starts one index before the first delta of a scan
         let mut tof = 1u64;
         for _ in 0..twice / 2 {
             let p = pairs.next().ok_or_else(|| broken("peak counts"))?;
             tof += u64::from(p[0]);
-            all.push((tof, u64::from(p[1])));
+            all.push((tof, scan, u64::from(p[1])));
         }
     }
     if all.len() != peaks {
         return Err(broken("peak total"));
     }
-    all.sort_unstable_by_key(|p| p.0);
-    all.dedup_by(|b, a| {
-        let same = a.0 == b.0;
-        if same {
-            a.1 += b.1;
-        }
-        same
-    });
-    Ok(all)
+    all.sort_unstable_by_key(|p| (p.0, p.1));
+    Ok((all, scans))
 }

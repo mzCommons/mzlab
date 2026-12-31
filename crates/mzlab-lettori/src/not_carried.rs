@@ -320,7 +320,7 @@ pub const BRUKER_YEP: &[(&str, &str)] = &[
 /// Gaps of the reader of miniTDF folders (docs/agenti/bruker-minitdf.md).
 pub const BRUKER_MINITDF: &[(&str, &str)] = &[
     (
-        "inverse mobility 1/K0 of each point of the survey frames",
+        "inverse mobility 1/K0 of each point of the survey frames: no calibration covers them",
         NOT_DECODED,
     ),
     (
