@@ -4,11 +4,11 @@
 
 use std::path::PathBuf;
 
-use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::{DataType, Facets, Param, Port, RunsIn, Step};
 use mzlab_feat::parent::parent_of;
+use mzlab_feat::parent_formula::ion_mz_of;
 
 use crate::flow::{all_inputs, read_one, write_made, FileRunner};
 
@@ -57,9 +57,7 @@ pub fn fragscan_step() -> Step {
 /// The m/z of the parent ion: its neutral formula with the adduct of the file.
 fn parent_mz(bytes: &[u8]) -> Result<f64> {
     let p = parent_of(bytes)?;
-    let f = elements::parse_formula(&p.formula)?;
-    elements::ion_mz(elements::mass(&f), &p.adduct)
-        .ok_or_else(|| Error::new("err.adduct.unknown").with("adduct", p.adduct))
+    ion_mz_of(&p.formula, &p.adduct)
 }
 
 /// `tp.fragscan`: `raw-ms2/1` written next to the other outputs of the run.
@@ -71,7 +69,7 @@ pub(crate) fn fragscan_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let param = |n: &str| job.param(n).and_then(|v| v.f64()).map(|v| v.to_string());
     args.extend([
         "--parent".into(),
-        format!("{}", (parent_mz(&parent.1)? * 1e6).round() / 1e6),
+        format!("{}", parent_mz(&parent.1)?),
         "--ions".into(),
         job.param("ions")
             .and_then(|v| v.str())

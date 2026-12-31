@@ -59,3 +59,13 @@ fn no_ions_is_a_refused_ask() {
     assert!(prov.contains("err.raw.ms2.param"), "{prov}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn the_ion_mz_is_the_one_the_browser_gets_from_the_same_function() {
+    use mzlab_feat::parent_formula::ion_mz_of;
+    assert_eq!(ion_mz_of("C13H17NO3", "[M+H]+").unwrap(), 236.12812);
+    assert_eq!(
+        ion_mz_of("C13H17NO3", "[M+Z]+").unwrap_err().key,
+        "err.adduct.unknown"
+    );
+}
