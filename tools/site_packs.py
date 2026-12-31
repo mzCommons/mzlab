@@ -36,10 +36,14 @@ DRAW = "static/vendor/ketcher/"
 ON_USE = DRAW + "assets/index.modern-"                 # the rare parts of the editor, loaded on their first use (tools/ketcher_on_demand.py): nothing takes them ahead
 WORTH = 6              # a difference is kept when it is at most 1/6 of the module: in a pack a module travels in about 1/4 of its size
 
-# What the page asks for, one after the other, when a file opens: a first visit takes them ahead in one small pack (`first_visit` in build_site.py)
+# What the page asks for, one after the other, when a file opens: a first visit takes them ahead in one small pack (`first_visit` in build_site.py),
+# and they are the first pack of the offline copy, with OPENING_MODULES: a network lost early in a visit does not stop a file from opening
 OPENING = ("amplifica", "cartella-puntata", "closable", "columns-samples", "dad-mrm", "dda-marcatori", "dda-naviga", "decima", "empty-hint", "file-tones", "formati-noti", "groups-tab", "infusione", "infusione-albero", "infusione-menu", "lettori-worker",
            "libreria-corpo", "ms2-annotations", "new-file-watch", "panel-menu", "peaks-kernel", "peaks-worker", "rust-scalda", "spectrum-list", "spettro-ident", "tic-fondo-ui", "tic-provvisorio", "tooltip", "touch",
-           "wiff-choose", "wiff-pair", "xic-lente", "xic-provvisorio")
+           "wiff-choose", "wiff-pair", "xic-lente", "xic-provvisorio",
+           "columns-order", "dda-elenco", "groups", "libreria-cartella", "libreria-package", "libreria-pulizia", "libreria-rete", "libreria-scarica", "libreria-worker", "tour-dopo")
+# The .wasm modules an opened file takes by itself (the engine routes of the spectrum panel, the library reader), each with its glue
+OPENING_MODULES = ("wasm-feat/rotte/mzlab_rotte_wasm", "wasm-lib/mzlab_lib_wasm")
 
 
 def start_files(out: Path) -> set[str]:
@@ -82,18 +86,21 @@ def cut(paths: list[str], files: dict[str, int]) -> list[list[str]]:
 
 
 def groups(files: dict[str, int], start: set[str] = frozenset()) -> list[tuple[list[str], list[str]]]:
-    """(paths, prefix) of each pack: the modules, then the text by moment and type (similar files stay near each other)."""
+    """(paths, prefix) of each pack: what opening a file takes, the other modules, then the text by moment and type (similar files stay near each other).
+    The worker takes the packs in this order."""
     first = sorted(p for p in files if p == ENGINE or p.startswith(WARM) and p.endswith(".wasm"))
-    text = [p for p in files if p.endswith(TEXT) and not p.startswith(STARTUP)]
+    wanted = {f"static/{n}.js" for n in OPENING} | {f"static/{m}{s}" for m in OPENING_MODULES for s in (".js", "_bg.wasm")}
+    ahead = sorted((p for p in files if p in wanted and p not in start), key=lambda p: (p.rsplit(".", 1)[1], p))
+    text = [p for p in files if p.endswith(TEXT) and not p.startswith(STARTUP) and p not in ahead]
     out, before = [], []
-    for g in cut(sorted(p for p in files if p.endswith(".wasm") and p not in first), files):
+    for g in [*cut(ahead, files), *cut(sorted(p for p in files if p.endswith(".wasm") and p not in first and p not in ahead), files)]:
         prefix, size = [], sum(files[p] for p in g)
         for p in (*first, *sorted(before, key=lambda p: (-files[p], p))):
             if size + files[p] <= MAX_ALL:
                 prefix.append(p)
                 size += files[p]
         out.append((g, prefix))
-        before += g
+        before += [p for p in g if p.endswith(".wasm")]
     for m in range(4):
         out += [(g, []) for g in cut(sorted((p for p in text if moment(p, start) == m), key=lambda p: (p.rsplit(".", 1)[1], p)), files)]
     return out

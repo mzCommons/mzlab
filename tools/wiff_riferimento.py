@@ -70,7 +70,11 @@ def scan_block(points, version=2) -> bytes:  # `version`: a block version, or th
 def expected_scan(points, version=2):
     rs = RANGES[version]
     mz = [rs[0][0] + b * rs[0][2] for b, _ in points]
-    return mz, [c * ([rs[0][3]] + [r[3] for r in rs[1:] if m > r[0]])[-1] for (_, c), m in zip(points, mz)]
+    k, out = 0, []
+    for (_, c), m in zip(points, mz):
+        k += k + 1 < len(rs) and round(m, 6) > rs[k + 1][0]  # one range per point at most
+        out.append(c * rs[k][3])
+    return mz, out
 
 
 def idx_row(offset, size, time_ms, tic, n) -> bytes:

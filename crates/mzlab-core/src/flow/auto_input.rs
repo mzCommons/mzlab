@@ -112,6 +112,11 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
             "the TP option needs the molecule: name, synonym, formula or SMILES",
         ));
     }
+    // an unknown name is refused here: in the plan it would read as an adduct of the other polarity
+    let adduct = text(&doc, "adduct");
+    if super::auto_tp::adduct_of(&adduct, 0).is_none() {
+        return Err(Error::new("err.adduct.unknown").with("adduct", adduct));
+    }
     let max = doc.get("max").and_then(Value::f64).unwrap_or(0.0);
     if !(0.0..=1000.0).contains(&max) {
         return Err(
@@ -121,12 +126,12 @@ pub fn tp_request(tp_json: &str) -> Result<super::auto_tp::TpRequest> {
     Ok(TpRequest {
         query: text(&doc, "query"),
         candidates,
-        adduct: text(&doc, "adduct"),
+        adduct,
         max_per_generation: max as u32,
         roles_confirmed: doc.get("confirmed").and_then(Value::bool).unwrap_or(false),
         profile: profile_of(&doc)?,
         phase: phase_of(&doc)?,
-        column: short_text(&doc, "column")?,
+        column: column_of(&doc)?,
         gradient: gradient_of(&doc)?,
         polymer,
     })
@@ -176,6 +181,25 @@ fn gradient_of(doc: &Value) -> Result<String> {
         .get("lc_method")
         .and_then(gradient_text)
         .unwrap_or_default())
+}
+
+/// The column of the TP option: the text typed, else the column the method of the files names (`lc_method.lc.column`, as the file writes it), else nothing.
+fn column_of(doc: &Value) -> Result<String> {
+    let said = short_text(doc, "column")?;
+    if !said.is_empty() {
+        return Ok(said);
+    }
+    Ok(doc
+        .get("lc_method")
+        .and_then(column_text)
+        .unwrap_or_default())
+}
+
+/// `lc.column` of a `file_method/1` document: the text the file gives for the column, one line of at most 400 characters; nothing when there is none or it is not one line.
+pub fn column_text(doc: &Value) -> Option<String> {
+    let t = doc.get("lc")?.get("column")?.str()?.trim();
+    (!t.is_empty() && t.chars().count() <= 400 && !t.chars().any(char::is_control))
+        .then(|| t.to_string())
 }
 
 /// A free text of the TP option (the column, the gradient): at most 400 characters, no control character.

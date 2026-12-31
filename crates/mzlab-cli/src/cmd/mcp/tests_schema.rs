@@ -121,7 +121,9 @@ fn a_tool_does_not_repeat_its_name_or_an_empty_list() {
             .and_then(Value::str)
             .unwrap()
     };
-    assert!(text("ion_mz").ends_with(" Usage: TEXT [--adduct A]"));
+    // `--adduct` has a note in the schema; a required flag and a group stay in the line
+    assert!(text("ion_mz").ends_with(" Usage: TEXT"));
+    assert!(text("file_mzml").ends_with(" Usage: INPUT... --out DIR [...]"));
     assert!(!text("ion_elements").contains("Usage"));
 }
 
@@ -216,4 +218,34 @@ fn msn_graph_grouping_flags_match_the_command() {
             Some(kind)
         );
     }
+}
+
+/// Leaving a flag out of the usage line never leaves it out of the tool: the schema has it, with a type that says enough or a note.
+#[test]
+fn a_flag_left_out_of_the_usage_line_is_explained_by_the_schema() {
+    let mut left_out = 0;
+    for e in super::tools::tool_entries() {
+        let u = crate::catalog::usage_of(e);
+        let input = super::schema::input_schema(e);
+        let short = super::schema::short_usage(&u.synopsis, &input);
+        let words = |s: &str| -> Vec<String> {
+            s.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                .filter(|w| w.starts_with("--") && w.len() > 2)
+                .map(str::to_string)
+                .collect()
+        };
+        let kept = words(&short);
+        for w in words(&u.synopsis).iter().filter(|w| !kept.contains(w)) {
+            left_out += 1;
+            let name = w.trim_start_matches('-');
+            let f = flag(&input, name);
+            let one = f.get("items").unwrap_or(&f);
+            let bare = one.get("type").and_then(Value::str) == Some("string")
+                && one.get("enum").is_none()
+                && f.get("description").is_none();
+            let once = super::schema::SAID_ONCE.iter().any(|(n, _)| *n == name);
+            assert!(!bare || once, "{}: {w}", e.name);
+        }
+    }
+    assert!(left_out > 100, "{left_out}");
 }

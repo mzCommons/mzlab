@@ -172,7 +172,8 @@
       const said = JSON.parse(await post("record_link_warnings", { samples: x.S.samplesJson[sref], names: x.items.map((/** @type {any} */ i) => i.input) }));
       // several comparable rows of the parent mass: the pairing document says which was taken (`parent_choice`), as `flow run` records it
       const doc = x.files.get(inst.id + "." + (portsOf(inst)[1] || {}).port), pick = (() => { try { return JSON.parse(doc.text).parent_choice; } catch { return null; } })();
-      if (pick) said.push(pick.differs ? "warn.flow.link.parentChosenDiffers" : "warn.flow.link.parentChosen");
+      if (pick?.raw_rt != null) said.push("warn.flow.link.parentRaw");
+      if (pick?.alternatives?.length) said.push(pick.differs ? "warn.flow.link.parentChosenDiffers" : "warn.flow.link.parentChosen");
       return { outputs: [await fileOut(inst, D + key + ".tp.mzfeat", "mzfeat"), ...notes], warnings: said };
     }
     if (!["features.align", "features.gapfill"].includes(id)) {

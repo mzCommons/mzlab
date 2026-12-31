@@ -1,0 +1,1 @@
+- `lettori-bruker` 1,064,960 -> 1,171,456 B (BRUKER-MINITDF, #10300, 31 Dec 2026): the miniTDF reader, a new function, brings the Parquet reader (`mzlab-parquet`, with its snappy decoder) into the module. 1,082,755 -> 1,138,326 B (+5.1 %, optimised, CI build). It stays in this module: the same folders, the same zstd and the same Bruker header code.

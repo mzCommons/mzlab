@@ -5,7 +5,7 @@
 // Data exploration starts from the total chromatogram; the student decides what to extract.
 // Classic script: its functions are page globals used by the other Dati scripts (pannelli.js, grafici.js, ...).
 
-window.toast = function(/** @type {string} */ msg) {
+window.toast = function(/** @type {string} */ msg, ms = 3000) {
   let t = document.getElementById("toast-container");
   if (!t) {
     t = document.createElement("div");
@@ -23,7 +23,7 @@ window.toast = function(/** @type {string} */ msg) {
   setTimeout(() => {
     el.classList.remove("show");
     setTimeout(() => el.remove(), 400);
-  }, 3000);
+  }, ms);
 };
 
 /**

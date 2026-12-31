@@ -1,0 +1,8 @@
+- `lettori-waters`, `rotte`, `msngrafo` and `flowcal` back under their caps, no cap changed: `mzlab-core` one level smaller (`tools/cargo_wasm.sh`). The excess was the growth of many merges; `lettori-waters` was 3.5 kB from failing.
+- Local builds after `wasm-opt`: `lettori-waters` 462,134 -> 434,521 B (`s` -> `z`, cap 442,368), `rotte` 1,281,121 -> 1,142,819 (3 -> `s`, cap 1,236,992), `msngrafo` 995,930 -> 946,100 (3 -> `s`, cap 991,232), `flowcal` 512,727 -> 485,112 (3 -> `s`, cap 512,000).
+- Time in Node, same output bytes in every call, no browser timing. `lettori-waters`, whole conversion of six public runs of 1 to 170 MB, median of 3: 0.99 to 1.06.
+- `rotte`, invented data: statistics of 3,000 rows by 96 files 0.97 to 1.00, integration table 0.93 to 0.99, union of four tables of 4,000 rows 1.13, compound catalogue load 1.27 (12 -> 15 ms), 11 compound searches 1.89 (1.8 -> 3.5 ms).
+- `msngrafo`, graph of the synthetic infusion: 3.6 -> 4.0 ms, inside the spread of the runs. `flowcal`, a calibration curve: 0.3 ms with both.
+- Not adopted, `z`: `lettori-agilent` (-89 kB, time 1.09 to 1.22), `raw` (-99 kB, some reads up to 1.2), `rotte` (compound catalogue 1.69, union 1.60).
+- Still over their cap, `s` not adopted and not timed: `table` 1,251,390 B (cap 1,236,992), `flowtab` 1,956,623 (cap 1,949,696); `z` does not help them. `attributio-all` at `s`: 1,781,394 (366 B under).
+- `-Zbuild-std-features=optimize_for_size`: `lettori-waters` 442,713 B, not under its cap, and another std sort: not used.

@@ -50,6 +50,7 @@ pub(super) const JSON_FLAG: &[&str] = &[
     "file convert",
     "file mzpeak",
     "file mgf",
+    "file mzml",
     "file figure",
     "file pair",
     "file pack",

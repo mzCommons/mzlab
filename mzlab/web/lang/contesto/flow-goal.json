@@ -45,5 +45,6 @@
   "flow.tp.lc.column.example": "Example shown in the empty column box: a reversed-phase column name.",
   "flow.tp.lc.column.tip": "Tooltip of the column box in the chromatography group.",
   "flow.tp.lc.read": "Line in the chromatography group: the lowest and the highest percentage of the organic solvent in the pump program that the method of the files holds. {from} and {to} are whole numbers.",
+  "flow.tp.lc.read.column": "Line in the chromatography group: the column text that the method of the files holds, shown as the file writes it (the operator typed it). {name} is that text.",
   "flow.trend.dark": "{at} = the time where the dark phase ends on a time course; {unit} = its time unit."
 }

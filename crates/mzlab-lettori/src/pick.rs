@@ -11,10 +11,11 @@ fn converted(v: &ReaderEntry) -> bool {
 }
 
 /// The readers of the runs that are a folder (`runfolder::holds_data`). A reader that is not here never takes the place of such a run.
-const OF_FOLDERS: [&str; 14] = [
+const OF_FOLDERS: [&str; 15] = [
     "agilent-d",
     "bruker-tdf",
     "bruker-tsf",
+    "bruker-minitdf",
     "bruker-baf",
     "bruker-yep",
     "bruker-flex",

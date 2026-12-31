@@ -47,6 +47,7 @@ fn document(blocks: &[String], src: &Source, dropped: usize) -> String {
         .unwrap_or_default();
     let (lc, _) = script::lc_of(script_text).map_or((None, None), |l| lc_sections(&l));
     let lc = lc.map(|v| lc_with_script_values(v, &pairs));
+    let lc = legacy_lc::with_column(lc, legacy_lc::column(blocks));
     let mut warn = Vec::new();
     let (exps, settings) = experiments_of(blocks, &items, &mut warn);
     // a method alone holds no spectra: nothing is missing

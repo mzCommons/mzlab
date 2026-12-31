@@ -89,7 +89,7 @@ fn u32_at(b: &[u8], at: usize) -> usize {
 /// Highest block version verified on real files.
 pub const VERIFIED_MAX: usize = 3;
 
-/// Ranges `[start, end, step, scale]` of a head of an unverified version: finite, a positive step and scale, a start not below 0 under its end, each start above the last.
+/// Ranges `[start, end, step, scale]` of a head of an unverified version: finite, a positive step and scale, a start not below 0 under its end, no start below the last (windows may start at the same mass).
 fn ranges_plausible(r: &[[f64; 4]]) -> bool {
     let ok = |&[start, end, step, scale]: &[f64; 4]| {
         [start, end, step, scale].iter().all(|v| v.is_finite())
@@ -101,7 +101,7 @@ fn ranges_plausible(r: &[[f64; 4]]) -> bool {
     r.iter().all(ok)
         && r.iter()
             .zip(r.iter().skip(1))
-            .all(|(a, b)| b.first() > a.first())
+            .all(|(a, b)| b.first() >= a.first())
 }
 
 /// The head of a scan block: ranges `[start, end, step, scale]`, the point count and the length of the head. `None` when the block is not a scan.
@@ -376,32 +376,21 @@ fn read_sized(
     }))))
 }
 
-/// Turns the counts into intensities: each times the scale of the last range that starts below its m/z, or of the first range.
+/// Turns the counts into intensities, each times the scale of its range. The points are walked once, and the walk goes on to the next range when a point lies above that
+/// range's start: one range per point at most, as the vendor library does (the first point past two starts close to each other still takes the first of them).
 fn apply_scales(ranges: &[[f64; 4]], mz: &[f64], counts: &mut [f64]) {
-    let Some((first, later)) = ranges.split_first() else {
+    let Some((first, mut later)) = ranges.split_first() else {
         return;
     };
-    let mut scale = |from: usize, to: usize, by: f64| {
-        for c in counts.get_mut(from..to).into_iter().flatten() {
-            *c *= by;
+    let mut scale = first[3];
+    for (m, c) in mz.iter().zip(counts) {
+        if let Some((next, rest)) = later.split_first()
+            // the mass as its decimal digits say, so that one float step of the sum does not move a point across a boundary
+            && (*m * 1e6).round() / 1e6 > next[0]
+        {
+            (scale, later) = (next[3], rest);
         }
-    };
-    // the m/z of a block grow when its step does not go back (a damaged head may say anything): each range then holds one stretch of points
-    if mz.is_sorted() {
-        let mut end = mz.len();
-        for r in later.iter().rev() {
-            let from = mz
-                .partition_point(|m| m.partial_cmp(&r[0]) != Some(std::cmp::Ordering::Greater))
-                .min(end);
-            scale(from, end, r[3]);
-            end = from;
-        }
-        scale(0, end, first[3]);
-        return;
-    }
-    for (i, m) in mz.iter().enumerate() {
-        let r = later.iter().rev().find(|r| *m > r[0]).unwrap_or(first);
-        scale(i, i + 1, r[3]);
+        *c *= scale;
     }
 }
 
@@ -411,12 +400,12 @@ fn truncate_milli(x: f64) -> f64 {
     if !x.is_finite() {
         return x;
     }
-    // the nearest thousandth, or the one below when that lies above `x`: `x * 1000` alone can round up to the whole number
-    let near = (x * 1000.0).round();
-    if near / 1000.0 > x {
-        (near - 1.0) / 1000.0
+    // the thousandth of `x * 1000` cut down (521.04, stored just under it, gives 521.039), one less if the product rounded up over `x`
+    let cut = (x * 1000.0).floor();
+    if cut / 1000.0 > x {
+        (cut - 1.0) / 1000.0
     } else {
-        near / 1000.0
+        cut / 1000.0
     }
 }
 
@@ -460,14 +449,16 @@ mod tests {
 
     #[test]
     fn start_mass_is_cut_to_a_thousandth() {
-        // one float step under a round value gives the thousandth below, in f32 and in f64; exact values keep theirs
+        // one float step under a round value gives the thousandth below, in f32 and in f64; values whose product by 1000 is exact keep theirs
         assert_eq!(truncate_milli(f64::from(50.0_f32 - 4.0e-6)), 49.999);
         assert_eq!(truncate_milli(50.0), 50.0);
         assert_eq!(truncate_milli(100.05), 100.05);
         assert_eq!(truncate_milli(100.05_f64.next_down()), 100.049);
         assert_eq!(truncate_milli(149.98_f64.next_down()), 149.979);
-        assert_eq!(truncate_milli(1.001), 1.001);
         assert_eq!(truncate_milli(200.0004), 200.0);
+        // stored just under a round value, with a product by 1000 that stays under it: the thousandth below, as the reference converter
+        assert_eq!(truncate_milli(521.04), 521.039);
+        assert_eq!(truncate_milli(1.001), 1.0);
     }
 }
 

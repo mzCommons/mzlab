@@ -136,7 +136,7 @@ const FILECHUNK={t:{}};
 // «Remove all files» of the toolbar: asks once, then removes them like the list's menu does (lista-file.js: one «Removed · Undo» entry takes them all back)
 async function confirmRemoveAll(){const n=E.files.filter((/** @type {FileAperto} */ f)=>!f.gone).length+unopenedRows().length;if(n&&await yesno(I18N.t("load.table.removeAll.ask",{n})))removeAllFiles()}
 function wireFiles(/** @type {HTMLElement} */ el,/** @type {FileRiga[]} */ F){
-  CONVROWS.wire(el);if(window.COLS)COLS.wire(el);else if(F.length){loadScript("columns-samples.js").then(renderFiles);loadScript("file-tones.js")}if(window.GROUPSTAB)GROUPSTAB.wire(el);else if(F.length)loadScript("groups-tab.js").then(renderFiles);
+  CONVROWS.wire(el);if(window.COLS)COLS.wire(el);else if(F.length){loadScript("columns-samples.js").then(renderFiles);loadScript("file-tones.js")}if(window.GROUPSTAB)GROUPSTAB.wire(el);else if(F.length)loadScript("groups-tab.js").then(renderFiles);if(window.SAMPCONF)SAMPCONF.wire(el,F);else if(F.length>1)loadScript("samples-conflicts.js").then(()=>{if(ST.files===F)SAMPCONF.wire(el,F)});
   el.querySelectorAll("[data-open]").forEach((/** @type {ElementoDati} */ b)=>b.onclick=()=>soloFile(E.files.find((/** @type {FileAperto} */ x)=>!x.gone&&x.file.split("#")[0]===b.dataset.open)));
   el.querySelectorAll("[data-exp]").forEach((/** @type {CampoDati} */ x)=>x.onchange=()=>expSet([x.dataset.exp],x.value===x.dataset.auto?null:x.value));
   el.querySelectorAll("[data-k]").forEach((/** @type {CampoDati} */ x)=>{

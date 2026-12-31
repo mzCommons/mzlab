@@ -1,7 +1,7 @@
 //! Where the parent of a series is in the aligned table. Its ion can be the reference ion of a row or, when it breaks up in the source and its fragment is
 //! stronger, a member of the row of that fragment. Every step that needs the row of the parent asks here, so that they agree on it.
 
-use super::graph::HYPOTHESIS_RT;
+pub use super::graph::HYPOTHESIS_RT;
 use crate::table::{Aligned, CELL_DETECTED, ROLE_ISOTOPE};
 
 /// How many times weaker than another row of the same mass, in the files of time zero, a row must be to be only a trace beside the parent.

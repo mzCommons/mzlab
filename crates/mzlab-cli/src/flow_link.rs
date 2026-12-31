@@ -237,7 +237,8 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
         made.warnings.push(WARN_NO_TIMES.into());
     }
     if let Some(c) = &choice {
-        made.warnings.push(choice_warning(c).into());
+        made.warnings
+            .extend(choice_warnings(c).into_iter().map(Into::into));
     }
     Ok(made)
 }
@@ -249,13 +250,22 @@ pub(crate) const WARN_NO_T0: &str = "warn.flow.link.noT0";
 pub(crate) const WARN_PARENT_CHOSEN: &str = "warn.flow.link.parentChosen";
 pub(crate) const WARN_PARENT_CHOSEN_DIFFERS: &str = "warn.flow.link.parentChosenDiffers";
 
-/// The key for the `parent_choice` member `choice` (its `differs`).
-fn choice_warning(choice: &str) -> &'static str {
-    if choice.contains("\"differs\":true") {
-        WARN_PARENT_CHOSEN_DIFFERS
-    } else {
-        WARN_PARENT_CHOSEN
+pub(crate) const WARN_PARENT_RAW: &str = "warn.flow.link.parentRaw";
+
+/// The keys for the `parent_choice` member `choice`: the time read as the one of a file before the alignment (`raw_rt`), then the other candidates.
+fn choice_warnings(choice: &str) -> Vec<&'static str> {
+    let mut keys = Vec::new();
+    if choice.contains("\"raw_rt\":") {
+        keys.push(WARN_PARENT_RAW);
     }
+    if !choice.contains("\"alternatives\":[]") {
+        keys.push(if choice.contains("\"differs\":true") {
+            WARN_PARENT_CHOSEN_DIFFERS
+        } else {
+            WARN_PARENT_CHOSEN
+        });
+    }
+    keys
 }
 
 /// The key the run records when no treated file has a time: the products come from gate 1 alone, without kinetics.

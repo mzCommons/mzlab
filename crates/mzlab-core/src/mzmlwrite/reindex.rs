@@ -4,28 +4,16 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 
-use super::index::{tail, Index};
-use super::{io, Result, INDEXED_OPEN};
+use super::indexed_out::IndexedOut;
+use super::{io, Result};
 use crate::error::Error;
+use crate::spechead::tags::unescape;
 
 /// Longest start tag read whole (a `<spectrum ...>` is a few hundred bytes; base64 text never holds `<`).
 const TAG_MAX: usize = 1 << 20;
 
 fn bad(detail: &str) -> Error {
     Error::new("err.file.mzmlInvalid").with("detail", detail)
-}
-
-/// The output and the running index: every byte written is counted and hashed.
-struct Sink<'a> {
-    out: &'a mut dyn Write,
-    idx: Index,
-}
-
-impl Sink<'_> {
-    fn put(&mut self, b: &[u8]) -> Result<()> {
-        self.idx.feed(b);
-        self.out.write_all(b).map_err(io)
-    }
 }
 
 /// The bytes of the next tag after its `<`, up to and including its `>` (a comment up to its `-->`).
@@ -51,7 +39,7 @@ fn name_of(t: &[u8]) -> &[u8] {
     &t[..end]
 }
 
-/// The `id` attribute of a start tag, as written (entities kept: the index repeats the attribute text).
+/// The `id` attribute of a start tag, without its entities (`tail` writes them again).
 fn id_of(t: &[u8]) -> Option<String> {
     let s = std::str::from_utf8(t).ok()?;
     let mut rest = &s[name_of(t).len()..];
@@ -64,7 +52,7 @@ fn id_of(t: &[u8]) -> Option<String> {
         }
         let end = after[1..].find(q)?;
         if key == "id" {
-            return Some(after[1..1 + end].to_string());
+            return Some(unescape(&after[1..1 + end], true).into_owned());
         }
         rest = &after[end + 2..];
     }
@@ -76,10 +64,7 @@ fn id_of(t: &[u8]) -> Option<String> {
 /// spectra and chromatograms indexed. The caller checks the file written (`mzml_validate::check_written`).
 pub fn plain_to_indexed<R: Read>(src: R, out: &mut dyn Write) -> Result<(usize, usize)> {
     let mut r = BufReader::with_capacity(1 << 20, src);
-    let mut s = Sink {
-        out,
-        idx: Index::new(),
-    };
+    let mut s = IndexedOut::new(out);
     let (mut text, mut dropped) = (Vec::new(), false);
     // prolog: XML declaration, comments, white space; the first element must be <mzML> or <indexedmzML>
     loop {
@@ -94,7 +79,7 @@ pub fn plain_to_indexed<R: Read>(src: R, out: &mut dyn Write) -> Result<(usize, 
                 if !dropped {
                     s.put(&text[..text.len() - 1])?;
                 }
-                s.put(INDEXED_OPEN.as_bytes())?;
+                s.open()?;
                 s.put(b"<")?;
                 s.put(&t)?;
                 break;
@@ -115,7 +100,7 @@ pub fn plain_to_indexed<R: Read>(src: R, out: &mut dyn Write) -> Result<(usize, 
         if r.read_until(b'<', &mut text).map_err(io)? == 0 {
             return Err(bad("no </mzML> end tag"));
         }
-        let at = s.idx.pos + text.len() as u64 - 1;
+        let at = s.at() + text.len() as u64 - 1;
         s.put(&text)?;
         let t = tag_of(&mut r)?;
         s.put(&t)?;
@@ -123,18 +108,14 @@ pub fn plain_to_indexed<R: Read>(src: R, out: &mut dyn Write) -> Result<(usize, 
         if name == b"/mzML" {
             break;
         }
-        let list = match name {
-            b"spectrum" => &mut s.idx.spectra,
-            b"chromatogram" => &mut s.idx.chroms,
-            _ => continue,
-        };
+        if name != b"spectrum" && name != b"chromatogram" {
+            continue;
+        }
         let id = id_of(&t).ok_or_else(|| bad("a spectrum or chromatogram without id"))?;
-        list.push((id, at));
+        s.mark(name == b"spectrum", id, at);
     }
-    s.put(b"\n")?;
-    let counts = (s.idx.spectra.len(), s.idx.chroms.len());
-    let rest = tail(s.idx);
-    s.out.write_all(rest.as_bytes()).map_err(io)?;
+    let counts = s.counts();
+    s.finish()?;
     Ok(counts)
 }
 

@@ -317,6 +317,18 @@ pub const BRUKER_YEP: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of miniTDF folders (docs/agenti/bruker-minitdf.md).
+pub const BRUKER_MINITDF: &[(&str, &str)] = &[
+    (
+        "inverse mobility 1/K0 of each point of the survey frames: no calibration covers them",
+        NOT_DECODED,
+    ),
+    (
+        "averaged m/z of a precursor and the columns beyond those of its spectrum",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
     ("lines of a spectrum that has a profile (TSF)", OUT_OF_MODEL),

@@ -172,7 +172,24 @@ fn a_file_that_ends_early_does_not_choose_the_parent() {
 
 #[test]
 fn a_parent_line_with_subscript_counts_is_a_formula() {
-    let p = read_parent("C₁₃H₂₄N₄O₃S\n".as_bytes());
+    let p = read_parent("C₁₃H₂₄N₄O₃S\n".as_bytes()).unwrap();
     assert_eq!((p.formula.as_str(), p.smiles.as_str()), ("C13H24N4O3S", ""));
-    assert_eq!(read_parent(b"CC(C)O").smiles, "CC(C)O");
+    assert_eq!(read_parent(b"CC(C)O").unwrap().smiles, "CC(C)O");
+}
+
+#[test]
+fn an_unknown_adduct_of_the_parent_file_is_refused_by_its_name() {
+    for name in ["[M+XYZ]+", "bogus", "[M+2H]2+"] {
+        let text = format!(r#"{{"formula":"C10H12O2","adduct":"{name}"}}"#);
+        let e = read_parent(text.as_bytes()).err().expect("refused");
+        assert_eq!(e.key, "err.adduct.unknown");
+        assert!(e.params.iter().any(|(_, v)| v == name), "{name}");
+    }
+    let adduct = |text: &str| read_parent(text.as_bytes()).unwrap().adduct;
+    assert_eq!(adduct(r#"{"formula":"C10H12O2","adduct":""}"#), "[M+H]+");
+    assert_eq!(adduct(r#"{"formula":"C10H12O2","adduct":null}"#), "[M+H]+");
+    assert_eq!(
+        adduct(r#"{"formula":"C10H12O2","adduct":" [M+Na]+ "}"#),
+        "[M+Na]+"
+    );
 }

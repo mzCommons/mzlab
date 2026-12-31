@@ -19,6 +19,7 @@ pub(super) fn products(table: &[u8]) -> Result<Vec<u32>> {
 
 /// The `parent_choice` member of the pairing document: `{"rt", "by", "products", "differs", "alternatives": [{"rt", "products", "differs"}]}`, or None when
 /// the parent was the only candidate. `by` is `given` when the time came from the card (the nearest candidate), else `area` (the largest at time zero).
+/// `raw` with `raw_rt`: the time of the card fits no row once the runs are aligned and fits the peak of this one as recorded, so `rt` is its aligned time.
 /// `main` is the products of the chosen time; `run` gives the products worked out for another time: the first `RUN_OTHERS` alternatives are counted and
 /// compared with the chosen ones (`differs`: not the same rows); the others are listed with their time only (`products` and `differs` null).
 pub(super) fn of(
@@ -26,7 +27,7 @@ pub(super) fn of(
     main: &[u32],
     mut run: impl FnMut(f64) -> Result<Vec<u32>>,
 ) -> Result<Option<String>> {
-    if chosen.others.is_empty() {
+    if chosen.others.is_empty() && chosen.raw.is_none() {
         return Ok(None);
     }
     let mut alts: Vec<(f64, Option<(usize, bool)>)> = Vec::new();
@@ -41,8 +42,15 @@ pub(super) fn of(
     let any = alts.iter().any(|a| a.1.is_some_and(|x| x.1));
     let mut o = Out::default();
     o.raw("{\"rt\":").num(chosen.rt);
-    o.raw(",\"by\":")
-        .str(if chosen.given { "given" } else { "area" });
+    let by = match (chosen.raw, chosen.given) {
+        (Some(_), _) => "raw",
+        (None, true) => "given",
+        (None, false) => "area",
+    };
+    o.raw(",\"by\":").str(by);
+    if let Some(rt) = chosen.raw {
+        o.raw(",\"raw_rt\":").num(rt);
+    }
     o.raw(",\"products\":").num(main.len() as f64);
     o.raw(",\"differs\":")
         .raw(if any { "true" } else { "false" });
@@ -90,6 +98,7 @@ mod tests {
             rt: 5.0,
             others: others.to_vec(),
             given,
+            raw: None,
         }
     }
 
@@ -119,6 +128,14 @@ mod tests {
         assert!(other.starts_with("{\"rt\":5,\"by\":\"given\",\"products\":2,\"differs\":true,"));
         assert!(other.contains("{\"rt\":9.2,\"products\":3,\"differs\":true}"));
         assert!(other.contains("{\"rt\":11,\"products\":2,\"differs\":false}"));
+        let raw = Chosen {
+            raw: Some(5.6),
+            ..chosen(&[], true)
+        };
+        assert_eq!(
+            of(&raw, &[1], |_| unreachable!()).unwrap().unwrap(),
+            "{\"rt\":5,\"by\":\"raw\",\"raw_rt\":5.6,\"products\":1,\"differs\":false,\"alternatives\":[]}"
+        );
         // only the first two alternatives are worked out
         assert!(other.contains("{\"rt\":12.5,\"products\":null,\"differs\":null}"));
         let doc = attach(

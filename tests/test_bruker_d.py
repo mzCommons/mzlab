@@ -160,3 +160,9 @@ def test_a_baf_with_another_name_is_taken_beside_its_index():
     code = """(()=>a.group(['S_1.baf','analysis.baf_idx','extension.baf'].map(n=>F(n,'t/r.d/')).concat(['S_1.baf','S_2.baf','analysis.baf_idx'].map(n=>F(n,'t/two.d/')))).runs
       .map(r=>[r.bruker,a.BrukerD.taken(r),a.BrukerD.taken(r).map(n=>a.BrukerD.member(r,n))]))()"""
     assert run(code) == [[True, ["baf", "idx"], ["S_1.baf", "analysis.baf_idx"]], [False, [], []]]
+
+
+def test_a_minitdf_export_is_one_bruker_run_and_names_a_missing_bin():
+    code = """(()=>{const g=a.group([['a.ms2spectrum.parquet','t/x/'],['a.ms2spectrum.bin','t/x/'],['b.mzcalib.parquet','t/x/'],['a.ms2spectrum.parquet','t/y.d/']].map(([n,d])=>F(n,d)));
+      return g.runs.map(r=>[r.name,a.BrukerD.kind(r),a.BrukerD.taken(r).length,r.missing])})()"""
+    assert run(code) == [["x.D", "mini", 3, []], ["y.d", "mini", 1, ["a.ms2spectrum.bin"]]]

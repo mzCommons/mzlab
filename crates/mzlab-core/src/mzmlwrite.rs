@@ -10,7 +10,7 @@ use crate::mzml::{ChromKind, Chromatogram, Spectrum};
 use crate::mzmlsrm::ChromTerms;
 
 /// The version of the PSI-MS CV every file declares, indexed or not.
-const CV_VERSION: &str = "4.2.6";
+pub const CV_VERSION: &str = "4.2.6";
 
 /// The zlib level of the arrays (zlib-rs). Level 1 of zlib-rs is its quick mode and writes a 35 % larger file than level 2 on the noisy profile matrix of `mzml_dad_tests`; level 2 costs the same time and 7 % more bytes than miniz at level 1.
 pub const ZLIB_LEVEL: u32 = 2;
@@ -481,6 +481,8 @@ mod index;
 #[cfg(all(target_family = "wasm", not(feature = "indice")))]
 #[path = "mzmlwrite/index_wasm.rs"]
 mod index;
+#[cfg(any(not(target_family = "wasm"), feature = "indice"))]
+pub mod indexed_out;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
 #[cfg(feature = "mobility")]
@@ -493,7 +495,8 @@ mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused
 #[allow(unused_imports)]
-pub(crate) use text::{esc, esc_into, xml_char};
+pub(crate) use text::{esc_into, xml_char};
+pub use text::esc;
 use text::xml_id;
 use text::{component_list, header_term, instrument_terms};
 #[cfg(test)]

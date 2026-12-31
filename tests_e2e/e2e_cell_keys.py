@@ -73,6 +73,7 @@ try:
         expect(files.locator(".flow-file input[type=checkbox]")).to_have_count(6)
         expect(times).to_have_count(6)
         listed = "[...document.querySelectorAll('input[data-col=flow-time]')].map(i => [i.getAttribute('aria-label').match(/Trial-(.)/)[1], i.value])"
+        wait_for_js(pg, listed + ".every(([, value]) => value !== '')")      # the fields are empty until the first plan says the times
         order = pg.evaluate(listed)
         names = [n for n, _ in order]
         typed = ["31", "6", "61", "2", "46", "11"]
