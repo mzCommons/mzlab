@@ -1,18 +1,4 @@
 {
-  "FLOW-COV-CHOOSE": {
-    "branch": "claude/covariate-choose",
-    "checkout": "4dac5eccd0a34779812c4863bb58f13b",
-    "created": 1798733417,
-    "expires": 1798740617,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-form.js",
-      "flow/lazy/flow-meta-grid.js",
-      "tests_e2e/e2e_flow_covariate_view.py"
-    ],
-    "seen": 1798733417
-  },
   "FRAGSCAN-WEB": {
     "branch": "claude/project-thread-54zzpr",
     "checkout": "108d4e05babb4c36b52aacddcf63b784",
