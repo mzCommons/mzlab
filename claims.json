@@ -28,5 +28,19 @@
       "tests/test_tp_generate_wasm.py"
     ],
     "seen": 1798726750
+  },
+  "WIFF-RANGE-ROUNDING": {
+    "branch": "claude/project-thread-nyswtk",
+    "created": 1798726767,
+    "expires": 1798730367,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-core/src/wiff/scan_nearest_tests.rs",
+      "docs/agenti/wiff-variants.md",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1798726767
   }
 }
