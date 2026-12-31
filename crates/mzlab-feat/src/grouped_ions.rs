@@ -166,9 +166,44 @@ pub(crate) fn ions_from(v: &Value) -> Vec<(u32, Vec<crate::tp_block::GroupedIon>
         .collect()
 }
 
+/// The adduct of the plain ion of the polarity.
+fn plain(polarity: i8) -> &'static str {
+    if polarity < 0 {
+        "[M-H]-"
+    } else {
+        "[M+H]+"
+    }
+}
+
 impl TpBlock {
-    /// Records the ions grouped under the parent and under every accepted product whose row holds more than one ion. `per_ion` is the table of the same
-    /// files with one row per ion (None without one: then only the reference ion has an area). A member is found in it by `(ppm, rt_tol)`.
+    /// The adduct row `r` was read as (`Ranked::adduct`), the plain ion when it was not read as another one.
+    fn adduct_of(&self, r: usize, polarity: i8) -> String {
+        let read = self.fit_of(r).first().and_then(|c| c.ranked.as_ref());
+        read.and_then(|k| k.adduct.clone())
+            .unwrap_or_else(|| plain(polarity).to_string())
+    }
+
+    /// The rows that `tp::score` joined into row `r` (one compound seen under several adducts) as ions of it, with the area of their own row.
+    fn joined_ions(&self, aligned: &Aligned, r: usize, polarity: i8) -> Vec<GroupedIon> {
+        let area = |d: usize| Some(aligned.largest(d, 0..aligned.n_files)).filter(|a| *a > 0.0);
+        self.joins
+            .iter()
+            .filter(|j| j.1 as usize == r)
+            .map(|j| j.0 as usize)
+            .map(|d| GroupedIon {
+                mz: aligned.mz[d],
+                rt: aligned.rt[d] as f32,
+                role: ROLE_ADDUCT,
+                adduct: Some(self.adduct_of(d, polarity)),
+                area: area(d),
+                main: false,
+            })
+            .collect()
+    }
+
+    /// Records the ions grouped under the parent and under every accepted product whose row holds more than one ion: the members of its family and the
+    /// rows joined into it as other adducts. `per_ion` is the table of the same files with one row per ion (None without one: then only the reference ion
+    /// has an area). A member is found in it by `(ppm, rt_tol)`.
     pub fn add_grouped_ions(
         &mut self,
         aligned: &Aligned,
@@ -177,58 +212,104 @@ impl TpBlock {
         match_by: (f64, f64),
     ) {
         self.ions.clear();
-        if aligned.member_start.is_empty() || self.status.len() != aligned.len() {
+        let joined = std::mem::take(&mut self.joins);
+        if self.status.len() != aligned.len() {
             return;
         }
+        self.joins = joined;
         let adducts = catalogue(polarity);
         let sorted = per_ion.map(by_mz);
         for r in 0..aligned.len() {
             let parent = self.status[r] == ST_PARENT && r == self.parent_row as usize;
-            let members = aligned.members(r);
-            if (self.status[r] != ST_TP && !parent) || members.len() < 2 {
+            if self.status[r] != ST_TP && !parent {
                 continue;
             }
-            let first = members.start;
-            let reference = aligned.member_mz[first];
-            let main = match self.parent_mz.filter(|_| parent) {
-                Some(mz) => members
-                    .clone()
-                    .find(|&k| (aligned.member_mz[k] - mz).abs() <= mz * 1e-6)
-                    .unwrap_or(first),
-                None => first,
-            };
-            let mut list: Vec<GroupedIon> = members
-                .clone()
-                .map(|k| {
-                    let (mz, rt) = (aligned.member_mz[k], aligned.member_rt[k]);
-                    let area = if k == first {
-                        let a = aligned.largest(r, 0..aligned.n_files);
-                        (a > 0.0).then_some(a)
-                    } else {
-                        per_ion
-                            .zip(sorted.as_deref())
-                            .and_then(|(t, s)| area_of(t, s, (mz, f64::from(rt)), match_by))
-                    };
-                    GroupedIon {
-                        mz,
-                        rt,
-                        role: aligned.member_role[k],
-                        adduct: None,
-                        area,
-                        main: k == main,
-                    }
-                })
-                .collect();
-            for i in 1..list.len() {
-                if list[i].role != ROLE_ADDUCT {
-                    continue;
-                }
-                if let Some((a, b)) = pair(reference, list[i].mz, &adducts) {
-                    list[i].adduct = Some(b.to_string());
-                    list[0].adduct.get_or_insert_with(|| a.to_string());
-                }
+            let extra = self.joined_ions(aligned, r, polarity);
+            let mut list =
+                self.family_ions(aligned, r, parent, (per_ion, sorted.as_deref()), match_by);
+            if list.is_empty() && !extra.is_empty() {
+                list.push(own_ion(aligned, r));
             }
+            if list.is_empty() || list.len() + extra.len() < 2 {
+                continue;
+            }
+            if !extra.is_empty() && list[0].adduct.is_none() {
+                list[0].adduct = Some(self.adduct_of(r, polarity));
+            }
+            name_adducts(&mut list, &adducts);
+            list.extend(extra);
             self.ions.push((r as u32, list));
+        }
+        self.joins.clear();
+    }
+
+    /// The members of the family of row `r` as ions (empty when it has fewer than two), the reference ion first.
+    fn family_ions(
+        &self,
+        aligned: &Aligned,
+        r: usize,
+        parent: bool,
+        (per_ion, sorted): (Option<&Aligned>, Option<&[(f64, u32)]>),
+        match_by: (f64, f64),
+    ) -> Vec<GroupedIon> {
+        let members = aligned.members(r);
+        if members.len() < 2 {
+            return Vec::new();
+        }
+        let first = members.start;
+        let main = match self.parent_mz.filter(|_| parent) {
+            Some(mz) => members
+                .clone()
+                .find(|&k| (aligned.member_mz[k] - mz).abs() <= mz * 1e-6)
+                .unwrap_or(first),
+            None => first,
+        };
+        members
+            .map(|k| {
+                let (mz, rt) = (aligned.member_mz[k], aligned.member_rt[k]);
+                let area = if k == first {
+                    own_ion(aligned, r).area
+                } else {
+                    per_ion
+                        .zip(sorted)
+                        .and_then(|(t, s)| area_of(t, s, (mz, f64::from(rt)), match_by))
+                };
+                GroupedIon {
+                    mz,
+                    rt,
+                    role: aligned.member_role[k],
+                    adduct: None,
+                    area,
+                    main: k == main,
+                }
+            })
+            .collect()
+    }
+}
+
+/// The reference ion of row `r`: its m/z and RT and the largest area of the row.
+fn own_ion(aligned: &Aligned, r: usize) -> GroupedIon {
+    let area = aligned.largest(r, 0..aligned.n_files);
+    GroupedIon {
+        mz: aligned.mz[r],
+        rt: aligned.rt[r] as f32,
+        role: crate::table::ROLE_M,
+        adduct: None,
+        area: (area > 0.0).then_some(area),
+        main: true,
+    }
+}
+
+/// Names the adduct of each ion of role adduct from its m/z step to the reference ion (the first); the reference ion takes the name it is read against.
+fn name_adducts(list: &mut [GroupedIon], adducts: &[(&'static str, f64)]) {
+    let reference = list[0].mz;
+    for i in 1..list.len() {
+        if list[i].role != ROLE_ADDUCT || list[i].adduct.is_some() {
+            continue;
+        }
+        if let Some((a, b)) = pair(reference, list[i].mz, adducts) {
+            list[i].adduct = Some(b.to_string());
+            list[0].adduct.get_or_insert_with(|| a.to_string());
         }
     }
 }
