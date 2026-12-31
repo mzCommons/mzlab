@@ -1,16 +1,4 @@
 {
-  "SHIMADZU-10141": {
-    "branch": "claude/project-thread-i3hdpv",
-    "checkout": "bb3d01b88d5c4453b4d5b29f8b2ff9b4",
-    "created": 1798676166,
-    "expires": 1798683366,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/shimadzu"
-    ],
-    "seen": 1798676166
-  },
   "SITE-PARTIAL-COUNT": {
     "branch": "claude/project-thread-75m9kn",
     "checkout": "8e613ede608745419449be4005f527b0",
