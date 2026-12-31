@@ -135,6 +135,8 @@ pub(super) struct FunctionExt {
     pub(super) mobilita: bool,
     /// SONAR: the quadrupole moves over a range during the scan (positions not decoded).
     pub(super) sonar: bool,
+    /// The range of that quadrupole and its peak width: start, stop, width (m/z).
+    pub(super) quad: [Option<f64>; 3],
     pub(super) polarita: Option<i8>,
     pub(super) set_mass: Option<f64>,
     /// Its own lines say `MSMSMode MSMS`.
@@ -249,8 +251,9 @@ fn settle(e: &mut Extern, ramps: Ramps) {
     }
     // only the first function of the low and high energy pair says SONAR: the other moves the quadrupole with it
     if e.funzioni.values().any(|f| f.sonar) {
+        let quad = e.funzioni.values().find(|f| f.sonar).map(|f| f.quad);
         let parents = e.funzioni.values_mut().filter(|f| f.mode == Mode::Parent);
-        parents.for_each(|f| f.sonar = true);
+        parents.for_each(|f| (f.sonar, f.quad) = (true, quad.unwrap_or_default()));
     }
 }
 
@@ -309,6 +312,16 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             }
             ("UseSONARMode", Some(n)) if yes(&v) => {
                 e.funzioni.entry(n).or_default().sonar = true;
+            }
+            (
+                b @ ("SONARQuadrupoleStartMass"
+                | "SONARQuadrupoleStopMass"
+                | "SONARQuadrupolePeakWidth"),
+                Some(n),
+            ) => {
+                let k =
+                    usize::from(b.ends_with("StopMass")) + 2 * usize::from(b.ends_with("Width"));
+                e.funzioni.entry(n).or_default().quad[k] = number(&v).filter(|&m| m > 0.0);
             }
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
