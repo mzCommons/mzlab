@@ -18,6 +18,7 @@
   },
   "TP-REPLICATES-PLAN-JSON": {
     "branch": "claude/project-thread-euqd4l",
+    "checkout": "0eafbd4747a9481d8165370402bdcc00",
     "created": 1798687211,
     "expires": 1798716011,
     "lease": 28800,
