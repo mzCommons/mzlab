@@ -131,9 +131,9 @@ fn assignment(row: &Value, count_first: bool) -> Result<Assignment> {
     match result.get("chosen") {
         None | Some(Value::Null) if n > 1 => Ok(Assignment::Ambiguous),
         None | Some(Value::Null) => Ok(Assignment::Missing),
-        Some(Value::Num(0.0)) => descriptor(first).map(|d| {
-            Assignment::Assigned(Descriptor { candidates: n, ..d })
-        }),
+        Some(Value::Num(0.0)) => {
+            descriptor(first).map(|d| Assignment::Assigned(Descriptor { candidates: n, ..d }))
+        }
         _ => Err(bad()),
     }
 }

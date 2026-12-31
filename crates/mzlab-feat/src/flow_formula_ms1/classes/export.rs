@@ -76,7 +76,14 @@ impl Report {
 
     fn sample_sheet(&self) -> Sheet {
         let head = [
-            "sample", "status", "class", "count", "area", "mean_O/C", "mean_H/C", "not_unique",
+            "sample",
+            "status",
+            "class",
+            "count",
+            "area",
+            "mean_O/C",
+            "mean_H/C",
+            "not_unique",
         ];
         let mut rows = vec![Vec::from(head.map(word))];
         for sample in &self.samples {

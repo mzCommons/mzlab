@@ -302,8 +302,12 @@ fn the_first_of_several_formulas_counts_only_when_asked_and_says_how_many() {
     assert_eq!(on.samples[0].ambiguous, 0);
     let cho = &on.samples[0].classes["CHO"];
     assert_eq!((cho.count, cho.not_unique, cho.area), (2, 1, 4.0));
-    assert!(on.features_csv().contains("y,first_of_several,C2H4O2,CHO,1,2,1,0,4,61,"));
-    assert!(on.features_csv().contains("x,assigned,C2H6O,CHO,0.5,3,0,-2,1,42,"));
+    assert!(on
+        .features_csv()
+        .contains("y,first_of_several,C2H4O2,CHO,1,2,1,0,4,61,"));
+    assert!(on
+        .features_csv()
+        .contains("x,assigned,C2H6O,CHO,0.5,3,0,-2,1,42,"));
 }
 
 fn crate_params(count_first: &str) -> Vec<(String, mzlab_core::json::Value)> {
