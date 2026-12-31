@@ -29,7 +29,7 @@ pub fn fragscan_step() -> Step {
         outs: vec![Port::new("scans", DataType::Report, "Groups of scans with the parent ions and the chance control (raw-ms2/1)")],
         params: vec![
             Param::text("ions", "Parent ions")
-                .doc("The m/z of the ions of the parent MS2, separated by commas: three at least, each kept or moved by the loss of the product"),
+                .doc("The m/z of the ions of the parent MS2, separated by commas, three at least"),
             Param::number("alpha", "Chance of a scan")
                 .min(0.0)
                 .max(1.0)
@@ -49,7 +49,7 @@ pub fn fragscan_step() -> Step {
         ..Step::core(
             "tp.fragscan",
             "Parent ions in all MS2",
-            "Looks for the ions of the parent in every product-ion scan of the run, at the same m/z or moved by the same loss, and lists the groups of scans that hold at least three. The same rule with the ions moved by fixed offsets gives the number of groups that chance alone finds in the run. A list of candidates to look at, never a proof and never a weight in a score: a data-dependent run holds only the precursors it chose.",
+            "Looks for the ions of the parent in every product-ion scan of the run, at the same m/z or moved by the same loss, and lists the groups of scans that hold at least three. The same rule with the ions moved by fixed offsets gives the number of groups that chance alone finds in the run. A data-dependent run holds only the precursors it chose.",
         )
     }
 }
