@@ -81,19 +81,6 @@
     ],
     "seen": 1798706721
   },
-  "MZML-VERSION-WARN": {
-    "branch": "claude/project-thread-vcomzf",
-    "checkout": "398df8bbc9704acab71945467e429c51",
-    "created": 1798707635,
-    "expires": 1798714835,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_mzml.rs",
-      "crates/mzlab-core/tests/method_mzml.rs"
-    ],
-    "seen": 1798707635
-  },
   "TP-GROUPED-ADDUCT-ROWS-10249": {
     "branch": "claude/project-thread-gnc2mc",
     "checkout": "988f6bb37f6649429ab4be624c88ba1b",
