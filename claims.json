@@ -50,6 +50,7 @@
   },
   "WATERS-PROFILE-ZEROS": {
     "branch": "claude/project-thread-a7kvgs",
+    "checkout": "e63c3d563c47448b90a5b3e4888bb273",
     "created": 1798709920,
     "expires": 1798724320,
     "lease": 14400,
