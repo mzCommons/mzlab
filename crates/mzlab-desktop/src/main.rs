@@ -72,8 +72,8 @@ async fn save_mzml(
     id: u32,
     name: String,
 ) -> Result<Option<String>, String> {
-    // the same dialog saves an mzPeak archive (`rpc_mzpeak.rs`)
-    let kind = if name.ends_with(".mzpeak") { ("mzPeak", "mzpeak") } else { ("mzML", "mzML") };
+    // the same dialog saves an mzPeak archive or an MGF (`rpc_mzpeak.rs`)
+    let kind = if name.ends_with(".mzpeak") { ("mzPeak", "mzpeak") } else if name.ends_with(".mgf") { ("MGF", "mgf") } else { ("mzML", "mzML") };
     let dlg = app
         .dialog()
         .file()

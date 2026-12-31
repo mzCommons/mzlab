@@ -163,3 +163,15 @@ fn a_damaged_mzml_leaves_no_archive() {
     assert_eq!(names(&out), ["s.mzpeak"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn file_mgf_writes_the_msms_spectra_and_refuses_a_run_without_them() {
+    let dir = folder("mgf");
+    let [a, _] = plain_and_gz(&dir);
+    let out = dir.join("out");
+    // the mzML of the tests has MS1 spectra alone
+    let o = run(&["mgf", &a, "--out", p(&out), "--json"]);
+    assert_eq!(o.code, crate::exit::DATA, "{}", o.stderr);
+    assert!(o.stderr.contains("No MS/MS spectrum"), "{}", o.stderr);
+    assert_eq!(names(&out), Vec::<String>::new());
+}

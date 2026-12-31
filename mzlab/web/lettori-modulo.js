@@ -128,10 +128,10 @@ const LETTORI_MOD = {
     carryLoss(out, r);
     return out;
   },
-  /** the mzPeak archive of an mzML, called `name` in it, as `toMzml` gives an mzML (the module `valida` writes it: `mzlab-cli file mzpeak`); `onProgress({pc})` */
-  async toMzpeak(/** @type {Blob} */ blob, /** @type {string} */ name, /** @type {string} */ dest, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
-    const r = await written({ op: "mzpeak", fam: "valida", members: [{ name, blob }], dest, cap: engineMb() }, onProgress, signal);
-    return r.file || new Blob(r.parts, { type: "application/zip" });
+  /** the mzPeak archive (or with `fmt` "mgf" the MGF) of an mzML, called `name` in it, as `toMzml` gives an mzML (the module `valida` writes it: `mzlab-cli file mzpeak`, `file mgf`); `onProgress({pc})` */
+  async toMzpeak(/** @type {Blob} */ blob, /** @type {string} */ name, /** @type {string} */ dest, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal, fmt = "mzpeak") {
+    const r = await written({ op: "mzpeak", fmt, fam: "valida", members: [{ name, blob }], dest, cap: engineMb() }, onProgress, signal);
+    return r.file || new Blob(r.parts, { type: fmt === "mgf" ? "text/plain" : "application/zip" });
   },
 };
 /** @type {any} */ (window).LETTORI_MOD = LETTORI_MOD;
