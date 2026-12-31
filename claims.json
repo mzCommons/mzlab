@@ -25,6 +25,7 @@
   },
   "FLOW-STUDY-PARENT": {
     "branch": "claude/parent-rt-9068",
+    "checkout": "164634e4bbd648919cd702ac6fd05193",
     "created": 1798700637,
     "expires": 1798715037,
     "lease": 14400,
