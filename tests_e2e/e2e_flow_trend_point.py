@@ -180,6 +180,19 @@ def check_dark(browser):
     page.close()
 
 
+def settled_chart(page):
+    """The compound page draws its chart again while the sections around it load, which closes the values of a focused point: wait until one drawing stays."""
+    page.evaluate("""() => new Promise(done => {
+        let last = null, since = 0;
+        const step = () => {
+            const now = document.querySelector('.flow-one .flow-inspect');
+            if (now !== last) { last = now; since = performance.now(); }
+            if (now && performance.now() - since > 700) done(); else requestAnimationFrame(step);
+        };
+        step();
+    })""")
+
+
 def check_two(browser):
     """Two experiments with the same times keep one curve each, never one mean, and the values of their replicates are shown on demand."""
     page, dialog, errors = open_results(browser, 0, False, two=True)
@@ -209,6 +222,7 @@ def check_two(browser):
     assert "ExpA" in label and "ExpB" in label, label
     for name in ("ExpA", "ExpB"):
         expect(dialog.locator(".flow-one .flow-keys").filter(has_text="ExpA")).to_contain_text(name)
+    settled_chart(page)
     chart.scroll_into_view_if_needed()
     chart.focus()
     chart.press("Home")
