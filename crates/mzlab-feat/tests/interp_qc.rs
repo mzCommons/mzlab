@@ -1,6 +1,7 @@
 //! Files outside the kinetics (`qc`, `pool`): the table has them as columns, but the interpretation of the series must not read them. What they say
 //! of a row is written apart, under `qc`, only when the run has such a file. Same synthetic series as `interp_synthetic.rs` (invented molecules);
 //! skipped without python3 and numpy (`MZLAB_GOLDEN_STRICT=1` fails instead).
+#![cfg(feature = "interp")]
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
