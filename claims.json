@@ -23,28 +23,6 @@
     ],
     "seen": 1798687653
   },
-  "FLOW-TP-ADDUCT-PRODUCTS": {
-    "branch": "claude/project-thread-2lvlld",
-    "checkout": "a962630b5f6d4762a09785e25d690e87",
-    "created": 1798696897,
-    "expires": 1798711297,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/data/regole_tp_3.json",
-      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
-      "crates/mzlab-feat/src/tp",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-feat/tests/hypo_ester_hydrolysis.rs",
-      "crates/mzlab-finder-lr-wasm/tests",
-      "docs/agenti/index/tp-adducts-esters.md",
-      "docs/agenti/tp-adducts-esters.md",
-      "docs/schemi/tp-2.json",
-      "tests/dati/biotransformer.json",
-      "tests/golden/feat/ipotesi_regole.json"
-    ],
-    "seen": 1798696897
-  },
   "NIGHT-STABLE": {
     "branch": "claude/night-load-order",
     "checkout": "60f52da4605f4ed398517be07b23df0f",
