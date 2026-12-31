@@ -18,6 +18,7 @@
   },
   "LIP-CHAIN-EVIDENCE": {
     "branch": "claude/project-thread-8vjdb1",
+    "checkout": "eccf9fb98ee549b09840f3beb6de57d5",
     "created": 1798681607,
     "expires": 1798696007,
     "lease": 14400,
