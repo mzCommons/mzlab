@@ -20,7 +20,7 @@ use super::{
     VIA_IMPORTED,
 };
 use crate::aligned::Aligned;
-use crate::evid::producers::{neutral_of, Peaks};
+use crate::evid::producers::Peaks;
 use crate::hypo::Hypothesis;
 
 /// The threshold of `flow auto`. On the development series it keeps the number of rows shown of the version before the score and more than doubles the
@@ -63,6 +63,8 @@ pub struct Rank<'a> {
     pub family: &'a [bool],
 }
 
+#[path = "score_adducts.rs"]
+pub(super) mod adducts;
 #[path = "score_groups.rs"]
 mod groups;
 #[path = "nitrogen_loss.rs"]
@@ -70,6 +72,7 @@ mod nitrogen_loss;
 #[path = "score_scale.rs"]
 mod weights;
 
+use adducts::Adduct;
 use groups::{mass_of_counts, minus, plus, GROUPS, REST_DA, REST_SHARE};
 use weights::scale;
 pub use weights::Scale;
@@ -183,10 +186,12 @@ struct Ranker<'r, 'a> {
     /// `GROUPS` read once: name, what it adds, its mass.
     groups: Vec<(&'static str, Counts, f64)>,
     scale: Scale,
+    /// The adducts a row is read as: the primary one first (that of the parent), then the others the parent shows (`adducts::shown`).
+    adducts: Vec<Adduct>,
 }
 
 impl<'r, 'a> Ranker<'r, 'a> {
-    fn new(inp: &'r Rank<'a>) -> Option<Self> {
+    fn new(inp: &'r Rank<'a>, adducts: Vec<Adduct>) -> Option<Self> {
         let parent = parse_formula(inp.formula).ok()?;
         let fragments: Vec<f64> = inp
             .spec
@@ -206,6 +211,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
                 .collect(),
             parent,
             fragments,
+            adducts,
             inp,
         })
     }
@@ -249,28 +255,6 @@ impl<'r, 'a> Ranker<'r, 'a> {
         (LOST.iter().copied()).find(|n| self.groups.iter().any(|(g, _, m)| g == n && seen(*m)))
     }
 
-    /// The formulas of the row: in the elements of the parent, those of the hypotheses it does not reach, and those of a conjugate of a formula of the parent.
-    fn formulas(&self, mz: f64) -> Vec<(Counts, f64, Via)> {
-        let neutral = neutral_of(mz, self.inp.polarity);
-        let mut out: Vec<(Counts, f64, Via)> = formulas_near(neutral, &self.limits, mz)
-            .into_iter()
-            .map(|(c, ppm)| (c, ppm, Via::Envelope))
-            .collect();
-        let mut known: Vec<String> = out.iter().map(|x| formula_text(&x.0)).collect();
-        for h in self.inp.hyps {
-            let ppm = (mz - h.mz) / h.mz * 1e6;
-            let Some(c) = parse_formula(&h.formula).ok().map(|f| counts_of(&f)) else {
-                continue;
-            };
-            if ppm.abs() <= HYP_PPM && !c.is_empty() && !known.contains(&formula_text(&c)) {
-                known.push(formula_text(&c));
-                out.push((c, ppm, Via::Hypothesis));
-            }
-        }
-        self.conjugates(neutral, mz, &mut known, &mut out);
-        out
-    }
-
     /// The formulas a product that took one group of `GROUPS` can have: the rest of the formula within the elements of the parent, the group put back.
     fn conjugates(
         &self,
@@ -298,7 +282,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
 
     /// The parts of a formula on a row, the share it explains left out. A formula only a hypothesis gives counts as one change of the whole parent; a
     /// conjugate is compared without its group, and the conjugation itself counts as one more change.
-    fn parts(&self, c: &Counts, row: &Row, via: Via) -> Ranked {
+    fn parts(&self, c: &Counts, row: &Row, via: Via, k: usize) -> Ranked {
         let group = match via {
             Via::Group(i) => self.groups.get(i),
             _ => None,
@@ -314,24 +298,26 @@ impl<'r, 'a> Ranker<'r, 'a> {
         let expected = isotope_ratios(c).0;
         let seen = |m: f64| row.peaks.iter().any(|p| near(&[p.0], row.mz - m));
         let oxide = nitrogen_loss::of(c, &self.parent, seen);
+        let same = k == 0; // another adduct than the parent's: its MS2 is not compared with the parent's
         Ranked {
             score: 0.0,
             cuts: piece.map(|p| p.0),
             d_o: piece.map_or(0, |p| p.1),
             d_h: piece.map_or(0, |p| p.2),
-            shared: row.shared,
-            losses: row.losses,
+            shared: row.shared.filter(|_| same),
+            losses: row.losses.filter(|_| same),
             explained: None,
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
             shape: row.shape,
             group: group.map(|(name, _, _)| (*name).to_string()),
             loss: row.lost.or(oxide).map(str::to_string),
+            adduct: self.adduct_name(k),
         }
     }
 
-    fn explained(&self, c: &Counts, row: &Row) -> Option<f64> {
+    fn explained(&self, c: &Counts, row: &Row, adduct: Option<&str>) -> Option<f64> {
         let z = i32::from(self.inp.polarity.signum());
-        if row.peaks.is_empty() {
+        if row.peaks.is_empty() || adduct.is_some() {
             return None;
         }
         share(&row.peaks, &sub_masses(&ion_text(c, z), z)?, 0.0)
@@ -341,14 +327,11 @@ impl<'r, 'a> Ranker<'r, 'a> {
     fn best(&self, r: usize) -> Vec<FitCandidate> {
         let row = self.row(r);
         let z = i32::from(self.inp.polarity.signum());
-        let mut all: Vec<(f64, Counts, f64, Ranked)> = self
-            .formulas(row.mz)
-            .into_iter()
-            .map(|(c, ppm, via)| {
-                let k = self.parts(&c, &row, via);
-                (self.scale.before(&k, ppm), c, ppm, k)
-            })
-            .collect();
+        let mut all: Vec<(f64, Counts, f64, Ranked)> = Vec::new();
+        for (c, ppm, via, a) in self.formulas(row.mz) {
+            let k = self.parts(&c, &row, via, a);
+            all.push((self.scale.before(&k, ppm), c, ppm, k));
+        }
         let order = |a: &(f64, Counts, f64, Ranked), b: &(f64, Counts, f64, Ranked)| {
             b.0.total_cmp(&a.0).then(a.2.abs().total_cmp(&b.2.abs()))
         };
@@ -357,8 +340,9 @@ impl<'r, 'a> Ranker<'r, 'a> {
         let first = all.first().map_or(0.0, |x| x.0);
         all.retain(|x| x.0 >= first - self.scale.explained.abs());
         for x in &mut all {
-            x.3.explained = self.explained(&x.1, &row);
-            x.0 = self.scale.with_explained(x.0, x.3.explained);
+            x.3.explained = self.explained(&x.1, &row, x.3.adduct.as_deref());
+            x.0 =
+                self.scale.with_explained(x.0, x.3.explained) - self.trials(x.3.adduct.as_deref());
             x.3.score = x.0;
         }
         crate::sortc::slice_by(&mut all, order);
@@ -370,8 +354,9 @@ impl<'r, 'a> Ranker<'r, 'a> {
                     &self.parent,
                     &parse_formula(&neutral_formula).unwrap_or_default(),
                 );
+                let ion_formula = self.ion_of(k.adduct.as_deref(), &c, z);
                 FitCandidate {
-                    ion_formula: ion_text(&c, z),
+                    ion_formula,
                     neutral_formula,
                     ppm,
                     element_fit: fit,
@@ -441,17 +426,33 @@ impl TpBlock {
     /// Keep candidate scores for inspection, including rows ineligible for
     /// automatic promotion. Missing evidence does not change eligibility.
     pub fn rank_with_support(&mut self, inp: &Rank, support: &[Support]) {
-        let plain = if inp.polarity < 0 { "[M-H]-" } else { "[M+H]+" };
-        if inp.hyps.first().is_some_and(|h| h.adduct != plain) {
+        let plain = adducts::plain(inp.polarity);
+        // the adduct the hypotheses were made as; a parent that is an ion keeps no ranking
+        let primary = inp.hyps.first().map_or(plain, adducts::adduct_of);
+        if mzlab_core::adduct_table::BARE_IONS.contains(&primary) {
             return;
         }
-        let Some(ranker) = Ranker::new(inp) else {
+        let Some(parent) = parse_formula(inp.formula).ok() else {
+            return;
+        };
+        let adducts = adducts::shown(
+            inp.aligned,
+            self.parent_row as usize,
+            mzlab_core::elements::mass(&parent),
+            primary,
+            (inp.polarity, self.params.isf_rt),
+        );
+        if adducts.is_empty() {
+            return;
+        }
+        let Some(ranker) = Ranker::new(inp, adducts) else {
             return;
         };
         self.clear_review();
         self.fit_candidates.clear();
         self.scale = Some(ranker.scale_key());
         let mut scores: Vec<(usize, f64)> = Vec::new();
+        let mut best: Vec<(usize, String, Option<String>)> = Vec::new();
         for r in 0..self.status.len() {
             if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
                 continue;
@@ -460,11 +461,19 @@ impl TpBlock {
             if let Some(k) = c.first().and_then(|x| x.ranked.as_ref()) {
                 scores.push((r, k.score));
             }
+            if let Some(x) = c.first() {
+                let adduct = x.ranked.as_ref().and_then(|k| k.adduct.clone());
+                best.push((r, x.neutral_formula.clone(), adduct));
+            }
             if !c.is_empty() {
                 self.fit_candidates.push((r as u32, c));
             }
         }
-        scores.retain(|(r, _)| support.get(*r) != Some(&Support::NoProminence));
+        // one compound seen as two adducts is one product: the strongest row counts, the other keeps its formula as evidence
+        let one = adducts::merged(&best, inp.aligned, self.params.isf_rt, |r| {
+            self.via[r] & !VIA_FORMULA == 0
+        });
+        scores.retain(|(r, _)| !one.contains(r) && support.get(*r) != Some(&Support::NoProminence));
         let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
         let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();
         let hidden: Vec<f64> = self.roles.as_ref().map_or_else(Vec::new, |c| {
@@ -509,3 +518,7 @@ mod traces;
 #[cfg(test)]
 #[path = "score_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "score_adducts_tests.rs"]
+mod adduct_tests;
