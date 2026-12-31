@@ -22,7 +22,7 @@ function colorFile(f, ev) {
   // the swatches are real buttons: h`` returns a plain string, so a nested h`` would be escaped as text; wrap it in raw()
   d.innerHTML = h`<div class="sm" style="margin-bottom:4px">${raw(I18N.t("files.color.of", { label: EH(f.label) }))}</div><div class="sw">${raw(OKABE.map(c => h`<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${I18N.t("files.color.swatch", { c })}" aria-pressed="${c.toLowerCase() === cur}"></button>`).join(""))}</div><label class="sm">${raw(I18N.t("files.color.custom"))} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#1f77b4"}"></label>`;
   const close = () => {
-    const back = ev.kbd && d.contains(document.activeElement);
+    const back = d.contains(document.activeElement);
     d.remove();
     // Applying a colour rebuilds the file list, including the original checkbox.
     if (back) Q(`#flst .fl:not(.pr) > input[data-k="${f.k}"]`)?.focus();
