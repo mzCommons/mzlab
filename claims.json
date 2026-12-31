@@ -83,5 +83,22 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798701086
+  },
+  "SCIEX-CUT-LIST-10214": {
+    "branch": "claude/project-thread-nyswtk",
+    "created": 1798701326,
+    "expires": 1798708526,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/samples_cmd.rs",
+      "crates/mzlab-core/src/readers/listing.rs",
+      "crates/mzlab-core/src/wiff/listing.rs",
+      "crates/mzlab-core/tests/wiff_truncated.rs",
+      "docs/schemi/sample-list-1.json",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js"
+    ],
+    "seen": 1798701326
   }
 }
