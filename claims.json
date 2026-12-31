@@ -23,6 +23,26 @@
     ],
     "seen": 1798687653
   },
+  "FLOW-TP-ADDUCT-PRODUCTS": {
+    "branch": "claude/project-thread-2lvlld",
+    "created": 1798688002,
+    "expires": 1798702402,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/data/regole_tp_3.json",
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/tp",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "crates/mzlab-feat/tests/hypo_ester_hydrolysis.rs",
+      "docs/agenti/index/tp-adducts-esters.md",
+      "docs/agenti/tp-adducts-esters.md",
+      "docs/schemi/tp-2.json",
+      "tests/dati/biotransformer.json",
+      "tests/golden/feat/ipotesi_regole.json"
+    ],
+    "seen": 1798688002
+  },
   "TP-DETAIL-WHERE-8984": {
     "branch": "claude/project-thread-2jy2l0",
     "checkout": "46dddbe1db9b485cbddabd0e3f798bfa",
