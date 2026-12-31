@@ -47,5 +47,19 @@
       "docs/agenti/cli-flow.md"
     ],
     "seen": 1798709800
+  },
+  "bruker-tsf-profile": {
+    "branch": "claude/project-thread-fj96x7",
+    "created": 1798709819,
+    "expires": 1798724219,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/bruker/tsf.rs",
+      "crates/mzlab-lettori/src/bruker/tsf_tests.rs",
+      "crates/mzlab-lettori/src/not_carried.rs",
+      "docs/agenti/bruker.md"
+    ],
+    "seen": 1798709819
   }
 }
