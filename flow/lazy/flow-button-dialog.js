@@ -161,9 +161,9 @@
   }
   /** Ends the edit of the field in use, if text was typed in it (formBox, flow-button-steps.js). */
   const entered = () => { const at = /** @type {HTMLElement | null} */ (document.activeElement); if (at?.matches("[data-typed]")) at.blur(); };
-  /** Start is off while the plan is checked. Pressed with a value just typed, it ends that edit first, and the run begins when the plan with the value is checked. */
-  function starter() {
-    const start = button(I18N.t("flow.start.start"), () => {});
+  /** Start is off while the plan is checked. Pressed with a value just typed, it ends that edit first, and the run begins when the plan with the value is checked. @param {string} label */
+  function starter(label) {
+    const start = button(label, () => {});
     let pressed = false, go = false;
     start.className = "primary";
     start.onpointerdown = () => { pressed = true; entered(); pressed = false; };
@@ -241,9 +241,10 @@
     const official = await regulatory.ask(files, preset.value, named.length, sets);
     return { named, official, libraries: [...named, ...masses, ...official.lists] };
   }
-  /** @param {HTMLDialogElement} dialog @param {HTMLElement} body
-   * @param {any} F @param {any} lists @param {any} q */
-  function configure(dialog, body, F, lists, q) {
+  /** `adding`: the settings of one more study of a run that goes on (flow-button-queue.js): no comparison, no first look, Start is "Add to queue" and there is a way out.
+   * @param {HTMLDialogElement} dialog @param {HTMLElement} body
+   * @param {any} F @param {any} lists @param {any} q @param {boolean} [adding] */
+  function configure(dialog, body, F, lists, q, adding = false) {
     return new Promise(resolve => {
       const { preset, pick } = controls(q), sign = polarity(), sets = /** @type {Map<string, string>} */ (new Map()), conditions = U.conditionFields(sets, () => update()), list = U.files(q.files, () => update(), conditions);
       const advanced = node("details"), settings = document.createElement("textarea"), plansBox = node("div"), notice = node("div");
@@ -255,13 +256,12 @@
       const status = node("section");
       status.setAttribute("aria-live", "polite");
       let revision = 0;
-      const { start, checking, checked } = starter();
+      const { start, checking, checked } = starter(I18N.t(adding ? "flow.queue.join" : "flow.start.start"));
       const reset = button(I18N.t("flow.start.reset"), () => {
         resetReports?.();
         for (const part of [link, sets]) part.clear();
-        settings.value = sign.choice.value = "";
         for (const part of [suspects, regulatory, installed, molecule, picks, list, compare]) part.reset();
-        preset.value = "auto";
+        settings.value = sign.choice.value = ""; preset.value = "auto";
         update();
       });
       list.head.append(pick);
@@ -277,15 +277,14 @@
       view.box.className = "flow-setup";
       const picks = U.picks(F, F.registry(lists).steps, view, molecule, sets, tolerance);
       split(view, { files: [list.box, sign.box, status], identify: [...view.panel("identify").children] }, molecule.box);
-      const need = U.need(), { host: early, show: look } = glance();
-      view.panel("files").before(need.box, notice);
-      const known = F.registry(lists).steps, steps = JSON.stringify(known), compare = comparing(F, known, () => update()); view.box.append(compare.box, early);
+      const need = U.need(), { host: early, show: look } = glance(); view.panel("files").before(need.box, notice);
+      const known = F.registry(lists).steps, steps = JSON.stringify(known), compare = comparing(F, known, () => update()); view.box.append(...(adding ? [] : [compare.box, early]));
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
       const form = { preset, settings, sets, suspects, regulatory, installed, molecule, dialog, link, sign, picks, compare };
       recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
-      const actions = bar(body, reset, start);
+      const actions = bar(body, ...(adding ? [button(I18N.t("flow.queue.keep.out"), () => { entered(); keep(q, form); actions.remove(); resolve(null); })] : []), reset, start);
       async function update() {
         const turn = ++revision;
         checking();
@@ -309,11 +308,11 @@
           U.steps.plan(view, preview, plans, sets, named.length, on ? molecule.show(preview.doc, tp) : "", mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
           picks.show(plans.filter(p => !mine.has(p.id)));
-          void chart.show(preview.doc, sets); look({ files, request, doc: preview.doc, plans });
-          const sweep = plans.length ? await compare.check(request, plans, !!link.plans()?.length) : null;
+          void chart.show(preview.doc, sets); if (!adding) look({ files, request, doc: preview.doc, plans });      // the first look computes: the running study has the memory
+          const sweep = plans.length && !adding ? await compare.check(request, plans, !!link.plans()?.length) : null;
           if (turn !== revision || !dialog.open) return;
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
-          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans, sweep }); });
+          start.onclick = need.show(preview.doc.groups, () => { keep(q, form); const mass = molecule.mass(); if (!adding) U.mass = mass; actions.remove(); resolve({ request, plans, sweep, mass }); });
           checked(true);
         } catch (error) {
           if (turn === revision) { checked(false); status.textContent = U.reason(error); }

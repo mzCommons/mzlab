@@ -1,0 +1,6 @@
+{
+  "flow.queue.added": "Said to screen readers when a study joins the queue; {name} is its molecule and files.",
+  "flow.queue.now": "On the bar of the run when there is a queue: study {k} of {n}.",
+  "flow.queue.cancel.one": "Name for screen readers of the button that takes one study out of the queue; {name} is its number, molecule and files.",
+  "flow.queue.open.one": "Name for screen readers of the button that opens the results of one study; {name} is its number, molecule and files."
+}
