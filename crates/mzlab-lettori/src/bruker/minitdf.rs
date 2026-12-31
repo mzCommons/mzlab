@@ -6,7 +6,7 @@ use super::tdf_helpers::{absent, bad_index, cartella};
 use mzlab_core::error::Result;
 use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::{CvPar, Frame, Header, Precursore, SpectrumExtra};
+use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
     ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED,
@@ -352,28 +352,10 @@ impl MiniTdf {
         let blocks = self.bins.iter().flatten().map(|m| file(m, None));
         tables.chain(blocks).collect()
     }
-
-    /// The points of survey frame `k` before the sum, each with its 1/K0. `None` for a product spectrum, without a calibration that
-    /// covers the scans and for a block that does not decode.
-    fn unadded(&mut self, k: usize) -> Option<Frame> {
-        let r = self.rows.get(k).filter(|r| !r.ms2)?.clone();
-        let bin = self.bins[0].as_mut()?;
-        let (p, scans) = survey(&mut *bin.data, bin.dim, r.offset, r.peaks, &self.limits).ok()?;
-        let ramp = self.ramp.get(..scans)?;
-        let mz = |x: &(u64, u32, u64)| self.axis.get(x.0 as usize).copied();
-        Some(Frame {
-            mz: p.iter().map(mz).collect::<Option<_>>()?,
-            intensity: p.iter().map(|x| x.2 as f32).collect::<Vec<_>>().into(),
-            mobility: p
-                .iter()
-                .map(|x| ramp[x.1 as usize] as f32)
-                .collect::<Vec<_>>()
-                .into(),
-            array: 0,
-            curve: None,
-        })
-    }
 }
+
+#[path = "minitdf_extra.rs"]
+mod extra;
 
 fn entry(r: &Row) -> ScanEntry {
     let id = match r.ms2 {
@@ -536,22 +518,6 @@ impl Reader for MiniTdf {
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
-        let mut e = SpectrumExtra::default();
-        let Some(r) = self.rows.get(s.index).filter(|r| r.ms2) else {
-            return e;
-        };
-        // the export holds the selected ion, not the isolation window: no window is written
-        e.precursors.extend(r.mz.map(|mz| Precursore {
-            selected_mz: Some(mz),
-            charge: r.charge,
-            intensity: r.intensity,
-            energy: r.ce.map(|x| ("MS:1000045".to_string(), x)),
-            ..Precursore::default()
-        }));
-        e.scan_params.extend(r.k0.map(|k| {
-            CvPar::new("MS:1002815", "inverse reduced ion mobility", k)
-                .with_unit("MS:1002814", "volt-second per square centimeter")
-        }));
-        e
+        self.said(s)
     }
 }
