@@ -4451,6 +4451,7 @@
                   "purity_min",
                   "match_ppm",
                   "min_score",
+                  "parent_rt",
                   "iso_corr",
                   "iso_min_scans",
                   "iso_fragments"
@@ -4487,6 +4488,11 @@
                   {
                     "type":"number",
                     "description":"Every row that formed is ranked by how much its best formula looks like a product of the parent (pieces of its structure, mass error, fragments and neutral losses in common with its MS2); the rows from this score up are products, found by a rule or not. Empty: the value of the engine"
+                  },
+                  {
+                    "type":"number",
+                    "minimum":0,
+                    "description":"Retention time of the parent row: of the rows with its m/z the nearest one is taken. Given, it replaces the time of the parent file. Empty: the time of the file, else the row chosen by area"
                   },
                   {
                     "type":"number",

@@ -27,7 +27,7 @@ def sample(n, i):
             "time_confirmed": False, "time_min": t, "kind": kind, "blank_kind": None, "concentration_unit": None, "time_unit": "min"}
 
 
-def plan():
+def plan(link=None):
     inputs = [{"name": n + ".mzML", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "parent.json", "type": "structure"},
                                                                        {"name": "out.csv", "type": "structure"}, {"name": "mine.csv", "type": "structure"}]
     steps = [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
@@ -35,7 +35,7 @@ def plan():
              {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
              {"id": "gap", "step": "features.gapfill@1", "in": {"table": "ali.table", "index": ["idx.index"]}},
              {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json", "imported": ["file:out.csv", "file:mine.csv"]}},
-             {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}},
+             {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}, **({"params": link} if link else {})},
              {"id": "flt", "step": "tp.filter@2", "in": {"tp": "lnk.tp", "hypotheses": "gen.hypotheses"}}]
     return {"format": "mzflow/2", "inputs": inputs, "steps": steps}
 
@@ -51,7 +51,7 @@ def pkg(tmp_path_factory):
     return d
 
 
-def bytes_of_both(pkg, tmp_path, parent):
+def bytes_of_both(pkg, tmp_path, parent, link=None, monkeypatch=None):
     """The plan run by the CLI and by the calls of the page for `parent`; the folder of the page, whose files have the bytes of the CLI ones."""
     subprocess.run([sys.executable, str(ROOT / "tools" / "feat_synthetic.py"), str(tmp_path / "s"), "--only", "identita"], check=True, cwd=ROOT, capture_output=True)
     d = tmp_path / "run"
@@ -64,11 +64,13 @@ def bytes_of_both(pkg, tmp_path, parent):
     (d / "parent.json").write_text(json.dumps(parent), encoding="utf-8")
     shutil.copy(ROOT / "tests" / "dati" / "biotransformer_output.csv", d / "out.csv")
     (d / "mine.csv").write_text(MINE, encoding="utf-8")
-    (d / "plan.json").write_text(json.dumps(plan()), encoding="utf-8")
+    (d / "plan.json").write_text(json.dumps(plan(link)), encoding="utf-8")
     cli("flow", "run", str(d / "plan.json"), "--in", str(d), "--out", str(d / "work"))
     site = tmp_path / "site"
     site.mkdir()
     recipe = json.dumps({"layers": []})
+    if link:
+        monkeypatch.setenv("PARENT_RT", str(link["parent_rt"]))
     run("node", str(ROOT / "tests" / "link_biot_wasm_node.js"), str(pkg / "hr"), str(pkg / "interp"), str(pkg / "molkit"), str(RULES), str(d), str(site), recipe, *NAMES)
     for name in ["gen.json", "lnk.mzfeat", "lnk.pairing.json", "flt.json"]:
         assert (site / name).read_bytes() == (d / "work" / name).read_bytes(), name
@@ -97,3 +99,8 @@ def test_the_places_of_the_products_have_the_same_bytes(pkg, tmp_path):
     assert made == (tmp_path / "run" / "work" / "lnk.tp-hypotheses.json").read_bytes()
     # this series has no MS2 of a product, so no row is assessed; the assessment itself is tested in `chem::tp_structures`
     assert made.startswith(b'{"schema":"tp-hypotheses/1","rows":{')
+
+
+def test_the_parent_time_of_the_step_gives_the_same_bytes(pkg, tmp_path, monkeypatch):
+    """`parent_rt` replaces the time of the parent file, on the page and in the plan."""
+    bytes_of_both(pkg, tmp_path, {"formula": "C22H31N3O4S", "rt": 9.0}, {"parent_rt": 1.0}, monkeypatch)
