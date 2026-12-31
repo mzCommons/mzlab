@@ -37,6 +37,7 @@
   },
   "TP-GROUPED-IONS-10226": {
     "branch": "claude/project-thread-gnc2mc",
+    "checkout": "988f6bb37f6649429ab4be624c88ba1b",
     "created": 1798697611,
     "expires": 1798726411,
     "lease": 28800,
