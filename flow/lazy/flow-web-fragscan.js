@@ -115,7 +115,7 @@
       const said = JSON.parse(await U.structures.ask(JSON.stringify({ smiles: parent.smiles, positive: parent.positive, ions: r.ions.map((/** @type {any} */ i) => ({ ion: i.ion, kind: i.kind })) }))).where;
       if (!said || !(said.stays?.length || said.changes?.length)) continue;
       const drawing = await U.structures.marked(parent.smiles, said), caption = `${fmt(r.rt, 2)} min, ${fmt(r.precursor_mz, 4)} (${fmt(r.delta, 4)})`;
-      drawing.svg.setAttribute("role", "img"); drawing.svg.setAttribute("aria-label", "Parent with the marks of the ions of the group at " + caption);
+      drawing.svg.setAttribute("role", "img"); drawing.svg.setAttribute("aria-label", "Parent with marks, group at " + caption);
       list.append(el("figure", { class: "fl-fragscan-part" }, drawing.svg, el("figcaption", { text: caption })));
     }
     if (!list.childNodes.length || host.dataset.key !== now) return;
