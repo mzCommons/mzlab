@@ -319,6 +319,7 @@ pub const BRUKER_YEP: &[(&str, &str)] = &[
 
 /// Gaps of the timsTOF reader.
 pub const BRUKER: &[(&str, &str)] = &[
+    ("lines of a spectrum that has a profile (TSF)", OUT_OF_MODEL),
     (
         "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",
         OUT_OF_MODEL,
@@ -332,6 +333,7 @@ pub const BRUKER: &[(&str, &str)] = &[
 /// Gaps of a timsTOF run with frames whose `TimsCalibration` gives no 1/K0.
 pub const BRUKER_NO_MOBILITY: &[(&str, &str)] = &[
     ("inverse mobility 1/K0 of each point", NOT_DECODED),
+    ("lines of a spectrum that has a profile (TSF)", OUT_OF_MODEL),
     (
         "image positions, regions and tables beyond Frames and GlobalMetadata (TSF)",
         OUT_OF_MODEL,
