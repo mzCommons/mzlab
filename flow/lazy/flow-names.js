@@ -44,6 +44,7 @@
     "tp.chains": ["Polymer products table", "search", "Lists the products of a polymer with their length, ends, reaction and area, and their series."],
     "tp.scheme": ["Transformation scheme", "search", "Draws how the products come from the parent, as a figure and a table."],
     "tp.position": ["Modification position", "search", ""],
+    "tp.fragscan": ["Parent ions in MS2", "search", "Looks for the ions of the parent in every MS2 scan of the run."],
     "structure.render": ["Draw the change", "output", "Draws the parent with the modified position marked."],
     "structure.draw": ["Draw a structure", "input", "Lets you draw the parent compound."],
     "structure.reactivity": ["Reactive sites", "search", ""],

@@ -506,7 +506,7 @@ pub fn ms2_run(args: Vec<String>) -> Outcome {
 
 #[cfg(test)]
 #[path = "raw_ms2_parent_cmd_tests.rs"]
-mod parent_tests;
+pub(crate) mod parent_tests;
 #[cfg(test)]
 #[path = "raw_ms2_cmd_tests.rs"]
 pub(crate) mod tests;
