@@ -48,6 +48,7 @@
   },
   "KIN-COMPETITION-VIEW": {
     "branch": "claude/project-thread-q7z95u",
+    "checkout": "fdcf9430609d4843a968724fc9689adf",
     "created": 1798701813,
     "expires": 1798712613,
     "lease": 10800,
