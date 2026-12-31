@@ -285,6 +285,7 @@ const CONVROWS = {
   finish(/** @type {string} */ name, /** @type {string} */ state, /** @type {Bag | undefined} */ extra) {
     const r = this.find(name); if (!r || CONV_FINAL.includes(r.state)) return;
     const now = Date.now(); r.secs = (now - (r.t0 || now)) / 1000; Object.assign(r, extra || {});
+    if (state === "done" && typeof window !== "undefined") r.short = /** @type {any} */ (window).MZLAB_LR?.short?.get(name) || 0;      // listed scans that are not whole
     (r.tr = r.tr || []).push(`${r.secs.toFixed(1)} s ${state}`); r.state = state; r.seen = now;
     if (state === "done") CONVQ.add(name);
     // A row can finish without repainting the workspace. Retire its pending scans before the next reply.
@@ -306,7 +307,8 @@ const CONVROWS = {
   },
   draw() { if (typeof renderFiles === "function") renderFiles(); },
   label(/** @type {ConvRow} */ r) {
-    if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (CONV_NOTES.includes(r.note || "") && !r.missing ? " · " + I18N.t(r.note, { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix(r.scans || 0, 0) }) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix((r.scans || 0) + r.missing, 0), n: I18N.fix(r.missing, 0) }) + (r.note === "conv.row.detectorLost" ? "" : " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round((r.scans || 0) * 1000 / ((r.scans || 0) + r.missing)) / 10, 1) })) : "");
+    const whole = (r.scans || 0) - (r.note === "conv.row.noEvent" ? 0 : r.short || 0);      // the scans listed but not whole are among the `missing`
+    if (r.state === "done") return (r.cached ? I18N.t("conv.row.cached", { scans: I18N.fix(r.scans || 0, 0) }) : I18N.t("conv.row.done", { scans: I18N.fix(r.scans || 0, 0), secs: I18N.fix(r.secs || 0, 1) })) + (CONV_NOTES.includes(r.note || "") && !r.missing ? " · " + I18N.t(r.note, { read: I18N.fix(r.scans || 0, 0), declared: I18N.fix(r.scans || 0, 0) }) : "") + (r.missing ? " · " + I18N.t(r.note || "conv.row.missing", { read: I18N.fix(whole, 0), declared: I18N.fix(whole + r.missing, 0), n: I18N.fix(r.missing, 0) }) + (r.note === "conv.row.detectorLost" ? "" : " · " + I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(whole * 1000 / (whole + r.missing)) / 10, 1) })) : "");
     if (r.state === "fail") return r.msg || "";
     const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p), mb = (/** @type {number} */ v) => I18N.fix(v / 1e6, 1);
     if ((r.state === "get" || r.state === "load") && r.det) return T(r.state === "get" ? "conv.row.getmb" : "conv.row.loadmb", { done: mb(r.det.done), total: mb(r.det.total) });

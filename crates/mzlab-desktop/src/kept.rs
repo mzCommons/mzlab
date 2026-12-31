@@ -48,24 +48,26 @@ pub(crate) struct Note {
     pub missing: u64,
     pub cause: String,
     pub print: String,
+    pub short: u64,
 }
 
-/// `stamp TAB missing TAB cause TAB fingerprint`; the first notes had only `stamp SPACE missing`.
-fn write_note(index: &Path, missing: u64, cause: &str, print: &str) {
+/// `stamp TAB missing TAB cause TAB fingerprint TAB short`; the first notes had only `stamp SPACE missing`.
+fn write_note(index: &Path, missing: u64, cause: &str, print: &str, short: u64) {
     let _ = std::fs::write(
         note_of(index),
-        format!("{}\t{missing}\t{cause}\t{print}", stamp()),
+        format!("{}\t{missing}\t{cause}\t{print}\t{short}", stamp()),
     );
 }
 
 fn read_note(index: &Path) -> Option<Note> {
     let t = std::fs::read_to_string(note_of(index)).ok()?;
-    let mut f = t.trim_end_matches('\n').splitn(4, '\t');
+    let mut f = t.trim_end_matches('\n').splitn(5, '\t');
     let (who, rest) = match (f.next()?, f.next()) {
         (w, Some(m)) => (w, m),
         (w, None) => w.trim().split_once(' ')?,
     };
     let (cause, print) = (f.next().unwrap_or(""), f.next().unwrap_or(""));
+    let short = f.next().and_then(|s| s.parse().ok()).unwrap_or(0);
     if who != stamp() {
         return None;
     }
@@ -73,6 +75,7 @@ fn read_note(index: &Path) -> Option<Note> {
         missing: rest.parse().ok()?,
         cause: cause.into(),
         print: print.into(),
+        short,
     })
 }
 
@@ -159,7 +162,8 @@ impl State {
                 } else {
                     ""
                 };
-                write_note(&note, m, j["cause"].as_str().unwrap_or(""), print);
+                let short = j["short"].as_u64().unwrap_or(0);
+                write_note(&note, m, j["cause"].as_str().unwrap_or(""), print, short);
             }
         }
         Ok(out)
@@ -194,7 +198,7 @@ impl State {
         };
         // `kept`: the evidence that nothing was built (the page logs it)
         Some(Answer::Text(
-            json!({ "ms": t0.elapsed().as_millis() as u64, "missing": note.missing, "cause": note.cause, "kept": true }).to_string(),
+            json!({ "ms": t0.elapsed().as_millis() as u64, "missing": note.missing, "cause": note.cause, "short": note.short, "kept": true }).to_string(),
         ))
     }
 

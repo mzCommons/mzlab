@@ -68,6 +68,7 @@ pub mod jcamp;
 pub mod json;
 #[cfg(any(feature = "leco", feature = "tutte"))]
 pub mod leco;
+mod lockratio;
 #[cfg(any(feature = "markup", feature = "tutte"))]
 pub mod markup;
 pub mod not_carried;
