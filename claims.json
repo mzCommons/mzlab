@@ -1,1 +1,32 @@
-{}
+{
+  "BRUKER-MINITDF": {
+    "branch": "claude/project-thread-fj96x7",
+    "created": 1798719692,
+    "expires": 1798734092,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/runfolder.rs",
+      "crates/mzlab-lettori/Cargo.toml",
+      "crates/mzlab-lettori/examples/synthetic.rs",
+      "crates/mzlab-lettori/src/bruker/minitdf.rs",
+      "crates/mzlab-lettori/src/bruker/minitdf_tables.rs",
+      "crates/mzlab-lettori/src/bruker/minitdf_tests.rs",
+      "crates/mzlab-lettori/src/bruker/mod.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/not_carried.rs",
+      "crates/mzlab-lettori/src/pick.rs",
+      "crates/mzlab-lettori/tests/common_minitdf/mod.rs",
+      "docs/agenti/bruker-minitdf.md",
+      "docs/agenti/index/bruker-minitdf.md",
+      "docs/manual/files/formats.md",
+      "mzlab/web/agilent-d.js",
+      "mzlab/web/cartella-carica.js",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/lettori-famiglie.js",
+      "tests/test_bruker_d.py",
+      "tests/test_lettori_parita.py"
+    ],
+    "seen": 1798719692
+  }
+}
