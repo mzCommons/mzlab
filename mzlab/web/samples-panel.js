@@ -46,14 +46,14 @@ function tsvText() { const x = toTsv(rows(), tunitGet()); return window.COLS ? C
 let live = null;
 document.addEventListener("filelist", () => { if (live && live.isConnected && !live.contains(document.activeElement)) paint(live); });
 // Previewing and cancelling must not add an undo entry.
-async function reviewImport(box, input, text) {
+async function reviewImport(say, alive, text) {
   const r = SAMPLES.parseTsv(text);
   const open = files(), names = open.map(f => f.file);
   const { matches, ambiguous } = matchTableFiles(names, r.rows.map(row => row.filename));
-  if (r.headerError) return msg(box, t("meta.import.header", { columns: r.headerError }), true);
-  if (r.widthError) return msg(box, t("meta.import.width", { row: r.widthError }), true);
-  if (ambiguous.length) return msg(box, t("err.file.ambiguousTable", { list: ambiguous.join(", ") }), true);
-  if (!r.rows.length) return msg(box, t("meta.imported.none"), true);
+  if (r.headerError) return say(t("meta.import.header", { columns: r.headerError }), true);
+  if (r.widthError) return say(t("meta.import.width", { row: r.widthError }), true);
+  if (ambiguous.length) return say(t("err.file.ambiguousTable", { list: ambiguous.join(", ") }), true);
+  if (!r.rows.length) return say(t("meta.imported.none"), true);
   const dialog = document.createElement("dialog");
   dialog.id = "cmp-preview";
   dialog.setAttribute("aria-labelledby", "cmp-preview-title");
@@ -95,9 +95,20 @@ async function reviewImport(box, input, text) {
   dialog.remove();
   if (dialog.returnValue !== "apply") return false;
   const current = files();
-  if (!input.isConnected || current.length !== open.length || current.some((f, i) => f !== open[i] || f.file !== names[i]))
-    return msg(box, t("meta.stale"), true);
+  if (!alive() || current.length !== open.length || current.some((f, i) => f !== open[i] || f.file !== names[i]))
+    return say(t("meta.stale"), true);
   return true;
+}
+/** The import of a chosen CSV or TSV file, from the section or from the loading table: preview, one undo step, then what happened.
+ *  `say(text, bad)` shows it; `alive` says the place that asked is still there; `done` repaints it. */
+function importFile(file, say, alive, done) {
+  FILESICURI.readText(file).then(async tx => {
+    if (!alive() || !await reviewImport(say, alive, tx)) return;
+    const r = COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => importTsv(tx));
+    done();
+    const more = [r.unknown.length && t("meta.unknown", { list: r.unknown.join(", ") }), r.warnings.length && t("meta.imported.skip", { list: r.warnings.join(", ") }), r.bare.length && t("meta.imported.bare", { unit: r.bare.join(", ") })];
+    say(r.changed ? [t("meta.imported", { n: r.changed }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !r.changed || r.warnings.length > 0);
+  }, x => say(I18N.t(x.key || "workflow.err.invalidFormat", x.params), true));
 }
 function mount(box) {
   paint(live = box);
@@ -106,15 +117,8 @@ function mount(box) {
     if (el.id === "cmp-tu") { tunitSet(el.value); paint(box); if (typeof renderFileList === "function") renderFileList(); return; }
     if (el.id === "cmp-imp") {
       const file = el.files && el.files[0]; if (!file) return;
-      FILESICURI.readText(file).then(async tx => {
-        if (!el.isConnected || el.files[0] !== file) return;
-        el.value = "";
-        if (!await reviewImport(box, el, tx)) return;
-        const r = COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => importTsv(tx));
-        paint(box);
-        const more = [r.unknown.length && t("meta.unknown", { list: r.unknown.join(", ") }), r.warnings.length && t("meta.imported.skip", { list: r.warnings.join(", ") }), r.bare.length && t("meta.imported.bare", { unit: r.bare.join(", ") })];
-        msg(box, r.changed ? [t("meta.imported", { n: r.changed }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !r.changed || r.warnings.length > 0);
-      }, x => msg(box, I18N.t(x.key || "workflow.err.invalidFormat", x.params), true));
+      el.value = "";
+      importFile(file, (text, bad) => msg(box, text, bad), () => el.isConnected, () => paint(box));
       return;
     }
     if (!f) return;
@@ -149,5 +153,5 @@ function mount(box) {
   };
 }
 
-Object.assign(SAMPLES, { mount, paint });
-export { mount, paint };
+Object.assign(SAMPLES, { mount, paint, importFile });
+export { mount, paint, importFile };
