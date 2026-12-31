@@ -28,26 +28,6 @@
     ],
     "seen": 1798675815
   },
-  "TP-REACTION-ATOMS": {
-    "branch": "claude/project-thread-1p7sdb",
-    "checkout": "6e265501f31f4ba3bd1ea9592ad760a9",
-    "created": 1798674770,
-    "expires": 1798681970,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_results_cmd.rs",
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/rule_sites.rs",
-      "crates/mzlab-feat/src/chem/tp_group.rs",
-      "crates/mzlab-feat/src/chem/tp_structures_tests.rs",
-      "crates/mzlab-feat/src/flow_results.rs",
-      "crates/mzlab-feat/src/flow_results_docs.rs",
-      "crates/mzlab-feat/src/flow_results_write.rs",
-      "docs/agenti/tp-structures.md"
-    ],
-    "seen": 1798674770
-  },
   "WASM-CAPS-REMAINING": {
     "branch": "claude/project-thread-e2p4cp",
     "checkout": "4d9772d365c546d9b99cf88b0b81dcfc",
