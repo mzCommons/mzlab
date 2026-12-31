@@ -419,3 +419,31 @@ fn a_hash_taken_at_the_start_of_the_call_is_not_taken_again() {
     assert_eq!(reads(&f), before + 1);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn reuse_leaves_no_partial_idx_and_strict_rejects_dir_collision() {
+    let (dir, f) = scratch("concurrent_guard");
+    let cache = dir.join("cache");
+    let idx = dir.join("out.mzidx");
+    let entry = make(&cache, &f, "", &idx, true, || {
+        std::fs::write(&idx, crate::tests::mzml(1.0))
+            .map_err(|e| Error::new("err.run.output").with("detail", e.to_string()))
+    })
+    .unwrap();
+    let cached = cache.join(&entry.key);
+    let sum_path = sum_of(&cached);
+    std::fs::write(&sum_path, "00".repeat(32)).unwrap();
+    assert!(!reuse(&cached, &idx, "x.mzML"));
+    assert!(!idx.exists(), "failed reuse must remove the private copy");
+    let col = dir.join("col");
+    std::fs::create_dir_all(col.join(&entry.key)).unwrap();
+    let err = make(&col, &f, "", &idx, true, || {
+        std::fs::write(&idx, b"x")
+            .map_err(|e| Error::new("err.run.output").with("detail", e.to_string()))
+    });
+    assert!(
+        err.is_err(),
+        "strict make must fail when entry is a directory"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}

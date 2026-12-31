@@ -1,5 +1,5 @@
 //! The global flag `--lock-mass off`: the m/z of a maker's file as they were measured, without the lock mass correction its reader applies
-//! (`Reader::leave_lock_mass`, a Waters `.uep`). Every command opens the makers' files with the two functions here. A flag no file used is an error: it never passes unseen.
+//! (`Reader::leave_lock_mass`, a Waters `.uep` or `.raw` folder). Every command opens the makers' files with the two functions here. A flag no file used is an error: it never passes unseen.
 
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};

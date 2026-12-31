@@ -180,6 +180,10 @@ impl TpBlock {
 /// The counts of gate 1 by role (inside `counts`) and the object `roles`: no t0, parent in the dark over the t0, kinds of the blanks.
 fn roles_json(j: &mut Out, c: &RoleCounts) {
     j.raw(",\"dropped_by_blank\":").int(c.by_blank as i64);
+    if !c.flat_rows.is_empty() {
+        j.raw(",\"dropped_by_flat_cells\":")
+            .int(c.flat_rows.len() as i64);
+    }
     j.raw(",\"dropped_by_t0\":").int(c.by_t0 as i64);
     j.raw(",\"dropped_by_dark\":").int(c.by_dark as i64);
     j.raw("},\"roles\":{\"no_t0\":")
@@ -191,6 +195,13 @@ fn roles_json(j: &mut Out, c: &RoleCounts) {
         j.raw(if i > 0 { "," } else { "" }).str(k);
     }
     j.raw("]");
+    if !c.flat_rows.is_empty() {
+        j.raw(",\"flat_rows\":[");
+        for (i, r) in c.flat_rows.iter().enumerate() {
+            j.raw(if i > 0 { "," } else { "" }).int(i64::from(*r) + 1);
+        }
+        j.raw("]");
+    }
 }
 
 fn roles_from(v: &Value, o: &Value) -> RoleCounts {
@@ -202,6 +213,13 @@ fn roles_from(v: &Value, o: &Value) -> RoleCounts {
     };
     RoleCounts {
         by_blank: n("dropped_by_blank"),
+        flat_rows: o
+            .get("flat_rows")
+            .map(|a| a.arr())
+            .unwrap_or_default()
+            .iter()
+            .map(|x| (x.f64().unwrap_or(0.0) as u32).wrapping_sub(1))
+            .collect(),
         by_t0: n("dropped_by_t0"),
         by_dark: n("dropped_by_dark"),
         no_t0: o.get("no_t0").and_then(Value::bool).unwrap_or(false),

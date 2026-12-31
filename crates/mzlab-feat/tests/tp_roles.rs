@@ -5,7 +5,7 @@ use mzlab_core::json::parse;
 use mzlab_core::samples::propose;
 use mzlab_feat::evid::rowproofs::{Signs, NONE};
 use mzlab_feat::hypo::{Dir, Hypothesis, SRC_RULE};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, FLAT_APEX};
 use mzlab_feat::tp::*;
 
 /// Files: blank, t0, dark, infusion, then 5, 10, 20 and 40 minutes of treatment.
@@ -80,13 +80,16 @@ fn roles(names: &[&str]) -> TpRoles {
 
 /// The view with the roles (`Some`) or with the minutes alone (`None`: NaN for every file that is not timed, as the old pages send).
 fn run(ro: Option<&TpRoles>) -> TpBlock {
-    let t = table();
+    run_on(&table(), ro)
+}
+
+fn run_on(t: &Aligned, ro: Option<&TpRoles>) -> TpBlock {
     let hyps: Vec<Hypothesis> = ROWS.iter().skip(1).map(|r| hyp(r.0)).collect();
     let signs: Vec<Signs> = vec![[NONE; 10]; ROWS.len()];
     let minutes = [f64::NAN, 0.0, f64::NAN, f64::NAN, 5.0, 10.0, 20.0, 40.0];
     let params = TpParams::default();
     let inp = TpInputs {
-        aligned: &t,
+        aligned: t,
         minutes: &minutes,
         hyps: &hyps,
         signs: &signs,
@@ -212,4 +215,63 @@ fn the_counts_go_in_the_meta_and_back() {
     assert!(meta.contains("\"dropped_by_blank\":1,\"dropped_by_t0\":1,\"dropped_by_dark\":1},\"roles\":{\"no_t0\":false,\"dark_over_t0\":0.8,\"blank_kinds\":[\"solvent\"]}"), "{meta}");
     let back = TpBlock::from_meta(&parse(meta.as_bytes()).unwrap());
     assert_eq!(back.roles, b.roles);
+    // the rows that only a flat cell took out ride in the meta (from 1) and come back
+    let mut flat = b.clone();
+    flat.roles.as_mut().unwrap().flat_rows = vec![0, 4];
+    let meta = flat.meta_json();
+    assert!(meta.contains("\"dropped_by_flat_cells\":2"), "{meta}");
+    assert!(meta.contains("\"flat_rows\":[1,5]"), "{meta}");
+    assert_eq!(
+        TpBlock::from_meta(&parse(meta.as_bytes()).unwrap()).roles,
+        flat.roles
+    );
+}
+
+/// The cell of a row in a file as gap filling makes it from a flat signal (#9380), or as an ordinary filled cell.
+fn fill(t: &mut Aligned, row: usize, file: usize, flat: bool) {
+    t.state[row * 8 + file] = CELL_FILLED;
+    t.apex_rt[row * 8 + file] = if flat {
+        f32::from_bits(FLAT_APEX)
+    } else {
+        f32::NAN
+    };
+}
+
+#[test]
+fn a_row_taken_out_only_by_a_flat_reference_cell_is_counted_apart() {
+    let ro = roles(&NAMES);
+    // the ion of the blank (row 1) is a detected peak there: it is not counted apart
+    let b = run_on(&table(), Some(&ro));
+    assert!(b.roles.unwrap().flat_rows.is_empty());
+    // the same cell holding a flat signal: the row is out all the same, and counted
+    let mut t = table();
+    fill(&mut t, 1, 0, true);
+    let b = run_on(&t, Some(&ro));
+    assert_eq!(
+        (b.status[1], b.roles.clone().unwrap().by_blank),
+        (ST_CONTROL, 1)
+    );
+    assert_eq!(b.roles.unwrap().flat_rows, [1]);
+    // an ordinary filled cell is evidence like a detected peak: the row is not counted
+    let mut t = table();
+    fill(&mut t, 1, 0, false);
+    assert!(run_on(&t, Some(&ro)).roles.unwrap().flat_rows.is_empty());
+    // the t0 is a reference as well: its flat cell takes the row out (row 2) and the row is counted too
+    let mut t = table();
+    fill(&mut t, 2, 1, true);
+    let c = run_on(&t, Some(&ro)).roles.unwrap();
+    assert_eq!((c.by_t0, c.flat_rows.clone()), (1, vec![2]));
+    // a row whose treated cells are all flat signals was never a row of the products: not counted
+    let mut t = table();
+    fill(&mut t, 1, 0, true);
+    for k in 4..8 {
+        fill(&mut t, 1, k, true);
+    }
+    assert!(run_on(&t, Some(&ro)).roles.unwrap().flat_rows.is_empty());
+    // a row that another reference takes out with a detected peak does not depend on the flat cell
+    let mut t = table();
+    t.area[8 + 1] = 5e5; // row 1 also in the t0, detected
+    t.state[8 + 1] = CELL_DETECTED;
+    fill(&mut t, 1, 0, true);
+    assert!(run_on(&t, Some(&ro)).roles.unwrap().flat_rows.is_empty());
 }

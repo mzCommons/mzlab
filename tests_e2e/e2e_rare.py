@@ -1,6 +1,6 @@
-"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`, an Advion `.datx`; a cut file and an `.xml` of another program
+"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`, an Advion `.datx`, a TRIFT `.raw`; a cut file and an `.xml` of another program
 are told (lettori-famiglie.js; docs/agenti/rare.md). Needs the site and the modules: tools/prepara_sito.py."""
-# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/lettore-esterno.js, mzlab/web/nativo.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/rare
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/lettore-esterno.js, mzlab/web/nativo.js, mzlab/web/shell.js, mzlab/web/upload-helpers.js, mzlab/web/cartella-carica.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/rare
 import os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -22,6 +22,20 @@ par = lambda n, v: f'<par name="{n}" value="{v}"/>'
 one = lambda t, y: f'<measurement>{par("time_stamp_sec", t)}<data name="a">{y}</data><data name="SBM">500</data></measurement>'
 (d / "spot.xml").write_text(f'<?xml version="1.0"?><prawn_file><run>{par("title", "A-1")}{par("scans", 2)}<run_table><entry>{par("label", "204Pb")}{par("amu", 203.97)}</entry></run_table><set><scan number="1">{one(1.5, "1,2")}</scan><scan number="2">{one(31.5, "4,4")}</scan></set></run></prawn_file>')
 (d / "other.xml").write_text("<?xml version='1.0'?><settings/>")
+# a TRIFT run: two passes in one block, sqrt(m/z) = microseconds; the names of a Thermo file
+head = "SOFH\r\nFileType: RDSSM\r\nMass/Time: 1.0\r\nMassOffset: 0.0\r\nSpecBinSize: 0.5\r\nSecIonPolarity: +\r\nRawFileFormatVersion: 3.0\r\nHeaderSize: 512\r\nEOFH\r\n"
+ions = [(1 << 31 | 2000000, 5), (1 << 31 | 2000000, 6), (1 << 31, 1 << 30), (1 << 31 | 3000000, 5)]
+block = lambda kind, ms, v: struct.pack("<HI6xI", kind, ms, 8 * len(v)) + b"".join(struct.pack("<2I", *i) for i in v)
+(d / "surface.RAW").write_bytes(head.encode().ljust(512) + block(1, 900, ions) + block(0, 1000, []))
+
+# a run of the ICP-MS ChemStation with its tuning: twelve sweeps over two masses (m/z in twentieths, seconds, counts), then the table of their places
+ore = d / "ore.D"; ore.mkdir(); (ore / "ACQINFO.ICP").write_bytes(b"\x01\x32\x00\x00\x15ICP-MS Tune Step Info" + bytes(900))
+row = lambda t, a, b: struct.pack("<HdHHHHHf", 28, t, 17, 1, 0, 2, 1120, a) + struct.pack("<Hff", 4160, 0.1, b) + struct.pack("<Hff", 1120, 0.1, a) + bytes([5, 0, 4, 0, 0, 0]) + struct.pack("<f", a + b)
+rows = [row(k * 0.5, 100 + k, 7) for k in range(12)]; begin = 0x2f2 + 2 * 24
+icp = bytearray(begin); icp[:21] = b"\x01\x32\x00\x00\x10ICP-MS DATA 3201"
+icp += b"".join(rows); table = len(icp); struct.pack_into("<II", icp, 0x104, table // 2 + 1, begin // 2 + 1); struct.pack_into("<I", icp, 0x116, 12)
+for k, r in enumerate(rows): icp += struct.pack("<Idff", (begin + k * len(r)) // 2 + 1, k * 0.5, 0.2, 0)
+(ore / "DATA01.ICP").write_bytes(icp); (d / "book.imexp").write_bytes(b"\x07" * 4096)
 
 # a run of an Advion expression CMS: two scans of four points, a number for each point
 rows = "".join(f"<scan><time>{t}</time><index>{at}</index><size>16</size><tic>{y}</tic></scan>" for t, at, y in ((0.5, 0, 9), (1.5, 16, 7)))
@@ -59,12 +73,25 @@ try:
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 5", timeout=120000)
             f = pg.evaluate("ST.files.filter(f => f.name === '00001.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
         step("the folder of an ICP-TOF line is a sample", folder)
+        def icpms():
+            pg.set_input_files("#pickdir", str(ore))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 6", timeout=120000)
+            assert pg.evaluate("ST.files.some(f => f.name === 'ore.mzML')")
+            pg.set_input_files("#pick", str(d / "book.imexp"))
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('export the LabBook as CSV')", timeout=60000)
+        step("the .D of an ICP-MS ChemStation is a sample, a LabBook of Qtegra is told to be encrypted", icpms)
+        def surface():
+            pg.set_input_files("#pick", str(d / "surface.RAW"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 7", timeout=120000)
+            f = pg.evaluate("ST.files.filter(f => f.name === 'surface.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
+            assert all("/misc/" in u or "/misc." in u for u in asked), asked
+        step("a .raw of a TRIFT is told from a Thermo .raw by its first bytes", surface)
         def told():
             pg.set_input_files("#pick", str(d / "cut.sac"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('cut.sac')", timeout=60000)
             pg.set_input_files("#pick", str(d / "other.xml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('other.xml')", timeout=60000)
-            assert pg.evaluate("ST.files.length") == 5
+            assert pg.evaluate("ST.files.length") == 7
         step("a cut file and an .xml of another program are told by name", told)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)

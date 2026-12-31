@@ -6,6 +6,7 @@
 mod common;
 mod common_element;
 mod common_exchange;
+mod common_iarc;
 mod common_imzml;
 mod common_iontof;
 mod common_isodat;
@@ -111,6 +112,7 @@ fn runs_of_one_file_mutated() {
         ("x.mbi", hdf5("synth_plain.mbi")),
         ("x.h5", hdf5("synth.h5")),
         ("x.h5", hdf5("synth_areas.h5")),
+        ("x.iarc", common_iarc::run()),
         ("fid.gcd", common::shimadzu_lss::gcd()),
     ]);
     files.extend(common_iontof::all());

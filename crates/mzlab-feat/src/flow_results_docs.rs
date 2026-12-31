@@ -35,6 +35,8 @@ pub(crate) struct Docs {
     pillars: Option<Value>,
     checks: Option<Value>,
     conditions: Option<Value>,
+    /// `tp-hypotheses/1`: where on the molecule the change of each product can be.
+    hyp: Option<Value>,
     /// `annot/1` with the regulatory lists, when the run had them.
     lists: Option<Value>,
     /// The `annot/1` the names and levels come from: the only one without lists, else the only one.
@@ -66,6 +68,10 @@ impl Docs {
                     ("pillars/1", _) => d.pillars = Some(v),
                     ("plausible/1", _) => d.checks = Some(v),
                     ("conditions/1", _) => d.conditions = Some(v),
+                    // the one of the first link, whose table the results show, has no prefix
+                    ("tp-hypotheses/1", _) if d.hyp.is_none() || name == "tp-hypotheses.json" => {
+                        d.hyp = Some(v)
+                    }
                     (_, "annot/1") | ("annot/1", _) => {
                         annot.push((listed, body));
                         if listed {
@@ -154,6 +160,60 @@ impl Docs {
     }
 
     /// What supports or speaks against the link to the molecule.
+    /// The tier of the location of row `id` (`answer`, `hypothesis`, `none`), the atoms of the parent from 1 (tied first zones apart with `/`, none when
+    /// no order is told) and the rules of the generation that give its formula.
+    pub(crate) fn location(&self, id: u32) -> [String; 4] {
+        let row = self
+            .hyp
+            .as_ref()
+            .and_then(|d| d.get("rows")?.get(&id.to_string()));
+        let Some(row) = row else {
+            return Default::default();
+        };
+        let atoms = |z: &Value| {
+            list(z, "atoms")
+                .iter()
+                .filter_map(Value::f64)
+                .map(|a| (a as u32 + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let tier = text(row, "tier");
+        let where_ = match tier.as_str() {
+            "answer" => list(row, "zone")
+                .iter()
+                .filter_map(Value::f64)
+                .map(|a| (a as u32 + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(" "),
+            "hypothesis" => list(row, "zones")
+                .iter()
+                .filter(|z| z.get("rank").and_then(Value::f64) == Some(1.0))
+                .map(atoms)
+                .collect::<Vec<_>>()
+                .join(" / "),
+            _ => String::new(),
+        };
+        let rules = list(row, "rules")
+            .iter()
+            .filter_map(Value::str)
+            .collect::<Vec<_>>()
+            .join("; ");
+        let places = list(row, "rule_atoms")
+            .iter()
+            .map(|set| {
+                set.arr()
+                    .iter()
+                    .filter_map(Value::f64)
+                    .map(|a| (a as u32 + 1).to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect::<Vec<_>>()
+            .join(" / ");
+        [tier, where_, rules, places]
+    }
+
     pub(crate) fn evidence(&self, id: u32) -> String {
         let Some(row) = self.pillars.as_ref().and_then(|p| {
             list(p, "rows")
@@ -287,5 +347,21 @@ impl Docs {
             })
             .collect::<Vec<_>>()
             .join("; ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Docs;
+
+    #[test]
+    fn the_places_of_the_reaction_go_out_apart_from_those_of_the_spectrum() {
+        const HYP: &str = r#"{"schema":"tp-hypotheses/1","rows":{"2":{"tier":"hypothesis","zones":[{"rank":1,"atoms":[4,5]}],
+"rules":["n_demethylation"],"rule_atoms":[[0],[2,3]]}}}"#;
+        let docs = Docs::read(&[("tp-hypotheses.json", HYP)]);
+        assert_eq!(
+            docs.location(2),
+            ["hypothesis", "5 6", "n_demethylation", "1 / 3 4"]
+        );
     }
 }

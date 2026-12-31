@@ -206,7 +206,12 @@ pub fn build_filter_with(
     if steps.iter().any(|s| s.multiple) {
         out.push_str("msx ");
     }
-    if n == 1 {
+    if let Some(kind) = p.parent_scan() {
+        out.push_str(kind.filter_word());
+        if let Some(r) = event.reactions.first() {
+            let _ = write!(out, " {}", Mz(r.precursor_mz, mz_decimals));
+        }
+    } else if n == 1 {
         // a scan of one quadrupole is named by it: `Q1MS [100.000-400.000]`
         if matches!(p.scan_type(), Some(ScanType::Q1 | ScanType::Q3)) {
             out.pop();

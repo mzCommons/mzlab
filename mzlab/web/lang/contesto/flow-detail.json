@@ -26,6 +26,13 @@
   "flow.detail.why.contradicted_by_ion": "Reason a structure is kept or left out; {mz} = m/z of an ion of the product.",
   "flow.detail.why.no_separating_ion": "Reason a structure is kept or left out; {mz} = m/z of an ion of the product.",
   "flow.detail.why.unstable_by_rule": "Reason a structure is kept or left out; {mz} = m/z of an ion of the product.",
+  "flow.detail.locations": "Side card disclosure listing possible zones of a change when the spectrum gives no reliable answer.",
+  "flow.detail.unranked": "Fallback explanation when the engine gives no order or no known reason.",
+  "flow.detail.rank": "One possible zone. {rank} is its position, shared in a tie. {atoms} names the atoms of the parent.",
+  "flow.detail.parentPeak": "One fragment from the parent spectrum. {mz} is the mass to charge ratio.",
+  "flow.detail.productPeak": "One fragment from the product spectrum. {mz} is the mass to charge ratio.",
+  "flow.detail.for": "Evidence for a location hypothesis. {peaks} lists fragments with their sources.",
+  "flow.detail.against": "Evidence against a location hypothesis. {peaks} lists fragments with their sources.",
   "flow.detail.more": "After the list of structures; {n} = number.",
   "flow.detail.copy": "Tooltip of the button that copies the detail."
 }

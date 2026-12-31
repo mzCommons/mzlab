@@ -9,6 +9,7 @@ use mzlab_core::readers::{
 };
 
 use super::load::Fam;
+use super::product::Kind;
 use mzlab_core::wiff::dad::DadData;
 
 use super::{meta, mrm, rec, refusal, with_streams, ShimadzuReader};
@@ -198,14 +199,27 @@ impl Reader for ShimadzuReader {
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
-        SpectrumExtra {
+        let scan = self.d.products.get(s.index);
+        let mut extra = SpectrumExtra {
             sim: s.filter.contains("SIM"),
             window: match self.d.axis.filter(|_| s.profile) {
                 Some(a) => Some((a.low, a.high)),
-                None => self.d.products.get(s.index).map(|p| p.window()),
+                None => scan.map(|p| p.window()),
             },
+            product: scan.and_then(|p| p.product()),
             ..SpectrumExtra::default()
+        };
+        if let Some((acc, name)) = scan.and_then(|p| p.term()) {
+            extra.params.push((format!("cv:{acc}"), name.into()));
         }
+        // a neutral loss isolates no ion: its mass has no window
+        if let Some((Kind::Neutral(_), Some(loss))) = scan.map(|p| (p.kind, p.precursor())) {
+            extra.no_window = true;
+            extra
+                .params
+                .push(("constant neutral loss (Da)".into(), loss.to_string()));
+        }
+        extra
     }
 }
 

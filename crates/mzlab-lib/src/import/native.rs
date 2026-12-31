@@ -3,6 +3,7 @@
 use super::{build, Batch, Origin, Report};
 use crate::error::{Error, Result};
 use crate::io::FileIo;
+use mzlab_core::partial;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -24,7 +25,7 @@ fn stage(name: &str, input: &[u8], digest: &str, destination: &Path) -> Result<(
     let mut sink = FileIo::new(output.try_clone().map_err(|_| io_error())?);
     let result = build(name, input, digest, FileIo::new(scratch), &mut sink)?;
     output.sync_all().map_err(|_| io_error())?;
-    fs::hard_link(&staged.0, destination).map_err(|_| io_error())?;
+    partial::settle(|| fs::hard_link(&staged.path, destination)).map_err(|_| io_error())?;
     Ok(result)
 }
 
@@ -32,11 +33,14 @@ fn io_error() -> Error {
     Error::new("lib.err.io")
 }
 
-struct Temporary(PathBuf);
+struct Temporary {
+    path: PathBuf,
+    _held: partial::Partial,
+}
 
 impl Drop for Temporary {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        let _ = fs::remove_file(&self.path);
     }
 }
 
@@ -55,8 +59,8 @@ fn temporary(dir: &Path, target: &std::ffi::OsStr) -> Result<(Temporary, File)> 
         {
             continue;
         }
-        match options.open(&path) {
-            Ok(file) => return Ok((Temporary(path), file)),
+        match partial::create(&path, || options.open(&path)) {
+            Ok((file, held)) => return Ok((Temporary { path, _held: held }, file)),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(_) => return Err(io_error()),
         }

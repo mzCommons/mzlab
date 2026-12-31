@@ -441,6 +441,7 @@ I18N.add("en", {
   "flow.start.flow.results": "Flow results",
   "flow.start.flow.could.not.finish": "Flow could not finish. ",
   "err.flow.plan.module": "The part of Flow that makes the plan is missing or has another version. Reload the page.",
+  "flow.export.no.space": "Not enough space to save this file. Free some space and try saving again.",
   "flow.start.no.space": "The browser has no space left. Free space from the settings menu, then start a new run.",
   "flow.start.automatic": "Automatic",
   "flow.start.qqq.q1.epi": "Triple quadrupole, full scan",

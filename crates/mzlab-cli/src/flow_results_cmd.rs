@@ -26,7 +26,7 @@ usage: mzlab-cli flow results RUNDIR [--out FILE.csv|FILE.xlsx] [--format csv|xl
   --left-out      also the rows the blank and QC filters of the run left out
   --json          flow-results/1 on stdout instead of the table: {total, ids}
 columns: id, mz, q3, rt, rt_range:min, rt_range:max, charge, name, role, formula, formula_status, delta_mz_parent, reaction, score, level, ms2, detected, files,
-max_area, course, half_life_min, conditions, evidence, checks, contaminant, halogen, series, suspects, lists, then datafile:F:area, :height, :feature_state
+max_area, course, half_life_min, conditions, location_tier, location_atoms, reaction_rules, reaction_atoms, evidence, checks, contaminant, halogen, series, suspects, lists, then datafile:F:area, :height, :feature_state
 exit: 0 done; 2 usage; 3 a file of the run is not valid; 4 RUNDIR or a needed file is missing; 6 FILE cannot be written
 
 example: mzlab-cli flow results run --tp-only --min-area 1000 --out products.xlsx";
@@ -177,7 +177,7 @@ fn made(a: &Args) -> Result<Outcome> {
         .collect();
     let request = Request {
         filter: a.filter.clone(),
-        ids: Vec::new(),
+        ids: None,
         left_out: a.left_out,
     };
     let input = Inputs {

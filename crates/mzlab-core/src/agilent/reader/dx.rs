@@ -71,12 +71,19 @@ struct Unpacked {
     members: Vec<Member>,
     /// Bytes the budget still allows.
     left: u64,
+    /// The files whose bytes fail their check.
+    damaged: Vec<String>,
 }
 
 impl Unpacked {
     fn add(&mut self, zip: &mut Archive, e: &Entry, name: impl FnOnce(&[u8]) -> String) {
         // one that does not fit or does not read is there without bytes: the reader of the run tells it
-        let read = (e.size <= self.left).then(|| zip.read(e).ok()).flatten();
+        let read = (e.size <= self.left)
+            .then(|| zip.read_sound(e).ok())
+            .flatten();
+        if matches!(&read, Some((b, false)) if b.is_empty() && e.size > 0) {
+            self.damaged.push(e.name.clone());
+        }
         let bytes = read.map_or_else(Vec::new, |b| b.0);
         self.left -= bytes.len() as u64;
         self.members.push(Member {
@@ -115,6 +122,7 @@ fn unpack(zip: &mut Archive, limits: &Limits) -> Unpacked {
     let mut out = Unpacked {
         members: Vec::new(),
         left: limits.byte,
+        damaged: Vec::new(),
     };
     for e in zip.entries.clone() {
         let own = e.name.rsplit('/').next().unwrap_or(&e.name).to_string();
@@ -161,8 +169,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     };
     let name = stem(&dx.name).to_string();
     let mut zip = Archive::open(dx.data, dx.dim, limits)?;
+    let unpacked = unpack(&mut zip, limits);
+    let damaged = unpacked.damaged;
     let mut run = FileSet {
-        members: unpack(&mut zip, limits).members,
+        members: unpacked.members,
     };
     let scans_inside = find(&run, XSD).is_some();
     for (end, own) in BESIDE {
@@ -192,6 +202,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(run, limits, move |r| {
         r.d.name.clone_from(&name);
         r.campioni[0].name.clone_from(&name);
+        for file in &damaged {
+            r.d.damaged += 1;
+            (r.d.notes).push(format!("{file} fails its ZIP check (damaged): not read"));
+        }
         if let Some(end) = lacks {
             r.d.damaged += 1;
             r.d.no_file = Some(MEMBER_MISSING);

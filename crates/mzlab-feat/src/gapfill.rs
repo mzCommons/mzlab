@@ -135,7 +135,21 @@ fn row_width(al: &Aligned, row: usize) -> f64 {
 /// intensity of the scans `s0..`. The height goes with the area so that a rule on `height` sees a filled cell as what was integrated, not as 0.
 /// `x` is the buffer of the thresholded series, so that a file's cells share one allocation; `rt` (minutes) is aligned with `y`: with `p.xic` the area
 /// is the trapezoid on it instead of the sum times `dt`, with `p.foot` the one above the base of the peak.
+#[cfg(test)]
 fn trace_area_in(
+    y: &[f64],
+    at: (usize, &[f64]),
+    t: &Todo,
+    rivals: &[Rival],
+    dt: f64,
+    p: &FillParams,
+    x: &mut Vec<f64>,
+) -> Option<(f64, f64)> {
+    trace_fill_in(y, at, t, rivals, dt, p, x).map(|(area, height, _)| (area, height))
+}
+
+/// `trace_area_in` and whether the cell took the flat signal of its row (`flat`) instead of a peak.
+fn trace_fill_in(
     y: &[f64],
     (s0, rt): (usize, &[f64]),
     t: &Todo,
@@ -143,13 +157,18 @@ fn trace_area_in(
     dt: f64,
     p: &FillParams,
     x: &mut Vec<f64>,
-) -> Option<(f64, f64)> {
+) -> Option<(f64, f64, bool)> {
     x.clear();
     x.extend(y.iter().map(|&v| if v >= p.floor { v } else { 0.0 }));
     let window = (t.i0 - s0, t.i1 - s0);
-    let (a, z) = own_apex(x, rt, window, t.centre, rivals)
-        .and_then(|own| peak_span(x, own, p))
-        .or_else(|| flat::span(x, rt, t.centre, t.width).filter(|_| p.ppm > 0.0))?;
+    let (a, z, flat) =
+        match own_apex(x, rt, window, t.centre, rivals).and_then(|own| peak_span(x, own, p)) {
+            Some((a, z)) => (a, z, false),
+            None => {
+                let (a, z) = flat::span(x, rt, t.centre, t.width).filter(|_| p.ppm > 0.0)?;
+                (a, z, true)
+            }
+        };
     let seg = &x[a..=z];
     let area = if p.foot {
         crate::peak_base::area(rt, y, (a, z), dt)
@@ -158,7 +177,7 @@ fn trace_area_in(
     } else {
         seg.iter().sum::<f64>() * dt
     };
-    Some((area, seg.iter().fold(0.0, |m, &v| m.max(v))))
+    Some((area, seg.iter().fold(0.0, |m, &v| m.max(v)), flat))
 }
 
 /// The points (inclusive) of the peak with its top at `apex`, inside `from..=to`: it ends where more than `max_gap` scans are empty. `None`: too few
@@ -260,7 +279,8 @@ pub fn fill_file<R: ReadAt>(
     Ok(fill_apply(al, file, &found))
 }
 
-/// A cell `fill_find` fills: row, area and apex height (a NaN area: the file did not measure the cell).
+/// A cell `fill_find` fills: row, area and apex height (a NaN area: the file did not measure the cell). A negative height: the cell holds the flat signal of
+/// its row (#9380, `flat`), and `fill_apply` marks it.
 pub type Filled = (usize, f64, f32);
 
 /// The cells of `file` that `fill_file` fills, as (row, area, height): it reads the table (the cells of other files too, for the expected RT) and changes
@@ -322,10 +342,13 @@ pub(crate) fn fill_find_in<R: ReadAt>(
         y.resize(s1 - s0, 0.0f64);
         slab.add_trace(a, b, s0, &mut y)?;
         rivals.of(t.row, t.mz, t.centre, p.ppm, &mut near);
-        if let Some((area, height)) =
-            trace_area_in(&y, (s0, &rt[s0..s1]), t, &near, dt, p, &mut x).filter(|&(v, _)| v > 0.0)
+        if let Some((area, height, flat)) =
+            trace_fill_in(&y, (s0, &rt[s0..s1]), t, &near, dt, p, &mut x)
+                .filter(|&(v, _, _)| v > 0.0)
         {
-            found.push((t.row, area, height as f32));
+            // a cell of a flat signal travels with a negative height (`fill_apply` marks it, `Aligned::flat_cell` tells it)
+            let height = height as f32;
+            found.push((t.row, area, if flat { -height } else { height }));
         }
         Ok(())
     })?;
@@ -337,8 +360,12 @@ pub fn fill_apply(al: &mut Aligned, file: usize, found: &[Filled]) -> usize {
     let nf = al.n_files;
     let mut filled = 0;
     for &(row, area, height) in found {
+        let flat = height < 0.0;
         al.area[row * nf + file] = area;
-        al.height[row * nf + file] = height;
+        al.height[row * nf + file] = height.abs();
+        if flat {
+            al.apex_rt[row * nf + file] = f32::from_bits(crate::aligned::FLAT_APEX);
+        }
         if area.is_nan() {
             al.state[row * nf + file] = CELL_NA;
         } else {

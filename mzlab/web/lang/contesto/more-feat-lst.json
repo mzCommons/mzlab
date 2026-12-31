@@ -86,6 +86,7 @@
   "lst.askAdd": "Question with a text field; {mz} = value with 4 decimals.",
   "lst.lab.empty": "The quoted names are the right-click menu entry (ctx...) and the lst.lab.add button.",
   "lst.lab.importedCut": "Message after importing a contaminants CSV longer than the cap: {max} = rows taken, {m} = rows in the file, {rest} = rows left out; it states the next step.",
+  "lst.lab.importFailed": "Message when browser storage rejects a My lab CSV import. The user can retry with the same file.",
   "lst.lab.imported": "Message after importing a CSV; {n} = number of rows.",
   "lst.member": "Tooltip on a row of a homologous series (e.g. PEG); {n} = number of repeating units (monomers) in the chain.",
   "lst.unitName.one": "Name of a row of a homologous series with a single repeating unit; {name} = name of the substance.",

@@ -2,19 +2,14 @@
 //! that time. UNIFI keeps what it measured in a table, and corrects each peak by the ratio at its retention time: on the straight line between two rows,
 //! the ratio of the nearest row before the first and after the last. In a package without that table (a run not processed) mzLab measures the reference itself.
 
+use crate::lockratio::Ratios;
+
 /// Scans of the reference summed for one measure, as UNIFI does.
 const TOGETHER: usize = 3;
 /// How far from the reference its peak is looked for, m/z.
 pub(super) const WINDOW: f64 = 0.5;
 /// Steps of the detector on each side of the top that make the centroid.
 const SIDE: i64 = 8;
-
-/// A measure of the reference: minutes, true over measured.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct Measure {
-    pub(super) rt: f64,
-    pub(super) ratio: f64,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Origin {
@@ -26,52 +21,21 @@ pub(super) enum Origin {
 
 #[derive(Debug, Clone)]
 pub(super) struct Lock {
-    rows: Vec<Measure>,
+    pub(super) ratios: Ratios,
     pub(super) origin: Origin,
 }
 
 impl Lock {
     /// `None` without a measure.
     pub(super) fn new(rows: impl Iterator<Item = (f64, f64, f64)>, origin: Origin) -> Option<Lock> {
-        let mut all: Vec<Measure> = rows
+        let all = rows
             .filter(|(rt, reference, found)| {
                 rt.is_finite() && *reference > 0.0 && (found - reference).abs() <= WINDOW
             })
-            .map(|(rt, reference, found)| Measure {
-                rt,
-                ratio: reference / found,
-            })
+            .map(|(rt, reference, found)| (rt, reference / found))
             .collect();
-        mzlab_core::sortc::slice_by(&mut all, |a, b| a.rt.total_cmp(&b.rt));
-        // two references measured together count as one, their mean
-        let mut rows: Vec<Measure> = Vec::new();
-        for same in all.chunk_by(|a, b| a.rt == b.rt) {
-            let sum: f64 = same.iter().map(|m| m.ratio).sum();
-            rows.push(Measure {
-                rt: same[0].rt,
-                ratio: sum / same.len() as f64,
-            });
-        }
-        (!rows.is_empty()).then_some(Lock { rows, origin })
+        Ratios::new(all).map(|ratios| Lock { ratios, origin })
     }
-
-    /// What an m/z at `rt` is multiplied by.
-    pub(super) fn ratio(&self, rt: f64) -> f64 {
-        let i = self.rows.partition_point(|m| m.rt <= rt);
-        let (Some(b), Some(a)) = (self.rows.get(i), i.checked_sub(1).map(|i| self.rows[i])) else {
-            return self.rows[i.min(self.rows.len() - 1)].ratio;
-        };
-        a.ratio + (b.ratio - a.ratio) * ((rt - a.rt) / (b.rt - a.rt))
-    }
-
-    pub(super) fn measures(&self) -> usize {
-        self.rows.len()
-    }
-}
-
-/// The correction in parts per million, as the header of a scan gives it.
-pub(super) fn ppm(ratio: f64) -> f64 {
-    ((ratio - 1.0) * 1e10).round() / 1e4
 }
 
 /// The mean time and the position of the highest peak of each `TOGETHER` scans of the reference; a scan is its time and its points near the reference.
