@@ -166,6 +166,18 @@ fn yes(v: &str) -> bool {
         .any(|y| v.trim().eq_ignore_ascii_case(y))
 }
 
+/// `UseSONARMode` and the range and peak width of the quadrupole.
+fn sonar(f: &mut FunctionExt, key: &str, v: &str) {
+    let k = match key {
+        "UseSONARMode" => return f.sonar |= yes(v),
+        "SONARQuadrupoleStartMass" => 0,
+        "SONARQuadrupoleStopMass" => 1,
+        "SONARQuadrupolePeakWidth" => 2,
+        _ => return,
+    };
+    f.quad[k] = number(v).filter(|&m| m > 0.0);
+}
+
 fn mode_of(tail: &str) -> Mode {
     let t = tail.to_ascii_uppercase();
     if t.contains("REFERENCE") {
@@ -310,19 +322,7 @@ pub(super) fn extern_inf(t: &str) -> Extern {
             ("ADC Pushes Per IMS Increment" | "TofADC.PPIMSInc.Setting", _) => {
                 e.pushes = e.pushes.or(number(&v).filter(|&n| n > 0.0));
             }
-            ("UseSONARMode", Some(n)) if yes(&v) => {
-                e.funzioni.entry(n).or_default().sonar = true;
-            }
-            (
-                b @ ("SONARQuadrupoleStartMass"
-                | "SONARQuadrupoleStopMass"
-                | "SONARQuadrupolePeakWidth"),
-                Some(n),
-            ) => {
-                let k =
-                    usize::from(b.ends_with("StopMass")) + 2 * usize::from(b.ends_with("Width"));
-                e.funzioni.entry(n).or_default().quad[k] = number(&v).filter(|&m| m > 0.0);
-            }
+            (b, Some(n)) if b.contains("SONAR") => sonar(e.funzioni.entry(n).or_default(), b, &v),
             ("Set Mass", Some(n)) => {
                 e.funzioni.entry(n).or_default().set_mass = number(&v).filter(|&m| m > 0.0);
             }
