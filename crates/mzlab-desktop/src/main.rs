@@ -41,6 +41,7 @@ mod startup;
 mod update_watch;
 mod view_lost_app;
 mod web_file_app;
+mod wiff2_cmd;
 mod zoom_app;
 #[cfg(target_os = "linux")]
 mod webkit_features;
@@ -454,7 +455,7 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, open::page_again, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys, menu::menu_state, menu::menu_ids,
+            open::take_opened, open::page_again, wiff2_cmd::wiff2_convert, wiff2_cmd::wiff2_cancel, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys, menu::menu_state, menu::menu_ids,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
